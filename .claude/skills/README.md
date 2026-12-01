@@ -8,5 +8,5 @@ Third-party Claude Code skills for making promo and ad videos in code. Each fold
 | `code-video/` | [Changroro/code-video](https://github.com/Changroro/code-video) | Promo and launch videos drawn entirely in code, including an 8-bit style that suits a pixel game. |
 
 Notes:
-- `code-video/docs` (28 MB of preview GIFs and an MP4) was left out; it is not needed to use the skill.
+- Both skills are copied in full, including `code-video/docs` (preview GIFs, gallery and style samples). `business-motion-film/KIT_README.md` is the kit's original README.
 - FLIPNOVA videos use sound effects only, no music. Both skills add a music bed by default: turn it off.
