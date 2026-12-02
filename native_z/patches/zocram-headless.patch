@@ -1,3 +1,24 @@
+diff --git a/src/managers/environmentmanager.cpp b/src/managers/environmentmanager.cpp
+index a395d3d..4d23b6a 100644
+--- a/src/managers/environmentmanager.cpp
++++ b/src/managers/environmentmanager.cpp
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ // written by bastiaan konings schuiling 2008 - 2014
+ // this work is public domain. the code is undocumented, scruffy, untested, and should generally not
+ // be used for anything important. i do not offer support, so don't ask. to be used for inspiration
+@@ -24,7 +25,10 @@ EnvironmentManager::~EnvironmentManager() {};
+ 
+ unsigned long EnvironmentManager::GetTime_ms() {
+   auto now = std::chrono::steady_clock::now();
+-  return std::chrono::duration_cast<std::chrono::milliseconds>(now - startTime).count();
++  // AFC (ad recording): ZF_TIME_SCALE < 1 slows the whole game - every sequence, the match clock, replays - so a slow
++  // renderer still draws every 16 ms of play
++  static const double scale = getenv("ZF_TIME_SCALE") ? atof(getenv("ZF_TIME_SCALE")) : 1.0;
++  return (unsigned long)(std::chrono::duration_cast<std::chrono::microseconds>(now - startTime).count() * scale / 1000.0);
+ }
+ 
+ void EnvironmentManager::Pause_ms(int duration) {
 diff --git a/src/systems/graphics/graphics_system.cpp b/src/systems/graphics/graphics_system.cpp
 index b556c34..aa1e26b 100644
 --- a/src/systems/graphics/graphics_system.cpp
@@ -121,3 +142,42 @@ index 0000000..904789d
 +  }
 +};
 +}  // namespace blunted
+diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
+index 71227db..8301360 100644
+--- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
++++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
+@@ -235,7 +235,9 @@ void StartFrameRecording(const std::string& path) {
+   }
+   // No pacer thread at all for the overwhelmingly common case (no path):
+   // every ordinary match calls this once at startup with an empty path.
+-  if (!path.empty()) {
++  // AFC (ad recording): with ZF_TIME_SCALE the game runs slower than real time and every rendered frame is written
++  // exactly once (graphics3d_frametime_ms of game time apart), so the video is smooth however slow the machine
++  if (!path.empty() && !getenv("ZF_TIME_SCALE")) {
+     frameRecordingPacerRun.store(true);
+     frameRecordingPacer = std::thread(FrameRecordingPacerLoop);
+   }
+@@ -308,6 +310,11 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
+ }
+ 
+ void OpenGLRenderer3D::WriteRecordedFrame() {
++  WriteRecordedFrameLocked();
++  if (getenv("ZF_TIME_SCALE")) FrameRecordingPacerTick();   // each-frame mode: this frame, once
++}
++
++void OpenGLRenderer3D::WriteRecordedFrameLocked() {
+   std::lock_guard<std::mutex> lock(frameRecordingMutex);
+   if (frameRecordingPath.empty() || frameRecordingGaveUp) return;
+ 
+diff --git a/src/systems/graphics/rendering/opengl_renderer3d.hpp b/src/systems/graphics/rendering/opengl_renderer3d.hpp
+index 6cf6467..2e02c74 100644
+--- a/src/systems/graphics/rendering/opengl_renderer3d.hpp
++++ b/src/systems/graphics/rendering/opengl_renderer3d.hpp
+@@ -163,6 +163,7 @@ protected:
+   int context_width, context_height, context_bpp;
+   void WriteScreenshot(const std::string& filename);
+   void WriteRecordedFrame();
++  void WriteRecordedFrameLocked();
+   // Measures the presented frame for the exposure to adapt toward (autoexposure.hpp).
+   void MeasureFrameBrightness();
+   bool contextIsActive;
