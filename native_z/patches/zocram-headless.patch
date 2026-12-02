@@ -19,6 +19,149 @@ index a395d3d..4d23b6a 100644
  }
  
  void EnvironmentManager::Pause_ms(int duration) {
+diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
+index 863c8c6..a0d6686 100644
+--- a/src/onthepitch/match.cpp
++++ b/src/onthepitch/match.cpp
+@@ -4763,6 +4763,10 @@ void Match::UpdateIngameCamera() {
+   height = cameraUserHeight * 1.5f;
+ 
+   float playerBias = 0.6f;  // 0.7f;
++  // an ad scenario moves the play in one jump: follow the ball itself, not a possession
++  // player the jump may have left behind
++  static const bool adScenarioCam = !GetConfiguration()->Get("ad_scenario", "").empty();
++  if (adScenarioCam) playerBias = 0.0f;
+   Vector3 ballPos = ball->Predict(0) * (1.0f - playerBias) +
+                     GetDesignatedPossessionPlayer()->GetPosition() * playerBias;
+   // look in possession player's direction
+@@ -4809,6 +4813,14 @@ void Match::UpdateIngameCamera() {
+   }
+ 
+   average /= count;
++  if (adScenarioCam) {
++    static unsigned long lastCamLog_ms = 0;
++    if (actualTime_ms > lastCamLog_ms + 1000) {
++      lastCamLog_ms = actualTime_ms;
++      printf("@cam avg %.1f %.1f ball %.1f %.1f n %d\n", average.coords[0], average.coords[1],
++             ball->Predict(0).coords[0], ball->Predict(0).coords[1], (int)camPos.size());
++    }
++  }
+ 
+   radian angleFac =
+       1.0f - cameraUserAngleFactor * 0.4f;  // 0.0 == 90 degrees max, 1.0 == sideline view
+@@ -4868,7 +4880,11 @@ void Match::UpdateIngameCamera() {
+     // The broadcast camera is computed, not authored: when its next step would
+     // pass through a stand it holds its ground instead of flying through the
+     // ring (dbgink, 958 s). Authored tracks are never touched.
+-    if (cameraHaveGood && SightBlocked(cameraLastGood, cameraNodePosition)) {
++    // Only while the new spot is itself inside a stand: the path test alone froze the camera
++    // for good once its last good spot sat against a stand (every later step "crossed" it), and
++    // with a full stadium the broadcast camera stopped following play for the rest of the match.
++    if (cameraHaveGood && SightBlocked(cameraLastGood, cameraNodePosition) &&
++        SightBlocked(cameraNodePosition, cameraNodePosition + Vector3(0, 0, 0.05f))) {
+       cameraNodePosition = cameraLastGood;
+     } else {
+       cameraLastGood = cameraNodePosition;
+@@ -5352,6 +5368,77 @@ void Match::EndEntrance() {
+   }
+ }
+ 
++
++// Ad scenarios: "ad_scenario" in the config puts the ball and the players into one chosen
++// situation the moment play first starts, and the match's own AI plays it out from there.
++// For filming a clip of a kind of moment without playing a match until it happens.
++//   1v1      the striker breaks clean through from the halfway line, two defenders chasing
++//   counter  three attackers break on two defenders from their own half
++//   edge     the ball at the edge of the box, the defence packed in front of goal
++// "ad_scenario_team" picks the attacking team (0 or 1), "ad_scenario_y" moves the play across.
++static void SetupAdScenario(Match* match, const std::string& kind) {
++  const int a = GetConfiguration()->GetInt("ad_scenario_team", 0);
++  Team* att = match->GetTeam(a);
++  Team* def = match->GetTeam(1 - a);
++  const float d = -att->GetSide();              // +1: attacking the goal at x = +52.5
++  const float y0 = GetConfiguration()->GetReal("ad_scenario_y", 0.0f);
++  std::vector<Player*> ap, dp;
++  att->GetActivePlayers(ap);
++  def->GetActivePlayers(dp);
++  auto isGK = [](Player* p) { return p->GetFormationEntry().role == e_PlayerRole_GK; };
++  // the attackers ordered from the most forward formation spot back, the defenders likewise
++  auto fwd = [&](Player* p) { return p->GetFormationEntry().position.coords[0]; };
++  std::vector<Player*> aOut, dOut;
++  Player* aGK = nullptr; Player* dGK = nullptr;
++  for (Player* p : ap) {
++    if (isGK(p)) aGK = p; else aOut.push_back(p);
++  }
++  for (Player* p : dp) {
++    if (isGK(p)) dGK = p; else dOut.push_back(p);
++  }
++  std::sort(aOut.begin(), aOut.end(), [&](Player* l, Player* r) { return fwd(l) > fwd(r); });
++  std::sort(dOut.begin(), dOut.end(), [&](Player* l, Player* r) { return fwd(l) < fwd(r); });
++
++  Vector3 ballPos;
++  std::vector<Vector3> aSpots, dSpots;          // filled in order of aOut / dOut
++  if (kind == "counter") {
++    ballPos = Vector3(d * -6.0f, y0, 0);
++    aSpots = {Vector3(d * -6.6f, y0, 0), Vector3(d * -3.0f, y0 + 16, 0), Vector3(d * -2.0f, y0 - 15, 0)};
++    dSpots = {Vector3(d * 18.0f, y0 + 5, 0), Vector3(d * 20.0f, y0 - 6, 0)};
++  } else if (kind == "edge") {
++    ballPos = Vector3(d * 31.0f, y0, 0);
++    aSpots = {Vector3(d * 30.4f, y0, 0), Vector3(d * 36.0f, y0 + 12, 0), Vector3(d * 37.0f, y0 - 10, 0),
++              Vector3(d * 26.0f, y0 + 6, 0)};
++    dSpots = {Vector3(d * 34.0f, y0 + 1, 0), Vector3(d * 37.0f, y0 - 4, 0), Vector3(d * 38.0f, y0 + 6, 0),
++              Vector3(d * 41.0f, y0 - 1, 0), Vector3(d * 36.0f, y0 + 11, 0)};
++  } else {                                       // 1v1: a breakaway from the halfway line, so the
++    ballPos = Vector3(d * 10.0f, y0, 0);         // camera follows the run all the way to goal
++    aSpots = {Vector3(d * 9.4f, y0, 0), Vector3(d * 2.0f, y0 + 14, 0)};
++    dSpots = {Vector3(d * 5.0f, y0 + 3, 0), Vector3(d * 3.0f, y0 - 4, 0)};
++  }
++  match->ResetSituation(ballPos);
++  match->GetBall()->ResetSituation(ballPos);
++  const Vector3 goal(d * 52.5f, 0, 0);
++  for (size_t i = 0; i < aOut.size(); i++) {
++    // the rest of the attack trails the play, spread across the pitch
++    Vector3 pos = i < aSpots.size() ? aSpots[i]
++        : Vector3(ballPos.coords[0] - d * (10.0f + 4.0f * (i % 3)), -28.0f + 56.0f * (float)(i - aSpots.size()) /
++                  std::max<size_t>(1, aOut.size() - aSpots.size()), 0);
++    aOut[i]->ResetPosition(pos, goal);
++  }
++  for (size_t i = 0; i < dOut.size(); i++) {
++    // the rest of the defence is caught upfield, behind the ball
++    Vector3 pos = i < dSpots.size() ? dSpots[i]
++        : Vector3(ballPos.coords[0] - d * (14.0f + 5.0f * (i % 3)), -26.0f + 52.0f * (float)(i - dSpots.size()) /
++                  std::max<size_t>(1, dOut.size() - dSpots.size()), 0);
++    dOut[i]->ResetPosition(pos, ballPos);
++  }
++  if (dGK) dGK->ResetPosition(Vector3(d * 50.5f, y0 * 0.2f, 0), ballPos);
++  if (aGK) aGK->ResetPosition(Vector3(-d * 48.0f, 0, 0), ballPos);
++  Log(e_Notice, "Match", "AdScenario", "scenario " + kind + " set, team " + int_to_str(a) + " attacking");
++  printf("@scenario %s\n", kind.c_str());
++}
++
+ void Match::Process() {
+   // The player indicators follow whoever is being watched and whatever the
+   // manager has set, so they are refreshed with the rest of the match state.
+@@ -5376,6 +5463,21 @@ void Match::Process() {
+   // the tick they steer.
+   if (remoteControl) ProcessRemoteControl();
+ 
++  {
++    static bool adScenarioDone = false;
++    static unsigned long playSince_ms = 0;
++    const std::string sc = GetConfiguration()->Get("ad_scenario", "");
++    if (!sc.empty() && !adScenarioDone) {
++      if (IsInPlay() && !IsInSetPiece()) {
++        if (!playSince_ms) playSince_ms = time_ms;
++        if (time_ms - playSince_ms > 600) {       // just after the kick-off touch
++          adScenarioDone = true;
++          SetupAdScenario(this, sc);
++        }
++      }
++    }
++  }
++
+   // The cutscene's clock runs on the match's own delta, so pausing holds it where it
+   // is. Space skips it, as PES lets you skip a cutscene.
+   //
 diff --git a/src/systems/graphics/graphics_system.cpp b/src/systems/graphics/graphics_system.cpp
 index b556c34..aa1e26b 100644
 --- a/src/systems/graphics/graphics_system.cpp
@@ -143,7 +286,7 @@ index 0000000..904789d
 +};
 +}  // namespace blunted
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-index 71227db..8301360 100644
+index 71227db..b02d451 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
 +++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
 @@ -235,7 +235,9 @@ void StartFrameRecording(const std::string& path) {
@@ -157,12 +300,17 @@ index 71227db..8301360 100644
      frameRecordingPacerRun.store(true);
      frameRecordingPacer = std::thread(FrameRecordingPacerLoop);
    }
-@@ -308,6 +310,11 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
+@@ -308,6 +310,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
  }
  
  void OpenGLRenderer3D::WriteRecordedFrame() {
 +  WriteRecordedFrameLocked();
-+  if (getenv("ZF_TIME_SCALE")) FrameRecordingPacerTick();   // each-frame mode: this frame, once
++  if (getenv("ZF_TIME_SCALE")) {
++    FrameRecordingPacerTick();   // each-frame mode: this frame, once
++    // a stamp in the same stream as the engine's event prints, so a log line maps to its video frame
++    static long recordedFrames = 0;
++    printf("@frame %ld\n", recordedFrames++);
++  }
 +}
 +
 +void OpenGLRenderer3D::WriteRecordedFrameLocked() {

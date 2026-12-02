@@ -1,0 +1,38 @@
+[
+ {"id": "B-question", "name": "HARIX", "tagline": "العب كأنك الحريف", "cta": "حمّلها مجانًا", "music": "beat_B.wav", "card": 3,
+  "shots": [
+   {"src": "a5.mp4", "from": 43.1, "dur": 1.32, "rate": 0.6, "freeze": 1.1, "impact": 1.3, "focus": [[560, 300], [480, 420]], "zoom": 1.35,
+    "text": "هتدخل ولا لأ؟", "sub": "استنى للآخر", "textAt": 0},
+   {"src": "a5.mp4", "from": 41.3, "dur": 1.8, "focus": [[620, 330], [760, 330]], "zoom": 1.1,
+    "text": "انفراد من نص الملعب"},
+   {"src": "a5.mp4", "from": 43.1, "dur": 1.4, "rate": 0.8, "focus": [[560, 300], [480, 420]], "zoom": 1.35},
+   {"src": "a5.mp4", "from": 44.5, "dur": 1.1, "rate": 0.55, "impact": 0.85, "focus": [[470, 320], [400, 300]], "zoom": 1.3,
+    "text": "جووووول", "hot": true, "textAt": 1.4},
+   {"src": "a5.mp4", "from": 24.2, "dur": 2.7, "focus": [[640, 420], [640, 420]], "zoom": 1.0,
+    "text": "دخلت.", "sub": "دورك إنت"}
+  ]},
+ {"id": "C-proof", "name": "HARIX", "tagline": "العب كأنك الحريف", "cta": "حمّلها مجانًا", "music": "beat_C.wav", "card": 3,
+  "shots": [
+   {"src": "a5.mp4", "from": 44.5, "dur": 1.1, "rate": 0.55, "impact": 0.85, "focus": [[470, 320], [400, 300]], "zoom": 1.3,
+    "text": "جووووول", "hot": true, "textAt": 0},
+   {"src": "a5.mp4", "from": 24.2, "dur": 2.4, "focus": [[640, 420], [640, 420]], "zoom": 1.0,
+    "text": "الحريف بيلعبها كده"},
+   {"src": "a5.mp4", "from": 41.3, "dur": 1.8, "focus": [[620, 330], [760, 330]], "zoom": 1.1,
+    "text": "من نص الملعب…"},
+   {"src": "a5.mp4", "from": 43.1, "dur": 1.32, "rate": 0.7, "impact": 1.3, "focus": [[560, 300], [480, 420]], "zoom": 1.35,
+    "text": "لحد الشبكة", "hot": true, "textAt": 0.3},
+   {"src": "a5.mp4", "from": 18.0, "dur": 2.6, "focus": [[640, 420], [700, 420]], "zoom": 1.0,
+    "text": "دورك إنت", "sub": "مجانًا على أندرويد"}
+  ]},
+ {"id": "A-dare", "name": "HARIX", "tagline": "العب كأنك الحريف", "cta": "حمّلها مجانًا", "music": "beat_A.wav", "card": 3,
+  "shots": [
+   {"src": "a5.mp4", "from": 41.3, "dur": 1.9, "focus": [[620, 330], [760, 330]], "zoom": 1.1,
+    "text": "واحد ضد الحارس", "sub": "تعرف تخلّصها؟", "textAt": 0},
+   {"src": "a5.mp4", "from": 43.1, "dur": 1.32, "rate": 0.6, "freeze": 0.9, "impact": 1.3, "focus": [[560, 300], [480, 420]], "zoom": 1.35,
+    "text": "أغلبكم بيضيّعها", "textAt": 0.2},
+   {"src": "a5.mp4", "from": 44.5, "dur": 1.1, "rate": 0.55, "impact": 0.85, "focus": [[470, 320], [400, 300]], "zoom": 1.3,
+    "text": "هو لأ", "hot": true, "textAt": 1.3},
+   {"src": "a5.mp4", "from": 24.2, "dur": 2.6, "focus": [[640, 420], [640, 420]], "zoom": 1.0,
+    "text": "وإنت؟", "sub": "جرّب بنفسك"}
+  ]}
+]
