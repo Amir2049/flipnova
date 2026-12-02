@@ -17,14 +17,16 @@ canvas{width:100%;height:100%;image-rendering:pixelated;display:block;touch-acti
 .keys{color:var(--dim);font-size:13px;margin:6px 0 0}
 </style></head><body><main>
 <h1>FLIPNOVA · <span>معمل العوالم</span></h1>
-<p class="sub">٦ قواعد جديدة، كل واحدة في عالم من عوالم اللعبة. كل مرحلة بتتولد جديدة، والكود بيتأكد إن ليها حل قبل ما تلعبها.</p>
+<p class="sub">نسخة ٢: المطاردة والتوأم اتحسّنوا، الضلمة والزنبرك بقوا أسهل، وفي فكرتين جداد. كل مرحلة بتتولد جديدة، والكود بيتأكد إن ليها حل قبل ما تلعبها.</p>
 <div class="tabs">
-<button data-m="twin" aria-pressed="true">التوأم المرآة<small>MIRROR TWINS</small></button>
-<button data-m="size" aria-pressed="false">كبير وصغير<small>BIG &amp; SMALL</small></button>
-<button data-m="heat" aria-pressed="false">محرك الحرارة<small>HEAT ENGINE</small></button>
-<button data-m="dark" aria-pressed="false">العمق المظلم<small>DEEP DARK</small></button>
-<button data-m="gears" aria-pressed="false">الزنبرك<small>WIND-UP</small></button>
-<button data-m="chase" aria-pressed="false">مطاردة الخلل<small>GLITCH CHASE</small></button>
+<button data-m="chase" aria-pressed="true">⭐ مطاردة الخلل<small>GLITCH CHASE · improved</small></button>
+<button data-m="twin" aria-pressed="false">التوأم المرآة<small>MIRROR TWINS · improved</small></button>
+<button data-m="echo" aria-pressed="false">🆕 صدى الزمن<small>TIME ECHO · new</small></button>
+<button data-m="conga" aria-pressed="false">🆕 قطر الكونجا<small>CONGA LINE · new</small></button>
+<button data-m="dark" aria-pressed="false">العمق المظلم<small>DEEP DARK · easier</small></button>
+<button data-m="gears" aria-pressed="false">الزنبرك<small>WIND-UP · easier</small></button>
+<button data-m="size" aria-pressed="false">كبير وصغير<small>BIG &amp; SMALL · v1</small></button>
+<button data-m="heat" aria-pressed="false">محرك الحرارة<small>HEAT ENGINE · v1</small></button>
 </div>
 <div class="stage"><canvas id="lab" width="320" height="180" tabindex="0" aria-label="Game"></canvas></div>
 <div id="rule"></div>
@@ -39,12 +41,12 @@ window.FF=window.FF||{},function(t){"use strict";t.W=320,t.H=180,t.C=36,t.F=156,
 !function(e){"use strict";const a={ctx:null,master:null,sfxBus:null,uiBus:null,noise:null,crush:null,vol:{sfx:.8,ui:.6,muted:!1}};function n(e,a,n,t,r){e.gain.setValueAtTime(1e-4,a),e.gain.linearRampToValueAtTime(t,a+n),e.gain.exponentialRampToValueAtTime(1e-4,a+r)}function t(e,t){const r=a.ctx,u=r.currentTime+(t.delay||0),i=r.createBufferSource();i.buffer=t.buf||a.noise,i.playbackRate.value=t.rate||1;const f=r.createBiquadFilter();f.type=t.type||"bandpass",f.frequency.setValueAtTime(t.f0||1e3,u),t.f1&&f.frequency.exponentialRampToValueAtTime(t.f1,u+t.dur),f.Q.value=t.q||1;const s=r.createGain();n(s,u,t.a||.004,t.gain||.5,t.dur);let c=i.connect(f).connect(s);if(void 0!==t.pan&&r.createStereoPanner){const e=r.createStereoPanner();e.pan.value=t.pan,c=c.connect(e)}c.connect(e),i.start(u,.3*Math.random()),i.stop(u+t.dur+.05)}function r(e,t){const r=a.ctx,u=r.currentTime+(t.delay||0),i=r.createOscillator();i.type=t.wave||"sine",i.frequency.setValueAtTime(t.f0,u),i.frequency.exponentialRampToValueAtTime(t.f1,u+t.dur);const f=r.createGain();n(f,u,.002,t.gain||.4,t.dur);let s=i.connect(f);if(t.lp){const e=r.createBiquadFilter();e.type="lowpass",e.frequency.value=t.lp,s=s.connect(e)}s.connect(e),i.start(u),i.stop(u+t.dur+.05)}function u(e,a){t(e,{type:"highpass",f0:a.f||3500,q:.7,dur:a.dur||.02,gain:a.gain||.5,delay:a.delay,pan:a.pan})}e.audio=a,a.init=function(){if(a.ctx)return void("suspended"===a.ctx.state&&a.ctx.resume());const e=window.AudioContext||window.webkitAudioContext;if(!e)return;const n=a.ctx=new e;a.master=n.createGain();const t=n.createDynamicsCompressor();t.threshold.value=-14,t.ratio.value=4,a.master.connect(t).connect(n.destination),a.sfxBus=n.createGain(),a.uiBus=n.createGain(),a.sfxBus.connect(a.master),a.uiBus.connect(a.master),a.apply();const r=1*n.sampleRate,u=n.createBuffer(1,r,n.sampleRate),i=u.getChannelData(0);for(let e=0;e<r;e++)i[e]=2*Math.random()-1;a.noise=u;const f=n.createBuffer(1,.4*r,n.sampleRate),s=f.getChannelData(0);let c=0;for(let e=0;e<s.length;e++)e%22==0&&(c=Math.round(4*(2*Math.random()-1))/4),s[e]=c;a.crush=f;const l=n.createBuffer(1,.5*n.sampleRate,n.sampleRate),o=l.getChannelData(0);for(let e=0;e<o.length;e++)o[e]=Math.random()<.012?2*Math.random()-1:0;a.crackle=l},a.setVolumes=function(e){Object.assign(a.vol,e),a.apply()},a.apply=function(){a.ctx&&(a.master.gain.value=a.vol.muted?0:1,a.sfxBus.gain.value=a.vol.sfx,a.uiBus.gain.value=a.vol.ui)};const i={flip(e,a){const n=a&&a.up;t(e,{f0:n?700:2600,f1:n?2600:700,q:1.4,dur:.11,gain:.45,a:.01}),r(e,{f0:140,f1:55,dur:.07,gain:.35}),r(e,{f0:90,f1:60,dur:.04,gain:.12,wave:"square",lp:600})},perfect(e){u(e,{f:5e3,gain:.7,dur:.015}),t(e,{type:"highpass",f0:7e3,q:.5,dur:.14,gain:.35,delay:.01}),t(e,{buf:a.crackle,type:"highpass",f0:3e3,dur:.12,gain:.8,delay:.015}),r(e,{f0:180,f1:70,dur:.06,gain:.25})},near(e){t(e,{f0:400,f1:3500,q:2,dur:.18,gain:.5,a:.06,pan:-.4}),t(e,{f0:3500,f1:900,q:2,dur:.14,gain:.25,delay:.12,pan:.4})},coin(e){t(e,{f0:3200+1600*Math.random(),q:9,dur:.035,gain:.55}),u(e,{f:6e3,gain:.2,dur:.01})},gem(e){for(let a=0;a<3;a++)t(e,{f0:2500+900*a+300*Math.random(),q:10,dur:.04,gain:.5,delay:.03*a});t(e,{type:"highpass",f0:8e3,dur:.2,gain:.25,delay:.05})},line(e){for(let a=0;a<4;a++)u(e,{f:3e3+3e3*Math.random(),gain:.45,dur:.018,delay:.035*a});t(e,{buf:a.crackle,type:"highpass",f0:2e3,dur:.2,gain:.7,delay:.1})},combo(e,n){const i=n&&n.level||2;r(e,{f0:220,f1:60,dur:.1,gain:.45}),u(e,{f:2e3,gain:.6,dur:.02}),t(e,{buf:a.crackle,type:"highpass",f0:1500,dur:.12+.08*i,gain:.6+.2*i,delay:.02})},frenzy(e){t(e,{f0:300,f1:4e3,q:1.2,dur:.8,gain:.45,a:.35}),t(e,{buf:a.crackle,type:"highpass",f0:2500,dur:.6,gain:1,delay:.2}),r(e,{f0:160,f1:40,dur:.3,gain:.35,delay:.3})},world(e){r(e,{f0:80,f1:35,dur:.35,gain:.4,wave:"square",lp:400}),t(e,{type:"lowpass",f0:3e3,f1:200,dur:.6,gain:.35,a:.1})},crash(e){t(e,{buf:a.crush,type:"lowpass",f0:5e3,f1:400,dur:.28,gain:.8}),r(e,{f0:110,f1:35,dur:.22,gain:.55}),t(e,{buf:a.crackle,type:"highpass",f0:1200,dur:.25,gain:.8,delay:.04})},record(e){for(let a=0;a<18;a++)u(e,{f:2500+5e3*Math.random(),gain:.35,dur:.012,delay:.5*Math.random(),pan:2*Math.random()-1});t(e,{type:"highpass",f0:6e3,dur:.5,gain:.2,a:.05})},pad(e){r(e,{f0:70,f1:320,dur:.12,gain:.35,wave:"square",lp:900}),t(e,{f0:600,f1:4e3,q:1.5,dur:.12,gain:.35})},lock(e){r(e,{f0:120,f1:80,dur:.05,gain:.3,wave:"square",lp:500}),u(e,{f:1500,gain:.3,dur:.015})},glitch(e){for(let n=0;n<6;n++)t(e,{buf:a.crush,type:"bandpass",f0:500+4e3*Math.random(),q:3,dur:.05,gain:.6,delay:.06*n})},ui(e){t(e,{type:"lowpass",f0:2500,dur:.025,gain:.5}),u(e,{f:3e3,gain:.15,dur:.01})},uiBack(e){t(e,{type:"lowpass",f0:1200,dur:.03,gain:.5})},uiGo(e){u(e,{f:2500,gain:.4,dur:.015}),u(e,{f:4e3,gain:.35,dur:.015,delay:.05}),r(e,{f0:160,f1:70,dur:.06,gain:.25})}};a.play=function(e,n){if(!a.ctx||a.vol.muted||"running"!==a.ctx.state)return;const t=i[e];if(!t)return;const r=0===e.indexOf("ui")?a.uiBus:a.sfxBus;try{t(r,n)}catch(e){}}}(window.FF);
 </script>
 <script>
-/* FLIPNOVA World Lab — six signature-rule prototypes on the game's own art, sound and physics constants.
+/* FLIPNOVA World Lab v2 — signature-rule prototypes on the game's own art, sound and physics constants.
    Every level is built chunk by chunk and kept only if a search over all tap timings finds a way through. */
 (function(){
 'use strict';
-const W = FF.W, H = FF.H, C = FF.C, F = FF.F, MID = FF.MID, G = FF.G, MAXV = FF.MAXV, KICK = FF.FLIP_KICK, COL = FF.COLORS, PX = FF.PLAYER_X;
-const NIGHT = '#05060d', DT = 1 / 120, SUB = 4;               // physics step, steps per decision
+const W = FF.W, H = FF.H, C = FF.C, F = FF.F, MID = FF.MID, G = FF.G, MAXV = FF.MAXV, KICK = FF.FLIP_KICK, COL = FF.COLORS;
+const NIGHT = '#05060d', DT = 1 / 120, SUB = 4, ICE = '#7fe8ff';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 FF.prepareWorlds && FF.prepareWorlds();
 
@@ -56,34 +58,34 @@ function stepBody(b, dt, top, bot, h, gMul){
 }
 function flipBody(b){ b.grav = -b.grav; if (b.gr) b.vy = b.grav * KICK; b.gr = false; }
 const hit = (ax, ay, aw, ah, bx, by, bw, bh) => ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-function clone(s){ const o = Object.assign({}, s); o.b = s.b.map(b => Object.assign({}, b)); return o; }
-
-/* object rectangles (world space) */
+function clone(s){ const o = Object.assign({}, s); o.b = s.b.map(b => Object.assign({}, b)); if (s.q) o.q = s.q.slice(); return o; }
 function laneOf(M, o){ return M.lanes[o.lane || 0]; }
 function spikeRect(M, o){ const [top, bot] = laneOf(M, o); return o.side === 'f' ? [o.x + 1, bot - 6, o.w - 2, 6] : [o.x + 1, top, o.w - 2, 6]; }
+const blinkOn = (o, t) => ((t + o.ph) % o.per) < o.on;
+function lowerBound(objs, x){ let lo = 0, hi = objs.length; while (lo < hi){ const m = (lo + hi) >> 1; if (objs[m].x < x) lo = m + 1; else hi = m; } return lo; }
+const bodyX = (M, s, i) => s.x + (M.bodyDX ? M.bodyDX(i) : 0);
 
 /* one simulation step; returns a death cause or null */
 function simStep(M, s, objs){
   s.t += DT; s.x += M.speed * DT; s.since += DT;
   const gMul = M.gMul ? M.gMul(s) : 1;
   for (let i = 0; i < s.b.length; i++){ const [top, bot] = M.lanes[i], d = M.dims(s, i); stepBody(s.b[i], DT, top, bot, d.h, gMul); }
-  if (M.tick){ const c = M.tick(s, DT); if (c) return c; }
-  for (let k = 0; k < objs.length; k++){
-    const o = objs[k]; if (o.x > s.x + 40) break; if (o.x + (o.w || 12) < s.x - 4) continue;
-    for (let i = 0; i < s.b.length; i++){
-      if ((o.lane || 0) !== i) continue;
-      const d = M.dims(s, i), py = s.b[i].y, x0 = s.x + (12 - d.w) / 2;
-      if (o.t === 'spike'){ const r = spikeRect(M, o); if (hit(x0 + 1, py + 1, d.w - 2, d.h - 2, r[0], r[1], r[2], r[3])) return 'spike'; }
+  if (M.tick){ const c = M.tick(s, DT, objs); if (c) return c; }
+  for (let i = 0; i < s.b.length; i++){
+    const bx = bodyX(M, s, i), d = M.dims(s, i), py = s.b[i].y, x0 = bx + (12 - d.w) / 2;
+    for (let k = lowerBound(objs, bx - 70); k < objs.length; k++){
+      const o = objs[k]; if (o.x > bx + 30) break; if ((o.lane || 0) !== i) continue; if (o.x + (o.w || 12) < bx - 4) continue;
+      if (o.t === 'spike' || (o.t === 'blink' && blinkOn(o, s.t))){ const r = spikeRect(M, o); if (hit(x0 + 1, py + 1, d.w - 2, d.h - 2, r[0], r[1], r[2], r[3])) return i && M.ghostCause ? M.ghostCause : 'spike'; }
       else if (M.collide){ const c = M.collide(s, o, i, x0, py, d); if (c) return c; }
     }
   }
   return null;
 }
 function canFlip(M, s){ if (s.since < .07) return false; if (!(s.b.some(b => b.gr) || s.since > .3)) return false; return M.canFlip ? M.canFlip(s) : true; }
-function doFlip(M, s){ s.b.forEach(flipBody); s.since = 0; if (M.onFlip) M.onFlip(s); }
+function doFlip(M, s){ if (M.flipBodies) M.flipBodies(s); else s.b.forEach(flipBody); s.since = 0; if (M.onFlip) M.onFlip(s); }
 function keyOf(M, s){ return s.b.map(b => [Math.round(b.y), Math.round(b.vy / 25), b.grav, b.gr ? 1 : 0].join(',')).join('|') + '|' + Math.min(4, Math.floor(s.since / .075)) + (M.key ? '|' + M.key(s) : ''); }
 
-/* search: carry the set of reachable states across a chunk */
+/* search: carry the set of reachable states across a stretch of level */
 function advance(M, states, objs, x1, cap){
   cap = cap || M.cap || 500;
   let fr = states;
@@ -113,8 +115,9 @@ function buildLevel(M, seed){
 }
 function buildOnce(M, seed){
   const rng = FF.mulberry32(seed), objs = [];
-  let x = 420, states = [M.init()], id = 1, tries = 0, rejected = 0;
-  objs.push(...M.opening(rng).map(o => (o.id = id++, o)));   // a calm opening
+  let x = 420, states = [M.init()], id = 1, rejected = 0;
+  objs.push(...M.opening(rng).map(o => (o.id = id++, o)));
+  objs.sort((a, b) => a.x - b.x);
   states = advance(M, states, objs, x);
   while (x < M.length){
     const diff = clamp((x - 400) / (M.length - 400), 0, 1);
@@ -124,17 +127,17 @@ function buildOnce(M, seed){
       chunk.forEach(o => o.id = id++);
       const all = objs.concat(chunk).sort((a, b) => a.x - b.x);
       const out = advance(M, states, all, x + w);
+      if (out.length && M.extra && !advance(M, out, all, x + w + M.extra, 150).length) out.length = 0;
       if (out.length){ ok = true; objs.push(...chunk); objs.sort((a, b) => a.x - b.x); states = out; }
       else rejected++;
-      tries++;
     }
     if (!ok){ w = 120; states = advance(M, states, objs, x + w); }
     x += w;
     if (!states.length) break;
   }
-  const end = states.length ? advance(M, states, objs.concat([]), M.length + 40) : [];
+  const end = states.length ? advance(M, states, objs, M.length + 40) : [];
   objs.push({t: 'finish', x: M.length + 40, id: id++});
-  return {objs, rejected, tries, solvable: end.length > 0, endStates: end, seed};
+  return {objs, rejected, solvable: end.length > 0, seed};
 }
 
 /* helpers for chunk authoring */
@@ -142,33 +145,127 @@ const pick = (rng, a) => a[Math.floor(rng() * a.length)];
 const spike = (x, w, side, lane) => ({t: 'spike', x, w, side, lane: lane || 0});
 const coin = (x, y, lane) => ({t: 'coin', x, y, lane: lane || 0});
 function coinRow(out, x, y, n, gap, lane){ for (let i = 0; i < n; i++) out.push(coin(x + i * gap, y, lane)); }
+const one = (s, b) => ({t: 0, x: 0, since: 1, b: [b || {y: F - 12, vy: 0, grav: 1, gr: true}]});
 
-/* ---------------- the six worlds ---------------- */
-const BASE = {lanes: [[C, F]], speed: 132, length: 5200, dims: () => ({w: 12, h: 12}),
-  init(){ return {t: 0, x: 0, since: 1, b: [{y: F - 12, vy: 0, grav: 1, gr: true}]}; },
-  opening(rng){ const o = []; coinRow(o, 140, F - 20, 5, 16); return o; }};
+/* ---------------- the worlds ---------------- */
+const BASE = {lanes: [[C, F]], speed: 132, length: 5200, px: FF.PLAYER_X, dims: () => ({w: 12, h: 12}),
+  init(){ return one(); },
+  opening(){ const o = []; coinRow(o, 140, F - 20, 5, 16); return o; }};
 
 const MECHS = {
-  /* W09: two Flippos, one button */
+  /* liked: two Flippos, one button — now with a tether and a SYNC bonus for landing together */
   twin: Object.assign({}, BASE, {
-    id: 'twin', world: 'mirror', name: 'MIRROR TWINS', speed: 118, length: 4800,
+    id: 'twin', world: 'mirror', name: 'MIRROR TWINS', speed: 118, length: 4800, tag: 'liked',
     lanes: [[C, MID - 2], [MID + 2, F]],
     init(){ return {t: 0, x: 0, since: 1, b: [{y: MID - 14, vy: 0, grav: 1, gr: true}, {y: MID + 2, vy: 0, grav: -1, gr: true}]}; },
     opening(){ const o = []; coinRow(o, 150, MID - 22, 4, 16, 0); coinRow(o, 150, MID + 12, 4, 16, 1); return o; },
     chunk(rng, x, diff){
-      const o = [], kind = pick(rng, diff < .3 ? ['one', 'one', 'both'] : ['one', 'both', 'cross', 'stagger']);
+      const o = [], kind = pick(rng, diff < .3 ? ['one', 'one', 'both', 'coins'] : ['one', 'both', 'cross', 'stagger', 'coins']);
       const sideA = pick(rng, ['f', 'c']), sideB = pick(rng, ['f', 'c']), w0 = 16 + Math.floor(rng() * 2) * 8;
-      if (kind === 'one'){ const ln = rng() < .5 ? 0 : 1; o.push(spike(x + 40, w0, sideA, ln)); coinRow(o, x + 80, ln ? MID + 30 : MID - 30, 3, 14, 1 - ln); }
+      if (kind === 'one'){ const ln = rng() < .5 ? 0 : 1; o.push(spike(x + 40, w0, sideA, ln)); coinRow(o, x + 80, ln ? MID - 30 : MID + 22, 3, 14, 1 - ln); }
       else if (kind === 'both'){ o.push(spike(x + 40, w0, sideA, 0), spike(x + 40 + Math.floor(rng() * 3) * 12, w0, sideB, 1)); }
       else if (kind === 'cross'){ o.push(spike(x + 30, 24, 'f', 0), spike(x + 30, 24, 'f', 1), spike(x + 110, 24, 'c', 0), spike(x + 110, 24, 'c', 1)); }
+      else if (kind === 'coins'){ coinRow(o, x + 30, C + 6, 4, 14, 0); coinRow(o, x + 30, F - 18, 4, 14, 1); o.push(spike(x + 110, 16, pick(rng, ['f', 'c']), pick(rng, [0, 1]))); }
       else { o.push(spike(x + 30, 16, sideA, 0), spike(x + 70, 16, sideB, 1), spike(x + 110, 16, sideA === 'f' ? 'c' : 'f', 0)); }
       return {objs: o, w: kind === 'cross' || kind === 'stagger' ? 170 : 130 - diff * 20};
     }
   }),
 
-  /* W18: every flip toggles big / small */
+  /* new: the twin moves into time — a ghost repeats every flip 0.9 s later and has its own (ice) spikes */
+  echo: Object.assign({}, BASE, {
+    id: 'echo', world: 'ice', name: 'TIME ECHO', speed: 116, length: 4600, px: 168, tag: 'new', D: .9, extra: 120, cap: 220,
+    lanes: [[C, F], [C, F]], ghostCause: 'echo',
+    bodyDX(i){ return i ? -116 * .9 : 0; },
+    init(){ return {t: 0, x: 0, since: 1, q: [], b: [{y: F - 12, vy: 0, grav: 1, gr: true}, {y: F - 12, vy: 0, grav: 1, gr: true}]}; },
+    flipBodies(s){ flipBody(s.b[0]); s.q.push(s.t); },
+    tick(s){ while (s.q.length && s.t - s.q[0] >= this.D - 1e-9){ s.q.shift(); flipBody(s.b[1]); s.echoFlip = 1; } return null; },
+    key: s => s.q.map(t => Math.round((s.t - t) * 30)).join('.'),
+    opening(){ const o = []; coinRow(o, 260, F - 20, 5, 16); return o; },
+    chunk(rng, x, diff){
+      const o = [], kind = pick(rng, diff < .25 ? ['mine', 'ghost', 'mine'] : ['mine', 'ghost', 'both', 'trap']);
+      const side = pick(rng, ['f', 'c']);
+      if (kind === 'mine') o.push(spike(x + 50, 16 + Math.floor(rng() * 2) * 8, side, 0));
+      else if (kind === 'ghost') o.push(spike(x + 50, 16 + Math.floor(rng() * 2) * 8, side, 1));
+      else if (kind === 'both') o.push(spike(x + 40, 16, side, 0), spike(x + 40 + Math.floor(rng() * 4) * 16, 16, pick(rng, ['f', 'c']), 1));
+      else o.push(spike(x + 30, 24, side, 1), spike(x + 90, 16, side === 'f' ? 'c' : 'f', 0));
+      if (rng() < .5) coinRow(o, x + 20, side === 'f' ? C + 6 : F - 18, 3, 14);
+      return {objs: o, w: 150 - diff * 25};
+    }
+  }),
+
+  /* liked, made easier: start with 8 flips, gears give 3, more of them are safe */
+  gears: Object.assign({}, BASE, {
+    id: 'gears', world: 'clock', name: 'WIND-UP', speed: 118, length: 5000, tag: 'liked',
+    init(){ const s = one(); s.flips = 8; s.lastGear = 0; return s; },
+    canFlip: s => s.flips > 0, onFlip(s){ s.flips--; },
+    key: s => s.flips + ',' + s.lastGear, rank: s => s.flips,
+    collide(s, o, i, x0, py, d){ if (o.t === 'gear' && o.id > s.lastGear && hit(x0, py, d.w, d.h, o.x - 6, o.y - 6, 12, 12)){ s.lastGear = o.id; s.flips = Math.min(12, s.flips + 3); s.gotGear = o.id; } return null; },
+    opening(){ return [{t: 'gear', x: 200, y: F - 8}, {t: 'gear', x: 300, y: C + 8}]; },
+    chunk(rng, x, diff){
+      const o = [], kind = pick(rng, ['f', 'c', 'fc', 'gearSafe', 'gearSafe', 'gearRisk']);
+      if (kind === 'f' || kind === 'c') o.push(spike(x + 50, 24, kind));
+      else if (kind === 'fc') o.push(spike(x + 40, 16, 'f'), spike(x + 110, 16, 'c'));
+      else if (kind === 'gearSafe') o.push({t: 'gear', x: x + 60, y: pick(rng, [F - 8, C + 8])});
+      else { const side = pick(rng, ['f', 'c']); o.push(spike(x + 30, 16, side), {t: 'gear', x: x + 80, y: side === 'f' ? F - 8 : C + 8}, spike(x + 130, 16, side)); }
+      return {objs: o, w: kind === 'gearRisk' ? 180 : 135 - diff * 15};
+    }
+  }),
+
+  /* liked, made easier: bigger light, longer pulses, revealed spikes stay marked, nearby spikes glint */
+  dark: Object.assign({}, BASE, {
+    id: 'dark', world: 'ocean', name: 'DEEP DARK', speed: 104, length: 4400, tag: 'liked',
+    chunk(rng, x, diff){
+      const o = [], kind = pick(rng, ['f', 'c', 'fc', 'gap']);
+      if (kind === 'f' || kind === 'c') o.push(spike(x + 60, 16 + Math.floor(rng() * 2) * 8, kind));
+      else if (kind === 'fc') o.push(spike(x + 40, 16, 'f'), spike(x + 120, 16, 'c'));
+      else coinRow(o, x + 30, pick(rng, [F - 18, C + 6]), 4, 16);
+      return {objs: o, w: 145 - diff * 20};
+    }
+  }),
+
+  /* the favourite: combo pushes, telegraphed SURGEs, rare glitch chips in danger */
+  chase: Object.assign({}, BASE, {
+    id: 'chase', world: 'glitch', name: 'GLITCH CHASE', speed: 128, length: 5200, tag: 'star', cap: 140,
+    init(){ const s = one(); s.gap = 48; s.lastCoin = 0; s.lastSurge = 0; s.combo = 0; s.lastCoinT = -9; return s; },
+    key: s => Math.round(s.gap / 5) + ',' + s.lastCoin + ',' + Math.min(5, s.combo), rank: s => s.gap,
+    tick(s, dt, objs){ s.gap -= 6 * dt;
+      // a surge is a fixed point in the level: when the runner passes it, the wall lunges
+      for (let k = lowerBound(objs, s.x - 4); k < objs.length && objs[k].x <= s.x + 1; k++){ const o = objs[k]; if (o.t === 'surge' && o.id > s.lastSurge && s.x >= o.x){ s.lastSurge = o.id; s.gap -= 14; s.surged = o.id; } }
+      return s.gap <= 0 ? 'caught' : null; },
+    collide(s, o, i, x0, py, d){
+      if ((o.t === 'coin' || o.t === 'chip') && o.id > s.lastCoin && hit(x0, py, d.w, d.h, o.x - 4, o.y - 4, 8, 8)){
+        s.lastCoin = o.id; s.combo = s.t - s.lastCoinT < .45 ? s.combo + 1 : 0; s.lastCoinT = s.t;
+        s.gap = Math.min(64, s.gap + (o.t === 'chip' ? 14 : 2.4 + .5 * Math.min(5, s.combo))); s.gotCoin = o.id; }
+      return null; },
+    chunk(rng, x, diff){
+      const o = [], kind = pick(rng, diff < .2 ? ['safe', 'risk', 'split'] : ['safe', 'risk', 'risk', 'split', 'surge', 'chip']);
+      if (kind === 'safe'){ coinRow(o, x + 20, F - 18, 3, 16); o.push(spike(x + 90, 16, 'f')); }
+      else if (kind === 'risk'){ const side = pick(rng, ['f', 'c']); o.push(spike(x + 30, 16, side), spike(x + 100, 16, side)); coinRow(o, x + 52, side === 'f' ? F - 18 : C + 6, 3, 14); }
+      else if (kind === 'split'){ o.push(spike(x + 40, 24, 'f')); coinRow(o, x + 30, C + 6, 5, 14); }
+      else if (kind === 'surge'){ o.push({t: 'surge', x: x + 80}); coinRow(o, x + 10, F - 18, 4, 14); coinRow(o, x + 100, C + 6, 3, 14); }
+      else { const side = pick(rng, ['f', 'c']); o.push(spike(x + 30, 16, side), {t: 'chip', x: x + 62, y: side === 'f' ? F - 18 : C + 6}, spike(x + 80, 16, side)); }
+      return {objs: o, w: kind === 'chip' ? 150 : 140 - diff * 15};
+    }
+  }),
+
+  /* new: collected coins become a train of followers; blinking spikes cut the train; gates bank it (n² points) */
+  conga: Object.assign({}, BASE, {
+    id: 'conga', world: 'candy', name: 'CONGA LINE', speed: 120, length: 5200, tag: 'new',
+    chunk(rng, x, diff){
+      const o = [], kind = pick(rng, ['coins', 'blink', 'blinkCoins', 'spike', 'gate']), side = pick(rng, ['f', 'c']);
+      const blink = (bx, sd) => ({t: 'blink', x: bx, w: 24, side: sd, per: 1.6, on: .7, ph: Math.floor(rng() * 4) * .4});
+      if (kind === 'coins') coinRow(o, x + 20, side === 'f' ? F - 18 : C + 6, 5, 14);
+      else if (kind === 'blink') o.push(blink(x + 60, side));
+      else if (kind === 'blinkCoins'){ coinRow(o, x + 10, side === 'f' ? F - 18 : C + 6, 3, 14); o.push(blink(x + 80, side)); }
+      else if (kind === 'spike') o.push(spike(x + 60, 16, side));
+      else o.push({t: 'gate', x: x + 70});
+      return {objs: o, w: 140 - diff * 15};
+    }
+  }),
+
+  /* earlier ideas kept for comparison */
   size: Object.assign({}, BASE, {
-    id: 'size', world: 'candy', name: 'BIG & SMALL', speed: 120, length: 4800,
+    id: 'size', world: 'candy', name: 'BIG & SMALL', speed: 120, length: 4800, tag: 'old',
     dims: s => s.big ? {w: 16, h: 16} : {w: 8, h: 8},
     init(){ return {t: 0, x: 0, since: 1, big: 1, brk: 0, b: [{y: F - 16, vy: 0, grav: 1, gr: true}]}; },
     onFlip(s){ s.big = 1 - s.big; const b = s.b[0]; if (s.big){ if (b.grav > 0) b.y = Math.min(b.y, F - 16); else b.y = Math.max(b.y, C); } },
@@ -189,11 +286,9 @@ const MECHS = {
       return {objs: o, w: kind === 'barcrate' ? 190 : 140 - diff * 20};
     }
   }),
-
-  /* W05: heat multiplier on the lava floor, overheat kills */
   heat: Object.assign({}, BASE, {
-    id: 'heat', world: 'volcano', name: 'HEAT ENGINE', speed: 128, length: 5200,
-    init(){ return {t: 0, x: 0, since: 1, heat: 0, score: 0, b: [{y: F - 12, vy: 0, grav: 1, gr: true}]}; },
+    id: 'heat', world: 'volcano', name: 'HEAT ENGINE', speed: 128, length: 5200, tag: 'old',
+    init(){ const s = one(); s.heat = 0; s.score = 0; return s; },
     key: s => Math.round(s.heat / 6), rank: s => s.score - (s.heat > 85 ? 50 : 0),
     tick(s, dt){ const b = s.b[0];
       if (b.gr && b.grav > 0) s.heat += 34 * dt; else if (b.gr) s.heat -= 55 * dt; else s.heat -= 12 * dt;
@@ -202,73 +297,28 @@ const MECHS = {
     chunk(rng, x, diff){
       const o = [], kind = pick(rng, ['floor', 'ceil', 'both', 'long']);
       if (kind === 'floor') o.push(spike(x + 40, 16 + Math.floor(rng() * 2) * 8, 'f'));
-      else if (kind === 'ceil'){ o.push(spike(x + 40, 32 + Math.floor(rng() * 3) * 16, 'c')); }
+      else if (kind === 'ceil') o.push(spike(x + 40, 32 + Math.floor(rng() * 3) * 16, 'c'));
       else if (kind === 'both') o.push(spike(x + 30, 16, 'f'), spike(x + 100, 24, 'c'));
-      else { coinRow(o, x + 20, F - 18, 6, 18); }
+      else coinRow(o, x + 20, F - 18, 6, 18);
       return {objs: o, w: kind === 'long' ? 160 : 140 - diff * 25};
-    }
-  }),
-
-  /* W01: darkness, each flip sends a light pulse */
-  dark: Object.assign({}, BASE, {
-    id: 'dark', world: 'ocean', name: 'DEEP DARK', speed: 112, length: 4600,
-    chunk(rng, x, diff){
-      const o = [], kind = pick(rng, ['f', 'c', 'fc', 'gap']);
-      if (kind === 'f' || kind === 'c') o.push(spike(x + 50, 16 + Math.floor(rng() * 3) * 8, kind));
-      else if (kind === 'fc') o.push(spike(x + 40, 16, 'f'), spike(x + 110, 16, 'c'));
-      else coinRow(o, x + 30, pick(rng, [F - 18, C + 6]), 4, 16);
-      return {objs: o, w: 130 - diff * 20};
-    }
-  }),
-
-  /* W07: limited flips, gears refill them */
-  gears: Object.assign({}, BASE, {
-    id: 'gears', world: 'clock', name: 'WIND-UP', speed: 126, length: 5000,
-    init(){ return {t: 0, x: 0, since: 1, flips: 6, lastGear: 0, b: [{y: F - 12, vy: 0, grav: 1, gr: true}]}; },
-    canFlip: s => s.flips > 0, onFlip(s){ s.flips--; },
-    key: s => s.flips + ',' + s.lastGear, rank: s => s.flips,
-    collide(s, o, i, x0, py, d){ if (o.t === 'gear' && o.id > s.lastGear && hit(x0, py, d.w, d.h, o.x - 5, o.y - 5, 10, 10)){ s.lastGear = o.id; s.flips = Math.min(9, s.flips + 2); s.gotGear = o.id; } return null; },
-    chunk(rng, x, diff){
-      const o = [], kind = pick(rng, ['f', 'c', 'fc', 'gearSafe', 'gearRisk', 'gearRisk']);
-      if (kind === 'f' || kind === 'c') o.push(spike(x + 50, 24, kind));
-      else if (kind === 'fc') o.push(spike(x + 40, 16, 'f'), spike(x + 110, 16, 'c'));
-      else if (kind === 'gearSafe') o.push({t: 'gear', x: x + 60, y: pick(rng, [F - 8, C + 8])});
-      else { const side = pick(rng, ['f', 'c']); o.push(spike(x + 30, 16, side), {t: 'gear', x: x + 80, y: side === 'f' ? F - 8 : C + 8}, spike(x + 120, 16, side)); }
-      return {objs: o, w: kind === 'gearRisk' ? 170 : 130 - diff * 15};
-    }
-  }),
-
-  /* W14: a glitch wall chases you, coins push it back */
-  chase: Object.assign({}, BASE, {
-    id: 'chase', world: 'glitch', name: 'GLITCH CHASE', speed: 128, length: 5000,
-    init(){ return {t: 0, x: 0, since: 1, gap: 46, lastCoin: 0, b: [{y: F - 12, vy: 0, grav: 1, gr: true}]}; },
-    key: s => Math.round(s.gap / 5) + ',' + s.lastCoin, rank: s => s.gap, cap: 140,
-    tick(s, dt){ s.gap -= 6 * dt; return s.gap <= 0 ? 'caught' : null; },
-    collide(s, o, i, x0, py, d){ if (o.t === 'coin' && o.id > s.lastCoin && hit(x0, py, d.w, d.h, o.x - 4, o.y - 4, 8, 8)){ s.lastCoin = o.id; s.gap = Math.min(60, s.gap + 2.8); s.gotCoin = o.id; } return null; },
-    chunk(rng, x, diff){
-      const o = [], kind = pick(rng, ['safe', 'risk', 'risk', 'split']);
-      if (kind === 'safe'){ coinRow(o, x + 20, F - 18, 3, 16); o.push(spike(x + 90, 16, 'f')); }
-      else if (kind === 'risk'){ const side = pick(rng, ['f', 'c']); o.push(spike(x + 30, 16, side), spike(x + 100, 16, side)); coinRow(o, x + 52, side === 'f' ? F - 18 : C + 6, 3, 14); }
-      else { o.push(spike(x + 40, 24, 'f')); coinRow(o, x + 30, C + 6, 5, 14); }
-      return {objs: o, w: 140 - diff * 15};
     }
   })
 };
-// the chase only works if coins reach the validator: coins are part of the collide pass
-MECHS.chase.collideCoins = true;
 
 /* ---------------- runtime ---------------- */
 const cv = document.getElementById('lab'), x = cv.getContext('2d');
 const DK = FF.makeCanvas(W, H), dx = DK.getContext('2d');
-let M = null, LV = null, S = null, mode = 'menu', T = 0, deadT = 0, fx = [], rings = [], shake = 0, pulses = [], seen = new Map(), best = {};
+let M = null, LV = null, S = null, mode = 'menu', T = 0, deadT = 0, fx = [], rings = [], pops = [], shake = 0, pulses = [], best = {};
+let train = [], hist = [], banked = 0, warn = 0;
 try { best = JSON.parse(localStorage.getItem('flipnova_lab_best') || '{}'); } catch {}
 const snd = (n, o) => { try { FF.audio.play(n, o); } catch {} };
+const PXOF = () => M.px || FF.PLAYER_X;
 
 function start(id){
   M = MECHS[id]; const seed = (Date.now() & 0xffff) + 17;
-  const t0 = performance.now(); LV = buildLevel(M, seed); LV.ms = Math.round(performance.now() - t0);
-  S = M.init(); LV.objs.forEach(o => { o.taken = false; o.broken = false; });
-  mode = 'play'; T = 0; deadT = 0; fx = []; rings = []; pulses = []; seen = new Map(); S.coins = 0;
+  LV = buildLevel(M, seed); S = M.init(); S.coins = 0;
+  LV.objs.forEach(o => { o.taken = false; o.broken = false; o.seen = -9; });
+  mode = 'play'; T = 0; deadT = 0; fx = []; rings = []; pops = []; pulses = []; train = []; hist = []; banked = 0; warn = 0;
   document.getElementById('rule').innerHTML = RULES[id];
   window.__lab = {M, LV, S};
 }
@@ -277,49 +327,81 @@ function tap(){
   if (mode === 'dead' && deadT > .35) return start(M.id);
   if (mode === 'win' && deadT > .6) return start(M.id);
   if (mode !== 'play') return;
-  if (!canFlip(M, S)){ if (M.id === 'gears' && S.flips <= 0){ snd('lock'); rings.push({x: S.x + 6, y: S.b[0].y + 6, c: COL.hazard, R: 10, t: 0, life: .2}); } return; }
+  if (!canFlip(M, S)){ if (M.id === 'gears' && S.flips <= 0){ snd('lock'); ring(S.x + 6, S.b[0].y + 6, COL.hazard, 10, .2); } return; }
   doFlip(M, S); snd('flip', {up: S.b[0].grav < 0});
-  S.b.forEach((b, i) => { const [top, bot] = M.lanes[i]; const y = b.grav < 0 ? bot : top; burst(S.x + 6, y, b.grav < 0 ? COL.blue : COL.purple, 5, 40); });
-  if (M.id === 'dark') pulses.push({x: S.x + 6, y: S.b[0].y + 6, t: 0});
-  if (M.id === 'size') rings.push({x: S.x + 6, y: S.b[0].y + 6, c: S.big ? COL.coin : COL.blueLight, R: 12, t: 0, life: .22});
+  const flipped = M.id === 'echo' ? [0] : S.b.map((_, i) => i);
+  flipped.forEach(i => { const b = S.b[i], [top, bot] = M.lanes[i]; burst(bodyX(M, S, i) + 6, b.grav < 0 ? bot : top, b.grav < 0 ? COL.blue : COL.purple, 5, 40); });
+  if (M.id === 'dark') pulses.push({x: S.x + 6, t: 0});
+  if (M.id === 'size') ring(S.x + 6, S.b[0].y + 6, S.big ? COL.coin : COL.blueLight, 12, .22);
 }
 function burst(px, py, c, n, sp){ for (let i = 0; i < n; i++){ const a = Math.random() * 6.28, v = sp * (.4 + .8 * Math.random()); fx.push({x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: .4 + .3 * Math.random(), c: Array.isArray(c) ? c[i % c.length] : c}); } }
+function ring(rx, ry, c, R, life){ rings.push({x: rx, y: ry, c, R, t: 0, life}); }
+function pop(text, px, py, c){ pops.push({text, x: px, y: py, c, t: 0}); }
 
 function update(dt){
   T += dt;
   for (const p of fx){ p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .96; p.vy *= .96; } fx = fx.filter(p => p.t < p.life);
   for (const r of rings) r.t += dt; rings = rings.filter(r => r.t < r.life);
-  for (const p of pulses) p.t += dt; pulses = pulses.filter(p => p.t < .9);
-  shake = Math.max(0, shake - dt);
+  for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < .9);
+  for (const p of pulses) p.t += dt; pulses = pulses.filter(p => p.t < 1.3);
+  shake = Math.max(0, shake - dt); warn = Math.max(0, warn - dt);
   if (mode !== 'play'){ deadT += dt; return; }
   let acc = dt;
   while (acc > 1e-9){ const h = Math.min(DT, acc); acc -= h;
     const prevG = S.b.map(b => b.gr);
-    const c = simStep(M, S, LV.objs.filter(o => o.t !== 'coin' || M.id === 'chase'));
-    if (S.smash){ const o = LV.objs.find(q => q.id === S.smash); if (o && !o.broken){ o.broken = true; burst(o.x + 6, o.side === 'f' ? F - 7 : C + 7, ['#c98a4a', '#7a4a22', COL.coin], 14, 90); shake = .15; snd('gem'); S.coins += 3; } S.smash = 0; }
-    if (S.gotGear){ const o = LV.objs.find(q => q.id === S.gotGear); if (o && !o.taken){ o.taken = true; snd('record'); rings.push({x: o.x, y: o.y, c: COL.coin, R: 14, t: 0, life: .3}); } S.gotGear = 0; }
-    if (S.gotCoin){ const o = LV.objs.find(q => q.id === S.gotCoin); if (o && !o.taken){ o.taken = true; S.coins++; snd('coin'); rings.push({x: o.x, y: o.y, c: COL.coin, R: 8, t: 0, life: .18}); } S.gotCoin = 0; }
-    S.b.forEach((b, i) => { if (b.gr && !prevG[i]){ const [top, bot] = M.lanes[i]; burst(S.x + 6, b.grav > 0 ? bot : top, '#ffffff', 3, 25); } });
-    // coins (not part of the rules except in the chase)
-    if (M.id !== 'chase') for (const o of LV.objs){ if (o.t !== 'coin' || o.taken || o.x > S.x + 20) continue; if (o.x < S.x - 10) continue;
-      for (let i = 0; i < S.b.length; i++){ if ((o.lane || 0) !== i) continue; const d = M.dims(S, i); if (hit(S.x + (12 - d.w) / 2, S.b[i].y, d.w, d.h, o.x - 4, o.y - 4, 8, 8)){ o.taken = true; S.coins++; snd('coin'); rings.push({x: o.x, y: o.y, c: COL.coin, R: 8, t: 0, life: .18}); } } }
+    const objs = M.id === 'chase' ? LV.objs : LV.solid || (LV.solid = LV.objs.filter(o => o.t !== 'coin'));
+    const c = simStep(M, S, objs);
+    events(prevG);
     if (c){ die(c); break; }
     if (S.x >= M.length + 40){ win(); break; }
   }
 }
+function events(prevG){
+  if (S.smash){ const o = LV.objs.find(q => q.id === S.smash); if (o && !o.broken){ o.broken = true; burst(o.x + 6, o.side === 'f' ? F - 7 : C + 7, ['#c98a4a', '#7a4a22', COL.coin], 14, 90); shake = .15; snd('gem'); S.coins += 3; } S.smash = 0; }
+  if (S.gotGear){ const o = LV.objs.find(q => q.id === S.gotGear); if (o && !o.taken){ o.taken = true; snd('record'); ring(o.x, o.y, COL.coin, 14, .3); pop('+3', o.x, o.y - 8, COL.coin); } S.gotGear = 0; }
+  if (S.gotCoin){ const o = LV.objs.find(q => q.id === S.gotCoin); if (o && !o.taken){ o.taken = true; S.coins++;
+      if (o.t === 'chip'){ snd('glitch'); ring(o.x, o.y, '#1aff7a', 20, .35); pop('PUSH!', o.x, o.y - 10, '#1aff7a'); shake = .12; }
+      else { snd('coin'); ring(o.x, o.y, COL.coin, 8, .18); if (S.combo >= 2) pop('x' + (S.combo + 1), o.x, o.y - 8, COL.near); } }
+    S.gotCoin = 0; }
+  if (S.surged){ snd('crash'); shake = .25; pop('SURGE!', S.x - 20, MID - 20, COL.hazard); S.surged = 0; }
+  if (S.echoFlip){ const g = S.b[1]; burst(bodyX(M, S, 1) + 6, g.grav < 0 ? F : C, ICE, 4, 30); S.echoFlip = 0; }
+  // landings + SYNC
+  const landed = S.b.map((b, i) => b.gr && !prevG[i]);
+  landed.forEach((l, i) => { if (l){ const b = S.b[i], [top, bot] = M.lanes[i]; burst(bodyX(M, S, i) + 6, b.grav > 0 ? bot : top, '#ffffff', 3, 25); } });
+  if (M.id === 'twin'){ if (landed.some(Boolean)) S.lastLand = S.lastLand || []; landed.forEach((l, i) => { if (l) (S.lastLand = S.lastLand || [])[i] = S.t; });
+    if (S.lastLand && S.lastLand[0] !== undefined && S.lastLand[1] !== undefined && Math.abs(S.lastLand[0] - S.lastLand[1]) < .06 && landed.some(Boolean) && S.t - (S.syncT || -9) > .4){
+      S.syncT = S.t; S.coins += 2; snd('perfect'); pop('SYNC!', S.x + 6, MID - 6, COL.perfect); ring(S.x + 6, MID, COL.perfect, 18, .3); } }
+  // coins for the worlds where they are only score
+  if (M.id !== 'chase') for (let k = lowerBound(LV.objs, S.x - 120); k < LV.objs.length; k++){ const o = LV.objs[k]; if (o.x > S.x + 20) break; if (o.t !== 'coin' || o.taken) continue;
+    for (let i = 0; i < S.b.length; i++){ if ((o.lane || 0) !== i) continue; const d = M.dims(S, i), bx = bodyX(M, S, i);
+      if (hit(bx + (12 - d.w) / 2, S.b[i].y, d.w, d.h, o.x - 4, o.y - 4, 8, 8)){ o.taken = true; S.coins++; snd('coin'); ring(o.x, o.y, COL.coin, 8, .18); if (M.id === 'conga') train.push({skin: ['robo', 'candy', 'cat', 'slime', 'ghost', 'neon'][train.length % 6], born: T}); } } }
+  // conga: history, cuts and gates
+  if (M.id === 'conga'){
+    hist.push([S.x, S.b[0].y, S.b[0].grav]); if (hist.length > 2400) hist.shift();
+    for (let j = 0; j < train.length; j++){ const p = trainPos(j); if (!p) continue;
+      for (let k = lowerBound(LV.objs, p[0] - 30); k < LV.objs.length; k++){ const o = LV.objs[k]; if (o.x > p[0] + 10) break; if (o.t !== 'blink' || !blinkOn(o, S.t)) continue; const r = spikeRect(M, o);
+        if (hit(p[0] + 2, p[1] + 2, 8, 8, r[0], r[1], r[2], r[3])){ const lost = train.length - j; train.length = j; burst(p[0] + 6, p[1] + 6, ['#ff5ad1', '#ffffff', COL.coin], 6 + lost * 2, 70); snd('crash'); pop('-' + lost, p[0], p[1] - 8, COL.hazard); break; } }
+    }
+    for (let k = lowerBound(LV.objs, S.x - 4); k < LV.objs.length && LV.objs[k].x <= S.x; k++){ const o = LV.objs[k];
+      if (o.t === 'gate' && !o.taken && S.x >= o.x){ o.taken = true; const n = train.length; if (n){ const pts = n * n * 10; banked += pts; pop('+' + pts, o.x, MID - 16, COL.perfect); snd(n >= 5 ? 'record' : 'line'); ring(o.x, MID, COL.perfect, 30, .4); train.forEach((_, j) => { const p = trainPos(j); if (p) burst(p[0] + 6, p[1] + 6, COL.coin, 3, 40); }); train = []; } else snd('ui'); } }
+  }
+}
+function trainPos(j){ const tx = S.x - (j + 1) * 11; if (!hist.length || hist[0][0] > tx) return null; let lo = 0, hi = hist.length - 1; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (hist[m][0] <= tx) lo = m; else hi = m - 1; } return [tx, hist[lo][1], hist[lo][2]]; }
 function die(cause){
   mode = 'dead'; deadT = 0; shake = .3; snd('crash');
-  S.b.forEach((b, i) => burst(S.x + 6, b.y + 6, [COL.hazard, '#ff5a3c', '#ffffff'], 22, 100));
+  S.b.forEach((b, i) => burst(bodyX(M, S, i) + 6, b.y + 6, i && M.id === 'echo' ? [ICE, '#ffffff'] : [COL.hazard, '#ff5a3c', '#ffffff'], 22, 100));
   S.cause = cause;
 }
 function win(){ mode = 'win'; deadT = 0; snd('record'); const sc = score(); if (!best[M.id] || sc > best[M.id]) best[M.id] = sc; try { localStorage.setItem('flipnova_lab_best', JSON.stringify(best)); } catch {} }
-function score(){ return M.id === 'heat' ? Math.round(S.score) + S.coins * 10 : Math.round(S.x / 10) + S.coins * 10; }
+function score(){ if (M.id === 'heat') return Math.round(S.score) + S.coins * 10; if (M.id === 'conga') return Math.round(S.x / 10) + banked; return Math.round(S.x / 10) + S.coins * 10; }
 
 /* ---------------- drawing ---------------- */
 function drawGear(c, gx, gy, t, col){ for (let k = 0; k < 8; k++){ const a = k / 8 * 6.28 + t * 3; c.fillStyle = col; c.fillRect(Math.round(gx + Math.cos(a) * 5) - 1, Math.round(gy + Math.sin(a) * 5) - 1, 2, 2); }
   c.fillStyle = col; c.fillRect(gx - 3, gy - 3, 6, 6); c.fillStyle = NIGHT; c.fillRect(gx - 1, gy - 1, 2, 2); }
+function iceSpikes(c, sx, y, w, dir){ for (let k = 0; k < w; k += 8){ for (let r = 0; r < 6; r++){ const half = Math.max(0, 3 - Math.floor(r / 2)); c.fillStyle = r < 2 ? '#ffffff' : ICE; c.fillRect(sx + k + 4 - half - 1, dir === 'up' ? y - 6 + r : y + 5 - r, half * 2 + 1, 1); } } }
+function drawFlip(c, px, py, b, opts){ FF.drawFlippo(c, Math.round(px), Math.round(py), Object.assign({skin: 'flippo', face: b.gr ? 'run' : 'flip', foot: b.gr ? 1 & Math.floor(T * 14) : -1, flipY: b.grav < 0, t: T}, opts || {})); }
 function render(){
-  const world = FF.worldById(M.world), sc = Math.round(S.x - PX);
+  const world = FF.worldById(M.world), PX = PXOF(), sc = Math.round(S.x - PX);
   x.save(); if (shake > 0) x.translate(Math.round((Math.random() - .5) * 6 * shake * 3), Math.round((Math.random() - .5) * 6 * shake * 3));
   FF.drawWorld(x, world, sc, T, {edge: S.b[0].grav > 0 ? COL.blue : COL.purple});
   if (M.id === 'twin'){ x.fillStyle = '#0a0d20'; x.fillRect(0, MID - 2, W, 4); x.fillStyle = COL.blueLight; x.fillRect(0, MID - 2, W, 1); x.fillStyle = COL.purpleLight; x.fillRect(0, MID + 1, W, 1); }
@@ -327,81 +409,110 @@ function render(){
   for (const o of LV.objs){
     const ox = Math.round(o.x - sc); if (ox < -60 || ox > W + 20) continue;
     const [top, bot] = laneOf(M, o);
-    if (o.t === 'spike') FF.drawSpikes(x, ox, o.side === 'f' ? bot : top, o.w, o.side === 'f' ? 'up' : 'down');
+    if (o.t === 'spike'){ if (M.id === 'echo' && o.lane === 1) iceSpikes(x, ox, o.side === 'f' ? bot : top, o.w, o.side === 'f' ? 'up' : 'down'); else FF.drawSpikes(x, ox, o.side === 'f' ? bot : top, o.w, o.side === 'f' ? 'up' : 'down'); }
+    else if (o.t === 'blink'){ const on = blinkOn(o, S.t), soon = !on && ((S.t + o.ph) % o.per) > o.per - .35, y = o.side === 'f' ? bot : top;
+      if (on) FF.drawSpikes(x, ox, y, o.w, o.side === 'f' ? 'up' : 'down');
+      else { x.fillStyle = soon && Math.floor(T * 16) % 2 ? COL.hazardLight : 'rgba(255,90,120,.4)'; for (let k = 0; k < o.w; k += 8) x.fillRect(ox + k + 2, o.side === 'f' ? y - 2 : y, 4, 2); } }
     else if (o.t === 'coin' && !o.taken) FF.drawCoin(x, ox, Math.round(o.y), T);
+    else if (o.t === 'chip' && !o.taken){ const j = Math.floor(T * 12) % 3; x.fillStyle = ['#1aff7a', '#ff3cf2', '#27d7ff'][j]; x.fillRect(ox - 4, Math.round(o.y) - 4, 8, 8); x.fillStyle = NIGHT; x.fillRect(ox - 2, Math.round(o.y) - 2, 4, 4); x.fillStyle = '#ffffff'; x.fillRect(ox - 1, Math.round(o.y) - 1, 2, 2); }
     else if (o.t === 'gear' && !o.taken) drawGear(x, ox, Math.round(o.y), T, COL.coin);
+    else if (o.t === 'surge'){ const d = o.x - S.x; if (d > 0 && d < 140){ x.fillStyle = FF.rgba(COL.hazard, Math.floor(T * 10) % 2 ? .8 : .3); FF.font.draw(x, '!', ox, MID - 4, {align: 'center', color: COL.hazard, outline: NIGHT, scale: 2}); } }
+    else if (o.t === 'gate' && !o.taken){ for (let yy = C + 4; yy < F - 4; yy += 6){ x.fillStyle = Math.floor(yy / 6 + T * 8) % 2 ? COL.perfect : '#ffffff'; x.fillRect(ox, yy, 3, 3); } FF.font.draw(x, 'BANK', ox + 2, C + 2, {align: 'center', color: COL.perfect, outline: NIGHT}); }
     else if (o.t === 'bar'){ const r = o.side === 'f' ? [ox, MID - 6, o.w, F - 11 - (MID - 6)] : [ox, C + 11, o.w, MID + 6 - (C + 11)];
-      x.fillStyle = '#ff5ad1'; x.fillRect(r[0], r[1], r[2], r[3]); x.fillStyle = '#ffd0f0'; x.fillRect(r[0] + 2, r[1] + 2, r[2] - 4, 2); x.fillStyle = '#b02a8a'; x.fillRect(r[0], o.side === 'f' ? r[1] + r[3] - 3 : r[1], r[2], 3);
-      // a little "small only" marker under the bar
-      x.fillStyle = FF.rgba('#ffffff', .5 + .3 * Math.sin(T * 8)); const my = o.side === 'f' ? F - 6 : C + 3; for (let k = 6; k < o.w - 4; k += 10) x.fillRect(r[0] + k, my, 3, 2); }
+      x.fillStyle = '#ff5ad1'; x.fillRect(r[0], r[1], r[2], r[3]); x.fillStyle = '#ffd0f0'; x.fillRect(r[0] + 2, r[1] + 2, r[2] - 4, 2); }
     else if (o.t === 'crate' && !o.broken){ const y = o.side === 'f' ? F - 14 : C; x.fillStyle = '#7a4a22'; x.fillRect(ox, y, 12, 14); x.fillStyle = '#c98a4a'; x.fillRect(ox + 1, y + 1, 10, 12); x.fillStyle = '#7a4a22'; x.fillRect(ox + 1, y + 6, 10, 2); x.fillRect(ox + 5, y + 1, 2, 12); }
     else if (o.t === 'finish'){ for (let yy = C; yy < F; yy += 8){ x.fillStyle = ((yy / 8) & 1) ? '#ffffff' : NIGHT; x.fillRect(ox, yy, 4, 8); x.fillStyle = ((yy / 8) & 1) ? NIGHT : '#ffffff'; x.fillRect(ox + 4, yy, 4, 8); } }
   }
-  if (M.id === 'chase'){ const wx = Math.round(PX - S.gap); for (let yy = C; yy < F; yy += 4){ const j = Math.floor(Math.random() * 10); x.fillStyle = ['#1aff7a', '#ff3cf2', '#27d7ff', NIGHT][(yy / 4 + Math.floor(T * 20)) % 4]; x.fillRect(0, yy, Math.max(0, wx + j - 6), 4); }
-    x.fillStyle = '#ffffff'; x.fillRect(Math.max(0, wx - 2), C, 2, F - C); }
-  if (mode === 'play' || mode === 'win') S.b.forEach((b, i) => { const d = M.dims(S, i), sk = i ? 'robo' : 'flippo';
-    const face = b.gr ? 'run' : 'flip', s2 = d.w / 12, ox = PX + (12 - d.w) / 2;
-    if (s2 === 1) FF.drawFlippo(x, ox, Math.round(b.y), {skin: sk, face, foot: b.gr ? 1 & Math.floor(S.x / 7) : -1, flipY: b.grav < 0, t: T});
-    else { const tmp = FF.makeCanvas(16, 20), tc = tmp.getContext('2d'); FF.drawFlippo(tc, 2, 4, {skin: sk, face, foot: -1, flipY: b.grav < 0, t: T});
-      x.imageSmoothingEnabled = false; x.drawImage(tmp, Math.round(ox - 2 * s2), Math.round(b.y - 4 * s2), Math.round(16 * s2), Math.round(20 * s2)); } });
+  if (M.id === 'chase') glitchWall(PX);
+  // conga followers
+  if (M.id === 'conga') train.forEach((f, j) => { const p = trainPos(j); if (!p) return; const hop = Math.abs(Math.sin(T * 10 + j)) * 2;
+    x.save(); x.translate(Math.round(p[0] - sc), Math.round(p[1] + 2 + (p[2] > 0 ? -hop : hop))); x.scale(.75, .75); FF.drawFlippo(x, 0, 0, {skin: f.skin, face: 'run', foot: 1 & Math.floor(T * 14 + j), flipY: p[2] < 0, t: T}); x.restore(); });
+  // twin tether
+  if (M.id === 'twin' && mode !== 'dead'){ const a = S.b[0].y + 6, b2 = S.b[1].y + 6; for (let yy = Math.min(a, b2); yy < Math.max(a, b2); yy += 4){ x.fillStyle = FF.rgba(COL.perfect, .35 + .25 * Math.sin(T * 10 + yy)); x.fillRect(PX + 6, Math.round(yy), 1, 2); } }
+  if (mode === 'play' || mode === 'win') S.b.forEach((b, i) => { const d = M.dims(S, i), bx = PX + (bodyX(M, S, i) - S.x) + (12 - d.w) / 2;
+    if (M.id === 'echo' && i === 1){ x.globalAlpha = .55; drawFlip(x, bx, b.y, b, {skin: 'ghost'}); x.globalAlpha = 1; return; }
+    const sk = M.id === 'twin' && i ? 'robo' : 'flippo';
+    if (d.w === 12) drawFlip(x, bx, b.y, b, {skin: sk});
+    else { const s2 = d.w / 12, tmp = FF.makeCanvas(16, 20), tc = tmp.getContext('2d'); FF.drawFlippo(tc, 2, 4, {skin: sk, face: b.gr ? 'run' : 'flip', foot: -1, flipY: b.grav < 0, t: T});
+      x.imageSmoothingEnabled = false; x.drawImage(tmp, Math.round(bx - 2 * s2), Math.round(b.y - 4 * s2), Math.round(16 * s2), Math.round(20 * s2)); } });
+  // echo: pending flips shown as ticks travelling to the ghost
+  if (M.id === 'echo' && S.q) S.q.forEach(t0 => { const p = (S.t - t0) / M.D, gx = PX - 116 * M.D; const xx = Math.round(PX + (gx - PX) * p) + 6; x.fillStyle = ICE; x.fillRect(xx - 1, MID - 1, 3, 3); x.fillStyle = '#ffffff'; x.fillRect(xx, MID, 1, 1); });
   for (const p of fx){ x.globalAlpha = 1 - p.t / p.life; x.fillStyle = p.c; x.fillRect(Math.round(p.x - sc), Math.round(p.y), 2, 2); } x.globalAlpha = 1;
   for (const r of rings){ const p = r.t / r.life, R = Math.max(1, r.R * (1 - Math.pow(1 - p, 3))), n = Math.max(8, Math.round(R * 1.6)); x.globalAlpha = 1 - p; x.fillStyle = r.c;
     for (let k = 0; k < n; k++){ const a = k / n * 6.28; x.fillRect(Math.round(r.x - sc + Math.cos(a) * R), Math.round(r.y + Math.sin(a) * R), 1, 1); } } x.globalAlpha = 1;
-  if (M.id === 'dark') darkness(sc);
+  if (M.id === 'dark') darkness(sc, PX);
+  for (const p of pops){ const k = p.t / .9; x.globalAlpha = 1 - k * k; FF.font.draw(x, p.text, Math.round(p.x - sc), Math.round(p.y - 14 * k), {align: 'center', color: p.c, outline: NIGHT}); } x.globalAlpha = 1;
   x.restore();
+  if (M.id === 'chase' && mode === 'play' && S.gap < 16) tear();
   hud();
 }
-function darkness(sc){
-  // objects inside a pulse are remembered for a moment, so a flip "maps" what is ahead
-  dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H); dx.fillStyle = 'rgba(2,4,12,0.95)'; dx.fillRect(0, 0, W, H);
+function glitchWall(PX){
+  const wx = Math.round(PX - S.gap);
+  for (let yy = C; yy < F; yy += 3){ const j = ((yy * 7 + Math.floor(T * 24) * 13) % 11); x.fillStyle = ['#1aff7a', '#ff3cf2', '#27d7ff', NIGHT, '#0b1f14'][(yy + Math.floor(T * 20)) % 5]; x.fillRect(0, yy, Math.max(0, wx + j - 5), 3); }
+  for (let k = 0; k < 10; k++){ const yy = C + ((k * 37 + Math.floor(T * 30) * 11) % (F - C)); x.fillStyle = k % 2 ? '#ffffff' : '#1aff7a'; x.fillRect(wx + ((k * 13 + Math.floor(T * 40)) % 14), yy, 2, 2); }
+  x.fillStyle = '#ffffff'; x.fillRect(Math.max(0, wx - 1), C, 2, F - C);
+}
+function tear(){ // screen tearing when the wall is close
+  const k = 1 - S.gap / 16;
+  for (let i = 0; i < 5; i++){ const y = Math.floor(((i * 53 + Math.floor(T * 30) * 17) % (H - 10))), h = 3 + (i * 7) % 8, off = Math.round((Math.sin(T * 40 + i) * 8) * k);
+    x.drawImage(cv, 0, y, W, h, off, y, W, h); }
+  x.fillStyle = FF.rgba('#ff3cf2', .08 * k); x.fillRect(0, 0, W, H);
+}
+function darkness(sc, PX){
+  dx.globalCompositeOperation = 'source-over'; dx.clearRect(0, 0, W, H); dx.fillStyle = 'rgba(2,4,12,0.93)'; dx.fillRect(0, 0, W, H);
   dx.globalCompositeOperation = 'destination-out';
   const hole = (cx, cy, r, a) => { const g = dx.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(.7, `rgba(0,0,0,${a * .8})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dx.fillStyle = g; dx.fillRect(cx - r, cy - r, r * 2, r * 2); };
-  S.b.forEach(b => hole(PX + 6, b.y + 6, 30, 1));
-  for (const p of pulses){ const r = 30 + p.t * 260, a = Math.max(0, 1 - p.t / .9); hole(p.x - sc + 40 + p.t * 60, MID, r, a); }
+  S.b.forEach(b => hole(PX + 6, b.y + 6, 46, 1));
+  for (const p of pulses){ const r = 30 + p.t * 240, a = Math.max(0, 1 - p.t / 1.3), cx = p.x - sc + 50 + p.t * 70; hole(cx, MID, r, a);
+    for (const o of LV.objs){ if (o.t !== 'spike') continue; const ox = o.x - sc + o.w / 2; if (Math.abs(ox - cx) < r && o.seen < T - .1) o.seen = T; } }
   x.drawImage(DK, 0, 0);
-  // pulse ring edge
-  for (const p of pulses){ const r = 30 + p.t * 260; x.globalAlpha = Math.max(0, .5 - p.t * .6); x.strokeStyle = COL.blueLight; x.lineWidth = 1; x.beginPath(); x.arc(p.x - sc + 40 + p.t * 60, MID, r, 0, 7); x.stroke(); x.globalAlpha = 1; }
-  // faint glints on the floor and ceiling lines so the corridor is readable
+  for (const p of pulses){ const r = 30 + p.t * 240; x.globalAlpha = Math.max(0, .5 - p.t * .45); x.strokeStyle = COL.blueLight; x.lineWidth = 1; x.beginPath(); x.arc(p.x - sc + 50 + p.t * 70, MID, r, 0, 7); x.stroke(); x.globalAlpha = 1; }
+  for (const o of LV.objs){ const ox = Math.round(o.x - sc); if (ox < -30 || ox > W + 10) continue;
+    if (o.t === 'spike'){ const y = o.side === 'f' ? F : C, age = T - o.seen, near = ox - PX < 90 && ox - PX > -20;
+      if (age < 2.5){ x.globalAlpha = 1 - age / 2.5; x.fillStyle = COL.hazardLight; for (let k = 0; k < o.w; k += 8) x.fillRect(ox + k + 3, o.side === 'f' ? y - 7 : y + 6, 2, 1); x.fillRect(ox, o.side === 'f' ? y - 1 : y, o.w, 1); x.globalAlpha = 1; }
+      if (near && Math.floor(T * 3 + o.x) % 4){ x.fillStyle = COL.hazard; x.fillRect(ox + 2, o.side === 'f' ? y - 4 : y + 3, 1, 1); x.fillRect(ox + o.w - 4, o.side === 'f' ? y - 4 : y + 3, 1, 1); } }
+    else if (o.t === 'coin' && !o.taken){ x.fillStyle = FF.rgba(COL.coin, .35 + .2 * Math.sin(T * 5 + o.x)); x.fillRect(ox - 1, Math.round(o.y) - 1, 2, 2); } }
   x.fillStyle = FF.rgba(COL.blueLight, .35); for (let k = 0; k < W; k += 16){ const gx = (k - (S.x % 16) + W) % W; x.fillRect(gx, F, 2, 1); x.fillRect(gx, C - 1, 2, 1); }
 }
 function hud(){
   const f = FF.font;
-  if (mode === 'menu') return;
   f.draw(x, M.name, 6, 5, {color: COL.coin, outline: NIGHT});
   f.draw(x, String(score()), W - 6, 5, {align: 'right', color: '#ffffff', outline: NIGHT, scale: 2});
   const prog = clamp(S.x / (M.length + 40), 0, 1); x.fillStyle = '#20233a'; x.fillRect(6, H - 6, W - 12, 3); x.fillStyle = COL.blue; x.fillRect(6, H - 6, Math.round((W - 12) * prog), 3);
   if (M.id === 'heat'){ const hx = 6, hy = 16, hw = 90; x.fillStyle = '#20233a'; x.fillRect(hx, hy, hw, 6); const hc = S.heat > 75 ? (Math.floor(T * 12) % 2 ? '#ffffff' : COL.hazard) : S.heat > 50 ? '#ff6a1a' : '#ffb000';
-    x.fillStyle = hc; x.fillRect(hx, hy, Math.round(hw * S.heat / 100), 6); for (let k = 1; k < 4; k++){ x.fillStyle = NIGHT; x.fillRect(hx + k * hw / 4, hy, 1, 6); }
-    f.draw(x, 'x' + (1 + Math.floor(S.heat / 25)), hx + hw + 6, hy - 1, {color: hc, outline: NIGHT}); }
-  if (M.id === 'gears'){ for (let k = 0; k < 9; k++) drawGear(x, 10 + k * 12, 22, k < S.flips ? T : 0, k < S.flips ? COL.coin : '#3a3f5c'); }
+    x.fillStyle = hc; x.fillRect(hx, hy, Math.round(hw * S.heat / 100), 6); f.draw(x, 'x' + (1 + Math.floor(S.heat / 25)), hx + hw + 6, hy - 1, {color: hc, outline: NIGHT}); }
+  if (M.id === 'gears'){ for (let k = 0; k < 12; k++) drawGear(x, 10 + k * 12, 22, k < S.flips ? T : 0, k < S.flips ? COL.coin : '#3a3f5c'); if (S.flips <= 2 && Math.floor(T * 6) % 2) f.draw(x, S.flips ? 'LOW!' : 'EMPTY!', 160, 18, {color: COL.hazard, outline: NIGHT}); }
   if (M.id === 'size') f.draw(x, S.big ? 'BIG' : 'SMALL', 6, 16, {color: S.big ? COL.coin : COL.blueLight, outline: NIGHT});
-  if (M.id === 'chase'){ f.draw(x, 'GAP ' + Math.max(0, Math.round(S.gap)), 6, 16, {color: S.gap < 16 ? COL.hazard : '#1aff7a', outline: NIGHT}); }
+  if (M.id === 'chase'){ const gw = 90; x.fillStyle = '#20233a'; x.fillRect(6, 17, gw, 5); x.fillStyle = S.gap < 16 ? COL.hazard : '#1aff7a'; x.fillRect(6, 17, Math.round(gw * clamp(S.gap / 64, 0, 1)), 5);
+    if (S.combo >= 1 && S.t - S.lastCoinT < .45) f.draw(x, 'COMBO x' + (S.combo + 1), 102, 16, {color: COL.near, outline: NIGHT}); }
+  if (M.id === 'conga'){ f.draw(x, 'TRAIN ' + train.length + '  BANK +' + train.length * train.length * 10, 6, 16, {color: train.length >= 5 ? COL.perfect : '#ffffff', outline: NIGHT}); }
   if (T < 2.6 && mode === 'play'){ x.globalAlpha = Math.min(1, (2.6 - T) * 2); f.draw(x, TIPS[M.id], W / 2, 62, {align: 'center', color: '#ffffff', outline: NIGHT}); x.globalAlpha = 1; }
-  if (mode === 'dead' && deadT > .2){ x.fillStyle = 'rgba(5,6,13,.6)'; x.fillRect(0, 60, W, 46); f.draw(x, CAUSE[S.cause] || 'CRASH!', W / 2, 68, {align: 'center', color: COL.hazard, outline: NIGHT, scale: 2}); f.draw(x, 'TAP TO RETRY', W / 2, 90, {align: 'center', color: '#ffffff', outline: NIGHT}); }
+  if (mode === 'dead' && deadT > .2){ x.fillStyle = 'rgba(5,6,13,.6)'; x.fillRect(0, 60, W, 46); f.draw(x, CAUSE[S.cause] || 'CRASH!', W / 2, 68, {align: 'center', color: S.cause === 'echo' ? ICE : COL.hazard, outline: NIGHT, scale: 2}); f.draw(x, 'TAP TO RETRY', W / 2, 90, {align: 'center', color: '#ffffff', outline: NIGHT}); }
   if (mode === 'win'){ x.fillStyle = 'rgba(5,6,13,.7)'; x.fillRect(0, 54, W, 60); f.draw(x, 'CLEAR!', W / 2, 60, {align: 'center', color: COL.perfect, outline: NIGHT, scale: 2}); f.draw(x, 'SCORE ' + score() + '   BEST ' + (best[M.id] || 0), W / 2, 82, {align: 'center', color: '#ffffff', outline: NIGHT}); f.draw(x, 'TAP TO PLAY AGAIN', W / 2, 98, {align: 'center', color: COL.coin, outline: NIGHT}); }
 }
-const TIPS = {twin: 'ONE TAP FLIPS BOTH', size: 'EVERY FLIP: BIG <> SMALL', heat: 'LAVA = MORE POINTS. DON\'T OVERHEAT', dark: 'FLIP TO SEND LIGHT', gears: 'FLIPS COST GEARS', chase: 'COINS PUSH THE GLITCH BACK'};
-const CAUSE = {spike: 'SPIKED!', bar: 'TOO BIG!', crate: 'TOO SMALL!', burn: 'OVERHEAT!', caught: 'CAUGHT!'};
+const TIPS = {twin: 'ONE TAP FLIPS BOTH. LAND TOGETHER = SYNC', echo: 'YOUR GHOST REPEATS EVERY FLIP 1 SEC LATER', gears: 'FLIPS COST GEARS. GEARS GIVE +3', dark: 'FLIP TO SEND LIGHT', chase: 'COINS PUSH THE GLITCH. CHAIN THEM!', conga: 'COINS JOIN YOUR TRAIN. BANK AT GATES', size: 'EVERY FLIP: BIG <> SMALL', heat: 'LAVA = MORE POINTS. DON\'T OVERHEAT'};
+const CAUSE = {spike: 'SPIKED!', bar: 'TOO BIG!', crate: 'TOO SMALL!', burn: 'OVERHEAT!', caught: 'CAUGHT!', echo: 'GHOST HIT!'};
 const RULES = {
-  twin: '<b>التوأم المرآة</b> — فليبو فوق وروبو تحت. الضغطة الواحدة بتقلب الاتنين مع بعض، ولازم الاتنين يعدّوا.',
-  size: '<b>كبير وصغير</b> — كل قلبة بتبدّل الحجم. الصغير بيعدّي تحت العارضة الوردي، والكبير بيكسر الصناديق (والصغير بيموت فيها).',
-  heat: '<b>محرك الحرارة</b> — الوقوف على أرض الحمم بيرفع المضاعف لحد x4. السقف بيبرّدك. لو الحرارة كملت تموت.',
-  dark: '<b>العمق المظلم</b> — مش شايف غير حواليك. كل قلبة بتطلع موجة نور بتكشف اللي قدامك لحظة.',
-  gears: '<b>الزنبرك</b> — كل قلبة بتصرف ترس. التروس الذهبي بترجّع ٢، وأغلبها في أماكن خطر.',
-  chase: '<b>مطاردة الخلل</b> — جدار خلل جاي وراك. كل عملة بتزقّه لورا، والعملات الكتير في الأماكن الخطر.'
+  twin: '<b>التوأم المرآة</b> — فليبو فوق وروبو تحت، والضغطة الواحدة بتقلب الاتنين. لو الاتنين نزلوا على الأرض في نفس اللحظة تاخد <b>SYNC</b> ونقط زيادة.',
+  echo: '<b>صدى الزمن</b> (جديدة) — الشبح اللي وراك بيكرر كل قلبة بتعملها بعد ثانية. الشوك الأحمر ليك، والشوك التلجي للشبح. النقط الزرقا في النص هي قلباتك وهي رايحة للشبح.',
+  gears: '<b>الزنبرك</b> (أسهل) — بتبدأ بـ٨ قلبات. كل ترس ذهبي بيرجّع ٣، وأغلب التروس بقت في أماكن سهلة.',
+  dark: '<b>العمق المظلم</b> (أسهل) — النور حواليك أكبر. كل قلبة بتطلع موجة نور، والشوك اللي اتكشف بيفضل متعلّم ٢.٥ ثانية، والشوك القريب ليه عيون حمرا بتلمع.',
+  chase: '<b>مطاردة الخلل</b> (محسّنة) — العملات ورا بعض = <b>كومبو</b> بيزق الجدار أكتر. علامة <b>!</b> معناها إن الجدار هيقفز لقدام (SURGE)، فخزّن مسافة قبلها. الرقاقة الملونة في الخطر بتزق الجدار جامد.',
+  conga: '<b>قطر الكونجا</b> (جديدة) — كل عملة بتبقى فليبو صغير ماشي وراك. الشوك الرمّاش بيقطع القطر لو طلع عليه. عدّي من بوابة <b>BANK</b> عشان تصرف القطر: النقط = العدد² × ١٠.',
+  size: '<b>كبير وصغير</b> — كل قلبة بتبدّل الحجم. الصغير بيعدّي تحت العارضة، والكبير بيكسر الصناديق.',
+  heat: '<b>محرك الحرارة</b> — الحمم بترفع المضاعف لحد x4، والسقف بيبرّدك. لو الحرارة كملت تموت.'
 };
 
 /* ---------------- loop & input ---------------- */
 let last = performance.now();
 function frame(now){ const dt = Math.min(.05, (now - last) / 1000); last = now; if (M){ update(dt); render(); } requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
-const press = e => { if (e.target.closest && e.target.closest('button')) return; e.preventDefault(); tap(); };
+const press = e => { e.preventDefault(); tap(); };
 cv.addEventListener('pointerdown', press);
-addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter'){ e.preventDefault(); tap(); } if (e.code === 'Escape') toMenu(); });
-document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-m]').forEach(q => q.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); try { FF.audio.init(); } catch {} start(b.dataset.m); cv.focus(); }));
-function toMenu(){}
-window.LAB = {MECHS, buildLevel, advance, simStep, canFlip, doFlip, start, tap, get S(){ return S; }, get LV(){ return LV; }, get mode(){ return mode; }, update, render};
-start('twin');
+addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter'){ if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); e.preventDefault(); tap(); } });
+document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-m]').forEach(q => q.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); try { FF.audio.init(); } catch {} start(b.dataset.m); b.blur(); cv.focus(); }));
+window.LAB = {MECHS, buildLevel, advance, simStep, canFlip, doFlip, start, tap, get S(){ return S; }, get LV(){ return LV; }, get mode(){ return mode; }, update, render, train: () => train.length, _fill(n){ for (let i = 0; i < n; i++) train.push({skin: ['robo', 'candy', 'cat', 'slime', 'ghost', 'neon'][i % 6], born: T}); }, banked: () => banked};
+start('chase'); document.querySelector('[data-m="chase"]') && document.querySelectorAll('[data-m]').forEach(q => q.setAttribute('aria-pressed', q.dataset.m === 'chase' ? 'true' : 'false'));
 })();
 
 </script>
