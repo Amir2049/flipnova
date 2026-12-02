@@ -171,11 +171,18 @@ def end_card(path, name):
 def segment(src, work, idx, seg, kits):
     a, dur = seg["from"], seg["to"] - seg["from"]
     crop = seg.get("crop", 560)
-    xy = track(src, a, dur, crop, kits)
+    if "focus" in seg:                            # a set-piece: hold the frame on the spot and the goal
+        cx, cy = seg["focus"]
+        n = max(2, int(round(dur * FPS)))
+        xy = np.array([[min(max(cx - crop / 2, 0), IW - crop), min(max(cy - crop / 2, 0), IH - crop)]] * n)
+    else:
+        xy = track(src, a, dur, crop, kits)
     slow = seg.get("slow", 1.0)
     freeze = seg.get("freeze", 0.0)
-    states = []                                  # one overlay still per caption timing window
-    for j, c in enumerate(seg.get("captions", [{}])):
+    base = work / ("ov_%d_base.png" % idx)       # the bare frame, under every caption state
+    ad_still([], random.Random(SEED + idx)).save(base)
+    states = [(base, 0.0, 999.0)]                # then one overlay still per caption timing window
+    for j, c in enumerate(seg.get("captions", [])):
         p = work / ("ov_%d_%d.png" % (idx, j))
         ad_still([c] if c else [], random.Random(SEED + idx * 31 + j)).save(p)
         states.append((p, c.get("at", 0.0), c.get("until", 999.0)))
