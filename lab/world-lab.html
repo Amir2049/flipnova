@@ -17,11 +17,13 @@ canvas{width:100%;height:100%;image-rendering:pixelated;display:block;touch-acti
 .keys{color:var(--dim);font-size:13px;margin:6px 0 0}
 </style></head><body><main>
 <h1>FLIPNOVA · <span>معمل العوالم</span></h1>
-<p class="sub">نسخة ٣: شلنا "كبير وصغير" و"الشبح"، وفي فكرتين جداد طالعين من مهارات الابتكار.</p>
+<p class="sub">نسخة ٤: اليراعات وخطّط والعب جداد، ومعاهم كل الأفكار اللي عجبتك.</p>
 <div class="tabs">
 <button data-m="chase" aria-pressed="true">⭐ مطاردة الخلل<small>GLITCH CHASE</small></button>
-<button data-m="aval" aria-pressed="false">🆕 الانهيار التلجي<small>AVALANCHE · new</small></button>
-<button data-m="sling" aria-pressed="false">🆕 المقلاع<small>SLINGSHOT · new</small></button>
+<button data-m="aval" aria-pressed="false">الانهيار التلجي<small>AVALANCHE</small></button>
+<button data-m="sling" aria-pressed="false">المقلاع<small>SLINGSHOT</small></button>
+<button data-m="fly" aria-pressed="false">🆕 اليراعات<small>FIREFLIES · new</small></button>
+<button data-m="plan" aria-pressed="false">🆕 خطّط والعب<small>BLUEPRINT · new</small></button>
 <button data-m="twin" aria-pressed="false">التوأم المرآة<small>MIRROR TWINS</small></button>
 <button data-m="conga" aria-pressed="false">قطر الكونجا<small>CONGA LINE</small></button>
 <button data-m="dark" aria-pressed="false">العمق المظلم<small>DEEP DARK</small></button>
@@ -67,7 +69,7 @@ const bodyX = (M, s, i) => s.x + (M.bodyDX ? M.bodyDX(i) : 0);
 
 /* one simulation step; returns a death cause or null */
 function simStep(M, s, objs){
-  s.t += DT; s.x += M.speed * DT; s.since += DT;
+  s.t += DT; s.x += (M.speedAt ? M.speedAt(s, objs) : M.speed) * DT; s.since += DT;
   const gMul = M.gMul ? M.gMul(s) : 1;
   for (let i = 0; i < s.b.length; i++){ const [top, bot] = M.lanes[i], d = M.dims(s, i); stepBody(s.b[i], DT, top, bot, d.h, gMul); }
   if (M.tick){ const c = M.tick(s, DT, objs); if (c) return c; }
@@ -75,14 +77,14 @@ function simStep(M, s, objs){
     const bx = bodyX(M, s, i), d = M.dims(s, i), py = s.b[i].y, x0 = bx + (12 - d.w) / 2;
     for (let k = lowerBound(objs, bx - 70); k < objs.length; k++){
       const o = objs[k]; if (o.x > bx + 30) break; if ((o.lane || 0) !== i) continue; if (o.x + (o.w || 12) < bx - 4) continue;
-      if (o.t === 'spike' || (o.t === 'blink' && blinkOn(o, s.t))){ const r = spikeRect(M, o); if (hit(x0 + 1, py + 1, d.w - 2, d.h - 2, r[0], r[1], r[2], r[3])) return i && M.ghostCause ? M.ghostCause : 'spike'; }
+      if (o.t === 'spike' || (o.t === 'blink' && blinkOn(o, s.t)) || (o.t === 'fly' && M.lit(s))){ const r = spikeRect(M, o); if (hit(x0 + 1, py + 1, d.w - 2, d.h - 2, r[0], r[1], r[2], r[3])) return i && M.ghostCause ? M.ghostCause : 'spike'; }
       else if (M.collide){ const c = M.collide(s, o, i, x0, py, d); if (c) return c; }
     }
   }
   return null;
 }
 function canFlip(M, s){ if (s.since < .07) return false; if (!(s.b.some(b => b.gr) || s.since > .3)) return false; return M.canFlip ? M.canFlip(s) : true; }
-function doFlip(M, s){ if (M.flipBodies) M.flipBodies(s); else s.b.forEach(flipBody); s.since = 0; if (M.onFlip) M.onFlip(s); }
+function doFlip(M, s){ const prev = s.since; if (M.flipBodies) M.flipBodies(s); else s.b.forEach(flipBody); s.since = 0; if (M.onFlip) M.onFlip(s, prev); }
 function keyOf(M, s){ return s.b.map(b => [Math.round(b.y), Math.round(b.vy / 25), b.grav, b.gr ? 1 : 0].join(',')).join('|') + '|' + Math.min(4, Math.floor(s.since / .075)) + (M.key ? '|' + M.key(s) : ''); }
 
 /* search: carry the set of reachable states across a stretch of level */
@@ -294,6 +296,40 @@ const MECHS = {
       return {objs: o, w: kind === 'zig' ? 170 : 130 - diff * 15};
     }
   }),
+
+  /* new (fireflies): firefly spikes kill while lit; every flip makes the swarm flash and go dark; a steady rhythm keeps them dark longer */
+  fly: Object.assign({}, BASE, {
+    id: 'fly', world: 'cosmos', name: 'FIREFLIES', speed: 116, length: 4800, tag: 'new',
+    init(){ const s = one(); s.since = 9; s.streak = 0; s.lastInt = 9; return s; },
+    win: s => .5 + .1 * s.streak,
+    lit(s){ return s.since >= this.win(s); },
+    onFlip(s, prev){ if (Math.abs(prev - s.lastInt) < .12 && prev < 1.4) s.streak = Math.min(4, s.streak + 1); else s.streak = 0; s.lastInt = prev; },
+    key: s => s.streak + ',' + Math.round(Math.min(s.lastInt, 2) * 8),
+    chunk(rng, x, diff){
+      const o = [], kind = pick(rng, diff < .2 ? ['fly', 'col', 'coins'] : ['fly', 'col', 'col', 'mix', 'coins', 'twocol']);
+      const fly = (fx, w, side) => ({t: 'fly', x: fx, w, side, lane: 0});
+      if (kind === 'fly') o.push(fly(x + 50, 32, pick(rng, ['f', 'c'])));
+      else if (kind === 'col') o.push(fly(x + 60, 24, 'f'), fly(x + 60, 24, 'c'));
+      else if (kind === 'twocol') o.push(fly(x + 40, 16, 'f'), fly(x + 40, 16, 'c'), fly(x + 110, 16, 'f'), fly(x + 110, 16, 'c'));
+      else if (kind === 'mix'){ const side = pick(rng, ['f', 'c']); o.push(spike(x + 40, 16, side), fly(x + 90, 24, side === 'f' ? 'c' : 'f')); }
+      else { const side = pick(rng, ['f', 'c']); coinRow(o, x + 20, side === 'f' ? F - 18 : C + 6, 4, 14); o.push(fly(x + 90, 24, side)); }
+      return {objs: o, w: kind === 'twocol' ? 170 : 140 - diff * 15};
+    }
+  }),
+
+  /* new (mise en place): a gate stops time; a cursor sweeps the gauntlet and each tap drops a flip marker; then it runs itself at double speed */
+  plan: Object.assign({}, BASE, {
+    id: 'plan', world: 'volcano', name: 'BLUEPRINT', speed: 112, length: 4600, tag: 'new', cap: 300,
+    speedAt(s, objs){ for (let k = Math.min(objs.length - 1, lowerBound(objs, s.x + 1) - 1), n = 0; k >= 0 && n < 16; k--, n++){ const o = objs[k]; if (o.t === 'plan' && s.x >= o.x && s.x < o.x + o.w) return this.speed * 2.1; } return this.speed; },
+    chunk(rng, x, diff){
+      const o = [], kind = pick(rng, ['gaunt', 'easy', 'gaunt']);
+      if (kind === 'easy'){ o.push(spike(x + 50, 24, pick(rng, ['f', 'c']))); coinRow(o, x + 90, MID - 4, 3, 14); return {objs: o, w: 140}; }
+      const gx = x + 70, gw = 280 + Math.floor(diff * 3) * 40; o.push({t: 'plan', x: gx, w: gw});
+      let side = pick(rng, ['f', 'c']), px = gx + 40;
+      while (px < gx + gw - 30){ o.push(spike(px, 16 + Math.floor(rng() * 3) * 8, side)); if (rng() < .45) o.push(coin(px + 8, side === 'f' ? C + 6 : F - 18)); side = rng() < .7 ? (side === 'f' ? 'c' : 'f') : side; px += 46 + Math.floor(rng() * 4) * 10; }
+      return {objs: o, w: gw + 110};
+    }
+  }),
   /* earlier idea kept for comparison */
   heat: Object.assign({}, BASE, {
     id: 'heat', world: 'volcano', name: 'HEAT ENGINE', speed: 128, length: 5200, tag: 'old',
@@ -318,7 +354,7 @@ const MECHS = {
 const cv = document.getElementById('lab'), x = cv.getContext('2d');
 const DK = FF.makeCanvas(W, H), dx = DK.getContext('2d');
 let M = null, LV = null, S = null, mode = 'menu', T = 0, deadT = 0, fx = [], rings = [], pops = [], shake = 0, pulses = [], best = {};
-let train = [], hist = [], banked = 0, warn = 0;
+let train = [], hist = [], banked = 0, warn = 0, plan = null, planCam = 0;
 try { best = JSON.parse(localStorage.getItem('flipnova_lab_best') || '{}'); } catch {}
 const snd = (n, o) => { try { FF.audio.play(n, o); } catch {} };
 const PXOF = () => M.px || FF.PLAYER_X;
@@ -327,7 +363,7 @@ function start(id){
   M = MECHS[id]; const seed = (Date.now() & 0xffff) + 17;
   LV = buildLevel(M, seed); S = M.init(); S.coins = 0;
   LV.objs.forEach(o => { o.taken = false; o.broken = false; o.seen = -9; });
-  mode = 'play'; T = 0; deadT = 0; fx = []; rings = []; pops = []; pulses = []; train = []; hist = []; banked = 0; warn = 0;
+  mode = 'play'; T = 0; deadT = 0; fx = []; rings = []; pops = []; pulses = []; train = []; hist = []; banked = 0; warn = 0; plan = null; planCam = 0;
   document.getElementById('rule').innerHTML = RULES[id];
   window.__lab = {M, LV, S};
 }
@@ -336,12 +372,35 @@ function tap(){
   if (mode === 'dead' && deadT > .35) return start(M.id);
   if (mode === 'win' && deadT > .6) return start(M.id);
   if (mode !== 'play') return;
+  if (plan){ if (plan.phase === 'plan' && plan.cx < plan.g.x + plan.g.w && (!plan.marks.length || plan.cx - plan.marks[plan.marks.length - 1] > 6)){ plan.marks.push(plan.cx); predict(); snd('ui'); ring(plan.cx, MID, COL.perfect, 8, .2); } return; }
   if (!canFlip(M, S)){ if (M.id === 'gears' && S.flips <= 0){ snd('lock'); ring(S.x + 6, S.b[0].y + 6, COL.hazard, 10, .2); } return; }
   doFlip(M, S); snd('flip', {up: S.b[0].grav < 0});
   const flipped = M.id === 'sling' && S.released ? [] : S.b.map((_, i) => i);
   flipped.forEach(i => { const b = S.b[i], [top, bot] = M.lanes[i]; burst(bodyX(M, S, i) + 6, b.grav < 0 ? bot : top, b.grav < 0 ? COL.blue : COL.purple, 5, 40); });
   if (M.id === 'dark') pulses.push({x: S.x + 6, t: 0});
+  if (M.id === 'fly'){ for (let k = 0; k < 18; k++) fx.push({x: S.x - 40 + Math.random() * 300, y: C + 8 + Math.random() * (F - C - 16), vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20, t: 0, life: .35, c: '#fff6a0'}); if (S.streak) { pop('SYNC x' + (S.streak + 1), S.x + 6, MID - 20, '#d8ff5a'); snd('perfect'); } }
   if (S.released){ S.released = 0; snd('world'); ring(S.x + 6, S.b[0].y + 6, COL.perfect, 18, .3); burst(S.x + 6, S.b[0].y + 6, [COL.perfect, '#ffffff'], 10, 90); shake = .12; }
+}
+
+/* BLUEPRINT: plan, count-in, then execute the markers */
+function planStep(dt){
+  if (!plan){ const g = LV.objs.find(o => o.t === 'plan' && !o.done && S.x >= o.x - 46 && S.x < o.x); if (!g) return false;
+    plan = {g, snap: cloneLive(S), marks: [], cx: g.x - 10, phase: 'plan', t: 0, tries: 1, path: [], crash: null}; planCam = S.x - PXOF(); predict(); snd('uiGo'); return true; }
+  if (plan.phase === 'plan'){ plan.t += dt; plan.cx += dt * (plan.g.w + 30) / 3.2; if (plan.cx >= plan.g.x + plan.g.w + 20){ plan.phase = 'go'; plan.t = 0; snd('ui'); } return true; }
+  if (plan.phase === 'go'){ plan.t += dt; if (plan.t > .45){ plan.phase = 'exec'; plan.next = 0; snd('uiGo'); } return true; }
+  // exec: markers fire the flips; the player's taps are ignored
+  while (plan.next < plan.marks.length && S.x + 6 >= plan.marks[plan.next]){ if (canFlip(M, S)){ doFlip(M, S); snd('flip', {up: S.b[0].grav < 0}); burst(S.x + 6, S.b[0].grav < 0 ? F : C, COL.perfect, 5, 40); } else pop('X', plan.marks[plan.next], MID, COL.hazard); plan.next++; }
+  if (S.x > plan.g.x + plan.g.w + 6){ plan.g.done = true; pop(plan.tries === 1 ? 'FIRST TRY!' : 'CLEAR!', S.x + 30, MID - 20, COL.perfect); snd('record'); ring(S.x + 6, S.b[0].y + 6, COL.perfect, 22, .35); S.coins += plan.tries === 1 ? 5 : 0; plan = null; }
+  return false;
+}
+function cloneLive(s){ const o = clone(s); return o; }
+function predict(){
+  if (!plan) return; const s = cloneLive(plan.snap), objs = LV.solid || (LV.solid = LV.objs.filter(o => o.t !== 'coin')), end = plan.g.x + plan.g.w + 20; let k = 0, n = 0; plan.path = []; plan.crash = null;
+  while (s.x < end && n < 4000){ while (k < plan.marks.length && s.x + 6 >= plan.marks[k]){ if (canFlip(M, s)) doFlip(M, s); k++; }
+    const c = simStep(M, s, objs); n++; if (n % 2 === 0) plan.path.push([s.x + 6, s.b[0].y + 6]); if (c){ plan.crash = [s.x + 6, s.b[0].y + 6]; break; } }
+}
+function planDeath(){ // a failed plan rewinds to the gate
+  S = cloneLive(plan.snap); S.coins = S.coins || 0; plan.phase = 'plan'; plan.cx = plan.g.x - 10; plan.t = 0; plan.tries++; plan.old = plan.marks; plan.marks = []; predict(); window.__lab.S = S;
 }
 function burst(px, py, c, n, sp){ for (let i = 0; i < n; i++){ const a = Math.random() * 6.28, v = sp * (.4 + .8 * Math.random()); fx.push({x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: .4 + .3 * Math.random(), c: Array.isArray(c) ? c[i % c.length] : c}); } }
 function ring(rx, ry, c, R, life){ rings.push({x: rx, y: ry, c, R, t: 0, life}); }
@@ -355,6 +414,7 @@ function update(dt){
   for (const p of pulses) p.t += dt; pulses = pulses.filter(p => p.t < 1.3);
   shake = Math.max(0, shake - dt); warn = Math.max(0, warn - dt);
   if (mode !== 'play'){ deadT += dt; return; }
+  if (M.id === 'plan' && planStep(dt)) return;
   let acc = dt;
   while (acc > 1e-9){ const h = Math.min(DT, acc); acc -= h;
     const prevG = S.b.map(b => b.gr);
@@ -400,6 +460,7 @@ function events(prevG){
 }
 function trainPos(j){ const tx = S.x - (j + 1) * 11; if (!hist.length || hist[0][0] > tx) return null; let lo = 0, hi = hist.length - 1; while (lo < hi){ const m = (lo + hi + 1) >> 1; if (hist[m][0] <= tx) lo = m; else hi = m - 1; } return [tx, hist[lo][1], hist[lo][2]]; }
 function die(cause){
+  if (plan && plan.phase === 'exec'){ S.b.forEach(b => burst(S.x + 6, b.y + 6, [COL.hazard, '#ffffff'], 16, 90)); snd('crash'); shake = .25; pop('REPLAN', S.x + 6, MID - 20, COL.hazard); planDeath(); mode = 'play'; return; }
   mode = 'dead'; deadT = 0; shake = .3; snd('crash');
   S.b.forEach((b, i) => burst(bodyX(M, S, i) + 6, b.y + 6, S.cause === 'buried' ? ['#ffffff', ICE, '#cfe9ff'] : [COL.hazard, '#ff5a3c', '#ffffff'], 22, 100));
   S.cause = cause;
@@ -413,7 +474,9 @@ function drawGear(c, gx, gy, t, col){ for (let k = 0; k < 8; k++){ const a = k /
 function iceSpikes(c, sx, y, w, dir){ for (let k = 0; k < w; k += 8){ for (let r = 0; r < 6; r++){ const half = Math.max(0, 3 - Math.floor(r / 2)); c.fillStyle = r < 2 ? '#ffffff' : ICE; c.fillRect(sx + k + 4 - half - 1, dir === 'up' ? y - 6 + r : y + 5 - r, half * 2 + 1, 1); } } }
 function drawFlip(c, px, py, b, opts){ FF.drawFlippo(c, Math.round(px), Math.round(py), Object.assign({skin: 'flippo', face: b.gr ? 'run' : 'flip', foot: b.gr ? 1 & Math.floor(T * 14) : -1, flipY: b.grav < 0, t: T}, opts || {})); }
 function render(){
-  const world = FF.worldById(M.world), PX = PXOF(), sc = Math.round(S.x - PX);
+  const world = FF.worldById(M.world), PX = PXOF();
+  let sc = Math.round(S.x - PX);
+  if (M.id === 'plan'){ const want = plan && plan.phase !== 'exec' ? Math.max(S.x - PX, plan.cx - 200) : S.x - PX; planCam += (want - planCam) * .15; if (!plan || plan.phase === 'exec') planCam = Math.max(planCam, S.x - PX - 40); sc = Math.round(planCam); }
   x.save(); if (shake > 0) x.translate(Math.round((Math.random() - .5) * 6 * shake * 3), Math.round((Math.random() - .5) * 6 * shake * 3));
   FF.drawWorld(x, world, sc, T, {edge: S.b[0].grav > 0 ? COL.blue : COL.purple});
   if (M.id === 'twin'){ x.fillStyle = '#0a0d20'; x.fillRect(0, MID - 2, W, 4); x.fillStyle = COL.blueLight; x.fillRect(0, MID - 2, W, 1); x.fillStyle = COL.purpleLight; x.fillRect(0, MID + 1, W, 1); }
@@ -423,6 +486,8 @@ function render(){
     const [top, bot] = laneOf(M, o);
     if (o.t === 'spike') FF.drawSpikes(x, ox, o.side === 'f' ? bot : top, o.w, o.side === 'f' ? 'up' : 'down');
     else if (o.t === 'well') drawWell(ox, o);
+    else if (o.t === 'fly') drawFly(ox, o, o.side === 'f' ? bot : top);
+    else if (o.t === 'plan') drawGate(ox, o);
     else if (o.t === 'blink'){ const on = blinkOn(o, S.t), soon = !on && ((S.t + o.ph) % o.per) > o.per - .35, y = o.side === 'f' ? bot : top;
       if (on) FF.drawSpikes(x, ox, y, o.w, o.side === 'f' ? 'up' : 'down');
       else { x.fillStyle = soon && Math.floor(T * 16) % 2 ? COL.hazardLight : 'rgba(255,90,120,.4)'; for (let k = 0; k < o.w; k += 8) x.fillRect(ox + k + 2, o.side === 'f' ? y - 2 : y, 4, 2); } }
@@ -442,13 +507,14 @@ function render(){
     x.save(); x.translate(Math.round(p[0] - sc), Math.round(p[1] + 2 + (p[2] > 0 ? -hop : hop))); x.scale(.75, .75); FF.drawFlippo(x, 0, 0, {skin: f.skin, face: 'run', foot: 1 & Math.floor(T * 14 + j), flipY: p[2] < 0, t: T}); x.restore(); });
   // twin tether
   if (M.id === 'twin' && mode !== 'dead'){ const a = S.b[0].y + 6, b2 = S.b[1].y + 6; for (let yy = Math.min(a, b2); yy < Math.max(a, b2); yy += 4){ x.fillStyle = FF.rgba(COL.perfect, .35 + .25 * Math.sin(T * 10 + yy)); x.fillRect(PX + 6, Math.round(yy), 1, 2); } }
-  if (mode === 'play' || mode === 'win') S.b.forEach((b, i) => { const d = M.dims(S, i), bx = PX + (bodyX(M, S, i) - S.x) + (12 - d.w) / 2;
+  if (mode === 'play' || mode === 'win') S.b.forEach((b, i) => { const d = M.dims(S, i), bx = Math.round(bodyX(M, S, i) - sc) + (12 - d.w) / 2;
     const sk = M.id === 'twin' && i ? 'robo' : 'flippo';
     if (d.w === 12) drawFlip(x, bx, b.y, b, {skin: sk});
     else { const s2 = d.w / 12, tmp = FF.makeCanvas(16, 20), tc = tmp.getContext('2d'); FF.drawFlippo(tc, 2, 4, {skin: sk, face: b.gr ? 'run' : 'flip', foot: -1, flipY: b.grav < 0, t: T});
       x.imageSmoothingEnabled = false; x.drawImage(tmp, Math.round(bx - 2 * s2), Math.round(b.y - 4 * s2), Math.round(16 * s2), Math.round(20 * s2)); } });
   // echo: pending flips shown as ticks travelling to the ghost
   if (M.id === 'aval') avalanche(sc, PX);
+  if (plan) drawPlan(sc);
   for (const p of fx){ x.globalAlpha = 1 - p.t / p.life; x.fillStyle = p.c; x.fillRect(Math.round(p.x - sc), Math.round(p.y), 2, 2); } x.globalAlpha = 1;
   for (const r of rings){ const p = r.t / r.life, R = Math.max(1, r.R * (1 - Math.pow(1 - p, 3))), n = Math.max(8, Math.round(R * 1.6)); x.globalAlpha = 1 - p; x.fillStyle = r.c;
     for (let k = 0; k < n; k++){ const a = k / n * 6.28; x.fillRect(Math.round(r.x - sc + Math.cos(a) * R), Math.round(r.y + Math.sin(a) * R), 1, 1); } } x.globalAlpha = 1;
@@ -457,6 +523,32 @@ function render(){
   x.restore();
   if (M.id === 'chase' && mode === 'play' && S.gap < 16) tear();
   hud();
+}
+function drawFly(ox, o, y){
+  const lit = M.lit(S), dir = o.side === 'f' ? 1 : -1;
+  if (lit){ x.fillStyle = 'rgba(216,255,90,.18)'; x.fillRect(ox - 2, o.side === 'f' ? y - 12 : y, o.w + 4, 12);
+    for (let k = 0; k < o.w; k += 8){ for (let r = 0; r < 6; r++){ const half = Math.max(0, 3 - Math.floor(r / 2)); x.fillStyle = r < 2 ? '#fff6a0' : '#c8ff3a'; x.fillRect(ox + k + 4 - half - 1, dir > 0 ? y - 6 + r : y + 5 - r, half * 2 + 1, 1); } }
+    for (let k = 0; k < 3; k++){ const fx2 = ox + (k * 9 + Math.sin(T * 3 + k + o.x) * 4) % o.w, fy = y - dir * (9 + Math.sin(T * 5 + k * 2) * 3); x.fillStyle = Math.floor(T * 8 + k) % 3 ? '#fff6a0' : '#ffffff'; x.fillRect(Math.round(fx2), Math.round(fy), 2, 2); } }
+  else { x.fillStyle = 'rgba(200,255,58,.28)'; for (let k = 0; k < o.w; k += 8) x.fillRect(ox + k + 3, dir > 0 ? y - 3 : y + 1, 3, 2); }
+}
+function drawGate(ox, o){
+  const done = o.done; x.fillStyle = FF.rgba(done ? COL.perfect : '#ff6a1a', done ? .05 : .08); x.fillRect(ox, C, o.w, F - C);
+  for (let yy = C; yy < F; yy += 6){ x.fillStyle = done ? COL.perfect : (Math.floor(yy / 6 + T * 6) % 2 ? '#ff6a1a' : '#ffd23f'); x.fillRect(ox - 3, yy, 3, 3); x.fillRect(ox + o.w, yy, 3, 3); }
+  if (!done) FF.font.draw(x, 'PLAN', ox + 2, C + 3, {color: '#ffd23f', outline: NIGHT});
+}
+function drawPlan(sc){
+  const g = plan.g;
+  // predicted path, crash mark, markers, cursor
+  if (plan.phase !== 'exec'){ x.fillStyle = 'rgba(5,6,13,.25)'; x.fillRect(0, C, W, F - C);
+    for (let k = 0; k < plan.path.length; k += 3){ const [px, py] = plan.path[k]; x.fillStyle = plan.crash ? (k % 12 < 6 ? '#ffffff' : '#ff8aa0') : (k % 12 < 6 ? '#ffffff' : COL.perfect); x.fillRect(Math.round(px - sc) - 1, Math.round(py) - 1, 2, 2); }
+    if (plan.crash){ const cx = Math.round(plan.crash[0] - sc), cy = Math.round(plan.crash[1]); x.fillStyle = COL.hazard; for (let d = -3; d <= 3; d++){ x.fillRect(cx + d, cy + d, 2, 2); x.fillRect(cx + d, cy - d, 2, 2); } }
+    else { const last = plan.path[plan.path.length - 1]; if (last) FF.font.draw(x, 'OK', Math.round(last[0] - sc) - 8, Math.round(last[1]) - 10, {color: COL.perfect, outline: NIGHT}); }
+    if (plan.old) plan.old.forEach(m => { x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(Math.round(m - sc), C, 1, F - C); });
+  }
+  plan.marks.forEach((m, i) => { const mx = Math.round(m - sc), used = plan.phase === 'exec' && i < plan.next; x.fillStyle = used ? 'rgba(100,255,160,.35)' : COL.perfect; x.fillRect(mx, C, 1, F - C); x.fillRect(mx - 2, MID - 2, 5, 5); x.fillStyle = NIGHT; x.fillRect(mx - 1, MID - 1, 3, 3); });
+  if (plan.phase === 'plan'){ const cx = Math.round(plan.cx - sc); x.fillStyle = '#ffd23f'; x.fillRect(cx, C, 2, F - C); x.fillStyle = 'rgba(255,210,63,.2)'; x.fillRect(cx - 6, C, 6, F - C);
+    FF.font.draw(x, 'TAP: FLIP HERE   TRY ' + plan.tries, W / 2, 22, {align: 'center', color: '#ffd23f', outline: NIGHT}); }
+  if (plan.phase === 'go') FF.font.draw(x, 'GO!', W / 2, MID - 8, {align: 'center', color: COL.perfect, outline: NIGHT, scale: 3});
 }
 function drawWell(ox, o){
   const cy = MID, R = MECHS.sling.R, pulse = Math.sin(T * 4) * 1.5;
@@ -510,6 +602,8 @@ function hud(){
     x.fillStyle = hc; x.fillRect(hx, hy, Math.round(hw * S.heat / 100), 6); f.draw(x, 'x' + (1 + Math.floor(S.heat / 25)), hx + hw + 6, hy - 1, {color: hc, outline: NIGHT}); }
   if (M.id === 'gears'){ for (let k = 0; k < 12; k++) drawGear(x, 10 + k * 12, 22, k < S.flips ? T : 0, k < S.flips ? COL.coin : '#3a3f5c'); if (S.flips <= 2 && Math.floor(T * 6) % 2) f.draw(x, S.flips ? 'LOW!' : 'EMPTY!', 160, 18, {color: COL.hazard, outline: NIGHT}); }
   if (M.id === 'aval'){ const gw = 90; x.fillStyle = '#20233a'; x.fillRect(6, 17, gw, 5); x.fillStyle = S.gap < 18 ? COL.hazard : ICE; x.fillRect(6, 17, Math.round(gw * clamp(S.gap / 72, 0, 1)), 5); f.draw(x, 'PILLARS ' + S.pil.length, 102, 16, {color: ICE, outline: NIGHT}); }
+  if (M.id === 'fly'){ const lit = M.lit(S), win = M.win(S), left = Math.max(0, win - S.since); x.fillStyle = '#20233a'; x.fillRect(6, 17, 60, 5); x.fillStyle = lit ? '#c8ff3a' : '#3a3f5c'; x.fillRect(6, 17, Math.round(60 * (lit ? 1 : 1 - left / win)), 5); f.draw(x, lit ? 'LIT' : 'DARK', 70, 16, {color: lit ? '#d8ff5a' : '#9aa3c7', outline: NIGHT}); if (S.streak) f.draw(x, 'SYNC x' + (S.streak + 1), 110, 16, {color: '#d8ff5a', outline: NIGHT}); }
+  if (M.id === 'plan' && plan && plan.phase === 'exec') f.draw(x, 'AUTO', 6, 16, {color: COL.perfect, outline: NIGHT});
   if (M.id === 'sling' && S.orb) f.draw(x, 'TAP TO LAUNCH!', W / 2, 24, {align: 'center', color: COL.perfect, outline: NIGHT});
   if (M.id === 'chase'){ const gw = 90; x.fillStyle = '#20233a'; x.fillRect(6, 17, gw, 5); x.fillStyle = S.gap < 16 ? COL.hazard : '#1aff7a'; x.fillRect(6, 17, Math.round(gw * clamp(S.gap / 64, 0, 1)), 5);
     if (S.combo >= 1 && S.t - S.lastCoinT < .45) f.draw(x, 'COMBO x' + (S.combo + 1), 102, 16, {color: COL.near, outline: NIGHT}); }
@@ -518,11 +612,13 @@ function hud(){
   if (mode === 'dead' && deadT > .2){ x.fillStyle = 'rgba(5,6,13,.6)'; x.fillRect(0, 60, W, 46); f.draw(x, CAUSE[S.cause] || 'CRASH!', W / 2, 68, {align: 'center', color: S.cause === 'buried' ? ICE : COL.hazard, outline: NIGHT, scale: 2}); f.draw(x, 'TAP TO RETRY', W / 2, 90, {align: 'center', color: '#ffffff', outline: NIGHT}); }
   if (mode === 'win'){ x.fillStyle = 'rgba(5,6,13,.7)'; x.fillRect(0, 54, W, 60); f.draw(x, 'CLEAR!', W / 2, 60, {align: 'center', color: COL.perfect, outline: NIGHT, scale: 2}); f.draw(x, 'SCORE ' + score() + '   BEST ' + (best[M.id] || 0), W / 2, 82, {align: 'center', color: '#ffffff', outline: NIGHT}); f.draw(x, 'TAP TO PLAY AGAIN', W / 2, 98, {align: 'center', color: COL.coin, outline: NIGHT}); }
 }
-const TIPS = {twin: 'ONE TAP FLIPS BOTH. LAND TOGETHER = SYNC', sling: 'PLANETS CATCH YOU. TAP TO LAUNCH', aval: 'EVERY LANDING PLANTS AN ICE PILLAR', gears: 'FLIPS COST GEARS. GEARS GIVE +3', dark: 'FLIP TO SEND LIGHT', chase: 'COINS PUSH THE GLITCH. CHAIN THEM!', conga: 'COINS JOIN YOUR TRAIN. BANK AT GATES', heat: 'LAVA = MORE POINTS. DON\'T OVERHEAT'};
+const TIPS = {twin: 'ONE TAP FLIPS BOTH. LAND TOGETHER: SYNC', sling: 'PLANETS CATCH YOU. TAP TO LAUNCH', fly: 'FLIP: FIREFLIES GO DARK. KEEP A RHYTHM', plan: 'AT A GATE: TAP TO PLACE YOUR FLIPS', aval: 'EVERY LANDING PLANTS AN ICE PILLAR', gears: 'FLIPS COST GEARS. GEARS GIVE +3', dark: 'FLIP TO SEND LIGHT', chase: 'COINS PUSH THE GLITCH. CHAIN THEM!', conga: 'COINS JOIN YOUR TRAIN. BANK AT GATES', heat: 'LAVA: MORE POINTS. DON\'T OVERHEAT'};
 const CAUSE = {spike: 'SPIKED!', bar: 'TOO BIG!', crate: 'TOO SMALL!', burn: 'OVERHEAT!', caught: 'CAUGHT!', buried: 'BURIED!'};
 const RULES = {
   twin: '<b>التوأم المرآة</b> — فليبو فوق وروبو تحت، والضغطة الواحدة بتقلب الاتنين. لو الاتنين نزلوا على الأرض في نفس اللحظة تاخد <b>SYNC</b> ونقط زيادة.',
   sling: '<b>المقلاع</b> (جديدة) — الكوكب البنفسجي بيمسكك وإنت طاير وبيلفّك حواليه. اضغط عشان تنطلق: لو الضغطة وإنت طالع هتروح للسقف، ولو وإنت نازل هتروح للأرض. اختار الجنب اللي مافيهوش شوك، ولمّ العملات اللي على المدار.',
+  fly: '<b>اليراعات</b> (جديدة) — الشوك الأصفر المنوّر بيقتل. كل قلبة بتخلّي اليراعات تومض وتطفي نص ثانية، والشوك الطافي آمن. لو قلباتك على إيقاع ثابت، اليراعات بتتزامن معاك والضلمة بتطول (SYNC). الشريط فوق بيوريك فاضل قد إيه على ما ينوروا.',
+  plan: '<b>خطّط والعب</b> (جديدة) — عند البوابة البرتقاني الوقت بيقف ومؤشر أصفر بيمشي على المنطقة. كل ضغطة بتحط علامة قلبة مكان المؤشر، والخط المنقّط بيوريك مسار فليبو، وX حمرا مكان ما هيموت. بعدين المنطقة بتتلعب لوحدها بسرعة الضعف. لو فشلت ترجع تخطط تاني، ولو نجحت من أول مرة تاخد بونص.',
   aval: '<b>الانهيار التلجي</b> (جديدة) — انهيار تلج بيطاردك. كل ما تقلب وتنزل على الناحية التانية بتزرع عمود تلج بيوقف الانهيار لحظة. العملات بتبعده كمان. القلب الكتير مش هيكفي لوحده.',
   gears: '<b>الزنبرك</b> (أسهل) — بتبدأ بـ٨ قلبات. كل ترس ذهبي بيرجّع ٣، وأغلب التروس بقت في أماكن سهلة.',
   dark: '<b>العمق المظلم</b> (أسهل) — النور حواليك أكبر. كل قلبة بتطلع موجة نور، والشوك اللي اتكشف بيفضل متعلّم ٢.٥ ثانية، والشوك القريب ليه عيون حمرا بتلمع.',
@@ -539,7 +635,7 @@ const press = e => { e.preventDefault(); tap(); };
 cv.addEventListener('pointerdown', press);
 addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter'){ if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); e.preventDefault(); tap(); } });
 document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-m]').forEach(q => q.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); try { FF.audio.init(); } catch {} start(b.dataset.m); b.blur(); cv.focus(); }));
-window.LAB = {MECHS, buildLevel, advance, simStep, canFlip, doFlip, start, tap, get S(){ return S; }, get LV(){ return LV; }, get mode(){ return mode; }, update, render, train: () => train.length, _fill(n){ for (let i = 0; i < n; i++) train.push({skin: ['robo', 'candy', 'cat', 'slime', 'ghost', 'neon'][i % 6], born: T}); }, banked: () => banked};
+window.LAB = {get plan(){ return plan; }, predict, _marks(m){ if (plan){ plan.marks = m.slice(); predict(); } }, MECHS, buildLevel, advance, simStep, canFlip, doFlip, start, tap, get S(){ return S; }, get LV(){ return LV; }, get mode(){ return mode; }, update, render, train: () => train.length, _fill(n){ for (let i = 0; i < n; i++) train.push({skin: ['robo', 'candy', 'cat', 'slime', 'ghost', 'neon'][i % 6], born: T}); }, banked: () => banked};
 start('chase'); document.querySelector('[data-m="chase"]') && document.querySelectorAll('[data-m]').forEach(q => q.setAttribute('aria-pressed', q.dataset.m === 'chase' ? 'true' : 'false'));
 })();
 
