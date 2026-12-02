@@ -116,13 +116,26 @@ def main(src, out, brand):
         size = Image.open(out / logo).size
         Image.open(brand / "app_icon.png").convert("RGBA").resize(size, Image.LANCZOS).save(out / logo)
     # the ad boards round the pitch carry other people's names: every board becomes the game's own
-    for board in (out / "media/textures/adboards").glob("*.png"):
+    boards = list((out / "media/textures/adboards").glob("*.png")) + [out / "media/objects/stadiums/test/abstractads.png"]
+    for board in boards:
         bw, bh = Image.open(board).size
         im = Image.new("RGBA", (bw, bh), (46, 49, 56, 255))
         mk = Image.open(brand / "mark_color.png").convert("RGBA").resize((bh, bh), Image.LANCZOS)
         for x in range(bh // 4, bw, bh * 2):
             im.alpha_composite(mk, (x, 0))
         im.save(board)
+
+    # the menu and loading backgrounds (a stock-looking stadium tunnel): night asphalt with the mark
+    for bgf in [f for f in (out / "media/menu/backgrounds").glob("*") if f.suffix.lower() in (".png", ".jpg") and f.stem not in ("black", "white")]:
+        bw, bh = Image.open(bgf).size
+        im = Image.new("RGB", (bw, bh), (24, 26, 31))
+        d = ImageDraw.Draw(im)
+        for r in range(int(bh * 0.9), 0, -max(1, bh // 60)):                       # a sodium lamp glow from above
+            k = 1 - r / (bh * 0.9)
+            d.ellipse((bw / 2 - r * 1.6, -r * 0.6, bw / 2 + r * 1.6, r * 0.9), fill=(int(24 + 60 * k), int(26 + 36 * k), int(31 + 6 * k)))
+        mk = Image.open(brand / "mark_color.png").convert("RGBA").resize((int(bh * 0.5),) * 2, Image.LANCZOS)
+        im.paste(mk, ((bw - mk.width) // 2, int(bh * 0.22)), mk)
+        im.save(bgf)
 
     db_dir = out / "databases/default"
     imgs = db_dir / "images_teams"
