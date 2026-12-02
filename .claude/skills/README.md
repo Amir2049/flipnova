@@ -18,3 +18,12 @@ Third-party Claude Code skills. Each source keeps its own MIT license.
 Notes:
 - Game Studios' hooks, `settings.json`, status line, `CLAUDE.md` and sample folders are kept in `_game-studios/` and are **not** active, so they don't change how Claude Code runs in this repo.
 - FLIPNOVA videos may use music only when asked; the default is sound effects only.
+
+## Creativity and game ideation
+| Where | Source | What it adds |
+|---|---|---|
+| `lateral/`, `random-stimulus/`, `provocation/`, `inversion/`, `concept-fan/`, `analogy/`, `scamper/`, `six-hats/`, `worst-idea/`, `post/` | [danium/lateral-thinking](https://github.com/danium/lateral-thinking) (MIT) | De Bono lateral-thinking techniques with a router (`lateral`). License in `_lateral-thinking/`. |
+| `game-design-brainstorming/`, `game-seed-expansion/`, `game-loop-design/`, `game-design-stress-test/`, `game-pitch-document/` | [kbravh/skills](https://github.com/kbravh/skills) (MIT) | Game-idea brainstorming, loops and stress tests. License in `_kbravh/`. |
+| `game-design/` | [saschb2b/skills](https://github.com/saschb2b/skills) (MIT) | Game design analysis grounded in a cross-game pattern catalog. |
+| `creative-director/` | [smixs/creative-director-skill](https://github.com/smixs/creative-director-skill) (CC BY 4.0) | SIT, TRIZ, SCAMPER and bisociation ideation with a scoring loop (advertising-focused). |
+| `_creative-ideation/` (inactive) | [yogsoth-ai/creative-ideation](https://github.com/yogsoth-ai/creative-ideation) (Apache-2.0) | About 190 micro-skills for research ideation. Kept as files only: loading all of them would crowd the skill list, and one name clashes with `concept-fan`. |
