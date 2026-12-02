@@ -63,8 +63,15 @@ def void_mask(frame):
     return ndimage.binary_dilation(m, iterations=1)
 
 
+LEAGUE = (38, 14, 68, 44)     # the league badge by the match clock (x0, y0, x1, y1) in footage made before brand_data
+                              # replaced media/menu/league.png: covered here with the game's icon
+
+
 def main(src, out, start=None, dur=None):
     bg = backdrop()
+    root = __import__("pathlib").Path(__file__).resolve().parents[2]
+    x0, y0, x1, y1 = LEAGUE
+    icon = np.array(Image.open(root / "assets/brand/app_icon.png").convert("RGBA").resize((x1 - x0, y1 - y0), Image.LANCZOS)).astype(np.float32)
     cmd_in = ["ffmpeg", "-loglevel", "error"] + (["-ss", str(start), "-t", str(dur)] if start is not None else []) + \
              ["-i", src, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     cmd_out = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", "30",
@@ -79,6 +86,10 @@ def main(src, out, start=None, dur=None):
         fr = np.frombuffer(buf, np.uint8).reshape(H, W, 3).copy()
         m = void_mask(fr)
         fr[m] = bg[m]
+        patch = fr[y0:y1, x0:x1].astype(np.int16)
+        if (patch.max(axis=2) - patch.min(axis=2)).mean() > 25:      # the badge is on screen (it is colourful)
+            a = icon[:, :, 3:] / 255.0
+            fr[y0:y1, x0:x1] = (icon[:, :, :3] * a + bg[y0:y1, x0:x1] * (1 - a)).astype(np.uint8)
         pout.stdin.write(fr.tobytes())
         n += 1
     pout.stdin.close()

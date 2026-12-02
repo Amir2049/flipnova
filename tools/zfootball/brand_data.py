@@ -112,9 +112,17 @@ def main(src, out, brand):
         shutil.rmtree(out)
     shutil.copytree(src, out)
     pitch(out / "media/textures/pitch/overlay.png", brand / "mark_chalk.png")
-    tv = out / "media/menu/tvlogo.png"
-    size = Image.open(tv).size
-    Image.open(brand / "app_icon.png").convert("RGBA").resize(size, Image.LANCZOS).save(tv)
+    for logo in ("media/menu/tvlogo.png", "media/menu/league.png"):     # the broadcast bug and the league badge
+        size = Image.open(out / logo).size
+        Image.open(brand / "app_icon.png").convert("RGBA").resize(size, Image.LANCZOS).save(out / logo)
+    # the ad boards round the pitch carry other people's names: every board becomes the game's own
+    for board in (out / "media/textures/adboards").glob("*.png"):
+        bw, bh = Image.open(board).size
+        im = Image.new("RGBA", (bw, bh), (46, 49, 56, 255))
+        mk = Image.open(brand / "mark_color.png").convert("RGBA").resize((bh, bh), Image.LANCZOS)
+        for x in range(bh // 4, bw, bh * 2):
+            im.alpha_composite(mk, (x, 0))
+        im.save(board)
 
     db_dir = out / "databases/default"
     imgs = db_dir / "images_teams"
