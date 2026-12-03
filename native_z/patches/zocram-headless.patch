@@ -1,3 +1,16 @@
+diff --git a/src/framework/workerthread.cpp b/src/framework/workerthread.cpp
+index e4b4763..0179071 100644
+--- a/src/framework/workerthread.cpp
++++ b/src/framework/workerthread.cpp
+@@ -24,7 +24,7 @@ void WorkerThread::operator()() {
+ 
+   bool forceAffinity = false;  // for debugging
+   if (forceAffinity && affinity != -1) {
+-#ifdef __linux__
++#if defined(__linux__) && !defined(__ANDROID__)
+     cpu_set_t cpus;
+     CPU_ZERO(&cpus);
+     CPU_SET(affinity, &cpus);
 diff --git a/src/hid/scriptedgamepad.cpp b/src/hid/scriptedgamepad.cpp
 index b48d54a..9021aa7 100644
 --- a/src/hid/scriptedgamepad.cpp
@@ -186,7 +199,7 @@ index a395d3d..4d23b6a 100644
  
  void EnvironmentManager::Pause_ms(int duration) {
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..8f3f54e 100644
+index 863c8c6..f2dba15 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -206,18 +219,19 @@ index 863c8c6..8f3f54e 100644
  const float excitementEventDecayRate = 0.99f;  // per 10ms tick
  const float crowdGainUpdateThreshold = 0.001f;
  
-@@ -4763,6 +4764,10 @@ void Match::UpdateIngameCamera() {
+@@ -4763,6 +4764,11 @@ void Match::UpdateIngameCamera() {
    height = cameraUserHeight * 1.5f;
  
    float playerBias = 0.6f;  // 0.7f;
 +  // an ad scenario moves the play in one jump: follow the ball itself, not a possession
 +  // player the jump may have left behind
-+  static const bool adScenarioCam = !GetConfiguration()->Get("ad_scenario", "").empty();
++  static const bool adScenarioCam = !GetConfiguration()->Get("ad_scenario", "").empty() ||
++                                    GetConfiguration()->Get("input_script", "") == "auto";
 +  if (adScenarioCam) playerBias = 0.0f;
    Vector3 ballPos = ball->Predict(0) * (1.0f - playerBias) +
                      GetDesignatedPossessionPlayer()->GetPosition() * playerBias;
    // look in possession player's direction
-@@ -4809,13 +4814,21 @@ void Match::UpdateIngameCamera() {
+@@ -4809,13 +4815,21 @@ void Match::UpdateIngameCamera() {
    }
  
    average /= count;
@@ -240,7 +254,7 @@ index 863c8c6..8f3f54e 100644
  
    if (!IsGoalScored() || (IsGoalScored() && goalScoredTimer < 1000)) {
      if (camMethod == 1) {
-@@ -4868,7 +4881,11 @@ void Match::UpdateIngameCamera() {
+@@ -4868,7 +4882,11 @@ void Match::UpdateIngameCamera() {
      // The broadcast camera is computed, not authored: when its next step would
      // pass through a stand it holds its ground instead of flying through the
      // ring (dbgink, 958 s). Authored tracks are never touched.
@@ -253,7 +267,7 @@ index 863c8c6..8f3f54e 100644
        cameraNodePosition = cameraLastGood;
      } else {
        cameraLastGood = cameraNodePosition;
-@@ -5352,6 +5369,154 @@ void Match::EndEntrance() {
+@@ -5352,6 +5370,181 @@ void Match::EndEntrance() {
    }
  }
  
@@ -293,7 +307,15 @@ index 863c8c6..8f3f54e 100644
 +
 +  Vector3 ballPos;
 +  std::vector<Vector3> aSpots, dSpots;          // filled in order of aOut / dOut
-+  if (kind == "counter") {
++  bool flick = false;
++  if (kind == "bicycle") {
++    // the striker inside the box with his back to goal, the ball flicked up in front of him, the
++    // keeper on his line and two defenders behind him: the overhead kick, staged
++    ballPos = Vector3(d * 37.0f, y0, 0);
++    aSpots = {Vector3(d * 38.2f, y0, 0), Vector3(d * 30.0f, y0 + 12, 0)};
++    dSpots = {Vector3(d * 33.0f, y0 + 4, 0), Vector3(d * 32.0f, y0 - 5, 0)};
++    flick = true;
++  } else if (kind == "counter") {
 +    ballPos = Vector3(d * -6.0f, y0, 0);
 +    aSpots = {Vector3(d * -6.6f, y0, 0), Vector3(d * -3.0f, y0 + 16, 0), Vector3(d * -2.0f, y0 - 15, 0)};
 +    dSpots = {Vector3(d * 18.0f, y0 + 5, 0), Vector3(d * 20.0f, y0 - 6, 0)};
@@ -326,6 +348,11 @@ index 863c8c6..8f3f54e 100644
 +    dOut[i]->ResetPosition(pos, ballPos);
 +  }
 +  if (dGK) dGK->ResetPosition(Vector3(d * 50.5f, y0 * 0.2f, 0), ballPos);
++  if (flick) {
++    // his back to goal: he faces his own half, toward the ball; the ball goes up and back over him
++    if (!aOut.empty()) aOut[0]->ResetPosition(aSpots[0], aSpots[0] - Vector3(d * 5.0f, 0, 0));
++    match->GetBall()->SetMomentum(Vector3(d * 1.6f, 0, 5.2f));
++  }
 +  if (aGK) aGK->ResetPosition(Vector3(-d * 48.0f, 0, 0), ballPos);
 +  Log(e_Notice, "Match", "AdScenario", "scenario " + kind + " set, team " + int_to_str(a) + " attacking");
 +  if (dGK) printf("@keeper %.1f %.1f attack %+.0f\n", dGK->GetPosition().coords[0], dGK->GetPosition().coords[1], d);
@@ -376,11 +403,19 @@ index 863c8c6..8f3f54e 100644
 +      wing.Normalize();
 +      dir = wing * 0.7f + to * 0.3f;
 +    }
-+    if (std::fabs(goal.coords[0] - pos.coords[0]) < 14.0f && std::fabs(pos.coords[1]) > 11.0f) {
-+      dir = Vector3(d * 47.0f, 0, 0) - pos;
++    if (std::fabs(goal.coords[0] - pos.coords[0]) < 30.0f) {     // in range: cross it to our nearest forward
++      Vector3 target(d * 44.0f, 0, 0);
++      float best = 1e9f;
++      for (Player* p : ours) {
++        if (p == carrier) continue;
++        const float gd = (p->GetPosition() - goal).GetLength();
++        if (gd < best && gd < 22.0f) { best = gd; target = p->GetPosition(); }
++      }
++      dir = target - pos;
 +      b = "H";
 +      dir.Normalize();
 +      ScriptedGamepad::SetAuto(dir.coords[0], dir.coords[1], (t / 12) % 2 ? "H" : "-");
++      if (t % 50 == 0) printf("@cross %.1f %.1f\n", pos.coords[0], pos.coords[1]);
 +      return;
 +    }
 +    if (dist < 17.0f) {                  // shoot for the far post
@@ -395,10 +430,16 @@ index 863c8c6..8f3f54e 100644
 +    dir.Normalize();
 +    // a ball in the air near their goal: go for it first time, at goal (the overhead kick when the
 +    // player's back is to goal - the engine picks the animation)
-+    if (ball.coords[2] > 0.9f && std::fabs(goal.coords[0] - ball.coords[0]) < 16.0f && std::fabs(ball.coords[1]) < 10.0f) {
-+      Vector3 g = goal - ball;
++    float ourNearest = 1e9f;
++    for (Player* p : ours) ourNearest = std::min(ourNearest, (p->GetPosition() - ball).Get2D().GetLength());
++    if (ball.coords[2] > 0.6f && ourNearest < 5.0f && std::fabs(goal.coords[0] - ball.coords[0]) < 25.0f) {
++      // for a corner, away from the keeper
++      Player* gk = them->GetGoalie();
++      const float side = (gk && gk->GetPosition().coords[1] > 0) ? -1.0f : 1.0f;
++      Vector3 g = goal + Vector3(0, side * 2.9f, 0) - ball;
 +      g.Normalize();
 +      ScriptedGamepad::SetAuto(g.coords[0], g.coords[1], (t / 6) % 2 ? "T" : "-");
++      if (t % 20 == 0) printf("@airshot z %.2f x %.1f y %.1f\n", ball.coords[2], ball.coords[0], ball.coords[1]);
 +      return;
 +    }
 +    ScriptedGamepad::SetAuto(dir.coords[0], dir.coords[1], "S");
@@ -408,7 +449,7 @@ index 863c8c6..8f3f54e 100644
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5541,26 @@ void Match::Process() {
+@@ -5376,6 +5569,26 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
@@ -435,6 +476,126 @@ index 863c8c6..8f3f54e 100644
    // The cutscene's clock runs on the match's own delta, so pausing holds it where it
    // is. Space skips it, as PES lets you skip a cutscene.
    //
+diff --git a/src/onthepitch/player/controller/elizacontroller.cpp b/src/onthepitch/player/controller/elizacontroller.cpp
+index 195ae50..8f21ebe 100644
+--- a/src/onthepitch/player/controller/elizacontroller.cpp
++++ b/src/onthepitch/player/controller/elizacontroller.cpp
+@@ -75,6 +75,74 @@ void ElizaController::RequestCommand(PlayerCommandQueue& commandQueue) {
+   if (AddEntranceCommands(commandQueue))
+     return;
+ 
++  // "ad_puppets" (filming only): the director moves players by hand - they run there for real, so
++  // the picture shows it. Our centre forward waits in the box with his back to goal for the cross;
++  // the opposition's outfield players hang back in midfield, out of the way of the attack. A puppet
++  // is let go the moment the ball comes near him (then the match's own AI plays it).
++  {
++    static const bool puppets = GetConfiguration()->GetBool("ad_puppets", false);
++    Player* me = CastPlayer();
++    const e_PlayerRole role = me->GetFormationEntry().role;
++    if (puppets && match->IsInPlay() && !match->IsInSetPiece() && role != e_PlayerRole_GK &&
++        !me->HasPossession()) {
++      Team* ours = match->GetTeam(0);
++      Player* theirKeeper = match->GetTeam(1)->GetGoalie();
++      const float d = theirKeeper ? (theirKeeper->GetPosition().coords[0] >= 0 ? 1.0f : -1.0f) : 1.0f;
++      const Vector3 pos = me->GetPosition();
++      const Vector3 ball = match->GetBall()->Predict(0);
++      bool puppet = false;
++      Vector3 target, look;
++      if (me->GetTeam() == ours && role == e_PlayerRole_CF) {
++        // the button: the ball in the air within reach - shoot now, at a corner. With "force_bicycle"
++        // the shot is the overhead kick.
++        const float reach = (ball - pos).Get2D().GetLength();
++        if (reach < 1.6f && ball.coords[2] > 0.4f && ball.coords[2] < 2.4f) {
++          Player* gk = match->GetTeam(1)->GetGoalie();
++          const float side = (gk && gk->GetPosition().coords[1] > 0) ? -1.0f : 1.0f;
++          PlayerCommand shot;
++          shot.desiredFunctionType = e_FunctionType_Shot;
++          shot.useDesiredMovement = false;
++          shot.useDesiredLookAt = false;
++          shot.touchInfo.inputDirection =
++              (Vector3(d * pitchHalfW, side * 2.9f, 0) - pos).GetNormalized(Vector3(d, 0, 0));
++          shot.touchInfo.inputPower = 1.0f;
++          shot.touchInfo.autoDirectionBias = 0.0f;
++          shot.touchInfo.desiredDirection = shot.touchInfo.inputDirection;
++          shot.touchInfo.desiredPower = 1.0f;
++          commandQueue.push_back(shot);
++          printf("@button z %.2f reach %.2f\n", ball.coords[2], reach);
++          return;
++        }
++        target = Vector3(d * 40.5f, 0, 0);
++        look = Vector3(-d, 0, 0);                         // back to goal
++        puppet = (ball - pos).Get2D().GetLength() > 6.0f;
++      } else if (me->GetTeam() == ours && ball.coords[0] * d > 18.0f) {
++        // the rest of our side clears the stage once the attack is on: only the crosser and the
++        // striker are left against the keeper
++        target = Vector3(d * 2.0f, pos.coords[1] * 0.7f, 0);
++        look = Vector3(d, 0, 0);
++        puppet = true;
++      } else if (me->GetTeam() != ours) {
++        target = Vector3(-d * 8.0f, pos.coords[1] * 0.6f, 0);
++        look = Vector3(d, 0, 0);
++        puppet = true;
++      }
++      if (puppet) {
++        PlayerCommand command;
++        command.desiredFunctionType = e_FunctionType_Movement;
++        command.useDesiredMovement = true;
++        Vector3 to = (target - pos).Get2D();
++        const float dist = to.GetLength();
++        command.desiredDirection = dist > 0.01f ? to / dist : look;
++        command.desiredVelocityFloat = dist > 3.0f ? sprintVelocity : (dist > 0.6f ? walkVelocity : idleVelocity);
++        command.useDesiredLookAt = true;
++        command.desiredLookAt = pos + look * 10.0f;
++        commandQueue.push_back(command);
++        return;
++      }
++    }
++  }
++
+   FormationEntry entry = CastPlayer()->GetDynamicFormationEntry();
+   float mindSet = AI_GetMindSet(entry.role);
+ 
+diff --git a/src/onthepitch/player/humanoid/animcollection.hpp b/src/onthepitch/player/humanoid/animcollection.hpp
+index 4accdcd..37d515a 100644
+--- a/src/onthepitch/player/humanoid/animcollection.hpp
++++ b/src/onthepitch/player/humanoid/animcollection.hpp
+@@ -148,6 +148,7 @@ public:
+   void CrudeSelection(DataSet& dataSet, const CrudeSelectionQuery& query);
+ 
+   inline Animation* GetAnim(int index) { return animations.at(index); }
++  inline int GetAnimCount() const { return (int)animations.size(); }
+ 
+   inline const Quadrant& GetQuadrant(int id) { return quadrants.at(id); }
+ 
+diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player/humanoid/humanoid.cpp
+index e013860..d51b1ed 100644
+--- a/src/onthepitch/player/humanoid/humanoid.cpp
++++ b/src/onthepitch/player/humanoid/humanoid.cpp
+@@ -2158,6 +2158,24 @@ bool Humanoid::SelectAnim(const PlayerCommand& command, e_InterruptAnim localInt
+ 
+   DataSet dataSet;
+   anims->CrudeSelection(dataSet, query);
++  // "force_bicycle" (filming only): a shot at a ball in the air plays the overhead kick - the mocap
++  // clip from the Mixamo pack (tools/zfootball/mixamo_to_anim.py) - whichever way he faces.
++  if (command.desiredFunctionType == e_FunctionType_Shot) {
++    static const bool forceBicycle = GetConfiguration()->GetBool("force_bicycle", false);
++    static int bicycleID = -2;
++    if (bicycleID == -2) {
++      bicycleID = -1;
++      for (int i = 0; i < anims->GetAnimCount(); i++)
++        if (anims->GetAnim(i)->GetName().find("bicycle") != std::string::npos) bicycleID = i;
++    }
++    if (forceBicycle && static_cast<Player*>(player)->GetTeam() == match->GetTeam(0) && match->GetBall()->Predict(0).coords[2] > 0.6f)
++      printf("@bicycle\n");
++    if (forceBicycle && bicycleID >= 0 && static_cast<Player*>(player)->GetTeam() == match->GetTeam(0) &&
++        match->GetBall()->Predict(0).coords[2] > 0.6f) {
++      dataSet.clear();
++      dataSet.push_back(bicycleID);
++    }
++  }
+   // if (command.desiredFunctionType == e_FunctionType_Special) printf("size: %i\n",
+   // dataSet.size());
+   if (trick && Verbose())
 diff --git a/src/onthepitch/player/humanoid/humanoid_utils.cpp b/src/onthepitch/player/humanoid/humanoid_utils.cpp
 index b1f351a..1e3684a 100644
 --- a/src/onthepitch/player/humanoid/humanoid_utils.cpp
@@ -455,10 +616,33 @@ index b1f351a..1e3684a 100644
    Vector3 shot = desiredShot * (1.0f - worstCaseFactor) + worstCaseShot * worstCaseFactor;
  
 diff --git a/src/onthepitch/player/humanoid/humanoidbase.cpp b/src/onthepitch/player/humanoid/humanoidbase.cpp
-index 121cfe8..797e365 100644
+index 121cfe8..9b0cd42 100644
 --- a/src/onthepitch/player/humanoid/humanoidbase.cpp
 +++ b/src/onthepitch/player/humanoid/humanoidbase.cpp
-@@ -2063,6 +2063,8 @@ bool HumanoidBase::SelectAnim(
+@@ -1881,6 +1881,22 @@ bool HumanoidBase::SelectAnim(
+ 
+   DataSet dataSet;
+   anims->CrudeSelection(dataSet, query);
++  // "force_bicycle" (filming only): a shot at a ball in the air plays the overhead kick - the mocap
++  // clip from the Mixamo pack (tools/zfootball/mixamo_to_anim.py) - whichever way he faces.
++  if (command.desiredFunctionType == e_FunctionType_Shot) {
++    static const bool forceBicycle = GetConfiguration()->GetBool("force_bicycle", false);
++    static int bicycleID = -2;
++    if (bicycleID == -2) {
++      bicycleID = -1;
++      for (int i = 0; i < anims->GetAnimCount(); i++)
++        if (anims->GetAnim(i)->GetName().find("bicycle") != std::string::npos) bicycleID = i;
++    }
++    if (forceBicycle) printf("@shotsel z %.2f bike %d\n", match->GetBall()->Predict(0).coords[2], bicycleID);
++    if (forceBicycle && bicycleID >= 0 && match->GetBall()->Predict(0).coords[2] > 0.6f) {
++      dataSet.clear();
++      dataSet.push_back(bicycleID);
++    }
++  }
+   if (dataSet.size() == 0) {
+     if (command.desiredFunctionType == e_FunctionType_Movement) {
+       // if (player->GetDebug()) printf("selected player: ");
+@@ -2063,6 +2079,8 @@ bool HumanoidBase::SelectAnim(
  
      currentAnim->anim = anims->GetAnim(selectedAnimID);
      currentAnim->id = selectedAnimID;

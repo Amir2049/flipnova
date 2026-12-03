@@ -31,9 +31,25 @@ list(REMOVE_DUPLICATES ZF_SRCS)
 # headless in zf_sdl.cpp (no SDL library linked: the phone has none)
 set(SDL2_HEADERS "/usr/include" CACHE PATH "folder holding SDL2/SDL.h")
 
-add_executable(zfheadless ${ZF_SRCS} ${CMAKE_CURRENT_SOURCE_DIR}/src/zf_sdl.cpp)
-target_include_directories(zfheadless PRIVATE ${ZF_ROOT}/src ${ZF_ROOT}/src/cmake ${SDL2_HEADERS})
-target_compile_definitions(zfheadless PRIVATE GF_HEADLESS=1 ZF_HEADLESS=1)
-target_compile_options(zfheadless PRIVATE -w -O2 -fno-strict-aliasing)
-find_package(SQLite3 REQUIRED)
-target_link_libraries(zfheadless PRIVATE SQLite::SQLite3 pthread)
+if(ANDROID)
+  # the phone: one shared library (HARIX's engine) with SQLite compiled in (SQLITE_AMALGAMATION = the
+  # folder holding sqlite3.c / sqlite3.h from sqlite.org, public domain); SDL2_HEADERS / BOOST_HEADERS point
+  # at header-only copies (no host include folder on the Android include path)
+  set(SQLITE_AMALGAMATION "" CACHE PATH "folder with sqlite3.c")
+  set(BOOST_HEADERS "" CACHE PATH "folder holding boost/")
+  add_library(zfengine SHARED ${ZF_SRCS} ${CMAKE_CURRENT_SOURCE_DIR}/src/zf_sdl.cpp ${SQLITE_AMALGAMATION}/sqlite3.c)
+  target_include_directories(zfengine PRIVATE ${ZF_ROOT}/src ${ZF_ROOT}/src/cmake ${SDL2_HEADERS} ${BOOST_HEADERS}
+                             ${SQLITE_AMALGAMATION})
+  target_compile_definitions(zfengine PRIVATE GF_HEADLESS=1 ZF_HEADLESS=1 SQLITE_OMIT_LOAD_EXTENSION
+                             SDL_DISABLE_IMMINTRIN_H SDL_DISABLE_MMINTRIN_H SDL_DISABLE_XMMINTRIN_H
+                             SDL_DISABLE_EMMINTRIN_H SDL_DISABLE_PMMINTRIN_H)
+  target_compile_options(zfengine PRIVATE -w -O2 -fno-strict-aliasing -fPIC)
+  target_link_libraries(zfengine PRIVATE log z)
+else()
+  add_executable(zfheadless ${ZF_SRCS} ${CMAKE_CURRENT_SOURCE_DIR}/src/zf_sdl.cpp)
+  target_include_directories(zfheadless PRIVATE ${ZF_ROOT}/src ${ZF_ROOT}/src/cmake ${SDL2_HEADERS})
+  target_compile_definitions(zfheadless PRIVATE GF_HEADLESS=1 ZF_HEADLESS=1)
+  target_compile_options(zfheadless PRIVATE -w -O2 -fno-strict-aliasing)
+  find_package(SQLite3 REQUIRED)
+  target_link_libraries(zfheadless PRIVATE SQLite::SQLite3 pthread)
+endif()
