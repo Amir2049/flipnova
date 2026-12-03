@@ -89,7 +89,7 @@
     if (save) { r.train.forEach((id) => { if (!save.owned[id]) { save.owned[id] = 1; fresh.push(id); } }); try { localStorage.setItem('flipfrenzy.v1', JSON.stringify(save)); } catch (e) {} }
     g.sfx('record'); g.flash = 1; g.flashCol = COL.perfect;
     g.popup(fresh.length ? 'NEW SKIN: ' + FF.skinById(fresh[0]).name + '!' : 'FRIENDS SAFE!', COL.perfect, 34);
-    r.saved = (r.saved || 0) + r.train.length; r.train = [];
+    r.saved = (r.saved || 0) + r.train.length; g.rescued = (g.rescued || 0) + r.train.length; r.train = []; // (g.rescued outlives the stage line HOME sits on)
   }
 
   const flip0 = Game.prototype.doFlip;
