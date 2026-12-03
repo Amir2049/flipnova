@@ -209,6 +209,9 @@
 
   const WHY = {
     ar: {
+      fball: 'عمود النار — بيلف حوالين محوره، عدّي في الناحية اللي العمود بعيد عنها، واقلب لما يبعد عن حارتك.',
+      glitch: 'الخلل لحقك — كل عملة بتزق الجدار لورا، والجوهرة بتزقه جامد. لمّ العملات في المرحلة دي حتى لو في خطر.',
+      buried: 'الانهيار دفنك — كل قلبة بتنزل بعدها بتزرع عمود تلج يوقفه لحظة، والعملات بتبعده. اقلب وانزل أكتر.',
       spike_floor: 'أشواك الأرض — قلبتك جت متأخرة عن آخر لحظة آمنة. القلبة المتأخرة بتجيب NERVE، بس العلامات الخضراء بتوريك آخر لحظة.',
       spike_ceil: 'أشواك السقف — قلبتك للأرض جت متأخرة عن آخر لحظة آمنة.',
       spike_slab: 'أشواك الممر الخطِر — القلبات هنا أقصر، اقلب أبكر بقليل.',
@@ -231,6 +234,9 @@
       look_ceil: 'خطر في السقف — قلبتك للأرض جت متأخرة عن آخر لحظة آمنة.'
     },
     en: {
+      fball: 'Fire bar — it spins around its pivot; pass on the side it has just left, and flip once it swings away from your lane.',
+      glitch: 'The glitch caught you — every coin pushes the wall back and a gem pushes it hard. Grab coins in this stage, even risky ones.',
+      buried: 'The avalanche buried you — every flip you land plants an ice pillar that holds it for a moment, and coins push it back. Flip and land more.',
       spike_floor: 'Floor spikes — your flip came after the last safe moment. Late flips pay NERVE; the green marks show where late becomes too late.',
       spike_ceil: 'Ceiling spikes — your flip down came after the last safe moment.',
       spike_slab: 'Risk-lane spikes — flips are shorter here, tap a bit earlier.',

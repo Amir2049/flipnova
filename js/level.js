@@ -394,7 +394,7 @@
   FF.GEN_V = 14;
   // ---- endless growth: stages every 300m, each one can bring a twist
   Level.STAGE_LEN = 3000; // a new stage (and a new world) every 300m
-  Level.MODS = ['none', 'lowgrav', 'heavy', 'turbo', 'goldrush', 'tight'];
+  Level.MODS = ['none', 'lowgrav', 'heavy', 'turbo', 'goldrush', 'tight', 'chase', 'avalanche', 'fireflies', 'gears', 'dark', 'rescue']; // b67: the last six are world rules (js/rules.js)
   Level.prototype.stageAt = function (x) {
     if (this.stX) return this.stageAtV7(x);
     return Math.floor(Math.max(0, x) / Level.STAGE_LEN) + 1;
@@ -470,7 +470,7 @@
     if (st < 3) return 'none';
     if (this.stageMods[st] === undefined) {
       const r = FF.mulberry32((this.opts.seed || 1) * 31 + st * 977);
-      this.stageMods[st] = r() < 0.25 ? 'none' : Level.MODS[1 + Math.floor(r() * (Level.MODS.length - 1))];
+      this.stageMods[st] = r() < 0.25 ? 'none' : Level.MODS[1 + Math.floor(r() * 5)]; // b67: only the five classic mods here (the world rules live in the stage book)
     }
     return this.stageMods[st];
   };

@@ -1141,6 +1141,7 @@
     ctx.globalAlpha = 1;
     ctx.lineWidth = 1;
     if (this.boss) this.boss.renderFront(ctx, cam, t);
+    if (FF.Rules) FF.Rules.draw(this, ctx, cam); // b67: the world rules of the New Worlds stages (js/rules.js)
     if (this.twist === 'dark') this.drawDark(ctx, cam);
     if (mir) ctx.restore();
 
@@ -1167,7 +1168,7 @@
     const arB = bookRun && this.settings && this.settings.lang === 'ar';
     let arHtml = '';
     if (bannerT > 0 && this.mode !== 'demo' && this.mode !== 'editor') {
-      const MODS = { lowgrav: ['LOW GRAVITY', COL.blueLight, 'جاذبية خفيفة'], heavy: ['HEAVY GRAVITY', COL.hazard, 'جاذبية تقيلة'], turbo: ['TURBO', COL.near, 'تيربو'], goldrush: ['GOLD RUSH x2', COL.coin, 'عملات ×2'], tight: ['TIGHT SQUEEZE', COL.purpleLight, 'ممر ضيق'] };
+      const MODS = { lowgrav: ['LOW GRAVITY', COL.blueLight, 'جاذبية خفيفة'], heavy: ['HEAVY GRAVITY', COL.hazard, 'جاذبية تقيلة'], turbo: ['TURBO', COL.near, 'تيربو'], goldrush: ['GOLD RUSH x2', COL.coin, 'عملات ×2'], tight: ['TIGHT SQUEEZE', COL.purpleLight, 'ممر ضيق'], chase: ['GLITCH CHASE', '#1aff7a', 'مطاردة الخلل'], avalanche: ['AVALANCHE', '#7fe8ff', 'الانهيار التلجي'], fireflies: ['FIREFLIES', '#d8ff5a', 'اليراعات'], gears: ['WIND-UP', COL.coin, 'الزنبرك'], dark: ['DEEP DARK', COL.blueLight, 'العمق المظلم'], rescue: ['RESCUE RUN', '#ff5ad1', 'رحلة الإنقاذ'] };
       const MOD = MODS[this.mod];
       const SD = bookRun ? this.L.stageDef(this.p.x) : null;
       if (arB) {
@@ -1579,8 +1580,9 @@
   Game.prototype.drawHBlock = function (ctx, o, x, t) {
     x = Math.round(x);
     // b66 (Amir: more of the hazards should LOOK like spikes): about 1 in 5 ground looks is drawn as spikes.
+    // b67 (Amir: most of them should be the red spikes): now 4 in 5; the other world looks stay for variety.
     // Drawing only — same object, same hitbox (the spike art is never smaller than it), the game is unchanged.
-    if (o.look && ((Math.floor(o.x) * 2654435761) >>> 0) % 5 === 0) { FF.drawSpikes(ctx, x, o.side === 'top' ? o.y : o.y + o.h, o.w, o.side === 'top' ? 'down' : 'up'); return; }
+    if (o.look && ((Math.floor(o.x) * 2654435761) >>> 0) % 5 !== 0) { FF.drawSpikes(ctx, x, o.side === 'top' ? o.y : o.y + o.h, o.w, o.side === 'top' ? 'down' : 'up'); return; }
     if (o.look && o.look !== 'block') { this.drawLookHazard(ctx, o, x, t); return; }
     const top = o.side === 'top';
     ctx.fillStyle = '#3a0814';

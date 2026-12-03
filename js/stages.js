@@ -12,6 +12,7 @@
 //    mix            which obstacles appear and how often (bigger number = more often)
 //    breather       how many obstacles in a row before a short calm stretch (bigger = harder)
 //    mod            none lowgrav heavy turbo goldrush tight
+//                   b67 world rules (js/rules.js): chase avalanche fireflies gears dark rescue
 //    rift           true = a portal to a bonus world appears in this stage
 //    (crumble is skipped automatically in heavy-gravity stages, lift in low-gravity ones — they'd be unfair there)
 //    finale         obstacles played back-to-back (no calm) at the end of the stage — the stage "boss"
@@ -151,7 +152,28 @@ window.FF.STAGE_BOOK = {
 
     { name: 'TEMPLE OF FLIPS', nameAr: 'معبد القلبات', world: 'jungle', speed: 192, hard: 1, breather: 12, roomy: true, mod: 'goldrush',
       mix: { totem: 3, wind: 2, float: 1, heavy: 1, jaws: 1, firebar: 1 },
-      finale: ['totem', 'wind', 'heavy', 'float', 'totem'] }
+      finale: ['totem', 'wind', 'heavy', 'float', 'totem'] },
+
+    // ---- b67 NEW WORLDS: six stages added AFTER the last one, so every stage before them is exactly as it was.
+    //      Each brings a world rule (js/rules.js). Speeds continue from where the book ends.
+    { name: 'GLITCH CHASE', nameAr: 'مطاردة الخلل', world: 'glitch', speed: 192, hard: 0.7, breather: 9, mod: 'chase',
+      mix: { spikeF: 2, spikeC: 2, trajectory: 2, zigzag: 1, gate: 1 },
+      finale: ['zigzag', 'trajectory', 'spikeF'] },
+    { name: 'AVALANCHE', nameAr: 'الانهيار التلجي', world: 'ice', speed: 193, hard: 0.72, breather: 9, mod: 'avalanche',
+      mix: { spikeF: 2, spikeC: 2, zigzag: 2, trajectory: 1, gate: 1 },
+      finale: ['zigzag', 'gate', 'spikeC', 'zigzag'] },
+    { name: 'FIREFLIES', nameAr: 'اليراعات', world: 'nebula', speed: 194, hard: 0.74, breather: 9, mod: 'fireflies',
+      mix: { spikeF: 3, spikeC: 3, zigzag: 2, trajectory: 1 },
+      finale: ['zigzag', 'spikeC', 'spikeF', 'zigzag'] },
+    { name: 'WIND-UP', nameAr: 'الزنبرك', world: 'clock', speed: 195, hard: 0.75, breather: 9, mod: 'gears',
+      mix: { spikeF: 2, spikeC: 2, trajectory: 2, gate: 1, piston: 1 },
+      finale: ['trajectory', 'piston', 'spikeF'] },
+    { name: 'DEEP DARK', nameAr: 'العمق المظلم', world: 'ocean', speed: 196, hard: 0.76, breather: 9, mod: 'dark',
+      mix: { spikeF: 2, spikeC: 2, gate: 1, mover: 1, trajectory: 1 },
+      finale: ['gate', 'spikeC', 'mover', 'spikeF'] },
+    { name: 'RESCUE RUN', nameAr: 'رحلة الإنقاذ', world: 'candy', speed: 197, hard: 0.78, breather: 9, mod: 'rescue',
+      mix: { spikeF: 2, spikeC: 2, trajectory: 2, pad: 1, zigzag: 1 },
+      finale: ['trajectory', 'pad', 'zigzag', 'spikeF'] }
   ],
   // after the last stage the run ends: "COMING SOON" (set comingSoon: false to loop back to stage `loop.from` instead)
   comingSoon: true,
