@@ -1141,7 +1141,6 @@
     ctx.globalAlpha = 1;
     ctx.lineWidth = 1;
     if (this.boss) this.boss.renderFront(ctx, cam, t);
-    if (FF.Rules) FF.Rules.draw(this, ctx, cam); // b67: the world rules of the New Worlds stages (js/rules.js)
     if (this.twist === 'dark') this.drawDark(ctx, cam);
     if (mir) ctx.restore();
 
@@ -1168,7 +1167,7 @@
     const arB = bookRun && this.settings && this.settings.lang === 'ar';
     let arHtml = '';
     if (bannerT > 0 && this.mode !== 'demo' && this.mode !== 'editor') {
-      const MODS = { lowgrav: ['LOW GRAVITY', COL.blueLight, 'جاذبية خفيفة'], heavy: ['HEAVY GRAVITY', COL.hazard, 'جاذبية تقيلة'], turbo: ['TURBO', COL.near, 'تيربو'], goldrush: ['GOLD RUSH x2', COL.coin, 'عملات ×2'], tight: ['TIGHT SQUEEZE', COL.purpleLight, 'ممر ضيق'], chase: ['GLITCH CHASE', '#1aff7a', 'مطاردة الخلل'], avalanche: ['AVALANCHE', '#7fe8ff', 'الانهيار التلجي'], fireflies: ['FIREFLIES', '#d8ff5a', 'اليراعات'], gears: ['WIND-UP', COL.coin, 'الزنبرك'], dark: ['DEEP DARK', COL.blueLight, 'العمق المظلم'], rescue: ['RESCUE RUN', '#ff5ad1', 'رحلة الإنقاذ'] };
+      const MODS = { lowgrav: ['LOW GRAVITY', COL.blueLight, 'جاذبية خفيفة'], heavy: ['HEAVY GRAVITY', COL.hazard, 'جاذبية تقيلة'], turbo: ['TURBO', COL.near, 'تيربو'], goldrush: ['GOLD RUSH x2', COL.coin, 'عملات ×2'], tight: ['TIGHT SQUEEZE', COL.purpleLight, 'ممر ضيق'] };
       const MOD = MODS[this.mod];
       const SD = bookRun ? this.L.stageDef(this.p.x) : null;
       if (arB) {

@@ -21,8 +21,8 @@
     piston: ['⬍', 'Pistons', 'مكابس'], jaws: ['⩘', 'Jaws', 'فكوك'], geyser: ['🔥', 'Fire geyser', 'نافورة نار'],
     firebar: ['✺', 'Firebar', 'ذراع نار'], snake: ['〰', 'Electric snake', 'ثعبان كهربا'], meteor: ['☄', 'Meteors', 'نيازك'], bouncer: ['⚡', 'Bouncer', 'كورة طايشة']
   };
-  const MODS = ['none', 'lowgrav', 'heavy', 'turbo', 'goldrush', 'tight', 'chase', 'avalanche', 'fireflies', 'gears', 'dark', 'rescue'];
-  const MODN = { none: ['—', '—'], lowgrav: ['Low gravity', 'جاذبية خفيفة'], heavy: ['Heavy', 'جاذبية تقيلة'], turbo: ['Turbo', 'تيربو'], goldrush: ['Gold ×2', 'دهب ×2'], tight: ['Tight', 'زحمة'], chase: ['Glitch chase', 'مطاردة الخلل'], avalanche: ['Avalanche', 'الانهيار'], fireflies: ['Fireflies', 'اليراعات'], gears: ['Wind-up', 'الزنبرك'], dark: ['Deep dark', 'الضلمة'], rescue: ['Rescue', 'الإنقاذ'] };
+  const MODS = ['none', 'lowgrav', 'heavy', 'turbo', 'goldrush', 'tight'];
+  const MODN = { none: ['—', '—'], lowgrav: ['Low gravity', 'جاذبية خفيفة'], heavy: ['Heavy', 'جاذبية تقيلة'], turbo: ['Turbo', 'تيربو'], goldrush: ['Gold ×2', 'دهب ×2'], tight: ['Tight', 'زحمة'] };
   const S = {
     ar: {
       title: '🛠 صانع المراحل', add: '+ مرحلة', publish: '🌍 انشر للكل', reset: '↺ رجّع المنشور', back: 'رجوع', stage: 'مرحلة',
