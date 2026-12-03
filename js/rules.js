@@ -73,6 +73,7 @@
     if (r.kind === 'gears'){ if (r.perf === undefined) r.perf = this.perfects; if (this.perfects > r.perf){ r.perf = this.perfects; r.flips = Math.min(14, r.flips + 1); } } // a Perfect winds one gear back
     if (r.kind === 'fireflies' && r.darkT > 0) r.darkT -= dt;
     if (r.kind === 'dark' && r.pulse > 0) r.pulse = Math.max(0, r.pulse - dt / 0.9);
+    if (r.kick > 0) r.kick = Math.max(0, r.kick - dt * 3);
     if (r.kind === 'rescue') {
       r.hist.push([p.x, p.y, p.grav]); if (r.hist.length > 1600) r.hist.shift();
       for (const fr of r.friends) if (!fr.got && Math.abs(p.x + 6 - fr.x) < 10 && Math.abs(p.y + 6 - fr.y) < 12) {
@@ -116,7 +117,7 @@
     const out = coin0.call(this, o);
     const r = active(this) && this.rule;
     if (!r) return out;
-    if (r.kind === 'chase') r.gap = Math.min(80, r.gap + (o.gold ? 9 : 3));
+    if (r.kind === 'chase') { r.gap = Math.min(80, r.gap + (o.gold ? 9 : 3)); r.kick = 1; } // kick: the wall visibly recoils (drawing only)
     if (r.kind === 'avalanche') r.gap = Math.min(80, r.gap + (o.gold ? 6 : 2));
     if (r.kind === 'gears') { r.coins++; const add = o.gold ? 3 : (r.coins % 2 === 0 ? 1 : 0); if (add) r.flips = Math.min(14, r.flips + add); }
     return out;
@@ -136,10 +137,11 @@
     const r = active(g) && g.rule; if (!r) return;
     const t = g.time, p = g.p, px = Math.round(p.x - cam);
     if (r.kind === 'chase') {
-      const wx = Math.round(px - r.gap);
+      const kk = r.kick || 0, wx = Math.round(px - r.gap - 16 * kk * kk);
       for (let y = C; y < F; y += 3) { const j = (y * 7 + Math.floor(t * 24) * 13) % 11; ctx.fillStyle = ['#1aff7a', '#ff3cf2', '#27d7ff', NIGHT, '#0b1f14'][(y + Math.floor(t * 20)) % 5]; ctx.fillRect(0, y, Math.max(0, wx + j - 5), 3); }
       for (let k = 0; k < 10; k++) { const y = C + ((k * 37 + Math.floor(t * 30) * 11) % (F - C)); ctx.fillStyle = k % 2 ? '#ffffff' : '#1aff7a'; ctx.fillRect(wx + ((k * 13 + Math.floor(t * 40)) % 14), y, 2, 2); }
-      if (wx > -4) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.max(0, wx - 1), C, 2, F - C); }
+      if (wx > -4) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.max(0, wx - 1), C, 2 + Math.round(4 * kk), F - C); }
+      if (kk > 0) { ctx.fillStyle = FF.rgba('#1aff7a', 0.6 * kk); for (let y = C + 4; y < F; y += 10) ctx.fillRect(wx + 3, y, Math.round(10 * kk), 1); }
       if (r.gap < 18) { ctx.fillStyle = FF.rgba('#ff3cf2', 0.1 * (1 - r.gap / 18) * (1 + Math.sin(t * 30))); ctx.fillRect(0, C, W, F - C); }
     }
     if (r.kind === 'avalanche') {
@@ -163,7 +165,13 @@
       FF.font.draw(ctx, lit ? 'LIT' : 'DARK', W - 56, F + 6, { align: 'right', color: lit ? FLY : '#9aa3c7', outline: NIGHT });
     }
     if (r.kind === 'dark') {
-      ctx.save(); ctx.globalAlpha = 1 - 0.85 * r.pulse; g.drawDark(ctx, cam); ctx.restore();
+      // the road really is dark: the light ahead shrinks to about a third of the normal reach, and a flip throws it out again
+      const cv = g.ruleDarkCv || (g.ruleDarkCv = FF.makeCanvas(W, H)), d = cv.getContext('2d'), full = g.darkReach(), reach = full * (0.35 + 0.65 * r.pulse * r.pulse), cx = px + 6, cy = p.y + 6;
+      d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H); d.fillStyle = 'rgba(2,3,10,0.92)'; d.fillRect(0, 0, W, H); d.globalCompositeOperation = 'destination-out';
+      let gr = d.createLinearGradient(cx - 20, 0, cx + reach, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.15, 'rgba(0,0,0,0.9)'); gr.addColorStop(0.75, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      d.fillStyle = gr; d.fillRect(cx - 20, C - 4, reach + 20, F - C + 8);
+      gr = d.createRadialGradient(cx, cy, 4, cx, cy, 30); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.fillRect(cx - 30, cy - 30, 60, 60);
+      ctx.drawImage(cv, 0, 0);
       if (r.pulse > 0) { const R = 20 + (1 - r.pulse) * 260; ctx.strokeStyle = FF.rgba(COL.blueLight, 0.5 * r.pulse); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px + 6, p.y + 6, R, 0, Math.PI * 2); ctx.stroke(); }
     }
     if (r.kind === 'gears') {
