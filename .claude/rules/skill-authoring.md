@@ -56,7 +56,7 @@ identical to no rule at all.
 
 ### 4. Never assert what you cannot source — and wire the gap to the verdict
 
-Where the project pins external facts (`docs/engine-reference/**`), do not fill a
+Where this repo pins external facts (`docs/engine-reference/**`), do not fill a
 gap from training data. Write the gap down instead: `NOT SOURCEABLE — <what> is
 not covered by <path>`.
 
@@ -84,7 +84,9 @@ Two further gate rules:
   "unity" is satisfied by a file path, and case-insensitively by "community".
   Assert a distinctive token instead.
 - **A gate you have not watched fail is not a gate.** Break the thing it guards,
-  confirm it fails, then restore it.
+  confirm it fails, restore. One mutation per tool invocation — a batch that
+  times out leaves the repo holding a broken file, and `trap … EXIT` does not
+  survive `SIGTERM`.
 
 ## The test to apply
 
