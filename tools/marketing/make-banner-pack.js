@@ -14,6 +14,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
   await p.route(/supabase\.co/, (r) => r.abort());
   await p.goto('file://' + path.resolve(root) + '/index.html');
   await p.waitForFunction(() => window.FF && FF.UI && FF.UI.screen);
+  await p.addScriptTag({ path: path.join(__dirname, 'hero-fix.js') });
   await p.addStyleTag({ url: 'https://fonts.googleapis.com/css2?family=Bungee&display=swap' }).catch(() => {});
   await p.evaluate(() => document.fonts.load('400 100px Bungee')).catch(() => {});
   await p.waitForTimeout(800);
@@ -69,6 +70,8 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
       const ly = o.logoY || H * 0.24, band = o.band || H * 0.5;
       let gr = X.createLinearGradient(0, ly - band / 2, 0, ly + band / 2); gr.addColorStop(0, 'rgba(5,6,13,0)'); gr.addColorStop(0.25, 'rgba(5,6,13,0.86)'); gr.addColorStop(0.75, 'rgba(5,6,13,0.86)'); gr.addColorStop(1, 'rgba(5,6,13,0)'); X.fillStyle = gr; X.fillRect(0, ly - band / 2, W, band);
       const lw = logo(X, W / 2, ly - band * 0.08, o.logoScale || Math.floor(W / 120), t);
+      { const hs = Math.round((o.logoScale || Math.floor(W / 120)) * 1.35), c = mk(16, 20); FF.drawFlippo(c.getContext('2d'), 2, 4, { skin: 'flippo', face: 'joy', foot: 1 }); X.imageSmoothingEnabled = false; // the hero, big, beside the wordmark
+        const hx = W / 2 - lw / 2 - 17 * hs, hy = ly - band * 0.08 - 10 * hs + Math.round(Math.sin((t || 0) * 6) * hs); X.drawImage(c, hx, hy, 16 * hs, 20 * hs); }
       const ts = o.ts || Math.round(W * 0.03); txt(X, 'ONE TAP. FLIP GRAVITY.', W / 2, ly + band * 0.24, ts, '#ffffff', { stroke: ts * 0.22 });
       X.fillStyle = COL.blue; X.fillRect(W / 2 - lw * 0.4, ly + band * 0.11, lw * 0.4, 8); X.fillStyle = COL.purple; X.fillRect(W / 2, ly + band * 0.11, lw * 0.4, 8);
       sign(X, W, H, o.sign || Math.round(H * 0.035));

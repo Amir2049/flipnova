@@ -12,6 +12,7 @@ const fs = require('fs'), path = require('path');
   await p.route(/supabase\.co/, (r) => r.abort());
   await p.goto('file://' + path.resolve(root) + '/index.html');
   await p.waitForFunction(() => window.FF && FF.UI && FF.UI.screen);
+  await p.addScriptTag({ path: path.join(__dirname, 'hero-fix.js') });
   await p.addStyleTag({ url: 'https://fonts.googleapis.com/css2?family=Bungee&display=swap' }).catch(() => {});
   await p.evaluate(() => document.fonts.load('400 100px Bungee')).catch(() => {});
   await p.waitForTimeout(800);
@@ -63,7 +64,7 @@ const fs = require('fs'), path = require('path');
     // ------- portrait screenshot: headline on top, a big real gameplay window, the stage name below
     function shot(name, lines, accent, m, tag, back) {
       const W = 1080, H = 1920, cv = mk(W, H), X = cv.getContext('2d'); bg(X, W, H);
-      const VW = 150, pxs = FF.PLAYER_X + 6, sx = Math.max(0, Math.min(320 - VW, pxs - (back || 44))), sy = Math.max(0, Math.min(180 - VW, m.g.p.y + 6 - VW / 2)); // 150x150 window around Flippo, room ahead
+      const VW = 118, pxs = FF.PLAYER_X + 6, sx = Math.max(0, Math.min(320 - VW, pxs - (back || 44))), sy = Math.max(0, Math.min(180 - VW, m.g.p.y + 6 - VW / 2)); // 150x150 window around Flippo, room ahead
       const S = 1080 / VW, gy = 560, gh = VW * S;
       X.fillStyle = accent; X.fillRect(0, gy - 14, W, gh + 28);
       X.imageSmoothingEnabled = false; X.drawImage(m.c, sx, sy, VW, VW, 0, gy, W, gh);
