@@ -38,14 +38,14 @@ const path = require('path');
     // ---------------- timeline ----------------
     const SH = (kind, len, lead, cap, col, extra) => Object.assign({ type: 'shot', kind, len, lead, cap, col }, extra || {});
     const TL = [
-      SH('chase', 3.6, 2.0, [['NEW UPDATE', COL.coin, 0.55], ["IT'S COMING.", COL.hazard, 1]], '#1aff7a', { cap2: [['COINS', COL.coin, 0.7], ['PUSH IT BACK.', '#1aff7a', 1]], cap2At: 1.75 }),
-      SH('avalanche', 2.3, 1.15, [['EVERY FLIP', '#ffffff', 0.7], ['PLANTS ICE.', '#7fe8ff', 1]], '#7fe8ff'),
-      SH('fireflies', 2.3, 0.75, [['FLIP AND THE', '#ffffff', 0.7], ['LIGHTS GO OUT.', '#d8ff5a', 1]], '#d8ff5a'),
-      SH('gears', 2.2, 0.7, [['EVERY FLIP', '#ffffff', 0.7], ['COSTS A GEAR.', COL.coin, 1]], COL.coin),
-      SH('dark', 2.2, 0.8, [['FLIP FOR', '#ffffff', 0.7], ['LIGHT.', COL.blueLight, 1]], COL.blueLight),
-      SH('rescue', 3.4, 0.7, [['SAVE YOUR', '#ffffff', 0.7], ['FRIENDS.', '#ff5ad1', 1]], '#ff5ad1', { cap2: [['NEW SKIN', COL.perfect, 1], ['UNLOCKED!', '#ffffff', 0.7]] }),
-      { type: 'montage', len: 1.6 },
-      { type: 'end', len: 2.4 }
+      SH('chase', 4.0, 2.0, [['NEW UPDATE', COL.coin, 0.55], ["IT'S COMING.", COL.hazard, 1]], '#1aff7a', { cap2: [['COINS', COL.coin, 0.7], ['PUSH IT BACK.', '#1aff7a', 1]], cap2At: 1.75 }),
+      SH('avalanche', 3.0, 1.15, [['EVERY FLIP', '#ffffff', 0.7], ['PLANTS ICE.', '#7fe8ff', 1]], '#7fe8ff'),
+      SH('fireflies', 3.0, 0.75, [['FLIP AND THE', '#ffffff', 0.7], ['LIGHTS GO OUT.', '#d8ff5a', 1]], '#d8ff5a'),
+      SH('gears', 3.0, 0.7, [['EVERY FLIP', '#ffffff', 0.7], ['COSTS A GEAR.', COL.coin, 1]], COL.coin),
+      SH('dark', 3.2, 0.8, [['FLIP FOR', '#ffffff', 0.7], ['LIGHT.', COL.blueLight, 1]], COL.blueLight),
+      SH('rescue', 4.2, 0.7, [['SAVE YOUR', '#ffffff', 0.7], ['FRIENDS.', '#ff5ad1', 1]], '#ff5ad1', { cap2: [['NEW SKIN', COL.perfect, 1], ['UNLOCKED!', '#ffffff', 0.7]] }),
+      { type: 'montage', len: 2.0 },
+      { type: 'end', len: 3.0 }
     ];
     let acc = 0; TL.forEach((s) => { s.t0 = acc; acc += s.len; });
     const DUR = acc, CUTS = TL.slice(1).map((s) => s.t0);
