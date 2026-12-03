@@ -1,7 +1,10 @@
-// FLIPPO b67 "New Worlds" update film: a cinematic 16:9 motion-graphics trailer in the style of the launch trailer.
-// Real gameplay from the real game (the game's bot plays each new world-rule stage of Endless), full-frame,
-// with kinetic Bungee type, title cards, camera punches and tilts on every rule moment, RGB split, light leaks,
-// varied transitions, a logo build at the end, and a sound-design bed (no music, no voice).
+// FLIPPO b67 "New Worlds" update film (round 2, after an independent critic said REWORK on round 1).
+// 16:9 cinematic trailer from real gameplay: the game's bot plays each new world-rule stage of Endless, and a
+// beat finder searches the run for the moment each rule is visible as cause → effect (a coin pushes the glitch
+// wall back, a pillar holds the avalanche, a flip darkens lit spikes, a gear is spent, a flip lights the dark,
+// a lost friend is carried HOME). A tight camera (about 14x) tracks Flippo so the hero and the rule fill the frame.
+// Clean image: no scanlines, grain, vignette or colour split (only a 3-frame glitch on cuts). The game's own
+// popups are hidden except the ones that prove a rule. Captions sit on solid plates; sound design is effects only.
 // usage: node tools/video/make-update-film.js <gameRoot> <out.mp4>      (FRAMES=0,100,... renders sample frames only)
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -22,268 +25,255 @@ const path = require('path');
   const N = await p.evaluate(() => {
     FF.save.settings.lang = 'en';
     const FW = 1920, FH = 1080, FPS = 60, COL = FF.COLORS, NIGHT = '#05060d', AR = '"Bungee", "Cairo", sans-serif', font = FF.font;
-    const mk = () => { const c = document.createElement('canvas'); c.width = FW; c.height = FH; return [c, c.getContext('2d')]; };
-    const [cv, X] = mk(), [TC, TX] = mk(), [RC, RX] = mk(), [GC, GX] = mk(), [BC, BX] = mk();
+    const C = FF.C, F = FF.F;
+    const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH; const X = cv.getContext('2d');
+    const tc = document.createElement('canvas'); tc.width = FW; tc.height = FH; const TX = tc.getContext('2d');
     const gc = document.createElement('canvas'); gc.width = 320; gc.height = 180; const G = gc.getContext('2d'); G.imageSmoothingEnabled = false;
     let rs = 20261203; Math.random = () => { rs = (rs * 16807) % 2147483647; return rs / 2147483647; };
     const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
     const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), seg = (t, a, b) => clamp((t - a) / (b - a));
     const out3 = (k) => 1 - Math.pow(1 - k, 3), inOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), spring = (k) => (k >= 1 ? 1 : 1 - Math.exp(-7 * k) * Math.cos(11 * k));
-    FF.Game.prototype.renderHUD = function () {}; // a clean frame: the film draws its own type
+    FF.Game.prototype.renderHUD = function () {};
 
     // ---------------- timeline ----------------
-    const SH = (kind, len, lines, col, extra) => Object.assign({ type: 'shot', kind, len, lines, col }, extra || {});
-    const CD = (len, lines, col) => ({ type: 'card', len, lines, col });
+    const SH = (kind, len, lead, cap, col, extra) => Object.assign({ type: 'shot', kind, len, lead, cap, col }, extra || {});
     const TL = [
-      SH('chase', 2.0, [["IT'S COMING.", COL.hazard]], '#1aff7a', { warm: 0.86, cold: true }),
-      CD(0.95, [['NEW', '#ffffff'], ['UPDATE', '#ff5ad1']], '#ff5ad1'),
-      SH('chase', 2.6, [['COINS', COL.coin], ['PUSH IT BACK.', '#1aff7a']], '#1aff7a', { cont: true }),
-      SH('avalanche', 2.6, [['EVERY FLIP', '#ffffff'], ['PLANTS ICE.', '#7fe8ff']], '#7fe8ff', { warm: 0.55 }),
-      CD(0.95, [['EVERY WORLD', '#ffffff'], ['NEW RULES.', COL.coin]], COL.coin),
-      SH('fireflies', 2.6, [['FLIP.', '#ffffff'], ['LIGHTS OUT.', '#d8ff5a']], '#d8ff5a', { warm: 0.35 }),
-      SH('gears', 2.5, [['EVERY FLIP', '#ffffff'], ['COSTS A GEAR.', COL.coin]], COL.coin, { warm: 0.45 }),
-      SH('dark', 2.5, [['FLIP', '#ffffff'], ['FOR LIGHT.', COL.blueLight]], COL.blueLight, { warm: 0.3 }),
-      CD(0.95, [['SAVE', '#ffffff'], ['YOUR FRIENDS.', '#ff5ad1']], '#ff5ad1'),
-      SH('rescue', 3.3, [['BRING THEM', '#ffffff'], ['HOME.', COL.perfect]], '#ff5ad1', { fast: 2, lines2: [['NEW SKIN', COL.perfect], ['UNLOCKED!', '#ffffff']] }),
-      CD(0.85, [['READY?', COL.coin]], COL.coin),
-      { type: 'montage', len: 1.9 },
-      { type: 'end', len: 3.8 }
+      SH('chase', 3.6, 2.0, [['NEW UPDATE', COL.coin, 0.55], ["IT'S COMING.", COL.hazard, 1]], '#1aff7a', { cap2: [['COINS', COL.coin, 0.7], ['PUSH IT BACK.', '#1aff7a', 1]], cap2At: 1.75 }),
+      SH('avalanche', 2.3, 1.15, [['EVERY FLIP', '#ffffff', 0.7], ['PLANTS ICE.', '#7fe8ff', 1]], '#7fe8ff'),
+      SH('fireflies', 2.3, 0.75, [['FLIP AND THE', '#ffffff', 0.7], ['LIGHTS GO OUT.', '#d8ff5a', 1]], '#d8ff5a'),
+      SH('gears', 2.2, 0.7, [['EVERY FLIP', '#ffffff', 0.7], ['COSTS A GEAR.', COL.coin, 1]], COL.coin),
+      SH('dark', 2.2, 0.8, [['FLIP FOR', '#ffffff', 0.7], ['LIGHT.', COL.blueLight, 1]], COL.blueLight),
+      SH('rescue', 3.4, 0.7, [['SAVE YOUR', '#ffffff', 0.7], ['FRIENDS.', '#ff5ad1', 1]], '#ff5ad1', { cap2: [['NEW SKIN', COL.perfect, 1], ['UNLOCKED!', '#ffffff', 0.7]] }),
+      { type: 'montage', len: 1.6 },
+      { type: 'end', len: 2.4 }
     ];
     let acc = 0; TL.forEach((s) => { s.t0 = acc; acc += s.len; });
     const DUR = acc, CUTS = TL.slice(1).map((s) => s.t0);
     const at = (t) => TL.find((s) => t >= s.t0 && t < s.t0 + s.len) || TL[TL.length - 1];
-    const events = [], design = []; // game sounds, and the film's own sound design
+    const events = [], design = [[0, 'impact']];
 
-    // ---------------- real gameplay: pick seeds where the bot gives a clean shot ----------------
+    // ---------------- the beat finder ----------------
     function makeGame(kind, seed) {
       const idx = FF.BOOK.stages.findIndex((s) => s.mod === kind);
       const g = new FF.Game({ mode: 'endless', seed, startX: idx * FF.Level.STAGE_LEN + 20, settings: Object.assign({}, FF.save.settings, { vibration: false, guides: false }), skin: 'flippo', trail: 'pixel', callbacks: { onEnd() {}, onEvent() {} }, seen: { all: 1 } });
-      g.introT = 0; g.idx = idx; return g;
+      g.introT = 0; g.idx = idx; g.n = 0; return g;
     }
-    const botTick = (g) => { if (FF.Phys.botShouldFlip(g.p, g.L, g.time)) g.pendingFlip = true; g.tick(FF.STEP); };
-    function prepare(sh) {
-      for (let seed = 7 + Math.round(sh.t0 * 11); seed < 900; seed += 13) {
-        const g = makeGame(sh.kind, seed), sx = g.L.stageStartX(g.idx + 1), ex = g.L.stageStartX(g.idx + 2);
-        let n = 0;
-        if (sh.kind === 'rescue') { // play the whole stage once: where does the bot pick a friend up, and does it reach HOME?
-          const full = makeGame(sh.kind, seed); let pick = null, k = 0;
-          while (!full.dead && k++ < 120 * 60){ botTick(full); const r = full.rule; if (r && r.train.length && pick === null) pick = full.p.x; if (r && r.saved) break; }
-          if (full.dead || !full.rule || !full.rule.saved || pick === null) continue;
-          sh.home = full.rule.home || full.p.x; sh.fast = 1;
-          while (!g.dead && g.p.x < pick - 150 && n++ < 120 * 60) botTick(g);
-        } else while (!g.dead && g.p.x < sx + (ex - sx) * sh.warm && n++ < 120 * 60) botTick(g);
-        if (g.dead) continue;
-        if (sh.kind === 'rescue'){ sh.seed = seed; sh.start = g.p.x; return; } // the jump cut reaches HOME (checked by the full run above)
-        const total = (sh.len + (sh.kind === 'chase' ? TL[2].len : 0)) * (sh.fast || 1);
-        const sim = makeGame(sh.kind, seed); let m = 0;
-        while (!sim.dead && sim.p.x < g.p.x && m++ < 120 * 60) botTick(sim);
-        for (let i = 0; i < total * 120 && !sim.dead; i++) botTick(sim);
-        if (sim.dead) continue;
-
-        sh.seed = seed; sh.start = g.p.x; return;
+    const botTick = (g) => { if (FF.Phys.botShouldFlip(g.p, g.L, g.time)) g.pendingFlip = true; g.tick(FF.STEP); g.n++; };
+    const spikeAhead = (g, a, b2) => g.L.near(g.p.x + a, g.p.x + b2).some((o) => o.t === 'spike');
+    function beatAt(g, prev) { // is this tick the rule's cause → effect moment?
+      const r = g.rule; if (!r || r.kind !== g.kindWanted) return false;
+      if (r.kind === 'chase') return g.coins > prev.coins && r.gap > 10 && r.gap < 46;
+      if (r.kind === 'avalanche') return r.hold > 0.4 && !(prev.hold > 0) && r.gap < 50;
+      if (r.kind === 'fireflies') { if (!(g.flips > prev.flips)) return false; const floor = g.p.grav < 0; return g.L.near(g.p.x + 4, g.p.x + 46).some((o) => o.t === 'spike' && (floor ? o.y >= FF.MID : o.y < FF.MID)); } // lit spikes right ahead on the surface Flippo leaves
+      if (r.kind === 'gears') return g.flips > prev.flips && r.flips <= 7 && r.flips >= 2;
+      if (r.kind === 'dark') return g.flips > prev.flips && g.time - prev.lastFlip > 0.8;
+      if (r.kind === 'rescue') return r.train.length > prev.train;
+      return false;
+    }
+    function findBeat(sh) {
+      for (let seed = 11; seed < 1200; seed += 7) {
+        const g = makeGame(sh.kind, seed); g.kindWanted = sh.kind;
+        const ex = g.L.stageStartX(g.idx + 2); let prev = { coins: 0, hold: 0, flips: 0, lastFlip: -9, train: 0 }, hit = null, saved = false, homeN = 0;
+        while (!g.dead && g.p.x < ex && g.n < 120 * 60) {
+          botTick(g);
+          const r = g.rule;
+          if (hit === null && g.n > sh.lead * 120 + 60 && beatAt(g, prev)) hit = g.n;
+          if (g.flips > prev.flips) prev.lastFlip = g.time;
+          prev.coins = g.coins; prev.hold = r && r.hold; prev.flips = g.flips; prev.train = r && r.train ? r.train.length : prev.train;
+          if ((g.rescued || 0) > 0 && !saved) { saved = true; homeN = g.n; }
+          if (hit !== null && sh.kind !== 'rescue' && g.n > hit + (sh.len - sh.lead + 0.6) * 120) break;
+          if (sh.kind === 'rescue' && saved) break;
+        }
+        if (hit === null || g.dead) continue;
+        if (sh.kind === 'rescue' && !saved) continue;
+        sh.seed = seed; sh.startN = hit - Math.round(sh.lead * 120); sh.homeN = homeN; return;
       }
-      sh.seed = 7; sh.start = 0;
+      sh.seed = 11; sh.startN = 0;
     }
-    TL.filter((s) => s.type === 'shot' && !s.cont).forEach(prepare);
-    TL.filter((s) => s.cont).forEach((s) => { const prev = TL[TL.indexOf(s) - 2]; s.seed = prev.seed; s.start = prev.start; });
+    TL.filter((s) => s.type === 'shot').forEach(findBeat);
 
-    let game = null, curShot = null, rec = false, tNow = 0, lastCoinSnd = -1;
+    // ---------------- live shot state ----------------
+    let game = null, cur = null, rec = false, tNow = 0, lastCoin = -1, camY = 0, prevCap = null;
     const play0 = FF.audio.play.bind(FF.audio);
-    FF.audio.play = (name) => { if (!rec) return; if (name === 'coin' && tNow - lastCoinSnd < 0.04) return; if (name === 'coin') lastCoinSnd = tNow; events.push([tNow, name]); };
-    function enter(sh) {
-      curShot = sh;
-      if (sh.cont && game){ sh.ev = []; sh.flipsAt = []; rec = true; return; }
-      rec = false; game = makeGame(sh.kind, sh.seed);
-      while (!game.dead && game.p.x < sh.start) botTick(game);
-      game.particles.length = 0; game.popups.length = 0; game.stageBanner = 0; game.worldBanner = 0;
-      sh.ev = []; sh.flipsAt = []; game.__flips = game.flips; game.__coins = game.coins; game.__pil = 0; game.__dark = 0; game.__saved = 0; game.__train = 0;
-      rec = true;
+    FF.audio.play = (name) => { if (!rec) return; if (name === 'coin' && tNow - lastCoin < 0.05) return; if (name === 'coin') lastCoin = tNow; events.push([tNow, name]); };
+    function enter(sh, t) {
+      prevCap = cur && cur.type === 'shot' ? { cap: cur.capNow || cur.cap, col: cur.col } : null;
+      cur = sh; rec = false; game = makeGame(sh.kind, sh.seed); game.kindWanted = sh.kind;
+      while (!game.dead && game.n < sh.startN) botTick(game);
+      game.popups.length = 0; game.particles.length = 0; game.stageBanner = 0; game.worldBanner = 0;
+      sh.ev = []; sh.flipsAt = []; sh.gearPops = []; sh.prev = { coins: game.coins, hold: game.rule && game.rule.hold, flips: game.flips, lastFlip: game.time - 9, train: game.rule && game.rule.train ? game.rule.train.length : 0, gears: game.rule && game.rule.flips, rescued: game.rescued || 0 };
+      camY = game.p.y + 6; rec = true; design.push([t, 'whoosh']);
     }
 
-    // ---------------- type and motion helpers (from the launch trailer) ----------------
+    // ---------------- type ----------------
     function text(str, x, y, size, color, o = {}) {
-      X.save(); X.globalAlpha = o.alpha == null ? 1 : o.alpha; X.translate(x, y); X.scale(o.sx || 1, o.sy || o.sx || 1);
+      X.save(); X.globalAlpha = o.alpha == null ? 1 : o.alpha; X.translate(x, y); X.scale(o.sx || 1, o.sx || 1);
       X.font = `400 ${size}px ${AR}`; X.textAlign = o.align || 'center'; X.textBaseline = 'middle';
-      if (o.stroke){ X.lineJoin = 'round'; X.lineWidth = o.stroke; X.strokeStyle = NIGHT; X.strokeText(str, 0, 0); }
+      if (o.stroke) { X.lineJoin = 'round'; X.lineWidth = o.stroke; X.strokeStyle = NIGHT; X.strokeText(str, 0, 0); }
       X.fillStyle = color; X.fillText(str, 0, 0); X.restore();
     }
-    function slam(str, x, y, size, color, t0, t) {
-      if (t < t0) return; const k = spring(seg(t, t0, t0 + 0.3)), d = Math.max(0, 1 - (t - t0) / 0.32), sc = (1.75 - 0.75 * clamp(k * 1.25)) * Math.min(1, k * 5);
-      if (d > 0.02){ text(str, x - 26 * d, y - 15 * d, size, COL.blue, { sx: sc, alpha: 0.9 }); text(str, x + 26 * d, y + 15 * d, size, COL.purple, { sx: sc, alpha: 0.9 }); }
-      text(str, x, y, size, color, { sx: sc, stroke: Math.round(size * 0.17) });
-      X.font = `400 ${size}px ${AR}`; const tw = X.measureText(str).width, a = out3(seg(t, t0 + 0.1, t0 + 0.38)), bb = inOut(seg(t, t0 + 0.9, t0 + 1.15)), lw = tw * (a - bb);
-      if (lw > 2){ const yy = y + size * 0.6; X.fillStyle = color; X.fillRect(x + tw / 2 - tw * bb - lw, yy, lw, Math.max(8, size * 0.07)); X.fillStyle = COL.blue; X.fillRect(x + tw / 2 - tw * bb - lw * 0.55, yy + Math.max(8, size * 0.07) + 8, lw * 0.55, Math.max(4, size * 0.035)); }
+    // a caption: a solid plate that slides in, then each line slams in on it (left aligned, one position for the whole film)
+    function caption(lines, col, ts, u, k0) {
+      if (u < ts) return; const k = out3(seg(u, ts, ts + 0.22)) * (k0 == null ? 1 : k0);
+      const sizes = lines.map((l) => Math.round(108 * l[2])); X.font = `400 ${sizes[1] || sizes[0]}px ${AR}`;
+      const w = Math.max(...lines.map((l, i) => { X.font = `400 ${sizes[i]}px ${AR}`; return X.measureText(l[0]).width; })) + 110, h = sizes.reduce((a, s2) => a + s2 * 1.08, 0) + 56;
+      const x0 = 60 - (1 - k) * (w + 80), y0 = 56;
+      X.fillStyle = 'rgba(5,6,13,0.9)'; X.fillRect(x0, y0, w, h); X.fillStyle = col; X.fillRect(x0, y0, 14, h); X.fillRect(x0 + 14, y0 + h - 8, (w - 14) * out3(seg(u, ts + 0.1, ts + 0.45)), 8);
+      let y = y0 + 30;
+      lines.forEach(([s2, c], i) => { const sz = sizes[i], li = ts + 0.06 + i * 0.12, q = spring(seg(u, li, li + 0.3)), d = Math.max(0, 1 - (u - li) / 0.25);
+        if (u >= li) { X.save(); X.beginPath(); X.rect(x0, y0, w, h); X.clip(); const sc = (1.5 - 0.5 * clamp(q * 1.2)) * Math.min(1, q * 5);
+          if (d > 0.05) { text(s2, x0 + 50 - 14 * d, y + sz * 0.54, sz, COL.blue, { align: 'left', sx: sc, alpha: 0.85 }); text(s2, x0 + 50 + 14 * d, y + sz * 0.54, sz, COL.purple, { align: 'left', sx: sc, alpha: 0.85 }); }
+          text(s2, x0 + 50, y + sz * 0.54, sz, c, { align: 'left', sx: sc }); X.restore(); }
+        y += sz * 1.08; });
     }
-    function lines(ls, t0, u, y0, size) { ls.forEach(([s, c], i) => slam(s, FW / 2, y0 + i * size * 1.12, size, c, t0 + i * 0.16, u)); }
-    function ring(x, y, k, r0, r1, col, w) { if (k <= 0 || k >= 1) return; X.strokeStyle = col; X.lineWidth = w * (1 - k); X.beginPath(); X.arc(x, y, r0 + (r1 - r0) * out3(k), 0, 7); X.stroke(); }
-    function burst(x, y, k, n, seed, reach) {
-      if (k <= 0 || k >= 1) return; const cols = [COL.blue, COL.purple, COL.coin, COL.perfect, '#ffffff'];
-      for (let i = 0; i < n; i++){ const an = i / n * 6.283 + seed, dd = reach * (0.55 + ((i * 37 + seed * 11) % 10) / 22) * out3(k), sz = (22 + (i * 13 % 20)) * (1 - k);
-        X.save(); X.translate(x + Math.cos(an) * dd, y + Math.sin(an) * dd + 120 * k * k); X.rotate(an + k * 6); X.fillStyle = X.strokeStyle = cols[i % 5]; X.lineWidth = 6;
-        if (i % 3 === 0) X.fillRect(-sz / 2, -sz / 2, sz, sz); else if (i % 3 === 1){ X.beginPath(); X.arc(0, 0, sz * 0.45, 0, 7); X.stroke(); } else X.fillRect(-sz * 0.8, -3, sz * 1.6, 6); X.restore(); }
+    function flyThrough(pc, u) { // the outgoing caption scales past the camera as the next world arrives
+      if (!pc || u > 0.24) return; const k = u / 0.24; X.save(); X.globalAlpha = 1 - k; X.translate(FW / 2, FH / 2); X.scale(1 + 2.4 * inOut(k), 1 + 2.4 * inOut(k)); X.translate(-FW / 2, -FH / 2);
+      const big = pc.cap[pc.cap.length - 1]; text(big[0], FW / 2, FH / 2, 150, big[1], { stroke: 24 }); X.restore();
     }
-    function bigOutline(str, y, size, speed, t, col, dir) {
-      X.save(); X.font = `400 ${size}px ${AR}`; X.textBaseline = 'middle'; X.textAlign = 'left'; const w = X.measureText(str + '  ').width, off = ((t * speed * dir) % w + w) % w;
-      X.strokeStyle = col; X.lineWidth = 3; for (let x = -w + off; x < FW + w; x += w) X.strokeText(str, x, y); X.restore();
-    }
-    function brackets(k, col) { if (k <= 0) return; const m = 220 + (46 - 220) * out3(k), L = 90, T = 10;
-      [[m, m, 1, 1], [FW - m, m, -1, 1], [m, FH - m, 1, -1], [FW - m, FH - m, -1, -1]].forEach(([bx, by, sx, sy]) => { X.fillStyle = col; X.fillRect(sx > 0 ? bx : bx - L, sy > 0 ? by : by - T, L, T); X.fillRect(sx > 0 ? bx : bx - T, sy > 0 ? by : by - L, T, L); }); }
-    const snap = () => { TX.globalCompositeOperation = 'copy'; TX.drawImage(cv, 0, 0); TX.globalCompositeOperation = 'source-over'; };
-    function rgbSplit(d) {
-      if (d < 0.7) return; snap();
-      for (const [c2, col] of [[RX, '#ff0000'], [GX, '#00ff00'], [BX, '#0000ff']]){ c2.globalCompositeOperation = 'copy'; c2.drawImage(TC, 0, 0); c2.globalCompositeOperation = 'multiply'; c2.fillStyle = col; c2.fillRect(0, 0, FW, FH); c2.globalCompositeOperation = 'source-over'; }
-      X.save(); X.fillStyle = '#000'; X.fillRect(0, 0, FW, FH); X.globalCompositeOperation = 'lighter'; X.drawImage(RC, -d, -d * 0.25); X.drawImage(GC, 0, 0); X.drawImage(BC, d, d * 0.25); X.restore();
+    function stageLabel(sh, u) {
+      const name = FF.BOOK.stages[game.idx].name, a = out3(seg(u, 0.2, 0.45));
+      X.font = `400 56px ${AR}`; const w = X.measureText(name).width + 240; const x0 = FW - 60 - w * a;
+      X.fillStyle = 'rgba(5,6,13,0.9)'; X.fillRect(x0, FH - 170, w, 96); X.fillStyle = sh.col; X.fillRect(x0, FH - 170, 12, 96);
+      X.save(); X.beginPath(); X.rect(x0, FH - 170, w, 96); X.clip(); X.textAlign = 'left'; X.textBaseline = 'middle';
+      X.font = `400 30px ${AR}`; X.fillStyle = COL.coin; X.fillText('NEW', x0 + 40, FH - 122); X.font = `400 56px ${AR}`; X.fillStyle = '#ffffff'; X.fillText(name, x0 + 130, FH - 120); X.restore();
     }
 
-    // ---------------- shots ----------------
-    function shot(sh, u, t) {
-      const steps = Math.round(2 * (sh.fast || 1));
-      if (sh.kind === 'rescue' && !sh.jumped && u > 1.45 && game.rule && game.rule.home){ // jump cut: straight to the HOME run-in
-        rec = false; let k = 0; while (!game.dead && game.p.x < game.rule.home - game.p.speed * 0.8 && k++ < 120 * 60) botTick(game); game.popups.length = 0; game.particles.length = 0; rec = true; sh.jumped = true; sh.jumpAt = u; design.push([t, 'whoosh']); }
-      for (let k = 0; k < steps && !game.dead; k++) botTick(game);
-      const r = game.rule;
-      if (game.flips > game.__flips){ sh.flipsAt.push(u); game.__flips = game.flips; }
-      if (sh.kind === 'rescue' && (game.rescued || 0) > game.__saved && !r){ sh.ev.push(u); sh.savedAt = u; design.push([t, 'boom']); game.__saved = game.rescued; }
-      if (r) {
-        if ((sh.kind === 'chase' || sh.kind === 'gears') && game.coins > game.__coins) sh.ev.push(u);
-        if (sh.kind === 'avalanche' && r.pil && r.pil.length > game.__pil) sh.ev.push(u);
-        if (sh.kind === 'fireflies' && r.darkT > 0 && !(game.__dark > 0)) sh.ev.push(u);
-        if (sh.kind === 'dark' && r.pulse > 0.95) sh.ev.push(u);
-        if (sh.kind === 'rescue' && r.train.length > game.__train) sh.ev.push(u);
-        if (sh.kind === 'rescue' && (game.rescued || 0) > game.__saved){ sh.ev.push(u); sh.savedAt = u; design.push([t, 'boom']); }
-        game.__coins = game.coins; game.__pil = r.pil ? r.pil.length : 0; game.__dark = r.darkT; game.__saved = game.rescued || 0; game.__train = r.train ? r.train.length : 0;
-      }
-      game.popups = game.popups.filter((q) => !/^(STAGE |SPEED )/.test(q.text)); // the film tells the stage story itself
-      game.render(G);
-      // camera: push-in at the cut, punch on rule moments, tilt on flips, always framed on Flippo
-      let z = 1.32 + 0.2 * (1 - out3(seg(u, 0, 0.5))), rot = 0;
-      for (const e of sh.ev){ const d = u - e; if (d >= 0 && d < 0.35) z += 0.16 * (1 - d / 0.35); }
-      sh.flipsAt.forEach((f, i) => { const d = u - f; if (d >= 0 && d < 0.4) rot += (i % 2 ? -1 : 1) * 0.028 * Math.pow(1 - d / 0.4, 2) * Math.sin(Math.min(1, d / 0.05) * Math.PI / 2); });
-      const px = (FF.PLAYER_X + 6 + 70) * 6, py = (game.p.y + 6) * 6;
-      const fx = clamp(px, FW / (2 * z), FW - FW / (2 * z)), fy = clamp(py, FH / (2 * z), FH - FH / (2 * z));
-      const shake = sh.ev.some((e) => u - e >= 0 && u - e < 0.14) ? 12 : 0;
-      X.save(); X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH);
-      X.translate(FW / 2 + (Math.random() - 0.5) * shake, FH / 2 + (Math.random() - 0.5) * shake); X.rotate(rot); X.scale(z, z); X.translate(-fx, -fy);
-      X.imageSmoothingEnabled = false; X.filter = 'saturate(1.2) contrast(1.06)'; X.drawImage(gc, 0, 0, FW, FH); X.filter = 'none';
-      const wu = sh.jumpAt !== undefined && u >= sh.jumpAt ? u - sh.jumpAt : u;
-      if (wu < 0.12){ for (let k = 1; k <= 5; k++){ X.globalAlpha = 0.16 * (1 - wu / 0.12); X.drawImage(gc, -k * 40, 0, FW, FH); } X.globalAlpha = 1; } // whip smear
-      X.restore();
-      if (u > sh.len * 0.55 && !snaps[sh.kind]){ const c = document.createElement('canvas'); c.width = FW; c.height = FH; c.getContext('2d').drawImage(cv, 0, 0); snaps[sh.kind] = c; }
-      // rule moments get a ring and a burst on Flippo's screen position
-      const sxp = FW / 2 + (px - fx) * z, syp = FH / 2 + (py - fy) * z;
-      sh.ev.forEach((e, i) => { ring(sxp, syp, (u - e) / 0.45, 30, 380, i % 2 ? COL.purple : sh.col, 16); });
-      if (sh.savedAt !== undefined) burst(sxp, syp, (u - sh.savedAt) / 0.8, 26, 3, 700);
-      // type
-      const useL2 = sh.lines2 && sh.savedAt !== undefined, ls = useL2 ? sh.lines2 : sh.lines, ts = useL2 ? sh.savedAt : (sh.cold && t < 0.02 ? -1 : 0.08);
-      X.fillStyle = 'rgba(5,6,13,.35)'; X.fillRect(0, 0, FW, ls.length > 1 ? 330 : 220);
-      lines(ls, ts, u, ls.length > 1 ? 104 : 116, ls.length > 1 ? 108 : 130);
-      // the stage name, as the game shows it
-      const name = FF.BOOK.stages[game.idx].name, a = out3(seg(u, 0.15, 0.45)) * (1 - seg(u, sh.len - 0.25, sh.len - 0.05));
-      if (a > 0){ X.font = `400 34px ${AR}`; const w = X.measureText(name).width + 150; X.fillStyle = 'rgba(5,6,13,.82)'; X.fillRect(56, FH - 140, w * a, 68); X.fillStyle = sh.col; X.fillRect(56, FH - 140, 10, 68);
-        X.save(); X.beginPath(); X.rect(56, FH - 140, w * a, 68); X.clip(); X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillStyle = COL.coin; X.fillText('NEW', 84, FH - 106); X.fillStyle = '#ffffff'; X.fillText(name, 190, FH - 106); X.restore(); }
-    }
-    function card(c, u) {
-      X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH);
-      X.save(); X.translate(FW / 2, FH / 2); X.rotate(-0.35); X.globalAlpha = 0.08; const so = (u * 260) % 120; X.fillStyle = c.col; for (let x = -1600 + so; x < 1600; x += 120) X.fillRect(x, -1200, 40, 2400); X.restore(); X.globalAlpha = 1;
-      bigOutline('FLIPPO  ', 170, 210, 160, u, FF.rgba(c.col, 0.16), 1); bigOutline('FLIPPO  ', 910, 210, 160, u, FF.rgba(COL.purple, 0.12), -1);
-      const pa = inOut(seg(u, 0, 0.22)); if (pa < 1){ X.save(); X.translate(FW / 2, FH / 2); X.rotate(-0.12); X.fillStyle = c.col; X.fillRect(-2400 + 4800 * pa - 1100, -230, 1100, 200); X.fillStyle = COL.purple; X.fillRect(2400 - 4800 * pa, 30, 1100, 200); X.restore(); }
-      const sq = out3(seg(u, 0.05, 0.45)); if (sq > 0){ X.save(); X.translate(FW / 2, FH / 2); X.rotate(u * 0.6 + (1 - sq) * 1.5); X.strokeStyle = FF.rgba(c.col, 0.35); X.lineWidth = 8; const s2 = 200 + 560 * sq; X.strokeRect(-s2 / 2, -s2 / 2, s2, s2); X.restore(); }
-      const n = c.lines.length, gap = 190;
-      c.lines.forEach(([s, col], i) => { const t0 = 0.1 + i * 0.16, y = FH / 2 - (n - 1) * gap / 2 + i * gap; ring(FW / 2, y, (u - t0) / 0.5, 60, 900, i % 2 ? COL.purple : c.col, 22); burst(FW / 2, y, (u - t0) / 0.7, 18, 2 + i, 820); slam(s, FW / 2, y, n > 1 ? 150 : 200, col, t0, u); });
-      brackets(seg(u, 0.05, 0.3), FF.rgba(c.col, 0.9));
-      const o = seg(u, c.len - 0.12, c.len); if (o > 0){ X.globalAlpha = o; X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH); X.globalAlpha = 1; }
-    }
-    // a 6-flash montage of the new worlds, each a snapshot of its shot, with type stamps
+    // ---------------- a gameplay shot ----------------
+    let VW = 136, VH = 76.5, S = FW / VW; // ~14.1x (Deep Dark uses a wider view so the dark around the light reads)
     const snaps = {};
+    function shot(sh, u, t) {
+      const g = game, P = sh.prev;
+      // jump cut in Rescue Run: from the pickup straight to the HOME run-in
+      if (sh.kind === 'rescue' && !sh.jumped && u > 1.45) { rec = false; while (!g.dead && g.n < sh.homeN - 100) botTick(g); g.popups.length = 0; g.particles.length = 0; rec = true; sh.jumped = true; sh.jumpAt = u; camY = g.p.y + 6; design.push([t, 'whoosh']); }
+      for (let k = 0; k < 2 && !g.dead; k++) {
+        botTick(g); const r = g.rule;
+        if (r && r.kind === sh.kind) {
+          if (beatAt(g, P)) { sh.ev.push(u); design.push([t, sh.kind]); const name = r.kind === 'rescue' ? FF.skinById(r.train[r.train.length - 1]).name : ''; if (name) sh.friend = name;
+            const CO = { chase: 'PUSHED BACK!', avalanche: 'HOLD!', fireflies: 'LIGHTS OUT!', rescue: name + ' JOINED!' }; if (CO[r.kind]) (sh.callouts = sh.callouts || []).push([u, CO[r.kind]]); }
+          if (r.kind === 'gears' && r.flips < P.gears) sh.gearPops.push([u, P.gears - 1]);
+          P.hold = r.hold; P.train = r.train ? r.train.length : P.train; P.gears = r.flips;
+        }
+        if ((g.rescued || 0) > P.rescued) { P.rescued = g.rescued; sh.savedAt = u; sh.ev.push(u); design.push([t, 'boom']); sh.cap2 = [['NEW SKIN:', COL.perfect, 0.7], [sh.friend || 'UNLOCKED!', '#ffffff', 1]]; }
+        if (g.flips > P.flips) { sh.flipsAt.push(u); P.lastFlip = g.time; }
+        P.coins = g.coins; P.flips = g.flips;
+      }
+      g.popups.length = 0; // the film writes its own callouts (the game's text would be scaled 14x and cut)
+      g.render(G);
+      // camera: tight, tracks Flippo (behind room for the chasers), punch-in on the beat, a small tilt on flips
+      VW = sh.kind === 'dark' ? 232 : 136; VH = VW * 9 / 16; S = FW / VW;
+      const back = sh.kind === 'chase' || sh.kind === 'avalanche' ? 66 : sh.kind === 'dark' ? 140 : 44;
+      const px = FF.PLAYER_X + 6, py = g.p.y + 6;
+      camY += (clamp(py, C - 6 + VH / 2, F + 6 - VH / 2) - camY) * 0.14;
+      let z = 1 + 0.1 * (1 - out3(seg(u, 0, 0.5))), rot = 0;
+      for (const e of sh.ev) { const d = u - e; if (d >= 0 && d < 0.5) z += 0.12 * Math.sin(Math.min(1, d / 0.08) * Math.PI / 2) * (1 - d / 0.5); }
+      sh.flipsAt.forEach((f, i) => { const d = u - f; if (d >= 0 && d < 0.35) rot += (i % 2 ? -1 : 1) * 0.012 * Math.pow(1 - d / 0.35, 2); });
+      const sx = clamp(px - back, 0, 320 - VW), sy = clamp(camY - VH / 2, 0, 180 - VH);
+      X.save(); X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH);
+      const ax = (px - sx) * S, ay = (py - sy) * S; // Flippo on screen: zoom and tilt around him
+      X.translate(ax, ay); X.rotate(rot); X.scale(z, z); X.translate(-ax, -ay);
+      X.imageSmoothingEnabled = false; X.drawImage(gc, sx, sy, VW, VH, 0, 0, FW, FH);
+      X.restore();
+      if (u > sh.len * 0.5 && !snaps[sh.kind]) { const c = document.createElement('canvas'); c.width = FW; c.height = FH; c.getContext('2d').drawImage(cv, 0, 0); snaps[sh.kind] = c; }
+      // the rule's own read-out where the game hides it (Wind-Up: the gear count, big)
+      if (sh.kind === 'gears' && g.rule && g.rule.kind === 'gears') {
+        const n = g.rule.flips, x0 = FW - 60 - 14 * 46, y0 = FH - 300;
+        X.fillStyle = 'rgba(5,6,13,0.9)'; X.fillRect(x0 - 30, y0 - 26, 14 * 46 + 60, 104);
+        X.font = `400 30px ${AR}`; X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillStyle = COL.coin; X.fillText('GEARS', x0 - 10, y0 - 2);
+        for (let k = 0; k < 14; k++) { const on = k < n, gx = x0 + k * 46, gy = y0 + 36; X.fillStyle = on ? COL.coin : '#2a2f4a'; X.fillRect(gx, gy - 14, 32, 28); X.fillStyle = NIGHT; X.fillRect(gx + 11, gy - 4, 10, 8); }
+        sh.gearPops.forEach(([e, k]) => { const d = (u - e) / 0.5; if (d < 0 || d > 1) return; const gx = x0 + k * 46, gy = y0 + 36 - 120 * out3(d); X.globalAlpha = 1 - d; X.fillStyle = COL.hazard; X.fillRect(gx, gy - 14, 32, 28); text('-1', gx + 16, gy - 40, 40, COL.hazard, { stroke: 8 }); X.globalAlpha = 1; });
+      }
+      (sh.callouts || []).forEach(([e, s2]) => { const d = u - e; if (d < 0 || d > 1.1) return; const q = spring(seg(d, 0, 0.3)), a = 1 - seg(d, 0.85, 1.1);
+        X.save(); X.globalAlpha = a; X.translate(FW * 0.62, FH * 0.36 - 40 * out3(seg(d, 0, 1))); X.scale(q, q); X.font = `400 72px ${AR}`; const w = X.measureText(s2).width + 70;
+        X.fillStyle = 'rgba(5,6,13,0.9)'; X.fillRect(-w / 2, -58, w, 116); X.fillStyle = sh.col; X.fillRect(-w / 2, 50, w, 8); text(s2, 0, -2, 72, '#ffffff'); X.restore(); });
+      // captions, stage label, the outgoing caption flying through
+      const two = sh.cap2 && ((sh.cap2At !== undefined && u >= sh.cap2At) || (sh.savedAt !== undefined));
+      sh.capNow = two ? sh.cap2 : sh.cap;
+      if (two) caption(sh.cap2, sh.col, sh.cap2At !== undefined ? sh.cap2At : sh.savedAt, u); else caption(sh.cap, sh.col, t < 0.02 ? -1 : 0.05, u);
+      stageLabel(sh, u);
+      flyThrough(prevCap, u);
+      if (sh.jumpAt !== undefined && u - sh.jumpAt < 0.06) { X.fillStyle = 'rgba(255,255,255,0.5)'; X.fillRect(0, 0, FW, FH); }
+    }
     function montage(u) {
-      const kinds = ['chase', 'avalanche', 'fireflies', 'gears', 'dark', 'rescue'], i = Math.min(5, Math.floor(u / (1.9 / 6))), k = (u % (1.9 / 6)) / (1.9 / 6), sn = snaps[kinds[i]];
+      const kinds = ['chase', 'avalanche', 'fireflies', 'gears', 'dark', 'rescue'], L = 1.6 / 6, i = Math.min(5, Math.floor(u / L)), k = (u % L) / L, sn = snaps[kinds[i]];
       X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH);
-      if (sn){ const z = 1.25 + 0.15 * k; X.save(); X.translate(FW / 2, FH / 2); X.rotate((i % 2 ? -1 : 1) * 0.03); X.scale(z, z); X.drawImage(sn, -FW / 2, -FH / 2); X.restore(); }
-      const name = ['GLITCH CHASE', 'AVALANCHE', 'FIREFLIES', 'WIND-UP', 'DEEP DARK', 'RESCUE RUN'][i];
-      text(name, FW / 2, FH / 2, 150, '#ffffff', { stroke: 26, sx: 1.25 - 0.25 * out3(clamp(k * 3)) });
-      if (k < 0.15){ X.globalAlpha = 0.5 * (1 - k / 0.15); X.fillStyle = '#ffffff'; X.fillRect(0, 0, FW, FH); X.globalAlpha = 1; }
+      if (sn) { const z = 1.08 + 0.1 * k; X.save(); X.translate(FW / 2, FH / 2); X.scale(z, z); X.drawImage(sn, -FW / 2, -FH / 2); X.restore(); }
+      X.fillStyle = 'rgba(5,6,13,0.6)'; X.fillRect(0, FH / 2 - 120, FW, 340);
+      text(['GLITCH CHASE', 'AVALANCHE', 'FIREFLIES', 'WIND-UP', 'DEEP DARK', 'RESCUE RUN'][i], FW / 2, FH / 2, 150, '#ffffff', { stroke: 24, sx: 1.2 - 0.2 * out3(clamp(k * 3)) });
+      text('6 NEW STAGES IN ENDLESS', FW / 2, FH / 2 + 160, 70, COL.coin, { stroke: 14 });
+      if (k < 0.12) { X.globalAlpha = 0.45 * (1 - k / 0.12); X.fillStyle = '#ffffff'; X.fillRect(0, 0, FW, FH); X.globalAlpha = 1; }
     }
     function endCard(u) {
       X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH);
-      const w = FF.makeCanvas(320, 180), wc = w.getContext('2d'); FF.drawWorld(wc, FF.worldById('neon'), 900 + u * 70, 30 + u, { edge: COL.purple }); X.imageSmoothingEnabled = false; X.globalAlpha = 0.5; X.drawImage(w, 0, 0, FW, FH); X.globalAlpha = 1;
-      X.fillStyle = 'rgba(5,6,13,.45)'; X.fillRect(0, 0, FW, FH);
-      bigOutline('NEW WORLDS  ', 120, 150, 120, u, FF.rgba(COL.blue, 0.14), 1);
+      const w = FF.makeCanvas(320, 180), wc = w.getContext('2d'); FF.drawWorld(wc, FF.worldById('neon'), 900 + u * 120, 30 + u, { edge: COL.purple }); X.imageSmoothingEnabled = false; X.globalAlpha = 0.6; X.drawImage(w, 0, 0, FW, FH); X.globalAlpha = 1;
+      X.fillStyle = 'rgba(5,6,13,0.4)'; X.fillRect(0, 0, FW, FH);
       const lg = FF.makeCanvas(130, 50), lc = lg.getContext('2d'), fw = font.width('FLIPPO', 3);
-      'FLIPPO'.split('').forEach((ch, k) => { const q = spring(seg(u, 0.05 + k * 0.07, 0.45 + k * 0.07)); if (q > 0) font.draw(lc, ch, Math.round(65 - fw / 2 + k * 18), Math.round(8 - (1 - q) * 30), { scale: 3, color: k >= 4 ? COL.coin : '#ffffff', outline: NIGHT }); });
-      X.drawImage(lg, FW / 2 - 650, 150, 1300, 500);
-      const sw = seg(u, 0.55, 1.2); if (sw > 0 && sw < 1){ const rr = out3(sw) * 1150, sz = 34 * (1 - sw); for (let k = 0; k < 44; k++){ const a = k / 44 * 6.283; X.fillStyle = [COL.blue, COL.purple, COL.coin][k % 3]; X.fillRect(FW / 2 + Math.cos(a) * rr - sz / 2, 380 + Math.sin(a) * rr * 0.62 - sz / 2, sz, sz); } }
-      const bp = out3(seg(u, 0.6, 0.95)); X.fillStyle = COL.blue; X.fillRect(FW / 2 - 520 * bp, 560, 520 * bp, 16); X.fillStyle = COL.purple; X.fillRect(FW / 2, 560, 520 * bp, 16);
-      slam('NEW WORLDS UPDATE', FW / 2, 650, 92, COL.perfect, 0.8, u);
-      ['flippo', 'neon', 'robo', 'cat', 'slime', 'alien', 'ninja', 'ghost', 'knight'].forEach((id, k) => { const q = spring(seg(u, 1.1 + k * 0.05, 1.5 + k * 0.05)); if (q <= 0) return; const c = FF.makeCanvas(16, 20); FF.drawFlippo(c.getContext('2d'), 2, 4, { skin: id, face: 'joy', foot: -1, t: u }); X.drawImage(c, FW / 2 - 4.5 * 120 + k * 120 + 12, 740 + (1 - q) * 120 - Math.abs(Math.sin(u * 7 + k)) * 18, 96, 120); });
-      const bq = spring(seg(u, 1.5, 1.85)); if (bq > 0){ X.save(); X.translate(FW / 2, 965); const pz = bq * (1 + 0.04 * Math.sin(Math.max(0, u - 1.85) * 7)); X.scale(pz, pz); X.fillStyle = '#157a3a'; X.fillRect(-300, -52, 600, 114); X.fillStyle = '#22c55e'; X.fillRect(-300, -60, 600, 110); text('PLAY FREE', -20, -5, 60, '#ffffff'); X.fillStyle = '#ffffff'; X.beginPath(); X.moveTo(220, -30); X.lineTo(262, -5); X.lineTo(220, 20); X.fill(); X.restore(); }
+      'FLIPPO'.split('').forEach((ch, k) => { const q = spring(seg(u, 0.02 + k * 0.05, 0.35 + k * 0.05)); if (q > 0) font.draw(lc, ch, Math.round(65 - fw / 2 + k * 18), Math.round(8 - (1 - q) * 30), { scale: 3, color: k >= 4 ? COL.coin : '#ffffff', outline: NIGHT }); });
+      const lz = 1 + 0.03 * Math.sin(u * 3); X.save(); X.translate(FW / 2, 340); X.scale(lz, lz); X.drawImage(lg, -650, -230, 1300, 500); X.restore();
+      const bp = out3(seg(u, 0.35, 0.65)); X.fillStyle = COL.blue; X.fillRect(FW / 2 - 520 * bp, 560, 520 * bp, 16); X.fillStyle = COL.purple; X.fillRect(FW / 2, 560, 520 * bp, 16);
+      if (u > 0.45) text('NEW WORLDS UPDATE', FW / 2, 640, 80, COL.perfect, { stroke: 14, sx: 1.3 - 0.3 * out3(seg(u, 0.45, 0.7)) });
+      ['flippo', 'neon', 'robo', 'cat', 'slime', 'alien', 'ninja', 'ghost', 'knight'].forEach((id, k) => { const q = spring(seg(u, 0.55 + k * 0.04, 0.9 + k * 0.04)); if (q <= 0) return; const c = FF.makeCanvas(16, 20); FF.drawFlippo(c.getContext('2d'), 2, 4, { skin: id, face: Math.floor(u * 4 + k) % 3 ? 'run' : 'joy', foot: 1 & Math.floor(u * 10 + k), t: u }); X.drawImage(c, FW / 2 - 4.5 * 120 + k * 120 + 12, 720 + (1 - q) * 120 - Math.abs(Math.sin(u * 8 + k)) * 26, 96, 120); });
+      const bq = spring(seg(u, 0.8, 1.1)); if (bq > 0) { X.save(); X.translate(FW / 2, 960); const pz = bq * (1 + 0.05 * Math.sin(Math.max(0, u - 1.1) * 9)); X.scale(pz, pz); X.fillStyle = '#157a3a'; X.fillRect(-360, -52, 720, 114); X.fillStyle = '#22c55e'; X.fillRect(-360, -60, 720, 110); text('PLAY FREE  ·  NO ADS', 0, -5, 52, '#ffffff'); X.restore(); }
     }
-    // ---------------- finishing: transitions, leaks, split, vignette, grain, signature ----------------
-    const PAL = [COL.blue, COL.purple, COL.coin, COL.hazard];
-    function transition(t) {
-      CUTS.forEach((c, i) => { const d = t - c; if (d < -0.15 || d > 0.15) return; const kind = i % 4, cov = d < 0 ? seg(d, -0.15, 0) : 1 - seg(d, 0, 0.15), ph = d < 0 ? inOut(seg(d, -0.15, 0)) : inOut(seg(d, 0, 0.15));
-        if (kind === 0){ X.save(); X.translate(FW / 2, FH / 2); X.rotate(-0.35); for (let k = 0; k < 4; k++){ const off = d < 0 ? -2600 + 2600 * inOut(clamp(ph * 1.25 - k * 0.08)) : 2600 * inOut(clamp(ph * 1.25 - (3 - k) * 0.08)); X.fillStyle = k === 3 ? NIGHT : PAL[k]; X.fillRect(off - 750 + (k - 1.5) * 60, -1400, 1500, 2800); } X.restore(); }
-        else if (kind === 1){ for (let k = 0; k < 10; k++){ const bw = FW / 10, h = FH * inOut(clamp(cov * 1.4 - (k % 2 ? 0.25 : 0) - k * 0.015)); X.fillStyle = NIGHT; X.fillRect(k * bw, k % 2 ? 0 : FH - h, bw + 1, h); if (h > 4 && h < FH - 4){ X.fillStyle = PAL[k % 3]; X.fillRect(k * bw, k % 2 ? h - 8 : FH - h, bw + 1, 8); } } }
-        else if (kind === 2){ snap(); for (let k = 0; k < 14; k++){ const y = Math.floor(hash(k + i * 31) * FH), h = 20 + hash(k * 7 + i) * 110, dx = (hash(k * 3 + i * 5 + Math.floor(t * 30)) - 0.5) * 420 * cov; X.drawImage(TC, 0, y, FW, h, dx, y, FW, h); if (k % 3 === 0){ X.globalAlpha = 0.55 * cov; X.fillStyle = PAL[k % 4]; X.fillRect(hash(k * 11 + i) * FW, y, 140 + 300 * cov, h * 0.4); X.globalAlpha = 1; } } if (cov > 0.8){ X.globalAlpha = (cov - 0.8) * 4; X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH); X.globalAlpha = 1; } }
-        else { const rr = 1250 * (1 - inOut(cov)); X.save(); X.beginPath(); X.rect(0, 0, FW, FH); X.arc(FW / 2, FH / 2, Math.max(0.1, rr), 0, 7, true); X.fillStyle = NIGHT; X.fill('evenodd'); X.restore(); for (let k = 0; k < 3; k++){ X.strokeStyle = PAL[k]; X.lineWidth = 14 - k * 4; X.beginPath(); X.arc(FW / 2, FH / 2, Math.max(0.1, rr + 30 + k * 34), 0, 7); X.stroke(); } }
-      });
+    // 3-frame glitch on every cut (the only post effect)
+    function cutGlitch(t) {
+      CUTS.forEach((c, i) => { const d = t - c; if (d < 0 || d >= 3 / FPS) return; TX.globalCompositeOperation = 'copy'; TX.drawImage(cv, 0, 0); TX.globalCompositeOperation = 'source-over';
+        for (let k = 0; k < 9; k++) { const y = Math.floor(hash(k + i * 31 + d * 60) * FH), h = 30 + hash(k * 7 + i) * 120, dx = (hash(k * 3 + i * 5 + d * 90) - 0.5) * 260; X.drawImage(tc, 0, y, FW, h, dx, y, FW, h); if (k % 3 === 0) { X.fillStyle = [COL.blue, COL.purple, COL.coin][k % 3]; X.globalAlpha = 0.5; X.fillRect(hash(k * 11 + i) * FW, y, 300, h * 0.35); X.globalAlpha = 1; } } });
     }
-    const [VG, VGX] = mk(); { const g = VGX.createRadialGradient(FW / 2, FH / 2, FH * 0.42, FW / 2, FH / 2, FH * 1.05); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); VGX.fillStyle = g; VGX.fillRect(0, 0, FW, FH); VGX.fillStyle = 'rgba(0,0,0,.06)'; for (let y = 0; y < FH; y += 4) VGX.fillRect(0, y, FW, 2); }
-    const GRAIN = Array.from({ length: 4 }, (_, k) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), im = g.createImageData(256, 256); for (let i = 0; i < 65536; i++){ const v = hash(i * 1.37 + k * 999.1) * 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); return c; });
-    function finish(t, sh) {
-      let ca = 0; CUTS.forEach((c) => { const d = Math.abs(t - c); if (d < 0.14) ca = Math.max(ca, 22 * (1 - d / 0.14)); });
-      if (sh && sh.ev) sh.ev.forEach((e) => { const d = t - sh.t0 - e; if (d >= 0 && d < 0.16) ca = Math.max(ca, 14 * (1 - d / 0.16)); });
-      rgbSplit(ca);
-      CUTS.forEach((c, i) => { const d = t - c; if (d < 0 || d > 0.7) return; const k = d / 0.7, lx = -400 + (FW + 800) * out3(k), col = PAL[i % 2], g = X.createRadialGradient(lx, FH * 0.3, 0, lx, FH * 0.3, 900); g.addColorStop(0, FF.rgba(col, 0.3 * (1 - k))); g.addColorStop(1, FF.rgba(col, 0)); X.save(); X.globalCompositeOperation = 'screen'; X.fillStyle = g; X.fillRect(0, 0, FW, FH); X.restore(); });
-      transition(t);
-      X.drawImage(VG, 0, 0);
-      X.save(); X.globalAlpha = 0.045; X.globalCompositeOperation = 'overlay'; X.fillStyle = X.createPattern(GRAIN[Math.floor(t * 30) % 4], 'repeat'); X.translate(Math.floor(hash(t) * 256), Math.floor(hash(t + 1) * 256)); X.fillRect(-256, -256, FW + 512, FH + 512); X.restore();
-      X.font = `400 40px ${AR}`; X.textAlign = 'right'; X.textBaseline = 'alphabetic'; X.globalAlpha = 0.9; X.fillStyle = '#ffffff'; X.fillText('AMIR', FW - 46, FH - 44); const aw = X.measureText('AMIR').width; X.globalAlpha = 1; X.fillStyle = COL.blue; X.fillRect(FW - 46 - aw, FH - 32, aw / 2, 6); X.fillStyle = COL.purple; X.fillRect(FW - 46 - aw / 2, FH - 32, aw / 2, 6);
-    }
-    // the film's own sounds: a riser into every card, an impact on it, a whoosh on every cut, a boom on the logo
-    TL.forEach((s, i) => { if (s.type === 'card'){ design.push([s.t0 - 0.9, 'riser', 0.9]); design.push([s.t0 + 0.08, 'impact']); } if (i > 0) design.push([s.t0, 'whoosh']); if (s.type === 'end'){ design.push([s.t0 - 1.5, 'riser', 1.5]); design.push([s.t0 + 0.1, 'impact']); design.push([s.t0 + 0.85, 'boom']); design.push([s.t0 + 1.6, 'shimmer']); } if (s.type === 'montage') for (let k = 0; k < 6; k++) design.push([s.t0 + k * s.len / 6, 'hit']); });
+    function sign() { X.font = `400 40px ${AR}`; X.textAlign = 'right'; X.textBaseline = 'alphabetic'; X.fillStyle = '#ffffff'; X.fillText('AMIR', FW - 46, FH - 30); const aw = X.measureText('AMIR').width; X.fillStyle = COL.blue; X.fillRect(FW - 46 - aw, FH - 22, aw / 2, 6); X.fillStyle = COL.purple; X.fillRect(FW - 46 - aw / 2, FH - 22, aw / 2, 6); }
+    // sound design: whoosh per cut, an impact on frame 0 and on the logo, a riser into the end, a hit per montage flash
+    const m = TL.find((s) => s.type === 'montage'), e = TL.find((s) => s.type === 'end');
+    for (let k = 0; k < 6; k++) design.push([m.t0 + k * m.len / 6, 'hit']);
+    design.push([e.t0 - 0.9, 'riser', 0.9], [e.t0, 'impact'], [e.t0 + 0.45, 'boom'], [e.t0 + 0.8, 'cta']);
 
     window.__frame = (i) => {
       const t = i / FPS; tNow = t; const s = at(t), u = t - s.t0;
-      if (s.type === 'shot'){ if (curShot !== s) enter(s); shot(s, u, t); }
-      else { rec = false; if (s.type === 'card') card(s, u); else if (s.type === 'montage') montage(u); else endCard(u); }
-      finish(t, s.type === 'shot' ? s : null);
+      if (s.type === 'shot') { if (cur !== s) enter(s, t); shot(s, u, t); }
+      else { if (cur !== s) { prevCap = null; cur = s; rec = false; } if (s.type === 'montage') montage(u); else endCard(u); }
+      cutGlitch(t); sign();
       return cv.toDataURL('image/png');
     };
     window.__audio = async () => {
       const wav = (buf) => { const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, n = L.length, dv = new DataView(new ArrayBuffer(44 + n * 4)); const ws = (o, s2) => { for (let k = 0; k < s2.length; k++) dv.setUint8(o + k, s2.charCodeAt(k)); };
         ws(0, 'RIFF'); dv.setUint32(4, 36 + n * 4, true); ws(8, 'WAVE'); ws(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 2, true); dv.setUint32(24, 44100, true); dv.setUint32(28, 176400, true); dv.setUint16(32, 4, true); dv.setUint16(34, 16, true); ws(36, 'data'); dv.setUint32(40, n * 4, true);
-        for (let k = 0; k < n; k++){ dv.setInt16(44 + k * 4, clamp(L[k], -1, 1) * 32767, true); dv.setInt16(46 + k * 4, clamp(R[k], -1, 1) * 32767, true); }
+        for (let k = 0; k < n; k++) { dv.setInt16(44 + k * 4, clamp(L[k], -1, 1) * 32767, true); dv.setInt16(46 + k * 4, clamp(R[k], -1, 1) * 32767, true); }
         const by = new Uint8Array(dv.buffer); let s2 = ''; for (let k = 0; k < by.length; k += 32768) s2 += String.fromCharCode.apply(null, by.subarray(k, k + 32768)); return btoa(s2); };
-      const game = await FF.audio.renderOffline(events.filter((e) => e[0] < DUR - 0.05), DUR, 44100);
+      const gameBuf = await FF.audio.renderOffline(events.filter((ev) => ev[0] < DUR - 0.05), DUR, 44100);
       const oc = new OfflineAudioContext(2, Math.ceil(44100 * DUR), 44100), nb = oc.createBuffer(1, 88200, 44100), nd = nb.getChannelData(0); for (let k = 0; k < nd.length; k++) nd[k] = hash(k * 1.618) * 2 - 1;
-      const out = oc.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 4; out.connect(oc.destination);
-      const noise = (t0, len, type, f0, f1, q, pk, a) => { const s2 = oc.createBufferSource(), fl = oc.createBiquadFilter(), g = oc.createGain(); s2.buffer = nb; s2.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(f1, t0 + len); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(pk, t0 + (a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); s2.connect(fl).connect(g).connect(out); s2.start(Math.max(0, t0)); s2.stop(t0 + len + 0.05); };
-      const thump = (t0, f0, f1, len, pk) => { const o = oc.createOscillator(), g = oc.createGain(); o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + len); g.gain.setValueAtTime(pk, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.connect(g).connect(out); o.start(t0); o.stop(t0 + len + 0.02); };
-      for (const [t0, kind, len] of design){ if (t0 < 0 || t0 > DUR) continue;
-        if (kind === 'whoosh'){ noise(t0 - 0.15, 0.4, 'bandpass', 500, 4500, 1.5, 0.35, 0.14); thump(t0, 120, 40, 0.35, 0.5); }
-        if (kind === 'riser'){ const s2 = oc.createBufferSource(), fl = oc.createBiquadFilter(), g = oc.createGain(); s2.buffer = nb; s2.loop = true; fl.type = 'bandpass'; fl.Q.value = 1.2; fl.frequency.setValueAtTime(300, t0); fl.frequency.exponentialRampToValueAtTime(7000, t0 + len); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.32, t0 + len - 0.01); g.gain.linearRampToValueAtTime(0.0001, t0 + len + 0.03); s2.connect(fl).connect(g).connect(out); s2.start(Math.max(0, t0)); s2.stop(t0 + len + 0.06); }
-        if (kind === 'impact'){ thump(t0, 150, 28, 1.1, 0.9); noise(t0, 0.09, 'highpass', 3000, 1500, 0.6, 0.8, 0.001); noise(t0, 0.6, 'lowpass', 6000, 250, 0.7, 0.6, 0.002); noise(t0, 1.8, 'bandpass', 700, 120, 0.7, 0.2, 0.03); }
-        if (kind === 'boom'){ thump(t0, 90, 26, 1.6, 1.0); noise(t0, 1.4, 'lowpass', 2000, 120, 0.7, 0.5, 0.005); }
-        if (kind === 'hit'){ thump(t0, 130, 45, 0.25, 0.6); noise(t0, 0.06, 'highpass', 4000, 2500, 0.6, 0.4, 0.001); }
-        if (kind === 'shimmer'){ noise(t0, 2.2, 'highpass', 3000, 9000, 0.6, 0.12, 0.05); } }
+      const comp = oc.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.connect(oc.destination);
+      const noise = (t0, len, type, f0, f1, q, pk, a) => { const s2 = oc.createBufferSource(), fl = oc.createBiquadFilter(), g = oc.createGain(); s2.buffer = nb; s2.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(f1, t0 + len); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(pk, t0 + (a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); s2.connect(fl).connect(g).connect(comp); s2.start(Math.max(0, t0)); s2.stop(t0 + len + 0.05); };
+      const tone = (t0, f0, f1, len, pk, type) => { const o = oc.createOscillator(), g = oc.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + len); g.gain.setValueAtTime(pk, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.connect(g).connect(comp); o.start(t0); o.stop(t0 + len + 0.02); };
+      for (const [t0, kind, len] of design) { if (t0 < 0 || t0 > DUR) continue;
+        if (kind === 'whoosh') { noise(t0 - 0.14, 0.36, 'bandpass', 500, 4200, 1.5, 0.3, 0.12); tone(t0, 120, 40, 0.3, 0.45); }
+        if (kind === 'impact') { tone(t0, 150, 28, 1.0, 0.9); noise(t0, 0.09, 'highpass', 3000, 1500, 0.6, 0.7, 0.001); noise(t0, 0.6, 'lowpass', 6000, 250, 0.7, 0.55, 0.002); }
+        if (kind === 'boom') { tone(t0, 90, 26, 1.4, 1.0); noise(t0, 1.2, 'lowpass', 2000, 120, 0.7, 0.45, 0.005); }
+        if (kind === 'hit') { tone(t0, 130, 45, 0.25, 0.55); noise(t0, 0.06, 'highpass', 4000, 2500, 0.6, 0.35, 0.001); }
+        if (kind === 'riser') { noise(t0, len, 'bandpass', 300, 7000, 1.2, 0.3, len * 0.9); }
+        if (kind === 'cta') { tone(t0, 660, 660, 0.12, 0.25, 'square'); tone(t0 + 0.1, 990, 990, 0.25, 0.22, 'square'); }
+        // each world's signature accent on its rule beat
+        if (kind === 'chase') { noise(t0, 0.35, 'bandpass', 3000, 300, 2, 0.4, 0.005); tone(t0, 400, 80, 0.3, 0.35, 'sawtooth'); }
+        if (kind === 'avalanche') { noise(t0, 0.5, 'highpass', 6000, 1200, 0.8, 0.5, 0.002); tone(t0, 1800, 600, 0.25, 0.2, 'triangle'); }
+        if (kind === 'fireflies') { for (let k = 0; k < 5; k++) tone(t0 + k * 0.04, 1200 + k * 240, 1200 + k * 240, 0.12, 0.12, 'sine'); }
+        if (kind === 'gears') { for (let k = 0; k < 3; k++) noise(t0 + k * 0.045, 0.04, 'bandpass', 2600, 2600, 4, 0.5, 0.001); }
+        if (kind === 'dark') { tone(t0, 220, 880, 0.6, 0.3, 'sine'); noise(t0, 0.6, 'bandpass', 600, 5000, 1, 0.2, 0.2); }
+        if (kind === 'rescue') { tone(t0, 880, 880, 0.1, 0.22, 'square'); tone(t0 + 0.09, 1320, 1320, 0.18, 0.2, 'square'); } }
       const des = await oc.startRendering();
-      return { game: wav(game), design: wav(des), n: events.length };
+      return { game: wav(gameBuf), design: wav(des), n: events.length };
     };
-    window.__seeds = TL.filter((s) => s.type === 'shot').map((s) => s.kind + ':' + s.seed);
+    window.__seeds = TL.filter((s) => s.type === 'shot').map((s) => s.kind + ':' + s.seed + '@' + s.startN);
     return Math.round(DUR * FPS);
   });
   const only = process.env.FRAMES ? process.env.FRAMES.split(',').map(Number) : null;
-  for (let i = 0; i < N; i++){
+  for (let i = 0; i < N; i++) {
     const url = await p.evaluate((i) => window.__frame(i), i);
     if (!only || only.includes(i)) fs.writeFileSync(path.join(tmp, 'f' + String(i).padStart(5, '0') + '.png'), Buffer.from(url.split(',')[1], 'base64'));
   }
   console.log('seeds', await p.evaluate(() => window.__seeds), errs);
-  if (only){ console.log('samples in', tmp); await b.close(); return; }
+  if (only) { console.log('samples in', tmp); await b.close(); return; }
   const a = await p.evaluate(() => window.__audio());
   fs.writeFileSync(path.join(tmp, 'game.wav'), Buffer.from(a.game, 'base64')); fs.writeFileSync(path.join(tmp, 'design.wav'), Buffer.from(a.design, 'base64'));
   await b.close();
   execFileSync('ffmpeg', ['-hide_banner', '-y', '-loglevel', 'error', '-framerate', '60', '-i', path.join(tmp, 'f%05d.png'), '-i', path.join(tmp, 'game.wav'), '-i', path.join(tmp, 'design.wav'),
     '-filter_complex', '[1]volume=1.0[g];[2]volume=0.9[d];[g][d]amix=inputs=2:normalize=0,acompressor=threshold=0.1:ratio=3:attack=5:release=120:makeup=2,loudnorm=I=-13:TP=-1.5:LRA=11:linear=false,alimiter=limit=0.84:level=false[a]', '-map', '0:v', '-map', '[a]',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '12', '-tune', 'animation', '-x264-params', 'aq-mode=3', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out]);
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '12', '-tune', 'animation', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out]);
   console.log(out, N + ' frames,', a.n + ' game sounds');
 })();
