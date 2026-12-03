@@ -34,6 +34,21 @@ const path = require('path');
     const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), seg = (t, a, b) => clamp((t - a) / (b - a));
     const out3 = (k) => 1 - Math.pow(1 - k, 3), inOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), spring = (k) => (k >= 1 ? 1 : 1 - Math.exp(-7 * k) * Math.cos(11 * k));
     FF.Game.prototype.renderHUD = function () {};
+    // the hero is drawn by the film, not by the 320x180 game: at 14x the game's landing squash (25%), its trail and the
+    // flip-echo ghosts turn Flippo into a flattened brick with copies. We catch his draw call and redraw him crisp.
+    const drawFlippo0 = FF.drawFlippo; let catchHero = false, hero = null;
+    FF.drawFlippo = function (ctx, x, y, o) { if (catchHero && o && o.skin === 'flippo' && (o.alpha !== undefined || 'sx' in o)) { if (o.alpha === undefined) hero = { x, y, o }; return; } return drawFlippo0.apply(this, arguments); };
+    const heroCv = document.createElement('canvas'); heroCv.width = 16; heroCv.height = 20; const HC = heroCv.getContext('2d');
+    const upCv = document.createElement('canvas'); upCv.width = 16; upCv.height = 20; const UC = upCv.getContext('2d');
+    function drawHero(sx, sy, S) { if (!hero) return; const o = hero.o; HC.clearRect(0, 0, 16, 20); drawFlippo0(HC, 2, 4, { skin: 'flippo', face: o.face, foot: o.foot });
+      if (o.flipY) { // on the ceiling: feet stay up, but the face is drawn the right way up (upside-down at 14x reads as a broken face)
+        UC.clearRect(0, 0, 16, 20); drawFlippo0(UC, 2, 4, { skin: 'flippo', face: o.face, foot: o.foot, flipY: true });
+        const d = HC.getImageData(0, 0, 16, 20).data, rows = []; for (let r = 0; r < 20; r++) { let n = 0; for (let c = 0; c < 16; c++) if (d[(r * 16 + c) * 4 + 3] > 0) n++; if (n >= 11) rows.push(r); }
+        const a0 = rows[0], a1 = rows[rows.length - 1], fa = 2 * 10 - 1 - a1 - 0; // rows mirror around the sprite centre (y = 10)
+        UC.clearRect(0, 19 - a1, 16, a1 - a0 + 1); UC.drawImage(heroCv, 0, a0, 16, a1 - a0 + 1, 0, 19 - a1, 16, a1 - a0 + 1);
+        HC.clearRect(0, 0, 16, 20); HC.drawImage(upCv, 0, 0); o.flipY0 = true; }
+      const kx = 1 + clamp((o.sx || 1) - 1, -0.06, 0.06), ky = 1 + clamp((o.sy || 1) - 1, -0.06, 0.06);
+      X.save(); X.imageSmoothingEnabled = false; X.translate(Math.round((hero.x + 6 - sx) * S), Math.round((hero.y + 6 - sy) * S)); X.scale(S * kx, S * ky); X.drawImage(heroCv, -8, -10); X.restore(); }
 
     // ---------------- timeline ----------------
     const SH = (kind, len, lead, cap, col, extra) => Object.assign({ type: 'shot', kind, len, lead, cap, col }, extra || {});
@@ -55,7 +70,7 @@ const path = require('path');
     // ---------------- the beat finder ----------------
     function makeGame(kind, seed) {
       const idx = FF.BOOK.stages.findIndex((s) => s.mod === kind);
-      const g = new FF.Game({ mode: 'endless', seed, startX: idx * FF.Level.STAGE_LEN + 20, settings: Object.assign({}, FF.save.settings, { vibration: false, guides: false }), skin: 'flippo', trail: 'pixel', callbacks: { onEnd() {}, onEvent() {} }, seen: { all: 1 } });
+      const g = new FF.Game({ mode: 'endless', seed, startX: idx * FF.Level.STAGE_LEN + 20, settings: Object.assign({}, FF.save.settings, { vibration: false, guides: false }), skin: 'flippo', trail: 'none', callbacks: { onEnd() {}, onEvent() {} }, seen: { all: 1 } });
       g.introT = 0; g.idx = idx; g.n = 0; return g;
     }
     const botTick = (g) => { if (FF.Phys.botShouldFlip(g.p, g.L, g.time)) g.pendingFlip = true; g.tick(FF.STEP); g.n++; };
@@ -160,12 +175,12 @@ const path = require('path');
         P.coins = g.coins; P.flips = g.flips;
       }
       g.popups.length = 0; // the film writes its own callouts (the game's text would be scaled 14x and cut)
-      g.render(G);
+      catchHero = true; hero = null; g.render(G); catchHero = false;
       // camera: tight, tracks Flippo (behind room for the chasers), punch-in on the beat, a small tilt on flips
       VW = sh.kind === 'dark' ? 196 : 136; VH = VW * 9 / 16; S = FW / VW;
-      const back = sh.kind === 'chase' || sh.kind === 'avalanche' ? 66 : sh.kind === 'dark' ? 140 : 44;
+      const back = 56; // the same screen spot for Flippo in every world: he is the persistent actor across the cuts
       const px = FF.PLAYER_X + 6, py = g.p.y + 6;
-      camY += (clamp(py, C - 6 + VH / 2, F + 6 - VH / 2) - camY) * 0.14;
+      camY += (clamp(py, C - 6 + VH / 2, F + 6 - VH / 2) - camY) * 0.2; camY = clamp(camY, py - VH * 0.32, py + VH * 0.32); // Flippo is never cut by the frame edge
       let z = 1 + 0.1 * (1 - out3(seg(u, 0, 0.5))), rot = 0;
       for (const e of sh.ev) { const d = u - e; if (d >= 0 && d < 0.5) z += 0.12 * Math.sin(Math.min(1, d / 0.08) * Math.PI / 2) * (1 - d / 0.5); }
       sh.flipsAt.forEach((f, i) => { const d = u - f; if (d >= 0 && d < 0.35) rot += (i % 2 ? -1 : 1) * 0.012 * Math.pow(1 - d / 0.35, 2); });
@@ -173,7 +188,7 @@ const path = require('path');
       X.save(); X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH);
       const ax = (px - sx) * S, ay = (py - sy) * S; heroY = ay; // Flippo on screen: zoom and tilt around him
       X.translate(ax, ay); X.rotate(rot); X.scale(z, z); X.translate(-ax, -ay);
-      X.imageSmoothingEnabled = false; X.drawImage(gc, sx, sy, VW, VH, 0, 0, FW, FH);
+      X.imageSmoothingEnabled = false; X.drawImage(gc, sx, sy, VW, VH, 0, 0, FW, FH); drawHero(sx, sy, S);
       X.restore();
       if (u > sh.len * 0.5 && !snaps[sh.kind]) { const c = document.createElement('canvas'); c.width = FW; c.height = FH; c.getContext('2d').drawImage(cv, 0, 0); snaps[sh.kind] = c; }
       // the rule's own read-out where the game hides it (Wind-Up: the gear count, big)

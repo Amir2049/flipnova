@@ -26,12 +26,12 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
     const clamp = (v, a = 0, b2 = 1) => Math.min(b2, Math.max(a, v)), spring = (k) => (k >= 1 ? 1 : 1 - Math.exp(-7 * k) * Math.cos(11 * k));
 
     function game(idx, seed) {
-      const g = new FF.Game({ mode: 'endless', seed, startX: idx * FF.Level.STAGE_LEN + 20, settings: Object.assign({}, FF.save.settings, { vibration: false, guides: false }), skin: 'flippo', trail: 'pixel', callbacks: { onEnd() {}, onEvent() {} }, seen: { all: 1 } });
+      const g = new FF.Game({ mode: 'endless', seed, startX: idx * FF.Level.STAGE_LEN + 20, settings: Object.assign({}, FF.save.settings, { vibration: false, guides: false }), skin: 'flippo', trail: 'none', callbacks: { onEnd() {}, onEvent() {} }, seen: { all: 1 } });
       g.introT = 0; return g;
     }
     const step = (g) => { if (FF.Phys.botShouldFlip(g.p, g.L, g.time)) g.pendingFlip = true; g.tick(FF.STEP); };
     const gc = mk(320, 180), G = gc.getContext('2d'); G.imageSmoothingEnabled = false;
-    const shot = (g) => { g.popups.length = 0; G.clearRect(0, 0, 320, 180); g.render(G); return gc; };
+    const shot = (g) => { g.popups.length = 0; g.squash = 0; g.echoT = 0; G.clearRect(0, 0, 320, 180); g.render(G); return gc; };
 
     function txt(X, s, x, y, size, color, o = {}) {
       X.save(); X.font = `400 ${size}px ${AR}`; X.textAlign = o.align || 'center'; X.textBaseline = 'middle'; X.globalAlpha = o.alpha == null ? 1 : o.alpha;

@@ -25,7 +25,7 @@ const fs = require('fs'), path = require('path');
 
     function game(stageTest, seed) {
       const idx = FF.BOOK.stages.findIndex(stageTest);
-      const g = new FF.Game({ mode: 'endless', seed, startX: idx * FF.Level.STAGE_LEN + 20, settings: Object.assign({}, FF.save.settings, { vibration: false, guides: false }), skin: 'flippo', trail: 'pixel', callbacks: { onEnd() {}, onEvent() {} }, seen: { all: 1 } });
+      const g = new FF.Game({ mode: 'endless', seed, startX: idx * FF.Level.STAGE_LEN + 20, settings: Object.assign({}, FF.save.settings, { vibration: false, guides: false }), skin: 'flippo', trail: 'none', callbacks: { onEnd() {}, onEvent() {} }, seen: { all: 1 } });
       g.introT = 0; g.idx = idx; return g;
     }
     // play with the bot until want(g) is true (after a warm-up), then render the real frame
@@ -35,7 +35,7 @@ const fs = require('fs'), path = require('path');
         const g = game(stageTest, seed);
         for (let i = 0; i < 4000 && !g.dead; i++) {
           if (FF.Phys.botShouldFlip(g.p, g.L, g.time)) g.pendingFlip = true; g.tick(FF.STEP);
-          const snap = () => { g.popups.length = 0; const c = mk(320, 180), x = c.getContext('2d'); x.imageSmoothingEnabled = false; g.render(x); return { c, g }; };
+          const snap = () => { g.popups.length = 0; g.squash = 0; g.echoT = 0; const c = mk(320, 180), x = c.getContext('2d'); x.imageSmoothingEnabled = false; g.render(x); return { c, g }; };
           if (i > 150 && want(g)) return snap();
           if (!fb && i > 400 && inAir(g)) fb = snap(); // fallback: a mid-flip frame on the same stage
         }
