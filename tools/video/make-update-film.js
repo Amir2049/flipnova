@@ -247,7 +247,7 @@ const path = require('path');
       if (s.type === 'shot'){ if (curShot !== s) enter(s); shot(s, u, t); }
       else { rec = false; if (s.type === 'card') card(s, u); else if (s.type === 'montage') montage(u); else endCard(u); }
       finish(t, s.type === 'shot' ? s : null);
-      return cv.toDataURL('image/jpeg', 0.92);
+      return cv.toDataURL('image/png');
     };
     window.__audio = async () => {
       const wav = (buf) => { const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, n = L.length, dv = new DataView(new ArrayBuffer(44 + n * 4)); const ws = (o, s2) => { for (let k = 0; k < s2.length; k++) dv.setUint8(o + k, s2.charCodeAt(k)); };
@@ -275,15 +275,15 @@ const path = require('path');
   const only = process.env.FRAMES ? process.env.FRAMES.split(',').map(Number) : null;
   for (let i = 0; i < N; i++){
     const url = await p.evaluate((i) => window.__frame(i), i);
-    if (!only || only.includes(i)) fs.writeFileSync(path.join(tmp, 'f' + String(i).padStart(5, '0') + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
+    if (!only || only.includes(i)) fs.writeFileSync(path.join(tmp, 'f' + String(i).padStart(5, '0') + '.png'), Buffer.from(url.split(',')[1], 'base64'));
   }
   console.log('seeds', await p.evaluate(() => window.__seeds), errs);
   if (only){ console.log('samples in', tmp); await b.close(); return; }
   const a = await p.evaluate(() => window.__audio());
   fs.writeFileSync(path.join(tmp, 'game.wav'), Buffer.from(a.game, 'base64')); fs.writeFileSync(path.join(tmp, 'design.wav'), Buffer.from(a.design, 'base64'));
   await b.close();
-  execFileSync('ffmpeg', ['-hide_banner', '-y', '-loglevel', 'error', '-framerate', '60', '-i', path.join(tmp, 'f%05d.jpg'), '-i', path.join(tmp, 'game.wav'), '-i', path.join(tmp, 'design.wav'),
-    '-filter_complex', '[1]volume=1.0[g];[2]volume=0.9[d];[g][d]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-2:LRA=11:linear=false,alimiter=limit=0.7:level=false[a]', '-map', '0:v', '-map', '[a]',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out]);
+  execFileSync('ffmpeg', ['-hide_banner', '-y', '-loglevel', 'error', '-framerate', '60', '-i', path.join(tmp, 'f%05d.png'), '-i', path.join(tmp, 'game.wav'), '-i', path.join(tmp, 'design.wav'),
+    '-filter_complex', '[1]volume=1.0[g];[2]volume=0.9[d];[g][d]amix=inputs=2:normalize=0,acompressor=threshold=0.1:ratio=3:attack=5:release=120:makeup=2,loudnorm=I=-13:TP=-1.5:LRA=11:linear=false,alimiter=limit=0.84:level=false[a]', '-map', '0:v', '-map', '[a]',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '12', '-tune', 'animation', '-x264-params', 'aq-mode=3', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out]);
   console.log(out, N + ' frames,', a.n + ' game sounds');
 })();
