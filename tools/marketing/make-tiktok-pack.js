@@ -82,13 +82,19 @@ const fs = require('fs'), path = require('path');
     const isMod = (k) => (s) => s.mod === k;
     shot('shot1_one_tap', [['ONE TAP.', '#ffffff', 1], ['FLIP GRAVITY.', COL.blue, 1]], COL.blue,
       moment((s, i) => i === 1, (g) => inAir(g) && spike(g, 8, 70), [3, 5, 7]), 'ENDLESS RUN');
-    shot('shot2_glitch', [['OUTRUN', '#ffffff', 0.9], ['THE GLITCH.', '#1aff7a', 1]], '#1aff7a',
+    // b67 whole game (Amir): classic stages first, the new worlds as a part of it — not an update-only set
+    const byName = (n) => (s) => s.name === n;
+    shot('shot2_saws', [['DODGE', '#ffffff', 0.9], ['EVERYTHING.', COL.hazard, 1]], COL.hazard,
+      moment(byName('SAW FACTORY'), (g) => inAir(g) && g.L.near(g.p.x + 8, g.p.x + 60).length > 0, [11, 4, 18, 25]), 'SAW FACTORY', 60);
+    shot('shot3_lava', [['EVERY STAGE', '#ffffff', 0.85], ['A NEW WORLD.', COL.coin, 1]], COL.coin,
+      moment(byName('LAVA RUN'), (g) => inAir(g) && g.L.near(g.p.x + 8, g.p.x + 60).length > 0, [11, 4, 18, 25]), 'LAVA RUN', 60);
+    shot('shot4_glitch', [['OUTRUN', '#ffffff', 0.9], ['THE GLITCH.', '#1aff7a', 1]], '#1aff7a',
       moment(isMod('chase'), (g) => g.rule && g.rule.kind === 'chase' && g.rule.gap < 45 && g.rule.gap > 14, [46, 11, 18, 25, 32, 4]), 'NEW: GLITCH CHASE', 70);
-    shot('shot3_dark', [['FLIP TO', '#ffffff', 0.9], ['LIGHT THE DARK.', COL.blueLight, 1]], COL.blueLight,
+    shot('shot5_rescue', [['SAVE FRIENDS.', '#ffffff', 1], ['UNLOCK SKINS.', '#ff5ad1', 1]], '#ff5ad1',
+      moment(isMod('rescue'), (g) => g.rule && g.rule.kind === 'rescue' && g.rule.train && g.rule.train.length >= 1, [95, 32, 11, 18, 25, 46, 4]), 'NEW: RESCUE RUN');
+    shot('shot7_dark', [['FLIP TO', '#ffffff', 0.9], ['LIGHT THE DARK.', COL.blueLight, 1]], COL.blueLight,
       moment(isMod('dark'), (g) => g.rule && g.rule.kind === 'dark' && g.rule.pulse > 0.25 && g.rule.pulse < 0.5, [11, 4, 9]), 'NEW: DEEP DARK');
-    shot('shot4_rescue', [['SAVE FRIENDS.', '#ffffff', 1], ['UNLOCK SKINS.', '#ff5ad1', 1]], '#ff5ad1',
-      moment(isMod('rescue'), (g) => g.rule && g.rule.kind === 'rescue' && g.rule.train && g.rule.train.length >= 1, [32, 11, 18, 25, 46, 4]), 'NEW: RESCUE RUN');
-    shot('shot5_avalanche', [['EVERY FLIP', '#ffffff', 0.9], ['PLANTS ICE.', '#7fe8ff', 1]], '#7fe8ff',
+    shot('shot8_avalanche', [['EVERY FLIP', '#ffffff', 0.9], ['PLANTS ICE.', '#7fe8ff', 1]], '#7fe8ff',
       moment(isMod('avalanche'), (g) => g.rule && g.rule.kind === 'avalanche' && g.rule.pil && g.rule.pil.length >= 1 && g.rule.gap < 50, [11, 4, 18, 25, 32, 46]), 'NEW: AVALANCHE', 70);
 
     // shot 6: the promise (all true: free, no ads in the game, skins you unlock by playing)
@@ -107,6 +113,18 @@ const fs = require('fs'), path = require('path');
       X.strokeStyle = COL.purple; X.lineWidth = 14; X.beginPath(); X.arc(W / 2, W / 2, 440, 0, Math.PI * 2); X.stroke();
       cube(X, 'flippo', W / 2, W / 2 - 30, 38, 'run');
       out.tiktok_avatar = cv.toDataURL('image/png'); }
+
+    // TikTok cover for the whole-game trailer: classic worlds + new worlds
+    { const W = 1080, H = 1920, cv = mk(W, H), X = cv.getContext('2d'); bg(X, W, H);
+      const tiles = [['WARM UP', COL.blue, null], ['SAW FACTORY', COL.hazard, null], ['LAVA RUN', COL.coin, null], ['SKY TRIAL', COL.blueLight, null], ['GLITCH CHASE', '#1aff7a', 'chase'], ['RESCUE RUN', '#ff5ad1', 'rescue']];
+      logo(X, W / 2, 380, 15); txt(X, 'ONE TAP. FLIP GRAVITY.', W / 2, 520, fit(X, 'ONE TAP. FLIP GRAVITY.', 960, 64), '#ffffff', { stroke: 12 });
+      tiles.forEach(([nm, col, k], i) => { const m = moment(k ? isMod(k) : byName(nm), (g) => (k ? g.rule && g.rule.kind === k : true) && inAir(g), [11, 46, 32]);
+        const tw = 470, th = 265, x0 = 50 + (i % 2) * 510, y0 = 610 + Math.floor(i / 2) * 330, sx = Math.max(0, FF.PLAYER_X - 40);
+        const cw = 160, ch = 90, cx0 = Math.max(0, Math.min(320 - cw, FF.PLAYER_X + 6 - 40)), cy0 = Math.max(0, Math.min(180 - ch, m.g.p.y + 6 - 34)); // tight crop: Flippo big, above the label
+        X.fillStyle = col; X.fillRect(x0 - 8, y0 - 8, tw + 16, th + 16); X.imageSmoothingEnabled = false; X.drawImage(m.c, cx0, cy0, cw, ch, x0, y0, tw, th);
+        X.fillStyle = 'rgba(5,6,13,0.9)'; X.fillRect(x0, y0 + th - 58, tw, 58); txt(X, (k ? 'NEW: ' : '') + nm, x0 + tw / 2, y0 + th - 29, 34, col); });
+      txt(X, 'FREE  •  NO ADS', W / 2, 1680, 72, COL.coin, { stroke: 12 });
+      sign(X, W, H); out.tiktok_cover_game = cv.toDataURL('image/png'); }
 
     // TikTok cover for the update video (the important part sits in the middle 1080x1440 that the grid crops to)
     { const W = 1080, H = 1920, cv = mk(W, H), X = cv.getContext('2d'); bg(X, W, H);

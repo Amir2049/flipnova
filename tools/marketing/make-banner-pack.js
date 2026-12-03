@@ -1,7 +1,7 @@
 // FLIPNOVA — banner pack from the REAL game (the bot plays).
 // Usage: node tools/marketing/make-banner-pack.js <gameRoot> <outDir>
 // Static: key art 1920x1080, X/Twitter header 1500x500, YouTube banner 2560x1440 (logo inside the 1546x423 safe area),
-//         Google Play feature graphic 1024x500.  Animated: 1500x500 banner (MP4 + GIF), 6 s, four worlds, real gameplay.
+//         Google Play feature graphic 1024x500.  Animated: 1500x500 banner (MP4 + GIF), 9 s, six worlds, real gameplay.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 (async () => {
@@ -77,13 +77,15 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
       sign(X, W, H, o.sign || Math.round(H * 0.035));
     }
 
-    // worlds for the pack: classic + three new rule stages
-    const pick = (test) => FF.BOOK.stages.findIndex(test);
+    // worlds for the pack — the whole game (b67, Amir): classic stages first, then two of the new worlds
+    const pick = (test) => FF.BOOK.stages.findIndex(test), named = (n) => pick((s) => s.name === n);
     const WORLDS = [
       { idx: 1, seed: 3, tag: 'ENDLESS', col: COL.blue },
+      { idx: named('SAW FACTORY'), seed: 11, tag: 'SAW FACTORY', col: COL.hazard },
+      { idx: named('LAVA RUN'), seed: 11, tag: 'LAVA RUN', col: COL.coin },
       { idx: pick((s) => s.mod === 'chase'), seed: 46, tag: 'NEW: GLITCH CHASE', col: '#1aff7a' },
-      { idx: pick((s) => s.mod === 'rescue'), seed: 32, tag: 'NEW: RESCUE RUN', col: '#ff5ad1' },
-      { idx: pick((s) => s.mod === 'avalanche'), seed: 11, tag: 'NEW: AVALANCHE', col: '#7fe8ff' }
+      { idx: named('SKY TRIAL'), seed: 11, tag: 'SKY TRIAL', col: COL.blueLight },
+      { idx: pick((s) => s.mod === 'rescue'), seed: 95, tag: 'NEW: RESCUE RUN', col: '#ff5ad1' }
     ];
     // a good still: Flippo mid-flip with a hazard ahead
     function still(w, minI) { const g = game(w.idx, w.seed); for (let i = 0; i < 4000 && !g.dead; i++) { step(g); if (i > (minI || 300) && g.p.y > C + 18 && g.p.y < F - 30 && g.L.near(g.p.x + 10, g.p.x + 90).some((o) => /spike|saw/.test(o.t))) break; } return shot(g); }
@@ -97,8 +99,8 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
       return out;
     };
 
-    // animated: 6 s at 30 fps, a world every 1.5 s with a 3-frame glitch cut, letters wave, real bot gameplay underneath
-    const AW = 1500, AH = 500, FPS = 30, N = 180, per = 45;
+    // animated: 9 s at 30 fps, a world every 1.5 s with a 3-frame glitch cut, letters wave, real bot gameplay underneath
+    const AW = 1500, AH = 500, FPS = 30, per = 45, N = per * WORLDS.length; // 9 s, six worlds
     const runs = WORLDS.map((w) => { const g = game(w.idx, w.seed); for (let i = 0; i < 360; i++) step(g); return g; });
     const av = mk(AW, AH), AX = av.getContext('2d'), tc = mk(AW, AH), TX = tc.getContext('2d');
     window.__anim = (i) => {
