@@ -1,3 +1,169 @@
+diff --git a/src/hid/scriptedgamepad.cpp b/src/hid/scriptedgamepad.cpp
+index b48d54a..9021aa7 100644
+--- a/src/hid/scriptedgamepad.cpp
++++ b/src/hid/scriptedgamepad.cpp
+@@ -1,9 +1,18 @@
++#include <fstream>
++#include <sstream>
+ // written by bastiaan konings schuiling 2008 - 2015
+ // this work is public domain. the code is undocumented, scruffy, untested, and should generally not
+ // be used for anything important. i do not offer support, so don't ask. to be used for inspiration
+ // :)
+ 
+ #include "scriptedgamepad.hpp"
++#include "../main.hpp"
++#include "managers/environmentmanager.hpp"
++
++static bool g_auto = false;
++static float g_ax = 0, g_ay = 0;
++static std::string g_abuttons;
++
+ 
+ namespace {
+ 
+@@ -22,6 +31,22 @@ constexpr int kIdleGapReads = 55;
+ }  // namespace
+ 
+ ScriptedGamepad::ScriptedGamepad() {
++  const std::string path = GetConfiguration()->Get("input_script", "");
++  if (path == "auto") {
++    g_auto = true;
++    script.push_back(Step{0, 0, 0, "-"});   // non-empty: the scripted paths below are used
++    printf("[input] auto play\n");
++  } else if (!path.empty()) {
++    std::ifstream in(path);
++    std::string line;
++    while (std::getline(in, line)) {
++      if (line.empty() || line[0] == '#') continue;
++      std::istringstream ls(line);
++      Step st;
++      if (ls >> st.t >> st.x >> st.y >> st.buttons) script.push_back(st);
++    }
++    printf("[input] %zu scripted steps from %s\n", script.size(), path.c_str());
++  }
+   deviceType = e_HIDeviceType_Scripted;
+   identifier = "scripted-gamepad";
+ 
+@@ -34,10 +59,60 @@ void ScriptedGamepad::LoadConfig() {}
+ 
+ void ScriptedGamepad::SaveConfig() {}
+ 
+-void ScriptedGamepad::Process() {}
++static unsigned long g_kickoff_ms = 0;
++void ScriptedGamepad::MarkKickoff() {
++  if (!g_kickoff_ms) g_kickoff_ms = EnvironmentManager::GetInstance().GetTime_ms();
++}
++
++void ScriptedGamepad::SetAuto(float x, float y, const std::string& buttons) {
++  g_ax = x; g_ay = y; g_abuttons = buttons;
++}
++
++static char ButtonLetter(e_ButtonFunction f) {
++  switch (f) {
++    case e_ButtonFunction_Sprint: return 'S';
++    case e_ButtonFunction_Dribble: return 'D';
++    case e_ButtonFunction_Special: return 'X';
++    case e_ButtonFunction_ShortPass: return 'P';
++    case e_ButtonFunction_HighPass: return 'H';
++    case e_ButtonFunction_LongPass: return 'L';
++    case e_ButtonFunction_Shot: return 'T';
++    default: return 0;
++  }
++}
++
++const ScriptedGamepad::Step* ScriptedGamepad::CurrentStep() {
++  if (script.empty()) return nullptr;
++  const unsigned long now = EnvironmentManager::GetInstance().GetTime_ms();
++  if (!g_kickoff_ms) return nullptr;
++  scriptStart_ms = g_kickoff_ms;
++  const float t = (now - scriptStart_ms) / 1000.0f;
++  const Step* cur = nullptr;
++  for (const Step& s : script)
++    if (s.t <= t) cur = &s;
++  return cur;
++}
++
++void ScriptedGamepad::Process() {
++  for (int i = 0; i < e_ButtonFunction_Size; i++) {
++    prevState[i] = curState[i];
++    const char l = ButtonLetter((e_ButtonFunction)i);
++    if (g_auto) {
++      curState[i] = l && g_abuttons.find(l) != std::string::npos;
++      continue;
++    }
++    const Step* st = CurrentStep();
++    curState[i] = st && l && st->buttons.find(l) != std::string::npos;
++  }
++}
+ 
+ Vector3 ScriptedGamepad::GetDirection() {
+   queryCount++;
++  if (g_auto) return Vector3(g_ax, g_ay, 0.0f);
++  if (!script.empty()) {
++    const Step* st = CurrentStep();
++    return st ? Vector3(st->x, st->y, 0.0f) : Vector3(0);
++  }
+   if (queryCount == 1) {
+     printf(
+         "[menu-smoke] scripted gamepad: input sampled, driving a human player in a live match\n");
+@@ -67,6 +142,7 @@ bool ScriptedGamepad::GetButton(e_ButtonFunction buttonFunction) {
+ }
+ 
+ float ScriptedGamepad::GetButtonValue(e_ButtonFunction buttonFunction) {
++  if (!script.empty()) return curState[buttonFunction] ? 1.0f : 0.0f;
+   // Short passes only (see GetDirection). Shot stays 0 so the driver never
+   // whacks the ball toward the stands, which would stall the match clock.
+   if (buttonFunction == e_ButtonFunction_ShortPass)
+@@ -76,6 +152,7 @@ float ScriptedGamepad::GetButtonValue(e_ButtonFunction buttonFunction) {
+ 
+ void ScriptedGamepad::SetButton(e_ButtonFunction, bool) {}
+ 
+-bool ScriptedGamepad::GetPreviousButtonState(e_ButtonFunction) {
++bool ScriptedGamepad::GetPreviousButtonState(e_ButtonFunction f) {
++  if (!script.empty()) return prevState[f];
+   return false;
+ }
+diff --git a/src/hid/scriptedgamepad.hpp b/src/hid/scriptedgamepad.hpp
+index 7b133cd..d29a90a 100644
+--- a/src/hid/scriptedgamepad.hpp
++++ b/src/hid/scriptedgamepad.hpp
+@@ -14,6 +14,9 @@
+ #ifndef _HPP_HID_SCRIPTEDGAMEPAD
+ #define _HPP_HID_SCRIPTEDGAMEPAD
+ 
++#include <string>
++#include <vector>
++
+ #include "base/math/vector3.hpp"
+ #include "ihidevice.hpp"
+ 
+@@ -36,11 +39,26 @@ public:
+   virtual Vector3 GetDirection();
+ 
+   bool IsScriptedInput() const { return true; }
++  static void MarkKickoff();
++  // "input_script" "auto": the match writes the stick and buttons each tick from what it sees
++  // (Match::DriveAutoInput); the pad just hands them to the human controller.
++  static void SetAuto(float x, float y, const std::string& buttons);  // the script's clock starts when the ball is first in play
+ 
+ protected:
+   unsigned long queryCount = 0;
+   int actionTimer = 0;  // input reads remaining in the current action window
+   int idleTimer = 0;    // input reads remaining in the idle gap in between
++
++  // "input_script" in the config: a played move instead of the CI pass loop. One step per line,
++  //   <seconds since first input> <stick x> <stick y> <buttons>
++  // buttons: S sprint, D dribble, X special (skill), P short pass, H high pass (cross),
++  //          L long pass, T shot, - none. A step holds until the next one starts.
++  struct Step { float t; float x, y; std::string buttons; };
++  std::vector<Step> script;
++  unsigned long scriptStart_ms = 0;
++  const Step* CurrentStep();
++  bool prevState[e_ButtonFunction_Size] = {};
++  bool curState[e_ButtonFunction_Size] = {};
+ };
+ 
+ #endif
 diff --git a/src/managers/environmentmanager.cpp b/src/managers/environmentmanager.cpp
 index a395d3d..4d23b6a 100644
 --- a/src/managers/environmentmanager.cpp
@@ -20,10 +186,27 @@ index a395d3d..4d23b6a 100644
  
  void EnvironmentManager::Pause_ms(int duration) {
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..a0d6686 100644
+index 863c8c6..8f3f54e 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
-@@ -4763,6 +4763,10 @@ void Match::UpdateIngameCamera() {
+@@ -4,6 +4,7 @@
+ // :)
+ 
+ #include "match.hpp"
++#include "../hid/scriptedgamepad.hpp"
+ 
+ #include <algorithm>
+ #include <cctype>
+@@ -62,7 +63,7 @@ const unsigned int replaySize_ms = GoalSequence::kReplayBuffer_ms;
+ // Match::SetReplayCamera's modes, named where they are chosen from.
+ const int kReplayCameraBehindGoal = 1;
+ const int kReplayCameraCloseUp = 2;
+-const unsigned int camPosSize = 150;           // 180; //130
++const unsigned int camPosSize = 45;            // 0.45 s of ball history: the broadcast camera keeps up with play (was 150)
+ const float excitementEventDecayRate = 0.99f;  // per 10ms tick
+ const float crowdGainUpdateThreshold = 0.001f;
+ 
+@@ -4763,6 +4764,10 @@ void Match::UpdateIngameCamera() {
    height = cameraUserHeight * 1.5f;
  
    float playerBias = 0.6f;  // 0.7f;
@@ -34,7 +217,7 @@ index 863c8c6..a0d6686 100644
    Vector3 ballPos = ball->Predict(0) * (1.0f - playerBias) +
                      GetDesignatedPossessionPlayer()->GetPosition() * playerBias;
    // look in possession player's direction
-@@ -4809,6 +4813,14 @@ void Match::UpdateIngameCamera() {
+@@ -4809,13 +4814,21 @@ void Match::UpdateIngameCamera() {
    }
  
    average /= count;
@@ -49,7 +232,15 @@ index 863c8c6..a0d6686 100644
  
    radian angleFac =
        1.0f - cameraUserAngleFactor * 0.4f;  // 0.0 == 90 degrees max, 1.0 == sideline view
-@@ -4868,7 +4880,11 @@ void Match::UpdateIngameCamera() {
+ 
+   // normal cam
+ 
+-  int camMethod = 1;  // 1 == wide, 2 == birds-eye, 3 == tele
++  static const int camMethod = GetConfiguration()->GetInt("broadcast_camera", 1);  // 1 == wide, 2 == birds-eye, 3 == tele
+ 
+   if (!IsGoalScored() || (IsGoalScored() && goalScoredTimer < 1000)) {
+     if (camMethod == 1) {
+@@ -4868,7 +4881,11 @@ void Match::UpdateIngameCamera() {
      // The broadcast camera is computed, not authored: when its next step would
      // pass through a stand it holds its ground instead of flying through the
      // ring (dbgink, 958 s). Authored tracks are never touched.
@@ -62,7 +253,7 @@ index 863c8c6..a0d6686 100644
        cameraNodePosition = cameraLastGood;
      } else {
        cameraLastGood = cameraNodePosition;
-@@ -5352,6 +5368,77 @@ void Match::EndEntrance() {
+@@ -5352,6 +5369,154 @@ void Match::EndEntrance() {
    }
  }
  
@@ -78,7 +269,10 @@ index 863c8c6..a0d6686 100644
 +  const int a = GetConfiguration()->GetInt("ad_scenario_team", 0);
 +  Team* att = match->GetTeam(a);
 +  Team* def = match->GetTeam(1 - a);
-+  const float d = -att->GetSide();              // +1: attacking the goal at x = +52.5
++  // +1: attacking the goal at x = +52.5. Read from where the defending keeper stands right now,
++  // not from the team id: which end a team attacks is not tied to its id (it changes at half time).
++  Player* keeperNow = def->GetGoalie();
++  const float d = keeperNow ? (keeperNow->GetPosition().coords[0] >= 0 ? 1.0f : -1.0f) : (float)-att->GetSide();
 +  const float y0 = GetConfiguration()->GetReal("ad_scenario_y", 0.0f);
 +  std::vector<Player*> ap, dp;
 +  att->GetActivePlayers(ap);
@@ -134,16 +328,95 @@ index 863c8c6..a0d6686 100644
 +  if (dGK) dGK->ResetPosition(Vector3(d * 50.5f, y0 * 0.2f, 0), ballPos);
 +  if (aGK) aGK->ResetPosition(Vector3(-d * 48.0f, 0, 0), ballPos);
 +  Log(e_Notice, "Match", "AdScenario", "scenario " + kind + " set, team " + int_to_str(a) + " attacking");
++  if (dGK) printf("@keeper %.1f %.1f attack %+.0f\n", dGK->GetPosition().coords[0], dGK->GetPosition().coords[1], d);
 +  printf("@scenario %s\n", kind.c_str());
++}
++
++// "input_script" "auto": play team 0 like a person going for goal. With the ball: sprint at the
++// goal, weave, a skill move when a defender is close in front, shoot from inside ~20 m. Without:
++// chase the ball and press.
++static void DriveAutoInput(Match* match) {
++  Team* us = match->GetTeam(0);
++  Team* them = match->GetTeam(1);
++  Player* keeper = them->GetGoalie();
++  const float d = keeper ? (keeper->GetPosition().coords[0] >= 0 ? 1.0f : -1.0f) : 1.0f;
++  const Vector3 goal(d * 52.5f, 0, 0);
++  const Vector3 ball = match->GetBall()->Predict(0);
++  Player* carrier = nullptr;
++  std::vector<Player*> ours, theirs;
++  us->GetActivePlayers(ours);
++  them->GetActivePlayers(theirs);
++  for (Player* p : ours) if (p->HasPossession()) carrier = p;
++  static unsigned long t = 0;
++  t++;
++  if (match->IsInSetPiece()) {          // kick-off, throw-in, free kick: take it (tap pass)
++    Vector3 dir = goal - ball;
++    dir.Normalize();
++    ScriptedGamepad::SetAuto(dir.coords[0] * 0.3f, dir.coords[1] * 0.3f, (t / 15) % 2 ? "P" : "-");
++    return;
++  }
++  if (carrier) {
++    const Vector3 pos = carrier->GetPosition();
++    Vector3 to = (goal - pos);
++    const float dist = to.GetLength();
++    to.Normalize();
++    // the weave: a slow sideways swing so the run reads as a dribble, not a straight line
++    Vector3 dir = to + Vector3(0, std::sin(t * 0.02f) * 0.45f, 0);
++    std::string b = "S";
++    float nearest = 99;
++    for (Player* o : theirs) {
++      const Vector3 rel = o->GetPosition() - pos;
++      if (rel.coords[0] * d > -1.0f) nearest = std::min(nearest, rel.GetLength());
++    }
++    if (nearest < 3.5f) { b = "XD"; dir = to + Vector3(0, (t / 60) % 2 ? 0.9f : -0.9f, 0); }
++    // the wing run and the cross: carry it wide to the byline, then a high ball into the six-yard box
++    const float wingY = pos.coords[1] >= 0 ? 20.0f : -20.0f;
++    if (std::fabs(goal.coords[0] - pos.coords[0]) > 12.0f && nearest >= 3.5f) {
++      Vector3 wing = Vector3(d * 46.0f, wingY, 0) - pos;
++      wing.Normalize();
++      dir = wing * 0.7f + to * 0.3f;
++    }
++    if (std::fabs(goal.coords[0] - pos.coords[0]) < 14.0f && std::fabs(pos.coords[1]) > 11.0f) {
++      dir = Vector3(d * 47.0f, 0, 0) - pos;
++      b = "H";
++      dir.Normalize();
++      ScriptedGamepad::SetAuto(dir.coords[0], dir.coords[1], (t / 12) % 2 ? "H" : "-");
++      return;
++    }
++    if (dist < 17.0f) {                  // shoot for the far post
++      const float side = pos.coords[1] >= 0 ? -1.0f : 1.0f;
++      dir = goal + Vector3(0, side * 3.0f, 0) - pos;
++      b = "T";
++    }
++    dir.Normalize();
++    ScriptedGamepad::SetAuto(dir.coords[0], dir.coords[1], b);
++  } else {
++    Vector3 dir = ball - us->GetDesignatedTeamPossessionPlayer()->GetPosition();
++    dir.Normalize();
++    // a ball in the air near their goal: go for it first time, at goal (the overhead kick when the
++    // player's back is to goal - the engine picks the animation)
++    if (ball.coords[2] > 0.9f && std::fabs(goal.coords[0] - ball.coords[0]) < 16.0f && std::fabs(ball.coords[1]) < 10.0f) {
++      Vector3 g = goal - ball;
++      g.Normalize();
++      ScriptedGamepad::SetAuto(g.coords[0], g.coords[1], (t / 6) % 2 ? "T" : "-");
++      return;
++    }
++    ScriptedGamepad::SetAuto(dir.coords[0], dir.coords[1], "S");
++  }
 +}
 +
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5463,21 @@ void Match::Process() {
+@@ -5376,6 +5541,26 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
++  if (IsInPlay()) ScriptedGamepad::MarkKickoff();
++  {
++    static const bool autoInput = GetConfiguration()->Get("input_script", "") == "auto";
++    if (autoInput && IsInPlay()) DriveAutoInput(this);
++  }
 +  {
 +    static bool adScenarioDone = false;
 +    static unsigned long playSince_ms = 0;
@@ -162,6 +435,51 @@ index 863c8c6..a0d6686 100644
    // The cutscene's clock runs on the match's own delta, so pausing holds it where it
    // is. Space skips it, as PES lets you skip a cutscene.
    //
+diff --git a/src/onthepitch/player/humanoid/humanoid_utils.cpp b/src/onthepitch/player/humanoid/humanoid_utils.cpp
+index b1f351a..1e3684a 100644
+--- a/src/onthepitch/player/humanoid/humanoid_utils.cpp
++++ b/src/onthepitch/player/humanoid/humanoid_utils.cpp
+@@ -620,8 +620,13 @@ Vector3 GetShotVector(Match* match, Player* player, const Vector3& nextStartPos,
+   // Finishing decides how close to his intention the ball goes
+   // (GameplayTuning::GetShotWorstCaseWeight documents the curve and why the
+   // stock one made medals meaningless).
++  // "gameplay_shot_error_scale" (default 1): below 1 the shot lands nearer its intention. For
++  // filming finishing (an ad); never shipped below 1.
++  static const float shotErrorScale =
++      blunted::clamp(GetConfiguration()->GetReal("gameplay_shot_error_scale", 1.0f), 0.0f, 1.0f);
+   const float worstCaseFactor =
+-      GameplayTuning::GetShotWorstCaseWeight(random(0.0f, 1.0f), player->GetStat("technical_shot"));
++      GameplayTuning::GetShotWorstCaseWeight(random(0.0f, 1.0f), player->GetStat("technical_shot")) *
++      shotErrorScale;
+ 
+   Vector3 shot = desiredShot * (1.0f - worstCaseFactor) + worstCaseShot * worstCaseFactor;
+ 
+diff --git a/src/onthepitch/player/humanoid/humanoidbase.cpp b/src/onthepitch/player/humanoid/humanoidbase.cpp
+index 121cfe8..797e365 100644
+--- a/src/onthepitch/player/humanoid/humanoidbase.cpp
++++ b/src/onthepitch/player/humanoid/humanoidbase.cpp
+@@ -2063,6 +2063,8 @@ bool HumanoidBase::SelectAnim(
+ 
+     currentAnim->anim = anims->GetAnim(selectedAnimID);
+     currentAnim->id = selectedAnimID;
++    if (currentAnim->anim && currentAnim->anim->GetName().find("bicycle") != std::string::npos)
++      printf("@bicycle\n");
+     currentAnim->functionType = command.desiredFunctionType;
+     currentAnim->frameNum = 0;
+     currentAnim->touchFrame = touchFrame_tmp;
+diff --git a/src/onthepitch/teamAIcontroller.cpp b/src/onthepitch/teamAIcontroller.cpp
+index f8b0ad1..14cd141 100644
+--- a/src/onthepitch/teamAIcontroller.cpp
++++ b/src/onthepitch/teamAIcontroller.cpp
+@@ -87,7 +87,7 @@ TeamAIController::TeamAIController(Team* team) : team(team) {
+   baseTeamTactics.Set("team_pressure", 0.5f);
+   baseTeamTactics.Set("counter_attack", 0.5f);
+   baseTeamTactics.Set("support_distance", 0.5f);
+-  baseTeamTactics.Set("dribble_offensiveness", 0.5f);
++  baseTeamTactics.Set("dribble_offensiveness", blunted::clamp(GetConfiguration()->GetReal("gameplay_dribble_offensiveness", 0.5f), 0.0f, 1.0f));
+   baseTeamTactics.Set("dribble_centermagnet", 0.5f);
+ 
+   // how much [-1 * this value .. +1 * this value] offset we can add to the above tactics.
 diff --git a/src/systems/graphics/graphics_system.cpp b/src/systems/graphics/graphics_system.cpp
 index b556c34..aa1e26b 100644
 --- a/src/systems/graphics/graphics_system.cpp
