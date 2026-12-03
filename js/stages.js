@@ -12,6 +12,7 @@
 //    mix            which obstacles appear and how often (bigger number = more often)
 //    breather       how many obstacles in a row before a short calm stretch (bigger = harder)
 //    mod            none lowgrav heavy turbo goldrush tight
+//                   b67 world rules (js/rules.js): chase avalanche fireflies gears dark rescue
 //    rift           true = a portal to a bonus world appears in this stage
 //    (crumble is skipped automatically in heavy-gravity stages, lift in low-gravity ones — they'd be unfair there)
 //    finale         obstacles played back-to-back (no calm) at the end of the stage — the stage "boss"
@@ -50,6 +51,10 @@ window.FF.STAGE_BOOK = {
       mix: { pad: 1, bumper: 1, fan: 2, dash: 2, gate: 2 },
       finale: ['bumper', 'fan', 'pad', 'dash'] },
 
+
+    { name: 'GLITCH CHASE', nameAr: 'مطاردة الخلل', world: 'glitch', speed: 162, hard: 0.5, breather: 6, mod: 'chase',
+      mix: { spikeF: 2, spikeC: 2, trajectory: 2, zigzag: 1, gate: 1 },
+      finale: ['zigzag', 'trajectory', 'spikeF'] },
     { name: 'GLITCH STORM', nameAr: 'عاصفة الخلل', world: 'glitch', speed: 171, hard: 0.68, breather: 9, rift: true,
       mix: { blink: 2, pop: 2, laser: 2, snake: 2, lock: 1, gateSpike: 1 },
       finale: ['blink', 'snake', 'laser', 'pop', 'blink'] },
@@ -58,14 +63,26 @@ window.FF.STAGE_BOOK = {
       mix: { geyser: 3, meteor: 2, piston: 2, spikeF: 1, gate: 1 },
       finale: ['geyser', 'meteor', 'spikeF', 'geyser', 'piston'] },
 
+
+    { name: 'AVALANCHE', nameAr: 'الانهيار التلجي', world: 'ice', speed: 166, hard: 0.55, breather: 7, mod: 'avalanche',
+      mix: { spikeF: 2, spikeC: 2, zigzag: 2, trajectory: 1, gate: 1 },
+      finale: ['zigzag', 'gate', 'spikeC', 'zigzag'] },
     { name: 'THE ABYSS', nameAr: 'الهاوية', world: 'ocean', speed: 174, hard: 0.74, breather: 8, rift: true,
       mix: { mover: 2, orbit: 2, pend: 2, fly: 1, catch: 1 },
       finale: ['orbit', 'pend', 'mover', 'orbit'] },
 
+
+    { name: 'FIREFLIES', nameAr: 'اليراعات', world: 'nebula', speed: 170, hard: 0.6, breather: 8, mod: 'fireflies',
+      mix: { spikeF: 3, spikeC: 3, zigzag: 2, trajectory: 1 },
+      finale: ['zigzag', 'spikeC', 'spikeF', 'zigzag'] },
     { name: 'SKY TRIAL', nameAr: 'اختبار السما', world: 'sky', speed: 176, hard: 0.8, breather: 8,
       mix: { fly: 1, fan: 2, bouncer: 2, lift: 1, trajectory: 2, bumper: 1 },
       finale: ['bouncer', 'fan', 'fly', 'lift'] },
 
+
+    { name: 'WIND-UP', nameAr: 'الزنبرك', world: 'clock', speed: 172, hard: 0.6, breather: 8, mod: 'gears',
+      mix: { spikeF: 2, spikeC: 2, trajectory: 2, gate: 1, piston: 1 },
+      finale: ['trajectory', 'piston', 'spikeF'] },
     { name: 'FROSTBITE', nameAr: 'لسعة التلج', world: 'ice', speed: 178, hard: 0.86, breather: 9, mod: 'tight', rift: true,
       mix: { crumble: 2, saw: 2, jaws: 2, zigzag: 1 },
       finale: ['saw', 'jaws', 'crumble', 'saw'] },
@@ -74,6 +91,10 @@ window.FF.STAGE_BOOK = {
       mix: { saw: 3, firebar: 2, jaws: 2, piston: 2, gateSpike: 1 },
       finale: ['jaws', 'firebar', 'saw', 'piston', 'jaws', 'saw'] },
 
+
+    { name: 'DEEP DARK', nameAr: 'العمق المظلم', world: 'ocean', speed: 174, hard: 0.6, breather: 8, mod: 'dark',
+      mix: { spikeF: 2, spikeC: 2, gate: 1, mover: 1, trajectory: 1 },
+      finale: ['gate', 'spikeC', 'mover', 'spikeF'] },
     { name: 'NEON OVERDRIVE', nameAr: 'نيون بأقصى سرعة', world: 'neon', speed: 181, hard: 0.97, breather: 9, mod: 'turbo', rift: true,
       mix: { gateSpike: 2, pop: 2, lock: 1, dash: 2, zigzag: 1 },
       finale: ['pop', 'gateSpike', 'dash', 'pop'] },
@@ -82,6 +103,10 @@ window.FF.STAGE_BOOK = {
       mix: { pop: 2, bumper: 2, bouncer: 2, pend: 1, orbit: 1, fork: 1, geyser: 1 },
       finale: ['pop', 'orbit', 'bouncer', 'bumper', 'pend'] },
 
+
+    { name: 'RESCUE RUN', nameAr: 'رحلة الإنقاذ', world: 'candy', speed: 176, hard: 0.65, breather: 8, mod: 'rescue',
+      mix: { spikeF: 2, spikeC: 2, trajectory: 2, pad: 1, zigzag: 1 },
+      finale: ['trajectory', 'pad', 'zigzag', 'spikeF'] },
     { name: 'MIRROR HELL', nameAr: 'جحيم المرايا', world: 'mirror', speed: 185, hard: 1, breather: 9, rift: true,
       mix: { fork: 2, catch: 2, gatePair: 2, blink: 2, lock: 1 },
       finale: ['gatePair', 'blink', 'fork', 'catch', 'blink'] },
@@ -155,5 +180,5 @@ window.FF.STAGE_BOOK = {
   ],
   // after the last stage the run ends: "COMING SOON" (set comingSoon: false to loop back to stage `loop.from` instead)
   comingSoon: true,
-  loop: { from: 10, speedStep: 1, cap: 218 }
+  loop: { from: 14, speedStep: 1, cap: 218 } // b67: was 10 (SAW FACTORY); four world-rule stages now come before it
 };

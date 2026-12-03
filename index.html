@@ -37,8 +37,6 @@
     <div id="twistBan" class="twistBan hidden" aria-live="polite"></div>
     <div id="weekLast" class="wkLast hidden"><div class="wlCard"><div class="wlT"></div><div class="wlR"></div><div class="wlS"></div><div class="wlN"></div><div class="row"><button class="btn play" data-act="weekLastGo"></button><button class="btn ghost" data-act="weekLastClose"></button></div></div></div>
     <canvas id="wipe" width="320" height="180"></canvas>
-    <!-- b67: New Worlds, drawn on its own canvas above the game -->
-    <section id="nw" class="hidden" aria-label="New Worlds"><canvas id="lab" width="320" height="180" tabindex="0" aria-label="New Worlds"></canvas></section>
     <div id="rotate"><div class="phone"></div><p data-t="rotate"></p></div>
 
     <!-- HOME (build 36 redesign: one hero, one event slot, three doors, one icon bar) -->
@@ -82,7 +80,6 @@
           </button>
         </aside>
             <button class="door adv" data-act="camp"><svg viewBox="0 0 24 24"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z M9 4v14 M15 6v14"/></svg><span><b data-t="adventure"></b><small id="campStars"></small></span></button>
-            <button class="door nw" data-nw="open"><span class="nwIcon" aria-hidden="true">✨</span><span><b data-t="newWorlds"></b><small id="nwStars">★ 0/24</small></span></button>
           </div>
         </div>
       </div>
@@ -271,6 +268,7 @@
 <script src="js/campaign.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
+<script src="js/rules.js"></script>
 <script src="js/bossworld.js"></script>
 <script src="js/boss.js"></script>
 <script src="js/boss-niro.js"></script>
@@ -283,8 +281,6 @@
 <script src="js/screen.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/stagemaker.js"></script>
-<script src="js/newworlds.js"></script>
-<script src="js/newworlds-ui.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

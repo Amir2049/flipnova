@@ -739,11 +739,3 @@ html[dir=rtl] .evCard.weekBoss.mini2 .evTag { letter-spacing: 0; }
 .card .pr s { opacity: .55; margin-inline-end: calc(var(--u) * 1); }
 .card.bundle { grid-column: span 2; }
 .card.bundle canvas { width: calc(var(--u) * 67.6); height: calc(var(--u) * 28.6); }
-
-/* ---------- b67: New Worlds ---------- */
-.door.nw { grid-column: 1 / -1; height: calc(var(--u) * 12); background: linear-gradient(90deg, #b02a8a, #ff5ad1 55%, #7b4dff); --fc: rgba(255,150,230,.7); }
-.door.nw > span { flex-direction: row; align-items: baseline; gap: calc(var(--u) * 3); }
-.door.nw .nwIcon { font-size: calc(var(--u) * 8); line-height: 1; flex: none; filter: drop-shadow(0 calc(var(--u) * .6) 0 rgba(0,0,0,.4)); }
-.door.nw small { color: #ffe3f6; }
-#nw { position: absolute; inset: 0; z-index: 60; background: #05060d; }
-#nw canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; display: block; touch-action: none; outline: none; cursor: pointer; }
