@@ -1,4 +1,4 @@
-// FLIPPO b67 "New Worlds" update film (round 2, after an independent critic said REWORK on round 1).
+// FLIPNOVA b67 "New Worlds" update film (round 2, after an independent critic said REWORK on round 1).
 // 16:9 cinematic trailer from real gameplay: the game's bot plays each new world-rule stage of Endless, and a
 // beat finder searches the run for the moment each rule is visible as cause → effect (a coin pushes the glitch
 // wall back, a pillar holds the avalanche, a flip darkens lit spikes, a gear is spent, a flip lights the dark,
@@ -208,9 +208,9 @@ const path = require('path');
       X.fillStyle = NIGHT; X.fillRect(0, 0, FW, FH);
       const w = FF.makeCanvas(320, 180), wc = w.getContext('2d'); FF.drawWorld(wc, FF.worldById('neon'), 900 + u * 120, 30 + u, { edge: COL.purple }); X.imageSmoothingEnabled = false; X.globalAlpha = 0.6; X.drawImage(w, 0, 0, FW, FH); X.globalAlpha = 1;
       X.fillStyle = 'rgba(5,6,13,0.4)'; X.fillRect(0, 0, FW, FH);
-      const lg = FF.makeCanvas(130, 50), lc = lg.getContext('2d'), fw = font.width('FLIPPO', 3);
-      'FLIPPO'.split('').forEach((ch, k) => { const q = spring(seg(u, 0.02 + k * 0.05, 0.35 + k * 0.05)); if (q > 0) font.draw(lc, ch, Math.round(65 - fw / 2 + k * 18), Math.round(8 - (1 - q) * 30), { scale: 3, color: k >= 4 ? COL.coin : '#ffffff', outline: NIGHT }); });
-      const lz = 1 + 0.03 * Math.sin(u * 3); X.save(); X.translate(FW / 2, 340); X.scale(lz, lz); X.drawImage(lg, -650, -230, 1300, 500); X.restore();
+      const lg = FF.makeCanvas(170, 50), lc = lg.getContext('2d'), fw = font.width('FLIPNOVA', 3);
+      'FLIPNOVA'.split('').forEach((ch, k) => { const q = spring(seg(u, 0.02 + k * 0.05, 0.35 + k * 0.05)); if (q > 0) font.draw(lc, ch, Math.round(85 - fw / 2 + k * 18), Math.round(8 - (1 - q) * 30), { scale: 3, color: k >= 4 ? COL.coin : '#ffffff', outline: NIGHT }); });
+      const lz = 1 + 0.03 * Math.sin(u * 3); X.save(); X.translate(FW / 2, 340); X.scale(lz, lz); X.drawImage(lg, -850, -230, 1700, 500); X.restore();
       const bp = out3(seg(u, 0.35, 0.65)); X.fillStyle = COL.blue; X.fillRect(FW / 2 - 520 * bp, 560, 520 * bp, 16); X.fillStyle = COL.purple; X.fillRect(FW / 2, 560, 520 * bp, 16);
       if (u > 0.45) text('NEW WORLDS UPDATE  •  ENDLESS MODE', FW / 2, 640, 64, COL.perfect, { stroke: 14, sx: 1.3 - 0.3 * out3(seg(u, 0.45, 0.7)) });
       ['flippo', 'neon', 'robo', 'cat', 'slime', 'alien', 'ninja', 'ghost', 'knight'].forEach((id, k) => { const q = spring(seg(u, 0.55 + k * 0.04, 0.9 + k * 0.04)); if (q <= 0) return; const c = FF.makeCanvas(16, 20); FF.drawFlippo(c.getContext('2d'), 2, 4, { skin: id, face: Math.floor(u * 4 + k) % 3 ? 'run' : 'joy', foot: 1 & Math.floor(u * 10 + k), t: u }); X.drawImage(c, FW / 2 - 4.5 * 120 + k * 120 + 12, 720 + (1 - q) * 120 - Math.abs(Math.sin(u * 8 + k)) * 26, 96, 120); });

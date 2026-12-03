@@ -1,4 +1,4 @@
-// FLIPPO — TikTok / store image pack from the REAL game (the bot plays, we freeze good moments).
+// FLIPNOVA — TikTok / store image pack from the REAL game (the bot plays, we freeze good moments).
 // Usage: node tools/marketing/make-tiktok-pack.js <gameRoot> <outDir>
 // Writes: shot1..shot6 (1080x1920 portrait screenshots), tiktok_avatar (1080x1080), tiktok_cover_update (1080x1920).
 const { chromium } = require('playwright');
@@ -55,8 +55,8 @@ const fs = require('fs'), path = require('path');
     function bg(X, w, h, a = '#05060d', b2 = '#2a0f4a') { const gr = X.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, a); gr.addColorStop(1, b2); X.fillStyle = gr; X.fillRect(0, 0, w, h);
       for (let i = 0; i < 90; i++) { const sx = (i * 397) % w, sy = (i * 619) % h; X.fillStyle = i % 3 ? 'rgba(255,255,255,0.35)' : 'rgba(39,215,255,0.5)'; X.fillRect(sx, sy, i % 5 ? 4 : 8, i % 5 ? 4 : 8); } }
     function sign(X, w, h) { X.font = `400 34px ${AR}`; X.textAlign = 'right'; X.textBaseline = 'alphabetic'; X.fillStyle = '#ffffff'; X.fillText('AMIR', w - 44, h - 44); const aw = X.measureText('AMIR').width; X.fillStyle = COL.blue; X.fillRect(w - 44 - aw, h - 34, aw / 2, 6); X.fillStyle = COL.purple; X.fillRect(w - 44 - aw / 2, h - 34, aw / 2, 6); }
-    function logo(X, cx, cy, scale) { const fw = FF.font.width('FLIPPO', 1); const c = mk(fw + 4, 12), x = c.getContext('2d');
-      'FLIPPO'.split('').reduce((ox, ch, k) => { FF.font.draw(x, ch, ox, 2, { color: k >= 4 ? COL.coin : '#ffffff', outline: NIGHT }); return ox + FF.font.width(ch, 1) + 1; }, 2);
+    function logo(X, cx, cy, scale) { const fw = FF.font.width('FLIPNOVA', 1); const c = mk(fw + 4, 12), x = c.getContext('2d');
+      'FLIPNOVA'.split('').reduce((ox, ch, k) => { FF.font.draw(x, ch, ox, 2, { color: k >= 4 ? COL.coin : '#ffffff', outline: NIGHT }); return ox + FF.font.width(ch, 1) + 1; }, 2);
       X.imageSmoothingEnabled = false; X.drawImage(c, cx - (c.width * scale) / 2, cy - (c.height * scale) / 2, c.width * scale, c.height * scale); }
     function cube(X, skin, cx, cy, scale, face) { const c = mk(16, 20); FF.drawFlippo(c.getContext('2d'), 2, 4, { skin, face: face || 'run', foot: 1, t: 0 }); X.imageSmoothingEnabled = false; X.drawImage(c, cx - 8 * scale, cy - 10 * scale, 16 * scale, 20 * scale); }
 
