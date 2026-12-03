@@ -45,6 +45,27 @@ if(ANDROID)
                              SDL_DISABLE_EMMINTRIN_H SDL_DISABLE_PMMINTRIN_H)
   target_compile_options(zfengine PRIVATE -w -O2 -fno-strict-aliasing -fPIC)
   target_link_libraries(zfengine PRIVATE log z)
+  # HARIX for Godot: their main() becomes a function the app starts on a thread (zf_api.cpp), and AFC's
+  # GDExtension glue (native/src) serves the same GFEngine class over it
+  set_source_files_properties(${ZF_ROOT}/src/main.cpp PROPERTIES COMPILE_DEFINITIONS main=zf_main_entry)
+  set(GODOT_CPP "" CACHE PATH "godot-cpp folder (empty: no Godot library)")
+  if(GODOT_CPP)
+    add_subdirectory(${GODOT_CPP} godot-cpp EXCLUDE_FROM_ALL)
+    set(AFC_NATIVE ${CMAKE_CURRENT_SOURCE_DIR}/../native/src)
+    # their engine (with exceptions and RTTI, which godot-cpp turns off for anything it touches) as its own
+    # static library; the Godot glue is the only thing built with godot-cpp's flags
+    add_library(zfcore STATIC ${ZF_SRCS} ${CMAKE_CURRENT_SOURCE_DIR}/src/zf_sdl.cpp ${SQLITE_AMALGAMATION}/sqlite3.c
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/zf_api.cpp)
+    target_include_directories(zfcore PRIVATE ${ZF_ROOT}/src ${ZF_ROOT}/src/cmake ${SDL2_HEADERS} ${BOOST_HEADERS}
+                               ${SQLITE_AMALGAMATION} ${CMAKE_CURRENT_SOURCE_DIR}/../native/src)
+    get_target_property(ZF_DEFS zfengine COMPILE_DEFINITIONS)
+    target_compile_definitions(zfcore PRIVATE ${ZF_DEFS})
+    target_compile_options(zfcore PRIVATE -w -O2 -fno-strict-aliasing -fPIC -fexceptions -frtti)
+    set(AFC_NATIVE ${CMAKE_CURRENT_SOURCE_DIR}/../native/src)
+    add_library(harix SHARED ${AFC_NATIVE}/register_types.cpp ${AFC_NATIVE}/gf_engine.cpp ${AFC_NATIVE}/crash_guard.cpp)
+    target_include_directories(harix PRIVATE ${AFC_NATIVE})
+    target_link_libraries(harix PRIVATE -Wl,--whole-archive zfcore -Wl,--no-whole-archive godot-cpp log z)
+  endif()
 else()
   add_executable(zfheadless ${ZF_SRCS} ${CMAKE_CURRENT_SOURCE_DIR}/src/zf_sdl.cpp)
   target_include_directories(zfheadless PRIVATE ${ZF_ROOT}/src ${ZF_ROOT}/src/cmake ${SDL2_HEADERS})
