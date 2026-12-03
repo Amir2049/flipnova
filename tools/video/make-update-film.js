@@ -102,7 +102,7 @@ const path = require('path');
       while (!game.dead && game.n < sh.startN) botTick(game);
       game.popups.length = 0; game.particles.length = 0; game.stageBanner = 0; game.worldBanner = 0;
       sh.ev = []; sh.flipsAt = []; sh.gearPops = []; sh.prev = { coins: game.coins, hold: game.rule && game.rule.hold, flips: game.flips, lastFlip: game.time - 9, train: game.rule && game.rule.train ? game.rule.train.length : 0, gears: game.rule && game.rule.flips, rescued: game.rescued || 0 };
-      camY = game.p.y + 6; rec = true; design.push([t, 'whoosh']);
+      camY = game.p.y + 6; rec = true; design.push([t, 'whoosh'], [t, 'bed', sh.len, sh.kind]);
     }
 
     // ---------------- type ----------------
@@ -151,8 +151,8 @@ const path = require('path');
         if (r && r.kind === sh.kind) {
           if (beatAt(g, P)) { sh.ev.push(u); design.push([t, sh.kind]); const name = r.kind === 'rescue' ? FF.skinById(r.train[r.train.length - 1]).name : ''; if (name) sh.friend = name;
             const CO = { chase: 'PUSHED BACK!', rescue: name + ' JOINED!' }; if (CO[r.kind]) (sh.callouts = sh.callouts || []).push([u, CO[r.kind]]); }
-          if (r.kind === 'gears' && r.flips < P.gears) sh.gearPops.push([u, P.gears - 1, -1]);
-          if (r.kind === 'gears' && r.flips > P.gears) sh.gearPops.push([u, r.flips - 1, 1]);
+          if (r.kind === 'gears') { const fl = g.flips > P.flips; if (fl) { sh.gearPops.push([u, P.gears - 1, -1]); design.push([t, 'gear']); }
+            const up = r.flips - (fl ? P.gears - 1 : P.gears); if (up > 0) { sh.gearPops.push([u + (fl ? 0.22 : 0), r.flips - 1, 1, fl ? 'PERFECT +1' : 'COIN +1']); design.push([t + (fl ? 0.22 : 0), 'gearup']); } }
           P.hold = r.hold; P.train = r.train ? r.train.length : P.train; P.gears = r.flips;
         }
         if ((g.rescued || 0) > P.rescued) { P.rescued = g.rescued; sh.savedAt = u; sh.ev.push(u); design.push([t, 'boom']); sh.cap2 = [['NEW SKIN:', COL.perfect, 0.7], [sh.friend || 'UNLOCKED!', '#ffffff', 1]]; }
@@ -162,7 +162,7 @@ const path = require('path');
       g.popups.length = 0; // the film writes its own callouts (the game's text would be scaled 14x and cut)
       g.render(G);
       // camera: tight, tracks Flippo (behind room for the chasers), punch-in on the beat, a small tilt on flips
-      VW = sh.kind === 'dark' ? 232 : 136; VH = VW * 9 / 16; S = FW / VW;
+      VW = sh.kind === 'dark' ? 196 : 136; VH = VW * 9 / 16; S = FW / VW;
       const back = sh.kind === 'chase' || sh.kind === 'avalanche' ? 66 : sh.kind === 'dark' ? 140 : 44;
       const px = FF.PLAYER_X + 6, py = g.p.y + 6;
       camY += (clamp(py, C - 6 + VH / 2, F + 6 - VH / 2) - camY) * 0.14;
@@ -182,7 +182,7 @@ const path = require('path');
         X.fillStyle = 'rgba(5,6,13,0.9)'; X.fillRect(x0 - 30, y0 - 26, 14 * 46 + 60, 104);
         X.font = `400 30px ${AR}`; X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillStyle = COL.coin; X.fillText('GEARS', x0 - 10, y0 - 2);
         for (let k = 0; k < 14; k++) { const on = k < n, gx = x0 + k * 46, gy = y0 + 36; X.fillStyle = on ? COL.coin : '#2a2f4a'; X.fillRect(gx, gy - 14, 32, 28); X.fillStyle = NIGHT; X.fillRect(gx + 11, gy - 4, 10, 8); }
-        sh.gearPops.forEach(([e, k, sg]) => { const d = (u - e) / 0.6; if (d < 0 || d > 1) return; const c2 = sg < 0 ? COL.hazard : COL.perfect, gx = x0 + k * 46, gy = y0 + 36 - 120 * out3(d); X.globalAlpha = 1 - d; X.fillStyle = c2; X.fillRect(gx, gy - 14, 32, 28); text(sg < 0 ? 'FLIP -1' : 'COIN +1', gx + 16, gy - 44, 44, c2, { stroke: 9 }); X.globalAlpha = 1; });
+        sh.gearPops.forEach(([e, k, sg, lab]) => { const d = (u - e) / 0.6; if (d < 0 || d > 1) return; const c2 = sg < 0 ? COL.hazard : COL.perfect, gx = x0 + k * 46, gy = y0 + 36 - 120 * out3(d); X.globalAlpha = 1 - d; X.fillStyle = c2; X.fillRect(gx, gy - 14, 32, 28); text(sg < 0 ? 'FLIP -1' : lab, gx + 16, gy - 44, 44, c2, { stroke: 9 }); X.globalAlpha = 1; });
       }
       (sh.callouts || []).forEach(([e, s2]) => { const d = u - e; if (d < 0 || d > 1.1) return; const q = spring(seg(d, 0, 0.3)), a = 1 - seg(d, 0.85, 1.1);
         X.save(); X.globalAlpha = a; X.translate(FW * 0.74, heroY + (heroY < FH * 0.5 ? 230 : -230) - 40 * out3(seg(d, 0, 1))); X.scale(q, q); X.font = `400 72px ${AR}`; const w = X.measureText(s2).width + 70;
@@ -192,7 +192,7 @@ const path = require('path');
       sh.capNow = two ? sh.cap2 : sh.cap;
       if (two) caption(sh.cap2, sh.col, sh.cap2At !== undefined ? sh.cap2At : sh.savedAt, u); else caption(sh.cap, sh.col, t < 0.02 ? -1 : 0.05, u);
       stageLabel(sh, u);
-      flyThrough(prevCap, u);
+
       if (sh.jumpAt !== undefined && u - sh.jumpAt < 0.06) { X.fillStyle = 'rgba(255,255,255,0.5)'; X.fillRect(0, 0, FW, FH); }
     }
     function montage(u) {
@@ -244,11 +244,14 @@ const path = require('path');
       const comp = oc.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.connect(oc.destination);
       const noise = (t0, len, type, f0, f1, q, pk, a) => { if (t0 < 0) { len += t0; t0 = 0; if (len <= 0.02) return; } const s2 = oc.createBufferSource(), fl = oc.createBiquadFilter(), g = oc.createGain(); s2.buffer = nb; s2.loop = true; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t0); fl.frequency.exponentialRampToValueAtTime(f1, t0 + len); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(pk, t0 + (a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); s2.connect(fl).connect(g).connect(comp); s2.start(Math.max(0, t0)); s2.stop(t0 + len + 0.05); };
       const tone = (t0, f0, f1, len, pk, type) => { if (t0 < 0) { len += t0; t0 = 0; if (len <= 0.02) return; } const o = oc.createOscillator(), g = oc.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + len); g.gain.setValueAtTime(pk, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.connect(g).connect(comp); o.start(t0); o.stop(t0 + len + 0.02); };
-      for (const [t0, kind, len] of design) { if (t0 < 0 || t0 > DUR) continue;
+      for (const [t0, kind, len, extra] of design) { if (t0 < 0 || t0 > DUR) continue;
         if (kind === 'whoosh') { noise(t0 - 0.14, 0.36, 'bandpass', 500, 4200, 1.5, 0.3, 0.12); tone(t0, 120, 40, 0.3, 0.45); }
         if (kind === 'impact') { tone(t0, 150, 28, 1.0, 0.9); noise(t0, 0.09, 'highpass', 3000, 1500, 0.6, 0.7, 0.001); noise(t0, 0.6, 'lowpass', 6000, 250, 0.7, 0.55, 0.002); }
         if (kind === 'boom') { tone(t0, 90, 26, 1.4, 1.0); noise(t0, 1.2, 'lowpass', 2000, 120, 0.7, 0.45, 0.005); }
         if (kind === 'hit') { tone(t0, 130, 45, 0.25, 0.55); noise(t0, 0.06, 'highpass', 4000, 2500, 0.6, 0.35, 0.001); }
+        if (kind === 'bed') { noise(t0, len, 'lowpass', 900, 500, 0.7, 0.07, 0.15); tone(t0, extra === 'dark' ? 55 : 82, extra === 'dark' ? 52 : 80, len, 0.09, 'sine'); }
+        if (kind === 'gear') { noise(t0, 0.05, 'bandpass', 3200, 3000, 6, 0.6, 0.001); tone(t0, 1400, 900, 0.07, 0.25, 'square'); }
+        if (kind === 'gearup') { tone(t0, 880, 1320, 0.12, 0.22, 'square'); }
         if (kind === 'tail') { noise(t0, DUR - t0 + 0.1, 'bandpass', 2400, 900, 2, 0.12, 0.3); tone(t0, 330, 300, DUR - t0, 0.12, 'triangle'); }
         if (kind === 'riser') { noise(t0, len, 'bandpass', 300, 7000, 1.2, 0.3, len * 0.9); }
         if (kind === 'cta') { tone(t0, 660, 660, 0.12, 0.25, 'square'); tone(t0 + 0.1, 990, 990, 0.25, 0.22, 'square'); }
@@ -277,6 +280,6 @@ const path = require('path');
   await b.close();
   execFileSync('ffmpeg', ['-hide_banner', '-y', '-loglevel', 'error', '-framerate', '60', '-i', path.join(tmp, 'f%05d.png'), '-i', path.join(tmp, 'game.wav'), '-i', path.join(tmp, 'design.wav'),
     '-filter_complex', '[1]volume=1.0[g];[2]volume=0.9[d];[g][d]amix=inputs=2:normalize=0,acompressor=threshold=0.1:ratio=3:attack=5:release=120:makeup=2,loudnorm=I=-13:TP=-1.5:LRA=11:linear=false,alimiter=limit=0.84:level=false[a]', '-map', '0:v', '-map', '[a]',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '7', '-tune', 'animation', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out]);
+    '-c:v', 'libx264', '-preset', 'slow', '-b:v', '16M', '-maxrate', '24M', '-bufsize', '32M', '-tune', 'animation', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out]);
   console.log(out, N + ' frames,', a.n + ' game sounds');
 })();
