@@ -11,8 +11,20 @@ index e4b4763..0179071 100644
      cpu_set_t cpus;
      CPU_ZERO(&cpus);
      CPU_SET(affinity, &cpus);
+diff --git a/src/gametask.hpp b/src/gametask.hpp
+index 4e7ff0c..ffc58bb 100644
+--- a/src/gametask.hpp
++++ b/src/gametask.hpp
+@@ -79,6 +79,7 @@ public:
+   virtual void PutPhase();
+ 
+   Match* GetMatch() { return match; }
++  std::timed_mutex& PutMutex() { return matchPutBufferMutex; }  // an embedding app reads the match under it
+   MenuScene* GetMenuScene() { return menuScene; }
+ 
+   MessageQueue<e_GameTaskMessage> messageQueue;
 diff --git a/src/hid/scriptedgamepad.cpp b/src/hid/scriptedgamepad.cpp
-index b48d54a..9021aa7 100644
+index b48d54a..5c0ec86 100644
 --- a/src/hid/scriptedgamepad.cpp
 +++ b/src/hid/scriptedgamepad.cpp
 @@ -1,9 +1,18 @@
@@ -39,7 +51,7 @@ index b48d54a..9021aa7 100644
  
  ScriptedGamepad::ScriptedGamepad() {
 +  const std::string path = GetConfiguration()->Get("input_script", "");
-+  if (path == "auto") {
++  if (path == "auto" || path == "live") {   // live: an embedding app sets the input (SetAuto)
 +    g_auto = true;
 +    script.push_back(Step{0, 0, 0, "-"});   // non-empty: the scripted paths below are used
 +    printf("[input] auto play\n");
