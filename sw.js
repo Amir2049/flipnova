@@ -1,5 +1,6 @@
 // Offline cache so the game works without internet once installed.
-const CACHE = 'flippo-b67'; // b66: story / boss-level scripts are gone (a missing file made the whole offline cache fail)
+const CACHE = 'flippo-b68'; // b66: story / boss-level scripts are gone (a missing file made the whole offline cache fail)
+// b68: game feel for the six b67 worlds (drawing only — tools/feel-same-test.js proves the runs are identical)
 const FILES = [
   './', './index.html', './css/style.css', './manifest.webmanifest',
   './fonts/cairo.css', './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2', './fonts/cinzel-900.woff2', './js/core.js', './js/font.js', './js/sprites.js', './js/worlds.js', './js/stages.js', './js/homebg.js', './js/level.js', './js/campaign.js',

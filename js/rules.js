@@ -10,6 +10,9 @@
 //    rescue     RESCUE RUN    lost friends (locked skins) wait on the road; carry them to HOME at the stage end
 //                             and they unlock for good.
 //  Everything that changes survival is a function of the run (time, position, taps), so replays stay exact.
+//  b68 GAME FEEL (drawing only, proven by tools/feel-same-test.js): gears pop out when spent / in when won, a tap with
+//  no gears shakes the row red; ice pillars shoot out and crack before they break; the swarm blinks before it lights
+//  up again; losing to a wall looks like that wall; friends HOME bursts.
 // =====================================================================================
 (function () {
   'use strict';
@@ -89,6 +92,7 @@
     const save = FF.save, fresh = [];
     if (save) { r.train.forEach((id) => { if (!save.owned[id]) { save.owned[id] = 1; fresh.push(id); } }); try { localStorage.setItem('flipfrenzy.v1', JSON.stringify(save)); } catch (e) {} }
     g.sfx('record'); g.flash = 1; g.flashCol = COL.perfect;
+    g.burst(g.p.x + 6, g.p.y + 6, ['#ff5ad1', COL.coin, COL.perfect, '#ffffff'], 30, 120, 2); // b68 feel: friends home = a reward pop, not just a flash
     g.popup(fresh.length ? 'NEW SKIN: ' + FF.skinById(fresh[0]).name + '!' : 'FRIENDS SAFE!', COL.perfect, 34);
     r.saved = (r.saved || 0) + r.train.length; g.rescued = (g.rescued || 0) + r.train.length; r.train = []; // (g.rescued outlives the stage line HOME sits on)
   }
@@ -96,7 +100,7 @@
   const flip0 = Game.prototype.doFlip;
   Game.prototype.doFlip = function () {
     const r = active(this) && this.rule;
-    if (r && r.kind === 'gears' && !this.p.fly && r.flips <= 0 && !this.dead) { this.lockShake = 0.25; this.sfx('lock'); return false; }
+    if (r && r.kind === 'gears' && !this.p.fly && r.flips <= 0 && !this.dead) { this.lockShake = 0.25; r.deny = this.time; this.sfx('lock'); return false; }
     const wasFl = this.lastFlipT;
     const ok = flip0.call(this);
     if (!ok || !r || this.p.fly) return ok;
@@ -128,11 +132,20 @@
   Game.prototype.die = function (res) {
     const r = active(this) && this.rule;
     if (r && r.kind === 'fireflies' && res && /^spike/.test(res.cause || '') && r.darkT > 0) return;
-    return die0.call(this, res);
+    const was = this.dead, out = die0.call(this, res);
+    // b68 feel (presentation only): a loss to the chasing wall looks like that wall swallowed you, not like a spike hit
+    if (!was && this.dead && res && (res.cause === 'glitch' || res.cause === 'buried')) {
+      const gl = res.cause === 'glitch', p = this.p;
+      this.burst(p.x + 6, p.y + 6, gl ? ['#1aff7a', '#ff3cf2', '#27d7ff', '#ffffff'] : ['#ffffff', ICE, '#cfe9ff'], 26, gl ? 140 : 90, 2);
+      this.flashCol = gl ? '#1aff7a' : ICE;
+    }
+    return out;
   };
 
 
   // ---------- drawing (called inside the world transform, before the HUD) ----------
+  // b68 feel: render-only memory for effects; the rules above never read it
+  function vis(r) { return r.vis || (r.vis = { born: {}, pops: [] }); }
   Rules.draw = function (g, ctx, cam) {
     const r = active(g) && g.rule; if (!r) return;
     const t = g.time, p = g.p, px = Math.round(p.x - cam);
@@ -145,20 +158,32 @@
       if (r.gap < 18) { ctx.fillStyle = FF.rgba('#ff3cf2', 0.1 * (1 - r.gap / 18) * (1 + Math.sin(t * 30))); ctx.fillRect(0, C, W, F - C); }
     }
     if (r.kind === 'avalanche') {
-      for (const x of r.pil) { const ox = Math.round(x - cam); ctx.fillStyle = FF.rgba(ICE, 0.85); ctx.fillRect(ox - 2, C, 5, F - C); ctx.fillStyle = '#ffffff'; ctx.fillRect(ox - 1, C, 1, F - C); for (let y = C + 6; y < F; y += 12) { ctx.fillStyle = '#cfe9ff'; ctx.fillRect(ox - 3, y, 7, 2); } }
-      const wx = Math.round(px - r.gap);
+      const wx = Math.round(px - r.gap), v = vis(r), hh = (F - C) / 2;
+      for (const x of r.pil) { if (v.born[x] === undefined) v.born[x] = t; // b68 feel: drawing only — the pillar holds the snow exactly as before
+        const e = Math.min(1, (t - v.born[x]) / 0.14), ee = 1 - (1 - e) * (1 - e), h = Math.round(hh * ee), near = x - cam - wx < 14;
+        const ox = Math.round(x - cam) + (near && !g.settings.reduceFx ? (Math.floor(t * 40) % 2 ? 1 : -1) : 0);
+        ctx.fillStyle = FF.rgba(ICE, 0.85); ctx.fillRect(ox - 2, C, 5, h); ctx.fillRect(ox - 2, F - h, 5, h);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(ox - 1, C, 1, h); ctx.fillRect(ox - 1, F - h, 1, h);
+        for (let y = C + 6; y < F; y += 12) if (y < C + h || y > F - h) { ctx.fillStyle = '#cfe9ff'; ctx.fillRect(ox - 3, y, 7, 2); }
+        if (e < 1) { ctx.fillStyle = FF.rgba('#ffffff', 0.8 * (1 - e)); ctx.fillRect(ox - 4, C, 9, h); ctx.fillRect(ox - 4, F - h, 9, h); }
+        if (near) { ctx.fillStyle = '#ffffff'; for (let y = C + 10; y < F - 6; y += 17) { ctx.fillRect(ox - 2, y, 2, 1); ctx.fillRect(ox, y + 2, 2, 1); ctx.fillRect(ox + 1, y + 4, 1, 1); } } // cracks: it is about to give
+      }
       for (let y = C; y < F; y += 2) { const b = Math.sin(y * 0.21 + t * 9) * 4 + Math.sin(y * 0.07 - t * 5) * 3; ctx.fillStyle = (y / 2) % 3 ? '#ffffff' : '#cfe9ff'; ctx.fillRect(0, y, Math.max(0, wx + b), 2); }
       for (let k = 0; k < 14; k++) { const y = C + ((k * 41 + Math.floor(t * 50) * 7) % (F - C)); ctx.fillStyle = k % 3 ? '#ffffff' : ICE; ctx.fillRect(wx + 2 + ((k * 17 + Math.floor(t * 60)) % 16), y, 2, 2); }
     }
     if (r.kind === 'fireflies') {
-      const lit = r.darkT <= 0;
+      const lit = r.darkT <= 0, v = vis(r), warn = !lit && r.darkT < 0.2;
+      if (v.lit && !lit) v.goneT = t; v.lit = lit;
+      if (v.goneT !== undefined && t - v.goneT < 0.3) { const e = (t - v.goneT) / 0.3, R = 8 + e * 70; // b68 feel: the flip blows the swarm dark
+        for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + v.goneT; ctx.fillStyle = FF.rgba(k % 2 ? FLY : '#ffffff', 0.8 * (1 - e)); ctx.fillRect(Math.round(px + 6 + Math.cos(a) * R), Math.round(p.y + 6 + Math.sin(a) * R * 0.6), 2, 2); } }
       for (const o of g.L.near(cam - 20, cam + W + 20)) {
         if (o.t !== 'spike') continue;
         const ox = Math.round(o.x - cam), up = o.y >= MID, y0 = up ? o.y - 7 : o.y;
         if (lit) {
           ctx.fillStyle = 'rgba(216,255,90,0.30)'; ctx.fillRect(ox - 1, y0 - (up ? 4 : 0), o.w + 2, 11);
           for (let k = 0; k < 3; k++) { const fx = ox + ((k * 9 + Math.sin(t * 3 + k + o.x) * 4) % Math.max(4, o.w)), fy = (up ? o.y - 10 : o.y + 10) + Math.sin(t * 5 + k * 2) * 3; ctx.fillStyle = Math.floor(t * 8 + k) % 3 ? '#fff6a0' : '#ffffff'; ctx.fillRect(Math.round(fx), Math.round(fy), 2, 2); }
-        } else { ctx.fillStyle = 'rgba(5,6,13,0.72)'; ctx.fillRect(ox - 1, y0, o.w + 2, 8); }
+        } else { ctx.fillStyle = 'rgba(5,6,13,0.72)'; ctx.fillRect(ox - 1, y0, o.w + 2, 8);
+          if (warn && (g.settings.reduceFx || Math.floor(t * 30) % 2)) { ctx.fillStyle = 'rgba(216,255,90,0.22)'; ctx.fillRect(ox - 1, y0 - (up ? 4 : 0), o.w + 2, 11); } } // b68: about to light up again
       }
       const k = lit ? 1 : 1 - r.darkT / (0.5 + 0.1 * r.streak);
       ctx.fillStyle = '#20233a'; ctx.fillRect(W - 52, F + 8, 44, 4); ctx.fillStyle = lit ? FLY : '#5a6380'; ctx.fillRect(W - 52, F + 8, Math.round(44 * k), 4);
@@ -175,13 +200,20 @@
       if (r.pulse > 0) { const R = 20 + (1 - r.pulse) * 260; ctx.strokeStyle = FF.rgba(COL.blueLight, 0.5 * r.pulse); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px + 6, p.y + 6, R, 0, Math.PI * 2); ctx.stroke(); }
     }
     if (r.kind === 'gears') {
-      for (let k = 0; k < 14; k++) { const on = k < r.flips, gx = W - 128 + k * 9, gy = F + 10; ctx.fillStyle = on ? COL.coin : '#3a3f5c'; ctx.fillRect(gx - 3, gy - 3, 6, 6); ctx.fillStyle = NIGHT; ctx.fillRect(gx - 1, gy - 1, 2, 2); }
+      const v = vis(r); if (v.shown === undefined) v.shown = r.flips;
+      for (let k = Math.min(r.flips, v.shown); k < Math.max(r.flips, v.shown); k++) v.pops.push({ k, t0: t, out: r.flips < v.shown });
+      v.shown = r.flips; v.pops = v.pops.filter((q) => t - q.t0 < 0.4);
+      const dn = r.deny !== undefined && t - r.deny < 0.3 ? 1 - (t - r.deny) / 0.3 : 0, dx = dn ? Math.round(Math.sin(t * 70) * 3 * dn) : 0;
+      for (let k = 0; k < 14; k++) { const on = k < r.flips, gx = W - 128 + k * 9 + dx, gy = F + 10, pin = v.pops.find((q) => q.k === k && !q.out), sc = pin ? 1 + 0.7 * Math.max(0, 1 - (t - pin.t0) / 0.2) : 1, hs = Math.round(3 * sc);
+        ctx.fillStyle = dn && !on ? FF.rgba(COL.hazard, 0.5 + 0.5 * dn) : on ? (pin && t - pin.t0 < 0.08 ? '#ffffff' : COL.coin) : '#3a3f5c'; ctx.fillRect(gx - hs, gy - hs, hs * 2, hs * 2); ctx.fillStyle = NIGHT; ctx.fillRect(gx - 1, gy - 1, 2, 2); }
+      for (const q of v.pops) if (q.out) { const e = (t - q.t0) / 0.4, gx = W - 128 + q.k * 9, gy = F + 10 - Math.round(18 * e) + Math.round(30 * e * e); ctx.fillStyle = FF.rgba(COL.coin, 1 - e); ctx.fillRect(gx - 2 + Math.round(6 * e), gy - 2, 4, 4); } // the spent gear flies off
+      if (dn) { ctx.strokeStyle = FF.rgba(COL.hazard, dn); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px + 6, p.y + 6, 8 + 8 * (1 - dn), 0, Math.PI * 2); ctx.stroke(); } // the denied tap, on Flippo
       if (r.flips <= 2 && Math.floor(t * 6) % 2) FF.font.draw(ctx, r.flips ? 'LOW!' : 'NO GEARS!', W - 134, F + 6, { align: 'right', color: COL.hazard, outline: NIGHT });
     }
     if (r.kind === 'rescue') {
       for (const fr of r.friends) if (!fr.got) { const ox = Math.round(fr.x - cam) - 6, oy = Math.round(fr.y) - 6, up = fr.y < MID;
         FF.drawFlippo(ctx, ox, oy, { skin: fr.skin, face: Math.floor(t * 2) % 3 ? 'run' : 'blink', foot: -1, flipY: up, t });
-        const by = up ? oy + 16 : oy - 12; ctx.fillStyle = '#ffffff'; ctx.fillRect(ox - 2, by, 18, 9); FF.font.draw(ctx, 'HELP', ox + 7, by + 2, { align: 'center', color: '#ff3355' }); }
+        const by = (up ? oy + 16 : oy - 12) + Math.round(Math.sin(t * 7 + fr.x) * 1.5); ctx.fillStyle = Math.floor(t * 4 + fr.x) % 4 ? '#ffffff' : '#ffd0e8'; ctx.fillRect(ox - 2, by, 18, 9); FF.font.draw(ctx, 'HELP', ox + 7, by + 2, { align: 'center', color: '#ff3355' }); }
       r.train.forEach((id, j) => { const tx = p.x - (j + 1) * 11; let h = null; for (let i = r.hist.length - 1; i >= 0; i--) if (r.hist[i][0] <= tx) { h = r.hist[i]; break; } if (!h) return;
         const hop = Math.abs(Math.sin(t * 10 + j)) * 2; ctx.save(); ctx.translate(Math.round(h[0] - cam), Math.round(h[1] + 2 + (h[2] > 0 ? -hop : hop))); ctx.scale(0.75, 0.75); FF.drawFlippo(ctx, 0, 0, { skin: id, face: 'run', foot: 1 & Math.floor(t * 14 + j), flipY: h[2] < 0, t }); ctx.restore(); });
       if (r.home) { const hx = Math.round(r.home - cam); if (hx > -30 && hx < W + 30) { const glow = 0.25 + 0.15 * Math.sin(t * 6); ctx.fillStyle = FF.rgba(COL.perfect, glow); ctx.fillRect(hx - 8, C, 22, F - C);
