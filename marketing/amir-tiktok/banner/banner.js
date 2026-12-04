@@ -1,0 +1,83 @@
+// AMIR animated banner (motion-logo-animation: ONE reveal technique = wordmark build-on stagger with a 1.04→1 settle,
+// then a seamless idle loop; static end frame shipped as the fallback).
+// Loop (8 s): 3 parallax pixel-star layers, the king bobbing with crown sparkles, a light sweep across AMIR, and a
+// parade of the game's skins running along the floor that flip to the ceiling and back at fixed x zones — every
+// motion is periodic in the loop length, so the last frame flows into the first.
+// usage: node banner.js <outDir> <W> <H>
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const OUT = process.argv[2] || 'banner'; const W = +(process.argv[3] || 1800), H = +(process.argv[4] || 600);
+const FPS = 30, LOOP = 240, INTRO = 45;
+fs.mkdirSync(OUT + '/f', { recursive: true });
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage(); await p.route('**/*supabase.co/**', (r) => r.abort());
+  await p.goto('file:///tmp/claude-0/s/142319115971/scratchpad/latest/index.html'); await p.waitForTimeout(1500);
+  await p.evaluate(async () => { for (const w of [700, 900]) await document.fonts.load(w + ' 100px Cairo', 'عربي'); });
+  await p.evaluate(([W, H, LOOP]) => {
+    const INK = '#05060d', GOLD = '#ffd23f', PU = '#b45cff', CY = '#27d7ff', TX = '#f2f4ff';
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); window.__c = c;
+    const U = H / 600; // layout unit
+    let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const layers = [0.6, 1.2, 2.4].map((sp, li) => ({ sp, stars: Array.from({ length: 60 - li * 15 }, () => ({ x: rnd() * 600, y: rnd() * H, s: (li + 1) * 2 * U, c: [TX, GOLD, PU, CY][Math.floor(rnd() * 4)], a: 0.2 + rnd() * 0.4 + li * 0.1 })) }));
+    const PAR = ['flippo', 'neon', 'cat', 'robo', 'candy', 'ghost', 'slime', 'ninja', 'bee', 'pengu', 'astro', 'gold'];
+    const king = (cx, cy, s, face) => FF.drawFlippoBig(g, Math.round(cx - 10 * s), Math.round(cy - 12 * s), s, { skin: 'emperor', face: face || 'focus', t: 0 });
+    const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, a, b) => cl((t - a) / (b - a));
+    const backOut = (x) => { const k = 1.7; return 1 + (k + 1) * Math.pow(x - 1, 3) + k * Math.pow(x - 1, 2); };
+    const FLOOR = H - 34 * U, CEIL = 34 * U, KX = 330 * U * (W / H) / 3, LX = W * 0.6;
+    window.drawBanner = (f, intro) => {
+      const lt = ((f % LOOP) + LOOP) % LOOP, ph = (lt / LOOP) * Math.PI * 2, iv = intro === undefined ? 1 : intro; // iv: 0→1 during the reveal
+      g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
+      const bgr = g.createLinearGradient(0, 0, W, H); bgr.addColorStop(0, '#1d0d3d'); bgr.addColorStop(0.5, '#0d0820'); bgr.addColorStop(1, '#05060d'); g.fillStyle = bgr; g.fillRect(0, 0, W, H);
+      // parallax stars: each layer tiles every 600 px and moves a whole number of tiles per loop (seamless)
+      layers.forEach((L, li) => { const off = (lt / LOOP) * 600 * (li + 1); L.stars.forEach((s) => { for (let x0 = -600; x0 < W + 600; x0 += 600) { const x = ((s.x - off) % 600 + 600) % 600 + x0; if (x < -10 || x > W + 10) continue; g.globalAlpha = s.a * (0.7 + 0.3 * Math.sin(ph * (li + 2) + s.x)); g.fillStyle = s.c; g.fillRect(Math.round(x), Math.round(s.y), s.s, s.s); } }); }); g.globalAlpha = 1;
+      // floor + ceiling, the game's colours
+      g.save(); g.shadowBlur = 20 * U; g.shadowColor = CY; g.fillStyle = CY; g.fillRect(0, FLOOR, W, 5 * U); g.shadowColor = PU; g.fillStyle = PU; g.fillRect(0, CEIL - 5 * U, W, 5 * U); g.restore();
+      // parade: 12 skins spaced to tile 1800 px; 1 tile per loop; they flip up in a zone and back down later
+      const sp = 1800 / PAR.length, sc = 4.4 * U;
+      for (let i = 0; i < PAR.length; i++) for (let k = -1; k <= Math.ceil(W / 1800); k++) {
+        const x = ((i * sp + (lt / LOOP) * 1800) % 1800) + k * 1800 - 60; if (x < -80 || x > W + 20) continue;
+        const z1 = W * 0.38, z2 = W * 0.72, up = seg(x, z1, z1 + 70 * U) * (1 - seg(x, z2, z2 + 70 * U)), e = up * up * (3 - 2 * up);
+        const bob = Math.abs(Math.sin(ph * 12 + i)) * 6 * U, yF = FLOOR - 6 * sc - bob, yC = CEIL + 6 * sc + bob, y = yF + (yC - yF) * e;
+        g.save(); g.translate(x + 10 * sc, y); g.scale(1, Math.cos(Math.PI * e) || 0.2); FF.drawFlippoBig(g, -10 * sc, -12 * sc, sc, { skin: PAR[i], face: 'joy', t: 0 }); g.restore();
+      }
+      // the king: lands during the reveal, then bobs (2 bobs per loop) with a gold glow + crown sparkles
+      const ks = 16 * U, kx = W * 0.2, kland = seg(iv, 0, 0.35), kyBase = H * 0.52, ky = kland < 1 ? -200 * U + (kyBase + 200 * U) * kland * kland : kyBase + Math.sin(ph * 2) * 8 * U;
+      const gl = g.createRadialGradient(kx, kyBase, 0, kx, kyBase, 260 * U); gl.addColorStop(0, 'rgba(255,210,63,' + (0.28 + 0.08 * Math.sin(ph * 2)) * kland + ')'); gl.addColorStop(1, 'rgba(255,210,63,0)'); g.fillStyle = gl; g.fillRect(kx - 300 * U, kyBase - 300 * U, 600 * U, 600 * U);
+      // rotating gold rays (8-fold, one 1/8 turn per loop = seamless)
+      g.save(); g.translate(kx, kyBase); g.rotate(ph / 8); g.globalCompositeOperation = 'lighter';
+      for (let r = 0; r < 8; r++) { g.rotate(Math.PI / 4); const rg = g.createLinearGradient(0, 0, 0, -420 * U); rg.addColorStop(0, 'rgba(255,210,63,' + 0.22 * kland + ')'); rg.addColorStop(1, 'rgba(255,210,63,0)'); g.fillStyle = rg; g.beginPath(); g.moveTo(0, 0); g.lineTo(-38 * U, -420 * U); g.lineTo(38 * U, -420 * U); g.closePath(); g.fill(); }
+      g.restore();
+      // shockwave ring from the king at the top of every loop
+      if (iv >= 1 && lt < 24) { const k = lt / 24; g.save(); g.strokeStyle = 'rgba(255,210,63,' + (1 - k) * 0.8 + ')'; g.lineWidth = (14 * (1 - k) + 2) * U; g.beginPath(); g.arc(kx, kyBase, (60 + 360 * (1 - Math.pow(1 - k, 3))) * U, 0, Math.PI * 2); g.stroke(); g.restore(); }
+      // rising embers (each rises a whole number of screen heights per loop = seamless)
+      for (let e = 0; e < 40; e++) { const ex = ((e * 137.5) % 1) * 0 + ((e * 211) % W), sp2 = 1 + (e % 3), ey = H - (((lt / LOOP) * sp2 * H + e * 97) % H), sz = (2 + (e % 3)) * U; g.globalAlpha = 0.5 * (ey / H) * kland; g.fillStyle = e % 4 ? GOLD : '#fff'; g.fillRect(Math.round(ex + Math.sin(ph * sp2 + e) * 10 * U), Math.round(ey), sz, sz); } g.globalAlpha = 1;
+      const sq = iv < 1 ? 1 - 0.22 * Math.exp(-(iv - 0.35) * 30) * (iv > 0.35 ? 1 : 0) : 1;
+      g.save(); g.translate(kx, ky + 12 * ks); g.scale(1 / sq, sq); g.translate(-kx, -(ky + 12 * ks)); king(kx, ky, ks); g.restore();
+      for (let i = 0; i < 4; i++) { const a = (ph * 2 + i * 1.7) % (Math.PI * 2), k = Math.sin(a); if (k > 0.6 && iv >= 1) { g.fillStyle = i % 2 ? '#fff' : GOLD; const sx = kx + (-60 + i * 40) * U, sy = ky - 150 * U - i * 6 * U, s = 6 * U * (k - 0.6) / 0.4; g.fillRect(sx - s, sy - 1.5 * U, s * 2, 3 * U); g.fillRect(sx - 1.5 * U, sy - s, 3 * U, s * 2); } }
+      // wordmark build-on: A M I R drop in with a 0.08-step stagger and a 1.04→1 settle
+      const WS = 30 * U, word = 'AMIR', ww = FF.font.width(word, WS), wx = LX - ww / 2, wy = H * 0.235;
+      for (let i = 0; i < 4; i++) {
+        const k = seg(iv, 0.3 + i * 0.08, 0.3 + i * 0.08 + 0.25); if (k <= 0) continue;
+        const s = backOut(k), cx = wx + i * 6 * WS + 2.5 * WS, cy = wy + 3.5 * WS;
+        g.save(); g.globalAlpha = Math.min(1, k * 3); g.translate(cx, cy - (1 - k) * 120 * U); g.scale(s, s); g.shadowColor = 'rgba(255,210,63,' + (0.45 + 0.15 * Math.sin(ph * 2)) + ')'; g.shadowBlur = 40 * U;
+        FF.font.draw(g, word[i], -2.5 * WS, -3.5 * WS, { scale: WS, color: GOLD, outline: INK }); g.restore();
+      }
+      // light sweep across AMIR once per loop (clipped to the letters' box)
+      if (iv >= 1) { const sw = seg(lt, 60, 100); if (sw > 0 && sw < 1) { g.save(); g.beginPath(); g.rect(wx - 10 * U, wy - 10 * U, ww + 20 * U, 9 * WS); g.clip(); g.globalCompositeOperation = 'lighter'; const sx = wx - 200 * U + (ww + 400 * U) * sw, gr = g.createLinearGradient(sx - 90 * U, 0, sx + 90 * U, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(wx - 10 * U, wy - 10 * U, ww + 20 * U, 9 * WS); g.restore(); } }
+      if (iv >= 1 && lt >= 150 && lt < 158) { const gk = lt - 150; for (let sl = 0; sl < 6; sl++) { const syy = wy + ((sl * 53 + gk * 31) % Math.round(8 * WS)), sh = (8 + (sl * 7 + gk * 5) % 26) * U, dx = (((sl * 97 + gk * 61) % 70) - 35) * U; g.drawImage(c, wx - 20 * U, syy, ww + 40 * U, sh, wx - 20 * U + dx, syy, ww + 40 * U, sh); }
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5; g.drawImage(c, wx - 20 * U, wy - 10 * U, ww + 40 * U, 9 * WS, wx - 20 * U + 9 * U, wy - 10 * U, ww + 40 * U, 9 * WS); g.restore(); }
+      // bars + taglines
+      const bk = seg(iv, 0.62, 0.8), bw = ww * 0.47 * bk, by = wy + 8.6 * WS; g.fillStyle = CY; g.fillRect(LX - bw, by, bw, 0.6 * WS); g.fillStyle = PU; g.fillRect(LX, by, bw, 0.6 * WS);
+      const tk = seg(iv, 0.75, 0.95); if (tk > 0) { g.globalAlpha = tk; const gw = FF.font.width('GAME DEV', 9 * U); g.save(); g.shadowColor = 'rgba(39,215,255,0.6)'; g.shadowBlur = 20 * U; FF.font.draw(g, 'GAME DEV', LX - gw / 2, by + 36 * U, { scale: 9 * U, color: TX, outline: INK }); g.restore();
+        g.globalAlpha = 1; }
+      if (iv < 1 && Math.abs(iv - 0.35) < 0.02) { g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(0, 0, W, H); }
+      g.fillStyle = 'rgba(0,0,0,0.13)'; for (let yy = 0; yy < H; yy += Math.max(3, Math.round(3 * U))) g.fillRect(0, yy, W, Math.max(1, Math.round(U)));
+      // vignette
+      const v = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.6); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+      return c.toDataURL('image/png');
+    };
+  }, [W, H, LOOP]);
+  // intro (reveal, 1.5 s) then the loop; intro frames use the loop clock running backwards so frame INTRO == loop frame 0
+  for (let f = 0; f < INTRO; f++) { const u = await p.evaluate(([f, i]) => drawBanner(f - 45, i), [f, f / (INTRO - 1)]); fs.writeFileSync(path.join(OUT, 'f', 'i' + String(f).padStart(4, '0') + '.png'), Buffer.from(u.split(',')[1], 'base64')); }
+  for (let f = 0; f < LOOP; f++) { const u = await p.evaluate((f) => drawBanner(f), f); fs.writeFileSync(path.join(OUT, 'f', 'l' + String(f).padStart(4, '0') + '.png'), Buffer.from(u.split(',')[1], 'base64')); }
+  console.log('frames', INTRO + LOOP); await b.close();
+})();
