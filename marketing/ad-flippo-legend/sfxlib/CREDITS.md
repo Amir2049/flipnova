@@ -9,3 +9,4 @@
 - **Air whoosh**, CC0: https://opengameart.org/content/air-whoosh
 
 No music is used: no instruments, no melody. Atmospheres with harmonic or musical content ("Harmonic", "AlienChime", "MusicOfTheSpheres", "Bowl") were left out.
+- **50 CC0 retro / synth SFX**, CC0: https://opengameart.org/content/50-cc0-retro-synth-sfx (`../sfxretro/*`)
