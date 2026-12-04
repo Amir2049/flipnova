@@ -7,3 +7,4 @@ __pycache__/
 # graphify: keep the graph, not its caches
 graphify-out/cache/
 graphify-out/.graphify_*
+harix/engine/graph/cache/
