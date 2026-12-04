@@ -927,10 +927,10 @@ index 0000000..904789d
 +};
 +}  // namespace blunted
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-index 71227db..7252cb8 100644
+index 71227db..61af789 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
 +++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-@@ -18,6 +18,13 @@
+@@ -18,6 +18,44 @@
  
  #include "opengl_renderer3d.hpp"
  
@@ -940,11 +940,42 @@ index 71227db..7252cb8 100644
 +#define ZF_GLES 1
 +#endif
 +#define ZF_GLES_DEFINED 1
++#ifdef ZF_GLES
++#include "hid/scriptedgamepad.hpp"
++#include <map>
++// Touch on a phone, read straight from SDL and handed to the scripted pad (input_script "live"):
++//   left half   - a stick that starts where the thumb lands
++//   right half  - four zones: top-left HIGH PASS (cross), top-right SHOOT, bottom-left PASS,
++//                 bottom-right SPRINT (held)
++struct ZfFinger { float x0, y0, x, y; };
++static std::map<SDL_FingerID, ZfFinger> g_zfFingers;
++static void ZfTouch(const SDL_Event& e) {
++  if (e.type != SDL_FINGERDOWN && e.type != SDL_FINGERMOTION && e.type != SDL_FINGERUP) return;
++  if (e.type == SDL_FINGERUP) g_zfFingers.erase(e.tfinger.fingerId);
++  else if (e.type == SDL_FINGERDOWN) g_zfFingers[e.tfinger.fingerId] = {e.tfinger.x, e.tfinger.y, e.tfinger.x, e.tfinger.y};
++  else { auto it = g_zfFingers.find(e.tfinger.fingerId); if (it != g_zfFingers.end()) { it->second.x = e.tfinger.x; it->second.y = e.tfinger.y; } }
++  float sx = 0, sy = 0;
++  std::string b;
++  for (auto& f : g_zfFingers) {
++    const ZfFinger& t = f.second;
++    if (t.x0 < 0.5f) {
++      float dx = (t.x - t.x0) / 0.08f, dy = -(t.y - t.y0) / 0.08f;   // a thumb's travel of 8% of the width = full
++      const float len = std::sqrt(dx * dx + dy * dy);
++      if (len > 1.0f) { dx /= len; dy /= len; }
++      if (len > 0.15f) { sx = dx; sy = dy; }
++    } else {
++      const bool right = t.x0 > 0.75f, top = t.y0 < 0.5f;
++      b += top ? (right ? 'T' : 'H') : (right ? 'S' : 'P');
++    }
++  }
++  ScriptedGamepad::SetAuto(sx, sy, b.empty() ? "-" : b);
++}
++#endif
 +
  #include "autoexposure.hpp"
  
  #include <algorithm>
-@@ -235,7 +242,9 @@ void StartFrameRecording(const std::string& path) {
+@@ -235,7 +273,9 @@ void StartFrameRecording(const std::string& path) {
    }
    // No pacer thread at all for the overwhelmingly common case (no path):
    // every ordinary match calls this once at startup with an empty path.
@@ -955,7 +986,7 @@ index 71227db..7252cb8 100644
      frameRecordingPacerRun.store(true);
      frameRecordingPacer = std::thread(FrameRecordingPacerLoop);
    }
-@@ -308,6 +317,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
+@@ -308,6 +348,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
  }
  
  void OpenGLRenderer3D::WriteRecordedFrame() {
@@ -972,7 +1003,7 @@ index 71227db..7252cb8 100644
    std::lock_guard<std::mutex> lock(frameRecordingMutex);
    if (frameRecordingPath.empty() || frameRecordingGaveUp) return;
  
-@@ -628,6 +647,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
+@@ -628,6 +678,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
    quadBuffer = CreateSimpleVertexBuffer(quadVertices, sizeof(quadVertices));
  }
  
@@ -992,7 +1023,7 @@ index 71227db..7252cb8 100644
  bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullscreen) {
    this->context_width = width;
    this->context_height = height;
-@@ -659,6 +691,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+@@ -659,6 +722,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
  
    SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
@@ -1004,7 +1035,7 @@ index 71227db..7252cb8 100644
  
    // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
    // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
-@@ -716,7 +753,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+@@ -716,7 +784,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
  #define SDL_PROC(ret, func, params)                                               \
    do {                                                                            \
      *reinterpret_cast<void**>(&(mapping.func)) = SDL_GL_GetProcAddress(#func);    \
@@ -1014,7 +1045,7 @@ index 71227db..7252cb8 100644
        Log(e_FatalError, "OpenGLRenderer3D", "CreateContext",                      \
            "Couldn't load GL function " #func ": " + std::string(SDL_GetError())); \
        SDL_GL_DeleteContext(context);                                              \
-@@ -2159,6 +2197,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2159,6 +2228,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
      }
@@ -1029,7 +1060,7 @@ index 71227db..7252cb8 100644
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
      // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-@@ -2174,8 +2220,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2174,8 +2251,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
    }
  
    if (!multisample) {
@@ -1064,7 +1095,7 @@ index 71227db..7252cb8 100644
    } else {
      // todo: needs opengl 3.2 libs!
      // glTexImage2DMultiSample(GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 5,
-@@ -2261,7 +2333,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
+@@ -2261,7 +2364,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
    int h = source->h;
  
    SDL_LockSurface(source);
@@ -1124,7 +1155,7 @@ index 71227db..7252cb8 100644
    SDL_UnlockSurface(source);
  
    if (mipmaps) {
-@@ -2471,6 +2595,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
+@@ -2471,6 +2626,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
      source_flat.append("\n");
    }
  
@@ -1152,6 +1183,16 @@ index 71227db..7252cb8 100644
    const char* sourceChar = source_flat.c_str();
    mapping.glShaderSource(shaderID, 1, &sourceChar, nullptr);
    mapping.glCompileShader(shaderID);
+@@ -2986,6 +3162,9 @@ void OpenGLRenderer3D::operator()() {
+           break;
+       }
+ 
++#ifdef ZF_GLES
++      ZfTouch(event);
++#endif
+       if (contextIsActive) {  // context must be active
+         UserEventManager::GetInstance().InputSDLEvent(event);
+       }
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.hpp b/src/systems/graphics/rendering/opengl_renderer3d.hpp
 index 6cf6467..2e02c74 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.hpp

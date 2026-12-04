@@ -48,6 +48,22 @@ if(ANDROID)
   # HARIX for Godot: their main() becomes a function the app starts on a thread (zf_api.cpp), and AFC's
   # GDExtension glue (native/src) serves the same GFEngine class over it
   set_source_files_properties(${ZF_ROOT}/src/main.cpp PROPERTIES COMPILE_DEFINITIONS main=zf_main_entry)
+  # HARIX_APP: the whole game for the phone (libmain.so for SDL's activity): their renderer on OpenGL ES,
+  # real SDL2 / SDL2_image / SDL2_ttf (SDL_PREFIX), SDL2_gfx compiled in (SDL2_GFX = its source folder)
+  set(SDL_PREFIX "" CACHE PATH "SDL2, SDL2_image, SDL2_ttf built for Android (include/, lib/)")
+  set(SDL2_GFX "" CACHE PATH "SDL2_gfx source folder")
+  if(SDL_PREFIX)
+    set(HARIX_APP_SRCS ${ZF_SRCS} ${ZF_ROOT}/src/systems/graphics/rendering/opengl_renderer3d.cpp
+        ${SQLITE_AMALGAMATION}/sqlite3.c ${SDL2_GFX}/SDL2_gfxPrimitives.c ${SDL2_GFX}/SDL2_rotozoom.c
+        ${SDL2_GFX}/SDL2_framerate.c ${CMAKE_CURRENT_SOURCE_DIR}/android/harix_main.cpp)
+    add_library(main SHARED ${HARIX_APP_SRCS})
+    target_include_directories(main PRIVATE ${ZF_ROOT}/src ${ZF_ROOT}/src/cmake ${SDL_PREFIX}/include
+                               ${SDL_PREFIX}/include/SDL2 ${BOOST_HEADERS} ${SQLITE_AMALGAMATION} ${SDL2_GFX})
+    target_compile_definitions(main PRIVATE SQLITE_OMIT_LOAD_EXTENSION)
+    target_compile_options(main PRIVATE -w -O2 -fno-strict-aliasing -fPIC -fexceptions -frtti)
+    target_link_libraries(main PRIVATE ${SDL_PREFIX}/lib/libSDL2.so ${SDL_PREFIX}/lib/libSDL2_image.so
+                          ${SDL_PREFIX}/lib/libSDL2_ttf.so log z android GLESv3 EGL)
+  endif()
   set(GODOT_CPP "" CACHE PATH "godot-cpp folder (empty: no Godot library)")
   if(GODOT_CPP)
     add_subdirectory(${GODOT_CPP} godot-cpp EXCLUDE_FROM_ALL)
