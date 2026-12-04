@@ -66,9 +66,9 @@ const meta = JSON.parse(fs.readFileSync(cuesFile, 'utf8'));
     whoosh(T(sec.worlds.a) - 0.35, 0.4, 0.25); riser(T(sec.portal.a) - T(1.5), T(1.5), 0.2); boom(T(sec.portal.a), 0.7); whoosh(T(sec.orbit.a) - 0.35, 0.4, 0.25); boom(T(sec.rush.a), 0.6); noise(T(sec.claim.a), 0.7, 'highpass', 3000, 0.6, 0.35, 0.5, 9000); riser(T(sec.esc.b) - T(2), T(2), 0.25);
     boom(T(sec.hero.a + 1), 1);                    // the slam, after one beat of silence
     whoosh(T(sec.claim.a) - 0.3, 0.35, 0.2);
-    boom(T(sec.end.a), 0.6);                       // logo lands
+    boom(T(sec.end.a + 3), 0.8); whoosh(T(sec.end.a), 0.5, 0.2);  // parade enters, logo lands on beat 3
     pad(T(sec.end.a), T(sec.end.b - sec.end.a) - 0.6, [45, 57, 60, 64, 69], 0.055, 1800);
-    [69, 72, 76, 81].forEach((m, i) => bell(T(sec.end.a + 2) + i * 0.15, m, 0.07)); // CTA chime
+    [69, 72, 76, 81].forEach((m, i) => bell(T(sec.end.a + 3.5) + i * 0.15, m, 0.07)); // CTA chime
     [0, 1, 2].forEach((i) => bell(T(sec.claim.a) + [1, 22, 40][i] / 30, [76, 79, 81][i], 0.06));
 
     const buf = await ac.startRendering();

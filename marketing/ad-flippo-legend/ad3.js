@@ -13,10 +13,10 @@
   const hs = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), seg = (t, a, b) => cl((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
   const expoOut = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x)), p2io = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2), p3in = (x) => x * x * x, p4in = (x) => x * x * x * x, p4out = (x) => 1 - Math.pow(1 - x, 4);
-  const backOut = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const p3out = (x) => 1 - Math.pow(1 - x, 3), backOut = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
   const CY = '#27d7ff', PU = '#b45cff', YE = '#ffd23f', RE = '#ff3355', TX = '#f2f4ff', MU = '#a7aed8', OR = '#ff5a2a';
   const S = {}; let b0 = 0;
-  [['hook', 5], ['portal', 6], ['howto', 5], ['mech', 5], ['orbit', 5], ['worlds', 5], ['esc', 4], ['hero', 5], ['rush', 4], ['claim', 5], ['end', 7]].forEach(([k, n]) => { S[k] = { a: b0 * B, b: (b0 + n) * B }; b0 += n; });
+  [['hook', 5], ['portal', 4], ['mech', 5], ['orbit', 5], ['worlds', 5], ['esc', 4], ['hero', 5], ['rush', 4], ['claim', 4], ['end', 8]].forEach(([k, n]) => { S[k] = { a: b0 * B, b: (b0 + n) * B }; b0 += n; });
   const N = b0 * B;
   const CUES = []; const cue = (f, name, vol) => CUES.push({ t: f / FPS, f, name, vol: vol || 1 });
 
@@ -132,16 +132,11 @@
     // the underline bars sweep out from the middle (blue left, purple right)
     const bw = BARW * LSC * p4out(settled), by = cy + 4.5 * LSC + 0.9 * LSC;
     g.fillStyle = FF.COLORS.blue; g.fillRect(W / 2 - bw, by, bw, LSC * 0.67); g.fillStyle = FF.COLORS.purple; g.fillRect(W / 2, by, bw, LSC * 0.67);
-    // beat 3: the menu's PLAY button look (pink→orange gradient, cream rim) + Flippo; beat 4: free tagline
-    const bk = seg(lt, 54, 64), BY = 820;
-    if (bk > 0) { const sc = backOut(bk), bwid = 760, bh = 150, bx = W / 2 - bwid / 2, byy = BY - bh / 2;
-      g.save(); g.translate(W / 2, BY); g.scale(sc, sc); g.translate(-W / 2, -BY);
-      g.shadowColor = 'rgba(255,80,120,0.6)'; g.shadowBlur = 50; g.fillStyle = '#ffe9c4'; g.fillRect(bx - 8, byy - 8, bwid + 16, bh + 16); g.shadowBlur = 0;
-      const gr = g.createLinearGradient(bx, 0, bx + bwid, 0); gr.addColorStop(0, '#ff3d7f'); gr.addColorStop(1, '#ff7a3d'); g.fillStyle = gr; g.fillRect(bx, byy, bwid, bh);
-      g.font = '900 96px Cairo'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillText('العب مجانًا', W / 2 + 40, BY + 6); g.fillStyle = '#fff'; g.fillText('العب مجانًا', W / 2 + 34, BY);
-      g.fillStyle = '#b8304e'; g.fillRect(bx + 60, byy + 34, 84, 84); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(bx + 88, byy + 52); g.lineTo(bx + 124, byy + 76); g.lineTo(bx + 88, byy + 100); g.closePath(); g.fill();
-      g.restore(); if (lt === 54) cue(f, 'cta', 0.8); }
-    const fk = seg(lt, 58, 70); if (fk > 0) { g.save(); g.imageSmoothingEnabled = false; const hop = Math.abs(Math.sin(lt * 0.35)) * 14 * (lt > 70 ? 1 : 0); FF.drawFlippoBig(g, lerp(-400, 170, p4out(fk)), 600 - hop, 20, { skin: 'flippo', face: 'joy', t: lt / 30 }); g.restore(); }
+    // beat 3: Flippo dashes under the logo with a pixel trail (no call to action yet: they haven't seen the game)
+    const fk = seg(lt, 44, 70);
+    if (fk > 0 && fk < 1) { const fx = lerp(-260, W + 60, fk), hop = Math.abs(Math.sin(lt * 0.55)) * 22;
+      g.save(); g.imageSmoothingEnabled = false; for (let j = 1; j <= 4; j++) { g.globalAlpha = 0.22 / j; FF.drawFlippoBig(g, fx - j * 70, 700 - hop, 10, { skin: 'flippo', t: lt / 30 }); }
+      g.globalAlpha = 1; FF.drawFlippoBig(g, fx, 700 - hop, 10, { skin: 'flippo', face: 'joy', t: lt / 30 }); g.restore(); if (lt === 46) cue(f, 'whoosh', 0.6); }
     g.restore();
   }
   // "How to play": vector scene built and rendered in Motion Canvas (VideoZero skills), offset 7 frames so the taps land on the beat
@@ -247,43 +242,58 @@
     const lt = f - S.claim.a;
     full(blk, { filter: 'blur(10px) brightness(0.45)', s: 1.05 });
     line('ببلاش.', W / 2, 330, 230, YE, seg(lt, 3, 15), { shadow: true });
-    line('من غير إعلانات.', W / 2, 600, 100, TX, seg(lt, 24, 36), { w: 800, shadow: true });
-    line('ومن غير ما تشتري حاجة.', W / 2, 740, 100, TX, seg(lt, 42, 54), { w: 800, shadow: true });
-    [3, 24, 42].forEach((d) => { if (lt === d) cue(f, 'coin', 0.8); });
+    line('من غير إعلانات.', W / 2, 640, 110, TX, seg(lt, 24, 36), { w: 800, shadow: true });
+    [3, 24].forEach((d) => { if (lt === d) cue(f, 'coin', 0.8); });
     if (lt === 3) burst(W / 2, 330, 60, [YE, '#fff', CY], 26);
     if (shards && lt < 22) drawShards(seg(lt, 0, 22));
     if (lt === 0) { cue(f, 'shatter', 1); shake = 12; }
   }
-  function end(f, blk) {
-    const lt = f - S.end.a;
-    // end card = the game's own menu: pixel logo (FLIP white, PO gold, bars) over the dimmed clockwork demo
+  // END — Flippo leads a parade of the game's own skins; the whole line flips floor↔ceiling as a domino wave,
+  // the pixel logo slams down on beat 3, the line flips again, and everyone lands for the final hold.
+  const PAR = ['neon', 'cat', 'robo', 'candy', 'ghost', 'slime', 'alien', 'ninja', 'panda', 'bee', 'pengu', 'pumpkin', 'astro', 'dino', 'frost', 'phoenix', 'gold', 'cloud'];
+  const SKC = (id) => (FF.SKINS.find((k) => k.id === id) || {}).body || '#fff';
+  const FLIPS = [[18, 1], [36, 0]], FYL = 930, CYL = 150;
+  function sideAt(t) { let sd = 0; for (const [e, up] of FLIPS) { const k = seg(t, e, e + 8); if (k > 0) sd = lerp(sd, up, k * k); } return sd; }
+  function end(f) {
+    const lt = f - S.end.a, LEN = S.end.b - S.end.a;
     const bg = shot('clockend', { seed: 19, startX: 900, world: 'clock', pre: 0.3 });
-    full(bg.frame(), { pixel: true, s: 1.04, filter: 'blur(' + (lt < 5 ? 12 - lt * 2 : 2) + 'px)' }); g.fillStyle = 'rgba(5,6,13,0.6)'; g.fillRect(0, 0, W, H);
-    const lw = NL * 6 * LSC, x0 = W / 2 - lw / 2, cy = 420, glow = 0.55 + 0.4 * Math.exp(-lt / 8);
-    for (let i = 0; i < NL; i++) { const t = i * 1.5, k = seg(lt, t - 5, t), up = i >= 4, cx = x0 + i * 6 * LSC + 3 * LSC;
-      if (lt < t - 5) continue; const sy = lt < t ? 1 : 1 - 0.3 * Math.pow(1 - seg(lt, t, t + 8), 2);
-      g.save(); g.globalAlpha = k; letter(LOGO[i], cx, cy + (1 - p4out(k)) * (up ? 260 : -260), up ? FF.COLORS.coin : '#ffffff', 1 / sy, sy, glow); g.restore(); }
-    const bw = BARW * LSC * p4out(seg(lt, 8, 18)), by = cy + 5.4 * LSC; g.fillStyle = FF.COLORS.blue; g.fillRect(W / 2 - bw, by, bw, LSC * 0.67); g.fillStyle = FF.COLORS.purple; g.fillRect(W / 2, by, bw, LSC * 0.67);
-    if (lt === 0) cue(f, 'logo', 1);
-    if (lt === 4) { burst(W / 2, cy, 140, [YE, CY, PU, RE, '#fff'], 38, { up: 6 }); }
-    const fk = seg(lt, 6, 16), fy = lerp(-250, 122, fk * fk); // falls under gravity (ease-in), no easing at impact
-    const imp = seg(lt, 16, 26), sq = lt < 16 ? [0.86, 1.18] : [1 + 0.3 * Math.exp(-imp * 5) * Math.cos(imp * 9), 1 - 0.26 * Math.exp(-imp * 5) * Math.cos(imp * 9)];
-    if (lt === 16) { cue(f, 'land', 0.9); shake = 9; burst(W / 2, 122 + 150, 40, [YE, '#fff'], 22, { flat: 0.3, up: 6 }); }
-    g.save(); g.imageSmoothingEnabled = false; g.translate(W / 2, fy + 150); g.scale(sq[0], sq[1]); g.translate(-W / 2, -(fy + 150)); FF.drawFlippoBig(g, W / 2 - 70, fy, 7, { skin: 'flippo', face: 'joy', t: lt / 30 }); g.restore();
-    const ck = expoOut(seg(lt, 2 * B, 2 * B + 10));
-    if (ck > 0) {
-      const pw = 760, ph = 130, px = W / 2 - pw / 2, py = 760 + (1 - ck) * 30, pulse = 1 + 0.03 * Math.sin(seg(lt, 2 * B + 10, 2 * B + 28) * Math.PI);
-      g.save(); g.translate(W / 2, py + ph / 2); g.scale(pulse, pulse); g.translate(-W / 2, -(py + ph / 2)); g.globalAlpha = ck; g.fillStyle = 'rgba(0,0,0,0.5)'; rr(px, py + 12, pw, ph, 26); g.fill(); g.fillStyle = YE; rr(px, py, pw, ph, 26); g.fill();
-      // light sweep across the button
-      const sx = lerp(px - 200, px + pw + 200, seg(lt, 2 * B + 12, 2 * B + 30)); g.save(); rr(px, py, pw, ph, 26); g.clip(); const sg = g.createLinearGradient(sx - 120, 0, sx + 120, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,0.55)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(px, py, pw, ph); g.restore();
-      g.font = '900 72px Cairo'; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1a0b00'; g.fillText('العب دلوقتي — ببلاش', W / 2, py + ph / 2 + 4); g.restore();
-      if (lt === 2 * B) cue(f, 'cta', 0.9);
+    full(bg.frame(), { pixel: true, s: 1.04, filter: 'blur(' + (lt < 5 ? 12 - lt * 2 : 3) + 'px)' }); g.fillStyle = 'rgba(5,6,13,0.68)'; g.fillRect(0, 0, W, H);
+    // the game's floor (blue) and ceiling (purple), lit by whichever side the leader is on
+    const ls = sideAt(lt); g.save(); g.shadowBlur = 30;
+    g.shadowColor = CY; g.fillStyle = CY; g.globalAlpha = 0.5 + 0.5 * (1 - ls); g.fillRect(0, FYL, W, 8);
+    g.shadowColor = PU; g.fillStyle = PU; g.globalAlpha = 0.5 + 0.5 * ls; g.fillRect(0, CYL - 8, W, 8); g.restore();
+    // logo slams on beat 3
+    const lw = NL * 6 * LSC, x0 = W / 2 - lw / 2, cy = 480, L0 = 44, glow = lt >= L0 ? 0.55 + 0.4 * Math.exp(-(lt - L0) / 8) : 0;
+    for (let i = 0; i < NL; i++) { const t = L0 + i * 1.5, k = seg(lt, t - 6, t), up = i >= 4, cx = x0 + i * 6 * LSC + 3 * LSC;
+      if (lt < t - 6) continue; const sy = lt < t ? 1 : 1 - 0.3 * Math.pow(1 - seg(lt, t, t + 8), 2);
+      g.save(); g.globalAlpha = k; letter(LOGO[i], cx, cy + (1 - p4out(k)) * (up ? 300 : -300), up ? FF.COLORS.coin : '#ffffff', 1 / sy, sy, glow); g.restore(); }
+    const bw = BARW * LSC * p4out(seg(lt, L0 + 10, L0 + 20)), by = cy + 5.4 * LSC; g.fillStyle = FF.COLORS.blue; g.fillRect(W / 2 - bw, by, bw, LSC * 0.67); g.fillStyle = FF.COLORS.purple; g.fillRect(W / 2, by, bw, LSC * 0.67);
+    if (lt === L0 + 10) { cue(f, 'logo', 1); shake = 16; flash = 0.3; flashCol = '#c9a2ff'; burst(W / 2, cy, 120, [YE, CY, PU, RE, '#fff'], 38, { up: 4 }); }
+    // the parade: leader + followers, each a little later in time (so the line ripples, compresses and stops like a train)
+    const X = (t) => lerp(-200, 1560, p3out(seg(t, 0, 66)));
+    g.save(); g.imageSmoothingEnabled = false;
+    for (let i = PAR.length; i >= 0; i--) {
+      const lead = i === 0, sc = lead ? 11 : 7, dl = lead ? 0 : 1.6 * i, t = lt - dl;
+      const x = X(t) - (lead ? 0 : 80 + i * 98), moving = seg(t, 0, 66) < 0.97;
+      if (x < -200 || x > W + 200) continue;
+      const sd = sideAt(t), cyF = FYL - 6 * sc, cyC = CYL + 6 * sc;
+      // run bob, a celebration hop wave after the logo, and a squash when the leader lands
+      const bob = moving ? Math.abs(Math.sin((lt + i * 3) * 0.6)) * (lead ? 16 : 11) : 0, hw = (a, h) => Math.sin(Math.PI * seg(lt, a + i * 1.2, a + 12 + i * 1.2)) * h;
+      const cel = hw(L0 + 12, lead ? 70 : 50) + hw(72, lead ? 90 : 70) + Math.sin(Math.PI * seg(lt, 90, 104)) * (lead ? 150 : 110);
+      const hop = bob + cel, bcy = lerp(cyF, cyC, sd) - hop * (1 - 2 * sd), flipS = Math.cos(Math.PI * sd);
+      const sk = lead ? 'flippo' : PAR[i - 1];
+      if (sd > 0.04 && sd < 0.96) for (let j = 1; j <= 3; j++) { const sj = sideAt(t - j * 1.5), yj = lerp(cyF, cyC, sj); g.save(); g.globalAlpha = 0.28 / j; g.translate(x + 10 * sc, yj); g.scale(1, Math.cos(Math.PI * sj) || 0.2); FF.drawFlippoBig(g, -10 * sc, -12 * sc, sc, { skin: sk, t: 0 }); g.restore(); }
+      g.save(); g.translate(x + 10 * sc, bcy); g.scale(1, Math.abs(flipS) < 0.25 ? 0.25 * Math.sign(flipS || 1) : flipS);
+      FF.drawFlippoBig(g, -10 * sc, -12 * sc, sc, { skin: sk, face: lt > L0 ? 'joy' : 'focus', t: (lt + i * 5) / 30 }); g.restore();
     }
-    line('على المتصفح والأندرويد', W / 2, 960, 50, MU, seg(lt, 3 * B, 3 * B + 12), { w: 700 });
-    if (lt > N - S.end.a - 14) { g.fillStyle = 'rgba(0,0,0,' + seg(lt, N - S.end.a - 14, N - S.end.a) + ')'; g.fillRect(0, 0, W, H); }
+    g.restore();
+    FLIPS.forEach(([e]) => { if (lt === e) { cue(f, 'flip', 0.9); shake = 8; } });
+    if (lt === 72) cue(f, 'coin', 0.7);
+    if (lt === 97) { cue(f, 'boom', 0.6); shake = 10; burst(W / 2, 760, 160, [YE, CY, PU, RE, '#fff'], 42, { up: 8 }); }
+    if (lt === 0) cue(f, 'whoosh', 0.8);
+    if (lt > LEN - 14) { g.fillStyle = 'rgba(0,0,0,' + seg(lt, LEN - 14, LEN) + ')'; g.fillRect(0, 0, W, H); }
   }
-
-  const ORDER = ['hook', 'portal', 'howto', 'mech', 'orbit', 'worlds', 'esc', 'hero', 'rush', 'claim', 'end'], FN = { hook, portal, howto, mech, orbit, worlds, esc, hero, rush, claim, end };
+  const ORDER = ['hook', 'portal', 'mech', 'orbit', 'worlds', 'esc', 'hero', 'rush', 'claim', 'end'], FN = { hook, portal, mech, orbit, worlds, esc, hero, rush, claim, end };
   const secOf = (f) => ORDER.find((k) => f >= S[k].a && f < S[k].b) || 'end';
   function frame(f, blk) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.fillStyle = '#05060d'; g.fillRect(0, 0, W, H);
@@ -298,7 +308,6 @@
   function blockFor(f) {
     const k = secOf(f), lt = f - S[k].a, len = S[k].b - S[k].a;
     if (k === 'hook') return ['mchook', Math.min(93, lt)];
-    if (k === 'howto') return ['howto', Math.min(85, Math.max(0, lt - 7))];
     if (k === 'orbit') return ['orbit', Math.min(179, 40 + lt)];
     if (k === 'worlds') return ['cuboid', Math.min(143, 28 + Math.round(lt * 1.3))];
     if (k === 'claim') return ['tunnel2', lt];
