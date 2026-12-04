@@ -1,0 +1,1484 @@
+{
+  "assets/mocap.json": {
+    "mtime": 1795724649.85538,
+    "seen": 1796378058.8932734,
+    "ast_hash": "a3e8511f73cdb56ad0aa30489de19bda",
+    "semantic_hash": ""
+  },
+  "assets/player_clips.json": {
+    "mtime": 1795529396.203987,
+    "seen": 1796378058.8932815,
+    "ast_hash": "c6fdd0ad0385ab4b2e3f401992a3cd91",
+    "semantic_hash": ""
+  },
+  "assets/skeleton_rest.json": {
+    "mtime": 1795529396.203987,
+    "seen": 1796378058.8932843,
+    "ast_hash": "bc5bc2cc1469819efb298d87b1908996",
+    "semantic_hash": ""
+  },
+  "harix/android/build_harix_apk.sh": {
+    "mtime": 1796377402.366341,
+    "seen": 1796378058.8932855,
+    "ast_hash": "7e64379801b3b8c76b500a9896a3f03c",
+    "semantic_hash": ""
+  },
+  "harix/android/harix_main.cpp": {
+    "mtime": 1796378556.5912662,
+    "seen": 1796378603.748288,
+    "ast_hash": "42601a817b2cf037437ed02748b0412c",
+    "semantic_hash": ""
+  },
+  "harix/engine/null_renderer3d.hpp": {
+    "mtime": 1795728840.0324044,
+    "seen": 1796378058.8932881,
+    "ast_hash": "fb2cefb5ac2a741729710a4537c36979",
+    "semantic_hash": ""
+  },
+  "harix/engine/src/zf_api.cpp": {
+    "mtime": 1796377822.7365234,
+    "seen": 1796378058.8932896,
+    "ast_hash": "8ddde92c36c4c5b9432602f5fae31912",
+    "semantic_hash": ""
+  },
+  "harix/engine/src/zf_sdl.cpp": {
+    "mtime": 1795733816.8015254,
+    "seen": 1796378058.8932905,
+    "ast_hash": "4ab54ac06f7ce87533252280f2009be0",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/beat.py": {
+    "mtime": 1796377823.287299,
+    "seen": 1796378058.8932912,
+    "ast_hash": "d9136b4336bc5b21e071aa67ea09951c",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/make_ad.py": {
+    "mtime": 1796377823.2856789,
+    "seen": 1796378058.8932922,
+    "ast_hash": "c9dffc0d616e975aea7ac135d1c16fb0",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/remotion/package.json": {
+    "mtime": 1796241322.3336275,
+    "seen": 1796378058.8932934,
+    "ast_hash": "781f84f9226cd340b33e872c34200168",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/remotion/src/Ad.tsx": {
+    "mtime": 1796241322.3353083,
+    "seen": 1796378058.8932946,
+    "ast_hash": "41313e2d4c1adf97a3f2155b8098a6b2",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/remotion/src/Root.tsx": {
+    "mtime": 1796241322.3353417,
+    "seen": 1796378058.8932955,
+    "ast_hash": "8875549aeb90791b4c8be22dad07fb2d",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/remotion/src/ads.json": {
+    "mtime": 1796241322.3353806,
+    "seen": 1796378058.8932967,
+    "ast_hash": "efb34cd6a6b961468419c7c3f5631d71",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/remotion/src/index.ts": {
+    "mtime": 1796241322.3353612,
+    "seen": 1796378058.8932974,
+    "ast_hash": "9ee40eb67e6f76be1d6ef928fe4b694f",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/zf_ad.py": {
+    "mtime": 1796377823.2860873,
+    "seen": 1796378058.8932981,
+    "ast_hash": "8f6f8eff0ba259fa032898b39796a68e",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/zf_ads.json": {
+    "mtime": 1796225875.7657113,
+    "seen": 1796378058.893299,
+    "ast_hash": "ab0f6f9c198d4b8c994da1698ac0b8f2",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/zf_void.py": {
+    "mtime": 1796377823.287585,
+    "seen": 1796378058.8933005,
+    "ast_hash": "2887d5ac280495b29e3103c871c4c3cb",
+    "semantic_hash": ""
+  },
+  "harix/tools/brand/make_mark.py": {
+    "mtime": 1796377823.2879798,
+    "seen": 1796378058.8933015,
+    "ast_hash": "1459281579f0eb4ad3a6be38b8c0b01a",
+    "semantic_hash": ""
+  },
+  "harix/tools/data/brand_data.py": {
+    "mtime": 1796377823.2889135,
+    "seen": 1796378058.8933027,
+    "ast_hash": "b4b4bbcbe425075764e6c9f143328f71",
+    "semantic_hash": ""
+  },
+  "harix/tools/data/mixamo_to_anim.py": {
+    "mtime": 1796377823.2885625,
+    "seen": 1796378058.8933036,
+    "ast_hash": "725ecee1612063ba0da59ade434adad5",
+    "semantic_hash": ""
+  },
+  "harix/tools/ui/make_controls.py": {
+    "mtime": 1796377933.3018923,
+    "seen": 1796378058.8933043,
+    "ast_hash": "89c174f1947f6d7f0f480795a23f99a4",
+    "semantic_hash": ""
+  },
+  "model/afc_model.json": {
+    "mtime": 1795529396.2095697,
+    "seen": 1796378058.8933053,
+    "ast_hash": "8d108f5e139817aa4abc011fd834ef83",
+    "semantic_hash": ""
+  },
+  "native/android/build_toolchain.sh": {
+    "mtime": 1795529396.210131,
+    "seen": 1796378058.8933063,
+    "ast_hash": "9838d4f7873383bfd80884ca4d3a6343",
+    "semantic_hash": ""
+  },
+  "native/android/crt_so.c": {
+    "mtime": 1795529396.2103684,
+    "seen": 1796378058.8933072,
+    "ast_hash": "5cc1144a4f2fe1d12f38b3435838742f",
+    "semantic_hash": ""
+  },
+  "native/android/gen_stubs.py": {
+    "mtime": 1795529396.2103684,
+    "seen": 1796378058.8933082,
+    "ast_hash": "976ab0b1ccc075ed278776406f2de7e8",
+    "semantic_hash": ""
+  },
+  "native/android/log.h": {
+    "mtime": 1795529396.2103684,
+    "seen": 1796378058.8933089,
+    "ast_hash": "d691660e3ec39c700021e3c15f1fe9b0",
+    "semantic_hash": ""
+  },
+  "native/prepare.sh": {
+    "mtime": 1795622499.4532163,
+    "seen": 1796378058.89331,
+    "ast_hash": "8a4731fadca3be145d75efd43d42ff7d",
+    "semantic_hash": ""
+  },
+  "native/shims/EGL/egl.h": {
+    "mtime": 1795529396.2107255,
+    "seen": 1796378058.8933108,
+    "ast_hash": "18c02d3f40903d9befb54e932dcab074",
+    "semantic_hash": ""
+  },
+  "native/shims/EGL/eglext.h": {
+    "mtime": 1795529396.210802,
+    "seen": 1796378058.8933115,
+    "ast_hash": "d74407d88ef031a82a0889a128257839",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL.h": {
+    "mtime": 1795529396.210802,
+    "seen": 1796378058.8933122,
+    "ast_hash": "65cc2a5f9247148b0107d4ae88ef785b",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL2_rotozoom.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.893313,
+    "ast_hash": "cb77b7b3f5a1482fb256090bec61f604",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL_endian.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.893314,
+    "ast_hash": "21a41c0933885ffaf4cdbca88696b7d6",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL_gfxBlitFunc.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.8933148,
+    "ast_hash": "cb77b7b3f5a1482fb256090bec61f604",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL_image.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.8933156,
+    "ast_hash": "6a923d383d240dc674f4c6053847f600",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL_keyboard.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.8933163,
+    "ast_hash": "21a41c0933885ffaf4cdbca88696b7d6",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL_keycode.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.8933175,
+    "ast_hash": "21a41c0933885ffaf4cdbca88696b7d6",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL_opengl_glext.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.8933182,
+    "ast_hash": "21a41c0933885ffaf4cdbca88696b7d6",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL_surface.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.893319,
+    "ast_hash": "21a41c0933885ffaf4cdbca88696b7d6",
+    "semantic_hash": ""
+  },
+  "native/shims/SDL2/SDL_ttf.h": {
+    "mtime": 1795529396.2109547,
+    "seen": 1796378058.8933198,
+    "ast_hash": "48487da3bd7250a40c9060604b12357d",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/algorithm/string.hpp": {
+    "mtime": 1795529396.2113428,
+    "seen": 1796378058.893321,
+    "ast_hash": "e8502b5deff9988fb99a72b82b8e5d97",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/bind/bind.hpp": {
+    "mtime": 1795529396.2113428,
+    "seen": 1796378058.893322,
+    "ast_hash": "5678e67308b077b8c7852a99521e4b99",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/circular_buffer.hpp": {
+    "mtime": 1795529396.2113428,
+    "seen": 1796378058.8933232,
+    "ast_hash": "544d1f32606ada985af960327d916aef",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/detail/atomic_count.hpp": {
+    "mtime": 1795529396.2113428,
+    "seen": 1796378058.8933277,
+    "ast_hash": "b63e41dde1b5de20963173f945b24518",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/detail/interlocked.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.8933287,
+    "ast_hash": "b63e41dde1b5de20963173f945b24518",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/filesystem.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.8933296,
+    "ast_hash": "00f640ae505a1006724999b919098245",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/intrusive_ptr.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.8933306,
+    "ast_hash": "c027f0ac01183fc8fb80340d1a1ba8dc",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/random.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.893332,
+    "ast_hash": "b84974fe73347a3f2aeeb8c8ec0141d1",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/shared_ptr.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.893333,
+    "ast_hash": "89e6097c0af74124fc7c8ba49297922e",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/signals2.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.893334,
+    "ast_hash": "4be3881c23135bab1f7be8ac60c6dc9f",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/signals2/slot.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.8933353,
+    "ast_hash": "4be3881c23135bab1f7be8ac60c6dc9f",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/thread/condition.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.8933363,
+    "ast_hash": "adfb385a5b74f2f5bee8c01481db8d98",
+    "semantic_hash": ""
+  },
+  "native/shims/boost/weak_ptr.hpp": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.8933375,
+    "ast_hash": "89e6097c0af74124fc7c8ba49297922e",
+    "semantic_hash": ""
+  },
+  "native/shims/gf_prelude.h": {
+    "mtime": 1795529396.211637,
+    "seen": 1796378058.893339,
+    "ast_hash": "6927794cb9be3f2a0ae7fc61e4931840",
+    "semantic_hash": ""
+  },
+  "native/src/crash_guard.cpp": {
+    "mtime": 1795613492.0901368,
+    "seen": 1796378058.8933399,
+    "ast_hash": "e1a6431f85e7cb73e652f1f34e477c9f",
+    "semantic_hash": ""
+  },
+  "native/src/crash_guard.h": {
+    "mtime": 1795613029.053263,
+    "seen": 1796378058.8933408,
+    "ast_hash": "3e00cfec6500291b077c8fa2dbb926a1",
+    "semantic_hash": ""
+  },
+  "native/src/gf_api.cpp": {
+    "mtime": 1795723102.0031884,
+    "seen": 1796378058.8933418,
+    "ast_hash": "2093bfb5320d481034434bf236a58189",
+    "semantic_hash": ""
+  },
+  "native/src/gf_api.h": {
+    "mtime": 1795690442.3781695,
+    "seen": 1796378058.8933427,
+    "ast_hash": "1ae34982e2c5c5ab92eb0163de0874e3",
+    "semantic_hash": ""
+  },
+  "native/src/gf_engine.cpp": {
+    "mtime": 1795690442.3803618,
+    "seen": 1796378058.8933437,
+    "ast_hash": "54d2649a09ba30d53d87495c395609b1",
+    "semantic_hash": ""
+  },
+  "native/src/gf_engine.h": {
+    "mtime": 1795690442.3807874,
+    "seen": 1796378058.8933449,
+    "ast_hash": "1f405bb8ee8d3f1d4159641f9b878ac0",
+    "semantic_hash": ""
+  },
+  "native/src/gftest.cpp": {
+    "mtime": 1795723114.7447865,
+    "seen": 1796378058.8933458,
+    "ast_hash": "b7554913be0e362cf887e35d16585a3d",
+    "semantic_hash": ""
+  },
+  "native/src/register_types.cpp": {
+    "mtime": 1795529396.212312,
+    "seen": 1796378058.8933468,
+    "ast_hash": "830c66b3bbdbf85bac64e5e7a9a6ff4b",
+    "semantic_hash": ""
+  },
+  "native/src/sdl_stub.cpp": {
+    "mtime": 1795529396.212312,
+    "seen": 1796378058.8933475,
+    "ast_hash": "99b97fe11a29f73ba53b400817e37ade",
+    "semantic_hash": ""
+  },
+  "native/src/tizero.cpp": {
+    "mtime": 1795529396.212312,
+    "seen": 1796378058.8933487,
+    "ast_hash": "ad597820fb11334bd39a68a131829175",
+    "semantic_hash": ""
+  },
+  "native/src/tizero.h": {
+    "mtime": 1795529396.212312,
+    "seen": 1796378058.8933494,
+    "ast_hash": "f1f1c853c5461ecb9df557a6a0375b73",
+    "semantic_hash": ""
+  },
+  "native/src/tztest.cpp": {
+    "mtime": 1795529396.212312,
+    "seen": 1796378058.8933504,
+    "ast_hash": "250f8883e59f9e248adc3356f443d256",
+    "semantic_hash": ""
+  },
+  "tests/check.sh": {
+    "mtime": 1795529396.21912,
+    "seen": 1796378058.893351,
+    "ast_hash": "1ad16cc3fdcafd768f07c4093fc70d20",
+    "semantic_hash": ""
+  },
+  "tests/run_all.sh": {
+    "mtime": 1795711273.1048868,
+    "seen": 1796378058.8933523,
+    "ast_hash": "57cb8a6b7288692a634b67927ba11333",
+    "semantic_hash": ""
+  },
+  "tools/apply_skin_ao.py": {
+    "mtime": 1795539747.005363,
+    "seen": 1796378058.8933535,
+    "ast_hash": "6ad88a726ef7cc34ed81dc2335703fe0",
+    "semantic_hash": ""
+  },
+  "tools/blender/bake_player_ao.py": {
+    "mtime": 1795539393.3326633,
+    "seen": 1796378058.893355,
+    "ast_hash": "158496a2113e84726dcb0f42650cdfd5",
+    "semantic_hash": ""
+  },
+  "tools/blender/bake_skin_ao.py": {
+    "mtime": 1795539708.882202,
+    "seen": 1796378058.893356,
+    "ast_hash": "08ca03c83c88c08373857fd901ea828d",
+    "semantic_hash": ""
+  },
+  "tools/blender/fbx_joints.py": {
+    "mtime": 1795724006.916555,
+    "seen": 1796378058.8933573,
+    "ast_hash": "ddeacc43aaeace84978ceaaba5580f84",
+    "semantic_hash": ""
+  },
+  "tools/blender/make_crowd.py": {
+    "mtime": 1795539114.1369689,
+    "seen": 1796378058.8933582,
+    "ast_hash": "929947f7fcb9f54f8aad75cf33e5573f",
+    "semantic_hash": ""
+  },
+  "tools/blender/make_key_art.py": {
+    "mtime": 1795611746.4466782,
+    "seen": 1796378058.8933597,
+    "ast_hash": "e578244c963590711a7365e2e8864678",
+    "semantic_hash": ""
+  },
+  "tools/blender/make_kit_shade.py": {
+    "mtime": 1795539510.9047353,
+    "seen": 1796378058.893361,
+    "ast_hash": "c93662397335ef19d640286504ea9c07",
+    "semantic_hash": ""
+  },
+  "tools/blender/make_stadium.py": {
+    "mtime": 1795537463.9215388,
+    "seen": 1796378058.8933623,
+    "ast_hash": "fdd1494db9a4883bc0fa514e19c25ea3",
+    "semantic_hash": ""
+  },
+  "tools/blender/pack_crowd.py": {
+    "mtime": 1795536752.822026,
+    "seen": 1796378058.8933635,
+    "ast_hash": "358b7d21e224c68c8a413211c7bfd9e2",
+    "semantic_hash": ""
+  },
+  "tools/build_apk.py": {
+    "mtime": 1795529396.2243953,
+    "seen": 1796378058.8933642,
+    "ast_hash": "a9423cd660679b463ce13cc5f6fbd65c",
+    "semantic_hash": ""
+  },
+  "tools/check_apk.py": {
+    "mtime": 1795582296.10301,
+    "seen": 1796378058.8933651,
+    "ast_hash": "030ce48ed3d46134b748190da3b02fcd",
+    "semantic_hash": ""
+  },
+  "tools/ci/native-android.yml": {
+    "mtime": 1795529396.2243953,
+    "seen": 1796378058.8933663,
+    "ast_hash": "bb43072f467ab384e540d458904695bc",
+    "semantic_hash": ""
+  },
+  "tools/cmu_retarget.py": {
+    "mtime": 1795707715.5531278,
+    "seen": 1796378058.8933673,
+    "ast_hash": "95a5d70f46689ed5fbd7004307c9c1ba",
+    "semantic_hash": ""
+  },
+  "tools/fix_apk.py": {
+    "mtime": 1795615029.1176112,
+    "seen": 1796378058.893368,
+    "ast_hash": "acc522c7391777cab8fed6ebb1ebb428",
+    "semantic_hash": ""
+  },
+  "tools/gdc_decode.py": {
+    "mtime": 1795529396.2243953,
+    "seen": 1796378058.8933692,
+    "ast_hash": "28b243d54bc61406a0b6a70df95ff3f8",
+    "semantic_hash": ""
+  },
+  "tools/key_art_post.py": {
+    "mtime": 1795612098.3142912,
+    "seen": 1796378058.89337,
+    "ast_hash": "ee4f8954d694b5ecef84c31622579d0c",
+    "semantic_hash": ""
+  },
+  "tools/make_mh_player.py": {
+    "mtime": 1795632280.6062102,
+    "seen": 1796378058.8933709,
+    "ast_hash": "02639dd6fa973c4efcf0a08aa34d7d9a",
+    "semantic_hash": ""
+  },
+  "tools/make_player_glb.py": {
+    "mtime": 1795529396.2243953,
+    "seen": 1796378058.8933718,
+    "ast_hash": "4395371e222bfd71ba910f43fd8e9342",
+    "semantic_hash": ""
+  },
+  "tools/make_skin_detail.py": {
+    "mtime": 1795632272.2259614,
+    "seen": 1796378058.8933744,
+    "ast_hash": "01241b2656218841c8e9bfd080d19e7f",
+    "semantic_hash": ""
+  },
+  "tools/mesh_smooth.py": {
+    "mtime": 1795529396.2243953,
+    "seen": 1796378058.8933752,
+    "ast_hash": "3e49e5d2e542afdd8567af4b7e72bd5c",
+    "semantic_hash": ""
+  },
+  "tools/metrica_carries.py": {
+    "mtime": 1795529396.2243953,
+    "seen": 1796378058.8933764,
+    "ast_hash": "3409695d89b13dadabe955f1083c0562",
+    "semantic_hash": ""
+  },
+  "tools/mh_body.py": {
+    "mtime": 1795631026.3711884,
+    "seen": 1796378058.893377,
+    "ast_hash": "54ce93280dbc4805a35f8e10f58a3d64",
+    "semantic_hash": ""
+  },
+  "tools/pack_gf_data.py": {
+    "mtime": 1795529396.225661,
+    "seen": 1796378058.8933778,
+    "ast_hash": "7c47c6ae859e3f5bc271b4518ae1da94",
+    "semantic_hash": ""
+  },
+  "tools/release/make_release.py": {
+    "mtime": 1795529396.2259042,
+    "seen": 1796378058.8933787,
+    "ast_hash": "111f657773617ae86b493952e76adfa5",
+    "semantic_hash": ""
+  },
+  "tools/sign_apk.py": {
+    "mtime": 1795529396.2259042,
+    "seen": 1796378058.89338,
+    "ast_hash": "5c70270b124e9f44d84010e83808a8df",
+    "semantic_hash": ""
+  },
+  "tools/symbolize_crash.py": {
+    "mtime": 1795613146.50927,
+    "seen": 1796378058.8933809,
+    "ast_hash": "bc4510888651071a430de65a7be6b8aa",
+    "semantic_hash": ""
+  },
+  "tools/tizero/convert.py": {
+    "mtime": 1795529396.2259042,
+    "seen": 1796378058.893382,
+    "ast_hash": "95bea6d2837705729d1874f25c816a8d",
+    "semantic_hash": ""
+  },
+  "tools/tizero/reference.py": {
+    "mtime": 1795529396.2261586,
+    "seen": 1796378058.8933833,
+    "ast_hash": "38dd3fbce247691efb06f41ea309f44c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/frontend-design/LICENSE.txt": {
+    "mtime": 1795530649.1244192,
+    "seen": 1796378058.893384,
+    "ast_hash": "2ee41112a44fe7014dce33e26468ba93",
+    "semantic_hash": ""
+  },
+  ".claude/skills/frontend-design/SKILL.md": {
+    "mtime": 1795530649.1243908,
+    "seen": 1796378058.893385,
+    "ast_hash": "7d6df6b2e98e38f8b86046325dc6afd0",
+    "semantic_hash": ""
+  },
+  ".claude/skills/frontend-design/SOURCE.txt": {
+    "mtime": 1795530649.1244192,
+    "seen": 1796378058.8933856,
+    "ast_hash": "b86c55eb28cc49d9e844b75330ffc005",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-3d-essentials/SKILL.md": {
+    "mtime": 1795529396.19355,
+    "seen": 1796378058.8933868,
+    "ast_hash": "5e080c7b2892e46bea3e362bd29bff6b",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-3d-essentials/SOURCE.txt": {
+    "mtime": 1795529396.19355,
+    "seen": 1796378058.8933878,
+    "ast_hash": "b91208727bbedd9813661787b6d48f7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-3d-essentials/references/scene-and-environment.md": {
+    "mtime": 1795529396.19355,
+    "seen": 1796378058.8933887,
+    "ast_hash": "e9d39a5bb5851f0e98f43f0c46e23ed9",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-3d-materials/SKILL.md": {
+    "mtime": 1795529396.194075,
+    "seen": 1796378058.8933895,
+    "ast_hash": "a582221ecb1de55381cc36416d9f02e8",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-3d-materials/SOURCE.txt": {
+    "mtime": 1795529396.194075,
+    "seen": 1796378058.8933907,
+    "ast_hash": "ec28b2cd504f6927bde0d3271ffba5e0",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-3d-materials/references/migration-notes.md": {
+    "mtime": 1795529396.194075,
+    "seen": 1796378058.8933916,
+    "ast_hash": "f50ed5d614c2c61d4ffc5dbec238da60",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-3d-materials/references/pbr-workflows.md": {
+    "mtime": 1795529396.1943867,
+    "seen": 1796378058.8933923,
+    "ast_hash": "14efb6edae7dc5a3cc9d0831637adec1",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-animation/SKILL.md": {
+    "mtime": 1795529396.195502,
+    "seen": 1796378058.893393,
+    "ast_hash": "a9d816b63dce7a8751a228be33a9b6ee",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-animation/SOURCE.txt": {
+    "mtime": 1795529396.195502,
+    "seen": 1796378058.893394,
+    "ast_hash": "b91208727bbedd9813661787b6d48f7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-animation/references/animation-tree-and-tween.md": {
+    "mtime": 1795529396.195502,
+    "seen": 1796378058.8933947,
+    "ast_hash": "a71117a3baf35e2fe75787cdb4573af8",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-audio/SKILL.md": {
+    "mtime": 1795529396.1959825,
+    "seen": 1796378058.8933954,
+    "ast_hash": "675158e32a90a339555354853a26df1e",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-audio/SOURCE.txt": {
+    "mtime": 1795529396.1959825,
+    "seen": 1796378058.8933964,
+    "ast_hash": "b91208727bbedd9813661787b6d48f7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-audio/references/buses-and-effects.md": {
+    "mtime": 1795529396.1959825,
+    "seen": 1796378058.8933973,
+    "ast_hash": "67d8135c102126d346e109ff9a16b5e3",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-export/SKILL.md": {
+    "mtime": 1795529396.1964138,
+    "seen": 1796378058.8933985,
+    "ast_hash": "1335d62b38a12c4ef2cef76905ba342a",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-export/SOURCE.txt": {
+    "mtime": 1795529396.1964138,
+    "seen": 1796378058.8933992,
+    "ast_hash": "b91208727bbedd9813661787b6d48f7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-export/references/presets-and-cli.md": {
+    "mtime": 1795529396.1964138,
+    "seen": 1796378058.8934007,
+    "ast_hash": "8b9a6a49080cc74ce7ec5907284ffc6e",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript-headless-testing/SKILL.md": {
+    "mtime": 1795529396.1967642,
+    "seen": 1796378058.8934019,
+    "ast_hash": "4794184b2e9a0c286b482c64667a3056",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript-headless-testing/SOURCE.txt": {
+    "mtime": 1795529396.1967642,
+    "seen": 1796378058.8934026,
+    "ast_hash": "b91208727bbedd9813661787b6d48f7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript-patterns/SKILL.md": {
+    "mtime": 1795529396.1970384,
+    "seen": 1796378058.8934035,
+    "ast_hash": "1c674fc7f2802a0e7d09fafe38feabab",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript-patterns/SOURCE.txt": {
+    "mtime": 1795529396.1970384,
+    "seen": 1796378058.8934045,
+    "ast_hash": "04758ef97ed995203c54f4a095fd18a2",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript-patterns/references/advanced-patterns.md": {
+    "mtime": 1795529396.1970384,
+    "seen": 1796378058.8934052,
+    "ast_hash": "40161bfb906269f4c5973caa8b894438",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript-patterns/references/details.md": {
+    "mtime": 1795529396.1972384,
+    "seen": 1796378058.8934064,
+    "ast_hash": "c7e64441dd70d6deddf3077fab48082a",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript/SKILL.md": {
+    "mtime": 1795529396.1974716,
+    "seen": 1796378058.8934073,
+    "ast_hash": "1a7dd293f1f4f23249ec0987b58a6204",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript/SOURCE.txt": {
+    "mtime": 1795529396.1974716,
+    "seen": 1796378058.8934083,
+    "ast_hash": "b91208727bbedd9813661787b6d48f7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-gdscript/references/annotations-and-typing.md": {
+    "mtime": 1795529396.1974716,
+    "seen": 1796378058.8934093,
+    "ast_hash": "1c66e656ed65a03a9a0613eb1c3389c3",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-genre-sports/SKILL.md": {
+    "mtime": 1795529396.197892,
+    "seen": 1796378058.8934102,
+    "ast_hash": "48c9c14326f044ec49b7203277df7b86",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-genre-sports/SOURCE.txt": {
+    "mtime": 1795529396.197892,
+    "seen": 1796378058.8934112,
+    "ast_hash": "ec28b2cd504f6927bde0d3271ffba5e0",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-genre-sports/references/migration-notes.md": {
+    "mtime": 1795529396.197892,
+    "seen": 1796378058.893412,
+    "ast_hash": "0c95f4dd8cf0748dcf1d553f6d6830c1",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-genre-sports/references/skill-chain.md": {
+    "mtime": 1795529396.1982305,
+    "seen": 1796378058.8934128,
+    "ast_hash": "25348cf93aac8e27782f4756c6879b4c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-performance-optimization/SKILL.md": {
+    "mtime": 1795529396.198903,
+    "seen": 1796378058.8934135,
+    "ast_hash": "74a339b8a37520573326a563c3a81b57",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-performance-optimization/SOURCE.txt": {
+    "mtime": 1795529396.198903,
+    "seen": 1796378058.8934147,
+    "ast_hash": "ec28b2cd504f6927bde0d3271ffba5e0",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-performance-optimization/references/migration-notes.md": {
+    "mtime": 1795529396.198903,
+    "seen": 1796378058.8934157,
+    "ast_hash": "ab8f3f56a8b162cf2af0ed22a5e44b6c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-performance-optimization/references/profiler-budgets-and-prewarm.md": {
+    "mtime": 1795529396.1991806,
+    "seen": 1796378058.8934166,
+    "ast_hash": "b338e9fcde89fc4449aa155c3755ecda",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-physics/SKILL.md": {
+    "mtime": 1795529396.2000778,
+    "seen": 1796378058.8934174,
+    "ast_hash": "3ec5db324fb8ff1b8c28e6eeaecab914",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-physics/SOURCE.txt": {
+    "mtime": 1795529396.2000778,
+    "seen": 1796378058.8934186,
+    "ast_hash": "b91208727bbedd9813661787b6d48f7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-physics/references/bodies-and-queries.md": {
+    "mtime": 1795529396.2000778,
+    "seen": 1796378058.8934195,
+    "ast_hash": "d3b474ebbac0e1cadd9ad5b5025bc81e",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-platform-mobile/SKILL.md": {
+    "mtime": 1795529396.2004218,
+    "seen": 1796378058.8934574,
+    "ast_hash": "653f8c1b6a8dd204f3c429ee5f91bc30",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-platform-mobile/SOURCE.txt": {
+    "mtime": 1795529396.2004218,
+    "seen": 1796378058.8934588,
+    "ast_hash": "ec28b2cd504f6927bde0d3271ffba5e0",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-platform-mobile/references/migration-notes.md": {
+    "mtime": 1795529396.2004218,
+    "seen": 1796378058.8934603,
+    "ast_hash": "717c47886b49fd8ce206e1a3bb14f8d9",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-platform-mobile/references/mobile-touch-and-expert.md": {
+    "mtime": 1795529396.2006807,
+    "seen": 1796378058.8934615,
+    "ast_hash": "78b1ea4fe6756896563f64e2a116d99c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-save-load-systems/SKILL.md": {
+    "mtime": 1795529396.2018917,
+    "seen": 1796378058.8934622,
+    "ast_hash": "dbbb2968b1792e640f5926ef6f8bd5ed",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-save-load-systems/SOURCE.txt": {
+    "mtime": 1795529396.2018917,
+    "seen": 1796378058.8934634,
+    "ast_hash": "ec28b2cd504f6927bde0d3271ffba5e0",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-save-load-systems/references/migration-notes.md": {
+    "mtime": 1795529396.2018917,
+    "seen": 1796378058.8934643,
+    "ast_hash": "97c91487eace89efe4691c8476490394",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-save-load-systems/references/save-patterns-deep.md": {
+    "mtime": 1795529396.2021933,
+    "seen": 1796378058.8934653,
+    "ast_hash": "5d4a0a0cb6d78c2ab3b6bff3daeb7578",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-ui-control/SKILL.md": {
+    "mtime": 1795529396.202686,
+    "seen": 1796378058.8934665,
+    "ast_hash": "62a92b58e7250d58d980af6e8294adb1",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-ui-control/SOURCE.txt": {
+    "mtime": 1795529396.202686,
+    "seen": 1796378058.8934674,
+    "ast_hash": "b91208727bbedd9813661787b6d48f7c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/godot-ui-control/references/layout-and-theming.md": {
+    "mtime": 1795529396.202686,
+    "seen": 1796378058.8934684,
+    "ast_hash": "58f9481355f777f6209e9075dc108481",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1795529396.202686,
+    "seen": 1796378058.8934693,
+    "ast_hash": "a1683edf9be4d136b27b67ae67dec78c",
+    "semantic_hash": ""
+  },
+  "assets/brand/README.md": {
+    "mtime": 1796219330.603815,
+    "seen": 1796378058.8934703,
+    "ast_hash": "682727b18bb002b1d295c054c79cfcac",
+    "semantic_hash": ""
+  },
+  "assets/fonts/Changa-OFL.txt": {
+    "mtime": 1795529396.203987,
+    "seen": 1796378058.8934712,
+    "ast_hash": "c64162c4bb68c79bb419ec3690f1d065",
+    "semantic_hash": ""
+  },
+  "assets/sounds/CREDITS.txt": {
+    "mtime": 1795542760.1725678,
+    "seen": 1796378058.8934722,
+    "ast_hash": "cd13af33cd48f59d4e47dac5537ad0fe",
+    "semantic_hash": ""
+  },
+  "assets/textures/LICENSE-grass.txt": {
+    "mtime": 1795535483.6699507,
+    "seen": 1796378058.8934734,
+    "ast_hash": "db973efdb6fcffc945db63cb63f36313",
+    "semantic_hash": ""
+  },
+  "docs/README.md": {
+    "mtime": 1795529396.203987,
+    "seen": 1796378058.893474,
+    "ast_hash": "d8affe22d1fd1dce6f2743ff83e94ffa",
+    "semantic_hash": ""
+  },
+  "docs/reports/2026-11-21-eval-afc.md": {
+    "mtime": 1795529396.2070508,
+    "seen": 1796378058.893475,
+    "ast_hash": "2db3026eab64cb4471835c5e39523bb0",
+    "semantic_hash": ""
+  },
+  "docs/reports/2026-11-25-fun-skills-players.md": {
+    "mtime": 1795726522.55979,
+    "seen": 1796378058.8934758,
+    "ast_hash": "aee2720a8a956001e8e4fc696d1fda45",
+    "semantic_hash": ""
+  },
+  "docs/reports/2026-11-26-real-football-foundations.md": {
+    "mtime": 1795723621.9245322,
+    "seen": 1796378058.893477,
+    "ast_hash": "d3a41891aff6b4cb0cc610ed09d62fa6",
+    "semantic_hash": ""
+  },
+  "docs/reports/2026-12-01-ad-video.md": {
+    "mtime": 1796139401.3288736,
+    "seen": 1796378058.893478,
+    "ast_hash": "1970cba13ff6f30cbfe9d5286c515c7e",
+    "semantic_hash": ""
+  },
+  "docs/reports/\u0623\u0633\u0627\u0633\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629 \u0644\u0644\u0639\u0628\u0629 \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644.md": {
+    "mtime": 1795529396.2072198,
+    "seen": 1796378058.8934803,
+    "ast_hash": "fdc6692ffe2ead35e0ed81bc077a5b51",
+    "semantic_hash": ""
+  },
+  "docs/reports/\u062c\u0648\u062f\u0629 \u0639\u0627\u0644\u064a\u0629 \u0628\u0623\u062f\u0627\u0621 \u062b\u0627\u0628\u062a.md": {
+    "mtime": 1795533715.6359234,
+    "seen": 1796378058.8934815,
+    "ast_hash": "b625452c5612b55814e6a46d257f09d8",
+    "semantic_hash": ""
+  },
+  "docs/reports/\u062c\u064a\u0645\u0628\u0644\u0627\u064a \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0633\u0637\u0648\u0631\u064a.md": {
+    "mtime": 1795529396.2072198,
+    "seen": 1796378058.8934824,
+    "ast_hash": "6f243196aa258e75261baa680dae3b27",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u0623\u0633\u0627\u0633\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629 \u0644\u0644\u0639\u0628\u0629 \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644/components_ai_animation.md": {
+    "mtime": 1795529396.2078168,
+    "seen": 1796378058.8934836,
+    "ast_hash": "58025d7c0a3dad5b0cdea13cc5177af9",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u0623\u0633\u0627\u0633\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629 \u0644\u0644\u0639\u0628\u0629 \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644/dls_market.md": {
+    "mtime": 1795529396.2080464,
+    "seen": 1796378058.8934848,
+    "ast_hash": "23c6d5e7552eefd52af41d61b7a714be",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u0623\u0633\u0627\u0633\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629 \u0644\u0644\u0639\u0628\u0629 \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644/engine_choice.md": {
+    "mtime": 1795529396.2080464,
+    "seen": 1796378058.8934858,
+    "ast_hash": "16ea82bad22d385844ca365a69472aae",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u0623\u0633\u0627\u0633\u0627\u062a \u0645\u0641\u062a\u0648\u062d\u0629 \u0644\u0644\u0639\u0628\u0629 \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644/open_source_football_engines.md": {
+    "mtime": 1795529396.2080464,
+    "seen": 1796378058.8934872,
+    "ast_hash": "fc530f085d328935a7a88c8a50e1326c",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u062c\u0648\u062f\u0629 \u0639\u0627\u0644\u064a\u0629 \u0628\u0623\u062f\u0627\u0621 \u062b\u0627\u0628\u062a/godot_mobile_rendering.md": {
+    "mtime": 1795533477.6978314,
+    "seen": 1796378058.8934884,
+    "ast_hash": "261aa6b456cbeef6bc1783dafea5c539",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u062c\u0648\u062f\u0629 \u0639\u0627\u0644\u064a\u0629 \u0628\u0623\u062f\u0627\u0621 \u062b\u0627\u0628\u062a/mobile_football_look.md": {
+    "mtime": 1795533330.2898226,
+    "seen": 1796378058.8934894,
+    "ast_hash": "52f391cc0597565d6c5c4d81cda317d0",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u062c\u064a\u0645\u0628\u0644\u0627\u064a \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0633\u0637\u0648\u0631\u064a/ai_difficulty.md": {
+    "mtime": 1795529396.2080464,
+    "seen": 1796378058.8934908,
+    "ast_hash": "0721ba0399bff7054ad98853ea49cd0c",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u062c\u064a\u0645\u0628\u0644\u0627\u064a \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0633\u0637\u0648\u0631\u064a/game_feel.md": {
+    "mtime": 1795529396.2087812,
+    "seen": 1796378058.8934917,
+    "ast_hash": "29ae8fc32e497381bd298815b1872da8",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u062c\u064a\u0645\u0628\u0644\u0627\u064a \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0633\u0637\u0648\u0631\u064a/movement_goalkeeper.md": {
+    "mtime": 1795529396.2087812,
+    "seen": 1796378058.8934927,
+    "ast_hash": "780e37f7c7817303ff64c57c2e160af7",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u062c\u064a\u0645\u0628\u0644\u0627\u064a \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0633\u0637\u0648\u0631\u064a/sessions_modes.md": {
+    "mtime": 1795529396.2087812,
+    "seen": 1796378058.8934937,
+    "ast_hash": "dece2d88024c953d989b84f898ca042f",
+    "semantic_hash": ""
+  },
+  "docs/research_notes/\u062c\u064a\u0645\u0628\u0644\u0627\u064a \u0643\u0648\u0631\u0629 \u0645\u0648\u0628\u0627\u064a\u0644 \u0623\u0633\u0637\u0648\u0631\u064a/touch_controls.md": {
+    "mtime": 1795529396.2087812,
+    "seen": 1796378058.8934948,
+    "ast_hash": "6907ac77464a882d47935d7fb4f225c1",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-11-25-gameplay-legendary.md": {
+    "mtime": 1795622664.8172812,
+    "seen": 1796378058.893496,
+    "ast_hash": "b51f583b42d6721bf577b73ccd6f7689",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-11-26-presentation-in-godot.md": {
+    "mtime": 1795684208.5626433,
+    "seen": 1796378058.8934991,
+    "ast_hash": "ff312fe027cef6274694433784e9a1c9",
+    "semantic_hash": ""
+  },
+  "harix/engine/CMakeLists.txt": {
+    "mtime": 1796377822.739999,
+    "seen": 1796378058.8935,
+    "ast_hash": "0a1c05de186c4787d8028a106f37be27",
+    "semantic_hash": ""
+  },
+  "harix/engine/README.md": {
+    "mtime": 1796377823.283074,
+    "seen": 1796378058.893501,
+    "ast_hash": "869256ff0c54ad27bd5a6b2a7cbfcebc",
+    "semantic_hash": ""
+  },
+  "harix/tools/ad/remotion/README.md": {
+    "mtime": 1796377823.2869213,
+    "seen": 1796378058.8935018,
+    "ast_hash": "c3e0e9cd98e1574d9a1bc9ce8ec34554",
+    "semantic_hash": ""
+  },
+  "licenses/THIRD_PARTY_NOTICES.txt": {
+    "mtime": 1795731493.0978796,
+    "seen": 1796378058.8935027,
+    "ast_hash": "954ec660c325f82f57747428a3c7d114",
+    "semantic_hash": ""
+  },
+  "native/CMakeLists.txt": {
+    "mtime": 1795613121.5997589,
+    "seen": 1796378058.8935037,
+    "ast_hash": "49cf14dc2a61d62f72a4fe5572e4abc0",
+    "semantic_hash": ""
+  },
+  "reports/2026-11-26-eval-afc.md": {
+    "mtime": 1795683770.5346172,
+    "seen": 1796378058.8935046,
+    "ast_hash": "d4a69259488652509722960285f512da",
+    "semantic_hash": ""
+  },
+  "tools/mocap/README.md": {
+    "mtime": 1795707772.020351,
+    "seen": 1796378058.8935056,
+    "ast_hash": "6394c2982158067c4dd8733933d7b4ea",
+    "semantic_hash": ""
+  },
+  "tools/mocap/clips.txt": {
+    "mtime": 1795529396.2243953,
+    "seen": 1796378058.8935063,
+    "ast_hash": "a169607bba65caf4f7f6d7439cf0b5fa",
+    "semantic_hash": ""
+  },
+  "tools/mocap/clips_fbx.txt": {
+    "mtime": 1795707640.4132824,
+    "seen": 1796378058.8935075,
+    "ast_hash": "88a33deaa3c3d1c33d16a0476166f162",
+    "semantic_hash": ""
+  },
+  "tools/mocap/clips_review.txt": {
+    "mtime": 1795529396.225661,
+    "seen": 1796378058.8935084,
+    "ast_hash": "87f08acf898a5a06cf0af1908bdb7ddc",
+    "semantic_hash": ""
+  },
+  "tools/mocap/clips_rohr.txt": {
+    "mtime": 1795724648.8523226,
+    "seen": 1796378058.8935091,
+    "ast_hash": "0be4437faa4d328c7b1cc521437b65ea",
+    "semantic_hash": ""
+  },
+  "tools/release/afc-download.html": {
+    "mtime": 1795529396.225661,
+    "seen": 1796378058.89351,
+    "ast_hash": "3c7eac95127768180b25ca54f28232f8",
+    "semantic_hash": ""
+  },
+  "assets/brand/app_icon.png": {
+    "mtime": 1796219330.6008291,
+    "seen": 1796378058.893511,
+    "ast_hash": "8cbcf40a1bbd52331552a78126f4dbfe",
+    "semantic_hash": ""
+  },
+  "assets/brand/mark_chalk.png": {
+    "mtime": 1796219330.6007988,
+    "seen": 1796378058.893512,
+    "ast_hash": "6851035040b80a2a25eb5c6f824b2c9c",
+    "semantic_hash": ""
+  },
+  "assets/brand/mark_color.png": {
+    "mtime": 1796219330.6007566,
+    "seen": 1796378058.8935127,
+    "ast_hash": "afe001095cea62bafbabcef94bd01659",
+    "semantic_hash": ""
+  },
+  "assets/icon.png": {
+    "mtime": 1795529396.203987,
+    "seen": 1796378058.8935134,
+    "ast_hash": "4983481c2193922fd50093db6d0533bb",
+    "semantic_hash": ""
+  },
+  "assets/kit_normal.png": {
+    "mtime": 1795529396.203987,
+    "seen": 1796378058.8935144,
+    "ast_hash": "1d1b9e0de80c7f0c15c170ee2e90b191",
+    "semantic_hash": ""
+  },
+  "assets/kit_shade.png": {
+    "mtime": 1795539511.54619,
+    "seen": 1796378058.8935153,
+    "ast_hash": "111ff8c6c66daeafc7397650b06377ea",
+    "semantic_hash": ""
+  },
+  "assets/menu_key_art.jpg": {
+    "mtime": 1795612075.6117704,
+    "seen": 1796378058.8935163,
+    "ast_hash": "c4de2e8b0ff442e660c9e9421265ea5e",
+    "semantic_hash": ""
+  },
+  "assets/skin_detail_dark.jpg": {
+    "mtime": 1795632280.5499618,
+    "seen": 1796378058.893517,
+    "ast_hash": "dba561070b70830480f34ddf2385d5f5",
+    "semantic_hash": ""
+  },
+  "assets/skin_detail_light.jpg": {
+    "mtime": 1795632280.041962,
+    "seen": 1796378058.8935177,
+    "ast_hash": "48c9743eec540356ae6edf920613b8bf",
+    "semantic_hash": ""
+  },
+  "assets/stadium/crowd_atlas.png": {
+    "mtime": 1795539126.3541672,
+    "seen": 1796378058.893519,
+    "ast_hash": "d0461a0b0550788ee8beec948de1fbba",
+    "semantic_hash": ""
+  },
+  "assets/textures/grass_color.jpg": {
+    "mtime": 1795535483.6508362,
+    "seen": 1796378058.8935196,
+    "ast_hash": "5220b6b00bd5bc9154c7bb35922cb549",
+    "semantic_hash": ""
+  },
+  "assets/textures/grass_normal.jpg": {
+    "mtime": 1795535483.6524882,
+    "seen": 1796378058.8935204,
+    "ast_hash": "54aaf816263858c502cd8c9ec2d27270",
+    "semantic_hash": ""
+  },
+  "docs/design/before_after.png": {
+    "mtime": 1795531394.4817076,
+    "seen": 1796378058.8935213,
+    "ast_hash": "ffcbe8fb0d74f1c74947c6730f94e522",
+    "semantic_hash": ""
+  },
+  "docs/design/colors_238_before_after.jpg": {
+    "mtime": 1795617317.654015,
+    "seen": 1796378058.8935225,
+    "ast_hash": "6ed881e9331a6ae68f1ca6b284ff2f1e",
+    "semantic_hash": ""
+  },
+  "docs/design/crowd_cards.png": {
+    "mtime": 1795537661.2409315,
+    "seen": 1796378058.8935232,
+    "ast_hash": "05f146fdec8301268e4ad99507105fee",
+    "semantic_hash": ""
+  },
+  "docs/design/crowd_v2.jpg": {
+    "mtime": 1795539360.242542,
+    "seen": 1796378058.893524,
+    "ast_hash": "67c8affa4ba8b9fc35a72d609fcb826c",
+    "semantic_hash": ""
+  },
+  "docs/design/faces_241.jpg": {
+    "mtime": 1795632396.6500983,
+    "seen": 1796378058.893525,
+    "ast_hash": "2585f8c0c9bebaee31735d484f9bbd44",
+    "semantic_hash": ""
+  },
+  "docs/design/fc_vs_afc.jpg": {
+    "mtime": 1795536492.3820107,
+    "seen": 1796378058.8935258,
+    "ast_hash": "c98c0ad84b4ad804f090718d4cff6c69",
+    "semantic_hash": ""
+  },
+  "docs/design/graded.png": {
+    "mtime": 1795539056.4086208,
+    "seen": 1796378058.8935268,
+    "ast_hash": "1823db059469005eee88534843dbd8cf",
+    "semantic_hash": ""
+  },
+  "docs/design/grass_shadow.png": {
+    "mtime": 1795533715.6340206,
+    "seen": 1796378058.8935275,
+    "ast_hash": "dd373f7fa9db455b98a103fa5b8a62eb",
+    "semantic_hash": ""
+  },
+  "docs/design/match_after_critique.png": {
+    "mtime": 1795536492.4024255,
+    "seen": 1796378058.8935285,
+    "ast_hash": "ec1073296ba795e1ca00e8f78aed7a5b",
+    "semantic_hash": ""
+  },
+  "docs/design/match_makehuman.png": {
+    "mtime": 1795531779.2631283,
+    "seen": 1796378058.8935294,
+    "ast_hash": "2bc92fd096b4b0d1b9e40a5fb20f09e9",
+    "semantic_hash": ""
+  },
+  "docs/design/menus_232.jpg": {
+    "mtime": 1795583366.2390735,
+    "seen": 1796378058.8935301,
+    "ast_hash": "fb743b139a481e72d9fb7da006c0791e",
+    "semantic_hash": ""
+  },
+  "docs/design/phone_rtl_bug.png": {
+    "mtime": 1795541667.1856318,
+    "seen": 1796378058.893531,
+    "ast_hash": "e1f640bd225f7a4d75b53a6942e14381",
+    "semantic_hash": ""
+  },
+  "docs/design/pitchside.png": {
+    "mtime": 1795538357.0615175,
+    "seen": 1796378058.8935323,
+    "ast_hash": "62ccaff74da78cc839b28a299ef1e208",
+    "semantic_hash": ""
+  },
+  "docs/design/player_kit_shade.png": {
+    "mtime": 1795539596.174407,
+    "seen": 1796378058.8935332,
+    "ast_hash": "3ae8d33fec110a21ebe7a185d20db654",
+    "semantic_hash": ""
+  },
+  "docs/design/player_skin_ao.jpg": {
+    "mtime": 1795539818.177133,
+    "seen": 1796378058.893534,
+    "ast_hash": "3ca4beb50eb3e7db053e1903dc9e712a",
+    "semantic_hash": ""
+  },
+  "docs/design/players_fc_238_239.jpg": {
+    "mtime": 1795622712.8159223,
+    "seen": 1796378058.893535,
+    "ast_hash": "fc61ff22ffd5667d05581dc54341b3fb",
+    "semantic_hash": ""
+  },
+  "docs/design/progress.jpg": {
+    "mtime": 1795534449.0058892,
+    "seen": 1796378058.8935359,
+    "ast_hash": "2b70acb66861026b2025c89888e8293b",
+    "semantic_hash": ""
+  },
+  "docs/design/stadium_blender.png": {
+    "mtime": 1795532535.9537203,
+    "seen": 1796378058.8935366,
+    "ast_hash": "fb5bf81482bec64d1171802bfb54cdac",
+    "semantic_hash": ""
+  },
+  "docs/design/title_makehuman.png": {
+    "mtime": 1795531779.2648196,
+    "seen": 1796378058.8935373,
+    "ast_hash": "9e9a0c0a270ca0ee6fd797b36c37b249",
+    "semantic_hash": ""
+  },
+  "docs/design/tv_camera_grass.png": {
+    "mtime": 1795535806.8046167,
+    "seen": 1796378058.893538,
+    "ast_hash": "a95a85f940f0a4d148ffca9e98f35b1d",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/replay_cut0.jpg": {
+    "mtime": 1795691552.0670798,
+    "seen": 1796378058.8935392,
+    "ast_hash": "ece249e042d2f6d31336b0629ef4f9ea",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/replay_cut1.jpg": {
+    "mtime": 1795691552.1953452,
+    "seen": 1796378058.89354,
+    "ast_hash": "e04725d5fdf8ddc4dde2527ab6e06c46",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/replay_cut2.jpg": {
+    "mtime": 1795691552.29508,
+    "seen": 1796378058.8935406,
+    "ast_hash": "3824bdfed344338a3a9022ce76550b41",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/ultra_b_120.jpg": {
+    "mtime": 1795684078.034961,
+    "seen": 1796378058.8935416,
+    "ast_hash": "3ac2abe366e3d8f3c15d243982a93540",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/ultra_b_240.jpg": {
+    "mtime": 1795684077.795184,
+    "seen": 1796378058.8935423,
+    "ast_hash": "00ba13dbdd9b95fb8dd487649a100d43",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/ultra_c_252.jpg": {
+    "mtime": 1795684078.0670562,
+    "seen": 1796378058.8935437,
+    "ast_hash": "b0b2eb66fc001f4a52623fe344559268",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_1_title.jpg": {
+    "mtime": 1795684077.9026356,
+    "seen": 1796378058.8935444,
+    "ast_hash": "fa094172bbd3e14479f5a00e719d64f4",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_2_home.jpg": {
+    "mtime": 1795684077.8666356,
+    "seen": 1796378058.8935452,
+    "ast_hash": "3303e1c5e0cb3070b0d68abf29c31e80",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_4_play.jpg": {
+    "mtime": 1795684077.9706357,
+    "seen": 1796378058.8935463,
+    "ast_hash": "de25b751c8a541ee3910592083385e71",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_5_club.jpg": {
+    "mtime": 1795684077.9405808,
+    "seen": 1796378058.8935473,
+    "ast_hash": "f8f495a136a87beea6de3026a359bc78",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_b_120.jpg": {
+    "mtime": 1795684185.134642,
+    "seen": 1796378058.8935483,
+    "ast_hash": "cb37e058733364630ecbe2c81ca36ffe",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_b_30.jpg": {
+    "mtime": 1795684077.6466355,
+    "seen": 1796378058.8935492,
+    "ast_hash": "9de6d14dd7237ec7083021630d200098",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_c_252.jpg": {
+    "mtime": 1795684077.8328066,
+    "seen": 1796378058.8935504,
+    "ast_hash": "61a958acd869ccce3c6e37b37087387b",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_c_290.jpg": {
+    "mtime": 1795684077.7568884,
+    "seen": 1796378058.893551,
+    "ast_hash": "ce63123429e673aae9cf9f6b378321a0",
+    "semantic_hash": ""
+  },
+  "docs/screens/2.50/vulkan_tac_b.jpg": {
+    "mtime": 1795684077.6786356,
+    "seen": 1796378058.893552,
+    "ast_hash": "2d27e80904af4cdea07ea178636e99bc",
+    "semantic_hash": ""
+  },
+  "harix/docs/harix_gles_first_frame.png": {
+    "mtime": 1796344324.397026,
+    "seen": 1796378058.8935528,
+    "ast_hash": "9f60c981db20033bb58d65c7577b1b84",
+    "semantic_hash": ""
+  },
+  "assets/sounds/crowd_bed.ogg": {
+    "mtime": 1795542760.1706686,
+    "seen": 1796378058.8935537,
+    "ast_hash": "5b2b9dd6d7bc622f5115860b27dda9d8",
+    "semantic_hash": ""
+  },
+  "assets/sounds/crowd_swell.ogg": {
+    "mtime": 1795542760.170833,
+    "seen": 1796378058.8935547,
+    "ast_hash": "6bdd323659e203cc98859d5c4bf73e64",
+    "semantic_hash": ""
+  },
+  "assets/sounds/goal_roar.ogg": {
+    "mtime": 1795542760.1708617,
+    "seen": 1796378058.8935556,
+    "ast_hash": "b4ce9f618fe1d20a988741f7750d8104",
+    "semantic_hash": ""
+  },
+  "assets/sounds/goal_roar2.ogg": {
+    "mtime": 1795542760.1708949,
+    "seen": 1796378058.8935566,
+    "ast_hash": "cb601a37e4c355e5c35c7c8ba3cb5e70",
+    "semantic_hash": ""
+  },
+  "assets/sounds/kick.ogg": {
+    "mtime": 1795542760.1709385,
+    "seen": 1796378058.8935575,
+    "ast_hash": "64b2a93ddd4b5d0047c26bcefa3644c5",
+    "semantic_hash": ""
+  },
+  "assets/sounds/kick2.ogg": {
+    "mtime": 1795542760.1709576,
+    "seen": 1796378058.8935583,
+    "ast_hash": "3227960d2393becdd5bbd3bfa8495229",
+    "semantic_hash": ""
+  },
+  "assets/sounds/whistle_long.ogg": {
+    "mtime": 1795542760.1709778,
+    "seen": 1796378058.893559,
+    "ast_hash": "8c796994ed61ad4b647ce0f7fa601fd2",
+    "semantic_hash": ""
+  },
+  "assets/sounds/whistle_short.ogg": {
+    "mtime": 1795542760.1710413,
+    "seen": 1796378058.8935597,
+    "ast_hash": "e8eb9c6ae5af9f56256fe518e8c06105",
+    "semantic_hash": ""
+  },
+  "docs/design/menus_233.mp4": {
+    "mtime": 1795612233.7452157,
+    "seen": 1796378058.893561,
+    "ast_hash": "53f041ad6b64bcaeb651f9223e0ca957",
+    "semantic_hash": ""
+  },
+  ".claude/settings.json": {
+    "mtime": 1796378598.1947684,
+    "seen": 1796378603.7482638,
+    "ast_hash": "9682254b18185debee8125c1bd7b9e40",
+    "semantic_hash": ""
+  },
+  "harix/build.sh": {
+    "mtime": 1796378576.2511399,
+    "seen": 1796378603.74829,
+    "ast_hash": "2aefdf0f478e86dd0a30daf1ac497bdc",
+    "semantic_hash": ""
+  },
+  "harix/release.sh": {
+    "mtime": 1796378572.2299302,
+    "seen": 1796378603.7482977,
+    "ast_hash": "d697d52058d475c05126575cd8000858",
+    "semantic_hash": ""
+  },
+  ".claude/CLAUDE.md": {
+    "mtime": 1796378073.1131015,
+    "seen": 1796378603.7484457,
+    "ast_hash": "9b31786b637be3c13978bec4c2330752",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796378073.100847,
+    "seen": 1796378603.748531,
+    "ast_hash": "dfe5fa7939121e96d61b54077cc9ab84",
+    "semantic_hash": ""
+  },
+  "harix/README.md": {
+    "mtime": 1796378591.6819315,
+    "seen": 1796378603.7485816,
+    "ast_hash": "1f36547b3208fb8b9c8c82d3cab0a883",
+    "semantic_hash": ""
+  }
+}

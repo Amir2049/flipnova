@@ -1,0 +1,1460 @@
+diff --git a/data/media/shaders/ambient.frag b/data/media/shaders/ambient.frag
+index 92d076c..c8c4ee5 100644
+--- a/data/media/shaders/ambient.frag
++++ b/data/media/shaders/ambient.frag
+@@ -25,7 +25,7 @@ uniform float ssaoRadius;
+ 
+ uniform vec2 cameraClip;
+ 
+-const int SSAO_kernelSize = 32; // don't make larger than this: 32 is hardcoded in source, so no more sample positions exist
++const int SSAO_kernelSize = 32; // don't make larger than this: 32 is hardcoded in source, so no more zsample positions exist
+ //uniform int SSAO_kernelSize; // won't work until glsl 4.3 or so.
+ uniform vec3 SSAO_kernel[SSAO_kernelSize];
+ 
+@@ -106,7 +106,7 @@ float GetEdge(vec2 pos) {
+ }
+ 
+ vec3 GetWorldPosition(vec2 texCoord, float depth) {
+-  vec4 projectedPos = vec4(texCoord.x * 2 - 1, texCoord.y * 2 - 1, depth * 2 - 1, 1.0f);
++  vec4 projectedPos = vec4(texCoord.x * 2.0 - 1.0, texCoord.y * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0f);
+   vec4 worldPosition = inverseProjectionViewMatrix * projectedPos;
+   worldPosition.xyz /= worldPosition.w;
+   return worldPosition.xyz;
+@@ -129,7 +129,7 @@ void main(void) {
+   float brightness = 0.15f;//0.25f;
+ 
+   // blueish tint + brightness
+-  vec3 baseDesaturated = vec3((base.r + base.g + base.b) / 3);
++  vec3 baseDesaturated = vec3((base.r + base.g + base.b) / 3.0);
+   base = baseDesaturated * 0.7 + base * 0.3;
+   base *= vec3(0.9f, 1.0f, 1.2f) * brightness;
+ 
+@@ -161,14 +161,14 @@ void main(void) {
+ 
+   for (int i = 0; i < SSAO_kernelSize; ++i) {
+ 
+-    // get sample position in viewspace coords
+-    vec3 sample = tbn * SSAO_kernel[i];
+-    sample = viewPosition + sample * SSAO_radius;
+-    // sample.z darkens in the distance
+-    //test += sample / (SSAO_kernelSize * 1.0f);
++    // get zsample position in viewspace coords
++    vec3 zsample = tbn * SSAO_kernel[i];
++    zsample = viewPosition + zsample * SSAO_radius;
++    // zsample.z darkens in the distance
++    //test += zsample / (SSAO_kernelSize * 1.0f);
+ 
+-    // sample position to projection space
+-    vec4 offset = projectionMatrix * vec4(sample, 1.0f);
++    // zsample position to projection space
++    vec4 offset = projectionMatrix * vec4(zsample, 1.0f);
+     offset.xy /= offset.w;
+     offset.xy = offset.xy * 0.5f + 0.5f;
+ 
+@@ -179,15 +179,15 @@ void main(void) {
+     // falloff after radius
+     //float rangeCheckFalloff = abs(-viewPosition.z - sampleDepth) < SSAO_radius ? 1.0f : 0.0f;
+     float rangeCheckFalloff = clamp((SSAO_radius - abs(-viewPosition.z - sampleDepth) * 0.5f) / SSAO_radius, 0.0f, 1.0f); // gradual falloff version. * 0.4f == don't fall off all too gracefully; pow would be better (but slower!)
+-    // if actual fragment's depth is behind sample position, do not count
+-    float rangeCheckInside = sampleDepth < -sample.z ? 1.0f : 0.0f;
++    // if actual fragment's depth is behind zsample position, do not count
++    float rangeCheckInside = sampleDepth < -zsample.z ? 1.0f : 0.0f;
+ 
+     SSAO += rangeCheckFalloff * rangeCheckInside;
+   }
+-  SSAO /= SSAO_kernelSize * 1.0f;
++  SSAO /= float(SSAO_kernelSize);
+   SSAO = 1.0f - SSAO;
+   //SSAO = SSAO * 2.0f - 1.0f; // exaggerate effect
+-  // Ambient occlusion is a contact effect - the sample radius above is 18 cm -
++  // Ambient occlusion is a contact effect - the zsample radius above is 18 cm -
+   // and past a few tens of metres it can contribute nothing that survives a
+   // pixel. It can still contribute noise: the view position it works from comes
+   // out of cameraClip.y / (depth - cameraClip.x), and when the far plane is out
+diff --git a/data/media/shaders/lighting.frag b/data/media/shaders/lighting.frag
+index eec80bd..1b785d6 100644
+--- a/data/media/shaders/lighting.frag
++++ b/data/media/shaders/lighting.frag
+@@ -31,7 +31,7 @@ out vec4 stdout0;
+ out vec4 stdout1;
+ 
+ vec3 GetWorldPosition(vec2 texCoord, float depth) {
+-  vec4 projectedPos = vec4(texCoord.x * 2 - 1, texCoord.y * 2 - 1, depth * 2 - 1, 1.0f);
++  vec4 projectedPos = vec4(texCoord.x * 2.0 - 1.0, texCoord.y * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0f);
+   vec4 worldPosition = inverseProjectionViewMatrix * projectedPos;
+   worldPosition.xyz /= worldPosition.w;
+   return worldPosition.xyz;
+diff --git a/data/media/shaders/postprocess.frag b/data/media/shaders/postprocess.frag
+index 3d74d33..68666ac 100644
+--- a/data/media/shaders/postprocess.frag
++++ b/data/media/shaders/postprocess.frag
+@@ -55,7 +55,7 @@ uniform mat4 inverseProjectionViewMatrix;
+ out vec4 stdout;
+ 
+ vec3 GetWorldPosition(vec2 texCoord, float depth) {
+-  vec4 projectedPos = vec4(texCoord.x * 2 - 1, texCoord.y * 2 - 1, depth * 2 - 1, 1.0f);
++  vec4 projectedPos = vec4(texCoord.x * 2.0 - 1.0, texCoord.y * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0f);
+   vec4 worldPosition = inverseProjectionViewMatrix * projectedPos;
+   worldPosition.xyz /= worldPosition.w;
+   return worldPosition.xyz;
+@@ -186,10 +186,10 @@ void main(void) {
+     float centreDepth = cameraClip.y / (texture2D(map_depth, texCoord).x - cameraClip.x);
+     float limit = abs(centreDepth) * edgeBlurDepthTolerance;
+     vec2 taps[4];
+-    taps[0] = vec2(0, 1 / contextHeight);
+-    taps[1] = vec2(1 / contextWidth, 0);
+-    taps[2] = vec2(0, -1 / contextHeight);
+-    taps[3] = vec2(-1 / contextWidth, 0);
++    taps[0] = vec2(0.0, 1.0 / contextHeight);
++    taps[1] = vec2(1.0 / contextWidth, 0.0);
++    taps[2] = vec2(0.0, -1.0 / contextHeight);
++    taps[3] = vec2(-1.0 / contextWidth, 0.0);
+     vec3 smoothPixel = vec3(0);
+     float taken = 0.0f;
+     for (int i = 0; i < 4; ++i) {
+diff --git a/data/media/shaders/simple.frag b/data/media/shaders/simple.frag
+index e072915..2e6379d 100644
+--- a/data/media/shaders/simple.frag
++++ b/data/media/shaders/simple.frag
+@@ -15,7 +15,7 @@ uniform vec3 materialbools;
+ // whole time dependence, precomputed in float32 on the CPU: the shader only
+ // shifts (scroll) or scales+shifts (step) the base UV, and samples the timing
+ // map at (sweepU, timingV + sweepV) when one is bound. Static materials sit at
+-// family 0, scale 1, everything 0, so this is their ordinary sample.
++// family 0, scale 1, everything 0, so this is their ordinary zsample.
+ uniform int uvanim_family;    // 0 none, 1 scroll, 2 step
+ uniform vec2 uvanim_scroll;   // (du, dv): the scroll translation
+ uniform vec2 uvanim_step;     // (du, dv): the step tile offset
+diff --git a/src/base/log.cpp b/src/base/log.cpp
+index ef827f3..9f975af 100644
+--- a/src/base/log.cpp
++++ b/src/base/log.cpp
+@@ -29,6 +29,11 @@ boost::signals2::connection BindLog(const signal_LogCallback::slot_type& slot) {
+   return callback.connect(slot);
+ }
+ 
++#ifdef __ANDROID__
++#include <SDL.h>
++#include <android/log.h>
++#endif
++
+ void Log(e_LogType logType, const std::string& className, const std::string& methodName, const std::string& message) {
+   std::string logTypeString;
+ 
+@@ -61,6 +66,11 @@ void Log(e_LogType logType, const std::string& className, const std::string& met
+     }
+   }
+ 
++#ifdef __ANDROID__
++  __android_log_print(logType == e_Notice ? ANDROID_LOG_INFO : ANDROID_LOG_WARN, "HARIX", "%s", bla);
++  if (logType == e_FatalError)   // on a phone a fatal error must be seen, not just vanish
++    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HARIX", bla, nullptr);
++#endif
+   if (logType == e_FatalError) {
+     LogClose();
+ 
+diff --git a/src/framework/workerthread.cpp b/src/framework/workerthread.cpp
+index e4b4763..0179071 100644
+--- a/src/framework/workerthread.cpp
++++ b/src/framework/workerthread.cpp
+@@ -24,7 +24,7 @@ void WorkerThread::operator()() {
+ 
+   bool forceAffinity = false;  // for debugging
+   if (forceAffinity && affinity != -1) {
+-#ifdef __linux__
++#if defined(__linux__) && !defined(__ANDROID__)
+     cpu_set_t cpus;
+     CPU_ZERO(&cpus);
+     CPU_SET(affinity, &cpus);
+diff --git a/src/gametask.hpp b/src/gametask.hpp
+index 4e7ff0c..ffc58bb 100644
+--- a/src/gametask.hpp
++++ b/src/gametask.hpp
+@@ -79,6 +79,7 @@ public:
+   virtual void PutPhase();
+ 
+   Match* GetMatch() { return match; }
++  std::timed_mutex& PutMutex() { return matchPutBufferMutex; }  // an embedding app reads the match under it
+   MenuScene* GetMenuScene() { return menuScene; }
+ 
+   MessageQueue<e_GameTaskMessage> messageQueue;
+diff --git a/src/hid/scriptedgamepad.cpp b/src/hid/scriptedgamepad.cpp
+index b48d54a..becaf51 100644
+--- a/src/hid/scriptedgamepad.cpp
++++ b/src/hid/scriptedgamepad.cpp
+@@ -1,9 +1,19 @@
++#include <atomic>
++#include <fstream>
++#include <sstream>
+ // written by bastiaan konings schuiling 2008 - 2015
+ // this work is public domain. the code is undocumented, scruffy, untested, and should generally not
+ // be used for anything important. i do not offer support, so don't ask. to be used for inspiration
+ // :)
+ 
+ #include "scriptedgamepad.hpp"
++#include "../main.hpp"
++#include "managers/environmentmanager.hpp"
++
++static bool g_auto = false;
++static float g_ax = 0, g_ay = 0;
++static std::string g_abuttons;
++
+ 
+ namespace {
+ 
+@@ -22,6 +32,22 @@ constexpr int kIdleGapReads = 55;
+ }  // namespace
+ 
+ ScriptedGamepad::ScriptedGamepad() {
++  const std::string path = GetConfiguration()->Get("input_script", "");
++  if (path == "auto" || path == "live") {   // live: an embedding app sets the input (SetAuto)
++    g_auto = true;
++    script.push_back(Step{0, 0, 0, "-"});   // non-empty: the scripted paths below are used
++    printf("[input] auto play\n");
++  } else if (!path.empty()) {
++    std::ifstream in(path);
++    std::string line;
++    while (std::getline(in, line)) {
++      if (line.empty() || line[0] == '#') continue;
++      std::istringstream ls(line);
++      Step st;
++      if (ls >> st.t >> st.x >> st.y >> st.buttons) script.push_back(st);
++    }
++    printf("[input] %zu scripted steps from %s\n", script.size(), path.c_str());
++  }
+   deviceType = e_HIDeviceType_Scripted;
+   identifier = "scripted-gamepad";
+ 
+@@ -34,10 +60,71 @@ void ScriptedGamepad::LoadConfig() {}
+ 
+ void ScriptedGamepad::SaveConfig() {}
+ 
+-void ScriptedGamepad::Process() {}
++static unsigned long g_kickoff_ms = 0;
++void ScriptedGamepad::MarkKickoff() {
++  if (!g_kickoff_ms) g_kickoff_ms = EnvironmentManager::GetInstance().GetTime_ms();
++}
++
++static std::atomic<int> g_attacking{1};
++void ScriptedGamepad::SetAttacking(bool a) { g_attacking.store(a ? 1 : 0); }
++bool ScriptedGamepad::IsAttacking() { return g_attacking.load() != 0; }
++
++void ScriptedGamepad::SetAuto(float x, float y, const std::string& buttons) {
++  g_ax = x; g_ay = y; g_abuttons = buttons;
++}
++
++static char ButtonLetter(e_ButtonFunction f) {
++  switch (f) {
++    case e_ButtonFunction_Sprint: return 'S';
++    case e_ButtonFunction_Dribble: return 'D';
++    case e_ButtonFunction_Special: return 'X';
++    case e_ButtonFunction_ShortPass: return 'P';
++    case e_ButtonFunction_HighPass: return 'H';
++    case e_ButtonFunction_LongPass: return 'L';
++    case e_ButtonFunction_Shot: return 'T';
++    // defending: the same buttons as a pad's (pass = press, cross = slide, shoot = team press,
++    // through = keeper out), plus W = switch player
++    case e_ButtonFunction_Pressure: return 'P';
++    case e_ButtonFunction_Sliding: return 'H';
++    case e_ButtonFunction_TeamPressure: return 'T';
++    case e_ButtonFunction_KeeperRush: return 'L';
++    case e_ButtonFunction_Switch: return 'W';
++    default: return 0;
++  }
++}
++
++const ScriptedGamepad::Step* ScriptedGamepad::CurrentStep() {
++  if (script.empty()) return nullptr;
++  const unsigned long now = EnvironmentManager::GetInstance().GetTime_ms();
++  if (!g_kickoff_ms) return nullptr;
++  scriptStart_ms = g_kickoff_ms;
++  const float t = (now - scriptStart_ms) / 1000.0f;
++  const Step* cur = nullptr;
++  for (const Step& s : script)
++    if (s.t <= t) cur = &s;
++  return cur;
++}
++
++void ScriptedGamepad::Process() {
++  for (int i = 0; i < e_ButtonFunction_Size; i++) {
++    prevState[i] = curState[i];
++    const char l = ButtonLetter((e_ButtonFunction)i);
++    if (g_auto) {
++      curState[i] = l && g_abuttons.find(l) != std::string::npos;
++      continue;
++    }
++    const Step* st = CurrentStep();
++    curState[i] = st && l && st->buttons.find(l) != std::string::npos;
++  }
++}
+ 
+ Vector3 ScriptedGamepad::GetDirection() {
+   queryCount++;
++  if (g_auto) return Vector3(g_ax, g_ay, 0.0f);
++  if (!script.empty()) {
++    const Step* st = CurrentStep();
++    return st ? Vector3(st->x, st->y, 0.0f) : Vector3(0);
++  }
+   if (queryCount == 1) {
+     printf(
+         "[menu-smoke] scripted gamepad: input sampled, driving a human player in a live match\n");
+@@ -67,6 +154,7 @@ bool ScriptedGamepad::GetButton(e_ButtonFunction buttonFunction) {
+ }
+ 
+ float ScriptedGamepad::GetButtonValue(e_ButtonFunction buttonFunction) {
++  if (!script.empty()) return curState[buttonFunction] ? 1.0f : 0.0f;
+   // Short passes only (see GetDirection). Shot stays 0 so the driver never
+   // whacks the ball toward the stands, which would stall the match clock.
+   if (buttonFunction == e_ButtonFunction_ShortPass)
+@@ -76,6 +164,7 @@ float ScriptedGamepad::GetButtonValue(e_ButtonFunction buttonFunction) {
+ 
+ void ScriptedGamepad::SetButton(e_ButtonFunction, bool) {}
+ 
+-bool ScriptedGamepad::GetPreviousButtonState(e_ButtonFunction) {
++bool ScriptedGamepad::GetPreviousButtonState(e_ButtonFunction f) {
++  if (!script.empty()) return prevState[f];
+   return false;
+ }
+diff --git a/src/hid/scriptedgamepad.hpp b/src/hid/scriptedgamepad.hpp
+index 7b133cd..c3462e7 100644
+--- a/src/hid/scriptedgamepad.hpp
++++ b/src/hid/scriptedgamepad.hpp
+@@ -14,6 +14,9 @@
+ #ifndef _HPP_HID_SCRIPTEDGAMEPAD
+ #define _HPP_HID_SCRIPTEDGAMEPAD
+ 
++#include <string>
++#include <vector>
++
+ #include "base/math/vector3.hpp"
+ #include "ihidevice.hpp"
+ 
+@@ -36,11 +39,28 @@ public:
+   virtual Vector3 GetDirection();
+ 
+   bool IsScriptedInput() const { return true; }
++  static void MarkKickoff();
++  static void SetAttacking(bool attacking);  // our side has the ball: the touch buttons show attacking names
++  static bool IsAttacking();
++  // "input_script" "auto": the match writes the stick and buttons each tick from what it sees
++  // (Match::DriveAutoInput); the pad just hands them to the human controller.
++  static void SetAuto(float x, float y, const std::string& buttons);  // the script's clock starts when the ball is first in play
+ 
+ protected:
+   unsigned long queryCount = 0;
+   int actionTimer = 0;  // input reads remaining in the current action window
+   int idleTimer = 0;    // input reads remaining in the idle gap in between
++
++  // "input_script" in the config: a played move instead of the CI pass loop. One step per line,
++  //   <seconds since first input> <stick x> <stick y> <buttons>
++  // buttons: S sprint, D dribble, X special (skill), P short pass, H high pass (cross),
++  //          L long pass, T shot, - none. A step holds until the next one starts.
++  struct Step { float t; float x, y; std::string buttons; };
++  std::vector<Step> script;
++  unsigned long scriptStart_ms = 0;
++  const Step* CurrentStep();
++  bool prevState[e_ButtonFunction_Size] = {};
++  bool curState[e_ButtonFunction_Size] = {};
+ };
+ 
+ #endif
+diff --git a/src/managers/environmentmanager.cpp b/src/managers/environmentmanager.cpp
+index a395d3d..4d23b6a 100644
+--- a/src/managers/environmentmanager.cpp
++++ b/src/managers/environmentmanager.cpp
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ // written by bastiaan konings schuiling 2008 - 2014
+ // this work is public domain. the code is undocumented, scruffy, untested, and should generally not
+ // be used for anything important. i do not offer support, so don't ask. to be used for inspiration
+@@ -24,7 +25,10 @@ EnvironmentManager::~EnvironmentManager() {};
+ 
+ unsigned long EnvironmentManager::GetTime_ms() {
+   auto now = std::chrono::steady_clock::now();
+-  return std::chrono::duration_cast<std::chrono::milliseconds>(now - startTime).count();
++  // AFC (ad recording): ZF_TIME_SCALE < 1 slows the whole game - every sequence, the match clock, replays - so a slow
++  // renderer still draws every 16 ms of play
++  static const double scale = getenv("ZF_TIME_SCALE") ? atof(getenv("ZF_TIME_SCALE")) : 1.0;
++  return (unsigned long)(std::chrono::duration_cast<std::chrono::microseconds>(now - startTime).count() * scale / 1000.0);
+ }
+ 
+ void EnvironmentManager::Pause_ms(int duration) {
+diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
+index 863c8c6..a8ac7c8 100644
+--- a/src/onthepitch/match.cpp
++++ b/src/onthepitch/match.cpp
+@@ -4,6 +4,7 @@
+ // :)
+ 
+ #include "match.hpp"
++#include "../hid/scriptedgamepad.hpp"
+ 
+ #include <algorithm>
+ #include <cctype>
+@@ -62,7 +63,7 @@ const unsigned int replaySize_ms = GoalSequence::kReplayBuffer_ms;
+ // Match::SetReplayCamera's modes, named where they are chosen from.
+ const int kReplayCameraBehindGoal = 1;
+ const int kReplayCameraCloseUp = 2;
+-const unsigned int camPosSize = 150;           // 180; //130
++const unsigned int camPosSize = 45;            // 0.45 s of ball history: the broadcast camera keeps up with play (was 150)
+ const float excitementEventDecayRate = 0.99f;  // per 10ms tick
+ const float crowdGainUpdateThreshold = 0.001f;
+ 
+@@ -4763,6 +4764,11 @@ void Match::UpdateIngameCamera() {
+   height = cameraUserHeight * 1.5f;
+ 
+   float playerBias = 0.6f;  // 0.7f;
++  // an ad scenario moves the play in one jump: follow the ball itself, not a possession
++  // player the jump may have left behind
++  static const bool adScenarioCam = !GetConfiguration()->Get("ad_scenario", "").empty() ||
++                                    GetConfiguration()->Get("input_script", "") == "auto";
++  if (adScenarioCam) playerBias = 0.0f;
+   Vector3 ballPos = ball->Predict(0) * (1.0f - playerBias) +
+                     GetDesignatedPossessionPlayer()->GetPosition() * playerBias;
+   // look in possession player's direction
+@@ -4809,13 +4815,21 @@ void Match::UpdateIngameCamera() {
+   }
+ 
+   average /= count;
++  if (adScenarioCam) {
++    static unsigned long lastCamLog_ms = 0;
++    if (actualTime_ms > lastCamLog_ms + 1000) {
++      lastCamLog_ms = actualTime_ms;
++      printf("@cam avg %.1f %.1f ball %.1f %.1f n %d\n", average.coords[0], average.coords[1],
++             ball->Predict(0).coords[0], ball->Predict(0).coords[1], (int)camPos.size());
++    }
++  }
+ 
+   radian angleFac =
+       1.0f - cameraUserAngleFactor * 0.4f;  // 0.0 == 90 degrees max, 1.0 == sideline view
+ 
+   // normal cam
+ 
+-  int camMethod = 1;  // 1 == wide, 2 == birds-eye, 3 == tele
++  static const int camMethod = GetConfiguration()->GetInt("broadcast_camera", 1);  // 1 == wide, 2 == birds-eye, 3 == tele
+ 
+   if (!IsGoalScored() || (IsGoalScored() && goalScoredTimer < 1000)) {
+     if (camMethod == 1) {
+@@ -4868,7 +4882,11 @@ void Match::UpdateIngameCamera() {
+     // The broadcast camera is computed, not authored: when its next step would
+     // pass through a stand it holds its ground instead of flying through the
+     // ring (dbgink, 958 s). Authored tracks are never touched.
+-    if (cameraHaveGood && SightBlocked(cameraLastGood, cameraNodePosition)) {
++    // Only while the new spot is itself inside a stand: the path test alone froze the camera
++    // for good once its last good spot sat against a stand (every later step "crossed" it), and
++    // with a full stadium the broadcast camera stopped following play for the rest of the match.
++    if (cameraHaveGood && SightBlocked(cameraLastGood, cameraNodePosition) &&
++        SightBlocked(cameraNodePosition, cameraNodePosition + Vector3(0, 0, 0.05f))) {
+       cameraNodePosition = cameraLastGood;
+     } else {
+       cameraLastGood = cameraNodePosition;
+@@ -5352,6 +5370,181 @@ void Match::EndEntrance() {
+   }
+ }
+ 
++
++// Ad scenarios: "ad_scenario" in the config puts the ball and the players into one chosen
++// situation the moment play first starts, and the match's own AI plays it out from there.
++// For filming a clip of a kind of moment without playing a match until it happens.
++//   1v1      the striker breaks clean through from the halfway line, two defenders chasing
++//   counter  three attackers break on two defenders from their own half
++//   edge     the ball at the edge of the box, the defence packed in front of goal
++// "ad_scenario_team" picks the attacking team (0 or 1), "ad_scenario_y" moves the play across.
++static void SetupAdScenario(Match* match, const std::string& kind) {
++  const int a = GetConfiguration()->GetInt("ad_scenario_team", 0);
++  Team* att = match->GetTeam(a);
++  Team* def = match->GetTeam(1 - a);
++  // +1: attacking the goal at x = +52.5. Read from where the defending keeper stands right now,
++  // not from the team id: which end a team attacks is not tied to its id (it changes at half time).
++  Player* keeperNow = def->GetGoalie();
++  const float d = keeperNow ? (keeperNow->GetPosition().coords[0] >= 0 ? 1.0f : -1.0f) : (float)-att->GetSide();
++  const float y0 = GetConfiguration()->GetReal("ad_scenario_y", 0.0f);
++  std::vector<Player*> ap, dp;
++  att->GetActivePlayers(ap);
++  def->GetActivePlayers(dp);
++  auto isGK = [](Player* p) { return p->GetFormationEntry().role == e_PlayerRole_GK; };
++  // the attackers ordered from the most forward formation spot back, the defenders likewise
++  auto fwd = [&](Player* p) { return p->GetFormationEntry().position.coords[0]; };
++  std::vector<Player*> aOut, dOut;
++  Player* aGK = nullptr; Player* dGK = nullptr;
++  for (Player* p : ap) {
++    if (isGK(p)) aGK = p; else aOut.push_back(p);
++  }
++  for (Player* p : dp) {
++    if (isGK(p)) dGK = p; else dOut.push_back(p);
++  }
++  std::sort(aOut.begin(), aOut.end(), [&](Player* l, Player* r) { return fwd(l) > fwd(r); });
++  std::sort(dOut.begin(), dOut.end(), [&](Player* l, Player* r) { return fwd(l) < fwd(r); });
++
++  Vector3 ballPos;
++  std::vector<Vector3> aSpots, dSpots;          // filled in order of aOut / dOut
++  bool flick = false;
++  if (kind == "bicycle") {
++    // the striker inside the box with his back to goal, the ball flicked up in front of him, the
++    // keeper on his line and two defenders behind him: the overhead kick, staged
++    ballPos = Vector3(d * 37.0f, y0, 0);
++    aSpots = {Vector3(d * 38.2f, y0, 0), Vector3(d * 30.0f, y0 + 12, 0)};
++    dSpots = {Vector3(d * 33.0f, y0 + 4, 0), Vector3(d * 32.0f, y0 - 5, 0)};
++    flick = true;
++  } else if (kind == "counter") {
++    ballPos = Vector3(d * -6.0f, y0, 0);
++    aSpots = {Vector3(d * -6.6f, y0, 0), Vector3(d * -3.0f, y0 + 16, 0), Vector3(d * -2.0f, y0 - 15, 0)};
++    dSpots = {Vector3(d * 18.0f, y0 + 5, 0), Vector3(d * 20.0f, y0 - 6, 0)};
++  } else if (kind == "edge") {
++    ballPos = Vector3(d * 31.0f, y0, 0);
++    aSpots = {Vector3(d * 30.4f, y0, 0), Vector3(d * 36.0f, y0 + 12, 0), Vector3(d * 37.0f, y0 - 10, 0),
++              Vector3(d * 26.0f, y0 + 6, 0)};
++    dSpots = {Vector3(d * 34.0f, y0 + 1, 0), Vector3(d * 37.0f, y0 - 4, 0), Vector3(d * 38.0f, y0 + 6, 0),
++              Vector3(d * 41.0f, y0 - 1, 0), Vector3(d * 36.0f, y0 + 11, 0)};
++  } else {                                       // 1v1: a breakaway from the halfway line, so the
++    ballPos = Vector3(d * 10.0f, y0, 0);         // camera follows the run all the way to goal
++    aSpots = {Vector3(d * 9.4f, y0, 0), Vector3(d * 2.0f, y0 + 14, 0)};
++    dSpots = {Vector3(d * 5.0f, y0 + 3, 0), Vector3(d * 3.0f, y0 - 4, 0)};
++  }
++  match->ResetSituation(ballPos);
++  match->GetBall()->ResetSituation(ballPos);
++  const Vector3 goal(d * 52.5f, 0, 0);
++  for (size_t i = 0; i < aOut.size(); i++) {
++    // the rest of the attack trails the play, spread across the pitch
++    Vector3 pos = i < aSpots.size() ? aSpots[i]
++        : Vector3(ballPos.coords[0] - d * (10.0f + 4.0f * (i % 3)), -28.0f + 56.0f * (float)(i - aSpots.size()) /
++                  std::max<size_t>(1, aOut.size() - aSpots.size()), 0);
++    aOut[i]->ResetPosition(pos, goal);
++  }
++  for (size_t i = 0; i < dOut.size(); i++) {
++    // the rest of the defence is caught upfield, behind the ball
++    Vector3 pos = i < dSpots.size() ? dSpots[i]
++        : Vector3(ballPos.coords[0] - d * (14.0f + 5.0f * (i % 3)), -26.0f + 52.0f * (float)(i - dSpots.size()) /
++                  std::max<size_t>(1, dOut.size() - dSpots.size()), 0);
++    dOut[i]->ResetPosition(pos, ballPos);
++  }
++  if (dGK) dGK->ResetPosition(Vector3(d * 50.5f, y0 * 0.2f, 0), ballPos);
++  if (flick) {
++    // his back to goal: he faces his own half, toward the ball; the ball goes up and back over him
++    if (!aOut.empty()) aOut[0]->ResetPosition(aSpots[0], aSpots[0] - Vector3(d * 5.0f, 0, 0));
++    match->GetBall()->SetMomentum(Vector3(d * 1.6f, 0, 5.2f));
++  }
++  if (aGK) aGK->ResetPosition(Vector3(-d * 48.0f, 0, 0), ballPos);
++  Log(e_Notice, "Match", "AdScenario", "scenario " + kind + " set, team " + int_to_str(a) + " attacking");
++  if (dGK) printf("@keeper %.1f %.1f attack %+.0f\n", dGK->GetPosition().coords[0], dGK->GetPosition().coords[1], d);
++  printf("@scenario %s\n", kind.c_str());
++}
++
++// "input_script" "auto": play team 0 like a person going for goal. With the ball: sprint at the
++// goal, weave, a skill move when a defender is close in front, shoot from inside ~20 m. Without:
++// chase the ball and press.
++static void DriveAutoInput(Match* match) {
++  Team* us = match->GetTeam(0);
++  Team* them = match->GetTeam(1);
++  Player* keeper = them->GetGoalie();
++  const float d = keeper ? (keeper->GetPosition().coords[0] >= 0 ? 1.0f : -1.0f) : 1.0f;
++  const Vector3 goal(d * 52.5f, 0, 0);
++  const Vector3 ball = match->GetBall()->Predict(0);
++  Player* carrier = nullptr;
++  std::vector<Player*> ours, theirs;
++  us->GetActivePlayers(ours);
++  them->GetActivePlayers(theirs);
++  for (Player* p : ours) if (p->HasPossession()) carrier = p;
++  static unsigned long t = 0;
++  t++;
++  if (match->IsInSetPiece()) {          // kick-off, throw-in, free kick: take it (tap pass)
++    Vector3 dir = goal - ball;
++    dir.Normalize();
++    ScriptedGamepad::SetAuto(dir.coords[0] * 0.3f, dir.coords[1] * 0.3f, (t / 15) % 2 ? "P" : "-");
++    return;
++  }
++  if (carrier) {
++    const Vector3 pos = carrier->GetPosition();
++    Vector3 to = (goal - pos);
++    const float dist = to.GetLength();
++    to.Normalize();
++    // the weave: a slow sideways swing so the run reads as a dribble, not a straight line
++    Vector3 dir = to + Vector3(0, std::sin(t * 0.02f) * 0.45f, 0);
++    std::string b = "S";
++    float nearest = 99;
++    for (Player* o : theirs) {
++      const Vector3 rel = o->GetPosition() - pos;
++      if (rel.coords[0] * d > -1.0f) nearest = std::min(nearest, rel.GetLength());
++    }
++    if (nearest < 3.5f) { b = "XD"; dir = to + Vector3(0, (t / 60) % 2 ? 0.9f : -0.9f, 0); }
++    // the wing run and the cross: carry it wide to the byline, then a high ball into the six-yard box
++    const float wingY = pos.coords[1] >= 0 ? 20.0f : -20.0f;
++    if (std::fabs(goal.coords[0] - pos.coords[0]) > 12.0f && nearest >= 3.5f) {
++      Vector3 wing = Vector3(d * 46.0f, wingY, 0) - pos;
++      wing.Normalize();
++      dir = wing * 0.7f + to * 0.3f;
++    }
++    if (std::fabs(goal.coords[0] - pos.coords[0]) < 30.0f) {     // in range: cross it to our nearest forward
++      Vector3 target(d * 44.0f, 0, 0);
++      float best = 1e9f;
++      for (Player* p : ours) {
++        if (p == carrier) continue;
++        const float gd = (p->GetPosition() - goal).GetLength();
++        if (gd < best && gd < 22.0f) { best = gd; target = p->GetPosition(); }
++      }
++      dir = target - pos;
++      b = "H";
++      dir.Normalize();
++      ScriptedGamepad::SetAuto(dir.coords[0], dir.coords[1], (t / 12) % 2 ? "H" : "-");
++      if (t % 50 == 0) printf("@cross %.1f %.1f\n", pos.coords[0], pos.coords[1]);
++      return;
++    }
++    if (dist < 17.0f) {                  // shoot for the far post
++      const float side = pos.coords[1] >= 0 ? -1.0f : 1.0f;
++      dir = goal + Vector3(0, side * 3.0f, 0) - pos;
++      b = "T";
++    }
++    dir.Normalize();
++    ScriptedGamepad::SetAuto(dir.coords[0], dir.coords[1], b);
++  } else {
++    Vector3 dir = ball - us->GetDesignatedTeamPossessionPlayer()->GetPosition();
++    dir.Normalize();
++    // a ball in the air near their goal: go for it first time, at goal (the overhead kick when the
++    // player's back is to goal - the engine picks the animation)
++    float ourNearest = 1e9f;
++    for (Player* p : ours) ourNearest = std::min(ourNearest, (p->GetPosition() - ball).Get2D().GetLength());
++    if (ball.coords[2] > 0.6f && ourNearest < 5.0f && std::fabs(goal.coords[0] - ball.coords[0]) < 25.0f) {
++      // for a corner, away from the keeper
++      Player* gk = them->GetGoalie();
++      const float side = (gk && gk->GetPosition().coords[1] > 0) ? -1.0f : 1.0f;
++      Vector3 g = goal + Vector3(0, side * 2.9f, 0) - ball;
++      g.Normalize();
++      ScriptedGamepad::SetAuto(g.coords[0], g.coords[1], (t / 6) % 2 ? "T" : "-");
++      if (t % 20 == 0) printf("@airshot z %.2f x %.1f y %.1f\n", ball.coords[2], ball.coords[0], ball.coords[1]);
++      return;
++    }
++    ScriptedGamepad::SetAuto(dir.coords[0], dir.coords[1], "S");
++  }
++}
++
+ void Match::Process() {
+   // The player indicators follow whoever is being watched and whatever the
+   // manager has set, so they are refreshed with the rest of the match state.
+@@ -5376,6 +5569,28 @@ void Match::Process() {
+   // the tick they steer.
+   if (remoteControl) ProcessRemoteControl();
+ 
++  if (IsInPlay()) ScriptedGamepad::MarkKickoff();
++  ScriptedGamepad::SetAttacking(GetTeam(0)->HasPossession() ||
++                                (!GetTeam(1)->HasPossession() && GetLastTouchTeamID() == 0));
++  {
++    static const bool autoInput = GetConfiguration()->Get("input_script", "") == "auto";
++    if (autoInput && IsInPlay()) DriveAutoInput(this);
++  }
++  {
++    static bool adScenarioDone = false;
++    static unsigned long playSince_ms = 0;
++    const std::string sc = GetConfiguration()->Get("ad_scenario", "");
++    if (!sc.empty() && !adScenarioDone) {
++      if (IsInPlay() && !IsInSetPiece()) {
++        if (!playSince_ms) playSince_ms = time_ms;
++        if (time_ms - playSince_ms > 600) {       // just after the kick-off touch
++          adScenarioDone = true;
++          SetupAdScenario(this, sc);
++        }
++      }
++    }
++  }
++
+   // The cutscene's clock runs on the match's own delta, so pausing holds it where it
+   // is. Space skips it, as PES lets you skip a cutscene.
+   //
+diff --git a/src/onthepitch/player/controller/elizacontroller.cpp b/src/onthepitch/player/controller/elizacontroller.cpp
+index 195ae50..8f21ebe 100644
+--- a/src/onthepitch/player/controller/elizacontroller.cpp
++++ b/src/onthepitch/player/controller/elizacontroller.cpp
+@@ -75,6 +75,74 @@ void ElizaController::RequestCommand(PlayerCommandQueue& commandQueue) {
+   if (AddEntranceCommands(commandQueue))
+     return;
+ 
++  // "ad_puppets" (filming only): the director moves players by hand - they run there for real, so
++  // the picture shows it. Our centre forward waits in the box with his back to goal for the cross;
++  // the opposition's outfield players hang back in midfield, out of the way of the attack. A puppet
++  // is let go the moment the ball comes near him (then the match's own AI plays it).
++  {
++    static const bool puppets = GetConfiguration()->GetBool("ad_puppets", false);
++    Player* me = CastPlayer();
++    const e_PlayerRole role = me->GetFormationEntry().role;
++    if (puppets && match->IsInPlay() && !match->IsInSetPiece() && role != e_PlayerRole_GK &&
++        !me->HasPossession()) {
++      Team* ours = match->GetTeam(0);
++      Player* theirKeeper = match->GetTeam(1)->GetGoalie();
++      const float d = theirKeeper ? (theirKeeper->GetPosition().coords[0] >= 0 ? 1.0f : -1.0f) : 1.0f;
++      const Vector3 pos = me->GetPosition();
++      const Vector3 ball = match->GetBall()->Predict(0);
++      bool puppet = false;
++      Vector3 target, look;
++      if (me->GetTeam() == ours && role == e_PlayerRole_CF) {
++        // the button: the ball in the air within reach - shoot now, at a corner. With "force_bicycle"
++        // the shot is the overhead kick.
++        const float reach = (ball - pos).Get2D().GetLength();
++        if (reach < 1.6f && ball.coords[2] > 0.4f && ball.coords[2] < 2.4f) {
++          Player* gk = match->GetTeam(1)->GetGoalie();
++          const float side = (gk && gk->GetPosition().coords[1] > 0) ? -1.0f : 1.0f;
++          PlayerCommand shot;
++          shot.desiredFunctionType = e_FunctionType_Shot;
++          shot.useDesiredMovement = false;
++          shot.useDesiredLookAt = false;
++          shot.touchInfo.inputDirection =
++              (Vector3(d * pitchHalfW, side * 2.9f, 0) - pos).GetNormalized(Vector3(d, 0, 0));
++          shot.touchInfo.inputPower = 1.0f;
++          shot.touchInfo.autoDirectionBias = 0.0f;
++          shot.touchInfo.desiredDirection = shot.touchInfo.inputDirection;
++          shot.touchInfo.desiredPower = 1.0f;
++          commandQueue.push_back(shot);
++          printf("@button z %.2f reach %.2f\n", ball.coords[2], reach);
++          return;
++        }
++        target = Vector3(d * 40.5f, 0, 0);
++        look = Vector3(-d, 0, 0);                         // back to goal
++        puppet = (ball - pos).Get2D().GetLength() > 6.0f;
++      } else if (me->GetTeam() == ours && ball.coords[0] * d > 18.0f) {
++        // the rest of our side clears the stage once the attack is on: only the crosser and the
++        // striker are left against the keeper
++        target = Vector3(d * 2.0f, pos.coords[1] * 0.7f, 0);
++        look = Vector3(d, 0, 0);
++        puppet = true;
++      } else if (me->GetTeam() != ours) {
++        target = Vector3(-d * 8.0f, pos.coords[1] * 0.6f, 0);
++        look = Vector3(d, 0, 0);
++        puppet = true;
++      }
++      if (puppet) {
++        PlayerCommand command;
++        command.desiredFunctionType = e_FunctionType_Movement;
++        command.useDesiredMovement = true;
++        Vector3 to = (target - pos).Get2D();
++        const float dist = to.GetLength();
++        command.desiredDirection = dist > 0.01f ? to / dist : look;
++        command.desiredVelocityFloat = dist > 3.0f ? sprintVelocity : (dist > 0.6f ? walkVelocity : idleVelocity);
++        command.useDesiredLookAt = true;
++        command.desiredLookAt = pos + look * 10.0f;
++        commandQueue.push_back(command);
++        return;
++      }
++    }
++  }
++
+   FormationEntry entry = CastPlayer()->GetDynamicFormationEntry();
+   float mindSet = AI_GetMindSet(entry.role);
+ 
+diff --git a/src/onthepitch/player/humanoid/animcollection.hpp b/src/onthepitch/player/humanoid/animcollection.hpp
+index 4accdcd..37d515a 100644
+--- a/src/onthepitch/player/humanoid/animcollection.hpp
++++ b/src/onthepitch/player/humanoid/animcollection.hpp
+@@ -148,6 +148,7 @@ public:
+   void CrudeSelection(DataSet& dataSet, const CrudeSelectionQuery& query);
+ 
+   inline Animation* GetAnim(int index) { return animations.at(index); }
++  inline int GetAnimCount() const { return (int)animations.size(); }
+ 
+   inline const Quadrant& GetQuadrant(int id) { return quadrants.at(id); }
+ 
+diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player/humanoid/humanoid.cpp
+index e013860..d51b1ed 100644
+--- a/src/onthepitch/player/humanoid/humanoid.cpp
++++ b/src/onthepitch/player/humanoid/humanoid.cpp
+@@ -2158,6 +2158,24 @@ bool Humanoid::SelectAnim(const PlayerCommand& command, e_InterruptAnim localInt
+ 
+   DataSet dataSet;
+   anims->CrudeSelection(dataSet, query);
++  // "force_bicycle" (filming only): a shot at a ball in the air plays the overhead kick - the mocap
++  // clip from the Mixamo pack (tools/zfootball/mixamo_to_anim.py) - whichever way he faces.
++  if (command.desiredFunctionType == e_FunctionType_Shot) {
++    static const bool forceBicycle = GetConfiguration()->GetBool("force_bicycle", false);
++    static int bicycleID = -2;
++    if (bicycleID == -2) {
++      bicycleID = -1;
++      for (int i = 0; i < anims->GetAnimCount(); i++)
++        if (anims->GetAnim(i)->GetName().find("bicycle") != std::string::npos) bicycleID = i;
++    }
++    if (forceBicycle && static_cast<Player*>(player)->GetTeam() == match->GetTeam(0) && match->GetBall()->Predict(0).coords[2] > 0.6f)
++      printf("@bicycle\n");
++    if (forceBicycle && bicycleID >= 0 && static_cast<Player*>(player)->GetTeam() == match->GetTeam(0) &&
++        match->GetBall()->Predict(0).coords[2] > 0.6f) {
++      dataSet.clear();
++      dataSet.push_back(bicycleID);
++    }
++  }
+   // if (command.desiredFunctionType == e_FunctionType_Special) printf("size: %i\n",
+   // dataSet.size());
+   if (trick && Verbose())
+diff --git a/src/onthepitch/player/humanoid/humanoid_utils.cpp b/src/onthepitch/player/humanoid/humanoid_utils.cpp
+index b1f351a..1e3684a 100644
+--- a/src/onthepitch/player/humanoid/humanoid_utils.cpp
++++ b/src/onthepitch/player/humanoid/humanoid_utils.cpp
+@@ -620,8 +620,13 @@ Vector3 GetShotVector(Match* match, Player* player, const Vector3& nextStartPos,
+   // Finishing decides how close to his intention the ball goes
+   // (GameplayTuning::GetShotWorstCaseWeight documents the curve and why the
+   // stock one made medals meaningless).
++  // "gameplay_shot_error_scale" (default 1): below 1 the shot lands nearer its intention. For
++  // filming finishing (an ad); never shipped below 1.
++  static const float shotErrorScale =
++      blunted::clamp(GetConfiguration()->GetReal("gameplay_shot_error_scale", 1.0f), 0.0f, 1.0f);
+   const float worstCaseFactor =
+-      GameplayTuning::GetShotWorstCaseWeight(random(0.0f, 1.0f), player->GetStat("technical_shot"));
++      GameplayTuning::GetShotWorstCaseWeight(random(0.0f, 1.0f), player->GetStat("technical_shot")) *
++      shotErrorScale;
+ 
+   Vector3 shot = desiredShot * (1.0f - worstCaseFactor) + worstCaseShot * worstCaseFactor;
+ 
+diff --git a/src/onthepitch/player/humanoid/humanoidbase.cpp b/src/onthepitch/player/humanoid/humanoidbase.cpp
+index 121cfe8..9b0cd42 100644
+--- a/src/onthepitch/player/humanoid/humanoidbase.cpp
++++ b/src/onthepitch/player/humanoid/humanoidbase.cpp
+@@ -1881,6 +1881,22 @@ bool HumanoidBase::SelectAnim(
+ 
+   DataSet dataSet;
+   anims->CrudeSelection(dataSet, query);
++  // "force_bicycle" (filming only): a shot at a ball in the air plays the overhead kick - the mocap
++  // clip from the Mixamo pack (tools/zfootball/mixamo_to_anim.py) - whichever way he faces.
++  if (command.desiredFunctionType == e_FunctionType_Shot) {
++    static const bool forceBicycle = GetConfiguration()->GetBool("force_bicycle", false);
++    static int bicycleID = -2;
++    if (bicycleID == -2) {
++      bicycleID = -1;
++      for (int i = 0; i < anims->GetAnimCount(); i++)
++        if (anims->GetAnim(i)->GetName().find("bicycle") != std::string::npos) bicycleID = i;
++    }
++    if (forceBicycle) printf("@shotsel z %.2f bike %d\n", match->GetBall()->Predict(0).coords[2], bicycleID);
++    if (forceBicycle && bicycleID >= 0 && match->GetBall()->Predict(0).coords[2] > 0.6f) {
++      dataSet.clear();
++      dataSet.push_back(bicycleID);
++    }
++  }
+   if (dataSet.size() == 0) {
+     if (command.desiredFunctionType == e_FunctionType_Movement) {
+       // if (player->GetDebug()) printf("selected player: ");
+@@ -2063,6 +2079,8 @@ bool HumanoidBase::SelectAnim(
+ 
+     currentAnim->anim = anims->GetAnim(selectedAnimID);
+     currentAnim->id = selectedAnimID;
++    if (currentAnim->anim && currentAnim->anim->GetName().find("bicycle") != std::string::npos)
++      printf("@bicycle\n");
+     currentAnim->functionType = command.desiredFunctionType;
+     currentAnim->frameNum = 0;
+     currentAnim->touchFrame = touchFrame_tmp;
+diff --git a/src/onthepitch/teamAIcontroller.cpp b/src/onthepitch/teamAIcontroller.cpp
+index f8b0ad1..14cd141 100644
+--- a/src/onthepitch/teamAIcontroller.cpp
++++ b/src/onthepitch/teamAIcontroller.cpp
+@@ -87,7 +87,7 @@ TeamAIController::TeamAIController(Team* team) : team(team) {
+   baseTeamTactics.Set("team_pressure", 0.5f);
+   baseTeamTactics.Set("counter_attack", 0.5f);
+   baseTeamTactics.Set("support_distance", 0.5f);
+-  baseTeamTactics.Set("dribble_offensiveness", 0.5f);
++  baseTeamTactics.Set("dribble_offensiveness", blunted::clamp(GetConfiguration()->GetReal("gameplay_dribble_offensiveness", 0.5f), 0.0f, 1.0f));
+   baseTeamTactics.Set("dribble_centermagnet", 0.5f);
+ 
+   // how much [-1 * this value .. +1 * this value] offset we can add to the above tactics.
+diff --git a/src/systems/graphics/graphics_system.cpp b/src/systems/graphics/graphics_system.cpp
+index b556c34..aa1e26b 100644
+--- a/src/systems/graphics/graphics_system.cpp
++++ b/src/systems/graphics/graphics_system.cpp
+@@ -10,6 +10,7 @@
+ #include "graphics_scene.hpp"
+ #include "managers/resourcemanagerpool.hpp"
+ #include "rendering/r3d_messages.hpp"
++#include "rendering/null_renderer3d.hpp"
+ 
+ namespace blunted {
+ 
+@@ -31,8 +32,16 @@ void GraphicsSystem::Initialize(const Properties& config) {
+                                                      vertexBufferResourceManager);
+ 
+   // start thread for renderer
+-  if (config.Get("graphics3d_renderer", "opengl") == "opengl")
++  // AFC (Z Football): "null" simulates with nothing drawn - the phone's Godot draws instead
++  if (config.Get("graphics3d_renderer", "opengl") == "null")
++    renderer3DTask = new NullRenderer3D();
++#ifndef ZF_HEADLESS
++  else if (config.Get("graphics3d_renderer", "opengl") == "opengl")
+     renderer3DTask = new OpenGLRenderer3D();
++#else
++  else
++    renderer3DTask = new NullRenderer3D();   // headless builds have no OpenGL renderer at all
++#endif
+   width = config.GetInt("context_x", 1280);
+   height = config.GetInt("context_y", 720);
+   bpp = config.GetInt("context_bpp", 32);
+diff --git a/src/systems/graphics/rendering/null_renderer3d.hpp b/src/systems/graphics/rendering/null_renderer3d.hpp
+new file mode 100644
+index 0000000..904789d
+--- /dev/null
++++ b/src/systems/graphics/rendering/null_renderer3d.hpp
+@@ -0,0 +1,87 @@
++// Null renderer for zocram4cc's engine on the phone: every Renderer3D call does nothing; Godot draws (as Google's MockRenderer3D)
++#pragma once
++#include "systems/graphics/rendering/interface_renderer3d.hpp"
++namespace blunted {
++class NullRenderer3D : public Renderer3D {
++ public:
++  void SwapBuffers() override {}
++  void SetMatrix(const std::string& shaderUniformName, const Matrix4& matrix) override {}
++  void RenderOverlay2D(const std::vector<Overlay2DQueueEntry>& overlay2DQueue) override {}
++  void RenderOverlay2D() override {}
++  void RenderLights(std::deque<LightQueueEntry>& lightQueue, const Matrix4& projectionMatrix, const Matrix4& viewMatrix) override {}
++  bool CreateContext(int width, int height, int bpp, bool fullscreen) override { return true; }
++  void Exit() override {}
++  int CreateView(float x_percent, float y_percent, float width_percent, float height_percent) override { return 0; }
++  View& GetView(int viewID) override { static View v; return v; }
++  void DeleteView(int viewID) override {}
++  void SetCullingMode(e_CullingMode cullingMode) override {}
++  void SetBlendingMode(e_BlendingMode blendingMode) override {}
++  void SetDepthFunction(e_DepthFunction depthFunction) override {}
++  void SetDepthTesting(bool OnOff) override {}
++  void SetDepthMask(bool OnOff) override {}
++  void SetBlendingFunction(e_BlendingFunction blendingFunction1, e_BlendingFunction blendingFunction2) override {}
++  void SetTextureMode(e_TextureMode textureMode) override {}
++  void SetColor(const Vector3& color, float alpha) override {}
++  void SetColorMask(bool r, bool g, bool b, bool alpha) override {}
++  void ClearBuffer(const Vector3& color, bool clearDepth, bool clearColor) override {}
++  Matrix4 CreatePerspectiveMatrix(float aspectRatio, float nearCap, float farCap) override { return Matrix4(); }
++  Matrix4 CreateOrthoMatrix(float left, float right, float bottom, float top, float nearCap, float farCap) override { return Matrix4(); }
++  VertexBufferID CreateVertexBuffer(float* vertices, unsigned int verticesDataSize, const std::vector<unsigned int>& indices, e_VertexBufferUsage usage) override { return VertexBufferID(); }
++  void UpdateVertexBuffer(VertexBufferID vertexBufferID, float* vertices, unsigned int verticesDataSize, int dynamicFloats) override {}
++  void DeleteVertexBuffer(VertexBufferID vertexBufferID) override {}
++  void RenderVertexBuffer(const std::deque<VertexBufferQueueEntry>& vertexBufferQueue, e_RenderMode renderMode) override {}
++  void RenderAABB(std::list<VertexBufferQueueEntry>& vertexBufferQueue) override {}
++  void RenderAABB(std::list<LightQueueEntry>& lightQueue) override {}
++  void SetLight(const Vector3& position, const Vector3& color, float radius) override {}
++  int CreateTexture(e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, int width, int height, bool alpha, bool repeat, bool mipmaps, bool filter, bool multisample, bool compareDepth) override { return 0; }
++  void ResizeTexture(int textureID, SDL_Surface* source, e_InternalPixelFormat internalPixelFormat, e_PixelFormat pixelFormat, bool alpha, bool mipmaps) override {}
++  void UpdateTexture(int textureID, SDL_Surface* source, bool alpha, bool mipmaps) override {}
++  void DeleteTexture(int textureID) override {}
++  void CopyFrameBufferToTexture(int textureID, int width, int height) override {}
++  void BindTexture(int textureID) override {}
++  void SetTextureUnit(int textureUnit) override {}
++  void SetClientTextureUnit(int textureUnit) override {}
++  int CreateFrameBuffer() override { return 0; }
++  void DeleteFrameBuffer(int fbID) override {}
++  void BindFrameBuffer(int fbID) override {}
++  void SetFrameBufferRenderBuffer(e_TargetAttachment targetAttachment, int rbID) override {}
++  void SetFrameBufferTexture2D(e_TargetAttachment targetAttachment, int texID) override {}
++  bool CheckFrameBufferStatus() override { return true; }
++  void SetFramebufferGammaCorrection(bool onOff) override {}
++  int CreateRenderBuffer() override { return 0; }
++  void DeleteRenderBuffer(int rbID) override {}
++  void BindRenderBuffer(int rbID) override {}
++  void SetRenderBufferStorage(e_InternalPixelFormat internalPixelFormat, int width, int height) override {}
++  void SetRenderTargets(const std::vector<e_TargetAttachment>& targetAttachments) override {}
++  void SetFOV(float angle) override {}
++  void PushAttribute(int attr) override {}
++  void PopAttribute() override {}
++  void SetViewport(int x, int y, int width, int height) override {}
++  void GetContextSize(int& width, int& height, int& bpp) override {}
++  void SetPolygonOffset(float scale, float bias) override {}
++  void LoadShader(const std::string& name, const std::string& filename) override {}
++  void UseShader(const std::string& name) override {}
++  void SetUniformInt(const std::string& shaderName, const std::string& varName, int value) override {}
++  void SetUniformFloat(const std::string& shaderName, const std::string& varName, float value) override {}
++  void SetUniformFloat2(const std::string& shaderName, const std::string& varName, float value1, float value2) override {}
++  void SetUniformFloat3(const std::string& shaderName, const std::string& varName, float value1, float value2, float value3) override {}
++  void SetUniformFloat4Array(const std::string& shaderName, const std::string& varName, int count, float* values) override {}
++  void SetUniformFloat3Array(const std::string& shaderName, const std::string& varName, int count, float* values) override {}
++  void SetUniformMatrix4(const std::string& shaderName, const std::string& varName, const Matrix4& mat) override {}
++  void HDRCaptureOverallBrightness() override {}
++  float HDRGetOverallBrightness() override { return 0; }
++  // the renderer thread: answer every message (they call the methods above, which do nothing) until told to stop -
++  // OpenGLRenderer3D's loop without SDL, a window or GL
++  void operator()() override {
++    bool quit = false;
++    while (!quit) {
++      bool isMessage;
++      boost::intrusive_ptr<Command> message = messageQueue.WaitForMessage(isMessage, 1);
++      if (isMessage) {
++        if (!message->Handle(this)) quit = true;
++        message.reset();
++      }
++    }
++  }
++};
++}  // namespace blunted
+diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
+index 71227db..8521652 100644
+--- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
++++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
+@@ -18,6 +18,94 @@
+ 
+ #include "opengl_renderer3d.hpp"
+ 
++// HARIX on phones: the same renderer on OpenGL ES 3.0 (Android). ZF_GLES turns it on anywhere (a desktop with
++// Mesa's GLES can test it); __ANDROID__ always does.
++#if defined(__ANDROID__) && !defined(ZF_GLES)
++#define ZF_GLES 1
++#endif
++#define ZF_GLES_DEFINED 1
++#ifdef ZF_GLES
++#include "hid/scriptedgamepad.hpp"
++#include <map>
++// Touch on a phone, read straight from SDL and handed to the scripted pad (input_script "live"). The layout is
++// the one mobile football players already know:
++//   left   - a floating stick: it appears where the thumb lands and follows the thumb if it drifts too far
++//   right  - six buttons round the right thumb, sized and placed in screen heights so they sit the same on every
++//            phone: PASS (big, bottom), SHOOT, THROUGH, CROSS, SPRINT, SKILL. Without the ball they turn into
++//            PRESS, TEAM PRESS, KEEPER OUT, SLIDE, SPRINT, SWITCH (ScriptedGamepad maps the letters both ways).
++// A thumb can slide from one button to the next without lifting. Art: media/harix/controls.png
++// (harix/tools/ui/make_controls.py).
++struct ZfFinger { float x0, y0, x, y; int btn; };   // btn: index into kZfBtn, -1 = the stick
++struct ZfBtn { char key; int cellAtk, cellDef; char keyDef; float dx, dy, r; float col[3]; };
++// dx, dy: centre measured from the bottom-right corner, r: radius - all in screen heights
++static const ZfBtn kZfBtn[6] = {
++    {'P', 0, 7, 'P', .34f, .22f, .105f, {.28f, .75f, .43f}},   // pass / press
++    {'T', 1, 9, 'T', .13f, .38f, .092f, {1.0f, .62f, .11f}},   // shoot / team press
++    {'L', 3, 10, 'L', .36f, .46f, .078f, {.47f, .59f, 1.0f}},  // through / keeper out
++    {'H', 2, 8, 'H', .14f, .61f, .078f, {.16f, .66f, .66f}},   // cross / slide
++    {'S', 4, 4, 'S', .57f, .19f, .082f, {.92f, .90f, .86f}},   // sprint (held)
++    {'D', 5, 6, 'W', .57f, .40f, .068f, {.84f, .36f, 1.0f}},   // skill / switch
++};
++static std::map<SDL_FingerID, ZfFinger> g_zfFingers;
++static float g_zfAspect = 16.0f / 9.0f;   // width / height, set by the overlay from the real context
++static bool g_zfAttack = true;           // what the buttons show (steadied in the overlay)
++static int ZfHitButton(float x, float y) {   // x, y: 0..1 of the screen
++  int best = -1;
++  float bestD = 1e9f;
++  for (int i = 0; i < 6; i++) {
++    const ZfBtn& b = kZfBtn[i];
++    const float cx = 1.0f - b.dx / g_zfAspect, cy = 1.0f - b.dy;
++    const float ddx = (x - cx) * g_zfAspect, ddy = y - cy;   // in heights
++    const float d = std::sqrt(ddx * ddx + ddy * ddy);
++    if (d < b.r * 1.35f && d / b.r < bestD) { bestD = d / b.r; best = i; }
++  }
++  return best;
++}
++static const float kZfStickReach = .085f;   // thumb travel for full speed, in heights
++static void ZfTouch(const SDL_Event& e) {
++  if (e.type != SDL_FINGERDOWN && e.type != SDL_FINGERMOTION && e.type != SDL_FINGERUP) return;
++  const float fx = e.tfinger.x, fy = e.tfinger.y;
++  if (e.type == SDL_FINGERUP) {
++    g_zfFingers.erase(e.tfinger.fingerId);
++  } else if (e.type == SDL_FINGERDOWN) {
++    int btn = ZfHitButton(fx, fy);
++    if (btn < 0 && fx > .5f) return;   // a miss on the right: ignored, not a stick
++    g_zfFingers[e.tfinger.fingerId] = {fx, fy, fx, fy, btn};
++  } else {
++    auto it = g_zfFingers.find(e.tfinger.fingerId);
++    if (it == g_zfFingers.end()) return;
++    ZfFinger& t = it->second;
++    t.x = fx; t.y = fy;
++    if (t.btn >= 0) {
++      const int nb = ZfHitButton(fx, fy);   // slide across to the next button
++      if (nb >= 0) t.btn = nb;
++    } else {
++      // the stick's centre follows a thumb that drifts past the ring
++      float dx = (t.x - t.x0) * g_zfAspect, dy = t.y - t.y0;
++      const float l = std::sqrt(dx * dx + dy * dy), maxL = kZfStickReach * 1.6f;
++      if (l > maxL) {
++        t.x0 = t.x - dx / l * maxL / g_zfAspect;
++        t.y0 = t.y - dy / l * maxL;
++      }
++    }
++  }
++  float sx = 0, sy = 0;
++  std::string b;
++  for (auto& f : g_zfFingers) {
++    const ZfFinger& t = f.second;
++    if (t.btn < 0) {
++      float dx = (t.x - t.x0) * g_zfAspect / kZfStickReach, dy = -(t.y - t.y0) / kZfStickReach;
++      const float len = std::sqrt(dx * dx + dy * dy);
++      if (len > 1.0f) { dx /= len; dy /= len; }
++      if (len > 0.12f) { sx = dx; sy = dy; }
++    } else {
++      b += g_zfAttack ? kZfBtn[t.btn].key : kZfBtn[t.btn].keyDef;
++    }
++  }
++  ScriptedGamepad::SetAuto(sx, sy, b.empty() ? "-" : b);
++}
++#endif
++
+ #include "autoexposure.hpp"
+ 
+ #include <algorithm>
+@@ -235,7 +323,9 @@ void StartFrameRecording(const std::string& path) {
+   }
+   // No pacer thread at all for the overwhelmingly common case (no path):
+   // every ordinary match calls this once at startup with an empty path.
+-  if (!path.empty()) {
++  // AFC (ad recording): with ZF_TIME_SCALE the game runs slower than real time and every rendered frame is written
++  // exactly once (graphics3d_frametime_ms of game time apart), so the video is smooth however slow the machine
++  if (!path.empty() && !getenv("ZF_TIME_SCALE")) {
+     frameRecordingPacerRun.store(true);
+     frameRecordingPacer = std::thread(FrameRecordingPacerLoop);
+   }
+@@ -252,7 +342,148 @@ void StopFrameRecording() {
+   frameRecordingPath.clear();
+ }
+ 
++
++#ifdef ZF_GLES
++// The touch controls, drawn over the finished frame from the atlas (see ZfTouch at the top): the stick's ring
++// and knob on the left, the six buttons on the right. A held button grows a glow in its own colour and shrinks a
++// little under the thumb. The names follow the ball: attacking names while we have it, defending ones when not.
++static void ZfQuad(std::vector<float>& v, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1) {
++  const float q[24] = {x0, y0, u0, v1, x1, y0, u1, v1, x1, y1, u1, v0, x0, y0, u0, v1, x1, y1, u1, v0, x0, y1, u0, v0};
++  v.insert(v.end(), q, q + 24);
++}
++static void ZfDrawTouchOverlay(int w, int h) {
++  static GLuint prog = 0, vao = 0, vbo = 0, tex = 0;
++  static GLint uTint = -1, uMode = -1, uTex = -1;
++  static bool texTried = false;
++  if (!prog) {
++    const char* vs = "#version 300 es\nlayout(location=0) in vec2 p;\nlayout(location=1) in vec2 t;\nout vec2 uv;\n"
++                     "void main(){uv=t;gl_Position=vec4(p,0.0,1.0);}";
++    // mode 0: the atlas, tinted; mode 1: a soft round glow (uv runs 0..1 over the quad)
++    const char* fs = "#version 300 es\nprecision mediump float;\nin vec2 uv;\nuniform sampler2D tx;\nuniform vec4 c;\n"
++                     "uniform int mode;\nout vec4 o;\nvoid main(){\n"
++                     " if(mode==1){float d=length(uv*2.0-1.0);o=vec4(c.rgb,c.a*(1.0-smoothstep(0.5,1.0,d)));}\n"
++                     " else o=texture(tx,uv)*c;}";
++    GLuint a = mapping.glCreateShader(GL_VERTEX_SHADER), b = mapping.glCreateShader(GL_FRAGMENT_SHADER);
++    mapping.glShaderSource(a, 1, &vs, nullptr); mapping.glCompileShader(a);
++    mapping.glShaderSource(b, 1, &fs, nullptr); mapping.glCompileShader(b);
++    prog = mapping.glCreateProgram();
++    mapping.glAttachShader(prog, a); mapping.glAttachShader(prog, b); mapping.glLinkProgram(prog);
++    uTint = mapping.glGetUniformLocation(prog, "c");
++    uMode = mapping.glGetUniformLocation(prog, "mode");
++    uTex = mapping.glGetUniformLocation(prog, "tx");
++    mapping.glGenVertexArrays(1, &vao); mapping.glGenBuffers(1, &vbo);
++  }
++  if (!texTried) {
++    texTried = true;
++    SDL_Surface* s = IMG_Load("media/harix/controls.png");
++    if (s) {
++      SDL_Surface* rgba = SDL_ConvertSurfaceFormat(s, SDL_PIXELFORMAT_ABGR8888, 0);   // bytes R, G, B, A
++      SDL_FreeSurface(s);
++      if (rgba) {
++        mapping.glGenTextures(1, &tex);
++        mapping.glBindTexture(GL_TEXTURE_2D, tex);
++        mapping.glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
++        mapping.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, rgba->w, rgba->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba->pixels);
++        mapping.glGenerateMipmap(GL_TEXTURE_2D);
++        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
++        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++        SDL_FreeSurface(rgba);
++      }
++    } else {
++      printf("[harix] media/harix/controls.png not found: %s\n", IMG_GetError());
++    }
++  }
++  if (!tex || w <= 0 || h <= 0) return;
++  g_zfAspect = (float)w / (float)h;
++  if (getenv("ZF_TOUCHDEMO") && g_zfFingers.empty()) {   // a screenshot test: a thumb on the stick, pass held
++    g_zfFingers[9001] = {.13f, .70f, .17f, .64f, -1};
++    g_zfFingers[9002] = {.9f, .83f, .9f, .83f, 0};
++  }
++  // the names change only once the ball has been ours (or theirs) for a moment, so they don't flicker in a duel
++  {
++    static int steady = 0;
++    const bool now = ScriptedGamepad::IsAttacking();
++    if (now != g_zfAttack) { if (++steady > 12) { g_zfAttack = now; steady = 0; } }
++    else steady = 0;
++  }
++  // a circle of radius r (heights) centred at (x, y) (0..1 of the screen), in NDC
++  auto box = [&](float x, float y, float r, float& x0, float& y0, float& x1, float& y1) {
++    const float rx = r / g_zfAspect * 2.0f, ry = r * 2.0f;
++    const float cx = x * 2.0f - 1.0f, cy = 1.0f - y * 2.0f;
++    x0 = cx - rx; x1 = cx + rx; y0 = cy - ry; y1 = cy + ry;
++  };
++  auto cellQuad = [&](std::vector<float>& v, int cell, float x, float y, float r) {
++    float x0, y0, x1, y1;
++    box(x, y, r, x0, y0, x1, y1);
++    const float u0 = (cell % 4) * .25f, v0 = (cell / 4) * .25f;
++    ZfQuad(v, x0, y0, x1, y1, u0, v0, u0 + .25f, v0 + .25f);
++  };
++  mapping.glViewport(0, 0, w, h);
++  mapping.glDisable(GL_DEPTH_TEST);
++  mapping.glDisable(GL_CULL_FACE);
++  mapping.glEnable(GL_BLEND);
++  mapping.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
++  mapping.glUseProgram(prog);
++  mapping.glActiveTexture(GL_TEXTURE0);
++  mapping.glBindTexture(GL_TEXTURE_2D, tex);
++  mapping.glUniform1i(uTex, 0);
++  mapping.glBindVertexArray(vao);
++  mapping.glBindBuffer(GL_ARRAY_BUFFER, vbo);
++  mapping.glEnableVertexAttribArray(0);
++  mapping.glEnableVertexAttribArray(1);
++  mapping.glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr);
++  mapping.glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
++  auto draw = [&](std::vector<float>& v, int mode, float r, float g, float b, float a) {
++    if (v.empty()) return;
++    mapping.glBufferData(GL_ARRAY_BUFFER, v.size() * sizeof(float), v.data(), GL_STREAM_DRAW);
++    mapping.glUniform1i(uMode, mode);
++    mapping.glUniform4f(uTint, r, g, b, a);
++    mapping.glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(v.size() / 4));
++    v.clear();
++  };
++  std::vector<float> v;
++  // stick: resting faintly bottom-left until a thumb lands, then under the thumb
++  bool held[6] = {false, false, false, false, false, false};
++  float sx = .26f / g_zfAspect + .02f, sy = .68f, kx = sx, ky = sy;
++  bool stickOn = false;
++  for (auto& f : g_zfFingers) {
++    const ZfFinger& t = f.second;
++    if (t.btn >= 0) { held[t.btn] = true; continue; }
++    stickOn = true;
++    sx = t.x0; sy = t.y0;
++    float dx = (t.x - t.x0) * g_zfAspect, dy = t.y - t.y0;
++    const float l = std::sqrt(dx * dx + dy * dy);
++    if (l > kZfStickReach) { dx *= kZfStickReach / l; dy *= kZfStickReach / l; }
++    kx = t.x0 + dx / g_zfAspect; ky = t.y0 + dy;
++  }
++  cellQuad(v, 12, sx, sy, .15f); draw(v, 0, 1, 1, 1, stickOn ? .95f : .45f);
++  cellQuad(v, 13, kx, ky, .075f); draw(v, 0, 1, 1, 1, stickOn ? .95f : .5f);
++  for (int i = 0; i < 6; i++) {
++    const ZfBtn& b = kZfBtn[i];
++    const float x = 1.0f - b.dx / g_zfAspect, y = 1.0f - b.dy;
++    if (held[i]) {   // the glow: its own 0..1 square, not an atlas cell
++      float x0, y0, x1, y1;
++      box(x, y, b.r * 1.5f, x0, y0, x1, y1);
++      ZfQuad(v, x0, y0, x1, y1, 0, 0, 1, 1);
++      draw(v, 1, b.col[0], b.col[1], b.col[2], .9f);
++    }
++    cellQuad(v, g_zfAttack ? b.cellAtk : b.cellDef, x, y, held[i] ? b.r * .93f : b.r);
++    draw(v, 0, 1, 1, 1, held[i] ? 1.0f : .82f);
++  }
++  mapping.glDisableVertexAttribArray(1);
++  mapping.glDisableVertexAttribArray(0);
++  mapping.glBindVertexArray(0);
++  mapping.glUseProgram(0);
++  mapping.glDisable(GL_BLEND);
++}
++#endif
++
+ void OpenGLRenderer3D::SwapBuffers() {
++#ifdef ZF_GLES
++  ZfDrawTouchOverlay(context_width, context_height);
++#endif
+   SDL_GL_SwapWindow(window);
+   presentedFrames++;
+ 
+@@ -308,6 +539,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
+ }
+ 
+ void OpenGLRenderer3D::WriteRecordedFrame() {
++  WriteRecordedFrameLocked();
++  if (getenv("ZF_TIME_SCALE")) {
++    FrameRecordingPacerTick();   // each-frame mode: this frame, once
++    // a stamp in the same stream as the engine's event prints, so a log line maps to its video frame
++    static long recordedFrames = 0;
++    printf("@frame %ld\n", recordedFrames++);
++  }
++}
++
++void OpenGLRenderer3D::WriteRecordedFrameLocked() {
+   std::lock_guard<std::mutex> lock(frameRecordingMutex);
+   if (frameRecordingPath.empty() || frameRecordingGaveUp) return;
+ 
+@@ -628,6 +869,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
+   quadBuffer = CreateSimpleVertexBuffer(quadVertices, sizeof(quadVertices));
+ }
+ 
++// A GL call that OpenGL ES does not have (glBegin, glLightfv, glPolygonMode, glClearDepth...) becomes a no-op
++// there: those are only debug drawing and state the ES pipeline does not need.
++static void ZfGlNoop() {}
++static bool ZfGlesStub(void** slot) {
++#ifdef ZF_GLES
++  *slot = reinterpret_cast<void*>(&ZfGlNoop);
++  return true;
++#else
++  (void)slot;
++  return false;
++#endif
++}
++
+ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullscreen) {
+   this->context_width = width;
+   this->context_height = height;
+@@ -659,6 +913,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+   SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+ 
+   SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
++#ifdef ZF_GLES
++  SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
++  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
++  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
++#endif
+ 
+   // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+   // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
+@@ -716,7 +975,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+ #define SDL_PROC(ret, func, params)                                               \
+   do {                                                                            \
+     *reinterpret_cast<void**>(&(mapping.func)) = SDL_GL_GetProcAddress(#func);    \
+-    if (!mapping.func) {                                                          \
++    if (!mapping.func && ZfGlesStub(reinterpret_cast<void**>(&(mapping.func)))) { \
++    } else if (!mapping.func) {                                                   \
+       Log(e_FatalError, "OpenGLRenderer3D", "CreateContext",                      \
+           "Couldn't load GL function " #func ": " + std::string(SDL_GetError())); \
+       SDL_GL_DeleteContext(context);                                              \
+@@ -2159,6 +2419,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+       mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+       mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+     }
++#ifdef ZF_GLES
++    else {
++      // ES: a depth texture read as a plain value (not a shadow compare) cannot be filtered - with
++      // LINEAR it is incomplete and reads 0 everywhere (the G-buffer depth: every pixel "at the camera")
++      mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
++      mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
++    }
++#endif
+     //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+     //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+     // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+@@ -2174,8 +2442,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+   }
+ 
+   if (!multisample) {
++#ifdef ZF_GLES
++    {
++      // ES takes only exact internal format / format / type triples (desktop GL converts anything)
++      GLenum internal = GetGLInternalPixelFormat(internalPixelFormat);
++      GLenum format = GetGLPixelFormat(pixelFormat);
++      GLenum type = GL_UNSIGNED_BYTE;
++      switch (internal) {
++        case GL_RGBA16F: case GL_RGBA32F: type = GL_FLOAT; break;
++        // SRGB8 cannot have its mipmaps generated in ES 3.0 (not colour-renderable): store it with alpha
++        case GL_SRGB8: internal = GL_SRGB8_ALPHA8; format = GL_RGBA; break;
++        case GL_RGB16: case GL_RGBA16: internal = GL_RGBA16F; format = GL_RGBA; type = GL_FLOAT; break;
++        case GL_DEPTH_COMPONENT16: type = GL_UNSIGNED_SHORT; break;
++        case GL_DEPTH_COMPONENT: case GL_DEPTH_COMPONENT32: internal = GL_DEPTH_COMPONENT24; type = GL_UNSIGNED_INT; break;
++        case GL_DEPTH_COMPONENT24: type = GL_UNSIGNED_INT; break;
++        case GL_DEPTH_COMPONENT32F: type = GL_FLOAT; break;
++        default: break;
++      }
++      while (mapping.glGetError() != GL_NO_ERROR) {}
++      mapping.glTexImage2D(GL_TEXTURE_2D, 0, internal, width, height, 0, format, type, nullptr);
++      if (getenv("ZF_GLDEBUG")) {
++        const GLenum e = mapping.glGetError();
++        printf("@create %dx%d internal %x format %x type %x mip %d err %x\n", width, height, internal, format, type, (int)mipmaps, e);
++      }
++    }
++#else
+     mapping.glTexImage2D(GL_TEXTURE_2D, 0, GetGLInternalPixelFormat(internalPixelFormat), width,
+                          height, 0, GetGLPixelFormat(pixelFormat), GL_UNSIGNED_BYTE, nullptr);
++#endif
+   } else {
+     // todo: needs opengl 3.2 libs!
+     // glTexImage2DMultiSample(GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 5,
+@@ -2261,7 +2555,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
+   int h = source->h;
+ 
+   SDL_LockSurface(source);
++#ifdef ZF_GLES
++  GLint internalNow = 0;
++  // ES: an RGB image going into a texture kept as RGBA (see CreateTexture) is widened to RGBA here
++  const int bpp = source->format->BytesPerPixel;
++  if (!alpha && (bpp == 3 || bpp == 4)) {
++    // an opaque image: widen (3 bytes) or copy with alpha set (4 bytes) to RGBA, and packed RGB as the
++    // fallback for a texture made as RGB
++    std::vector<unsigned char> rgba((size_t)w * h * 4), rgb((size_t)w * h * 3);
++    const unsigned char* src = (const unsigned char*)source->pixels;
++    for (int row = 0; row < h; row++)
++      for (int col = 0; col < w; col++) {
++        const unsigned char* sp = src + (size_t)row * source->pitch + (size_t)col * bpp;
++        unsigned char* dp = &rgba[((size_t)row * w + col) * 4];
++        unsigned char* tp = &rgb[((size_t)row * w + col) * 3];
++        dp[0] = tp[0] = sp[0];
++        dp[1] = tp[1] = sp[1];
++        dp[2] = tp[2] = sp[2];
++        dp[3] = 255;
++      }
++    while (mapping.glGetError() != GL_NO_ERROR) {}
++    mapping.glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
++    mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
++    GLenum e1 = mapping.glGetError();
++    if (e1 != GL_NO_ERROR) {
++      mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGB, GL_UNSIGNED_BYTE, rgb.data());
++      GLenum e2 = mapping.glGetError();
++      if (getenv("ZF_GLDEBUG")) printf("@tex %dx%d bpp %d rgba err %x rgb err %x\n", w, h, bpp, e1, e2);
++    } else if (getenv("ZF_GLDEBUG")) printf("@tex %dx%d bpp %d rgba ok\n", w, h, bpp);
++  } else {
++    while (mapping.glGetError() != GL_NO_ERROR) {}
++    mapping.glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
++    mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, type2, GL_UNSIGNED_BYTE, source->pixels);
++    if (mapping.glGetError() != GL_NO_ERROR && bpp == 4) {
++      // a 32-bit image into a texture made RGB (the pitch's normal and specular maps): ES will not drop
++      // the alpha for us, so pack it to RGB
++      std::vector<unsigned char> rgb((size_t)w * h * 3);
++      const unsigned char* src = (const unsigned char*)source->pixels;
++      for (int row = 0; row < h; row++)
++        for (int col = 0; col < w; col++) {
++          const unsigned char* sp = src + (size_t)row * source->pitch + (size_t)col * 4;
++          unsigned char* tp = &rgb[((size_t)row * w + col) * 3];
++          tp[0] = sp[0];
++          tp[1] = sp[1];
++          tp[2] = sp[2];
++        }
++      mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGB, GL_UNSIGNED_BYTE, rgb.data());
++      if (getenv("ZF_GLDEBUG")) printf("@tex %dx%d 32-bit into RGB: packed, err %x\n", w, h, mapping.glGetError());
++    }
++  }
++  (void)internalNow;
++#else
+   mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, type2, GL_UNSIGNED_BYTE, source->pixels);
++#endif
+   SDL_UnlockSurface(source);
+ 
+   if (mipmaps) {
+@@ -2471,6 +2817,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
+     source_flat.append("\n");
+   }
+ 
++#ifdef ZF_GLES
++  {
++    // GLSL 1.50 -> GLSL ES 3.00: the version line, default precisions, and an explicit location for every
++    // fragment output (glBindFragDataLocation does not exist in ES): stdoutN -> N, stdout -> 0
++    // ES wants #version before anything else, comments included: drop theirs, put ours first
++    const size_t v = source_flat.find("#version 150");
++    if (v != std::string::npos) source_flat.erase(v, 12);
++    source_flat = std::string("#version 300 es\nprecision highp float;\nprecision highp int;\n"
++                              "precision highp sampler2D;\nprecision highp sampler2DShadow;\n"
++                              "precision highp sampler2DArray;\nprecision highp sampler3D;\n"
++                              "#define texture2D texture\n") + source_flat;
++    for (int n = -1; n < 4; n++) {
++      const std::string name = n < 0 ? "stdout;" : "stdout" + std::to_string(n) + ";";
++      const std::string decl = "out vec4 " + name;
++      const size_t at = source_flat.find(decl);
++      if (at != std::string::npos)
++        source_flat.replace(at, decl.size(),
++                            "layout(location = " + std::to_string(n < 0 ? 0 : n) + ") out vec4 " + name);
++    }
++  }
++#endif
+   const char* sourceChar = source_flat.c_str();
+   mapping.glShaderSource(shaderID, 1, &sourceChar, nullptr);
+   mapping.glCompileShader(shaderID);
+@@ -2986,6 +3353,9 @@ void OpenGLRenderer3D::operator()() {
+           break;
+       }
+ 
++#ifdef ZF_GLES
++      ZfTouch(event);
++#endif
+       if (contextIsActive) {  // context must be active
+         UserEventManager::GetInstance().InputSDLEvent(event);
+       }
+diff --git a/src/systems/graphics/rendering/opengl_renderer3d.hpp b/src/systems/graphics/rendering/opengl_renderer3d.hpp
+index 6cf6467..2e02c74 100644
+--- a/src/systems/graphics/rendering/opengl_renderer3d.hpp
++++ b/src/systems/graphics/rendering/opengl_renderer3d.hpp
+@@ -163,6 +163,7 @@ protected:
+   int context_width, context_height, context_bpp;
+   void WriteScreenshot(const std::string& filename);
+   void WriteRecordedFrame();
++  void WriteRecordedFrameLocked();
+   // Measures the presented frame for the exposure to adapt toward (autoexposure.hpp).
+   void MeasureFrameBrightness();
+   bool contextIsActive;
+diff --git a/src/systems/graphics/rendering/sdl_glfuncs.h b/src/systems/graphics/rendering/sdl_glfuncs.h
+index 4fbb66d..43f2915 100644
+--- a/src/systems/graphics/rendering/sdl_glfuncs.h
++++ b/src/systems/graphics/rendering/sdl_glfuncs.h
+@@ -434,3 +434,5 @@ SDL_PROC_UNUSED(void,glVertex4s,(GLshort x, GLshort y, GLshort z, GLshort w))
+ SDL_PROC_UNUSED(void,glVertex4sv,(const GLshort *v))
+ SDL_PROC_UNUSED(void,glVertexPointer,(GLint size, GLenum type, GLsizei stride, const GLvoid *pointer))
+ SDL_PROC(void,glViewport,(GLint x, GLint y, GLsizei width, GLsizei height))
++SDL_PROC(void,glUniform4f,(GLint,GLfloat,GLfloat,GLfloat,GLfloat))
++SDL_PROC(void,glDisableVertexAttribArray,(GLuint))

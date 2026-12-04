@@ -1,0 +1,559 @@
+# Graph Report - flipnova  (2026-12-04)
+
+## Corpus Check
+- 163 files · ~178,502 words
+- Verdict: corpus is large enough that graph structure adds value.
+- Unclassified: 374 file(s) not represented in the graph (top: .gd 167, .uid 110, .import 57)
+- WARNING: 374 of 621 files seen (60%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+
+## Summary
+- 1932 nodes · 2593 edges · 130 communities (94 shown, 36 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.86)
+- Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `a7c8e08b`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
+
+## Community Hubs (Navigation)
+- zf_sdl.cpp
+- sdl_stub.cpp
+- tizero.cpp
+- make_player_glb.py
+- GFEngine
+- circular_buffer
+- zf_ad.py
+- Available Scripts
+- TzAction
+- Dream League Soccer (DLS) and Rivals: Market Position, Design and Weaknesses (for positioning "AFC", an offline Godot football game for Android by a solo Egyptian developer)
+- godot-genre-sports/SKILL.md
+- Godot 4.7 Mobile Rendering Playbook: Console-Like Football Visuals at Stable FPS on Mid/Low-End Android
+- Save/Load Patterns Deep Dive (load on demand)
+- NullRenderer3D
+- Ad.tsx
+- Available Scripts
+- gf_api.cpp
+- zf_api.cpp
+- make_stadium.py
+- 3. Google Research Football engine: what `difficulty` scales, built-in AI behaviour, weaknesses, Kaggle and TiZero
+- build
+- Open-source building blocks for a 3D mobile football game (animation, mocap, models, AI, ball physics)
+- Engine choice for a solo-dev 3D Android football game (DLS competitor): Godot 4.x vs Unity 6 vs Unreal 5
+- Session Design, Onboarding and Game Modes Around the Match in Mobile Football Games
+- Touch Controls and Input Design for 3D Mobile Football Games
+- brand_data.py
+- numpy
+- KeeperStats
+- zf_void.py
+- crash_guard.cpp
+- 1. Google Research Football (gfootball) and GameplayFootball: licenses of code and data, maintenance, forks, ARM
+- 1. Graphics settings and tiers in mobile football games, and what low tiers reduce
+- 1. Why the classics are praised (PES 5/6, FIFA/EA FC, eFootball, Rocket League, Sensible Soccer, FM)
+- json
+- Fun, skill moves and players: research and what went into 2.40
+- GfSetup
+- String
+- harix_main.cpp
+- TzObs
+- build_apk.py
+- Q1. How do top football games handle outfield locomotion (turning, accel/decel, foot planting, dribble touches, duels): motion matching vs blend trees vs procedural?
+- GfState
+- steps
+- Available Scripts
+- Patterns
+- GfButton
+- GfJoint
+- reference.py
+- AFC 2.18: تقييم وخطة تطوير
+- convert.py
+- Godot Physics (4.x, 2D + 3D)
+- Godot UI / Control nodes (4.x)
+- variate_generator
+- register_types.cpp
+- 3D Materials
+- Godot Animation (4.x)
+- Godot Audio (4.x)
+- HARIX
+- Review Focus
+- Godot 3D Essentials (4.x)
+- Godot Export & Builds (4.x)
+- Godot GDScript (4.x)
+- Control layout & theming reference (Godot 4.7)
+- Migration notes: godot-3d-materials
+- Audio buses & effects reference (Godot 4.7)
+- Export presets & CLI reference (Godot 4.7)
+- Godot GDScript headless testing (4.x)
+- Migration notes: godot-performance-optimization
+- Physics bodies & space queries reference (Godot 4.7)
+- Migration notes: godot-save-load-systems
+- beat.py
+- GfPlayer
+- Evaluation: AFC (mobile 11-a-side football) - 2026-11-26
+- string.hpp
+- 3D scene & environment reference (Godot 4.7)
+- Advanced Features
+- Migration notes: godot-genre-sports
+- Migration notes: godot-platform-mobile
+- AFC
+- خلّي كل ضغطة تتحس، وكل جون يتشرح
+- كمّل على AFC وصلّح اللي تحت، متهدّهاش
+- mh_body.py
+- Frontend Design
+- Related Skills
+- AnimationTree & Tween reference (Godot 4.7)
+- Godot GDScript Patterns
+- GDScript annotations & typing reference (Godot 4.7)
+- Real football as the yardstick (2.62)
+- The game's first ad videos: research, scripts, production
+- pathlib
+- Transparency Modes
+- جودة عالية بأداء ثابت: خطة AFC
+- Spot
+- crt_so.c
+- Expert Techniques & Optimizations
+- Edge Cases
+- mutex
+- Shader Conversion
+- Performance Optimization
+- Presentation in Godot: zocram4cc's broadcast ideas, rebuilt for AFC
+- brand/README.md
+- docs/README.md
+- build_harix_apk.sh script
+- Z Football: zocram4cc's engine on the phone (in progress)
+- remotion/README.md
+- build_toolchain.sh
+- prepare.sh
+- check.sh
+- run_all.sh
+- CLAUDE.md
+- .claude/CLAUDE.md
+- release.sh
+
+## God Nodes (most connected - your core abstractions)
+1. `NullRenderer3D` - 68 edges
+2. `build()` - 26 edges
+3. `GFEngine` - 24 edges
+4. `TiZero` - 22 edges
+5. `GfState` - 22 edges
+6. `GfSetup` - 22 edges
+7. `circular_buffer` - 21 edges
+8. `TzAction` - 21 edges
+9. `TzObs` - 19 edges
+10. `KeeperStats` - 19 edges
+
+## Surprising Connections (you probably didn't know these)
+- `Match engine (native/)` --references--> `GFEngine`  [INFERRED]
+  README.md → native/src/gf_engine.h
+- `Z Football: zocram4cc's engine on the phone (in progress)` --references--> `NullRenderer3D`  [INFERRED]
+  harix/engine/README.md → harix/engine/null_renderer3d.hpp
+- `TTF_CloseFont()` --references--> `TTF_Font`  [EXTRACTED]
+  harix/engine/src/zf_sdl.cpp → native/src/sdl_stub.cpp
+- `TTF_GetFontOutline()` --references--> `TTF_Font`  [EXTRACTED]
+  harix/engine/src/zf_sdl.cpp → native/src/sdl_stub.cpp
+- `TTF_OpenFont()` --references--> `TTF_Font`  [EXTRACTED]
+  harix/engine/src/zf_sdl.cpp → native/src/sdl_stub.cpp
+
+## Import Cycles
+- None detected.
+
+## Communities (130 total, 36 thin omitted)
+
+### Community 0 - "zf_sdl.cpp"
+Cohesion: 0.07
+Nodes (35): IMG_Load(), RequestScreenshot(), SDL_ConvertSurface(), SDL_CreateRGBSurface(), SDL_FillRect(), SDL_FreeSurface(), SDL_GetDisplayMode(), SDL_GetKeyName() (+27 more)
+
+### Community 1 - "sdl_stub.cpp"
+Cohesion: 0.06
+Nodes (34): IMG_Load(), IMG_LoadBmp(), make_format(), make_surface(), SDL_BlitSurface(), SDL_ConvertSurface(), SDL_ConvertSurfaceFormat(), SDL_CreateRGBSurface() (+26 more)
+
+### Community 2 - "tizero.cpp"
+Cohesion: 0.06
+Nodes (41): best_direction(), direction_action(), dist_y(), half_to_float(), has(), layer_norm(), matvec(), Reader (+33 more)
+
+### Community 3 - "make_player_glb.py"
+Cohesion: 0.06
+Nodes (41): arrow_head(), ball(), cell(), disc(), icon(), label(), line(), main() (+33 more)
+
+### Community 4 - "GFEngine"
+Cohesion: 0.13
+Nodes (7): GFEngine::_bind_methods(), GFEngine::poses(), GFEngine::refresh(), GFEngine::state(), GFEngine, fresh_, st_
+
+### Community 5 - "circular_buffer"
+Cohesion: 0.05
+Nodes (10): circular_buffer, cap_, d_, dynamic_pointer_cast(), get_pointer(), hash<boost::intrusive_ptr<T>>, intrusive_ptr, p_ (+2 more)
+
+### Community 6 - "zf_ad.py"
+Cohesion: 0.07
+Nodes (24): build(), caption(), card_segment(), crop_expr(), end_card(), segment(), track_x(), ad_still() (+16 more)
+
+### Community 7 - "Available Scripts"
+Cohesion: 0.05
+Nodes (38): 2. Vibration-Intensity Haptic Profiles, 3. Mobile-Shader-Precompiler (Prevent Frame-Hitches), Mobile touch and expert patterns, Performance Settings, Touch input, Virtual Joystick, [adaptive_safe_area_inset.gd](scripts/adaptive_safe_area_inset.gd), [android_runtime_permissions.gd](scripts/android_runtime_permissions.gd) (+30 more)
+
+### Community 8 - "TzAction"
+Cohesion: 0.10
+Nodes (21): TzAction, TZ_ACTIONS, TZ_BOTTOM, TZ_BOTTOM_LEFT, TZ_BOTTOM_RIGHT, TZ_DRIBBLE, TZ_HIGH_PASS, TZ_IDLE (+13 more)
+
+### Community 9 - "Dream League Soccer (DLS) and Rivals: Market Position, Design and Weaknesses (for positioning "AFC", an offline Godot football game for Android by a solo Egyptian developer)"
+Cohesion: 0.05
+Nodes (36): 1. DLS core loop, meta and what changed in DLS 2024/2025/2026, 2. Scale: downloads, ratings, revenue, team size, engine, APK size, minimum specs, 3. Monetization and player sentiment, 4. Top complaints and most-loved features, 5. Offline play quality and low-end Android performance, 6. Middle East / Arab market (Egypt focus), 7. Competitor comparison (EA SPORTS FC Mobile, eFootball, Football League 2026, others), Cited Findings (+28 more)
+
+### Community 10 - "godot-genre-sports/SKILL.md"
+Cohesion: 0.06
+Nodes (31): Skill Chain, 1. Root-Motion-Transition (AnimationTree), 1. The Ball (Physics Core), 2. Contextual-Pass-Prediction (Raycasts), 2. Team AI (Formations), 3. Layered-Hitbox Pattern, 3. Match Manager, Advanced Sports Meta-Systems (+23 more)
+
+### Community 11 - "Godot 4.7 Mobile Rendering Playbook: Console-Like Football Visuals at Stable FPS on Mid/Low-End Android"
+Cohesion: 0.06
+Nodes (32): 1. Renderer choice: Compatibility vs Mobile (Vulkan), 2. Grass and pitch: EA FC-like look on a cheap shader, 3. Lighting: lightmaps, AO, fake shadows, directional shadow settings, night floodlights, 4. Post-processing: what is available and what costs what, 5. Characters and crowd: LOD, skinning cost, impostors, MultiMesh, shadows, 6. Stability: frame pacing, 30 vs 60, thermals, adaptive quality, textures, draw calls, profiling, Cited Findings, Cited Findings (+24 more)
+
+### Community 12 - "Save/Load Patterns Deep Dive (load on demand)"
+Cohesion: 0.06
+Nodes (30): Auto-save timer pattern, Best practices (WHY), Debug self-test, Elite: encrypted + rolling backup + SHA-256, Pattern 1: JSON Save System, Pattern 2: Binary `store_var`, Pattern 3: PERSIST group collect, Save/Load Patterns Deep Dive (load on demand) (+22 more)
+
+### Community 14 - "Ad.tsx"
+Cohesion: 0.10
+Nodes (26): dependencies, react@18.3.1, react-dom@18.3.1, remotion@4.0.528, @remotion/bundler@4.0.528, @remotion/cli@4.0.528, @remotion/renderer@4.0.528, name (+18 more)
+
+### Community 15 - "Available Scripts"
+Cohesion: 0.07
+Nodes (28): Common Optimizations, Object Pooling, Profiler budgets and pre-warm, Shader-Preloading (Zero-Hitch Strategy), Visibility Notifier, VRAM Compression Guide, Available Scripts, Complements (+20 more)
+
+### Community 16 - "gf_api.cpp"
+Cohesion: 0.08
+Nodes (9): crash_stage(), apply_input(), gf_brain_obs(), gf_frame(), gf_start(), gf_state(), put_quat(), tz_apply() (+1 more)
+
+### Community 17 - "zf_api.cpp"
+Cohesion: 0.09
+Nodes (6): gf_brain_obs(), gf_running(), gf_start(), gf_state(), live_match(), put_quat()
+
+### Community 18 - "make_stadium.py"
+Cohesion: 0.11
+Nodes (8): crowd_rows(), ring(), bake_to_texture(), Builder, floodlight(), material(), seat_colour(), stand_section()
+
+### Community 19 - "3. Google Research Football engine: what `difficulty` scales, built-in AI behaviour, weaknesses, Kaggle and TiZero"
+Cohesion: 0.07
+Nodes (28): 1. How FIFA/EA FC, PES/eFootball and Football Manager structure team AI (positioning, runs, personalities, set pieces, GK), 2. Difficulty: what changes across levels, DDA, perceived fairness, and what players hate, 3. Google Research Football engine: what `difficulty` scales, built-in AI behaviour, weaknesses, Kaggle and TiZero, 4. Teammate AI for the human's team (support runs, auto-switching, avoiding static teammates), 5. Making AI teams feel distinct (possession, counter, long ball, high press) across a career, Cited Findings, Cited Findings, Cited Findings (+20 more)
+
+### Community 20 - "build"
+Cohesion: 0.13
+Nodes (20): build(), ang_front(), dpos(), drape(), eyeball(), kit_uv(), offset(), prim() (+12 more)
+
+### Community 21 - "Open-source building blocks for a 3D mobile football game (animation, mocap, models, AI, ball physics)"
+Cohesion: 0.07
+Nodes (26): Cited Findings, Cited Findings, Cited Findings, Cited Findings, Cited Findings, Gaps, Gaps, Gaps (+18 more)
+
+### Community 22 - "Engine choice for a solo-dev 3D Android football game (DLS competitor): Godot 4.x vs Unity 6 vs Unreal 5"
+Cohesion: 0.07
+Nodes (26): Cited Findings, Cited Findings, Cited Findings, Cited Findings, Cited Findings, Cost/benefit: rewrite ~15–17k-line GDScript + C++ GDExtension (GRF) vs continue in Godot, Engine choice for a solo-dev 3D Android football game (DLS competitor): Godot 4.x vs Unity 6 vs Unreal 5, Gaps (+18 more)
+
+### Community 23 - "Session Design, Onboarding and Game Modes Around the Match in Mobile Football Games"
+Cohesion: 0.07
+Nodes (26): 1. Match length, session length, quick play vs full match, halftime, skip/simulate, 2. Onboarding / FTUE and D1 retention practices, 3. Short-form, replayable modes around football gameplay, 4. Rewards tied to gameplay performance, 5. Benchmark retention and session figures (public sources), Cited Findings, Cited Findings, Cited Findings (+18 more)
+
+### Community 24 - "Touch Controls and Input Design for 3D Mobile Football Games"
+Cohesion: 0.07
+Nodes (26): Cited Findings, Cited Findings, Cited Findings, Cited Findings, Cited Findings, Control schemes in the leading games (FC Mobile, eFootball, DLS, Football League 2026, Score! Hero, auto modes), Gamepad support on mobile, Gaps (+18 more)
+
+### Community 25 - "brand_data.py"
+Cohesion: 0.12
+Nodes (12): afc_names(), crest(), kit(), main(), parse_colour(), pitch(), level(), main() (+4 more)
+
+### Community 26 - "numpy"
+Cohesion: 0.17
+Nodes (15): bvh_positions(), fbx_positions(), fk(), fk_cache(), frame_from(), frame_zx(), ground(), hinge() (+7 more)
+
+### Community 27 - "KeeperStats"
+Cohesion: 0.11
+Nodes (18): KeeperStats, depth_n, depth_sum, dived, dives, dives_off, goals, goals_seen (+10 more)
+
+### Community 28 - "zf_void.py"
+Cohesion: 0.38
+Nodes (3): backdrop(), main(), void_mask()
+
+### Community 29 - "crash_guard.cpp"
+Cohesion: 0.15
+Nodes (14): crash_guard_install(), on_signal(), on_terminate(), put(), put_frame(), put_hex(), put_int(), sigaction (+6 more)
+
+### Community 30 - "1. Google Research Football (gfootball) and GameplayFootball: licenses of code and data, maintenance, forks, ARM"
+Cohesion: 0.09
+Nodes (21): 1. Google Research Football (gfootball) and GameplayFootball: licenses of code and data, maintenance, forks, ARM, 2. Other open-source football games and engines (3D in depth, 2D briefly), 3. Open-source football projects explicitly targeting mobile/Android, 4. Is any alternative a better foundation than AFC's current stack (Godot 4.7 + gfootball C++ engine as GDExtension + GDScript MatchSim)?, Cited Findings, Cited Findings, Cited Findings, Cited Findings (+13 more)
+
+### Community 31 - "1. Graphics settings and tiers in mobile football games, and what low tiers reduce"
+Cohesion: 0.09
+Nodes (21): 1. Graphics settings and tiers in mobile football games, and what low tiers reduce, 2. Presentation elements that make EA FC broadcasts look "real", 3. Developer techniques: mobile crowd rendering, grass, engines, 4. TV football colour grading conventions games emulate, Cited Findings, Cited Findings, Cited Findings, Cited Findings (+13 more)
+
+### Community 32 - "1. Why the classics are praised (PES 5/6, FIFA/EA FC, eFootball, Rocket League, Sensible Soccer, FM)"
+Cohesion: 0.09
+Nodes (21): 1. Why the classics are praised (PES 5/6, FIFA/EA FC, eFootball, Rocket League, Sensible Soccer, FM), 2. Techniques: animation, responsiveness, physics, assistance and error, keepers, duels, 3. Presentation that creates excitement (camera, replays, crowd, commentary, haptics, near-misses), 4. Common reasons football games feel bad, Cited Findings, Cited Findings, Cited Findings, Cited Findings (+13 more)
+
+### Community 33 - "json"
+Cohesion: 0.09
+Nodes (3): clean(), main(), main()
+
+### Community 34 - "Fun, skill moves and players: research and what went into 2.40"
+Cohesion: 0.10
+Nodes (19): 2.44: more foundations, tactics, stoppage time, 2.45: zocram4cc, the next batch, 2.47: the players' own ratings, playing styles, 2.48-2.49: Ultra graphics, the referee, wind, 2.51: tap passing, first-time finishes, shot types (FC Mobile's controls), 2.52: playing styles, the power shot, a drag crisis that was not taken, 2.53-2.54: goal replay in three cuts, the club editor and patches, 2.56: passing that answers the stick and the body (owner: "the pass goes to the nearest man") (+11 more)
+
+### Community 35 - "GfSetup"
+Cohesion: 0.10
+Nodes (18): GfSetup, brain_every, brain_path, brain_temperature, data_dir, dribble_lead, formation, human_players (+10 more)
+
+### Community 36 - "String"
+Cohesion: 0.14
+Nodes (3): TzObs, dump(), main()
+
+### Community 37 - "harix_main.cpp"
+Cohesion: 0.18
+Nodes (5): copy_asset(), make_dirs(), read_asset(), SDL_main(), tail_lines()
+
+### Community 38 - "TzObs"
+Cohesion: 0.11
+Nodes (19): TzObs, ball, ball_dir, ball_owned_player, ball_owned_team, ball_rot, game_mode, left (+11 more)
+
+### Community 39 - "build_apk.py"
+Cohesion: 0.06
+Nodes (27): align_zip(), build_dex(), align4(), here(), main(), make_icon_afc(), make_key(), set_package() (+19 more)
+
+### Community 40 - "Q1. How do top football games handle outfield locomotion (turning, accel/decel, foot planting, dribble touches, duels): motion matching vs blend trees vs procedural?"
+Cohesion: 0.12
+Nodes (16): Cited Findings, Cited Findings, Cited Findings, Gaps, Gaps, Gaps, Inferences, Inferences (+8 more)
+
+### Community 41 - "GfState"
+Cohesion: 0.12
+Nodes (17): GfState, ball, ball_owner_player, ball_owner_team, ball_spin, ball_vel, controlled, frame (+9 more)
+
+### Community 42 - "steps"
+Cohesion: 0.12
+Nodes (16): runs-on, steps, GH_TOKEN, jobs, build, name, on, push (+8 more)
+
+### Community 43 - "Available Scripts"
+Cohesion: 0.12
+Nodes (16): Available Scripts, [decal_placer_expert.gd](scripts/decal_placer_expert.gd), [depth_precision_fix.gd](scripts/depth_precision_fix.gd), [instance_uniform_batching.gdshader](scripts/instance_uniform_batching.gdshader), [material_batcher.gd](scripts/material_batcher.gd), [material_fx.gd](scripts/material_fx.gd), [organic_material.gd](scripts/organic_material.gd), [pbr_material_builder.gd](scripts/pbr_material_builder.gd) (+8 more)
+
+### Community 44 - "Patterns"
+Cohesion: 0.12
+Nodes (14): Best Practices, Do's, Don'ts, Godot GDScript: Advanced Patterns, Pattern 6: Scene Management, Pattern 7: Save System, Performance Tips, godot-gdscript-patterns — detailed patterns and worked examples (+6 more)
+
+### Community 45 - "GfButton"
+Cohesion: 0.12
+Nodes (16): GfButton, GF_CHIP, GF_DRIBBLE, GF_FINESSE, GF_HIGH_PASS, GF_KEEPER_RUSH, GF_LONG_PASS, GF_LOW (+8 more)
+
+### Community 46 - "GfJoint"
+Cohesion: 0.12
+Nodes (16): GfJoint, J_BODY, J_COUNT, J_LEFT_ANKLE, J_LEFT_ELBOW, J_LEFT_KNEE, J_LEFT_SHOULDER, J_LEFT_THIGH (+8 more)
+
+### Community 47 - "reference.py"
+Cohesion: 0.24
+Nodes (8): flat(), load_bin(), main(), Net, blk(), lin(), random_sticky(), to_obs()
+
+### Community 48 - "AFC 2.18: تقييم وخطة تطوير"
+Cohesion: 0.13
+Nodes (14): 10. افتراضات وحاجات مش معروفة, 11. تحديث: الإصلاحات اللي اتعملت (فولدر `AFC/` على الفرع), 12. الهدف: منافسة Dream League Soccer, 13. خطة الجيمبلاي (من تقرير "جيمبلاي كورة موبايل أسطوري"), 1. الحكم: **PIVOT في التموضع، مش في اللعبة**, 2. الـ core loop, 3. جدول التقييم (بالمعايير بتاعة الـ skill، والدرجة من 5), 4. المنافسين (+6 more)
+
+### Community 49 - "convert.py"
+Cohesion: 0.18
+Nodes (9): encoder(), fc(), load(), find_class(), get_storage(), persistent_load(), rebuild_tensor_v2(), main() (+1 more)
+
+### Community 51 - "Godot Physics (4.x, 2D + 3D)"
+Cohesion: 0.15
+Nodes (12): 1. RigidBody: impulse, force, and a safe teleport, 2. One-shot ray that skips the caster, 3. Headless test that an Area sees a body, Core workflow, Godot Physics (4.x, 2D + 3D), Gotchas, Jolt Physics (3D) differences, Patterns (+4 more)
+
+### Community 52 - "Godot UI / Control nodes (4.x)"
+Cohesion: 0.15
+Nodes (12): 1. Full Rect from code (anchors *and* offsets), 2. A menu from containers, with initial focus, 3. One child takes the leftover space, 4. Headless layout test at several sizes, Core workflow, Godot UI / Control nodes (4.x), Gotchas, Patterns (+4 more)
+
+### Community 53 - "variate_generator"
+Cohesion: 0.18
+Nodes (5): uniform_real, d, variate_generator, d_, g_
+
+### Community 54 - "register_types.cpp"
+Cohesion: 0.17
+Nodes (3): afcgf_library_init(), initialize_afcgf(), uninitialize_afcgf()
+
+### Community 55 - "3D Materials"
+Cohesion: 0.17
+Nodes (12): 3D Materials, Deep recipes (on demand), Efficient Material Reuse, Expert insights (WHY — keep in body), Expert Pattern: Dissolve-Shader-Integration (Alpha Scissor), Expert Pattern: Material-LOD-System (HLOD), Expert Pattern: Material-Texture-Array (Instanced Variation), Forward+ vs Mobile (material features) (+4 more)
+
+### Community 56 - "Godot Animation (4.x)"
+Cohesion: 0.17
+Nodes (11): 1. Play a clip and continue when it ends, 2. State machine: travel between states, 3. Blend space: blend run direction by a 2D parameter, 4. Tween: pop a UI element in, Godot Animation (4.x), Gotchas, Patterns, References (+3 more)
+
+### Community 57 - "Godot Audio (4.x)"
+Cohesion: 0.17
+Nodes (11): 1. One-shot SFX that can overlap, 2. Volume slider and mute for a bus, 3. Crossfade between two music players, 4. Song time for beat sync, Godot Audio (4.x), Gotchas, Patterns, References (+3 more)
+
+### Community 58 - "HARIX"
+Cohesion: 0.25
+Nodes (7): Download, Folders, HARIX, Project map, Rules, Touch controls (0.4), Work folder
+
+### Community 59 - "Review Focus"
+Cohesion: 0.17
+Nodes (11): Baseline and results (gftest, CPU v CPU, 4 seeds x 90000 frames = 4 whole matches), Gameplay: a fair keeper, instant controls, grounded players - Implementation Plan, Global Constraints, Research (2026-11-25), Review Focus, Task 1: Measure the keeper and the shots in the engine benchmark, Task 2: A fair keeper (patch), Task 3: Sticks that answer at once (patch + view) (+3 more)
+
+### Community 61 - "Godot 3D Essentials (4.x)"
+Cohesion: 0.18
+Nodes (10): 1. Sun and environment from code, 2. A material from code, 3. Fill a GridMap from code, Godot 3D Essentials (4.x), Gotchas, Patterns, References, Related skills (+2 more)
+
+### Community 62 - "Godot Export & Builds (4.x)"
+Cohesion: 0.18
+Nodes (10): 1. Command-line exports, 2. Detect the build at runtime, 3. Write paths that survive export, Godot Export & Builds (4.x), Gotchas, Patterns, References, Related skills (+2 more)
+
+### Community 63 - "Godot GDScript (4.x)"
+Cohesion: 0.18
+Nodes (10): 1. A typed node script, 2. Typing values that come back as Variant, 3. A coroutine that survives its node being freed, Godot GDScript (4.x), Gotchas, Patterns, References, Related skills (+2 more)
+
+### Community 64 - "Control layout & theming reference (Godot 4.7)"
+Cohesion: 0.18
+Nodes (10): Anchors and offsets, Common signals, Container types, Control layout & theming reference (Godot 4.7), Focus navigation (keyboard / gamepad), HUDs over the game, Offset transforms (4.7+), Size flags (+2 more)
+
+### Community 65 - "Migration notes: godot-3d-materials"
+Cohesion: 0.20
+Nodes (9): 3.x → 4.0, 4.0 → 4.1, 4.1 → 4.2, 4.2 → 4.3, 4.3 → 4.4, 4.4 → 4.5, 4.5 → 4.6, 4.6 → 4.7 (+1 more)
+
+### Community 66 - "Audio buses & effects reference (Godot 4.7)"
+Cohesion: 0.20
+Nodes (9): Audio buses & effects reference (Godot 4.7), AudioServer API, Effects, Polyphony and interactive music, Positional audio (2D/3D), Procedural / generated audio, Side-chain ducking (music dips under dialogue/SFX), Sync-to-beat recipe (+1 more)
+
+### Community 67 - "Export presets & CLI reference (Godot 4.7)"
+Cohesion: 0.20
+Nodes (9): Android, Custom feature tags, Encryption, export_presets.cfg, Export presets & CLI reference (Godot 4.7), macOS / iOS, PCK patching & DLC, Useful command-line flags (+1 more)
+
+### Community 68 - "Godot GDScript headless testing (4.x)"
+Cohesion: 0.20
+Nodes (9): 1. Minimal SceneTree test runner with a real exit code, 2. Tests that need a frame, a timer or a signal, 3. CI step (GitHub Actions), Godot GDScript headless testing (4.x), Gotchas, Patterns, Related skills, Version notes (+1 more)
+
+### Community 69 - "Migration notes: godot-performance-optimization"
+Cohesion: 0.20
+Nodes (9): 3.x → 4.0, 4.0 → 4.1, 4.1 → 4.2, 4.2 → 4.3, 4.3 → 4.4, 4.4 → 4.5, 4.5 → 4.6, 4.6 → 4.7 (+1 more)
+
+### Community 70 - "Physics bodies & space queries reference (Godot 4.7)"
+Cohesion: 0.20
+Nodes (9): Areas with physics influence, Body type cheat sheet, Collision layer/mask helpers, Joints, One-way collision, Physics bodies & space queries reference (Godot 4.7), RayCast node tips, RigidBody control (+1 more)
+
+### Community 71 - "Migration notes: godot-save-load-systems"
+Cohesion: 0.20
+Nodes (9): 3.x → 4.0, 4.0 → 4.1, 4.1 → 4.2, 4.2 → 4.3, 4.3 → 4.4, 4.4 → 4.5, 4.5 → 4.6, 4.6 → 4.7 (+1 more)
+
+### Community 72 - "beat.py"
+Cohesion: 0.42
+Nodes (7): doum(), env(), hat(), kick(), main(), put(), tek()
+
+### Community 73 - "GfPlayer"
+Cohesion: 0.20
+Nodes (10): GfPlayer, active, card, has_ball, joints, pos, role, root (+2 more)
+
+### Community 74 - "Evaluation: AFC (mobile 11-a-side football) - 2026-11-26"
+Cohesion: 0.20
+Nodes (9): 1. Verdict: PIVOT (not KILL), 2. Core loop, 3. Scorecard, 4. Comparables, 5. Gaps to exploit, 6. Pivot or sharpen, 7. Kill switch (hand-off to tracking-game-metrics), 8. Assumptions and unknowns (+1 more)
+
+### Community 76 - "3D scene & environment reference (Godot 4.7)"
+Cohesion: 0.22
+Nodes (8): 3D scene & environment reference (Godot 4.7), Baked lighting & probes, Camera3D, Environment & post-processing, GridMap & MeshLibrary, Lights, Materials, Transform3D
+
+### Community 77 - "Advanced Features"
+Cohesion: 0.22
+Nodes (7): Advanced Features, Anisotropy (Brushed Metal), Clearcoat (Car Paint), Common Material Presets, Emission (Glowing Materials), Pbr Workflows, Rim Lighting (Fresnel)
+
+### Community 78 - "Migration notes: godot-genre-sports"
+Cohesion: 0.22
+Nodes (8): 4.0 → 4.1, 4.1 → 4.2, 4.2 → 4.3, 4.3 → 4.4, 4.4 → 4.5, 4.5 → 4.6, 4.6 → 4.7, Migration notes: godot-genre-sports
+
+### Community 79 - "Migration notes: godot-platform-mobile"
+Cohesion: 0.22
+Nodes (8): 4.0 → 4.1, 4.1 → 4.2, 4.2 → 4.3, 4.3 → 4.4, 4.4 → 4.5, 4.5 → 4.6, 4.6 → 4.7, Migration notes: godot-platform-mobile
+
+### Community 80 - "AFC"
+Cohesion: 0.33
+Nodes (5): AFC, Build the Android APK, Credits, Layout, Match engine (native/)
+
+### Community 81 - "خلّي كل ضغطة تتحس، وكل جون يتشرح"
+Cohesion: 0.22
+Nodes (8): الإحساس في الملعب: سرعة الاستجابة الأول، وبعدها أخطاء ليها سبب باين, التحكم: AFC عاملة الأساس صح، والـ 80ms والتبديل هما اللي باقيين, الجلسة والبداية: ماتش 8 دقايق في سوق جلسته 4 دقايق ونص, الحركة والحارس: GRF عنده motion matching بدائي، والزحلقة والارتماء الزيادة ليهم إصلاح معروف, الخلاصة, الصعوبة العادلة: الـ AI يبقى أذكى في القرار، مش أقوى في الأرقام, خطة الجيمبلاي: إيه يدخل في أنهي مرحلة من خطة الـ 12 أسبوع, خلّي كل ضغطة تتحس، وكل جون يتشرح
+
+### Community 82 - "كمّل على AFC وصلّح اللي تحت، متهدّهاش"
+Cohesion: 0.25
+Nodes (7): DLS قوية في التملّك وضعيفة في الإعلانات، ومصر بتكافئ اللعبة الخفيفة الأوفلاين, Godot 4.7 يشيل 22 لاعب، ونقل اللعبة لـ Unity هيكلفك شهور من غير ما تكسب حاجة, GRF هو الأساس المفتوح الوحيد اللي ينفع، بشرط تنضّف الـ assets بتاعته, الخطة: أسبوع benchmark يحسم القرار، وبعده تنضّف ومتعيدش البناء, الخلاصة, "صعبة ومليانة باجات" غالباً جاية من الأنيميشن ومن إن عندك محركين، مش من الأساس, كمّل على AFC وصلّح اللي تحت، متهدّهاش
+
+### Community 84 - "mh_body.py"
+Cohesion: 0.36
+Nodes (4): load_body(), _load_obj(), _load_target(), _pair()
+
+### Community 85 - "Frontend Design"
+Cohesion: 0.29
+Nodes (6): Design principles, Frontend Design, Ground your designs in the subject matter, More on writing in design, Process: plan, review against the brief, build, critique, Restraint and self-critique
+
+### Community 86 - "Related Skills"
+Cohesion: 0.29
+Nodes (7): Complements, Downstream / consumers, Master, Official Documentation, Prerequisites, Reference, Related Skills
+
+### Community 87 - "AnimationTree & Tween reference (Godot 4.7)"
+Cohesion: 0.29
+Nodes (6): AnimatedSprite2D (sprite sheets), AnimationPlayer essentials, AnimationTree nodes, AnimationTree & Tween reference (Godot 4.7), Root motion, Tween (create_tween) details
+
+### Community 88 - "Godot GDScript Patterns"
+Cohesion: 0.29
+Nodes (6): 1. Godot Architecture, 2. GDScript Basics, Core Concepts, Detailed patterns and worked examples, Godot GDScript Patterns, When to Use This Skill
+
+### Community 89 - "GDScript annotations & typing reference (Godot 4.7)"
+Cohesion: 0.29
+Nodes (6): Common export annotations, GDScript annotations & typing reference (Godot 4.7), Idioms, Lifecycle callbacks (order), Other annotations, Static typing details
+
+### Community 90 - "Real football as the yardstick (2.62)"
+Cohesion: 0.29
+Nodes (6): gftest switches added, Real football as the yardstick (2.62), Sources, Still apart from real football, The yardstick, Where AFC stood and what changed
+
+### Community 91 - "The game's first ad videos: research, scripts, production"
+Cohesion: 0.29
+Nodes (6): After posting, How it is made, Sources, The game's first ad videos: research, scripts, production, The three ads (9:16, 15-20 s; the same middle and end, three different openings), What the research says (sources at the end)
+
+### Community 94 - "Transparency Modes"
+Cohesion: 0.40
+Nodes (5): Alpha Blend (Full Transparency), Alpha Hash (Dithered), Alpha Scissor (Cutout), Decision Matrix, Transparency Modes
+
+### Community 95 - "جودة عالية بأداء ثابت: خطة AFC"
+Cohesion: 0.40
+Nodes (4): الخطة، مترتبة على أساس "قد إيه تحسّن الشكل مقابل قد إيه بتكلّف الموبايل", اللي قسناه (FC 27 قصاد AFC), جودة عالية بأداء ثابت: خطة AFC, حاجات لسه مش معروفة
+
+### Community 96 - "Spot"
+Cohesion: 0.40
+Nodes (4): Spot, role, x, y
+
+### Community 98 - "Expert Techniques & Optimizations"
+Cohesion: 0.50
+Nodes (4): 1. LOD Transitions using Pixel Dither, 2. Stencil Buffers (Godot 4.5+), 3. AR Shadow Overlay Shader, Expert Techniques & Optimizations
+
+### Community 99 - "Edge Cases"
+Cohesion: 0.50
+Nodes (4): Edge Cases, Material Looks Flat, Normal Maps Not Working, Texture Seams on Models
+
+### Community 103 - "Shader Conversion"
+Cohesion: 0.67
+Nodes (3): Conversion Workflow, Shader Conversion, When to Convert to ShaderMaterial
+
+### Community 104 - "Performance Optimization"
+Cohesion: 0.67
+Nodes (3): Material Batching, Performance Optimization, Texture Atlasing
+
+## Knowledge Gaps
+- **161 isolated node(s):** `outline`, `f`, `ok`, `after_rnn_`, `b_hh_` (+156 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1174 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+
+## Suggested Questions
+_Questions this graph is uniquely positioned to answer:_
+
+- **Why does `GfState` connect `GfState` to `String`, `GFEngine`, `GfPlayer`, `gf_api.cpp`, `zf_api.cpp`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+- **What connects `outline`, `f`, `ok` to the rest of the system?**
+  _161 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `zf_sdl.cpp` be split into smaller, more focused modules?**
+  _Cohesion score 0.06829573934837092 - nodes in this community are weakly interconnected._
+- **Should `sdl_stub.cpp` be split into smaller, more focused modules?**
+  _Cohesion score 0.06292966684294024 - nodes in this community are weakly interconnected._
+- **Should `tizero.cpp` be split into smaller, more focused modules?**
+  _Cohesion score 0.058001397624039136 - nodes in this community are weakly interconnected._
+- **Should `make_player_glb.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.06247086247086247 - nodes in this community are weakly interconnected._
+- **Should `GFEngine` be split into smaller, more focused modules?**
+  _Cohesion score 0.12923076923076923 - nodes in this community are weakly interconnected._
