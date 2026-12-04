@@ -42,7 +42,8 @@ for c in d['cues']:
     if (f, n) in seen or f in (0, 18, 34, 53): continue
     seen.add((f, n))
     if S['hero'][0] - 0.05 <= t < S['hero'][0] + BEAT: continue
-    if n == 'tick': ev('tick', t)
+    if n == 'tick' and f < 200: put(R('letter_thud'), t, -9)  # logo letters land: a soft low thud (the click was irritating)
+    elif n == 'tick': ev('tick', t)
     elif n in ('boom', 'shatter', 'logo') and f != 835: ev('big' if n != 'boom' or f == 126 else 'slam', t)
     elif n == 'flip': ev('flipA' if nf % 2 == 0 else 'flipB', t); nf += 1
     elif n == 'hit': ev('hit', t)
