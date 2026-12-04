@@ -1,3 +1,130 @@
+diff --git a/data/media/shaders/ambient.frag b/data/media/shaders/ambient.frag
+index 92d076c..c8c4ee5 100644
+--- a/data/media/shaders/ambient.frag
++++ b/data/media/shaders/ambient.frag
+@@ -25,7 +25,7 @@ uniform float ssaoRadius;
+ 
+ uniform vec2 cameraClip;
+ 
+-const int SSAO_kernelSize = 32; // don't make larger than this: 32 is hardcoded in source, so no more sample positions exist
++const int SSAO_kernelSize = 32; // don't make larger than this: 32 is hardcoded in source, so no more zsample positions exist
+ //uniform int SSAO_kernelSize; // won't work until glsl 4.3 or so.
+ uniform vec3 SSAO_kernel[SSAO_kernelSize];
+ 
+@@ -106,7 +106,7 @@ float GetEdge(vec2 pos) {
+ }
+ 
+ vec3 GetWorldPosition(vec2 texCoord, float depth) {
+-  vec4 projectedPos = vec4(texCoord.x * 2 - 1, texCoord.y * 2 - 1, depth * 2 - 1, 1.0f);
++  vec4 projectedPos = vec4(texCoord.x * 2.0 - 1.0, texCoord.y * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0f);
+   vec4 worldPosition = inverseProjectionViewMatrix * projectedPos;
+   worldPosition.xyz /= worldPosition.w;
+   return worldPosition.xyz;
+@@ -129,7 +129,7 @@ void main(void) {
+   float brightness = 0.15f;//0.25f;
+ 
+   // blueish tint + brightness
+-  vec3 baseDesaturated = vec3((base.r + base.g + base.b) / 3);
++  vec3 baseDesaturated = vec3((base.r + base.g + base.b) / 3.0);
+   base = baseDesaturated * 0.7 + base * 0.3;
+   base *= vec3(0.9f, 1.0f, 1.2f) * brightness;
+ 
+@@ -161,14 +161,14 @@ void main(void) {
+ 
+   for (int i = 0; i < SSAO_kernelSize; ++i) {
+ 
+-    // get sample position in viewspace coords
+-    vec3 sample = tbn * SSAO_kernel[i];
+-    sample = viewPosition + sample * SSAO_radius;
+-    // sample.z darkens in the distance
+-    //test += sample / (SSAO_kernelSize * 1.0f);
++    // get zsample position in viewspace coords
++    vec3 zsample = tbn * SSAO_kernel[i];
++    zsample = viewPosition + zsample * SSAO_radius;
++    // zsample.z darkens in the distance
++    //test += zsample / (SSAO_kernelSize * 1.0f);
+ 
+-    // sample position to projection space
+-    vec4 offset = projectionMatrix * vec4(sample, 1.0f);
++    // zsample position to projection space
++    vec4 offset = projectionMatrix * vec4(zsample, 1.0f);
+     offset.xy /= offset.w;
+     offset.xy = offset.xy * 0.5f + 0.5f;
+ 
+@@ -179,15 +179,15 @@ void main(void) {
+     // falloff after radius
+     //float rangeCheckFalloff = abs(-viewPosition.z - sampleDepth) < SSAO_radius ? 1.0f : 0.0f;
+     float rangeCheckFalloff = clamp((SSAO_radius - abs(-viewPosition.z - sampleDepth) * 0.5f) / SSAO_radius, 0.0f, 1.0f); // gradual falloff version. * 0.4f == don't fall off all too gracefully; pow would be better (but slower!)
+-    // if actual fragment's depth is behind sample position, do not count
+-    float rangeCheckInside = sampleDepth < -sample.z ? 1.0f : 0.0f;
++    // if actual fragment's depth is behind zsample position, do not count
++    float rangeCheckInside = sampleDepth < -zsample.z ? 1.0f : 0.0f;
+ 
+     SSAO += rangeCheckFalloff * rangeCheckInside;
+   }
+-  SSAO /= SSAO_kernelSize * 1.0f;
++  SSAO /= float(SSAO_kernelSize);
+   SSAO = 1.0f - SSAO;
+   //SSAO = SSAO * 2.0f - 1.0f; // exaggerate effect
+-  // Ambient occlusion is a contact effect - the sample radius above is 18 cm -
++  // Ambient occlusion is a contact effect - the zsample radius above is 18 cm -
+   // and past a few tens of metres it can contribute nothing that survives a
+   // pixel. It can still contribute noise: the view position it works from comes
+   // out of cameraClip.y / (depth - cameraClip.x), and when the far plane is out
+diff --git a/data/media/shaders/lighting.frag b/data/media/shaders/lighting.frag
+index eec80bd..1b785d6 100644
+--- a/data/media/shaders/lighting.frag
++++ b/data/media/shaders/lighting.frag
+@@ -31,7 +31,7 @@ out vec4 stdout0;
+ out vec4 stdout1;
+ 
+ vec3 GetWorldPosition(vec2 texCoord, float depth) {
+-  vec4 projectedPos = vec4(texCoord.x * 2 - 1, texCoord.y * 2 - 1, depth * 2 - 1, 1.0f);
++  vec4 projectedPos = vec4(texCoord.x * 2.0 - 1.0, texCoord.y * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0f);
+   vec4 worldPosition = inverseProjectionViewMatrix * projectedPos;
+   worldPosition.xyz /= worldPosition.w;
+   return worldPosition.xyz;
+diff --git a/data/media/shaders/postprocess.frag b/data/media/shaders/postprocess.frag
+index 3d74d33..68666ac 100644
+--- a/data/media/shaders/postprocess.frag
++++ b/data/media/shaders/postprocess.frag
+@@ -55,7 +55,7 @@ uniform mat4 inverseProjectionViewMatrix;
+ out vec4 stdout;
+ 
+ vec3 GetWorldPosition(vec2 texCoord, float depth) {
+-  vec4 projectedPos = vec4(texCoord.x * 2 - 1, texCoord.y * 2 - 1, depth * 2 - 1, 1.0f);
++  vec4 projectedPos = vec4(texCoord.x * 2.0 - 1.0, texCoord.y * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0f);
+   vec4 worldPosition = inverseProjectionViewMatrix * projectedPos;
+   worldPosition.xyz /= worldPosition.w;
+   return worldPosition.xyz;
+@@ -186,10 +186,10 @@ void main(void) {
+     float centreDepth = cameraClip.y / (texture2D(map_depth, texCoord).x - cameraClip.x);
+     float limit = abs(centreDepth) * edgeBlurDepthTolerance;
+     vec2 taps[4];
+-    taps[0] = vec2(0, 1 / contextHeight);
+-    taps[1] = vec2(1 / contextWidth, 0);
+-    taps[2] = vec2(0, -1 / contextHeight);
+-    taps[3] = vec2(-1 / contextWidth, 0);
++    taps[0] = vec2(0.0, 1.0 / contextHeight);
++    taps[1] = vec2(1.0 / contextWidth, 0.0);
++    taps[2] = vec2(0.0, -1.0 / contextHeight);
++    taps[3] = vec2(-1.0 / contextWidth, 0.0);
+     vec3 smoothPixel = vec3(0);
+     float taken = 0.0f;
+     for (int i = 0; i < 4; ++i) {
+diff --git a/data/media/shaders/simple.frag b/data/media/shaders/simple.frag
+index e072915..2e6379d 100644
+--- a/data/media/shaders/simple.frag
++++ b/data/media/shaders/simple.frag
+@@ -15,7 +15,7 @@ uniform vec3 materialbools;
+ // whole time dependence, precomputed in float32 on the CPU: the shader only
+ // shifts (scroll) or scales+shifts (step) the base UV, and samples the timing
+ // map at (sweepU, timingV + sweepV) when one is bound. Static materials sit at
+-// family 0, scale 1, everything 0, so this is their ordinary sample.
++// family 0, scale 1, everything 0, so this is their ordinary zsample.
+ uniform int uvanim_family;    // 0 none, 1 scroll, 2 step
+ uniform vec2 uvanim_scroll;   // (du, dv): the scroll translation
+ uniform vec2 uvanim_step;     // (du, dv): the step tile offset
 diff --git a/src/framework/workerthread.cpp b/src/framework/workerthread.cpp
 index e4b4763..0179071 100644
 --- a/src/framework/workerthread.cpp
@@ -800,10 +927,24 @@ index 0000000..904789d
 +};
 +}  // namespace blunted
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-index 71227db..b02d451 100644
+index 71227db..7252cb8 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
 +++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-@@ -235,7 +235,9 @@ void StartFrameRecording(const std::string& path) {
+@@ -18,6 +18,13 @@
+ 
+ #include "opengl_renderer3d.hpp"
+ 
++// HARIX on phones: the same renderer on OpenGL ES 3.0 (Android). ZF_GLES turns it on anywhere (a desktop with
++// Mesa's GLES can test it); __ANDROID__ always does.
++#if defined(__ANDROID__) && !defined(ZF_GLES)
++#define ZF_GLES 1
++#endif
++#define ZF_GLES_DEFINED 1
++
+ #include "autoexposure.hpp"
+ 
+ #include <algorithm>
+@@ -235,7 +242,9 @@ void StartFrameRecording(const std::string& path) {
    }
    // No pacer thread at all for the overwhelmingly common case (no path):
    // every ordinary match calls this once at startup with an empty path.
@@ -814,7 +955,7 @@ index 71227db..b02d451 100644
      frameRecordingPacerRun.store(true);
      frameRecordingPacer = std::thread(FrameRecordingPacerLoop);
    }
-@@ -308,6 +310,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
+@@ -308,6 +317,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
  }
  
  void OpenGLRenderer3D::WriteRecordedFrame() {
@@ -831,6 +972,186 @@ index 71227db..b02d451 100644
    std::lock_guard<std::mutex> lock(frameRecordingMutex);
    if (frameRecordingPath.empty() || frameRecordingGaveUp) return;
  
+@@ -628,6 +647,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
+   quadBuffer = CreateSimpleVertexBuffer(quadVertices, sizeof(quadVertices));
+ }
+ 
++// A GL call that OpenGL ES does not have (glBegin, glLightfv, glPolygonMode, glClearDepth...) becomes a no-op
++// there: those are only debug drawing and state the ES pipeline does not need.
++static void ZfGlNoop() {}
++static bool ZfGlesStub(void** slot) {
++#ifdef ZF_GLES
++  *slot = reinterpret_cast<void*>(&ZfGlNoop);
++  return true;
++#else
++  (void)slot;
++  return false;
++#endif
++}
++
+ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullscreen) {
+   this->context_width = width;
+   this->context_height = height;
+@@ -659,6 +691,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+   SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+ 
+   SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
++#ifdef ZF_GLES
++  SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
++  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
++  SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
++#endif
+ 
+   // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+   // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
+@@ -716,7 +753,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+ #define SDL_PROC(ret, func, params)                                               \
+   do {                                                                            \
+     *reinterpret_cast<void**>(&(mapping.func)) = SDL_GL_GetProcAddress(#func);    \
+-    if (!mapping.func) {                                                          \
++    if (!mapping.func && ZfGlesStub(reinterpret_cast<void**>(&(mapping.func)))) { \
++    } else if (!mapping.func) {                                                   \
+       Log(e_FatalError, "OpenGLRenderer3D", "CreateContext",                      \
+           "Couldn't load GL function " #func ": " + std::string(SDL_GetError())); \
+       SDL_GL_DeleteContext(context);                                              \
+@@ -2159,6 +2197,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+       mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+       mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+     }
++#ifdef ZF_GLES
++    else {
++      // ES: a depth texture read as a plain value (not a shadow compare) cannot be filtered - with
++      // LINEAR it is incomplete and reads 0 everywhere (the G-buffer depth: every pixel "at the camera")
++      mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
++      mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
++    }
++#endif
+     //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+     //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+     // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+@@ -2174,8 +2220,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+   }
+ 
+   if (!multisample) {
++#ifdef ZF_GLES
++    {
++      // ES takes only exact internal format / format / type triples (desktop GL converts anything)
++      GLenum internal = GetGLInternalPixelFormat(internalPixelFormat);
++      GLenum format = GetGLPixelFormat(pixelFormat);
++      GLenum type = GL_UNSIGNED_BYTE;
++      switch (internal) {
++        case GL_RGBA16F: case GL_RGBA32F: type = GL_FLOAT; break;
++        // SRGB8 cannot have its mipmaps generated in ES 3.0 (not colour-renderable): store it with alpha
++        case GL_SRGB8: internal = GL_SRGB8_ALPHA8; format = GL_RGBA; break;
++        case GL_RGB16: case GL_RGBA16: internal = GL_RGBA16F; format = GL_RGBA; type = GL_FLOAT; break;
++        case GL_DEPTH_COMPONENT16: type = GL_UNSIGNED_SHORT; break;
++        case GL_DEPTH_COMPONENT: case GL_DEPTH_COMPONENT32: internal = GL_DEPTH_COMPONENT24; type = GL_UNSIGNED_INT; break;
++        case GL_DEPTH_COMPONENT24: type = GL_UNSIGNED_INT; break;
++        case GL_DEPTH_COMPONENT32F: type = GL_FLOAT; break;
++        default: break;
++      }
++      while (mapping.glGetError() != GL_NO_ERROR) {}
++      mapping.glTexImage2D(GL_TEXTURE_2D, 0, internal, width, height, 0, format, type, nullptr);
++      if (getenv("ZF_GLDEBUG")) {
++        const GLenum e = mapping.glGetError();
++        printf("@create %dx%d internal %x format %x type %x mip %d err %x\n", width, height, internal, format, type, (int)mipmaps, e);
++      }
++    }
++#else
+     mapping.glTexImage2D(GL_TEXTURE_2D, 0, GetGLInternalPixelFormat(internalPixelFormat), width,
+                          height, 0, GetGLPixelFormat(pixelFormat), GL_UNSIGNED_BYTE, nullptr);
++#endif
+   } else {
+     // todo: needs opengl 3.2 libs!
+     // glTexImage2DMultiSample(GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 5,
+@@ -2261,7 +2333,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
+   int h = source->h;
+ 
+   SDL_LockSurface(source);
++#ifdef ZF_GLES
++  GLint internalNow = 0;
++  // ES: an RGB image going into a texture kept as RGBA (see CreateTexture) is widened to RGBA here
++  const int bpp = source->format->BytesPerPixel;
++  if (!alpha && (bpp == 3 || bpp == 4)) {
++    // an opaque image: widen (3 bytes) or copy with alpha set (4 bytes) to RGBA, and packed RGB as the
++    // fallback for a texture made as RGB
++    std::vector<unsigned char> rgba((size_t)w * h * 4), rgb((size_t)w * h * 3);
++    const unsigned char* src = (const unsigned char*)source->pixels;
++    for (int row = 0; row < h; row++)
++      for (int col = 0; col < w; col++) {
++        const unsigned char* sp = src + (size_t)row * source->pitch + (size_t)col * bpp;
++        unsigned char* dp = &rgba[((size_t)row * w + col) * 4];
++        unsigned char* tp = &rgb[((size_t)row * w + col) * 3];
++        dp[0] = tp[0] = sp[0];
++        dp[1] = tp[1] = sp[1];
++        dp[2] = tp[2] = sp[2];
++        dp[3] = 255;
++      }
++    while (mapping.glGetError() != GL_NO_ERROR) {}
++    mapping.glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
++    mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
++    GLenum e1 = mapping.glGetError();
++    if (e1 != GL_NO_ERROR) {
++      mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGB, GL_UNSIGNED_BYTE, rgb.data());
++      GLenum e2 = mapping.glGetError();
++      if (getenv("ZF_GLDEBUG")) printf("@tex %dx%d bpp %d rgba err %x rgb err %x\n", w, h, bpp, e1, e2);
++    } else if (getenv("ZF_GLDEBUG")) printf("@tex %dx%d bpp %d rgba ok\n", w, h, bpp);
++  } else {
++    while (mapping.glGetError() != GL_NO_ERROR) {}
++    mapping.glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
++    mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, type2, GL_UNSIGNED_BYTE, source->pixels);
++    if (mapping.glGetError() != GL_NO_ERROR && bpp == 4) {
++      // a 32-bit image into a texture made RGB (the pitch's normal and specular maps): ES will not drop
++      // the alpha for us, so pack it to RGB
++      std::vector<unsigned char> rgb((size_t)w * h * 3);
++      const unsigned char* src = (const unsigned char*)source->pixels;
++      for (int row = 0; row < h; row++)
++        for (int col = 0; col < w; col++) {
++          const unsigned char* sp = src + (size_t)row * source->pitch + (size_t)col * 4;
++          unsigned char* tp = &rgb[((size_t)row * w + col) * 3];
++          tp[0] = sp[0];
++          tp[1] = sp[1];
++          tp[2] = sp[2];
++        }
++      mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGB, GL_UNSIGNED_BYTE, rgb.data());
++      if (getenv("ZF_GLDEBUG")) printf("@tex %dx%d 32-bit into RGB: packed, err %x\n", w, h, mapping.glGetError());
++    }
++  }
++  (void)internalNow;
++#else
+   mapping.glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, type2, GL_UNSIGNED_BYTE, source->pixels);
++#endif
+   SDL_UnlockSurface(source);
+ 
+   if (mipmaps) {
+@@ -2471,6 +2595,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
+     source_flat.append("\n");
+   }
+ 
++#ifdef ZF_GLES
++  {
++    // GLSL 1.50 -> GLSL ES 3.00: the version line, default precisions, and an explicit location for every
++    // fragment output (glBindFragDataLocation does not exist in ES): stdoutN -> N, stdout -> 0
++    // ES wants #version before anything else, comments included: drop theirs, put ours first
++    const size_t v = source_flat.find("#version 150");
++    if (v != std::string::npos) source_flat.erase(v, 12);
++    source_flat = std::string("#version 300 es\nprecision highp float;\nprecision highp int;\n"
++                              "precision highp sampler2D;\nprecision highp sampler2DShadow;\n"
++                              "precision highp sampler2DArray;\nprecision highp sampler3D;\n"
++                              "#define texture2D texture\n") + source_flat;
++    for (int n = -1; n < 4; n++) {
++      const std::string name = n < 0 ? "stdout;" : "stdout" + std::to_string(n) + ";";
++      const std::string decl = "out vec4 " + name;
++      const size_t at = source_flat.find(decl);
++      if (at != std::string::npos)
++        source_flat.replace(at, decl.size(),
++                            "layout(location = " + std::to_string(n < 0 ? 0 : n) + ") out vec4 " + name);
++    }
++  }
++#endif
+   const char* sourceChar = source_flat.c_str();
+   mapping.glShaderSource(shaderID, 1, &sourceChar, nullptr);
+   mapping.glCompileShader(shaderID);
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.hpp b/src/systems/graphics/rendering/opengl_renderer3d.hpp
 index 6cf6467..2e02c74 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.hpp
