@@ -125,6 +125,34 @@ index e072915..2e6379d 100644
  uniform int uvanim_family;    // 0 none, 1 scroll, 2 step
  uniform vec2 uvanim_scroll;   // (du, dv): the scroll translation
  uniform vec2 uvanim_step;     // (du, dv): the step tile offset
+diff --git a/src/base/log.cpp b/src/base/log.cpp
+index ef827f3..9f975af 100644
+--- a/src/base/log.cpp
++++ b/src/base/log.cpp
+@@ -29,6 +29,11 @@ boost::signals2::connection BindLog(const signal_LogCallback::slot_type& slot) {
+   return callback.connect(slot);
+ }
+ 
++#ifdef __ANDROID__
++#include <SDL.h>
++#include <android/log.h>
++#endif
++
+ void Log(e_LogType logType, const std::string& className, const std::string& methodName, const std::string& message) {
+   std::string logTypeString;
+ 
+@@ -61,6 +66,11 @@ void Log(e_LogType logType, const std::string& className, const std::string& met
+     }
+   }
+ 
++#ifdef __ANDROID__
++  __android_log_print(logType == e_Notice ? ANDROID_LOG_INFO : ANDROID_LOG_WARN, "HARIX", "%s", bla);
++  if (logType == e_FatalError)   // on a phone a fatal error must be seen, not just vanish
++    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HARIX", bla, nullptr);
++#endif
+   if (logType == e_FatalError) {
+     LogClose();
+ 
 diff --git a/src/framework/workerthread.cpp b/src/framework/workerthread.cpp
 index e4b4763..0179071 100644
 --- a/src/framework/workerthread.cpp
@@ -927,7 +955,7 @@ index 0000000..904789d
 +};
 +}  // namespace blunted
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-index 71227db..61af789 100644
+index 71227db..68fe4e5 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
 +++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
 @@ -18,6 +18,44 @@
@@ -986,7 +1014,121 @@ index 71227db..61af789 100644
      frameRecordingPacerRun.store(true);
      frameRecordingPacer = std::thread(FrameRecordingPacerLoop);
    }
-@@ -308,6 +348,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
+@@ -252,7 +292,113 @@ void StopFrameRecording() {
+   frameRecordingPath.clear();
+ }
+ 
++
++#ifdef ZF_GLES
++// The touch controls, drawn over the finished frame: the stick on the left (a ring where it rests, the knob under
++// the thumb), four buttons on the right, each its own colour with a letter: H cross (high pass), T shoot,
++// P pass, S sprint. A pressed button lights up.
++static void ZfQuad(std::vector<float>& v, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3) {
++  const float q[12] = {x0, y0, x1, y1, x2, y2, x0, y0, x2, y2, x3, y3};
++  v.insert(v.end(), q, q + 12);
++}
++static void ZfDisc(std::vector<float>& v, float cx, float cy, float rx, float ry, float inner) {
++  const int n = 40;
++  for (int i = 0; i < n; i++) {
++    const float a0 = 6.2831853f * i / n, a1 = 6.2831853f * (i + 1) / n;
++    ZfQuad(v, cx + rx * inner * std::cos(a0), cy + ry * inner * std::sin(a0), cx + rx * std::cos(a0), cy + ry * std::sin(a0),
++           cx + rx * std::cos(a1), cy + ry * std::sin(a1), cx + rx * inner * std::cos(a1), cy + ry * inner * std::sin(a1));
++  }
++}
++static void ZfLetter(std::vector<float>& v, char c, float cx, float cy, float sx, float sy) {
++  static const std::map<char, std::vector<float>> strokes = {
++      {'T', {0, 1, 1, 1, .5f, 1, .5f, 0}},
++      {'P', {0, 0, 0, 1, 0, 1, .8f, 1, .8f, 1, .8f, .5f, .8f, .5f, 0, .5f}},
++      {'S', {1, 1, 0, 1, 0, 1, 0, .5f, 0, .5f, 1, .5f, 1, .5f, 1, 0, 1, 0, 0, 0}},
++      {'H', {0, 0, 0, 1, 1, 0, 1, 1, 0, .5f, 1, .5f}}};
++  const std::vector<float>& st = strokes.at(c);
++  const float t = 0.09f;
++  for (size_t i = 0; i + 3 < st.size(); i += 4) {
++    const float ax = cx + (st[i] - .5f) * sx, ay = cy + (st[i + 1] - .5f) * sy;
++    const float bx = cx + (st[i + 2] - .5f) * sx, by = cy + (st[i + 3] - .5f) * sy;
++    float nx = -(by - ay) / sy, ny = (bx - ax) / sx;
++    const float l = std::sqrt(nx * nx + ny * ny) + 1e-6f;
++    nx = nx / l * t * sx; ny = ny / l * t * sy;
++    ZfQuad(v, ax - nx, ay - ny, bx - nx, by - ny, bx + nx, by + ny, ax + nx, ay + ny);
++  }
++}
++static void ZfDrawTouchOverlay(int w, int h) {
++  static GLuint prog = 0, vao = 0, vbo = 0;
++  static GLint uColor = -1;
++  if (!prog) {
++    const char* vs = "#version 300 es\nlayout(location=0) in vec2 p;\nvoid main(){gl_Position=vec4(p,0.0,1.0);}";
++    const char* fs = "#version 300 es\nprecision mediump float;\nuniform vec4 c;\nout vec4 o;\nvoid main(){o=c;}";
++    GLuint a = mapping.glCreateShader(GL_VERTEX_SHADER), b = mapping.glCreateShader(GL_FRAGMENT_SHADER);
++    mapping.glShaderSource(a, 1, &vs, nullptr); mapping.glCompileShader(a);
++    mapping.glShaderSource(b, 1, &fs, nullptr); mapping.glCompileShader(b);
++    prog = mapping.glCreateProgram();
++    mapping.glAttachShader(prog, a); mapping.glAttachShader(prog, b); mapping.glLinkProgram(prog);
++    uColor = mapping.glGetUniformLocation(prog, "c");
++    mapping.glGenVertexArrays(1, &vao); mapping.glGenBuffers(1, &vbo);
++  }
++  // screen fraction -> NDC
++  auto X = [](float f) { return f * 2.0f - 1.0f; };
++  auto Y = [](float f) { return 1.0f - f * 2.0f; };
++  const float ar = (float)h / (float)w;   // keep circles round
++  const float r = 0.10f;                    // button radius, in heights
++  struct Btn { char c; float x, y; float col[3]; };
++  const Btn btns[4] = {{'H', .625f, .32f, {0.12f, .54f, .54f}}, {'T', .875f, .32f, {1.0f, .62f, .11f}},
++                       {'P', .625f, .74f, {0.26f, .72f, .36f}}, {'S', .875f, .74f, {0.66f, .26f, .17f}}};
++  std::string pressed;
++  float stickX = .16f, stickY = .70f, knobX = stickX, knobY = stickY;
++  for (auto& f : g_zfFingers) {
++    const ZfFinger& t = f.second;
++    if (t.x0 < .5f) {
++      stickX = t.x0; stickY = t.y0;
++      float dx = t.x - t.x0, dy = t.y - t.y0;
++      const float l = std::sqrt(dx * dx / (ar * ar) + dy * dy);
++      if (l > r) { dx *= r / l; dy *= r / l; }
++      knobX = t.x0 + dx; knobY = t.y0 + dy;
++    } else {
++      const bool right = t.x0 > .75f, top = t.y0 < .5f;
++      pressed += top ? (right ? 'T' : 'H') : (right ? 'S' : 'P');
++    }
++  }
++  mapping.glViewport(0, 0, w, h);
++  mapping.glDisable(GL_DEPTH_TEST);
++  mapping.glDisable(GL_CULL_FACE);
++  mapping.glEnable(GL_BLEND);
++  mapping.glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
++  mapping.glUseProgram(prog);
++  mapping.glBindVertexArray(vao);
++  mapping.glBindBuffer(GL_ARRAY_BUFFER, vbo);
++  mapping.glEnableVertexAttribArray(0);
++  mapping.glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
++  auto draw = [&](std::vector<float>& v, float rr, float gg, float bb, float aa) {
++    if (v.empty()) return;
++    mapping.glBufferData(GL_ARRAY_BUFFER, v.size() * sizeof(float), v.data(), GL_STREAM_DRAW);
++    mapping.glUniform4f(uColor, rr, gg, bb, aa);
++    mapping.glDrawArrays(GL_TRIANGLES, 0, (GLsizei)(v.size() / 2));
++  };
++  const float rx = r * ar * 2.0f, ry = r * 2.0f;   // radius in NDC
++  std::vector<float> v;
++  ZfDisc(v, X(stickX), Y(stickY), rx * 1.3f, ry * 1.3f, 0.88f); draw(v, .93f, .92f, .89f, .55f); v.clear();
++  ZfDisc(v, X(knobX), Y(knobY), rx * 0.55f, ry * 0.55f, 0.0f); draw(v, .93f, .92f, .89f, .65f); v.clear();
++  for (const Btn& b : btns) {
++    const bool on = pressed.find(b.c) != std::string::npos;
++    ZfDisc(v, X(b.x), Y(b.y), rx, ry, 0.0f); draw(v, b.col[0], b.col[1], b.col[2], on ? .85f : .45f); v.clear();
++    ZfLetter(v, b.c, X(b.x), Y(b.y), rx * .8f, ry * .8f); draw(v, .97f, .96f, .93f, .95f); v.clear();
++  }
++  mapping.glDisableVertexAttribArray(0);
++  mapping.glBindVertexArray(0);
++  mapping.glUseProgram(0);
++  mapping.glDisable(GL_BLEND);
++}
++#endif
++
+ void OpenGLRenderer3D::SwapBuffers() {
++#ifdef ZF_GLES
++  ZfDrawTouchOverlay(context_width, context_height);
++#endif
+   SDL_GL_SwapWindow(window);
+   presentedFrames++;
+ 
+@@ -308,6 +454,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
  }
  
  void OpenGLRenderer3D::WriteRecordedFrame() {
@@ -1003,7 +1145,7 @@ index 71227db..61af789 100644
    std::lock_guard<std::mutex> lock(frameRecordingMutex);
    if (frameRecordingPath.empty() || frameRecordingGaveUp) return;
  
-@@ -628,6 +678,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
+@@ -628,6 +784,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
    quadBuffer = CreateSimpleVertexBuffer(quadVertices, sizeof(quadVertices));
  }
  
@@ -1023,7 +1165,7 @@ index 71227db..61af789 100644
  bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullscreen) {
    this->context_width = width;
    this->context_height = height;
-@@ -659,6 +722,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+@@ -659,6 +828,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
  
    SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
@@ -1035,7 +1177,7 @@ index 71227db..61af789 100644
  
    // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
    // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
-@@ -716,7 +784,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+@@ -716,7 +890,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
  #define SDL_PROC(ret, func, params)                                               \
    do {                                                                            \
      *reinterpret_cast<void**>(&(mapping.func)) = SDL_GL_GetProcAddress(#func);    \
@@ -1045,7 +1187,7 @@ index 71227db..61af789 100644
        Log(e_FatalError, "OpenGLRenderer3D", "CreateContext",                      \
            "Couldn't load GL function " #func ": " + std::string(SDL_GetError())); \
        SDL_GL_DeleteContext(context);                                              \
-@@ -2159,6 +2228,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2159,6 +2334,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
      }
@@ -1060,7 +1202,7 @@ index 71227db..61af789 100644
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
      // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-@@ -2174,8 +2251,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2174,8 +2357,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
    }
  
    if (!multisample) {
@@ -1095,7 +1237,7 @@ index 71227db..61af789 100644
    } else {
      // todo: needs opengl 3.2 libs!
      // glTexImage2DMultiSample(GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 5,
-@@ -2261,7 +2364,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
+@@ -2261,7 +2470,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
    int h = source->h;
  
    SDL_LockSurface(source);
@@ -1155,7 +1297,7 @@ index 71227db..61af789 100644
    SDL_UnlockSurface(source);
  
    if (mipmaps) {
-@@ -2471,6 +2626,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
+@@ -2471,6 +2732,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
      source_flat.append("\n");
    }
  
@@ -1183,7 +1325,7 @@ index 71227db..61af789 100644
    const char* sourceChar = source_flat.c_str();
    mapping.glShaderSource(shaderID, 1, &sourceChar, nullptr);
    mapping.glCompileShader(shaderID);
-@@ -2986,6 +3162,9 @@ void OpenGLRenderer3D::operator()() {
+@@ -2986,6 +3268,9 @@ void OpenGLRenderer3D::operator()() {
            break;
        }
  
@@ -1205,3 +1347,13 @@ index 6cf6467..2e02c74 100644
    // Measures the presented frame for the exposure to adapt toward (autoexposure.hpp).
    void MeasureFrameBrightness();
    bool contextIsActive;
+diff --git a/src/systems/graphics/rendering/sdl_glfuncs.h b/src/systems/graphics/rendering/sdl_glfuncs.h
+index 4fbb66d..43f2915 100644
+--- a/src/systems/graphics/rendering/sdl_glfuncs.h
++++ b/src/systems/graphics/rendering/sdl_glfuncs.h
+@@ -434,3 +434,5 @@ SDL_PROC_UNUSED(void,glVertex4s,(GLshort x, GLshort y, GLshort z, GLshort w))
+ SDL_PROC_UNUSED(void,glVertex4sv,(const GLshort *v))
+ SDL_PROC_UNUSED(void,glVertexPointer,(GLint size, GLenum type, GLsizei stride, const GLvoid *pointer))
+ SDL_PROC(void,glViewport,(GLint x, GLint y, GLsizei width, GLsizei height))
++SDL_PROC(void,glUniform4f,(GLint,GLfloat,GLfloat,GLfloat,GLfloat))
++SDL_PROC(void,glDisableVertexAttribArray,(GLuint))

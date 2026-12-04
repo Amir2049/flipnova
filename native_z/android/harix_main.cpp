@@ -7,12 +7,45 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <cstring>
+#include <iterator>
 #include <fstream>
 #include <sstream>
 #include <string>
 #include <vector>
+#include <csignal>
+#include <fcntl.h>
 
 int zf_main_entry(int argc, const char** argv);
+
+// What went wrong last time, shown on the next start: everything the game prints goes to harix_out.txt, and a
+// crash writes its signal to harix_crash.txt (async-signal-safe: open/write only).
+static char g_crashPath[512];
+static void CrashHandler(int sig) {
+  int fd = open(g_crashPath, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (fd >= 0) {
+    const char* m = sig == SIGSEGV ? "crash: SIGSEGV (bad memory access)\n" : sig == SIGABRT ? "crash: SIGABRT (abort)\n"
+                    : sig == SIGBUS ? "crash: SIGBUS\n" : sig == SIGFPE ? "crash: SIGFPE\n" : "crash: signal\n";
+    write(fd, m, strlen(m));
+    close(fd);
+  }
+  signal(sig, SIG_DFL);
+  raise(sig);
+}
+
+static std::string tail_lines(const std::string& path, int n) {
+  std::ifstream f(path);
+  std::vector<std::string> lines;
+  std::string l;
+  while (std::getline(f, l)) {
+    if (l.find("ALSA") != std::string::npos) continue;
+    lines.push_back(l.size() > 160 ? l.substr(0, 160) : l);
+    if ((int)lines.size() > n) lines.erase(lines.begin());
+  }
+  std::string out;
+  for (auto& x : lines) out += x + "\n";
+  return out;
+}
 
 static const char* kVersion = "harix-data-1";
 
@@ -62,6 +95,22 @@ extern "C" int SDL_main(int argc, char* argv[]) {
     SDL_Log("HARIX: copied %d data files", n);
     std::ofstream(stamp) << kVersion << "\n";
   }
+  // the last run: if it crashed or never got to the match, say so (a screenshot of this tells what failed)
+  const std::string outPath = root + "/harix_out.txt", crashPath = root + "/harix_crash.txt";
+  {
+    std::ifstream cf(crashPath);
+    std::string crash((std::istreambuf_iterator<char>(cf)), std::istreambuf_iterator<char>());
+    if (!crash.empty()) {
+      const std::string msg = crash + "\nlast lines:\n" + tail_lines(outPath, 14);
+      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HARIX - last run crashed", msg.c_str(), nullptr);
+      remove(crashPath.c_str());
+    }
+  }
+  snprintf(g_crashPath, sizeof(g_crashPath), "%s", crashPath.c_str());
+  for (int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL}) signal(sig, CrashHandler);
+  freopen(outPath.c_str(), "w", stdout);
+  setvbuf(stdout, nullptr, _IOLBF, 0);
+  dup2(fileno(stdout), 2);
   SDL_DisplayMode mode{};
   SDL_GetCurrentDisplayMode(0, &mode);
   int w = mode.w, h = mode.h;

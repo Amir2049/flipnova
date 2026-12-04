@@ -22,10 +22,10 @@ J
 javac -nowarn --release 8 -cp "$T/android-34/android.jar" -d "$W/classes" $(find "$W/src" -name "*.java") 2>&1 | grep -v "^Note:\|warning" || true
 java -cp "$T/r8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "$T/android-34/android.jar" \
   --output "$W/apk" $(find "$W/classes" -name "*.class") 2>&1 | grep -v "JAVA_\|Picked up" || true
-cat > "$W/AndroidManifest.xml" <<'M'
+cat > "$W/AndroidManifest.xml" <<M
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.harix.game"
-    android:versionCode="2" android:versionName="0.2" android:installLocation="auto">
+    android:versionCode="${VCODE:-3}" android:versionName="${VNAME:-0.3}" android:installLocation="auto">
   <uses-feature android:glEsVersion="0x00030000" android:required="true" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
   <uses-permission android:name="android.permission.VIBRATE" />
