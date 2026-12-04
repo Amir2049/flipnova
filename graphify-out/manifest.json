@@ -1458,9 +1458,9 @@
     "semantic_hash": ""
   },
   "harix/release.sh": {
-    "mtime": 1796378572.2299302,
-    "seen": 1796378603.7482977,
-    "ast_hash": "d697d52058d475c05126575cd8000858",
+    "mtime": 1796378806.78141,
+    "seen": 1796380162.61431,
+    "ast_hash": "e67b367d383a672cd9c2f178564da473",
     "semantic_hash": ""
   },
   ".claude/CLAUDE.md": {
@@ -1470,15 +1470,27 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796378073.100847,
-    "seen": 1796378603.748531,
-    "ast_hash": "dfe5fa7939121e96d61b54077cc9ab84",
+    "mtime": 1796380160.5605023,
+    "seen": 1796380162.6144853,
+    "ast_hash": "3bc1c04555567e71a2094bbf4562c84e",
     "semantic_hash": ""
   },
   "harix/README.md": {
-    "mtime": 1796378591.6819315,
-    "seen": 1796378603.7485816,
-    "ast_hash": "1f36547b3208fb8b9c8c82d3cab0a883",
+    "mtime": 1796380160.559687,
+    "seen": 1796380162.6145165,
+    "ast_hash": "9bf6fae91db1e349fa0e65d0c192eb6f",
+    "semantic_hash": ""
+  },
+  "harix/engine/graph/graph.json": {
+    "mtime": 1796380137.052501,
+    "seen": 1796380162.6143045,
+    "ast_hash": "45374bacac8f9adc88c689875ccf2e10",
+    "semantic_hash": ""
+  },
+  "harix/engine/graph/GRAPH_REPORT.md": {
+    "mtime": 1796380137.0535517,
+    "seen": 1796380162.6145198,
+    "ast_hash": "8bdb96e0cb90925d1e001d4724c6321b",
     "semantic_hash": ""
   }
 }

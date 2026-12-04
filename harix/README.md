@@ -7,7 +7,7 @@ AFC, the older Godot game.
 
 ## Download
 
-The latest build: <https://github.com/amir2049/flipnova/raw/apk/HARIX-0.4.apk> (the `apk` branch).
+The latest build: <https://github.com/amir2049/flipnova/raw/apk/HARIX-0.5.apk> (the `apk` branch).
 
 Best storage for the APKs is GitHub Releases: up to 2 GB per file, outside git history, a permanent link per
 version. `release.sh` does it from any machine where `gh` is signed in. Cloud Claude sessions are not allowed to
@@ -74,6 +74,9 @@ again only when it changes.
 - `graph.json` is the graph itself.
 - `GRAPH_REPORT.md` summarizes the main parts and links.
 - `graph.html` opens it in a browser.
+
+The game engine itself (their source with our patch, 12,735 nodes) has its own graph in
+`engine/graph/`; ask it with `graphify query "<question>" --graph harix/engine/graph/graph.json`.
 
 Rebuild it after code changes with `pip install graphifyy` then `graphify update .` (no AI cost).
 

@@ -179,11 +179,12 @@ index 4e7ff0c..ffc58bb 100644
  
    MessageQueue<e_GameTaskMessage> messageQueue;
 diff --git a/src/hid/scriptedgamepad.cpp b/src/hid/scriptedgamepad.cpp
-index b48d54a..becaf51 100644
+index b48d54a..9f38cce 100644
 --- a/src/hid/scriptedgamepad.cpp
 +++ b/src/hid/scriptedgamepad.cpp
-@@ -1,9 +1,19 @@
+@@ -1,9 +1,20 @@
 +#include <atomic>
++#include <SDL2/SDL.h>
 +#include <fstream>
 +#include <sstream>
  // written by bastiaan konings schuiling 2008 - 2015
@@ -202,7 +203,7 @@ index b48d54a..becaf51 100644
  
  namespace {
  
-@@ -22,6 +32,22 @@ constexpr int kIdleGapReads = 55;
+@@ -22,6 +33,22 @@ constexpr int kIdleGapReads = 55;
  }  // namespace
  
  ScriptedGamepad::ScriptedGamepad() {
@@ -225,7 +226,7 @@ index b48d54a..becaf51 100644
    deviceType = e_HIDeviceType_Scripted;
    identifier = "scripted-gamepad";
  
-@@ -34,10 +60,71 @@ void ScriptedGamepad::LoadConfig() {}
+@@ -34,10 +61,77 @@ void ScriptedGamepad::LoadConfig() {}
  
  void ScriptedGamepad::SaveConfig() {}
  
@@ -236,6 +237,12 @@ index b48d54a..becaf51 100644
 +}
 +
 +static std::atomic<int> g_attacking{1};
++static std::atomic<unsigned int> g_matchLive_ms{0};
++void ScriptedGamepad::MarkMatchLive() { g_matchLive_ms.store(SDL_GetTicks() | 1u); }
++bool ScriptedGamepad::IsMatchLive() {
++  const unsigned int t = g_matchLive_ms.load();
++  return t && SDL_GetTicks() - t < 400;
++}
 +void ScriptedGamepad::SetAttacking(bool a) { g_attacking.store(a ? 1 : 0); }
 +bool ScriptedGamepad::IsAttacking() { return g_attacking.load() != 0; }
 +
@@ -298,7 +305,7 @@ index b48d54a..becaf51 100644
    if (queryCount == 1) {
      printf(
          "[menu-smoke] scripted gamepad: input sampled, driving a human player in a live match\n");
-@@ -67,6 +154,7 @@ bool ScriptedGamepad::GetButton(e_ButtonFunction buttonFunction) {
+@@ -67,6 +161,7 @@ bool ScriptedGamepad::GetButton(e_ButtonFunction buttonFunction) {
  }
  
  float ScriptedGamepad::GetButtonValue(e_ButtonFunction buttonFunction) {
@@ -306,7 +313,7 @@ index b48d54a..becaf51 100644
    // Short passes only (see GetDirection). Shot stays 0 so the driver never
    // whacks the ball toward the stands, which would stall the match clock.
    if (buttonFunction == e_ButtonFunction_ShortPass)
-@@ -76,6 +164,7 @@ float ScriptedGamepad::GetButtonValue(e_ButtonFunction buttonFunction) {
+@@ -76,6 +171,7 @@ float ScriptedGamepad::GetButtonValue(e_ButtonFunction buttonFunction) {
  
  void ScriptedGamepad::SetButton(e_ButtonFunction, bool) {}
  
@@ -316,7 +323,7 @@ index b48d54a..becaf51 100644
    return false;
  }
 diff --git a/src/hid/scriptedgamepad.hpp b/src/hid/scriptedgamepad.hpp
-index 7b133cd..c3462e7 100644
+index 7b133cd..af8e873 100644
 --- a/src/hid/scriptedgamepad.hpp
 +++ b/src/hid/scriptedgamepad.hpp
 @@ -14,6 +14,9 @@
@@ -329,13 +336,15 @@ index 7b133cd..c3462e7 100644
  #include "base/math/vector3.hpp"
  #include "ihidevice.hpp"
  
-@@ -36,11 +39,28 @@ public:
+@@ -36,11 +39,30 @@ public:
    virtual Vector3 GetDirection();
  
    bool IsScriptedInput() const { return true; }
 +  static void MarkKickoff();
 +  static void SetAttacking(bool attacking);  // our side has the ball: the touch buttons show attacking names
 +  static bool IsAttacking();
++  static void MarkMatchLive();   // a match is being played: the touch controls show (not over loading or menus)
++  static bool IsMatchLive();
 +  // "input_script" "auto": the match writes the stick and buttons each tick from what it sees
 +  // (Match::DriveAutoInput); the pad just hands them to the human controller.
 +  static void SetAuto(float x, float y, const std::string& buttons);  // the script's clock starts when the ball is first in play
@@ -358,6 +367,25 @@ index 7b133cd..c3462e7 100644
  };
  
  #endif
+diff --git a/src/main.cpp b/src/main.cpp
+index 4528993..7197647 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -440,6 +440,14 @@ int main(int argc, const char** argv) {
+   // todo: let systemmanager init systems?
+   graphicsSystem->Initialize(*config);
+   audioSystem->Initialize(*config);
++#ifdef __ANDROID__
++  {   // the 2D scene, menus and HUD are laid out for the size the screen really has
++    int gw, gh, gb;
++    graphicsSystem->GetContextSize(gw, gh, gb);
++    config->SetInt("context_x", gw);
++    config->SetInt("context_y", gh);
++  }
++#endif
+ 
+   // init scenes
+ 
 diff --git a/src/managers/environmentmanager.cpp b/src/managers/environmentmanager.cpp
 index a395d3d..4d23b6a 100644
 --- a/src/managers/environmentmanager.cpp
@@ -380,7 +408,7 @@ index a395d3d..4d23b6a 100644
  
  void EnvironmentManager::Pause_ms(int duration) {
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..a8ac7c8 100644
+index 863c8c6..06dcbb3 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -630,11 +658,12 @@ index 863c8c6..a8ac7c8 100644
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5569,28 @@ void Match::Process() {
+@@ -5376,6 +5569,29 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
 +  if (IsInPlay()) ScriptedGamepad::MarkKickoff();
++  ScriptedGamepad::MarkMatchLive();
 +  ScriptedGamepad::SetAttacking(GetTeam(0)->HasPossession() ||
 +                                (!GetTeam(1)->HasPossession() && GetLastTouchTeamID() == 0));
 +  {
@@ -848,7 +877,7 @@ index f8b0ad1..14cd141 100644
  
    // how much [-1 * this value .. +1 * this value] offset we can add to the above tactics.
 diff --git a/src/systems/graphics/graphics_system.cpp b/src/systems/graphics/graphics_system.cpp
-index b556c34..aa1e26b 100644
+index b556c34..7408a7a 100644
 --- a/src/systems/graphics/graphics_system.cpp
 +++ b/src/systems/graphics/graphics_system.cpp
 @@ -10,6 +10,7 @@
@@ -877,6 +906,20 @@ index b556c34..aa1e26b 100644
    width = config.GetInt("context_x", 1280);
    height = config.GetInt("context_y", 720);
    bpp = config.GetInt("context_bpp", 32);
+@@ -47,6 +56,13 @@ void GraphicsSystem::Initialize(const Properties& config) {
+   if (!createContext->success) {
+     Log(e_FatalError, "GraphicsSystem", "Initialize", "Could not create context");
+   } else {
++#ifdef __ANDROID__
++    // a phone's real surface can be bigger than the display mode reported before the window existed (notch,
++    // navigation bar, immersive mode): the whole game, 2D included, follows what the renderer really got
++    int rw = width, rh = height, rb = bpp;
++    renderer3DTask->GetContextSize(rw, rh, rb);
++    if (rw > 0 && rh > 0) { width = rw; height = rh; }
++#endif
+     Log(e_Notice, "GraphicsSystem", "Initialize",
+         "Created context, resolution " + int_to_str(width) + " * " + int_to_str(height) + " @ " +
+             int_to_str(bpp) + " bpp");
 diff --git a/src/systems/graphics/rendering/null_renderer3d.hpp b/src/systems/graphics/rendering/null_renderer3d.hpp
 new file mode 100644
 index 0000000..904789d
@@ -971,7 +1014,7 @@ index 0000000..904789d
 +};
 +}  // namespace blunted
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-index 71227db..8521652 100644
+index 71227db..5522289 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
 +++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
 @@ -18,6 +18,94 @@
@@ -1080,7 +1123,7 @@ index 71227db..8521652 100644
      frameRecordingPacerRun.store(true);
      frameRecordingPacer = std::thread(FrameRecordingPacerLoop);
    }
-@@ -252,7 +342,148 @@ void StopFrameRecording() {
+@@ -252,7 +342,149 @@ void StopFrameRecording() {
    frameRecordingPath.clear();
  }
  
@@ -1138,6 +1181,7 @@ index 71227db..8521652 100644
 +    }
 +  }
 +  if (!tex || w <= 0 || h <= 0) return;
++  if (!ScriptedGamepad::IsMatchLive() && !getenv("ZF_TOUCHDEMO")) { g_zfFingers.clear(); return; }
 +  g_zfAspect = (float)w / (float)h;
 +  if (getenv("ZF_TOUCHDEMO") && g_zfFingers.empty()) {   // a screenshot test: a thumb on the stick, pass held
 +    g_zfFingers[9001] = {.13f, .70f, .17f, .64f, -1};
@@ -1229,7 +1273,7 @@ index 71227db..8521652 100644
    SDL_GL_SwapWindow(window);
    presentedFrames++;
  
-@@ -308,6 +539,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
+@@ -308,6 +540,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
  }
  
  void OpenGLRenderer3D::WriteRecordedFrame() {
@@ -1246,7 +1290,7 @@ index 71227db..8521652 100644
    std::lock_guard<std::mutex> lock(frameRecordingMutex);
    if (frameRecordingPath.empty() || frameRecordingGaveUp) return;
  
-@@ -628,6 +869,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
+@@ -628,6 +870,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
    quadBuffer = CreateSimpleVertexBuffer(quadVertices, sizeof(quadVertices));
  }
  
@@ -1266,7 +1310,7 @@ index 71227db..8521652 100644
  bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullscreen) {
    this->context_width = width;
    this->context_height = height;
-@@ -659,6 +913,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+@@ -659,6 +914,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
  
    SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
@@ -1278,7 +1322,7 @@ index 71227db..8521652 100644
  
    // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
    // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
-@@ -716,7 +975,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+@@ -716,7 +976,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
  #define SDL_PROC(ret, func, params)                                               \
    do {                                                                            \
      *reinterpret_cast<void**>(&(mapping.func)) = SDL_GL_GetProcAddress(#func);    \
@@ -1288,7 +1332,7 @@ index 71227db..8521652 100644
        Log(e_FatalError, "OpenGLRenderer3D", "CreateContext",                      \
            "Couldn't load GL function " #func ": " + std::string(SDL_GetError())); \
        SDL_GL_DeleteContext(context);                                              \
-@@ -2159,6 +2419,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2159,6 +2420,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
      }
@@ -1303,7 +1347,7 @@ index 71227db..8521652 100644
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
      // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-@@ -2174,8 +2442,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2174,8 +2443,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
    }
  
    if (!multisample) {
@@ -1338,7 +1382,7 @@ index 71227db..8521652 100644
    } else {
      // todo: needs opengl 3.2 libs!
      // glTexImage2DMultiSample(GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 5,
-@@ -2261,7 +2555,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
+@@ -2261,7 +2556,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
    int h = source->h;
  
    SDL_LockSurface(source);
@@ -1398,7 +1442,7 @@ index 71227db..8521652 100644
    SDL_UnlockSurface(source);
  
    if (mipmaps) {
-@@ -2471,6 +2817,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
+@@ -2471,6 +2818,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
      source_flat.append("\n");
    }
  
@@ -1426,7 +1470,7 @@ index 71227db..8521652 100644
    const char* sourceChar = source_flat.c_str();
    mapping.glShaderSource(shaderID, 1, &sourceChar, nullptr);
    mapping.glCompileShader(shaderID);
-@@ -2986,6 +3353,9 @@ void OpenGLRenderer3D::operator()() {
+@@ -2986,6 +3354,9 @@ void OpenGLRenderer3D::operator()() {
            break;
        }
  
