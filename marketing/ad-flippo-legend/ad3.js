@@ -313,7 +313,7 @@
   }
   // SKINS — drawn: all 20 of the game's skins drop into a grid on the beat with a running counter, a domino flip
   // wave runs along both rows, they all hop on beat 3, then the frame shatters into the claim.
-  const SK20 = FF.SKINS.slice(0, 20).map((k) => k.id);
+  const SK20 = FF.SKINS.filter((k) => !['owner', 'soon', 'code'].includes(k.unlock)).slice(0, 20).map((k) => k.id); // only skins a player can get
   function skins(f) {
     const lt = f - S.skins.a, len = S.skins.b - S.skins.a; sky(f, '#10224a', '#05060d', 5);
     const sc = 9, cols = 10, gx0 = W / 2 - (cols - 1) * 180 / 2; let n = 0;
@@ -326,7 +326,7 @@
       g.save(); g.globalAlpha = cl(k * 3); g.translate(fx, fy - hop); g.scale(1, Math.abs(flip) < 0.15 ? 0.15 * Math.sign(flip || 1) : flip); FF.drawFlippoBig(g, -10 * sc, -12 * sc, sc, { skin: id, face: lt > 50 ? 'joy' : 'focus', t: (lt + i * 4) / 30 }); g.restore();
     });
     g.restore();
-    ptext(n + ' SKINS', W / 2, 170, 150, n === 20 ? YE : TX, { glow: n === 20 ? 'rgba(255,210,63,0.6)' : null });
+    ptext(n === 20 ? '40+ SKINS' : n * 2 + ' SKINS', W / 2, 170, 150, n === 20 ? YE : TX, { glow: n === 20 ? 'rgba(255,210,63,0.6)' : null }); // 47 obtainable in the game
     if (lt === 36) cue(f, 'flip', 0.9);
     if (lt === 34) { cue(f, 'hit', 0.8); shake = 10; burst(W / 2, 170, 70, [YE, '#fff', CY, PU], 30); }
     if (lt === 54) { cue(f, 'coin', 0.8); burst(W / 2, 760, 90, [YE, CY, PU, RE, '#fff'], 34, { up: 6 }); }
