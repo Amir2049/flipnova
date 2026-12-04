@@ -94,26 +94,55 @@
   const enterZoom = (lt, n) => { const k = seg(lt, 0, n); return { s: lerp(0.62, 1, p4out(k)), blur: (1 - p4out(k)) * 14 }; };
 
   // ======================================================== SHOTS
+  // HOOK — "gravity broke": built in Motion Canvas (VideoZero), absurd hook (hook-product-video-hooks):
+  // the whole world falls UP on frame 1, slams the ceiling on beat 1, one tap on beat 2, slams back on beat 3.
   function hook(f, blk) {
-    const lt = f - S.hook.a, len = S.hook.b - S.hook.a;
-    const k = p2io(seg(lt, 3 * B - 4, 3 * B + 5)), ant = Math.sin(Math.PI * seg(lt, 3 * B - 12, 3 * B - 4)) * -0.07, rot = Math.PI * k + ant, moving = k > 0 && k < 1;
-    if (moving) for (let i = 3; i >= 1; i--) full(blk, { rot: Math.PI * p2io(seg(lt - i, 3 * B - 4, 3 * B + 5)), a: 0.18, s: 1.08 });
-    const ex = exitZoom(lt, len, 6);
-    full(blk, { rot, s: (1 + 0.08 * Math.sin(Math.PI * k)) * ex.s, filter: moving || ex.blur > 0.5 ? 'blur(' + Math.max(moving ? 3 : 0, ex.blur) + 'px)' : null });
-    if (lt === 3 * B - 4) { cue(f, 'flip', 1); shake = 14; }
-    if (lt === 3 * B + 2) burst(W / 2, H / 2 + 40, 70, [CY, PU, YE, '#fff'], 34, { flat: 0.7 });
-    band(0, 520, 0.85);
-    line('ضغطة واحدة…', W / 2, 250, 150, TX, 1, { shadow: true, out: seg(lt, len - 5, len) });
-    line('والدنيا تتقلب', W / 2, 430, 150, YE, seg(lt, 2 * B, 2 * B + 12), { shadow: true, out: seg(lt, len - 5, len) });
+    const lt = f - S.hook.a, len = S.hook.b - S.hook.a, ex = exitZoom(lt, len, 6);
+    full(blk, { s: ex.s, filter: ex.blur > 0.5 ? 'blur(' + ex.blur + 'px)' : null });
+    if (lt === 0) cue(f, 'whoosh', 0.8);
+    if (lt === 18) { cue(f, 'land', 1); shake = 10; }
+    if (lt === 34) cue(f, 'tap', 1);
+    if (lt === 53) { cue(f, 'flip', 1); shake = 14; burst(W / 2, H - 150, 40, [CY, PU, YE, '#fff'], 26, { up: 10 }); }
   }
-  function portal(f, blk) {
-    const lt = f - S.portal.a, en = enterZoom(lt, 7);
-    full(blk, { s: en.s, filter: en.blur > 0.5 ? 'blur(' + en.blur + 'px)' : null });
-    // grade the monochrome block into the brand: multiply a cyan→violet field, then lift the blacks to ink
-    g.save(); g.globalCompositeOperation = 'multiply'; const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#5fe6ff'); gr.addColorStop(0.55, '#c9a2ff'); gr.addColorStop(1, '#ff8fb8'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = 'lighten'; g.fillStyle = '#05060d'; g.fillRect(0, 0, W, H); g.restore();
-    if (lt === 0) cue(f, 'portal', 1);
-    if (lt === 2 * B + 6) { cue(f, 'swap', 0.8); flash = 0.35; flashCol = '#c9a2ff'; }
+  // TITLE — the game's own logo, drawn with the game's pixel font exactly as main.js does it
+  // (FLIP white, PO gold, #05060d outline, blue|purple bars, purple glow) over the real menu background world.
+  const LOGO = 'FLIPNOVA', NL = LOGO.length, LSC = 30, LAND = [6, 11, 16, 21, 36, 36, 36, 36], BARW = 20.5;
+  function letter(ch, x, y, col, sx, sy, glow) {
+    g.save(); g.imageSmoothingEnabled = false; g.translate(x, y); g.scale(sx, sy);
+    if (glow) { g.shadowColor = 'rgba(180,92,255,' + glow + ')'; g.shadowBlur = 70; }
+    FF.font.draw(g, ch, -3 * LSC, -4.5 * LSC, { scale: LSC, color: col, outline: '#05060d' }); g.restore();
+  }
+  function portal(f) {
+    const lt = f - S.portal.a, len = S.portal.b - S.portal.a, en = enterZoom(lt, 7), ex = exitZoom(lt, len, 6);
+    const bgS = shot('clockbg', { seed: 7, startX: 2600, world: 'clock', pre: 0.4 });
+    full(bgS.frame(), { pixel: true, s: 1.04 * en.s * ex.s, filter: 'blur(' + (2 + en.blur + ex.blur) + 'px)' });
+    g.fillStyle = 'rgba(5,6,13,0.55)'; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2, H / 2); g.scale(en.s * ex.s, en.s * ex.s); g.translate(-W / 2, -H / 2);
+    if (ex.blur > 0.5) g.filter = 'blur(' + ex.blur + 'px)';
+    const lw = NL * 6 * LSC, x0 = W / 2 - lw / 2, cy = 400, settled = seg(lt, 36, 44), glow = lt >= 36 ? 0.55 + 0.35 * Math.exp(-(lt - 36) / 6) : 0;
+    for (let i = 0; i < NL; i++) {
+      const t = LAND[i], up = i >= 4, cx = x0 + i * 6 * LSC + 3 * LSC, col = up ? FF.COLORS.coin : '#ffffff';
+      if (lt < t - 9) continue;
+      if (lt < t) { const k = p3in(seg(lt, t - 9, t)); letter(LOGO[i], cx, cy + (up ? 1 : -1) * (1 - k) * 760, col, 1, up ? -1 : 1, 0); continue; }
+      const k = seg(lt, t, t + 9), sy = 1 - 0.32 * Math.pow(1 - k, 2) * Math.cos(k * 9), py = cy + (up ? -1 : 1) * 4.5 * LSC * (1 - sy);
+      letter(LOGO[i], cx, py, col, 1 / sy, sy, glow);
+      if (lt === t) { burst(cx, cy + (up ? -1 : 1) * 4.6 * LSC, up ? 30 : 16, up ? [YE, '#fff', PU] : ['#fff', CY], up ? 26 : 16, { flat: 0.4, size: 10 }); cue(f, up ? 'boom' : 'tick', up ? 0.7 : 0.8); if (!up) shake = 5; }
+    }
+    if (lt === 36) { flash = 0.4; flashCol = '#c9a2ff'; shake = 16; cue(f, 'flip', 0.8); }
+    // the underline bars sweep out from the middle (blue left, purple right)
+    const bw = BARW * LSC * p4out(settled), by = cy + 4.5 * LSC + 0.9 * LSC;
+    g.fillStyle = FF.COLORS.blue; g.fillRect(W / 2 - bw, by, bw, LSC * 0.67); g.fillStyle = FF.COLORS.purple; g.fillRect(W / 2, by, bw, LSC * 0.67);
+    // beat 3: the menu's PLAY button look (pink→orange gradient, cream rim) + Flippo; beat 4: free tagline
+    const bk = seg(lt, 54, 64), BY = 820;
+    if (bk > 0) { const sc = backOut(bk), bwid = 760, bh = 150, bx = W / 2 - bwid / 2, byy = BY - bh / 2;
+      g.save(); g.translate(W / 2, BY); g.scale(sc, sc); g.translate(-W / 2, -BY);
+      g.shadowColor = 'rgba(255,80,120,0.6)'; g.shadowBlur = 50; g.fillStyle = '#ffe9c4'; g.fillRect(bx - 8, byy - 8, bwid + 16, bh + 16); g.shadowBlur = 0;
+      const gr = g.createLinearGradient(bx, 0, bx + bwid, 0); gr.addColorStop(0, '#ff3d7f'); gr.addColorStop(1, '#ff7a3d'); g.fillStyle = gr; g.fillRect(bx, byy, bwid, bh);
+      g.font = '900 96px Cairo'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillText('العب مجانًا', W / 2 + 40, BY + 6); g.fillStyle = '#fff'; g.fillText('العب مجانًا', W / 2 + 34, BY);
+      g.fillStyle = '#b8304e'; g.fillRect(bx + 60, byy + 34, 84, 84); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(bx + 88, byy + 52); g.lineTo(bx + 124, byy + 76); g.lineTo(bx + 88, byy + 100); g.closePath(); g.fill();
+      g.restore(); if (lt === 54) cue(f, 'cta', 0.8); }
+    const fk = seg(lt, 58, 70); if (fk > 0) { g.save(); g.imageSmoothingEnabled = false; const hop = Math.abs(Math.sin(lt * 0.35)) * 14 * (lt > 70 ? 1 : 0); FF.drawFlippoBig(g, lerp(-400, 170, p4out(fk)), 600 - hop, 20, { skin: 'flippo', face: 'joy', t: lt / 30 }); g.restore(); }
+    g.restore();
   }
   // "How to play": vector scene built and rendered in Motion Canvas (VideoZero skills), offset 7 frames so the taps land on the beat
   function howto(f, blk) {
@@ -122,18 +151,37 @@
     if (lt === 36 || lt === 63) cue(f, 'tap', 0.8);
     if (lt === 42 || lt === 69) cue(f, 'flip', 0.6);
   }
-  let mFlip = 0, mFlipF = -99;
+  // GAMEPLAY — real run (volcano, seed 11): close-up follow cam, 4 near-miss flips retimed onto the beats,
+  // slow-mo into each flip (speed ramp), camera roll punch, shockwave, RGB split, combo counter in the game's font.
+  let mFlip = 0, mFlipF = -99, mCount = 0, camY = null, mDir = 1;
+  const MK = [[0, 52], [9, 70], [27, 96], [45, 121], [63, 147], [90, 179]];
+  function mTarget(lt) { for (let i = 0; i < MK.length - 1; i++) { const [a, sa] = MK[i], [b, sb] = MK[i + 1]; if (lt <= b) { const u = (lt - a) / (b - a), w = 0.5 * u + 0.5 * (u * u * (3 - 2 * u)); return Math.round(sa + (sb - sa) * w); } } return 179; }
   function mech(f) {
     const lt = f - S.mech.a, len = S.mech.b - S.mech.a, ex = exitZoom(lt, len, 6);
-    const s = shot('neon', { seed: 4242, startX: 0, pre: 1.0 }), src = s.frame();
-    if (s.flipped) { mFlip = s.gm.p.grav < 0 ? 1 : 0; mFlipF = lt; cue(f, 'flip', 0.75); burst(W * 0.34, mFlip ? 260 : 820, 26, [mFlip ? PU : CY, '#fff'], 22, { up: mFlip ? -8 : 8 }); }
-    full(src, { pixel: true, s: lerp(1.12, 1, expoOut(seg(lt, 0, 12))) * ex.s, filter: ex.blur > 0.5 ? 'blur(' + ex.blur + 'px)' : null });
-    const col = mFlip ? PU : CY; g.fillStyle = col; g.fillRect(0, 0, W, 10); g.fillRect(0, H - 10, W, 10);
-    band(0, 330, 0.8);
-    const sw = seg(lt, mFlipF, mFlipF + 8), t1 = mFlip ? 'البنفسجي = سقف' : 'الأزرق = أرض', t0 = mFlip ? 'الأزرق = أرض' : 'البنفسجي = سقف';
-    if (mFlipF > 0 && sw < 1) line(t0, W / 2, 175, 120, mFlip ? CY : PU, 1, { out: sw });
-    line(t1, W / 2, 175, 120, col, mFlipF > 0 ? sw : seg(lt, 2, 14), { shadow: true });
-    if (lt < 4) { g.fillStyle = 'rgba(255,255,255,' + (1 - lt / 4) * 0.8 + ')'; g.fillRect(0, 0, W, H); }
+    const s = shot('vol', { seed: 11, startX: 15000, world: 'volcano' }); s.n = s.n || 0;
+    const gr0 = s.gm.p.grav; while (s.n < mTarget(lt)) { s.step(); s.n++; }
+    gx.clearRect(0, 0, gc.width, gc.height); s.gm.render(gx);
+    const p = s.gm.p;
+    if (p.grav !== gr0 && lt > 0) { mFlip = p.grav < 0 ? 1 : 0; mFlipF = lt; mCount++; mDir = -mDir; cue(f, 'flip', 0.9); flash = 0.22; flashCol = mFlip ? '#c9a2ff' : '#9ff0ff'; shake = 12; }
+    const d = lt - mFlipF, bump = d >= 0 && d < 12 ? Math.sin(Math.PI * d / 12) : 0;
+    const Z = 1.85 - 0.3 * bump, cw = FF.W / Z, ch = FF.H / Z;
+    if (camY === null) camY = p.y; camY += (p.y + FF.PH / 2 - camY) * 0.3;
+    const sx = cl(FF.PLAYER_X + FF.PW / 2 - cw * 0.32, 0, FF.W - cw), sy = cl(camY - ch / 2, 0, FF.H - ch);
+    const src = d >= 0 && d < 4 ? split(gc, (4 - d) * 2) : gc;
+    const roll = mDir * 0.07 * (d >= 0 ? Math.exp(-d / 5) * Math.cos(d * 0.6) : 0), m = 1.08 * ex.s;
+    g.save(); g.imageSmoothingEnabled = false; if (ex.blur > 0.5) g.filter = 'blur(' + ex.blur + 'px)';
+    g.translate(W / 2, H / 2); g.rotate(roll); g.drawImage(src, sx, sy, cw, ch, -W / 2 * m, -H / 2 * m, W * m, H * m); g.restore();
+    // shockwave ring from Flippo on each flip
+    if (d >= 0 && d < 14) { const k = d / 14, px = (FF.PLAYER_X + FF.PW / 2 - sx) / cw * W, py = (p.y + FF.PH / 2 - sy) / ch * H;
+      g.save(); g.strokeStyle = mFlip ? PU : CY; g.globalAlpha = 1 - k; g.lineWidth = 26 * (1 - k) + 2; g.beginPath(); g.arc(px, py, 40 + p4out(k) * 420, 0, Math.PI * 2); g.stroke(); g.restore();
+      if (d === 0) burst(px, py, 34, [mFlip ? PU : CY, '#fff', YE], 30); }
+    const col = mFlip ? PU : CY; g.fillStyle = col; g.fillRect(0, 0, W, 12); g.fillRect(0, H - 12, W, 12);
+    band(0, 300, 0.75); line('اقلب… قبل الشوك', W / 2, 150, 120, TX, seg(lt, 3, 14), { shadow: true, out: seg(lt, len - 6, len) });
+    // combo counter in the game's pixel font
+    if (mCount > 0) { const pk = cl(1 - d / 8), sc = 1 + 0.5 * pk * pk, txt = 'FLIP x' + mCount, sz = 11, tw = FF.font.width(txt, sz);
+      g.save(); g.imageSmoothingEnabled = false; g.translate(W - 120 - tw / 2, H - 150); g.scale(sc, sc); g.rotate(-0.06 * pk * mDir);
+      FF.font.draw(g, txt, -tw / 2, -4.5 * sz, { scale: sz, color: mCount >= 4 ? FF.COLORS.coin : '#ffffff', outline: '#05060d' }); g.restore(); }
+    if (lt < 4) { g.fillStyle = 'rgba(255,255,255,' + (1 - lt / 4) * 0.7 + ')'; g.fillRect(0, 0, W, H); }
   }
   function orbit(f, blk) {
     const lt = f - S.orbit.a, len = S.orbit.b - S.orbit.a, en = enterZoom(lt, 7), ex = exitZoom(lt, len, 5);
@@ -208,13 +256,20 @@
   }
   function end(f, blk) {
     const lt = f - S.end.a;
-    full(blk, { filter: lt < 5 ? 'blur(' + (10 - lt * 2) + 'px)' : null });
+    // end card = the game's own menu: pixel logo (FLIP white, PO gold, bars) over the dimmed clockwork demo
+    const bg = shot('clockend', { seed: 19, startX: 900, world: 'clock', pre: 0.3 });
+    full(bg.frame(), { pixel: true, s: 1.04, filter: 'blur(' + (lt < 5 ? 12 - lt * 2 : 2) + 'px)' }); g.fillStyle = 'rgba(5,6,13,0.6)'; g.fillRect(0, 0, W, H);
+    const lw = NL * 6 * LSC, x0 = W / 2 - lw / 2, cy = 420, glow = 0.55 + 0.4 * Math.exp(-lt / 8);
+    for (let i = 0; i < NL; i++) { const t = i * 1.5, k = seg(lt, t - 5, t), up = i >= 4, cx = x0 + i * 6 * LSC + 3 * LSC;
+      if (lt < t - 5) continue; const sy = lt < t ? 1 : 1 - 0.3 * Math.pow(1 - seg(lt, t, t + 8), 2);
+      g.save(); g.globalAlpha = k; letter(LOGO[i], cx, cy + (1 - p4out(k)) * (up ? 260 : -260), up ? FF.COLORS.coin : '#ffffff', 1 / sy, sy, glow); g.restore(); }
+    const bw = BARW * LSC * p4out(seg(lt, 8, 18)), by = cy + 5.4 * LSC; g.fillStyle = FF.COLORS.blue; g.fillRect(W / 2 - bw, by, bw, LSC * 0.67); g.fillStyle = FF.COLORS.purple; g.fillRect(W / 2, by, bw, LSC * 0.67);
     if (lt === 0) cue(f, 'logo', 1);
-    if (lt === 4) { burst(W / 2, 330, 140, [YE, CY, PU, RE, '#fff'], 38, { up: 6 }); }
-    const fk = seg(lt, 6, 16), fy = lerp(-200, 205, fk * fk); // falls under gravity (ease-in), no easing at impact
+    if (lt === 4) { burst(W / 2, cy, 140, [YE, CY, PU, RE, '#fff'], 38, { up: 6 }); }
+    const fk = seg(lt, 6, 16), fy = lerp(-250, 122, fk * fk); // falls under gravity (ease-in), no easing at impact
     const imp = seg(lt, 16, 26), sq = lt < 16 ? [0.86, 1.18] : [1 + 0.3 * Math.exp(-imp * 5) * Math.cos(imp * 9), 1 - 0.26 * Math.exp(-imp * 5) * Math.cos(imp * 9)];
-    if (lt === 16) { cue(f, 'land', 0.9); shake = 9; burst(W / 2, 205 + 150, 40, [YE, '#fff'], 22, { flat: 0.3, up: 6 }); }
-    g.save(); g.imageSmoothingEnabled = false; g.translate(W / 2, fy + 150); g.scale(sq[0], sq[1]); g.translate(-W / 2, -(fy + 150)); FF.drawFlippoBig(g, W / 2 - 70, fy, 7, {}); g.restore();
+    if (lt === 16) { cue(f, 'land', 0.9); shake = 9; burst(W / 2, 122 + 150, 40, [YE, '#fff'], 22, { flat: 0.3, up: 6 }); }
+    g.save(); g.imageSmoothingEnabled = false; g.translate(W / 2, fy + 150); g.scale(sq[0], sq[1]); g.translate(-W / 2, -(fy + 150)); FF.drawFlippoBig(g, W / 2 - 70, fy, 7, { skin: 'flippo', face: 'joy', t: lt / 30 }); g.restore();
     const ck = expoOut(seg(lt, 2 * B, 2 * B + 10));
     if (ck > 0) {
       const pw = 760, ph = 130, px = W / 2 - pw / 2, py = 760 + (1 - ck) * 30, pulse = 1 + 0.03 * Math.sin(seg(lt, 2 * B + 10, 2 * B + 28) * Math.PI);
@@ -242,13 +297,11 @@
   // which captured block frame each ad frame needs (with speed ramps baked into the mapping)
   function blockFor(f) {
     const k = secOf(f), lt = f - S[k].a, len = S[k].b - S[k].a;
-    if (k === 'hook') return ['tunnel', lt];
-    if (k === 'portal') return ['portal', Math.min(167, Math.round(167 * (0.55 * (lt / len) + 0.45 * p2io(lt / len))))];
+    if (k === 'hook') return ['mchook', Math.min(93, lt)];
     if (k === 'howto') return ['howto', Math.min(85, Math.max(0, lt - 7))];
     if (k === 'orbit') return ['orbit', Math.min(179, 40 + lt)];
     if (k === 'worlds') return ['cuboid', Math.min(143, 28 + Math.round(lt * 1.3))];
     if (k === 'claim') return ['tunnel2', lt];
-    if (k === 'end') return ['logo', lt];
     return null;
   }
   window.AD2 = { N, FPS, B, S, CUES, blockFor, async render(f, b64) { let blk = null; if (b64) { const r = await fetch('data:image/jpeg;base64,' + b64); blk = await createImageBitmap(await r.blob()); } frame(f, blk); if (blk) blk.close(); return C.toDataURL('image/jpeg', 0.93); } };

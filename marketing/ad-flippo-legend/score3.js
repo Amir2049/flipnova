@@ -61,7 +61,7 @@ const meta = JSON.parse(fs.readFileSync(cuesFile, 'utf8'));
     }
     // hook: low drone, a whoosh into the flip, an impact on it
     pad(0, T(sec.hook.b) - 0.1, [33, 45], 0.06, 300);
-    whoosh(T(3) - 0.45, 0.45, 0.3); kick(T(3), 1); boom(T(3), 0.35);
+    whoosh(0, 0.5, 0.3); kick(T(1), 1); boom(T(1), 0.3); whoosh(T(3) - 0.5, 0.5, 0.3); kick(T(3), 1); boom(T(3), 0.4); kick(T(4), 0.7);
     // risers into sections; the biggest into the break
     whoosh(T(sec.worlds.a) - 0.35, 0.4, 0.25); riser(T(sec.portal.a) - T(1.5), T(1.5), 0.2); boom(T(sec.portal.a), 0.7); whoosh(T(sec.orbit.a) - 0.35, 0.4, 0.25); boom(T(sec.rush.a), 0.6); noise(T(sec.claim.a), 0.7, 'highpass', 3000, 0.6, 0.35, 0.5, 9000); riser(T(sec.esc.b) - T(2), T(2), 0.25);
     boom(T(sec.hero.a + 1), 1);                    // the slam, after one beat of silence
