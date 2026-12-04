@@ -42,20 +42,17 @@ BED = {'hook': [('Atmospheres_-_Sub_-_003_-_III', -6, 10), ('Atmospheres_-_Wind_
        'rush': [('Fire_-_Winds_-_Swoosh_04', -8, 2), ('Atmospheres_-_Sub_-_003_-_III', -5, 56)],
        'claim': [('Atmospheres_-_Wind_-_001_-_II', -12, 30)],
        'end': [('Mecha_-_Sequences_-_Ambience_06', -7, 8), ('Atmospheres_-_Wind_-_001_-_II', -12, 40)]}
-for k, layers in BED.items():
-    a, b = S[k]
-    if k == 'hero': a += BEAT
-    for n, db, off in layers: put(L(n), a, db - 10, align=off, off=off, length=b - a + 0.35, fi=0.35, fo=0.35)
+# v8: no background bed at all (the user found it useless) — effects only
 # hard silence for the break beat (everything, beds included)
 h0 = int(SR * S['hero'][0]); out[h0 - int(SR * 0.05):h0 + int(SR * BEAT)] *= 0
 
 IMP = ['Fire_-_Impacts_-_Complex_04', 'Sci-Fi_-_Noids_Korvax_01', 'Mecha_-_Elements_-_Impact_01']
 def whoosh_in(t, db=-2, big=True):  # a swoosh that peaks exactly on t
-    if big: put(L('Fire_-_Swooshes_-_Burst_Evolving_19'), t, db, align=0.5, off=0.0, length=0.9, fi=0.02, fo=0.3)
-    else: put(L('Fire_-_Short_-_Swoosh_Burst_Sizzling_01'), t, db, align=0.9, off=0.2, length=1.0, fi=0.05, fo=0.25)
-def impact(t, db=0, kind=0, boom=False):
-    put(L(IMP[kind % 3]), t, db, fo=0.4)
-    if boom: put(L('explosion_01'), t, db - 3, fo=0.5); put(L('Rocks_-_Elements_09'), t, db - 8, align=0.25, fo=0.6)
+    if big: put(L('Fire_-_Swooshes_-_Burst_Evolving_19'), t, db, align=0.5, off=0.1, length=0.6, fi=0.05, fo=0.15)
+    else: put(L('Fire_-_Short_-_Swoosh_Burst_Sizzling_01'), t, db, align=0.9, off=0.2, length=0.8, fi=0.05, fo=0.12)
+def impact(t, db=0, kind=0, boom=False):  # short and dry: no long roaring tails stacking into a 'bed'
+    put(L(IMP[kind % 3]), t, db, length=0.7 if boom else 0.45, fo=0.3 if boom else 0.2)
+    if boom: put(L('explosion_01'), t, db - 3, length=0.9, fo=0.4)
 
 # ---------------- hook: the world falls UP, ceiling slam (beat 1), the tap, everything falls DOWN, floor slam
 whoosh_in(0.55, -1, big=False); impact(BEAT, -2, 2, boom=True)
@@ -75,10 +72,10 @@ for c in d['cues']:
     t, n, f = c['t'], c['name'], c['f']
     if (f, n) in seen or (S['hero'][0] - 0.05 <= t < S['hero'][0] + BEAT): continue
     seen.add((f, n))
-    if n == 'tick': put(L('Mecha_-_Elements_-_Mechanism_01'), t, -10, off=1.25, length=0.4, fo=0.15) if f < 200 else put(G('ui'), t, -14)
+    if n == 'tick': put(L('Mecha_-_Elements_-_Mechanism_01'), t, -10, off=1.25, length=0.2, fo=0.08) if f < 200 else put(G('ui'), t, -14)
     elif n == 'boom' and f != 835: impact(t, -1, 0, boom=True)
     elif n == 'flip' and f not in (53, 126):
-        put(L(sw[nfl % 4]), t - 0.03, -3); put(G('flip'), t, -6); put(L('Sci-Fi_-_Noids_Korvax_01'), t, -9, fo=0.3); nfl += 1
+        put(L(sw[nfl % 4]), t - 0.03, -3); put(G('flip'), t, -6); put(L('Sci-Fi_-_Noids_Korvax_01'), t, -9, length=0.25, fo=0.1); nfl += 1
     elif n in ('hit', 'freeze', 'land'): impact(t, -4, 2 if n == 'hit' else 1)
     elif n == 'shatter': impact(t, 0, 0, boom=True); put(G('crash'), t, -4)
     elif n == 'wipe': whoosh_in(t + 0.25, -3, big=False)
