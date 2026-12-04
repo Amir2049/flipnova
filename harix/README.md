@@ -7,11 +7,11 @@ AFC, the older Godot game.
 
 ## Download
 
-Every version is a GitHub Release, so its APK is not stored in git:
-<https://github.com/amir2049/flipnova/releases?q=harix>
+The latest build: <https://github.com/amir2049/flipnova/raw/apk/HARIX-0.4.apk> (the `apk` branch).
 
-The link for each version is
-`https://github.com/amir2049/flipnova/releases/download/harix-v<version>/HARIX-<version>.apk`.
+Best storage for the APKs is GitHub Releases: up to 2 GB per file, outside git history, a permanent link per
+version. `release.sh` does it from any machine where `gh` is signed in. Cloud Claude sessions are not allowed to
+create releases, so builds made there go on the `apk` branch.
 
 ## Folders
 

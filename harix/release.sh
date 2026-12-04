@@ -13,7 +13,7 @@ NAME=HARIX-$V.apk
 BODY="HARIX $V"
 [ -n "$NOTES" ] && BODY=$(cat "$NOTES")
 ID=$(gh api "repos/$REPO/releases/tags/$TAG" --jq .id 2>/dev/null || true)
-if [ -z "$ID" ]; then
+if ! [[ "$ID" =~ ^[0-9]+$ ]]; then
   ID=$(gh api "repos/$REPO/releases" -f tag_name="$TAG" -f target_commitish=afc -f name="HARIX $V" \
        -f body="$BODY" -F prerelease=true --jq .id)
 fi
