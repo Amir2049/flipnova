@@ -17,6 +17,7 @@ import sys
 import numpy as np
 
 HZ = 25.0
+ZONE_WIN = 2500   # 100 s of play: positional discipline is compared over windows of the same length
 L, W = 105.0, 68.0
 
 
@@ -150,7 +151,7 @@ class Stats:
         for a in tracks:
             a = a[~np.isnan(a[:, 0])]
             if len(a) < 25 * 60:
-                continue
+                continue   # a window holds at least a minute of this player
             m = a.mean(axis=0)
             means.append(m)
             self.zone_std.append(float(np.sqrt(np.mean(np.sum((a - m) ** 2, axis=1)))))
@@ -210,8 +211,8 @@ def real_stats(root):
                     st.add_track(seg)
             out = [k for k in tr if k != gk]
             n = len(tr[out[0]])
-            for half in (slice(0, n // 2), slice(n // 2, n)):
-                st.zones([tr[k][half] for k in out])
+            for w0 in range(0, n - ZONE_WIN, ZONE_WIN):   # the same window length as HARIX's
+                st.zones([tr[k][w0:w0 + ZONE_WIN] for k in out])
             # shape, sampled once a second
             stack = np.stack([tr[k] for k in out])  # (p, n, 2)
             for i in range(0, stack.shape[1], 25):
@@ -264,7 +265,10 @@ def harix_stats(paths):
                 arr = np.array(lst + [(float("nan"), float("nan"))] * (n - len(lst)))
                 if pid in gks:
                     continue
-                whole[pid].append(arr)
+                # the teams change ends at half-time: turn every run so this team defends the -x goal
+                gk = [g for g in gks if run["team"][g] == run["team"][pid]]
+                flip = gk and np.nanmean(np.array(run["pl"][gk[0]])[:, 0]) > 0
+                whole[pid].append(-arr if flip else arr)
                 whole_team[pid] = run["team"][pid]
                 for seg in segments(arr):
                     st.add_track(seg)
@@ -292,8 +296,8 @@ def harix_stats(paths):
         for t in set(whole_team.values()):   # per half: the teams change ends at half-time
             arrs = [np.concatenate(whole[k]) for k in whole if whole_team[k] == t]
             n = min(len(a) for a in arrs)
-            for half in (slice(0, n // 2), slice(n // 2, n)):
-                st.zones([a[half] for a in arrs])
+            for w0 in range(0, n - ZONE_WIN + 1, ZONE_WIN):
+                st.zones([a[w0:w0 + ZONE_WIN] for a in arrs])
     extra = {"animation switches per player-second": switches / max(play_s, 1)}
     return st, extra, fn_count, name_count
 
