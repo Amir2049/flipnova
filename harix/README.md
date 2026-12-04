@@ -23,7 +23,7 @@ create releases, so builds made there go on the `apk` branch.
 | `tools/data/` | `brand_data.py` brands their data: league badge, ad boards and menus. `mixamo_to_anim.py` turns a Mixamo clip into their `.anim`. |
 | `tools/brand/` | `make_mark.py` draws the HARIX mark and app icon. |
 | `tools/ad/` | Tools for the ad videos. `zf_ad.py` cuts, grades and titles a clip, `beat.py` makes our own Maqsoum beat and `zf_void.py` covers the league badge. `remotion/` holds the edit template. |
-| `docs/` | Screenshots that prove a stage works, such as the first GLES frame. |
+| `docs/` | Screenshots that prove a stage works, such as the first GLES frame. `road_to_pes_gameplay.md` is the plan and the open sources for reaching PES-level gameplay. `movement_analysis.md` measures our movement against real players. |
 | `build.sh` | Builds everything, from source to a signed APK. |
 | `release.sh` | Publishes an APK as a GitHub Release. |
 
