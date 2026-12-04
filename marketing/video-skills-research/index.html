@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كل مهارات الفيديو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a reference catalog for someone choosing tools, dense and ordered
+   IDEA an editing timeline: every repo is a clip on its category's track
+   PICTURE the timeline, 10 tracks, 598 clips sized by stars, flagged ones in magenta
+   COLOUR oxford blue band, white panels, magenta for what to watch, at night deep #070f26
+   TYPE Cairo for Arabic, Red Hat Text for repo names
+   LAYOUT finding and figures above the full-width timeline; below: picks, test, tools, the full searchable catalog */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8edf8);--soft:light-dark(#55627d,#9fadc9);--line:light-dark(#dfe4ee,#1d2b52);--panel:light-dark(#f3f5fa,#0d1a3d);--band:#0b1f4b;--mag:#e0115f;--mag2:light-dark(#fde7ef,#3a0d24);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff}
+@media(prefers-color-scheme:dark){.top{background:#050b1d}}
+:root[data-theme=dark] .top{background:#050b1d}:root[data-theme=light] .top{background:#0b1f4b}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;margin:0 0 10px;font-weight:900;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.lede{font-size:17px;max-width:70ch;margin:0;color:#d5def2}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:4px 24px;margin:22px 0 26px;padding:14px 0;border-block:1px solid #2a3d70}
+.figs b{display:block;font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-weight:900}
+.figs span{font-size:14px;color:#b7c4e3}
+.figs .m b{color:#ff5c93}
+.tl{display:grid;gap:7px}
+.tr{display:grid;grid-template-columns:11em minmax(0,1fr) 3.2em;gap:12px;align-items:center}
+.tr .lb{font-size:14px;font-weight:700;color:#e8edf8;line-height:1.25}
+.tr .ct{font-size:14px;color:#b7c4e3;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.trk{height:34px;display:flex;gap:2px;background:#132a5e;border-radius:3px;padding:3px;overflow:hidden}
+.clip{flex:1 1 0;background:#7fa3ff;border-radius:2px;min-width:2px}
+.clip.c{background:var(--mag)}
+.tops{font:13px/1.3 "Red Hat Text",sans-serif;color:#9fb2dd;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#b7c4e3;margin-top:14px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-inline-end:6px}
+nav.scroll{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav.scroll a{flex:none;text-decoration:none;padding:8px 14px;border-radius:99px;font-size:15px;font-weight:600;border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--mag);outline:none}
+.sub{color:var(--soft);margin:0 0 18px;max-width:75ch}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:start;font-size:14px;color:var(--soft);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.en{font-family:"Red Hat Text",sans-serif;direction:ltr;unicode-bidi:isolate}
+td .en{font-weight:600}
+.yes{color:var(--ok);font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--panel);margin:2px 0;white-space:nowrap}
+.tag.c{background:var(--mag2);color:var(--mag)}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:10.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.bar .nm{font-family:"Red Hat Text",sans-serif;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .v{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:left}
+.bar .f{height:18px;border-radius:2px;background:var(--ink);opacity:.82}
+.bar .f.own{background:var(--mag);opacity:1}
+.bar .f.base{background:repeating-linear-gradient(-45deg,var(--soft) 0 4px,transparent 4px 8px);opacity:1}
+.note{background:var(--panel);border-inline-start:4px solid var(--mag);padding:14px 16px;border-radius:4px;font-size:15px}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.tool h3{margin:0 0 4px;font-size:18px}
+.tool p{margin:0;font-size:15px;color:var(--soft)}
+.tool code{font-size:13px;overflow-wrap:anywhere}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button,.pg button{font:600 15px Cairo,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible,.pg button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+input,select{font:16px Cairo,sans-serif;min-height:44px;padding:0 12px;border-radius:6px;border:1px solid var(--soft);background:var(--bg);color:var(--ink)}
+input[type=search]{flex:1 1 16em}
+.count{font-size:14px;color:var(--soft)}
+.cat td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}
+.d{font-family:"Red Hat Text",sans-serif;direction:ltr;text-align:left;font-size:14px;color:var(--soft);unicode-bidi:isolate}
+.pg{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.pg button:disabled{opacity:.4;cursor:default}
+.scroll{overflow-x:auto}
+.src li{margin-bottom:6px}
+footer{color:var(--soft);font-size:14px}
+@media(max-width:600px){
+.tr{grid-template-columns:minmax(0,1fr) 2.6em;gap:4px 8px}.tr .lb{grid-column:1/-1}.trk{height:24px}
+.bar{grid-template-columns:8em minmax(0,1fr) 3.6em}
+table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);flex:none;font-size:13px}.stack td.d{display:block}.stack td.d::before{display:none}}
+@media(prefers-reduced-motion:no-preference){.clip{transition:opacity .2s}.trk:hover .clip{opacity:.55}.trk .clip:hover{opacity:1}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>كل مهارات الفيديو اللي بتشتغل مع Claude، في مكان واحد</h1>
+<p class="lede">1,251 عنصر: 598 ريبو مهارات فيديو، و 196 مهارة جوه الحزم اللي حمّلناها، و 457 بلوك ومكوّن في مكتبة HyperFrames. كل ريبو تحت هو مقطع على مسار فئته في التايملاين، وعرضه حسب عدد النجوم. البيانات محدّثة لحد 3 ديسمبر 2026.</p>
+<div class="figs">
+<div><b>598</b><span>ريبو فيديو مفهرس</span></div>
+<div><b>196</b><span>مهارة داخل 25 حزمة</span></div>
+<div><b>457</b><span>بلوك ومكوّن HyperFrames</span></div>
+<div><b>32</b><span>مهارة متثبتة في مشروعك</span></div>
+<div class="m"><b id="nflag">24</b><span>ريبو عليه تحذير أمني أو غير مفحوص</span></div>
+</div>
+<div class="tl" id="tl" aria-label="تايملاين الفئات"><p style="color:#b7c4e3">بيحمّل البيانات…</p></div>
+<div class="key"><span><i style="background:#7fa3ff"></i>ريبو فحصه آمن</span><span><i style="background:var(--mag)"></i>عليه تحذير أو مش مفحوص</span><span>عرض المقطع حسب الجذر التربيعي لعدد النجوم، وطول المسار حسب عدد الريبوهات</span></div>
+</div></header>
+
+<nav class="scroll" aria-label="أقسام الصفحة">
+<a href="#picks">أفضل اختيار لكل استخدام</a><a href="#tested">نتيجة الاختبار</a><a href="#account">أدوات في حسابك</a><a href="#catalog">الكتالوج الكامل</a><a href="#watch">تنبيهات</a><a href="#sources">المصادر</a>
+</nav>
+
+<section class="band" id="picks"><div class="wrap">
+<h2>لكل نوع فيديو فيه مهارة أقوى من الباقي</h2>
+<p class="sub">الاختيارات دي من قراءة الكتالوج والاختبار والتجربة الفعلية في إعلانات FLIPPO. اللي مكتوب جنبه «متثبتة» موجود في <span class="en">.claude/skills</span> و Claude بيحمّله لوحده.</p>
+<div class="scroll"><table class="stack" id="ptab"><thead><tr><th>الاستخدام</th><th>المهارة الأفضل</th><th>ليه</th><th>البدائل</th><th>التكلفة</th><th>عندك؟</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="tested" style="background:var(--panel)"><div class="wrap cols">
+<div>
+<h2>اتجربت 16 مهارة على نفس البريف: كلها نجحت، والفرق في الوقت والشكل</h2>
+<p class="sub">بريف إعلان 15 ثانية، 4 فحوصات (كل السطور موجودة، مفيش زيادة، الريندر سليم، المدة صح). الوقت بالدقايق من البريف للفيلم.</p>
+<div class="bars" id="bars"></div>
+<div class="key" style="color:var(--soft)"><span><i style="background:var(--mag)"></i>شكل خاص بيها</span><span><i style="background:var(--ink)"></i>قريب من فيلم بدون مهارة</span><span><i style="background:repeating-linear-gradient(-45deg,var(--soft) 0 4px,transparent 4px 8px)"></i>Claude من غير أي مهارة</span></div>
+</div>
+<div class="note">
+<p><b>الخلاصة:</b> كل الـ16 عدّوا الأربع فحوصات، و Claude من غير مهارة كمان عدّاهم في 4.4 دقيقة. المهارة بتكسب مكانها بحاجة من التلاتة: شكل مميز، أو طريقة شغل، أو مونتاج لفيديو عندك.</p>
+<p><b>الأسرع:</b> <span class="en">explainroo</span> في دقيقتين وبصوت وشكل خاص بيه.</p>
+<p><b>الأتقل:</b> <span class="en">hyperframes</span> خد 23.5 دقيقة، لكنه أقوى ريندر وأكبر مكتبة بلوكات، وهو اللي عملنا بيه إعلان FLIPPO.</p>
+<p><b>9 من 16</b> ضافوا صوت لوحدهم. محدش منهم احتاج موديل مدفوع للبريف ده.</p>
+<p><b>أرقام التثبيت:</b> حسب skills.sh و Linkly، أداة سطر أوامر hyperframes حوالي 1.8 مليون تثبيت، و<span class="en">remotion-best-practices</span> ما بين 464 ألف و 993 ألف (المصدرين مختلفين).</p>
+</div>
+</div></section>
+
+<section class="band" id="account"><div class="wrap">
+<h2>أدوات فيديو موجودة أصلاً في حسابك</h2>
+<p class="sub">دي مش ريبوهات، دي موصّلات وبلَجنز متاحة في Claude عندك. اللي محتاج تسجيل دخول مكتوب جنبه.</p>
+<div class="tools" id="tools"></div>
+</div></section>
+
+<section class="band" id="catalog" style="background:var(--panel)"><div class="wrap">
+<h2>الكتالوج الكامل: دوّر وفلتر في الـ1,251</h2>
+<p class="sub">الأوصاف بالإنجليزي زي ما أصحابها كتبوها. اضغط على الاسم يفتح الريبو.</p>
+<div class="tabs" role="tablist">
+<button role="tab" id="t-repos" aria-selected="true">الريبوهات (598)</button>
+<button role="tab" id="t-pack" aria-selected="false">مهارات الحزم (196)</button>
+<button role="tab" id="t-blocks" aria-selected="false">بلوكات HyperFrames (457)</button>
+</div>
+<div class="ctl">
+<label for="q" class="count">بحث</label><input type="search" id="q" placeholder="مثلاً: hook، caption، 3d، logo، trailer">
+<select id="f1" aria-label="فلتر"></select>
+<select id="f2" aria-label="فلتر تاني"></select>
+<span class="count" id="cnt"></span>
+</div>
+<div class="scroll"><table class="stack cat" id="ctab"><thead></thead><tbody></tbody></table></div>
+<div class="pg"><button id="prev">السابق</button><span class="count" id="pinfo"></span><button id="next">التالي</button></div>
+</div></section>
+
+<section class="band" id="watch"><div class="wrap cols">
+<div>
+<h2>قبل ما تثبّت أي مهارة: الترخيص والفحص</h2>
+<p class="sub">574 ريبو فحصهم آمن، 18 عليهم تحذير، و 6 مش مفحوصين. أشهر واحد عليه تحذير هو OpenMontage نفسه (85 ألف نجمة).</p>
+<div class="bars" id="lic"></div>
+</div>
+<div class="note">
+<p><b>AGPL-3.0</b> (12 ريبو، منهم OpenMontage و OpenChatCut و pireel): لو استخدمت الكود في خدمة أونلاين لازم تنشر الكود بتاعك. تمام للاستخدام كأداة على جهازك.</p>
+<p><b>بدون ترخيص</b> (56) أو <b>NOASSERTION</b> (80): استخدامه قانونياً مش واضح، اقرا الريبو الأول.</p>
+<p><b>مهارات بتبدّل الوشوش أو الأصوات</b> (زي hypit): متستخدمهاش على حد من غير إذنه، وأغلب المنصات بتطلب علامة «محتوى AI».</p>
+<p><b>مهارات بتستخدم موديلات مدفوعة</b> (varg و HeyGen و ElevenLabs): التكلفة مكتوبة في عمود التكلفة في تبويب مهارات الحزم. المهارات اللي بتعمل ريندر بالكود (HyperFrames و Remotion والـiart) ببلاش وعلى جهازك.</p>
+</div>
+</div></section>
+
+<section class="band" id="sources" style="background:var(--panel)"><div class="wrap">
+<h2>المصادر</h2>
+<ul class="src">
+<li><a href="https://agentskillshub.top/best/claude-video-skills/">agentskillshub: أفضل مهارات فيديو لـ Claude والاختبار الكامل</a> · <a href="https://github.com/zhuyansen/awesome-claude-video-skills">awesome-claude-video-skills (بيانات الـ598)</a></li>
+<li><a href="https://github.com/heygen-com/hyperframes">heygen-com/hyperframes</a> (المهارات ومكتبة الـ457 بلوك) · <a href="https://github.com/remotion-dev/skills">remotion-dev/skills</a></li>
+<li><a href="https://github.com/vargHQ/skills">vargHQ/skills</a> · <a href="https://github.com/iart-ai/motion-skills">iart-ai/motion-skills</a> · <a href="https://github.com/charlie947/motion-graphics-skills">charlie947/motion-graphics-skills</a> · <a href="https://github.com/Neelshah1810/Claude-Video-Skills">Neelshah1810/Claude-Video-Skills</a> · <a href="https://github.com/Mort1d/motion-graphics-skills">Mort1d/motion-graphics-skills</a></li>
+<li><a href="https://github.com/OpenMontageInc/OpenMontage">OpenMontage</a> · <a href="https://skills.sh">skills.sh</a> · <a href="https://linkly.ai">Linkly</a> (أرقام التثبيت)</li>
+</ul>
+<footer>ملفات البيانات كاملة جنب الصفحة في الريبو: <span class="en">marketing/video-skills-research/data/</span> (JSON و CSV).</footer>
+</div></section>
+
+<script>
+{
+const KIND={promo:'إعلانات وعروض منتجات',general:'أطر وأدوات شاملة',explainer:'فيديوهات شرح',shorts:'ريلز وتيك توك وشورتس',editing:'مونتاج وما بعد الإنتاج',motion:'موشن جرافيك ولوجو',story:'قصص ورسوم متحركة',music:'فيديو كليب وموسيقى',craft:'سكريبت وتعلّم',avatar:'أفاتار ومقدّم رقمي'};
+const GR={safe:'آمن',caution:'تحذير',unknown:'غير مفحوص'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n.toLocaleString('en-US');
+const PICKS=[
+['أول 3 ثواني (الهوك)','hook-product-video-hooks','20+ نوع هوك من بيانات Meta و Motion 2026، وبيكتب الصورة والصوت والنص متفقين','viral-hook-reels-skill، short-form-video','ببلاش للكتابة','hook-product-video-hooks'],
+['اختبار الإعلانات وقتل الخسران','hook-ad-creative-testing','عدد النسخ، الميزانية، إمتى توقف إعلان، وإزاي تقرا hook rate و hold rate','ad-compliance-check قبل النشر','ببلاش','hook-ad-creative-testing'],
+['إعلان سوشيال عمودي','ad-social-vertical','ملف HTML واحد 1080×1920 فيه هوك في أول ثانية وكابشن ومزيكا ونهاية بتلف','ad-creative-video (نسخ كتير من CSV)','ببلاش، ريندر محلي','ad-social-vertical'],
+['تريلر لعبة متصفح','game-code-trailer','الوحيدة المعمولة للألعاب: ساعة افتراضية، سكريبت لقطات JSON، قطع على البيت، -14 LUFS','mg-showreel-motion-graphics','ببلاش','game-code-trailer'],
+['موشن جرافيك على أعلى مستوى','hyperframes + hyperframes-registry','أكبر مكتبة (457 بلوك: أنفاق 3D، كاروسيل، لوجو مجسّم، انتقالات) وأشهر ريندر (95 ألف نجمة)','onetake (كاميرا واحدة من غير قطع)، motionmaxxing','ببلاش','hyperframes'],
+['فيلم إطلاق منتج','mg-launch-video','30 لـ45 ثانية: جملة واحدة متقسمة على المشاهد، شاشات حقيقية، إثبات، دعوة للفعل','product-launch-motion، take-one، launch-film','ببلاش','mg-launch-video'],
+['قواعد الحركة والقطع','motion-doctrine + motion-cut-the-curve','يخلي الفيلم كله حركة كاميرا واحدة بدل سلايدز ورا بعض','motion-animation-principles، motion-beat-sync-editing','ببلاش','motion-doctrine'],
+['كتابة متحركة (Kinetic type)','kinetic-typography','ماسك ريفيل، بلور، ستاجر حرف بحرف بـ CSS و GSAP و Remotion','mg-motion-effects (16 تأثير)','ببلاش','kinetic-typography'],
+['كابشن متحرك','caption-styles','17 ستايل بأرقام دقيقة (كاريوكي، Hormozi، نيون) ومواعيد الكلمة','caption-animation (توقيت Whisper)','ببلاش','caption-styles'],
+['لوجو متحرك و Lottie','diffusionstudio/lottie','بيطلع ملفات Lottie جاهزة للإنتاج، 5,863 نجمة','motion-logo-animation، pixel2motion','ببلاش','motion-logo-animation'],
+['3D وجزيئات وشيدر','webgl-threejs-animation','Three.js مع webgl-particle-system و webgl-shader-glsl','mg-title-sequence-3d (افتتاحية سينمائية)','ببلاش','webgl-threejs-animation'],
+['مزيكا ومؤثرات بالكود','sound-soundtrack','موسيقى Web Audio على نفس بيت الفيديو وبتتأكد إن القطع على البيت','mg-showreel-motion-graphics (سكور لكل فيلم)','ببلاش','sound-soundtrack'],
+['فيديو شرح','vincentsch/explainroo','الأسرع في الاختبار (دقيقتين)، صوت محلي Kokoro وتوقيت كلمات','manim_skill (ستايل 3Blue1Brown)، vox-director، git-story-film','ببلاش',''],
+['ستايلات أفلام جاهزة','lemomo-ai/lemo-opuscar','99 ستايل فيلم بالكود، 24 ألف نجمة','huashu-art-motion (35 ستايل فني)','ببلاش',''],
+['مونتاج فيديو مصوّر','FireRed-OpenStoryline','وكيل مونتاج بيحوّل نيّتك لقطعات','OpenChatCut، pireel (يصدّر لـ Premiere و DaVinci)، Adobe Premiere MCP','ببلاش',''],
+['شورتس من غير وشوش','kaomei/stickman-video-director','سكريبت يتحوّل لفيديو ستيك مان، 9,662 نجمة','claude-animation-skills (فوكسل ولو-بولي)، lumreels','ببلاش',''],
+['أفاتار ومقدّم','heygen-com/skills','الخط الرسمي من HeyGen للأفاتار','lanshu-create-ai-presenter-video','بكريدت HeyGen',''],
+['فيديو كليب لأغنية','Joker-chichi/claude-mv-skill','رسوم مرسومة باليد وكليب كلمات','lyric-mv-kit، paint-mv-skills','ببلاش (الأغنية من عندك)',''],
+['منظومة إنتاج كاملة','OpenMontage','12 خط إنتاج و 700+ مهارة، 85 ألف نجمة','agent-video-toolkit، hypit','حسب الأدوات','']
+];
+const TEST=[['explainroo',2.0,1,1],['remotion-video-skill',3.4,0,0],['vibe-motion/skills',4.4,1,1],['remotion-dev/skills',4.5,0,0],['Barty-Bart/motion-graphics',4.7,1,0],['claude-code-video-toolkit',5.5,0,1],['diffusionstudio/lottie',5.6,0,0],['hypit',6.5,0,1],['iart-ai/motion-skills',6.5,1,1],['charlie947/motion-graphics',7.0,0,1],['claude-motion-design',7.9,1,1],['onetake',8.5,1,1],['OpenMontage',8.6,1,0],['guizang-product-video',8.6,1,1],['motion-video-kit',21.8,1,0],['hyperframes',23.5,1,0]];
+const TOOLS=[
+['Canva','create-video و import-claude-motion-from-url: تفتح فيديو اتعمل بـ Claude جوه Canva وتعدّل عليه. كمان canva-product-ad و canva-resize-for-social-media.','متوصّل'],
+['Adobe for creativity','adobe-edit-quick-cut للقص السريع، adobe-resize-photos-and-videos لكل المقاسات، adobe-cleanup-audio، adobe-create-social-variations.','محتاج تسجيل دخول من إعدادات الموصّلات'],
+['Figma','figma-use-motion و figma-implement-motion: تصمم الحركة في Figma وتنقلها لكود.','محتاج تسجيل دخول'],
+['game-trend-skills','scouting-social-trends يجيب التريندات، launching-on-zero-budget خطة إطلاق ببلاش للعبة.','متاح'],
+['Claude Motion','موشن جرافيك من جوه Claude نفسه (بيتا، لخطط Team و Enterprise). ممكن تبعته لـ Canva بعدين.','حسب خطتك'],
+['marketing','content-creation و campaign-plan لكتابة الحملة والسكريبتات حوالين الإعلان.','متاح']
+];
+const T=(id)=>document.getElementById(id);
+T('ptab').tBodies[0].innerHTML=PICKS.map(p=>`<tr><td><b>${esc(p[0])}</b></td><td><span class="en">${esc(p[1])}</span></td><td>${esc(p[2])}</td><td><span class="en" style="font-weight:400">${esc(p[3])}</span></td><td>${esc(p[4])}</td><td>${p[5]?'<span class="yes">متثبتة ✓</span>':'<span class="tag">تحمّلها</span>'}</td></tr>`).join('');
+const mx=Math.max(...TEST.map(t=>t[1]));
+T('bars').innerHTML=[...TEST,['بدون مهارة',4.4,-1,1]].sort((a,b)=>a[1]-b[1]).map(t=>`<div class="bar"><span class="nm">${esc(t[0])}</span><div><div class="f ${t[2]<0?'base':t[2]?'own':''}" style="width:${(t[1]/mx*100).toFixed(1)}%"></div></div><span class="v">${t[1].toFixed(1)} د${t[3]?' ♪':''}</span></div>`).join('')+'<p class="count" style="margin:6px 0 0">♪ = ضاف صوت لوحده</p>';
+T('tools').innerHTML=TOOLS.map(t=>`<div class="tool"><h3>${esc(t[0])}</h3><p>${esc(t[1])}</p><p style="margin-top:8px"><span class="tag ${t[2].includes('محتاج')?'c':''}">${esc(t[2])}</span></p></div>`).join('');
+const LIC=[['MIT',412],['NOASSERTION',80],['بدون ترخيص',56],['Apache-2.0',34],['AGPL-3.0',12],['غيرها',4]];
+T('lic').innerHTML=LIC.map(l=>`<div class="bar"><span class="nm">${esc(l[0])}</span><div><div class="f ${/AGPL|بدون/.test(l[0])?'own':''}" style="width:${(l[1]/412*100).toFixed(1)}%"></div></div><span class="v">${l[1]}</span></div>`).join('');
+
+const D={repos:[],pack:[],blocks:[]};let tab='repos',page=0;const PER=40;
+function timeline(){
+  const by={};for(const r of D.repos)(by[r.k]=by[r.k]||[]).push(r);
+  const ks=Object.keys(by).sort((a,b)=>by[b].length-by[a].length),mxn=Math.max(...ks.map(k=>by[k].length));
+  T('nflag').textContent=D.repos.filter(r=>r.g!=='safe').length;
+  T('tl').innerHTML=ks.map(k=>{const a=by[k];return `<div class="tr"><div class="lb">${esc(KIND[k]||k)}</div><div><div class="trk" style="width:${(a.length/mxn*100).toFixed(1)}%">${a.map(r=>`<span class="clip ${r.g!=='safe'?'c':''}" style="flex-grow:${(Math.sqrt(r.s)+3).toFixed(1)}" title="${esc(r.n)} · ${fmt(r.s)}★"></span>`).join('')}</div><div class="tops">${a.slice(0,3).map(r=>'<bdi>'+esc(r.n.split('/').slice(-1)[0])+' '+fmt(r.s)+'★</bdi>').join(' · ')}</div></div><div class="ct">${a.length}</div></div>`}).join('');
+}
+function setFilters(){
+  const f1=T('f1'),f2=T('f2');
+  if(tab==='repos'){f1.innerHTML='<option value="">كل الفئات</option>'+Object.entries(KIND).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');f2.innerHTML='<option value="">كل الحالات الأمنية</option><option value="safe">آمن</option><option value="caution">تحذير</option><option value="unknown">غير مفحوص</option>';f2.hidden=false}
+  if(tab==='pack'){const rs=[...new Set(D.pack.map(p=>p.r))].sort();f1.innerHTML='<option value="">كل الحزم</option>'+rs.map(r=>`<option value="${esc(r)}">${esc(r)} (${D.pack.filter(p=>p.r===r).length})</option>`).join('');f2.innerHTML='<option value="">متثبتة وغير متثبتة</option><option value="i">المتثبتة عندك بس</option><option value="c">ليها تكلفة مكتوبة</option>';f2.hidden=false}
+  if(tab==='blocks'){f1.innerHTML='<option value="">كل الأنواع</option><option value="block">بلوك (مشهد كامل)</option><option value="component">مكوّن</option><option value="example">مثال</option>';const tg={};D.blocks.forEach(b=>b.tags.forEach(t=>tg[t]=(tg[t]||0)+1));f2.innerHTML='<option value="">كل التاجات</option>'+Object.entries(tg).filter(e=>e[1]>=4).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<option value="${esc(t)}">${esc(t)} (${n})</option>`).join('');f2.hidden=false}
+}
+function rows(){
+  const q=T('q').value.trim().toLowerCase(),a=T('f1').value,b=T('f2').value;
+  if(tab==='repos')return D.repos.filter(r=>(!a||r.k===a)&&(!b||r.g===b)&&(!q||(r.n+' '+r.d).toLowerCase().includes(q)));
+  if(tab==='pack')return D.pack.filter(p=>(!a||p.r===a)&&(!b||(b==='i'?p.i:p.c))&&(!q||(p.n+' '+p.r+' '+p.d).toLowerCase().includes(q)));
+  return D.blocks.filter(x=>(!a||x.t===a)&&(!b||x.tags.includes(b))&&(!q||(x.n+' '+x.d+' '+x.tags.join(' ')).toLowerCase().includes(q)));
+}
+function render(){
+  const all=rows(),pages=Math.max(1,Math.ceil(all.length/PER));page=Math.min(page,pages-1);
+  const sl=all.slice(page*PER,page*PER+PER),tb=T('ctab');
+  T('cnt').textContent=fmt(all.length)+' نتيجة';T('pinfo').textContent=`صفحة ${page+1} من ${pages}`;T('prev').disabled=page===0;T('next').disabled=page>=pages-1;
+  if(tab==='repos'){tb.tHead.innerHTML='<tr><th>الريبو</th><th>نجوم</th><th>الفئة</th><th>الفحص</th><th>الترخيص</th><th>الوصف</th></tr>';tb.tBodies[0].innerHTML=sl.map(r=>`<tr><td><a class="en" href="${esc(r.u)}">${esc(r.n)}</a></td><td>${fmt(r.s)}</td><td>${esc(KIND[r.k]||r.k)}</td><td><span class="tag ${r.g!=='safe'?'c':''}">${esc(GR[r.g]||r.g)}</span></td><td><span class="en">${esc(r.l)}</span></td><td class="d">${esc(r.d)}</td></tr>`).join('')}
+  if(tab==='pack'){tb.tHead.innerHTML='<tr><th>المهارة</th><th>الحزمة</th><th>عندك؟</th><th>التكلفة</th><th>الوصف</th></tr>';tb.tBodies[0].innerHTML=sl.map(p=>`<tr><td><a class="en" href="${esc(p.u)}">${esc(p.n)}</a></td><td><span class="en" style="font-weight:400">${esc(p.r)}</span></td><td>${p.i?`<span class="yes">✓ <span class="en">${esc(p.i)}</span></span>`:''}</td><td class="en" style="font-size:13px">${esc(p.c)}</td><td class="d">${esc(p.d.length>420?p.d.slice(0,420)+'…':p.d)}</td></tr>`).join('')}
+  if(tab==='blocks'){tb.tHead.innerHTML='<tr><th>الاسم</th><th>النوع</th><th>التاجات</th><th>الوصف</th></tr>';tb.tBodies[0].innerHTML=sl.map(x=>`<tr><td><span class="en">${esc(x.n)}</span></td><td>${x.t==='block'?'بلوك':x.t==='component'?'مكوّن':'مثال'}</td><td class="en" style="font-size:13px;font-weight:400">${esc(x.tags.slice(0,5).join(', '))}</td><td class="d">${esc(x.d)}</td></tr>`).join('')}
+}
+for(const id of ['repos','pack','blocks'])T('t-'+id).addEventListener('click',()=>{tab=id;page=0;document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.id==='t-'+id));setFilters();render()});
+['q','f1','f2'].forEach(id=>T(id).addEventListener('input',()=>{page=0;render()}));
+T('prev').addEventListener('click',()=>{page--;render()});T('next').addEventListener('click',()=>{page++;render()});
+Promise.all(['data/repos.json','data/pack-skills.json','data/hyperframes-blocks.json'].map(u=>fetch(u).then(r=>r.json()))).then(([r,p,b])=>{D.repos=r;D.pack=p;D.blocks=b;timeline();setFilters();render()}).catch(()=>{T('tl').innerHTML='<p>البيانات ما اتحمّلتش. الملفات موجودة في data/ جنب الصفحة.</p>'});
+}
+</script>
+</body>
+</html>
