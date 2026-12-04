@@ -14,7 +14,7 @@ const meta = JSON.parse(fs.readFileSync(cuesFile, 'utf8'));
     let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     const sec = {}; for (const k in meta.S) sec[k] = { a: meta.S[k].a / meta.B, b: meta.S[k].b / meta.B }; // in beats
     const T = (beat) => beat * BEAT;
-    const master = ac.createGain(); master.gain.value = 0.4; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.2; master.connect(comp); comp.connect(ac.destination);
+    const master = ac.createGain(); master.gain.value = 0.6; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 3; comp.attack.value = 0.003; comp.release.value = 0.2; master.connect(comp); comp.connect(ac.destination);
     // reverb from a seeded noise impulse
     const ir = ac.createBuffer(2, SR * 2.2, SR); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
     const rev = ac.createConvolver(); rev.buffer = ir; const revG = ac.createGain(); revG.gain.value = 0.32; rev.connect(revG); revG.connect(master);
@@ -55,30 +55,21 @@ const meta = JSON.parse(fs.readFileSync(cuesFile, 'utf8'));
     const S0 = (k) => T(sec[k].a), S1 = (k) => T(sec[k].b);
     const silenceA = T(sec.hero.a), silenceB = T(sec.hero.a + 1);
 
-    // bed: rumble + wind through the whole film (not in the break), swelling with the energy of each section
-    const lvl = { hook: 0.10, portal: 0.12, mech: 0.14, orbit: 0.12, worlds: 0.13, esc: 0.17, hero: 0.2, rush: 0.22, claim: 0.08, end: 0.12 };
-    for (const k in sec) { if (!lvl[k]) continue; const a = k === 'hero' ? silenceB : S0(k), d = S1(k) - a; rumble(a, d + 0.3, lvl[k] * 4.5, k === 'rush' || k === 'hero' ? 140 : 90); wind(a, d + 0.3, lvl[k] * 2.4, k === 'esc' || k === 'rush' ? 500 : 300, k === 'esc' || k === 'rush' ? 1800 : 900); }
-
-    // hook: the world falls UP (air rush), slams the ceiling, a held breath, the tap, slams back down
-    wind(0, 0.7, 0.35, 400, 2600); impact(T(1), 1.0); nriser(T(1) + 0.3, T(1.0) - 0.3, 0.12); wind(T(2) + 0.1, 0.55, 0.3, 2600, 400); impact(T(3), 1.1);
-    // every cut: a whoosh into it and a sub hit on it
-    ['portal', 'mech', 'orbit', 'worlds', 'esc', 'rush', 'claim'].forEach((k) => { whoosh(S0(k) - 0.4, 0.45, 0.3); boom(S0(k), 0.45); crack(S0(k), 0.25); });
-    // risers into the big moments
-    nriser(S0('portal') - T(1.5), T(1.5), 0.22); nriser(silenceA - T(3), T(3), 0.35); nriser(S0('end') - T(1.5), T(1.5), 0.2);
-    // the break: total silence for one beat, then the biggest hit of the film
-    impact(silenceB, 1.4); rumble(silenceB, 2.5, 0.35, 70);
-    // escalation + rush: a heavy pulse of thuds on the impacts the picture already has
-    meta.cues.forEach((c) => { const t = c.t; if (t >= silenceA && t < silenceB) return;
-      if (c.name === 'boom' || c.name === 'shatter') impact(t, 0.8 * c.vol);
-      else if (c.name === 'land' || c.name === 'hit' || c.name === 'freeze') { kickThud(t, 0.6 * c.vol); crack(t, 0.3 * c.vol); }
-      else if (c.name === 'flip') { whoosh(t - 0.12, 0.22, 0.18 * c.vol); kickThud(t, 0.35 * c.vol); }
-      else if (c.name === 'logo') { impact(t, 1.1); sparkle(t + 0.1, 0.08); }
-      else if (c.name === 'coin') sparkle(t, 0.05); });
-    // orbit + worlds: a whoosh per beat as the cards swing past (movement, not rhythm music)
-    for (let bt = sec.orbit.a + 1; bt < sec.worlds.b; bt += 1) whoosh(T(bt) - 0.2, 0.4, 0.3);
-    // the parade: little footsteps while the line runs in, a sparkle shower when they celebrate
-    for (let f = 0; f < 66; f += 2) step(S0('end') + f / 30 + rnd() * 0.02, 0.06 + 0.04 * Math.sin(f));
-    sparkle(S0('end') + 97 / 30, 0.1); sparkle(S0('end') + 100 / 30, 0.08);
+    // v2 (softer): fewer, rounder sounds. No cracks or debris, no hit on every cue: a quiet airy bed, soft air
+    // whooshes on the cuts, a warm low thump only on the few moments that matter.
+    function thump(t, v = 0.5) { const o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(75, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.5); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(v, t + 0.015); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(gn); out(gn, 0.15); o.start(t); o.stop(t + 1); }
+    function air(t, dur = 0.5, v = 0.08) { noise(t, dur, 'bandpass', 400, 0.8, v, 0.35, 2200); }
+    const lvl = { hook: 0.05, portal: 0.05, mech: 0.06, orbit: 0.05, worlds: 0.05, esc: 0.06, hero: 0.07, rush: 0.07, claim: 0.04, end: 0.05 };
+    for (const k in sec) { if (!lvl[k]) continue; const a = k === 'hero' ? silenceB : S0(k), d = S1(k) - a; bed(a, d + 0.4, 'bandpass', 250, 600, 0.6, lvl[k], 0.4); bed(a, d + 0.4, 'lowpass', 70, 90, 0.5, lvl[k] * 1.2, 0); }
+    // hook: air rushing up, a soft landing on the ceiling, air rushing down, a soft landing on the floor
+    air(0, 0.6, 0.1); thump(T(1), 0.45); air(T(2) + 0.1, 0.5, 0.1); thump(T(3), 0.5);
+    // cuts: a light air whoosh into each one
+    ['portal', 'mech', 'orbit', 'worlds', 'esc', 'rush', 'claim', 'end'].forEach((k) => air(S0(k) - 0.35, 0.45, 0.07));
+    // the few big moments: logo assembled, the boss slam after one beat of silence, the end logo
+    thump(S0('portal') + 2, 0.45); nriser(silenceA - T(2), T(2), 0.06); thump(silenceB, 0.7); thump(S0('end') + 1.8, 0.55);
+    // the parade: soft little footsteps, a light sparkle when they celebrate
+    for (let f = 0; f < 66; f += 3) step(S0('end') + f / 30 + rnd() * 0.02, 0.03);
+    sparkle(S0('end') + 97 / 30, 0.03);
     const buf = await ac.startRendering();
     // to 16-bit WAV
     const L = buf.getChannelData(0), R = buf.getChannelData(1), n = L.length, ab = new ArrayBuffer(44 + n * 4), dv = new DataView(ab);
