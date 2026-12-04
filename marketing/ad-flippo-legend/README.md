@@ -1,0 +1,44 @@
+# FLIPPO: الإعلان الأسطوري (33.6 ثانية)
+
+- `flippo-legend.mp4`: 1920×1080، 30fps، ‎-14.2 LUFS، والذروة ‎-1.2 dBFS
+- `flippo-legend-reel.mp4`: 1080×1920 لريلز وتيك توك وشورتس (H.264، yuv420p، bt709، النص جوه المنطقة الآمنة)
+
+## اللقطات (100 BPM، كل بيت 18 فريم)
+
+| # | اللقطة | بيتات | اتعملت بإيه |
+|---|---|---:|---|
+| 1 | الهوك: «ضغطة واحدة… والدنيا تتقلب» | 5 | HyperFrames `gallery-tunnel` بيلف 180°، وقبلها anticipation، وانفجار جزيئات على الفليب |
+| 2 | عنوان FLIPPO → FLIP THE WORLD | 6 | HyperFrames `wireframe-portal-title`، ملوّن بألوان البراند، وزووم داخل في البداية |
+| 3 | إزاي تلعب | 5 | **Motion Canvas (VideoZero)**: الأرضية والسقف بيترسموا، Flippo بفيزيا السبرينج وsquash & stretch، وتموّجات الضغطة، وسهم الجاذبية. الريندر بالـagent API |
+| 4 | الميكانيك في اللعبة الحقيقية | 5 | محرّك اللعبة نفسه + بوت |
+| 5 | «12 عالم + بوسين» | 5 | HyperFrames `carousel-orbit-2` بـ24 لقطة حقيقية، وعدّاد من 1 لـ12 |
+| 6 | عالم ورا عالم + «جديد» | 5 | HyperFrames `cuboid-carousel` بالـ12 عالم، والكارت الأخير «كثبان العاصفة» عليه شارة «جديد» |
+| ↔ | وايب انتقال | — | **Motion Canvas**: شرايط البراند على خلفية شفافة، والقطع في نصها |
+| 7 | أسرع. أصعب. أخطر. أحلى. | 4 | 4 عوالم منهم 3 جداد، speed ramp، وفريز فريم على آخر ضربة |
+| 8 | سكون، وبعده الطاغية القرمزي | 5 | بيت أسود ساكت، وبعده slam بالسلو موشن |
+| 9 | Boss rush: نيرو الباهت | 4 | 4 أبعاد، بُعد على كل بيت |
+| 10 | ببلاش / من غير إعلانات / ومن غير ما تشتري حاجة | 5 | انتقال إزاز بيتكسر (shards) من آخر فريم للبوس |
+| 11 | اللوجو والـCTA | 7 | HyperFrames `extruded-logo`، وFlippo بينزل بالجاذبية بـsquash، ولمعة على زرار CTA |
+
+## المهارات اللي اتستخدمت
+hook-product-video-hooks · game-code-trailer · hyperframes + hyperframes-registry · motion-doctrine · motion-cut-the-curve (zoom-through / inverse zoom) · motion-beat-sync-editing · kinetic-typography · motion-art-direction · motion-color · webgl-particle-system · mg-motion-effects (count-up، glass shatter) · sound-soundtrack (مزيكا Web Audio على نفس البيت) · mg-reel-export · ad-compliance-check · **vz-motion-canvas · vz-motion-canvas-agent · vz-animation-basics** (VideoZero).
+
+## التحقق من الادعاءات (ad-compliance-check)
+- 12 عالم: `FF.WORLDS.length = 12`
+- بوسين: `tyrant` و`niro`
+- ببلاش ومن غير إعلانات ومن غير شراء: من دليل البراند
+- على المتصفح والأندرويد: موجود في الإعلانات السابقة
+
+## إعادة البناء
+1. `node stills.js`: لقطات العوالم والبوسات من اللعبة.
+2. `node capture.js portal|orbit|cuboid`: بلوكات HyperFrames.
+3. ريندر Motion Canvas:
+   ```bash
+   cd motion-canvas
+   npm i @motion-canvas/core @motion-canvas/2d @motion-canvas/vite-plugin @motion-canvas/ui vite@5 typescript
+   npx vite
+   node browser.js
+   curl -X POST 127.0.0.1:9000/__agent/render -d '{"fps":30,"name":"flippo"}'
+   ```
+   ملحوظة: `agent-client.ts` فيه إصلاح لخطأ في الـagent client الأصلي، كان بيبعت اسم المشروع `null` للـexporter فالحفظ بيقع.
+4. `node render3.js <game> out/flippo-legend`، وبعده `node score3.js`، وبعده `python3 mix3.py`، وفي الآخر `bash reel.sh`.

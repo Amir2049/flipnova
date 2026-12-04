@@ -25,3 +25,9 @@ node render2.js /path/to/game out/flippo-motion-ad
 node score.js out/flippo-motion-ad.cues.json out/score.wav
 python3 mix2.py /path/to/game/marketing/sounds out/flippo-motion-ad
 ```
+
+## النسخة 2 (`flippo-motion-ad-v2.mp4`، 28.2 ثانية)
+- مشهد «إزاي تلعب» من Motion Canvas (VideoZero) بعد الهوك، والضغطات على البيت.
+- وايب انتقال من Motion Canvas بين العوالم والمونتاج.
+- كروت العوالم بقت 12 عالم بدل 8، وآخر كارت هو العالم الجديد «كثبان العاصفة»، والسطر بقى «12 عالم… منهم 3 جداد».
+- الكود: `ad2b.js`، `render2b.js`، `score2b.js`، `mix2b.py`. الصوت ‎-14.2 LUFS.
