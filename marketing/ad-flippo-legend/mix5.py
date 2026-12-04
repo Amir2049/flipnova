@@ -23,10 +23,10 @@ G = lambda n: snd + 'sfx-' + n + '.wav'; R = lambda n: 'sfxretro/' + n + '.ogg'
 KG = dict(up=(G('flip'), 0, None), down=(G('flip'), 0, None), slam=(G('crash'), 0, 0.9), big=(G('crash'), 2, 1.2), cut=(G('glitch'), -6, 0.35),
              tick=(G('ui'), -8, 0.12), tap=(G('ui'), -2, 0.2), coin=(G('coin'), -4, None), hit=(G('line'), -4, 0.4), freeze=(G('lock'), -2, None),
 land=(G('near'), -3, None), step=(G('lock'), -22, None), cheer=(G('combo'), -6, None), flipA=(G('flip'), -2, None), flipB=(G('flip'), -2, None))
-KR = dict(up=(R('synth_misc_12'), -2, None), down=(R('synth_laser_08'), -2, None), slam=(R('retro_explosion_03'), 0, None), big=(R('retro_explosion_05'), 2, None),
-             cut=(R('synth_laser_06'), -6, None), tick=(R('retro_misc_02'), -8, None), tap=(R('synth_beep_01'), -4, None), coin=(R('retro_coin_01'), -6, None),
+KR = dict(up=(R('synth_misc_12'), -2, None), down=(R('air_whoosh'), -4, None), slam=(R('retro_explosion_03'), 0, None), big=(R('retro_explosion_05'), 2, None),
+             cut=(R('air_whoosh'), -6, None), tick=(R('retro_misc_02'), -8, None), tap=(R('synth_beep_01'), -4, None), coin=(R('retro_coin_01'), -6, None),
              hit=(R('retro_explosion_03'), -4, 0.5), freeze=(R('retro_misc_03'), -3, None), land=(R('retro_misc_03'), -4, None), step=(R('retro_misc_02'), -24, None),
-             cheer=(R('retro_coin_02'), -4, None), flipA=(R('synth_misc_04'), -6, 0.4), flipB=(R('synth_laser_04'), -6, 0.4))
+             cheer=(R('retro_coin_02'), -4, None), flipA=(R('synth_misc_04'), -6, 0.4), flipB=(R('swish_7'), -6, None))
 # kit 'game+retro': the game's own sounds as the base, the arcade sounds layered under them (-5 dB)
 KITS = {'game': [(KG, 0)], 'retro': [(KR, 0)], 'game+retro': [(KG, 0), (KR, -5)]}[kit]
 def ev(k, t, extra=0):
@@ -43,7 +43,7 @@ for c in d['cues']:
     seen.add((f, n))
     if S['hero'][0] - 0.05 <= t < S['hero'][0] + BEAT: continue
     if n == 'tick' and f < 200: put(R('letter_thud'), t, -9)  # logo letters land: a soft low thud (the click was irritating)
-    elif n == 'tick': ev('tick', t)
+    elif n == 'tick': put(R('count_tick'), t, -8)  # worlds count-up to 12: a light gear click (no beeps)
     elif n in ('boom', 'shatter', 'logo') and f != 835: ev('big' if n != 'boom' or f == 126 else 'slam', t)
     elif n == 'flip': ev('flipA' if nf % 2 == 0 else 'flipB', t); nf += 1
     elif n == 'hit': ev('hit', t)
