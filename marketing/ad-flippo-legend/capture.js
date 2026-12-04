@@ -14,7 +14,7 @@ const server = http.createServer((q, r) => {
 
 const META = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/meta.json'), 'utf8'));
 const COLS = ['#27d7ff','#ffb347','#8fb8ff','#ff7ac8','#3dff9a','#ff5a2a','#3fd0ff','#ffd23f','#bfe9ff','#ffb35c','#b48cff','#7dd66b'];
-const WORLDS = META.worlds.map((w, i) => [w[1], 'WORLD ' + String(i + 1).padStart(2, '0'), COLS[i]]);
+const WORLDS = META.worlds.map((w, i) => [w[2], 'WORLD ' + String(i + 1).padStart(2, '0'), COLS[i]]);
 const ORB = [...META.worlds.map((w, i) => 'world-' + i), 'boss-niro-0', 'boss-niro-1', 'boss-niro-2', 'boss-niro-3', 'boss-niro-4', 'boss-niro-5', 'boss-tyrant-0', 'boss-tyrant-2', 'world-5', 'world-7', 'world-10', 'world-3'];
 const orbVars = { speed: 1.15, background: '#05060d' }; ORB.forEach((n, i) => { orbVars['image' + (i + 1)] = '../../assets/' + n + '.png'; });
 const CONFIGS = {

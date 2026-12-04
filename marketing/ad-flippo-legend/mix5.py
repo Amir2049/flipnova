@@ -19,7 +19,7 @@ def put(p, t, db=0, length=None, fo=0.03):
     if not n: return
     b = min(n, int(SR * fo)); x[-b:] *= np.linspace(1, 0, b)[:, None]
     st = max(0, int(SR * t)); e = min(len(out), st + n); out[st:e] += x[:e - st]
-G = lambda n: snd + 'sfx-' + n + '.wav'; R = lambda n: 'sfxretro/' + n + '.ogg'
+G = lambda n: snd + 'sfx-' + n + '.wav'; R = lambda n: 'sfxretro/' + n + '.wav'
 KG = dict(up=(G('flip'), 0, None), down=(G('flip'), 0, None), slam=(G('crash'), 0, 0.9), big=(G('crash'), 2, 1.2), cut=(G('glitch'), -6, 0.35),
              tick=(G('ui'), -8, 0.12), tap=(G('ui'), -2, 0.2), coin=(G('coin'), -4, None), hit=(G('line'), -4, 0.4), freeze=(G('lock'), -2, None),
 land=(G('near'), -3, None), step=(G('lock'), -22, None), cheer=(G('combo'), -6, None), flipA=(G('flip'), -2, None), flipB=(G('flip'), -2, None))
@@ -33,18 +33,19 @@ def ev(k, t, extra=0):
     for K, lv in KITS:
         p, db, ln = K[k]; put(p, t, db + extra + lv, ln)
 # hook: rise, ceiling slam (beat 1), tap, fall, floor slam (beat 3)
-ev('up', 0.05); ev('slam', BEAT); ev('tap', 34 / FPS); ev('down', 44 / FPS); ev('slam', 53 / FPS, 2)
-for k in ['portal', 'mech', 'orbit', 'worlds', 'esc', 'rush', 'claim', 'end']: ev('cut', S[k][0] - 0.05)
+HK = S['hook'][0]; HF = d['S']['hook']['a']; PF = d['S']['portal']['a']; EF = d['S']['end']['a']
+ev('up', HK + 0.05); ev('slam', HK + BEAT); ev('tap', HK + 34 / FPS); ev('down', HK + 44 / FPS); ev('slam', HK + 53 / FPS, 2)
+for k in ['hook', 'portal', 'mech', 'orbit', 'worlds', 'kin', 'skins', 'claim', 'end']: ev('cut', S[k][0] - 0.05)
 ev('big', S['hero'][0] + BEAT, 2)
 seen = set(); nf = 0
 for c in d['cues']:
     t, n, f = c['t'], c['name'], c['f']
-    if (f, n) in seen or f in (0, 18, 34, 53): continue
+    if (f, n) in seen or (f - HF) in (0, 18, 34, 53): continue
     seen.add((f, n))
     if S['hero'][0] - 0.05 <= t < S['hero'][0] + BEAT: continue
-    if n == 'tick' and f < 200: put(R('letter_thud'), t, -9)  # logo letters land: a soft low thud (the click was irritating)
+    if n == 'tick' and f < PF + 40: put(R('letter_thud'), t, -9)  # logo letters land: a soft low thud (the click was irritating)
     elif n == 'tick': put(R('count_tick'), t, -8)  # worlds count-up to 12: a light gear click (no beeps)
-    elif n in ('boom', 'shatter', 'logo') and f != 835: ev('big' if n != 'boom' or f == 126 else 'slam', t)
+    elif n in ('boom', 'shatter', 'logo') and f != EF + 97: ev('big' if n != 'boom' or f == PF + 36 else 'slam', t)
     elif n == 'flip': ev('flipA' if nf % 2 == 0 else 'flipB', t); nf += 1
     elif n == 'hit': ev('hit', t)
     elif n == 'freeze': ev('freeze', t)

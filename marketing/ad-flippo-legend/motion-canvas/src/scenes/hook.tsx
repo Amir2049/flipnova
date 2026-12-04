@@ -24,11 +24,11 @@ export default makeScene2D(function* (view) {
         ? <Rect ref={makeRef(items, i)} x={o.x} y={FLOOR - o.s / 2 - 8} width={o.s} height={o.s * 1.15} radius={6} fill={YE} stroke={'#b8860b'} lineWidth={6}><Rect width={8} height={o.s * 0.6} fill={'#b8860b'} /></Rect>
         : <Rect ref={makeRef(items, i)} x={o.x} y={FLOOR - o.s / 2 - 8} width={o.s} height={o.s} radius={8} fill={o.c} rotation={o.r / 4} shadowColor={o.c} shadowBlur={20} />)}
       <Img ref={hero} src={'/flippo.png'} width={300} height={300} x={-80} y={FLOOR - 158} smoothing={false} />
-      <Txt ref={title} fontFamily={'Cairo'} fontWeight={900} fontSize={210} fill={TX} y={-40} text={'الجاذبية باظت.'} shadowColor={'#000'} shadowBlur={30} />
+      <Txt ref={title} fontFamily={'Cairo'} fontWeight={900} fontSize={210} fill={TX} y={-40} text={'GRAVITY BROKE.'} shadowColor={'#000'} shadowBlur={30} />
     </Node>,
   );
-  view.add(<Txt ref={pay1} fontFamily={'Cairo'} fontWeight={900} fontSize={170} fill={TX} y={-300} text={'ضغطة واحدة…'} opacity={0} />);
-  view.add(<Txt ref={pay2} fontFamily={'Cairo'} fontWeight={900} fontSize={170} fill={YE} y={-90} text={'والدنيا تتقلب'} opacity={0} />);
+  view.add(<Txt ref={pay1} fontFamily={'Cairo'} fontWeight={900} fontSize={170} fill={TX} y={-300} text={'ONE TAP…'} opacity={0} />);
+  view.add(<Txt ref={pay2} fontFamily={'Cairo'} fontWeight={900} fontSize={170} fill={YE} y={-90} text={'FLIPS THE WORLD.'} opacity={0} />);
   view.add(<Node ref={tap} x={640} y={0} opacity={0}>{range(3).map((i) => <Circle ref={makeRef(rings, i)} size={80} stroke={YE} lineWidth={10} opacity={0} />)}<Circle size={90} fill={YE} /></Node>);
   view.add(<Rect ref={flash} width={1920} height={1080} fill={'#fff'} opacity={0} />);
 
