@@ -41,7 +41,7 @@ hook-product-video-hooks · game-code-trailer · hyperframes + hyperframes-regis
    curl -X POST 127.0.0.1:9000/__agent/render -d '{"fps":30,"name":"flippo"}'
    ```
    ملحوظة: `agent-client.ts` فيه إصلاح لخطأ في الـagent client الأصلي، كان بيبعت اسم المشروع `null` للـexporter فالحفظ بيقع.
-4. `node render3.js <game> out/flippo-legend`، وبعده `node score3.js`، وبعده `python3 mix3.py`، وفي الآخر `bash reel.sh`.
+4. `node render3.js <game> out/flippo-legend`، وبعده `node sfx3.js out/flippo-legend.cues.json out/score.wav`، وبعده `python3 mix3.py`، وفي الآخر `bash reel.sh`.
 
 ## v3 — هوك جديد + لوجو اللعبة الحقيقي + جيمبلاي أقوى (اسم اللعبة FLIPNOVA)
 - **الهوك (0–3 ث):** "الجاذبية باظت." مشهد Motion Canvas (`motion-canvas/src/scenes/hook.tsx`): الدنيا كلها بتقع لفوق من أول فريم، ترتطم بالسقف على الضربة 1، ضغطة على الضربة 2، وتقع تاني على الضربة 3، وبعدها "ضغطة واحدة… والدنيا تتقلب". ده هوك من نوع absurd / payoff-first، والصورة والصوت والكلام كلهم بيقولوا نفس الحاجة.
@@ -54,3 +54,15 @@ hook-product-video-hooks · game-code-trailer · hyperframes + hyperframes-regis
 - شلت زرار "العب مجانًا" من أول الإعلان (الناس لسه ماشافوش اللعبة). مكانه فليبو بيجري تحت اللوجو.
 - لقطة "ببلاش" بقت سطرين بس، والريلز من غير أي كلام فوق أو تحت.
 - **النهاية الجديدة:** فليبو ووراه طابور من 18 شخصية من سكنات اللعبة الحقيقية (NEON وROBO وMEOWPO وCANDY وBOO وGLOOP وZORP وSHINOBI وBAMBOO وBUZZ وPENGU وPUMPKO وASTRO وREXY وFROSTY وPHOENIX وGOLDEN وCLOUD). الطابور كله بيتقلب للسقف واحد ورا التاني (دومينو) وبعدين يرجع. على الضربة 3 لوجو FLIPNOVA بيقع، وبعده موجة نطّات واحتفال بكونفيتي.
+
+## v5 — من غير موسيقى (تصميم صوتي بس)
+- شلت الموسيقى كلها: مفيش آلات ولا طبول ولا لحن. `score3.js` اتشال، ومكانه `sfx3.js`.
+- الصوت كله مؤثرات:
+  - هدير منخفض وريح في الخلفية، بيعلوا مع حماس كل لقطة.
+  - whoosh قبل كل قطع.
+  - صدمات طبقات على كل ضربة في الصورة: sub-drop وطقّة وحطام وصدى.
+  - رايزرات ضوضاء قبل اللحظات الكبيرة.
+  - ثانية سكوت تام قبل الزعيم، وبعدها أكبر صدمة في الإعلان.
+  - صوت خطوات الطابور في النهاية، وبريق مع الكونفيتي.
+- من مؤثرات اللعبة استخدمت اللي مالوش لحن بس: flip وglitch وcrash وnear وlock وui وline وcoin. شلت perfect وworld وuiGo لأن فيهم نغمة.
+- الصوت ‎-14 LUFS، وأعلى قمة ‎-2.2 dBTP.
