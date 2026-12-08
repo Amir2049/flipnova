@@ -1,0 +1,135 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-08 14:38:45"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/look-cartoon.png"
+    item: "Look: two looks to compare, switched by a button: (A) saturated 2.5D cartoon with thick dark outlines; (B) storybook papercraft: paper-cut shapes, paper grain, soft drop shadows, muted inks. Both: dusk sky in orange and violet over a sea of clouds; a wooden pirate ship on the left; iron-and-wood castles hanging from patched balloons on the right. Palette roles: sky violet/orange background, clouds cream, wood warm brown, iron slate blue, Admiral steel and red, crew bright. Signature: the chained cloud whale glowing soft teal behind the last castle. Every figure drawn, no emoji, no plain circles."
+  - id: L2
+    result: pass
+    evidence: "evidence/look-paper.png"
+    item: "References: the slingshot genre (launch and topple, stars); Kingdom Rush (saturated cartoon look); Wildfrost (picture-book papercraft look)."
+  - id: L3
+    result: pass
+    evidence: "index.html:845"
+    item: "View: 2D side view · Camera: follow2d, follows the shot then pans back."
+  - id: F1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "Cannon: drag-to-aim, dotted arc, power, fixed-step physics (same shot, same result)"
+  - id: F2
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "4 crew of different sizes: Fitfit mouse (S, splits into 3) · Shara flying squirrel (S, glides) · Barmil armadillo (M, rolls and bounces) · Hamoud walrus cook (XL, heavy ground slam)"
+  - id: F3
+    result: pass
+    evidence: "index.html:571"
+    item: "Floating castles on balloons; popping a balloon drops what it holds. Materials: wood, cloud-ice, iron, steam barrels that explode"
+  - id: F4
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "4 enemy kinds, each different: brass bots (S, 1 hit) · iron marines (M, shield in front) · steam golems (L, only heavy hits) · the Iron Admiral (boss)"
+  - id: F5
+    result: pass
+    evidence: "index.html:176"
+    item: "5 levels + the whale ending, stars, level select"
+  - id: F6
+    result: pass
+    evidence: "index.html:1086"
+    item: "Story panels: opening, and the reveal after level 5 (the Admiral's locket matches the Captain's)"
+  - id: F7
+    result: pass
+    evidence: "evidence/look-paper.png"
+    item: "Look switch: cartoon and papercraft"
+  - id: F8
+    result: pass
+    evidence: "index.html:1237"
+    item: "Skins wardrobe: 2 skins per crew member (thin stand-in)"
+  - id: S1
+    result: pass
+    evidence: "evidence/figures.png"
+    item: "crew of different sizes · in the slice"
+  - id: S2
+    result: pass
+    evidence: "index.html:1086"
+    item: "story (the Admiral is the Captain's lost sister) · in the slice"
+  - id: S3
+    result: pass
+    evidence: "index.html:1237"
+    item: "skins · thin stand-in"
+  - id: S4
+    result: pass
+    evidence: "index.html:159"
+    item: "fair play, no pay-to-win · in the slice"
+  - id: M1
+    result: pass
+    evidence: "index.html:962"
+    item: "The ship rocks on the clouds."
+  - id: M2
+    result: pass
+    evidence: "index.html:1066"
+    item: "Captain Ray (a red panda) points at a small wooden fort hanging from one balloon; a ghost hand shows the drag once."
+  - id: M3
+    result: pass
+    evidence: "index.html:176"
+    item: "The player fires Fitfit the mouse, who hits the balloon; the fort drops and crashes into the clouds with an iron bot: a star."
+  - id: M4
+    result: pass
+    evidence: "index.html:181"
+    item: "Level 2 adds Hamoud the walrus, heavy enough to break iron."
+  - id: M5
+    result: pass
+    evidence: "index.html:186"
+    item: "By level 3 the player picks which crew member to load, and sees the first big chain: balloon pops, fort tips, a steam barrel explodes."
+  - id: C1
+    result: pass
+    evidence: "index.html:186"
+    item: "Real trouble in level 3: a castle with iron walls where only the heavy walrus or a balloon hit works."
+  - id: C2
+    result: pass
+    evidence: "index.html:1330"
+    item: "A loss costs nothing: the level restarts at once, free."
+  - id: C3
+    result: pass
+    evidence: "index.html:194"
+    item: "Levels grow to two and three balloons, shielded marines and a moving fortress."
+  - id: C4
+    result: pass
+    evidence: "index.html:198"
+    item: "Level 5 is the Admiral's flagship-castle guarding the whale."
+measures:
+  - id: step-time
+    value: 2.600
+    unit: ms
+    by: browser
+    detail: "mean 0.038 ms, slowest 2.600 ms, 206 steps"

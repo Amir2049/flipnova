@@ -1,0 +1,47 @@
+time	2026-12-08 14:38:45
+keep	lines	0	pinned	0
+briefword	2.5D	shown	evidence/look-cartoon.png
+briefword	Kingdom Rush	shown	evidence/figures-cartoon.png
+briefword	Wildfrost	shown	evidence/figures-paper.png
+checklist	L1	unlisted	-	Look: two looks to compare, switched by a button: (A) saturated 2.5D cartoon with thick dark outlines; (B) storybook papercraft: paper-cut shapes, paper grain, soft drop shadows, muted inks. Both: dusk sky in orange and violet over a sea of clouds; a wooden pirate ship on the left; iron-and-wood castles hanging from patched balloons on the right. Palette roles: sky violet/orange background, clouds cream, wood warm brown, iron slate blue, Admiral steel and red, crew bright. Signature: the chained cloud whale glowing soft teal behind the last castle. Every figure drawn, no emoji, no plain circles.	
+checklist	L2	unlisted	-	References: the slingshot genre (launch and topple, stars); Kingdom Rush (saturated cartoon look); Wildfrost (picture-book papercraft look).	
+checklist	L3	unlisted	-	View: 2D side view · Camera: follow2d, follows the shot then pans back.	
+checklist	F1	unlisted	-	Cannon: drag-to-aim, dotted arc, power, fixed-step physics (same shot, same result)	
+checklist	F2	unlisted	-	4 crew of different sizes: Fitfit mouse (S, splits into 3) · Shara flying squirrel (S, glides) · Barmil armadillo (M, rolls and bounces) · Hamoud walrus cook (XL, heavy ground slam)	
+checklist	F3	unlisted	-	Floating castles on balloons; popping a balloon drops what it holds. Materials: wood, cloud-ice, iron, steam barrels that explode	
+checklist	F4	unlisted	-	4 enemy kinds, each different: brass bots (S, 1 hit) · iron marines (M, shield in front) · steam golems (L, only heavy hits) · the Iron Admiral (boss)	
+checklist	F5	unlisted	-	5 levels + the whale ending, stars, level select	
+checklist	F6	unlisted	-	Story panels: opening, and the reveal after level 5 (the Admiral's locket matches the Captain's)	
+checklist	F7	unlisted	-	Look switch: cartoon and papercraft	
+checklist	F8	unlisted	-	Skins wardrobe: 2 skins per crew member (thin stand-in)	
+checklist	S1	unlisted	-	crew of different sizes · in the slice	
+checklist	S2	unlisted	-	story (the Admiral is the Captain's lost sister) · in the slice	
+checklist	S3	unlisted	-	skins · thin stand-in	
+checklist	S4	unlisted	-	fair play, no pay-to-win · in the slice	
+checklist	M1	unlisted	-	The ship rocks on the clouds.	
+checklist	M2	unlisted	-	Captain Ray (a red panda) points at a small wooden fort hanging from one balloon; a ghost hand shows the drag once.	
+checklist	M3	unlisted	-	The player fires Fitfit the mouse, who hits the balloon; the fort drops and crashes into the clouds with an iron bot: a star.	
+checklist	M4	unlisted	-	Level 2 adds Hamoud the walrus, heavy enough to break iron.	
+checklist	M5	unlisted	-	By level 3 the player picks which crew member to load, and sees the first big chain: balloon pops, fort tips, a steam barrel explodes.	
+checklist	C1	unlisted	-	Real trouble in level 3: a castle with iron walls where only the heavy walrus or a balloon hit works.	
+checklist	C2	unlisted	-	A loss costs nothing: the level restarts at once, free.	
+checklist	C3	unlisted	-	Levels grow to two and three balloons, shielded marines and a moving fortress.	
+checklist	C4	unlisted	-	Level 5 is the Admiral's flagship-castle guarding the whale.	
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	story
+saved	play	12	localstorage	cloudpirates.v1
+scene	play	13	map
+scene	play	17	play
+digits	log	bold 24px Tajawal, Cairo, "Segoe UI", Tahoma, "Noto Sans Arabic", "DejaVu Sans", sans-serif	proportional	5.883
+digits	log	19px Tajawal, Cairo, "Segoe UI", Tahoma, "Noto Sans Arabic", "DejaVu Sans", sans-serif	proportional	4.546
+digits	log	bold 26px Tajawal, Cairo, "Segoe UI", Tahoma, "Noto Sans Arabic", "DejaVu Sans", sans-serif	proportional	6.373
+measure	step-time	play	0.038	2.600	206
+lane	play	stop	3.4	107
+uncaught	play	0
+text	play	canvas	148,21,288,51	36.0	15.45	inside	1. أول طلقة
+text	play	canvas	218,55,289,75	28.5	10.04	inside	الأعداء: 1
+text	play	canvas	35,40,50,61	37.5	15.45	inside	0
+screen	play	drawn
+shot	play	prototypes/cloud-pirates/evidence/play.png
+responds	changed	20

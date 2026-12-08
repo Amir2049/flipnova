@@ -1,0 +1,24 @@
+L1	pass	evidence/look-cartoon.png	both looks are built and switch with L or the brush button (index.html:142); dusk sky, cloud sea, ship on the left, balloon castles on the right, the chained whale glowing teal behind the last castle; every figure drawn in code
+L2	pass	evidence/look-paper.png	launch and topple with stars; the saturated outlined cartoon look and the paper look with cut-out edges, grain and shadows; nothing copied from either game
+L3	pass	index.html:845	2D side view; the camera zooms out to aim, follows the lead shot, then pans back (index.html:841)
+F1	pass	evidence/play.png	drag back from anywhere or use the arrows; the dotted arc shows in play.png; power from the pull; 1/60 s fixed step with seeded rng (index.html:649)
+F2	pass	evidence/figures.png	four sizes and weights from config; the split, glide, roll-and-bounce and slam abilities are at index.html:659
+F3	pass	index.html:571	popping every balloon drops the deck, one balloon tips it; wood, cloud-ice, iron and exploding steam barrels (index.html:584)
+F4	pass	evidence/figures.png	bot 1 hp; marine's shield cuts hits from the front; golem ignores light hits; Admiral boss (index.html:525)
+F5	pass	index.html:176	5 levels, a 3-star rating by shots left, a map that unlocks levels; the ending follows level 5
+F6	pass	index.html:1086	three opening panels and three ending panels: the whale freed, the matching locket, the sister reveal
+F7	pass	evidence/look-paper.png	one button and the L key switch every scene between the cartoon and paper looks
+F8	pass	index.html:1237	wardrobe with 2 skins per crew member, opened by total stars (index.html:159)
+S1	pass	evidence/figures.png	mouse, flying squirrel, armadillo and walrus at different sizes, weights and damage
+S2	pass	index.html:1086	the ending panels reveal the Admiral as Ray's lost sister; both are red pandas wearing the same locket
+S3	pass	index.html:1237	the wardrobe works at its simplest and is saved in the browser
+S4	pass	index.html:159	no store, no energy, no ads; skins are opened by stars and a retry is free and instant
+M1	pass	index.html:962	the ship rocks slowly in place
+M2	pass	index.html:1066	Ray (index.html:982) stands at the cannon, the hint banner says to pull back, and a ghost hand shows the drag before the first shot of level 1
+M3	pass	index.html:176	level 1 is a wooden fort on one balloon holding a brass bot; popping the balloon drops the deck into the clouds and KOs the bot; one shot gives 3 stars
+M4	pass	index.html:181	level 2's lineup starts with Hamoud, who is heavy enough to break iron
+M5	pass	index.html:186	level 3 lets the player pick the crew member; a barrel next to the iron-banded balloon pops it on exploding, and the deck tips
+C1	pass	index.html:186	level 3: iron walls and iron-banded balloons that only a heavy hit or an explosion breaks
+C2	pass	index.html:1330	out of shots shows an instant free retry (R, Enter or a button)
+C3	pass	index.html:194	two and three balloons, shielded marines, a moving fortress in level 4
+C4	pass	index.html:198	level 5 is the Admiral's flagship with three balloons and the chained whale behind it
