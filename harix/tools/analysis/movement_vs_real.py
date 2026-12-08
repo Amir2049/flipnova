@@ -281,17 +281,24 @@ def harix_stats(paths):
             for t, ids in teams.items():
                 ids = [k for k in ids if k not in gks]
                 for i in range(0, n, 25):
-                    ids_i = [k for k in ids if i < len(run["pl"][k])]
+                    # a radar track (radar_track.py) can lose a player for a moment: use whoever is seen
+                    ids_i = [k for k in ids if i < len(run["pl"][k]) and not np.isnan(run["pl"][k][i][0])]
                     pts = np.array([run["pl"][k][i] for k in ids_i])
                     if len(pts) >= 9:
                         st.length.append(np.ptp(pts[:, 0]))
                         st.width.append(np.ptp(pts[:, 1]))
                         if i >= 25:
-                            st.shape(pts, np.array([run["pl"][k][i - 25] for k in ids_i]))
+                            prev = np.array([run["pl"][k][i - 25] for k in ids_i])
+                            ok = ~np.isnan(prev[:, 0])
+                            if ok.sum() >= 9:
+                                st.shape(pts[ok], prev[ok])
             allids = [k for k in run["pl"]]
             for i in range(0, n, 25):
                 pts = np.array([run["pl"][k][i] for k in allids if i < len(run["pl"][k])])
                 b = ball[i]
+                if np.isnan(b[0]):
+                    continue   # no ball on the radar
+                pts = pts[~np.isnan(pts[:, 0])]
                 st.near_ball.append(int(np.sum(np.hypot(pts[:, 0] - b[0], pts[:, 1] - b[1]) < 10)))
         for t in set(whole_team.values()):   # per half: the teams change ends at half-time
             arrs = [np.concatenate(whole[k]) for k in whole if whole_team[k] == t]
@@ -314,6 +321,8 @@ def main():
                 print(f"  time at {b:>6s} m/s %{'':21s}{real[k][i]:10.1f}{harix[k][i]:10.1f}")
             continue
         print(f"{k:42s}{real[k]:10.2f}{harix.get(k, float('nan')):10.2f}")
+    print("(a radar track has no ball and no animations: those rows are empty or 0)" if not names or
+          set(names) <= {"?"} else "", end="")
     for k, v in extra.items():
         print(f"{k:42s}{'':10s}{v:10.2f}")
     tot = sum(names.values())

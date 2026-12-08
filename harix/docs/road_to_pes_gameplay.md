@@ -28,6 +28,24 @@ The two problems left:
 - The team is too compact.
 - Everyone is drawn to the ball, because nobody chooses a space.
 
+## The yardstick: PES's own numbers, not only real football
+
+The aim is to match PES, or another strong football game, not only a real match. **No game publishes its players'
+tracking data**, so we measure it ourselves.
+
+Every big football game draws all 22 players on its radar. `tools/analysis/radar_track.py` reads those dots from a
+gameplay video and writes them in the ZF_TRACK format, so `movement_vs_real.py` gives the same numbers for PES as for
+HARIX. It needs:
+
+- **A recording of PES 21 or eFootball:** several minutes of normal play, radar on, from the user's own device.
+- **The radar's pitch box, in pixels.**
+
+**Status (2026-12-08): the tool is not trusted yet.**
+
+- Players and teams are found correctly.
+- Telling when the radar is on screen still fails on most frames of our own test video.
+- It must first match HARIX's true positions (ZF_TRACK) on the same match before any PES number is believed.
+
 ## The sources, by how much they matter
 
 Licences are as found on 2026-12-04. Check each LICENSE file again before copying code.
@@ -59,6 +77,49 @@ Licences are as found on 2026-12-04. Check each LICENSE file again before copyin
 |---|---|---|
 | Google Filament | A PBR renderer built for Android and GLES 3 | Apache-2.0 |
 
+### The ten repositories from "10 repos for an AAA game" (Moatassem.ai reel, checked 2026-12-08)
+
+The reel lists ten open-source projects:
+
+- Jolt Physics
+- Terrain3D
+- Effekseer
+- Voxel Tools
+- Recast Navigation
+- Material Maker
+- ozz-animation
+- meshoptimizer
+- FastNoise2
+- The Forge
+
+They are built for open-world and action games. For a football game on a phone, only some of them help. The
+licences below are as we know them; check each LICENSE file before copying code.
+
+| Repository | Licence | For HARIX | Verdict |
+|---|---|---|---|
+| ozz-animation | MIT | Foot locking, looking at the ball, smoother blends | **Take.** Already step 3 of the plan. |
+| meshoptimizer | MIT | Lighter player and stadium meshes, levels of detail: more frames per second on cheap phones | **Take.** A build-time tool, no risk to gameplay. |
+| Material Maker | MIT | A tool for making our own textures: the pitch grass with its mowing stripes, the stands, the boards | **Use as a tool.** The art we make with it is ours. |
+| Effekseer | MIT | Small effects: grass and water spray on a slide, rain, flares and fireworks for a goal | **Later.** Looks only; it does not make the gameplay better. |
+| FastNoise2 | MIT | Noise for worn grass and patches on the pitch | **Later**, with Material Maker. |
+| Recast Navigation (DetourCrowd) | zlib | Its crowd avoidance: players steer round each other instead of bunching | **Learn the method, maybe.** A flat pitch needs no navmesh. Pitch control (above) fixes the bunching at its cause. |
+| Jolt Physics | MIT | Ragdoll falls and body contacts | **No, for now.** Our ball physics is already tuned, and PES does not use ragdolls for falls. It adds weight and risk for little gain. |
+| The Forge | Apache-2.0 | A renderer for high-end graphics | **No.** Filament (above) fits Android GLES 3 phones better. |
+| Terrain3D | MIT | Mountains and open terrain in Godot | **No.** A football pitch is flat. |
+| Voxel Tools | MIT | Voxel worlds you can break apart | **No.** Not used in football. |
+
+Sources:
+- The reel: <https://www.facebook.com/share/r/1K6WpGsK5u/>
+- meshoptimizer: <https://github.com/zeux/meshoptimizer>
+- Material Maker: <https://github.com/RodZill4/material-maker>
+- Effekseer: <https://github.com/effekseer/Effekseer>
+- FastNoise2: <https://github.com/Auburn/FastNoise2>
+- Recast Navigation: <https://github.com/recastnavigation/recastnavigation>
+- Jolt Physics: <https://github.com/jrouwe/JoltPhysics>
+- The Forge: <https://github.com/ConfettiFX/The-Forge>
+- Terrain3D: <https://github.com/TokisanGames/Terrain3D>
+- Voxel Tools: <https://github.com/Zylann/godot_voxel>
+
 ### 4. Research to learn from (no code to take)
 
 - **PhysicsFC (SIGGRAPH 2025):** a physics-based football player that can move, trap, dribble and kick. It
@@ -73,7 +134,8 @@ Licences are as found on 2026-12-04. Check each LICENSE file again before copyin
 2. **Pitch-control positioning for off-ball players.**
    - Target: players near the ball close to 3.6.
    - Target: the zone and spread numbers stay realistic.
-3. **IK with ozz-animation:** foot locking and looking at the ball.
+3. **IK with ozz-animation:** foot locking and looking at the ball. In the same pass, run every mesh through
+   meshoptimizer so the phone has frames to spare.
 4. **100STYLE locomotion:** fill in the walking and jogging states.
 5. **A licensed football animation pack:** needs a budget decision.
 6. **Filament:** only if the gameplay is done and the phones can afford it.

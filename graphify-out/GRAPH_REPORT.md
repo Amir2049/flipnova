@@ -1,18 +1,18 @@
-# Graph Report - flipnova  (2026-12-04)
+# Graph Report - flipnova  (2026-12-08)
 
 ## Corpus Check
-- 168 files · ~204,418 words
+- 169 files · ~206,207 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 374 file(s) not represented in the graph (top: .gd 167, .uid 110, .import 57)
-- WARNING: 374 of 626 files seen (60%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 374 of 627 files seen (60%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 2370 nodes · 3056 edges · 140 communities (102 shown, 38 thin omitted)
+- 2389 nodes · 3094 edges · 145 communities (106 shown, 39 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 29 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `74316ca6`
+- Built from commit: `40da7e18`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,7 +20,7 @@
 - zf_sdl.cpp
 - sdl_stub.cpp
 - tizero.cpp
-- mesh_smooth.py
+- make_player_glb.py
 - GFEngine
 - circular_buffer
 - zf_ad.py
@@ -53,9 +53,9 @@
 - json
 - Fun, skill moves and players: research and what went into 2.40
 - GfSetup
-- gftest.cpp
+- String
 - harix_main.cpp
-- TzObs
+- brand_data.py
 - build_apk.py
 - Q1. How do top football games handle outfield locomotion (turning, accel/decel, foot planting, dribble touches, duels): motion matching vs blend trees vs procedural?
 - GfState
@@ -139,6 +139,10 @@
 - make_key_art.py
 - HARIX movement against real players (2026-12-04)
 - Spot
+- radar_track.py
+- register_types.cpp
+- AFC
+- dump
 
 ## God Nodes (most connected - your core abstractions)
 1. `Communities (423 total, 37 thin omitted)` - 387 edges
@@ -167,7 +171,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (140 total, 38 thin omitted)
+## Communities (145 total, 39 thin omitted)
 
 ### Community 0 - "zf_sdl.cpp"
 Cohesion: 0.10
@@ -181,29 +185,29 @@ Nodes (21): IMG_Load(), IMG_LoadBmp(), make_format(), make_surface(), SDL_BlitSu
 Cohesion: 0.06
 Nodes (41): best_direction(), direction_action(), dist_y(), half_to_float(), has(), layer_norm(), matvec(), Reader (+33 more)
 
-### Community 3 - "mesh_smooth.py"
-Cohesion: 0.19
-Nodes (16): _add(), _cross(), _dot(), _key(), merge_groups(), _mix_skin(), _mul(), _norm() (+8 more)
+### Community 3 - "make_player_glb.py"
+Cohesion: 0.08
+Nodes (31): gf_animations(), build(), prim(), frames_of(), g_quat(), g_vec(), Glb, load_anim() (+23 more)
 
 ### Community 4 - "GFEngine"
-Cohesion: 0.05
-Nodes (17): to_lower_copy(), to_upper_copy(), GFEngine::_bind_methods(), GFEngine::poses(), GFEngine::refresh(), GFEngine::state(), GFEngine, fresh_ (+9 more)
+Cohesion: 0.12
+Nodes (7): GFEngine::_bind_methods(), GFEngine::poses(), GFEngine::refresh(), GFEngine::state(), GFEngine, fresh_, st_
 
 ### Community 5 - "circular_buffer"
 Cohesion: 0.05
 Nodes (10): circular_buffer, cap_, d_, dynamic_pointer_cast(), get_pointer(), hash<boost::intrusive_ptr<T>>, intrusive_ptr, p_ (+2 more)
 
 ### Community 6 - "zf_ad.py"
-Cohesion: 0.06
-Nodes (30): build(), caption(), card_segment(), crop_expr(), end_card(), segment(), track_x(), ad_still() (+22 more)
+Cohesion: 0.07
+Nodes (24): build(), caption(), card_segment(), crop_expr(), end_card(), segment(), track_x(), ad_still() (+16 more)
 
 ### Community 7 - "Available Scripts"
 Cohesion: 0.05
 Nodes (38): 2. Vibration-Intensity Haptic Profiles, 3. Mobile-Shader-Precompiler (Prevent Frame-Hitches), Mobile touch and expert patterns, Performance Settings, Touch input, Virtual Joystick, [adaptive_safe_area_inset.gd](scripts/adaptive_safe_area_inset.gd), [android_runtime_permissions.gd](scripts/android_runtime_permissions.gd) (+30 more)
 
 ### Community 8 - "TzAction"
-Cohesion: 0.10
-Nodes (21): TzAction, TZ_ACTIONS, TZ_BOTTOM, TZ_BOTTOM_LEFT, TZ_BOTTOM_RIGHT, TZ_DRIBBLE, TZ_HIGH_PASS, TZ_IDLE (+13 more)
+Cohesion: 0.05
+Nodes (40): TzAction, TZ_ACTIONS, TZ_BOTTOM, TZ_BOTTOM_LEFT, TZ_BOTTOM_RIGHT, TZ_DRIBBLE, TZ_HIGH_PASS, TZ_IDLE (+32 more)
 
 ### Community 9 - "Dream League Soccer (DLS) and Rivals: Market Position, Design and Weaknesses (for positioning "AFC", an offline Godot football game for Android by a solo Egyptian developer)"
 Cohesion: 0.05
@@ -234,11 +238,11 @@ Cohesion: 0.08
 Nodes (9): crash_stage(), apply_input(), gf_brain_obs(), gf_frame(), gf_start(), gf_state(), put_quat(), tz_apply() (+1 more)
 
 ### Community 17 - "zf_api.cpp"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (6): gf_brain_obs(), gf_running(), gf_start(), gf_state(), live_match(), put_quat()
 
 ### Community 18 - "make_stadium.py"
-Cohesion: 0.17
+Cohesion: 0.19
 Nodes (6): bake_to_texture(), Builder, floodlight(), material(), seat_colour(), stand_section()
 
 ### Community 19 - "3. Google Research Football engine: what `difficulty` scales, built-in AI behaviour, weaknesses, Kaggle and TiZero"
@@ -246,8 +250,8 @@ Cohesion: 0.07
 Nodes (28): 1. How FIFA/EA FC, PES/eFootball and Football Manager structure team AI (positioning, runs, personalities, set pieces, GK), 2. Difficulty: what changes across levels, DDA, perceived fairness, and what players hate, 3. Google Research Football engine: what `difficulty` scales, built-in AI behaviour, weaknesses, Kaggle and TiZero, 4. Teammate AI for the human's team (support runs, auto-switching, avoiding static teammates), 5. Making AI teams feel distinct (possession, counter, long ball, high press) across a career, Cited Findings, Cited Findings, Cited Findings (+20 more)
 
 ### Community 20 - "build"
-Cohesion: 0.05
-Nodes (41): level(), main(), parse_tags(), symbols(), build(), ang_front(), dpos(), drape() (+33 more)
+Cohesion: 0.13
+Nodes (20): build(), ang_front(), dpos(), drape(), eyeball(), kit_uv(), offset(), prim() (+12 more)
 
 ### Community 21 - "Open-source building blocks for a 3D mobile football game (animation, mocap, models, AI, ball physics)"
 Cohesion: 0.07
@@ -266,12 +270,12 @@ Cohesion: 0.07
 Nodes (26): Cited Findings, Cited Findings, Cited Findings, Cited Findings, Cited Findings, Control schemes in the leading games (FC Mobile, eFootball, DLS, Football League 2026, Score! Hero, auto modes), Gamepad support on mobile, Gaps (+18 more)
 
 ### Community 25 - "HARIX: the road to PES-level gameplay (2026-12-04)"
-Cohesion: 0.18
-Nodes (10): 1. Positioning and team AI: the gameplay core, 2. Animation: will improve, will not reach PES, 3. Graphics: last, and the biggest job, 4. Research to learn from (no code to take), HARIX: the road to PES-level gameplay (2026-12-04), Order of work, Sources, The decision (+2 more)
+Cohesion: 0.15
+Nodes (12): 1. Positioning and team AI: the gameplay core, 2. Animation: will improve, will not reach PES, 3. Graphics: last, and the biggest job, 4. Research to learn from (no code to take), HARIX: the road to PES-level gameplay (2026-12-04), Order of work, Sources, The decision (+4 more)
 
 ### Community 26 - "numpy"
-Cohesion: 0.15
-Nodes (14): bvh_positions(), fk(), fk_cache(), frame_from(), frame_zx(), ground(), hinge(), main() (+6 more)
+Cohesion: 0.13
+Nodes (15): bvh_positions(), fbx_positions(), fk(), fk_cache(), frame_from(), frame_zx(), ground(), hinge() (+7 more)
 
 ### Community 27 - "KeeperStats"
 Cohesion: 0.11
@@ -299,7 +303,7 @@ Nodes (21): 1. Why the classics are praised (PES 5/6, FIFA/EA FC, eFootball, Roc
 
 ### Community 33 - "json"
 Cohesion: 0.09
-Nodes (4): clean(), main(), fbx_positions(), main()
+Nodes (3): clean(), main(), main()
 
 ### Community 34 - "Fun, skill moves and players: research and what went into 2.40"
 Cohesion: 0.10
@@ -309,13 +313,17 @@ Nodes (19): 2.44: more foundations, tactics, stoppage time, 2.45: zocram4cc, the
 Cohesion: 0.10
 Nodes (18): GfSetup, brain_every, brain_path, brain_temperature, data_dir, dribble_lead, formation, human_players (+10 more)
 
+### Community 36 - "String"
+Cohesion: 0.15
+Nodes (3): to_lower_copy(), to_upper_copy(), TzObs
+
 ### Community 37 - "harix_main.cpp"
-Cohesion: 0.16
+Cohesion: 0.18
 Nodes (5): copy_asset(), make_dirs(), read_asset(), SDL_main(), tail_lines()
 
-### Community 38 - "TzObs"
-Cohesion: 0.11
-Nodes (19): TzObs, ball, ball_dir, ball_owned_player, ball_owned_team, ball_rot, game_mode, left (+11 more)
+### Community 38 - "brand_data.py"
+Cohesion: 0.12
+Nodes (12): afc_names(), crest(), kit(), main(), parse_colour(), pitch(), level(), main() (+4 more)
 
 ### Community 39 - "build_apk.py"
 Cohesion: 0.15
@@ -346,7 +354,7 @@ Cohesion: 0.12
 Nodes (16): GfButton, GF_CHIP, GF_DRIBBLE, GF_FINESSE, GF_HIGH_PASS, GF_KEEPER_RUSH, GF_LONG_PASS, GF_LOW (+8 more)
 
 ### Community 46 - "math"
-Cohesion: 0.22
+Cohesion: 0.18
 Nodes (10): arrow_head(), ball(), cell(), disc(), icon(), label(), line(), main() (+2 more)
 
 ### Community 47 - "reference.py"
@@ -446,8 +454,8 @@ Cohesion: 0.25
 Nodes (10): doum(), env(), hat(), kick(), main(), put(), tek(), backdrop() (+2 more)
 
 ### Community 73 - "GfPlayer"
-Cohesion: 0.17
-Nodes (11): GfPlayer, active, card, has_ball, joints, pos, role, root (+3 more)
+Cohesion: 0.20
+Nodes (10): GfPlayer, active, card, has_ball, joints, pos, role, root (+2 more)
 
 ### Community 74 - "Evaluation: AFC (mobile 11-a-side football) - 2026-11-26"
 Cohesion: 0.20
@@ -577,25 +585,37 @@ Nodes (5): Caveats, HARIX movement against real players (2026-12-04), Method, Th
 Cohesion: 0.40
 Nodes (4): Spot, role, x, y
 
+### Community 140 - "radar_track.py"
+Cohesion: 0.19
+Nodes (7): dots(), frames(), hsv(), main(), radar_shown(), team_hues(), Tracker
+
+### Community 141 - "register_types.cpp"
+Cohesion: 0.17
+Nodes (3): afcgf_library_init(), initialize_afcgf(), uninitialize_afcgf()
+
+### Community 142 - "AFC"
+Cohesion: 0.33
+Nodes (5): AFC, Build the Android APK, Credits, Layout, Match engine (native/)
+
 ## Knowledge Gaps
 - **161 isolated node(s):** `role`, `x`, `y`, `f`, `ok` (+156 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1593 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1603 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **39 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Communities (423 total, 37 thin omitted)` connect `Communities (423 total, 37 thin omitted)` to `Graph Report - src  (2026-12-04)`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **What connects `role`, `x`, `y` to the rest of the system?**
   _161 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `zf_sdl.cpp` be split into smaller, more focused modules?**
   _Cohesion score 0.09841269841269841 - nodes in this community are weakly interconnected._
-- **Why does `segment()` connect `zf_ad.py` to `beat.py`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Why does `KeeperStats` connect `KeeperStats` to `String`, `dump`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Should `sdl_stub.cpp` be split into smaller, more focused modules?**
   _Cohesion score 0.12605042016806722 - nodes in this community are weakly interconnected._
-- **Why does `KeeperStats` connect `KeeperStats` to `gftest.cpp`?**
+- **Why does `TzObs` connect `TzAction` to `String`?**
   _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **Should `tizero.cpp` be split into smaller, more focused modules?**
   _Cohesion score 0.058001397624039136 - nodes in this community are weakly interconnected._
