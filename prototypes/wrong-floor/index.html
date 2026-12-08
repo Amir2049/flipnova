@@ -1,0 +1,838 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Do floors with their own physics rule, taught then twisted, make satisfying aha puzzles in a short session? -->
+<!-- Date: 2026-12-08 -->
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrong Floor 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; font-family: Tahoma, "Segoe UI", "DejaVu Sans", sans-serif; }
+  canvas { display: block; margin: 0 auto; touch-action: none; }
+  #ui { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; pointer-events: none; color: #fff; }
+  #ui .layer { position: absolute; inset: 0; display: none; }
+  #ui .show { display: block; }
+  .hud { position: absolute; top: 18px; right: 24px; text-align: right; direction: rtl; font-size: 22px; text-shadow: 0 2px 4px #000a; }
+  .hud small { display: block; font-size: 17px; opacity: .8; margin-top: 4px; }
+  .rec { position: absolute; top: 18px; left: 24px; font-size: 22px; direction: rtl; padding: 6px 14px; border-radius: 18px; background: #0007; }
+  .keys { position: absolute; bottom: 14px; left: 24px; font-size: 16px; opacity: .75; direction: rtl; text-shadow: 0 1px 3px #000; }
+  .sub { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); max-width: 900px; direction: rtl; text-align: center;
+         font-size: 26px; line-height: 1.5; padding: 12px 26px; border-radius: 10px; background: #120c06d8; border: 2px solid #c9a35a; display: none; }
+  .sub b { color: #e8c37a; margin-left: 10px; }
+  .prompt { position: absolute; top: 60%; left: 50%; transform: translateX(-50%); font-size: 22px; direction: rtl; padding: 6px 16px; border-radius: 8px; background: #000a; display: none; }
+  .fade { position: absolute; inset: 0; background: #000; opacity: 0; }
+  .panel { position: absolute; inset: 0; background: radial-gradient(#2a1c12f0, #0d0805fa); direction: rtl; text-align: center; }
+  .panel h1 { margin: 110px 0 4px; font-size: 76px; letter-spacing: 2px; color: #f1d08a; font-family: Georgia, "DejaVu Serif", serif; direction: ltr; }
+  .panel h2 { margin: 0 0 30px; font-size: 26px; color: #d9b98a; font-weight: normal; }
+  .panel p { font-size: 23px; margin: 8px; color: #eadbc4; }
+  .panel .go { margin-top: 34px; font-size: 28px; color: #fff; }
+  .lift { position: absolute; inset: 0; background: linear-gradient(90deg, #2b170c, #4a2a14 18%, #3a2010 50%, #4a2a14 82%, #2b170c); }
+  .lift .disp { position: absolute; top: 120px; left: 50%; transform: translateX(-50%); width: 420px; height: 150px; border-radius: 12px;
+         background: #140a04; border: 6px solid #c9a35a; box-shadow: 0 0 40px #c9a35a55 inset; font: 92px/150px "DejaVu Sans Mono", monospace; color: #ffb648; text-align: center; text-shadow: 0 0 18px #ff9a2a; }
+  .lift .say { position: absolute; top: 330px; left: 50%; transform: translateX(-50%); width: 900px; text-align: center; font-size: 30px; color: #f3dfb8; direction: rtl; }
+  .lift .btns { position: absolute; top: 430px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, 54px); gap: 12px; }
+  .lift .btns i { width: 54px; height: 54px; border-radius: 50%; background: #c9a35a; box-shadow: 0 3px 0 #6c5222; font: 22px/54px sans-serif; color: #3a2410; text-align: center; font-style: normal; }
+  .lift .btns i.on { background: #ffcf6e; box-shadow: 0 0 20px #ffcf6e; }
+  .res { position: absolute; inset: 0; background: #08060cee; direction: rtl; text-align: center; }
+  .res h1 { margin-top: 120px; font-size: 56px; color: #f1d08a; }
+  .res p { font-size: 26px; color: #e6dcf0; margin: 12px; }
+  .lab { position: absolute; transform: translateX(-50%); font-size: 20px; direction: rtl; text-shadow: 0 2px 3px #000; white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+  <div class="layer" id="L-play">
+    <div class="hud" id="hud"></div>
+    <div class="rec" id="rec" style="display:none"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="keys">WASD تحرك · Shift جري · Space قفزة · السحب بالماوس أو الأسهم للكاميرا · E استخدم · R سجّل صدى · F أعد الغرفة · P إيقاف · M صوت</div>
+  </div>
+  <div class="sub" id="sub"></div>
+  <div class="layer" id="L-figs"></div>
+  <div class="layer lift" id="L-lift"><div class="disp" id="disp">1</div><div class="say" id="lsay"></div>
+    <div class="btns"><i>1</i><i>2</i><i class="on">3</i><i>?</i></div></div>
+  <div class="layer panel" id="L-title">
+    <h1>WRONG FLOOR 3D</h1>
+    <h2>كل طابق له قانون… وكل قانون ممكن يتكسر</h2>
+    <p>انت عامل توصيل، والطرد مكتوب عليه: «الطابق ؟؟؟»</p>
+    <p>WASD تحرك · Shift جري · Space قفزة · اسحب بالماوس أو الأسهم لتلف الكاميرا</p>
+    <p>E تستخدم مفتاح · R تسجّل صداك (٦ ثواني) · F تعيد الغرفة · P إيقاف · M كتم الصوت</p>
+    <p class="go">Enter للبدء</p>
+  </div>
+  <div class="layer panel" id="L-pause" style="background:#000a"><h1 style="margin-top:250px">إيقاف مؤقت</h1><p>P أو Esc للرجوع · F تعيد الغرفة</p></div>
+  <div class="layer res" id="L-res"></div>
+  <div class="fade" id="fade"></div>
+</div>
+<script src="config.js"></script>
+<script src="render3d.js"></script>
+<script>
+'use strict';
+// Wrong Floor 3D. The starter's hooks are kept: fixed step, the clock hook, window.game and the
+// play and figures scenes. The world is boxes drawn by render3d.js; text is HTML over it.
+
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
+const W = 1280, H = 720;        // logical size
+const TITLE = 'Wrong Floor 3D';
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
+const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = []; // window.game.events: anything the game wants a run to see
+const { V } = R3;
+const $ = id => document.getElementById(id);
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const R = R3.create(canvas, { cheap: CHEAP });
+let viewScale = 1;
+function fit() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  const r = CHEAP ? k : k * Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * k) + 'px'; canvas.style.height = Math.round(H * k) + 'px';
+  const top = Math.max(0, Math.floor((innerHeight - H * k) / 2));
+  canvas.style.marginTop = top + 'px';
+  const ui = $('ui'); ui.style.transform = `scale(${k})`;
+  ui.style.left = Math.floor((innerWidth - W * k) / 2) + 'px'; ui.style.top = top + 'px';
+  viewScale = k;
+}
+addEventListener('resize', fit); fit();
+
+// ---- Input: keys by position (event.code), OS key repeat ignored; drag turns the camera --
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code);
+addEventListener('keydown', e => {
+  startAudio();
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+let drag = null, dragDX = 0, dragDY = 0;
+canvas.addEventListener('pointerdown', e => { startAudio(); drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => { if (!drag) return; dragDX += e.clientX - drag[0]; dragDY += e.clientY - drag[1]; drag = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', () => { drag = null; });
+addEventListener('blur', () => { down.clear(); drag = null; });
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'sine', vol = 0.25, f1 = 0, delay = 0) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime + delay, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur + 0.02);
+}
+const SFX = {
+  jump: () => tone(330, 0.12, 'triangle', 0.15, 520),
+  land: () => tone(140, 0.08, 'sine', 0.18, 90),
+  shift: () => { tone(220, 0.5, 'sawtooth', 0.07, 880); tone(110, 0.5, 'sine', 0.2, 440); },
+  click: () => { tone(900, 0.05, 'square', 0.08); tone(500, 0.08, 'triangle', 0.12, 0, 0.04); },
+  door: () => { tone(392, 0.25, 'triangle', 0.14); tone(523, 0.3, 'triangle', 0.12, 0, 0.08); },
+  shut: () => tone(160, 0.18, 'square', 0.08, 110),
+  rec: () => tone(660, 0.18, 'sine', 0.18, 990),
+  recEnd: () => { tone(990, 0.12, 'sine', 0.16, 660); tone(495, 0.4, 'sine', 0.1, 0, 0.1); },
+  fall: () => tone(300, 0.6, 'sine', 0.14, 60),
+  ding: () => { tone(1318, 0.9, 'sine', 0.16); tone(1047, 1.1, 'sine', 0.12, 0, 0.18); },
+  exit: () => [523, 659, 784].forEach((f, i) => tone(f, 0.35, 'triangle', 0.12, 0, i * 0.07)),
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.4, 'triangle', 0.14, 0, i * 0.13)),
+};
+
+// ---- Gravity directions: the arrow points where things fall ---------------------------------
+const DIRS = [[0, -1, 0], [0, 1, 0], [-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]];
+const AXIS = [1, 1, 0, 0, 2, 2];
+// one colour per direction keeps you oriented: down warm gold, up coral, sideways sky blue, front/back mint
+const DCOL = [[1, 0.78, 0.38], [1, 0.47, 0.55], [0.36, 0.78, 1], [0.36, 0.78, 1], [0.42, 0.9, 0.68], [0.42, 0.9, 0.68]];
+const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255, 1];
+
+// ---- Rooms --------------------------------------------------------------------------------
+// A room is built from boxes. solid: collides. deco: drawn only. Everything in metres, y is up.
+function boxOf(mn, mx, col, extra) { return Object.assign({ mn, mx, col }, extra || {}); }
+function tiles(R0, mn, mx, size, c1, c2) { // a slab split into tiles, so motion and distance read
+  const ax = [0, 1, 2].filter(i => mx[i] - mn[i] > 1.01); // the two long axes
+  const [a, b] = ax.length >= 2 ? ax : [0, 2];
+  const na = Math.max(1, Math.round((mx[a] - mn[a]) / size)), nb = Math.max(1, Math.round((mx[b] - mn[b]) / size));
+  for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) {
+    const lo = mn.slice(), hi = mx.slice();
+    lo[a] = mn[a] + (mx[a] - mn[a]) * i / na; hi[a] = mn[a] + (mx[a] - mn[a]) * (i + 1) / na;
+    lo[b] = mn[b] + (mx[b] - mn[b]) * j / nb; hi[b] = mn[b] + (mx[b] - mn[b]) * (j + 1) / nb;
+    R0.solids.push(boxOf(lo, hi, (i + j) % 2 ? c1 : c2));
+  }
+}
+function shell(R0, x0, x1, h, z0, z1, th) { // a closed room: floor, ceiling and four walls
+  const t = 1;
+  tiles(R0, [x0, -t, z0], [x1, 0, z1], 2, th.floor, th.floor2);
+  tiles(R0, [x0, h, z0], [x1, h + t, z1], 2, th.ceil, th.ceil2);
+  tiles(R0, [x0 - t, -t, z0], [x0, h + t, z1], 2, th.wall, th.wall2);
+  tiles(R0, [x1, -t, z0], [x1 + t, h + t, z1], 2, th.wall, th.wall2);
+  tiles(R0, [x0 - t, -t, z0 - t], [x1 + t, h + t, z0], 2, th.wall, th.wall2);
+  tiles(R0, [x0 - t, -t, z1], [x1 + t, h + t, z1 + t], 2, th.wall, th.wall2);
+}
+function slab(R0, x0, x1, z0, z1, th, top = 0) { tiles(R0, [x0, top - 1, z0], [x1, top, z1], 2, th.floor, th.floor2); }
+function newRoom(o) {
+  return Object.assign({ solids: [], deco: [], zones: [], switches: [], plates: [], doors: [], crates: [], notes: [],
+    g: 0, timer: 0, echo: true, foreign: null, lines: {}, said: {} }, o);
+}
+
+const THEME = {
+  lobby: { fog: [0.12, 0.08, 0.06], fogR: [18, 40], floor: hex('#6b4a2e'), floor2: hex('#5d3f26'), wall: hex('#c8b89a'), wall2: hex('#bfae8e'), ceil: hex('#e7dcc6'), ceil2: hex('#ddd1b8') },
+  f1: { fog: [0.62, 0.78, 0.92], fogR: [22, 60], floor: hex('#d9b26a'), floor2: hex('#cfa65c'), wall: hex('#f2ead8'), wall2: hex('#e8dfca'), ceil: hex('#f7f2e6'), ceil2: hex('#efe8d8') },
+  f2: { fog: [0.13, 0.08, 0.2], fogR: [14, 46], floor: hex('#8d8597'), floor2: hex('#7d7588'), wall: hex('#4a3a63'), wall2: hex('#423458'), ceil: hex('#30243f'), ceil2: hex('#2b2038') },
+  nf: { fog: [0.03, 0.03, 0.05], fogR: [6, 26], floor: hex('#3a3a44'), floor2: hex('#33333c'), wall: hex('#24242c'), wall2: hex('#202028'), ceil: hex('#18181e'), ceil2: hex('#15151a') },
+};
+const C = { wood: hex('#7a4a26'), brass: hex('#d6a84e'), red: hex('#c8463c'), couch: hex('#c4574a'), green: hex('#4f8a5a'), dark: hex('#2b2430'), paper: hex('#f4ecd6'), crate: hex('#b07a3e'), stone: hex('#9a93a6') };
+
+const ROOMS = {
+  lobby() {
+    const R0 = newRoom({ id: 'lobby', floor: 'L', name: 'اللوبي اللي بيكدب', idx: 0, of: 0, th: THEME.lobby, start: [0, 0.45, 0], face: [0, 0, -1], echo: false });
+    shell(R0, -5, 5, 5, -12, 2, R0.th);
+    R0.deco.push(boxOf([-1.4, 0, -12.05], [1.4, 3.2, -11.9], C.brass), boxOf([-1.2, 0, -12.1], [1.2, 3, -11.85], hex('#8a6a3a')));
+    R0.deco.push(boxOf([-0.02, 0, -11.86], [0.02, 3, -11.8], hex('#3a2810')));
+    R0.solids.push(boxOf([-4.5, 0, -6], [-2.5, 1.1, -4.6], C.wood)); // the reception desk, nobody behind it
+    R0.deco.push(boxOf([-4.3, 1.1, -5.6], [-3.7, 1.14, -5.1], C.paper));
+    R0.solids.push(boxOf([3.4, 0, -2], [5, 0.5, 1], C.couch), boxOf([4.4, 0.5, -2], [5, 1.3, 1], C.couch));
+    R0.switches.push({ p: [1.9, 1.4, -11.75], n: [0, 0, 1], label: 'استدعي المصعد', act: () => startRide('f1r1', '1 2 17 109 ∞ 0'.split(' '), 'أنت بدري طابق واحد.') });
+    R0.lines.enter = ['الطرد مكتوب عليه: «إلى الطابق ؟؟؟». المصعد في آخر اللوبي، اضغط E جنب اللوحة.'];
+    R0.lines.hint = 'المصعد قدامك. امشي لحد اللوحة النحاس اللي جنب الباب واضغط E.';
+    return R0;
+  },
+  // Floor 01, room 1: learn. A sky-blue strip pulls you onto the wall; the door is high on that wall.
+  f1r1() {
+    const R0 = newRoom({ id: 'f1r1', floor: '01', name: 'جاذبية جانبية', idx: 1, of: 3, th: THEME.f1, start: [-2, 0.45, 0], face: [0, 0, -1], echo: false });
+    shell(R0, -5, 5, 9, -18, 2, R0.th);
+    R0.zones.push({ mn: [1.8, 0, -18], mx: [5, 9, -3], dirs: [3], s: 0 });
+    R0.solids.push(boxOf([4.5, 1, -10], [5, 2.6, -6.5], C.couch), boxOf([4.1, 1, -10], [5, 1.3, -6.5], C.couch)); // a couch, on the wall
+    R0.solids.push(boxOf([4.6, 4.2, -13.5], [5, 5.6, -12.1], C.green)); // a pot plant growing sideways
+    R0.deco.push(boxOf([-5.02, 2.5, -9], [-4.96, 4.2, -6], C.wood), boxOf([-4.98, 2.7, -8.8], [-4.92, 4, -6.2], hex('#7fb2d8')));
+    R0.solids.push(boxOf([-4.8, 0, -14], [-3.2, 0.8, -12.4], C.wood));
+    R0.exit = { mn: [3.6, 5.4, -18.05], mx: [5, 7.6, -17.2], face: 'z' };
+    R0.lines.enter = ['الطابق 01: الجاذبية هنا ليها رأي. الباب فوق، على الحيطة اليمين.'];
+    R0.lines.zone = 'تم اكتشاف استخدام غير موصى به للجاذبية.';
+    R0.lines.hint = 'الأرضية الزرقا بتشد أي حاجة ناحية الحيطة اليمين. ادخلها، والحيطة هتبقى أرض.';
+    return R0;
+  },
+  // Floor 01, room 2: use. Get the crate to the sensor on the ceiling with two switches.
+  f1r2() {
+    const R0 = newRoom({ id: 'f1r2', floor: '01', name: 'جاذبية جانبية', idx: 2, of: 3, th: THEME.f1, start: [3.5, 0.45, 0.5], face: [0, 0, -1], echo: false });
+    shell(R0, -6, 6, 7, -16, 2, R0.th);
+    R0.solids.push(boxOf([-6, 0, -7], [6, 2.4, -6], hex('#b89a6a'))); // a wall too tall to jump
+    R0.zones.push({ id: 'A', mn: [-6, 0, -7.5], mx: [6, 7, 2], dirs: [0, 1], s: 0 });
+    R0.zones.push({ id: 'B', mn: [-6, 0, -16], mx: [6, 7, -7.5], dirs: [0, 1], s: 0 });
+    R0.crates.push({ p: [1, 0.5, -3], h: 0.5 });
+    R0.plates.push({ id: 'sensor', mn: [-1.3, 6.1, -13.3], mx: [1.3, 7, -10.7], ceil: true, only: 'crate' });
+    R0.deco.push(boxOf([-1.3, -0.02, -13.3], [1.3, 0.02, -10.7], hex('#e7d3a0'))); // its mark on the floor below
+    const flip = z => { z.s = 1 - z.s; SFX.shift(); };
+    R0.switches.push({ p: [-5.9, 3.5, -2], n: [1, 0, 0], label: 'اقلب المنطقة A', act: () => flip(R0.zones[0]), zone: 0 });
+    R0.switches.push({ p: [-5.9, 3.5, -11], n: [1, 0, 0], label: 'اقلب المنطقة B', act: () => flip(R0.zones[1]), zone: 1 });
+    R0.exit = { mn: [-1.5, 0, -16.05], mx: [1.5, 7, -15.2], face: 'z', need: () => plate(R0, 'sensor') };
+    R0.lines.enter = ['الصندوق لازم يوصل للحساس اللي في السقف. مفيش حد هنا بيشيل صناديق.'];
+    R0.lines.hint = 'اقلب A وانت والصندوق جواها: هتطلعوا السقف سوا. زقّه لحد B، ووقفه تحت العلامة، واقلب B.';
+    return R0;
+  },
+  // Floor 01, room 3: twist. The exit was behind you; turn the room to reach it.
+  f1r3() {
+    const R0 = newRoom({ id: 'f1r3', floor: '01', name: 'جاذبية جانبية', idx: 3, of: 3, th: THEME.f1, start: [0, 0.45, 0], face: [0, 0, -1], echo: false });
+    tiles(R0, [-4, -1, -7], [4, 0, 2], 2, R0.th.floor, R0.th.floor2);
+    tiles(R0, [-4, -1, -22], [4, 0, -10.5], 2, R0.th.floor, R0.th.floor2);
+    tiles(R0, [-4, 8, -22], [4, 9, 2], 2, R0.th.ceil, R0.th.ceil2);
+    tiles(R0, [-5, -1, -22], [-4, 9, 2], 2, R0.th.wall, R0.th.wall2);
+    tiles(R0, [4, -1, -22], [5, 9, 2], 2, R0.th.wall, R0.th.wall2);
+    tiles(R0, [-5, -1, -23], [5, 9, -22], 2, R0.th.wall, R0.th.wall2);
+    tiles(R0, [-5, -1, 2], [5, 9, 3], 2, R0.th.wall, R0.th.wall2);
+    R0.deco.push(boxOf([-1.4, 0, -22.05], [1.4, 3, -21.95], C.wood)); // a door painted on the far wall
+    R0.deco.push(boxOf([0.8, 1.3, -21.97], [1.1, 1.6, -21.9], C.brass));
+    R0.solids.push(boxOf([-0.5, 0, -19.5], [0.5, 1, -18.5], C.wood));
+    R0.switches.push({ p: [0, 1.25, -18.45], n: [0, 0, 1], label: 'لفّ الغرفة', act: () => { R0.g = R0.g === 0 ? 5 : 0; SFX.shift(); } });
+    R0.void = { axis: 1, below: -8 };
+    R0.exit = { mn: [-1.2, 5, 1.2], mx: [1.2, 7.2, 2.05], face: 'z', need: () => R0.g === 5 };
+    R0.lines.enter = ['الخروج قدامك. غالبًا.'];
+    R0.lines.turn = 'الاتجاهات في المبنى ده رأي شخصي.';
+    R0.lines.hint = 'الباب اللي قدامك مرسوم. بص وراك لفوق، فوق الباب اللي دخلت منه. المفتاح اللي في الآخر بيلف الغرفة.';
+    return R0;
+  },
+  // Floor 02, room 1: learn. Your echo holds the plate while you walk through.
+  f2r1() {
+    const R0 = newRoom({ id: 'f2r1', floor: '02', name: 'أصداء الظل', idx: 1, of: 3, th: THEME.f2, start: [0, 0.45, 0.5], face: [0, 0, -1] });
+    slab(R0, -4, 4, -15, 2, R0.th);
+    R0.plates.push({ id: 'p', mn: [1.6, 0, -4.6], mx: [3.4, 0.6, -2.8] });
+    R0.doors.push({ mn: [-4.6, 0, -9], mx: [4.6, 4, -8.4], t: 0, cond: () => plate(R0, 'p') });
+    R0.exit = { mn: [-1.2, 0, -15.05], mx: [1.2, 2.6, -13.8], face: 'pad' };
+    R0.void = { axis: 1, below: -tune.void_depth };
+    R0.lines.enter = ['الطابق 02: الماضي هنا ما بيمشيش. اضغط R تسجّل نفسك لحد ٦ ثواني، وصداك هيعيد اللي عملته.'];
+    R0.lines.hint = 'اقف على البلاطة، اضغط R، واستنى شوية. صداك هيفضل واقف عليها وانت تعدي.';
+    return R0;
+  },
+  // Floor 02, room 2: use. A far switch opens the door for a moment; let your echo press it.
+  f2r2() {
+    const R0 = newRoom({ id: 'f2r2', floor: '02', name: 'أصداء الظل', idx: 2, of: 3, th: THEME.f2, start: [0, 0.45, 0], face: [0, 0, -1] });
+    slab(R0, -3, 10, -3, 3, R0.th);
+    slab(R0, -1.5, 1.5, -7, -4, R0.th); slab(R0, -1.5, 1.5, -11, -8, R0.th, 0.6); slab(R0, -1.5, 1.5, -15, -12, R0.th, 1.2);
+    slab(R0, -3, 3, -21, -16, R0.th, 1.2);
+    R0.solids.push(boxOf([-0.3, 1.2, -19.9], [0.3, 2.3, -19.3], C.dark));
+    R0.switches.push({ p: [0, 2.0, -19.25], n: [0, 0, 1], label: 'افتح الباب البعيد', act: () => { R0.timer = tune.timer_door; } });
+    R0.doors.push({ mn: [6, 0, -3.6], mx: [6.6, 4, 3.6], t: 0, cond: () => R0.timer > 0 });
+    R0.exit = { mn: [8, 0, -1.2], mx: [10.05, 2.6, 1.2], face: 'pad' };
+    R0.void = { axis: 1, below: -tune.void_depth };
+    R0.lines.enter = ['المفتاح البعيد بيفتح الباب ثانيتين ونص بس. ده مش وقت كفاية لحد… لوحده.'];
+    R0.lines.hint = 'روح للمفتاح، اضغط R، اضغط E، واضغط R تاني. وارجع استنى عند الباب: صداك هيضغطه لك.';
+    return R0;
+  },
+  // Floor 02, room 3: twist. An echo you never recorded holds one plate, then walks into a wall.
+  f2r3() {
+    const R0 = newRoom({ id: 'f2r3', floor: '02', name: 'أصداء الظل', idx: 3, of: 3, th: THEME.f2, start: [0, 0.45, 0.5], face: [0, 0, -1] });
+    slab(R0, -4, 4, -22, 2, R0.th);
+    R0.solids.push(boxOf([-4, 0, -16], [-0.9, 5, -15], R0.th.wall), boxOf([0.9, 0, -16], [4, 5, -15], R0.th.wall), boxOf([-4, 3.4, -16], [4, 5, -15], R0.th.wall));
+    R0.deco.push(boxOf([-0.9, 0, -15.9], [0.9, 3.4, -15.1], R0.th.wall2)); // looks like wall; is not
+    R0.plates.push({ id: 'a', mn: [-3.6, 0, -7], mx: [-1.8, 0.6, -5.2] }, { id: 'b', mn: [1.8, 0, -7], mx: [3.6, 0.6, -5.2] });
+    R0.doors.push({ mn: [-4.6, 0, -11], mx: [4.6, 4, -10.4], t: 0, cond: () => plate(R0, 'a') && plate(R0, 'b') });
+    R0.notes.push({ p: [-2.6, 0.03, -1.5], text: '«لو شايف الصدى ده، يبقى أنا عدّيت قبلك. الحيطان هنا بتكدب. — رنا»' });
+    R0.foreign = { loop: 9, path: [[0, [-2.4, 0.45, 1]], [1.4, [-2.7, 0.45, -6.1]], [5.6, [-2.7, 0.45, -6.1]], [6.8, [0, 0.45, -9]], [8.2, [0, 0.45, -15.6]], [9, [0, 0.45, -17]]] };
+    R0.exit = { mn: [-1.2, 0, -22.05], mx: [1.2, 2.6, -20.6], face: 'pad' };
+    R0.void = { axis: 1, below: -tune.void_depth };
+    R0.lines.enter = ['في صدى هنا انت ما سجلتوش. ده مش مفروض يحصل.'];
+    R0.lines.hint = 'البوابة محتاجة البلاطتين. الصدى البرتقاني بيقف على واحدة. سجّل صداك على التانية، وبعدين اتبع البرتقاني.';
+    return R0;
+  },
+  // The floor that should not exist: deliver the parcel.
+  nf() {
+    const R0 = newRoom({ id: 'nf', floor: '??', name: 'الطابق اللي ملوش رقم', idx: 0, of: 0, th: THEME.nf, start: [0, 0.45, 0], face: [0, 0, -1], echo: false });
+    shell(R0, -4, 4, 4, -12, 2, R0.th);
+    R0.solids.push(boxOf([-2.5, 0, -10], [2.5, 1.1, -9], C.wood), boxOf([-2.6, 1.1, -10.1], [2.6, 1.2, -8.9], C.brass));
+    R0.deco.push(boxOf([-0.6, 1.2, -9.8], [0.6, 1.24, -9.3], C.paper));
+    R0.switches.push({ p: [0, 1.3, -8.85], n: [0, 0, 1], label: 'سلّم الطرد', act: () => deliver() });
+    R0.lines.enter = ['الطابق ده مش موجود. اتفضل، امضي هنا.'];
+    R0.lines.hint = 'الكاونتر قدامك. اضغط E عنده.';
+    return R0;
+  },
+};
+const ORDER = ['lobby', 'f1r1', 'f1r2', 'f1r3', 'f2r1', 'f2r2', 'f2r3', 'nf'];
+const AFTER = { f1r3: ['f2r1', ['01', '02'], 'الطابق 02. حاول ما تتكلمش مع نفسك.'], f2r3: ['nf', ['02', '03', '7', '0', '??'], 'الطابق ده مش في القايمة. ولا أنا.'] };
+
+// ---- Physics: boxes along the axes, swept one axis at a time --------------------------------
+const box = e => ({ mn: [e.p[0] - e.h, e.p[1] - e.h, e.p[2] - e.h], mx: [e.p[0] + e.h, e.p[1] + e.h, e.p[2] + e.h] });
+const overlap = (a, b) => a.mn[0] < b.mx[0] && a.mx[0] > b.mn[0] && a.mn[1] < b.mx[1] && a.mx[1] > b.mn[1] && a.mn[2] < b.mx[2] && a.mx[2] > b.mn[2];
+const inside = (p, b) => p[0] >= b.mn[0] && p[0] <= b.mx[0] && p[1] >= b.mn[1] && p[1] <= b.mx[1] && p[2] >= b.mn[2] && p[2] <= b.mx[2];
+function sweep(b, i, d, list, skip) {
+  let a = d; const o1 = (i + 1) % 3, o2 = (i + 2) % 3, E = 1e-3, E2 = 0.03;
+  for (const s of list) {
+    if (s === skip) continue;
+    if (b.mx[o1] <= s.mn[o1] + E || b.mn[o1] >= s.mx[o1] - E || b.mx[o2] <= s.mn[o2] + E || b.mn[o2] >= s.mx[o2] - E) continue;
+    if (d > 0 && b.mx[i] <= s.mn[i] + E2) a = Math.min(a, s.mn[i] - b.mx[i]);
+    else if (d < 0 && b.mn[i] >= s.mx[i] - E2) a = Math.max(a, s.mx[i] - b.mn[i]);
+  }
+  return d > 0 ? Math.max(a, 0) : Math.min(a, 0);
+}
+function doorBox(d) { const mx = d.mx.slice(); mx[1] = d.mn[1] + (d.mx[1] - d.mn[1]) * (1 - d.t); return { mn: d.mn, mx }; }
+function solidsFor(room, skip) {
+  const out = room.solids.slice();
+  for (const d of room.doors) if (d.t < 0.97) out.push(doorBox(d));
+  for (const c of room.crates) if (c !== skip) out.push(box(c));
+  return out;
+}
+function gravityAt(room, p) {
+  for (const z of room.zones) if (z.dirs[z.s] >= 0 && inside(p, z)) return z.dirs[z.s];
+  return room.g;
+}
+function plate(room, id) { const pl = room.plates.find(q => q.id === id); return pl && pl.on; }
+
+// ---- State --------------------------------------------------------------------------------
+let scene, state, room;
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = { t: 0, score: 0, gained: '', falls: 0, echoes: 0, restarts: 0, roomT: 0, hinted: false, ride: null, fade: 0, done: false, totalT: 0 };
+  load('lobby');
+}
+function load(id) {
+  room = ROOMS[id]();
+  for (const c of room.crates) c.v = [0, 0, 0];
+  const P = { p: room.start.slice(), h: 0.45, v: [0, 0, 0], g: room.g, ground: false, face: room.face.slice(), walk: 0, safe: null, safeT: 0, air: 0 };
+  state.player = P; state.rec = null; state.echo = null; state.roomT = 0; state.hinted = false; state.lines = [];
+  state.cam = { up: [0, 1, 0], f: room.face.slice(), pitch: tune.cam_pitch, dist: tune.cam_dist };
+  state.room = id;
+  buildStatic();
+  for (const l of room.lines.enter || []) say(l);
+  events.push({ kind: 'room', id });
+}
+function restartRoom() { state.restarts++; const keep = state.lines; load(room.id); state.lines = []; say('تمت إعادة ترتيب الغرفة. محدش شاف حاجة.'); }
+
+// ---- Subtitles: the Attendant ----------------------------------------------------------------
+function say(text, who = 'المرافق') { state.lines.push({ text, who, t: 0 }); }
+function updateLines(dt) {
+  const L = state.lines[0];
+  if (L) { L.t += dt; if (L.t > tune.line_time + L.text.length * 0.02) state.lines.shift(); }
+}
+
+// ---- The elevator --------------------------------------------------------------------------
+function startRide(next, seq, line) {
+  if (state.ride) return;
+  SFX.ding(); state.ride = { t: 0, next, seq, line }; events.push({ kind: 'ride', next });
+}
+function updateRide(dt) {
+  const r = state.ride; r.t += dt;
+  if (r.t >= tune.ride_time && !r.loaded) { r.loaded = true; load(r.next); SFX.ding(); }
+  if (r.t >= tune.ride_time + 0.6) state.ride = null;
+}
+function deliver() {
+  if (state.done) return;
+  state.done = true; SFX.win();
+  say('تم التوصيل. التوقيع: غير مقروء. الطابق: غير موجود. يوم سعيد.');
+  state.gained = `توصيل في ${fmt(state.totalT)} · ${state.falls} وقعة · ${state.echoes} صدى`;
+  state.doneT = 0; events.push({ kind: 'delivered', t: state.totalT });
+}
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// ---- One step of play ------------------------------------------------------------------------
+function rotAxis(v, k, a) { const c = Math.cos(a), s = Math.sin(a); return V.add(V.add(V.mul(v, c), V.mul(V.cross(k, v), s)), V.mul(k, V.dot(k, v) * (1 - c))); }
+function updateCamera(dt) {
+  const cam = state.cam, P = state.player;
+  let turn = 0, tilt = 0;
+  if (down.has('ArrowLeft')) turn -= tune.cam_turn * dt;
+  if (down.has('ArrowRight')) turn += tune.cam_turn * dt;
+  if (down.has('ArrowUp')) tilt -= tune.cam_turn * 0.6 * dt;
+  if (down.has('ArrowDown')) tilt += tune.cam_turn * 0.6 * dt;
+  turn += dragDX * tune.mouse_turn; tilt += dragDY * tune.mouse_turn; dragDX = dragDY = 0;
+  if (turn) cam.f = V.norm(rotAxis(cam.f, cam.up, -turn));
+  cam.pitch = Math.max(-0.45, Math.min(1.25, cam.pitch + tilt));
+  // roll toward the courier's up: rotate the camera frame, so "forward" stays where it was
+  const want = V.mul(DIRS[P.g], -1), ang = Math.acos(Math.max(-1, Math.min(1, V.dot(cam.up, want))));
+  if (ang > 1e-4) {
+    let k = V.cross(cam.up, want);
+    k = V.len(k) < 1e-5 ? V.norm(V.cross(cam.up, cam.f)) : V.norm(k);
+    const a = Math.min(ang, tune.roll_speed * dt * (0.35 + ang));
+    cam.up = V.norm(rotAxis(cam.up, k, a)); cam.f = rotAxis(cam.f, k, a);
+  }
+  cam.f = V.norm(V.sub(cam.f, V.mul(cam.up, V.dot(cam.f, cam.up))));
+}
+function moveEntity(e, list, onBlock) {
+  for (let i = 0; i < 3; i++) {
+    const d = e.v[i] * STEP; if (!d) continue;
+    const a = sweep(box(e), i, d, list);
+    e.p[i] += a;
+    if (Math.abs(a - d) > 1e-6) onBlock(i, d);
+  }
+}
+function updatePlayer(dt) {
+  const P = state.player, cam = state.cam;
+  const g = gravityAt(room, P.p);
+  if (g !== P.g) {
+    P.g = g; SFX.shift(); events.push({ kind: 'gravity', dir: g });
+    if (room.lines.zone && !room.said.zone) { room.said.zone = 1; say(room.lines.zone); }
+    if (room.lines.turn && g === 5 && !room.said.turn) { room.said.turn = 1; say(room.lines.turn); }
+  }
+  const up = V.mul(DIRS[g], -1), ax = AXIS[g];
+  let fw = V.sub(cam.f, V.mul(up, V.dot(cam.f, up)));
+  if (V.len(fw) < 0.2) fw = P.face; fw = V.norm(fw);
+  const rt = V.norm(V.cross(fw, up));
+  let mx = 0, mz = 0;
+  if (down.has('KeyW')) mz += 1; if (down.has('KeyS')) mz -= 1;
+  if (down.has('KeyD')) mx += 1; if (down.has('KeyA')) mx -= 1;
+  let want = V.add(V.mul(fw, mz), V.mul(rt, mx));
+  const wl = V.len(want);
+  const speed = down.has('ShiftLeft') || down.has('ShiftRight') ? tune.run_speed : tune.walk_speed;
+  want = wl > 0 ? V.mul(want, speed / wl) : [0, 0, 0];
+  const vu = V.dot(P.v, up), vp = V.sub(P.v, V.mul(up, vu));
+  const diff = V.sub(want, vp), dl = V.len(diff), acc = (P.ground ? tune.ground_accel : tune.air_accel) * dt;
+  const np = dl > acc ? V.add(vp, V.mul(diff, acc / dl)) : want;
+  let nu = vu - tune.gravity * dt;
+  if (P.ground && pressed('Space')) { nu = tune.jump_speed; SFX.jump(); P.ground = false; events.push({ kind: 'jump' }); }
+  nu = Math.max(nu, -tune.max_fall);
+  P.v = V.add(np, V.mul(up, nu));
+  if (wl > 0) { const f = V.norm(want); P.face = V.norm(V.lerp(P.face, f, Math.min(1, dt * 12))); P.walk += dt * V.len(np) * 2.2; }
+  // move: push crates that stand in the way, sideways only
+  for (let i = 0; i < 3; i++) {
+    const d = P.v[i] * STEP; if (!d || i === ax) continue;
+    const b = box(P);
+    for (const c of room.crates) {
+      const cb = box(c), o1 = (i + 1) % 3, o2 = (i + 2) % 3;
+      if (b.mx[o1] <= cb.mn[o1] + 0.05 || b.mn[o1] >= cb.mx[o1] - 0.05 || b.mx[o2] <= cb.mn[o2] + 0.05 || b.mn[o2] >= cb.mx[o2] - 0.05) continue;
+      const gap = d > 0 ? cb.mn[i] - b.mx[i] : b.mn[i] - cb.mx[i];
+      if (gap < -0.03 || gap > Math.abs(d)) continue;
+      if (AXIS[gravityAt(room, c.p)] === i) continue;
+      const need = d - Math.sign(d) * Math.max(gap, 0);
+      const list = solidsFor(room, c); list.push(b);
+      const a = sweep(cb, i, need, list);
+      c.p[i] += a; c.v[i] = a / STEP * 0.9;
+    }
+  }
+  const was = P.ground; P.ground = false;
+  moveEntity(P, solidsFor(room), (i, d) => {
+    if (i === ax && Math.sign(d) === Math.sign(DIRS[g][ax])) P.ground = true;
+    P.v[i] = 0;
+  });
+  if (P.ground && !was && P.air > 0.25) SFX.land();
+  P.air = P.ground ? 0 : P.air + dt;
+  // the last safe place: on the ground a moment, out of any pit
+  if (P.ground) { P.safeT += dt; if (P.safeT > 0.3) { P.safe = { p: P.p.slice(), g: room.g, z: room.zones.map(z => z.s) }; } } else P.safeT = 0;
+  // out of the room: put back where it was safe
+  const out = room.void && (P.p[1] < room.void.below || Math.abs(P.p[0]) > 40 || Math.abs(P.p[2]) > 60);
+  if (out) {
+    state.falls++; SFX.fall(); events.push({ kind: 'fall' });
+    const s = P.safe || { p: room.start, g: room.g, z: room.zones.map(z => z.s) };
+    P.p = s.p.slice(); P.v = [0, 0, 0]; room.g = s.g; s.z.forEach((v, i) => room.zones[i].s = v); P.g = gravityAt(room, P.p);
+    if (state.falls % 3 === 1) say(['لقد سقطت. المبنى سجّل ده.', 'وقعة تانية. هنحسبها تدريب.', 'الهاوية بترجع الحاجات. عادةً.'][Math.min(2, Math.floor(state.falls / 3))]);
+  }
+}
+function updateCrates(dt) {
+  for (const c of room.crates) {
+    c.v = c.v || [0, 0, 0];
+    const g = gravityAt(room, c.p), ax = AXIS[g], sg = DIRS[g][ax];
+    for (let i = 0; i < 3; i++) if (i !== ax) { const s = Math.sign(c.v[i]), m = Math.max(0, Math.abs(c.v[i]) - tune.crate_friction * dt); c.v[i] = s * m; }
+    c.v[ax] = Math.max(-tune.max_fall, Math.min(tune.max_fall, c.v[ax] + sg * tune.gravity * dt));
+    const list = solidsFor(room, c); list.push(box(state.player));
+    moveEntity(c, list, i => { c.v[i] = 0; });
+  }
+}
+function use(p, who) {
+  let best = null, bd = tune.use_radius;
+  for (const s of room.switches) { const d = V.len(V.sub(s.p, p)); if (d < bd) { bd = d; best = s; } }
+  if (best) { best.act(); best.flash = 0.4; SFX.click(); events.push({ kind: 'use', who, label: best.label }); }
+  return best;
+}
+function updateRules(dt) {
+  room.timer = Math.max(0, room.timer - dt);
+  const bodies = [box(state.player)];
+  if (state.echo) bodies.push(box({ p: state.echo.p, h: 0.45 }));
+  if (state.foreignP) bodies.push(box({ p: state.foreignP, h: 0.45 }));
+  const crates = room.crates.map(box);
+  for (const pl of room.plates) {
+    const was = pl.on; pl.on = (pl.only === 'crate' ? crates : bodies.concat(crates)).some(b => overlap(b, pl));
+    if (pl.on && !was) { SFX.click(); events.push({ kind: 'plate', id: pl.id }); }
+  }
+  for (const d of room.doors) {
+    const open = d.cond(), t0 = d.t;
+    d.t = Math.max(0, Math.min(1, d.t + (open ? 1 : -1) * tune.door_speed * dt));
+    if (t0 === 0 && d.t > 0) SFX.door(); if (t0 === 1 && d.t < 1) SFX.shut();
+  }
+  for (const s of room.switches) s.flash = Math.max(0, (s.flash || 0) - dt);
+  // notes on the floor: Rana's message
+  for (const n of room.notes) if (!n.read && V.len(V.sub(n.p, state.player.p)) < 1.6) { n.read = true; say(n.text, 'رنا'); events.push({ kind: 'note' }); }
+}
+function updateEcho(dt) {
+  const P = state.player;
+  if (room.echo && pressed('KeyR')) {
+    if (state.rec) stopRec();
+    else { state.rec = { frames: [] }; state.echo = null; SFX.rec(); events.push({ kind: 'rec' }); }
+  }
+  if (state.rec) {
+    state.rec.frames.push({ p: P.p.slice(), f: P.face.slice(), g: P.g, e: pressed('KeyE'), w: P.walk });
+    if (state.rec.frames.length >= tune.echo_seconds * 60) stopRec();
+  }
+  if (state.echo) {
+    const E = state.echo, fr = E.frames[E.i];
+    E.p = fr.p; E.f = fr.f; E.g = fr.g; E.w = fr.w;
+    if (fr.e) use(fr.p, 'echo');
+    E.i = (E.i + 1) % E.frames.length;
+  }
+  state.foreignP = null;
+  if (room.foreign) {
+    const F = room.foreign, t = state.roomT % F.loop, path = F.path;
+    let k = 0; while (k < path.length - 2 && t > path[k + 1][0]) k++;
+    const [t0, a] = path[k], [t1, b] = path[k + 1], u = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+    state.foreignP = V.lerp(a, b, u); const dv = V.sub(b, a);
+    state.foreignF = V.len(dv) > 0.01 && u < 1 ? V.norm(dv) : [0, 0, -1]; state.foreignW = t * 5;
+    if (t > F.loop - 0.6) state.foreignP = null; // gone into the wall
+  }
+}
+function stopRec() {
+  const fr = state.rec.frames; state.rec = null;
+  if (fr.length < 6) return;
+  state.echo = { frames: fr, i: 0, p: fr[0].p }; state.echoes++; SFX.recEnd(); events.push({ kind: 'echo', frames: fr.length });
+  if (state.echoes === 1) say('تم تسجيل صدى. هو مش انت. بس بيقلدك كويس.');
+}
+function updatePlay(dt) {
+  state.t += dt; state.totalT += dt; state.roomT += dt;
+  updateLines(dt);
+  if (state.ride) { updateRide(dt); return; }
+  if (state.done) { state.doneT += dt; if (state.doneT > 3.2) { scene = 'results'; events.push({ kind: 'results' }); } updateCamera(dt); return; }
+  if (pressed('KeyF')) { restartRoom(); return; }
+  updateCamera(dt);
+  updateEcho(dt);
+  updatePlayer(dt);
+  updateCrates(dt);
+  if (pressed('KeyE')) use(state.player.p, 'you');
+  updateRules(dt);
+  // stuck: first a dry nudge, then the plain hint
+  if (state.roomT > tune.hint_time && !state.hinted) { state.hinted = 1; say(['لاحظت إنك بقالك شوية هنا. المبنى كمان لاحظ.', 'الحل موجود في الغرفة. أنا مش مسموح لي أشاور عليه. لسه.'][state.restarts % 2]); events.push({ kind: 'hint', room: room.id, level: 1 }); }
+  if (state.roomT > tune.hint_time * 1.5 && state.hinted === 1) { state.hinted = 2; say(room.lines.hint); events.push({ kind: 'hint', room: room.id, level: 2 }); }
+  if (room.exit && overlap(box(state.player), room.exit) && (!room.exit.need || room.exit.need())) {
+    const i = ORDER.indexOf(room.id); SFX.exit(); events.push({ kind: 'exit', room: room.id, t: state.roomT });
+    const after = AFTER[room.id];
+    if (after) startRide(after[0], after[1], after[2]);
+    else state.fade = 1, load(ORDER[i + 1]);
+  }
+  state.fade = Math.max(0, state.fade - dt * 1.6);
+}
+
+// ---- Drawing ----------------------------------------------------------------------------------
+function buildStatic() {
+  const out = [];
+  for (const s of room.solids) R3.pushAABB(out, s.mn, s.mx, s.col);
+  for (const s of room.deco) R3.pushAABB(out, s.mn, s.mx, s.col);
+  R.setStatic(out);
+}
+// the courier: cap, jacket, parcel; built along its own up and facing
+function figure(out, p, up, face, walk, col, alpha, glow = 0) {
+  const u = up, f = V.norm(V.sub(face, V.mul(u, V.dot(face, u)))), r = V.norm(V.cross(f, u));
+  const at = (x, y, z) => V.add(p, V.add(V.mul(r, x), V.add(V.mul(u, y), V.mul(f, z))));
+  const part = (c, hx, hy, hz, cl) => R3.pushBox(out, c, [V.mul(r, hx), V.mul(u, hy), V.mul(f, hz)], [cl[0], cl[1], cl[2], alpha], glow);
+  const sw = Math.sin(walk) * 0.16, bob = Math.abs(Math.cos(walk)) * 0.03;
+  part(at(-0.13, -0.3 + bob, sw), 0.09, 0.15, 0.1, col.pants); part(at(0.13, -0.3 + bob, -sw), 0.09, 0.15, 0.1, col.pants);
+  part(at(-0.13, -0.43, sw + 0.03), 0.1, 0.03, 0.14, col.shoe); part(at(0.13, -0.43, -sw + 0.03), 0.1, 0.03, 0.14, col.shoe);
+  part(at(0, 0.04 + bob, 0), 0.24, 0.2, 0.15, col.jacket);
+  part(at(0, 0.04 + bob, -0.17), 0.18, 0.16, 0.03, col.strap);
+  part(at(-0.3, 0.02 + bob, 0.12), 0.06, 0.15, 0.07, col.jacket); part(at(0.3, 0.02 + bob, 0.12), 0.06, 0.15, 0.07, col.jacket);
+  part(at(0, 0.07 + bob, 0.32), 0.2, 0.14, 0.13, col.parcel);
+  part(at(0, 0.07 + bob, 0.452), 0.03, 0.141, 0.003, col.tape);
+  part(at(0, 0.39 + bob, 0), 0.15, 0.13, 0.14, col.skin);
+  part(at(-0.06, 0.41 + bob, 0.141), 0.022, 0.03, 0.005, col.eye); part(at(0.06, 0.41 + bob, 0.141), 0.022, 0.03, 0.005, col.eye);
+  part(at(0, 0.53 + bob, -0.01), 0.165, 0.05, 0.155, col.cap); part(at(0, 0.49 + bob, 0.2), 0.14, 0.015, 0.08, col.cap);
+}
+const LOOK = {
+  you: { pants: hex('#2f3f5e'), shoe: hex('#2a1d14'), jacket: hex('#e8772e'), strap: hex('#6b3a1a'), parcel: hex('#c89a5a'), tape: hex('#f0e2b8'), skin: hex('#d9a37a'), eye: hex('#1a1010'), cap: hex('#2f6fd0') },
+  echo: Object.fromEntries(['pants', 'shoe', 'jacket', 'strap', 'parcel', 'tape', 'skin', 'eye', 'cap'].map((k, i) => [k, i === 7 ? hex('#ffffff') : hex(['#7b5cff', '#5a3ad0', '#a98bff', '#6b4ae0', '#b9a2ff', '#e6dcff', '#c7b6ff', '#fff', '#8f6dff'][i])])),
+  rana: Object.fromEntries(['pants', 'shoe', 'jacket', 'strap', 'parcel', 'tape', 'skin', 'eye', 'cap'].map((k, i) => [k, hex(['#ff8a3a', '#d0601a', '#ffb05a', '#c86020', '#ffc27a', '#ffe0b0', '#ffcf9a', '#ffffff', '#ff9a4a'][i])])),
+};
+function zoneStreaks(out, z, t) {
+  const d = DIRS[z.dirs[z.s]], col = DCOL[z.dirs[z.s]], ax = AXIS[z.dirs[z.s]];
+  const size = V.sub(z.mx, z.mn), n = Math.min(70, Math.round(size[0] * size[1] * size[2] / 9));
+  for (let i = 0; i < n; i++) {
+    const h = k => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+    const q = [0, 1, 2].map(k => z.mn[k] + size[k] * h(k));
+    const ph = (h(5) + t * 0.45 * (0.6 + h(6))) % 1;
+    q[ax] = d[ax] > 0 ? z.mn[ax] + size[ax] * ph : z.mx[ax] - size[ax] * ph;
+    const a = [[0.035, 0, 0], [0, 0.035, 0], [0, 0, 0.035]]; a[ax] = V.mul(DIRS[[2, 0, 4][ax]], -0.32);
+    R3.pushBox(out, q, a, [col[0], col[1], col[2], 1], 1);
+  }
+}
+function arrowOn(out, c, d, col, s = 1) { // a flat arrow marker pointing along d
+  const ax = AXIS[d], dir = DIRS[d], o = [0, 1, 2].find(k => k !== ax && k !== 1) ?? [0, 2].find(k => k !== ax);
+  const side = [0, 0, 0]; side[o] = 1;
+  const nrm = [0, 1, 2].find(k => k !== ax && k !== o); const n = [0, 0, 0]; n[nrm] = 0.02;
+  R3.pushBox(out, c, [V.mul(dir, 0.35 * s), V.mul(side, 0.06 * s), n], col, 1);
+  R3.pushBox(out, V.add(c, V.mul(dir, 0.3 * s)), [V.mul(dir, 0.12 * s), V.mul(side, 0.22 * s), n], col, 1);
+}
+function rayBox(o, d, b, tmax) {
+  let t0 = 0, t1 = tmax;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) { if (o[i] < b.mn[i] || o[i] > b.mx[i]) return null; continue; }
+    let a = (b.mn[i] - o[i]) / d[i], c = (b.mx[i] - o[i]) / d[i]; if (a > c) [a, c] = [c, a];
+    t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) return null;
+  }
+  return t0;
+}
+function castSolid(o, d, tmax) {
+  let best = tmax;
+  for (const s of solidsFor(room)) { const t = rayBox(o, d, s, best); if (t !== null && t > 0.001 && t < best) best = t; }
+  return best;
+}
+function viewMatrix() {
+  const cam = state.cam, P = state.player;
+  const tgt = V.add(P.p, V.mul(cam.up, 0.55));
+  const dir = V.norm(V.sub(V.mul(cam.f, Math.cos(cam.pitch)), V.mul(cam.up, Math.sin(cam.pitch))));
+  const back = V.mul(dir, -1), hitT = castSolid(tgt, back, tune.cam_dist);
+  const dist = Math.max(0.6, hitT - 0.25);
+  cam.dist += (dist - cam.dist) * (dist < cam.dist ? 1 : 0.12);
+  const eye = V.add(tgt, V.mul(back, cam.dist));
+  const proj = R3.perspective(tune.fov * Math.PI / 180, W / H, 0.05, 200);
+  return { vp: R3.mmul(proj, R3.lookAt(eye, V.add(eye, dir), cam.up)), eye };
+}
+let lastVP = null;
+function drawWorld() {
+  const t = state.t, P = state.player, op = [], cl = [];
+  // doors, plates, switches, crates, exits
+  for (const d of room.doors) if (d.t < 0.99) { const b = doorBox(d); R3.pushAABB(op, b.mn, b.mx, d.t > 0 ? hex('#a98bff') : hex('#5b4a7e'), d.t > 0 ? 0.35 : 0.08); }
+  for (const pl of room.plates) {
+    const lo = pl.mn.slice(), hi = pl.mx.slice();
+    if (pl.ceil) { lo[1] = pl.mx[1] - 0.92; hi[1] = pl.mx[1] - 0.88; } else { lo[1] = pl.mn[1]; hi[1] = pl.mn[1] + (pl.on ? 0.03 : 0.08); }
+    R3.pushAABB(op, lo, hi, pl.on ? hex('#ffe27a') : hex('#b08a3a'), pl.on ? 0.8 : 0.15);
+  }
+  for (const s of room.switches) {
+    const n = s.n, base = V.sub(s.p, V.mul(n, 0.08));
+    const on = s.zone !== undefined ? room.zones[s.zone].s : (s.flash > 0 ? 1 : 0);
+    const col = s.zone !== undefined ? DCOL[room.zones[s.zone].dirs[room.zones[s.zone].s]] : [1, 0.82, 0.4];
+    const ax = [Math.abs(n[0]) > 0.5 ? 0.06 : 0.3, Math.abs(n[1]) > 0.5 ? 0.06 : 0.38, Math.abs(n[2]) > 0.5 ? 0.06 : 0.3];
+    R3.pushBox(op, base, [[ax[0], 0, 0], [0, ax[1], 0], [0, 0, ax[2]]], C.brass);
+    R3.pushBox(op, V.add(base, V.add(V.mul(n, 0.1), [0, on ? 0.12 : -0.12, 0])), [[0.08, 0, 0], [0, 0.08, 0], [0, 0, 0.08]], [col[0], col[1], col[2], 1], 0.6 + (s.flash || 0));
+  }
+  for (const c of room.crates) {
+    const h = c.h;
+    R3.pushBox(op, c.p, [[h, 0, 0], [0, h, 0], [0, 0, h]], C.crate);
+    for (const k of [0, 1, 2]) { const a = [[h * 1.01, 0, 0], [0, h * 1.01, 0], [0, 0, h * 1.01]]; a[k] = V.mul(a[k], 0.12 / 1.01); a[(k + 1) % 3] = V.mul(a[(k + 1) % 3], 1); R3.pushBox(op, c.p, a, hex('#7a4c22')); }
+  }
+  if (room.exit) {
+    const e = room.exit, open = !e.need || e.need(), col = open ? [0.55, 1, 0.75, 1] : [1, 0.35, 0.3, 1];
+    const pulse = 0.55 + 0.45 * Math.sin(t * 4);
+    if (e.face === 'pad') {
+      R3.pushAABB(op, [e.mn[0], e.mn[1] - 0.02, e.mn[2]], [e.mx[0], e.mn[1] + 0.06, e.mx[2]], col, pulse);
+      R3.pushAABB(cl, [e.mn[0] + 0.2, e.mn[1], e.mn[2] + 0.2], [e.mx[0] - 0.2, e.mn[1] + 2.4, e.mx[2] - 0.2], [col[0], col[1], col[2], 0.12], 1);
+    } else {
+      const z = e.mn[2] < 0 ? e.mn[2] + 0.02 : e.mx[2] - 0.02, b = 0.12;
+      const fr = [[[e.mn[0], e.mn[1], z - 0.06], [e.mx[0], e.mn[1] + b, z + 0.06]], [[e.mn[0], e.mx[1] - b, z - 0.06], [e.mx[0], e.mx[1], z + 0.06]], [[e.mn[0], e.mn[1], z - 0.06], [e.mn[0] + b, e.mx[1], z + 0.06]], [[e.mx[0] - b, e.mn[1], z - 0.06], [e.mx[0], e.mx[1], z + 0.06]]];
+      for (const [a, c2] of fr) R3.pushAABB(op, a, c2, col, pulse);
+      R3.pushAABB(op, [e.mn[0] + b, e.mn[1] + b, z - 0.03], [e.mx[0] - b, e.mx[1] - b, z + 0.03], open ? hex('#1d3a2c') : hex('#3a1d1d'), 0.2);
+    }
+  }
+  for (const n of room.notes) R3.pushAABB(op, V.sub(n.p, [0.25, 0.02, 0.18]), V.add(n.p, [0.25, 0.01, 0.18]), n.read ? C.paper : hex('#ffd58a'), n.read ? 0 : 0.5 + 0.5 * Math.sin(t * 5));
+  // zones: tinted volume, flowing streaks, arrows on the floor where they start
+  for (const z of room.zones) {
+    const d = z.dirs[z.s]; if (d < 0) continue;
+    const c = DCOL[d];
+    R3.pushAABB(cl, V.add(z.mn, [0.02, 0.02, 0.02]), V.sub(z.mx, [0.02, 0.02, 0.02]), [c[0], c[1], c[2], d ? 0.1 : 0.05], 0.6);
+    zoneStreaks(op, z, t);
+    for (let k = 0; k < 3; k++) {
+      const cx = z.mn[0] + (z.mx[0] - z.mn[0]) * (k + 0.5) / 3, cz = (z.mn[2] + z.mx[2]) / 2;
+      arrowOn(op, [cx, z.mn[1] + 0.03, cz], d, [c[0], c[1], c[2], 1], 1.2);
+    }
+  }
+  // the courier, its shadow, the echoes
+  const up = V.mul(DIRS[P.g], -1);
+  const sh = castSolid(P.p, DIRS[P.g], 30);
+  if (sh < 30) { const sp = V.add(P.p, V.mul(DIRS[P.g], sh - 0.01)); const s = Math.max(0.15, 0.42 - sh * 0.03);
+    const a = [[s, 0, 0], [0, s, 0], [0, 0, s]]; a[AXIS[P.g]] = [0, 0, 0].map((_, k) => k === AXIS[P.g] ? 0.004 : 0);
+    R3.pushBox(cl, sp, a, [0, 0, 0, 0.35]); }
+  figure(op, P.p, up, P.face, P.walk, LOOK.you, 1);
+  if (state.echo && state.echo.p) figure(cl, state.echo.p, V.mul(DIRS[state.echo.g], -1), state.echo.f, state.echo.w, LOOK.echo, 0.5, 0.45);
+  if (state.foreignP) figure(cl, state.foreignP, [0, 1, 0], state.foreignF, state.foreignW, LOOK.rana, 0.5, 0.45);
+  const th = room.th, fr = viewMatrix(); lastVP = fr.vp;
+  R.draw({ vp: fr.vp, eye: fr.eye, fog: th.fog, fogR: th.fogR, light: { l1: [0.45, 1, 0.3], l2: [-0.6, 0.25, -0.5], k1: [0.72, 0.66, 0.56], k2: [0.2, 0.24, 0.34], amb: 0.3 } }, op, cl);
+}
+function drawHUD() {
+  const P = state.player;
+  const fl = room.floor === 'L' ? 'اللوبي' : room.floor === '??' ? 'الطابق ؟؟' : `الطابق ${room.floor} — ${room.name}`;
+  $('hud').innerHTML = `${fl}<small>${room.of ? `غرفة ${room.idx} من ${room.of} · ` : ''}${fmt(state.totalT)}${state.falls ? ` · وقعات ${state.falls}` : ''}</small>`;
+  const rec = $('rec');
+  if (!room.echo) rec.style.display = 'none';
+  else if (state.rec) { rec.style.display = 'block'; rec.style.background = '#a0202ccc'; rec.textContent = `● بيسجّل ${(tune.echo_seconds - state.rec.frames.length / 60).toFixed(1)} ث · R يوقف`; }
+  else { rec.style.display = 'block'; rec.style.background = '#2a1a50cc'; rec.textContent = state.echo ? 'الصدى شغّال · R تسجيل جديد' : 'R سجّل صدى'; }
+  let near = null, bd = tune.use_radius;
+  for (const s of room.switches) { const d = V.len(V.sub(s.p, P.p)); if (d < bd) { bd = d; near = s; } }
+  const pr = $('prompt');
+  if (near && !state.ride && !state.done) { pr.style.display = 'block'; pr.textContent = `E — ${near.label}`; } else pr.style.display = 'none';
+}
+function drawSub() {
+  const L = state && state.lines && state.lines[0], el = $('sub');
+  if (L && (scene === 'play' || scene === 'pause')) { el.style.display = 'block'; el.innerHTML = `<b>${L.who}:</b>${L.text}`; } else el.style.display = 'none';
+}
+function layers(on) { for (const id of ['L-play', 'L-figs', 'L-lift', 'L-title', 'L-pause', 'L-res']) $(id).classList.toggle('show', on.includes(id)); }
+
+// ---- Scenes ---------------------------------------------------------------------------------
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      const op = [], cl = [], t = state.t;
+      R3.pushAABB(op, [-6, -1, -4], [6, 0, 4], THEME.f1.floor);
+      const spots = [[-3.6, 'الساعي', 'you'], [-1.2, 'صداك', 'echo'], [1.2, 'صدى رنا', 'rana']];
+      for (const [x, , k] of spots) figure(k === 'you' ? op : cl, [x, 0.45, 0], [0, 1, 0], [Math.sin(t * 0.6) * 0.4, 0, 1], t * 6, LOOK[k], k === 'you' ? 1 : 0.55, k === 'you' ? 0 : 0.45);
+      R3.pushBox(op, [3.6, 0.5, 0], [[0.5, 0, 0], [0, 0.5, 0], [0, 0, 0.5]], C.crate);
+      R3.pushBox(op, [3.6, 0.5, 0], [[0.51, 0, 0], [0, 0.06, 0], [0, 0, 0.51]], hex('#7a4c22'));
+      R.setStatic([]);
+      const eye = [0, 1.6, 6.2], proj = R3.perspective(0.75, W / H, 0.05, 100), vp = R3.mmul(proj, R3.lookAt(eye, [0, 0.5, 0], [0, 1, 0]));
+      R.draw({ vp, eye, fog: [0.62, 0.78, 0.92], fogR: [20, 60], light: { l1: [0.45, 1, 0.6], l2: [-0.6, 0.25, -0.5], k1: [0.72, 0.66, 0.56], k2: [0.2, 0.24, 0.34], amb: 0.3 } }, op, cl);
+      const labs = [...spots.map(s => [s[0], s[1]]), [3.6, 'صندوق']];
+      $('L-figs').innerHTML = labs.map(([x, name]) => { const p = R3.project(vp, [x, -0.25, 0], W, H); return `<div class="lab" style="left:${p[0]}px;top:${p[1]}px">${name}</div>`; }).join('');
+      layers(['L-figs']);
+    },
+  },
+  title: {
+    update() { if (pressed('Enter') || pressed('Space')) { reset(); scene = 'play'; events.push({ kind: 'start' }); } },
+    draw() { drawWorld(); layers(['L-title']); },
+  },
+  play: {
+    update(dt) {
+      if (pressed('KeyP') || pressed('Escape')) { scene = 'pause'; return; }
+      updatePlay(dt);
+    },
+    draw() {
+      if (state.ride) {
+        const r = state.ride, i = Math.min(r.seq.length - 1, Math.floor(r.t / (tune.ride_time * 0.8) * r.seq.length));
+        $('disp').textContent = r.seq[i];
+        $('lsay').textContent = r.t > tune.ride_time * 0.62 ? r.line : 'المصعد بيتحرك…';
+        layers(['L-lift']);
+        $('fade').style.opacity = r.t > tune.ride_time ? 1 - (r.t - tune.ride_time) / 0.6 : 0;
+        if (r.loaded) { drawWorld(); }
+        return;
+      }
+      drawWorld(); drawHUD(); layers(['L-play']);
+      $('fade').style.opacity = state.fade;
+    },
+  },
+  pause: {
+    update() { if (pressed('KeyP') || pressed('Escape')) scene = 'play'; if (pressed('KeyF')) { scene = 'play'; restartRoom(); } },
+    draw() { scenes.play.draw(); layers(['L-pause']); },
+  },
+  results: {
+    update() { if (pressed('Enter')) { reset(); scene = 'play'; } },
+    draw() {
+      drawWorld();
+      $('L-res').innerHTML = `<h1>تم التوصيل</h1><p>الطابق: غير موجود · التوقيع: غير مقروء</p>
+        <p>الوقت ${fmt(state.totalT)} · الوقعات ${state.falls} · الأصداء ${state.echoes} · إعادة الغرف ${state.restarts}</p>
+        <p style="margin-top:30px;color:#c9b6ff">«الطرد اللي بعده مكتوب عليه: الطابق −1»</p><p style="margin-top:40px">Enter تلعب تاني</p>`;
+      layers(['L-res']);
+    },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame();
+}
+function drawFrame() { scenes[scene].draw(); drawSub(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  get room() { return room; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame(); }
+  },
+  goto(id) { load(id); scene = 'play'; }, // a check jumps to a room
+};
+
+reset();
+scene = params.get('scene') || 'title';
+if (params.get('room') && ROOMS[params.get('room')]) { load(params.get('room')); if (!params.get('scene')) scene = 'play'; }
+last = clock.now();
+if (params.get('manual') === '1') drawFrame();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+time	2026-12-08 19:33:01
+keep	lines	0	pinned	0
+briefword	3D	unlisted
+briefword	third-person	unlisted
+checklist	L1	unlisted	-	Look: warm, soft-lit 3D with simple geometric shapes: an old grand hotel elevator in brass and dark wood, floors in their own colour (the gravity floor sky-blue and gold, the echo floor violet with stone platforms); each gravity zone tinted its own colour with arrows showing its pull, the way the Manifold Garden reviews say colour keeps players oriented; echoes are translucent violet copies of the player. The courier is drawn as a figure with a cap, jacket and a parcel, never a plain block *(provisional)*	
+checklist	L2	unlisted	-	References: the concept documents' pictures (elevator in brass and teal glow, the clock hall, rooms with furniture on the walls); Manifold Garden (a colour per gravity, teaching by play); The Last Clockwinder and Time Echo (short recordings, solving by coordinating with yourself)	
+checklist	L3	unlisted	-	View: 3D · Camera: third-person behind the character, the mouse turns it; it rolls smoothly to the new "up" when gravity changes	
+checklist	F1	unlisted	-	The lobby and the elevator between floors, with its display and the Attendant's lines	
+checklist	F2	unlisted	-	Floor 01 — Sideways Gravity: zones with their own pull, switches that turn a zone, crates that fall with their zone; three rooms: learn, use, twist	
+checklist	F3	unlisted	-	Floor 02 — Shadow Echoes: record up to six seconds, the echo replays your moves and presses plates and switches; three rooms: learn, use, twist	
+checklist	F4	unlisted	-	Third-person camera that rolls to the new up when gravity turns	
+checklist	F5	unlisted	-	Falls return you to the last safe platform; hints after you are stuck	
+checklist	F6	unlisted	-	Results at the end: time, falls, echoes used	
+checklist	S1	unlisted	-	Floor Laws · in the slice	
+checklist	S2	unlisted	-	Rule Imprints · thin stand-in *(guessed)*	
+checklist	S3	unlisted	-	The Attendant · in the slice	
+checklist	M1	unlisted	-	The note on screen: FLOOR ???.	
+checklist	M2	unlisted	-	You walk across a small lobby to the open elevator (moving taught by doing), press 3, and the display runs 1… 2… 17… 109… — YOU ARE ONE FLOOR EARLY.	
+checklist	M3	unlisted	-	The doors open on Floor 01: a living room with a couch hanging on the wall and the exit door high up, out of reach.	
+checklist	M4	unlisted	-	A sky-blue strip on the floor glows; step into it and the room turns round you: the wall becomes the floor, and the door is now in front of you.	
+checklist	M5	unlisted	-	The Attendant: «تم اكتشاف استخدام غير موصى به للجاذبية.»	
+checklist	C1	unlisted	-	The first room is solved in under a minute; the first real puzzle is Floor 01's second room (a crate that must reach a ceiling sensor, two gravity switches in the right order), about minute three.	
+checklist	C2	unlisted	-	Floor 02 asks you to plan a recording before you make it.	
+checklist	C3	unlisted	-	Falling costs only the walk back from the last safe platform.	
+checklist	C4	unlisted	-	After 90 seconds stuck in a room the Attendant gives a dry hint, then a plainer one *(provisional)*.	
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/158.0.0.0
+console	play	1572	[.WebGL-0x191400350800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+measure	step-time	play	0.007	0.100	30
+lane	play	stop	0.5	118
+console	play	0	[.WebGL-0x191400350800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x191400350800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	html	214,110,1066,199	15.0	14.13	inside	WRONG FLOOR 3D
+text	play	html	401,203,879,234	15.0	11.26	inside	كل طابق له قانون… وكل قانون ممكن يتكسر
+text	play	html	387,264,893,292	15.0	15.43	inside	انت عامل توصيل، والطرد مكتوب عليه: «الطابق ؟؟؟»
+text	play	html	250,300,1030,328	15.0	15.43	inside	WASD تحرك · Shift جري · Space قفزة · اسحب بالماوس أو الأسهم 
+text	play	html	241,336,1039,364	15.0	15.43	inside	E تستخدم مفتاح · R تسجّل صداك (٦ ثواني) · F تعيد الغرفة · P 
+text	play	html	575,398,705,432	15.0	21.00	inside	Enter للبدء
+screen	play	drawn
+shot	play	prototypes/wrong-floor/evidence/play.png
+not_assessed	responds	no key reached the play scene: start --keys with what leaves the title

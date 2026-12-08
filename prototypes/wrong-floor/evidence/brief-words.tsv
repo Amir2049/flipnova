@@ -1,0 +1,2 @@
+3D	its own WebGL renderer: rooms, platforms, the courier and echoes are lit 3D boxes with fog (render3d.js)	evidence/play-floor01-start.png
+third-person	the camera sits behind and above the courier, turns with mouse drag or the arrows, and rolls to the new up when gravity turns (index.html updateCamera, viewMatrix)	evidence/play-floor01-wall.png

@@ -1,97 +1,89 @@
-# Game Brief: Cloud Pirates: The Last Cloud Whale
+# Game Brief: Wrong Floor 3D
 
 ## In your words
-قراصنة السحاب: طاقم قراصنة حيوانات بأحجام مختلفة بيضرب بمدفع السفينة على قلاع طايرة للأميرال الحديدي اللي اصطاد آخر حوت سحاب، والأميرال طلعت أخت الكابتن المفقودة. فيها سكنات ولعب عادل من غير "ادفع لتفوز". لعبة موبايل زي angry birds بس امتع.
-1. Stakes: عدد طلقات محدود
-2. Feel: مش عارف ايه الأفضل
-3. Camera: المعتاد
-4. Look: الشكل عاوزك تجرب الاتنين (saturated 2.5D cartoon like Kingdom Rush, and storybook papercraft like Wildfrost)
-5. Challenge: الصعبه المعتاد
-After play: شكلها حلو بس محتاجه تحسين كبير اوي رسوميا وحلسس طابعها رسومي سيء قليلا وبرده شبه angry birds اوي وده سيء
-After play: (picked) the castles shoot back and the ship has health · the ship sails while castles go past · art: rich lit cartoon and a paper diorama: «تكون نفس رسوم angry birds اوي رسوم افضل شوف» (read as: as polished as it, in art of our own)
-After play: عاوز احلى الرسوميات مش عجباني برده · (picked) كرتون مرسوم فاتح: bright painted cartoon, cute big-eyed characters
-After play: ماشي بس دي مش شبه angry birds حاسس الرسوم مش منطقيه تقدر تستخدم مهارات اكتر (read as: the art must hang together as one polished world)
+Two concept documents (PDF): "WRONG FLOOR 3D — The Building That Shouldn't Exist". Lines from them, as written:
+- الشعار: Every floor has a rule. Every rule can be broken.
+- أنت عامل توصيل عادي، تدخل مبنى غامض لإيصال طرد إلى طابق غير موجود. تكتشف أن المصعد ينقلك بين عوالم بقوانين مختلفة، وأنك تستطيع فهم القوانين واستعارة تأثيراتها لحل ألغاز جديدة.
+- DELIVERY NOTE #000 · FLOOR: ??? · Recipient: Not Found · Do not open. Do not return. · YOU ARE ONE FLOOR EARLY.
+- قلب اللعبة: Floor Laws (قوانين الطوابق) · Rule Imprints (بصمات القوانين) · Misdelivery (التوصيل الخاطئ) · Rule Bleed (تسرب القوانين).
+- اللعبة منظور شخص ثالث، بكاميرا خلف الشخصية، مع حرية تدويرها وفحص البيئة. حركة الشخصية بسيطة ومريحة: مشي، ركض، قفز قصير، حمل أشياء، دفعها، تدوير أجهزة، والضغط على أزرار.
+- Floor 00 — The Lobby That Lies · Floor 01 — Sideways Gravity (كل منطقة لها اتجاه جاذبية محدد، ويمكن تغيير اتجاه الجذب باستخدام مفاتيح موضوعة داخل البيئة) · Floor 02 — Shadow Echoes (تستطيع تسجيل آخر ست ثوانٍ من حركتك وإعادة تشغيلها بواسطة نسخة Echo) · Floor 03 — The Quiet Machine · Floor 04 — Borrowed Time · Floor 05 — Heavy Light · Floor 06 — The Backwards Hall · Floor 07 — Small Worlds · Floor 08 — Mirror Debt · Floor 09 — Under Construction · Floor 10 — Elevator Inside · Floor 11 — The Unnumbered Floor.
+- The Attendant (المراقب): ذكاء اصطناعي، صوته رسمي للغاية، وأحيانًا كوميدي دون أن يحاول إضحاكك. «تم اكتشاف استخدام غير موصى به للجاذبية.» Rana (رنا): مهندسة تظهر من خلال التسجيلات. DOT: روبوت توصيل صغير.
+- الجاذبية لا تتغير في المبنى كله بضغطة واحدة. كل جهاز له منطقة تأثير محددة. ده ضروري عشان الحلول تبقى ناتجة عن الفهم والتجربة، مش عن الحظ.
+- لو سقطت، ترجع لآخر منصة آمنة فورًا، بدون إعادة المرحلة من البداية.
+- ممكن تلعب وحدك أو مع صاحب أو ثلاثة أصحاب، لكن اللعبة كلها قابلة للعب الفردي.
 
-**Pitch:** Fire your animal pirate crew from the ship's cannon to bring down the Iron Admiral's floating castles and free the last cloud whale.
+Their message after reading the questions: "اعتقد انها لعبه صعبه وهندسيه محتاجه مهارات ممتازه ومناسبه وبعض البحوثات"
+(The eight questions were not answered: each took its default, marked *(provisional)*.)
 
-**Genre:** physics-puzzle (launch and topple)
+**Pitch:** A delivery worker rides an elevator that opens onto floors with their own laws of physics — walk up the wall, then let a ghost of yourself hold the door — to deliver a parcel to a floor that does not exist.
 
-**Controls:** drag back anywhere to aim and set power (dotted arc), release to fire; a light tap uses the ability of the crew member in the air; two arrow buttons on the right (or W/S) climb and sink the ship. Touch and mouse.
+**Genre:** 3D third-person rule-bending puzzle game
 
-**Question:** Do firing crew members of different sizes, plus castles that hang from balloons, feel more fun than plain tower toppling?
+**Controls:** WASD to walk, Shift to run, Space for a short jump, mouse drag to turn the camera, E to use a switch, R to record an echo *(provisional)*
 
-**Hooks:** Every castle floats on balloons; pop a balloon and the part it holds tilts and crashes down through the clouds. The crew are the ammo, each a different size, weight and power. *(guessed)*
+**Question:** Do floors with their own physics rule, taught then twisted, make satisfying "aha" puzzles in a short session?
 
-**Intent:** payoff builds *(provisional)*
+**Hooks:** Every floor has one law you learn by doing, then use, then see broken; gravity that belongs to zones, and echoes of your own last six seconds.
+
+**Intent:** soft or no failure *(you said: fall, and you are back on the last safe platform at once)*
 
 ## Look and references
-- Look: two looks to compare, switched by a button: (A) saturated 2.5D cartoon with thick dark outlines; (B) storybook papercraft: paper-cut shapes, paper grain, soft drop shadows, muted inks. Both: dusk sky in orange and violet over a sea of clouds; a wooden pirate ship on the left; iron-and-wood castles hanging from patched balloons on the right. Palette roles: sky violet/orange background, clouds cream, wood warm brown, iron slate blue, Admiral steel and red, crew bright. Signature: the chained cloud whale glowing soft teal behind the last castle. Every figure drawn, no emoji, no plain circles.
-- References: the slingshot genre (launch and topple, stars); Kingdom Rush (saturated cartoon look); Wildfrost (picture-book papercraft look).
-- After play: the cartoon look is lit from above with a soft gloss and blinking eyes; the paper look stands hills of cut paper one behind another like a diorama; sky, clouds and wind stream past while the ship sails.
-- After play: every crew member, foe, the ship and the whale are bright painted cartoon sprites (AI-painted, cut out, in assets/); the cartoon look is a sunny day sky with grassy floating islands and white clouds; skins are tinted copies of the sprite; the paper look keeps its dusk diorama.
-- After play: one rendering style: a painted sky panorama, painted wood/ice/iron blocks with cracks as they break, soft clouds with no ink line, warm wood HUD; foes drawn larger, the ship smaller.
-- After play: castles are real rigid-body physics: posts topple, roofs fall, enemies crushed by falling planks are knocked out; every castle is taller, rooms stacked two storeys with enemies inside; hits stretch and squash the crew, punch the camera in, and the last enemy falls in slow motion.
-- After play: enemies are alive: they breathe, pace their floor, turn at walls, hop in alarm when a crew member flies, and an enemy knocked flat is soon out cold; the physics is the game's own small solver (physics.js), no library.
-- After play: harder, and every level adds one new thing: 1 taunting enemies, 2 bomb-throwing bots, 3 wind that changes each shot, 4 repair bots that rebuild what you break, 5 the Admiral throwing three bombs at once with repairers and wind; fewer crew and a shorter aiming guide; enemies are characters that pace, panic and duck, laugh at a miss, wind up and throw, hammer blocks back, wobble like jelly when hit, and talk in speech bubbles.
-- View: 2D side view · Camera: follow2d, follows the shot then pans back.
+- Look: warm, soft-lit 3D with simple geometric shapes: an old grand hotel elevator in brass and dark wood, floors in their own colour (the gravity floor sky-blue and gold, the echo floor violet with stone platforms); each gravity zone tinted its own colour with arrows showing its pull, the way the Manifold Garden reviews say colour keeps players oriented; echoes are translucent violet copies of the player. The courier is drawn as a figure with a cap, jacket and a parcel, never a plain block *(provisional)*
+- References: the concept documents' pictures (elevator in brass and teal glow, the clock hall, rooms with furniture on the walls); Manifold Garden (a colour per gravity, teaching by play); The Last Clockwinder and Time Echo (short recordings, solving by coordinating with yourself)
+- View: 3D · Camera: third-person behind the character, the mouse turns it; it rolls smoothly to the new "up" when gravity changes
 
 ## First minute
-The ship rocks on the clouds. Captain Ray (a red panda) points at a small wooden fort hanging from one balloon; a ghost hand shows the drag once. The player fires Fitfit the mouse, who hits the balloon; the fort drops and crashes into the clouds with an iron bot: a star. Level 2 adds Hamoud the walrus, heavy enough to break iron. By level 3 the player picks which crew member to load, and sees the first big chain: balloon pops, fort tips, a steam barrel explodes.
+The note on screen: FLOOR ???. You walk across a small lobby to the open elevator (moving taught by doing), press 3, and the display runs 1… 2… 17… 109… — YOU ARE ONE FLOOR EARLY. The doors open on Floor 01: a living room with a couch hanging on the wall and the exit door high up, out of reach. A sky-blue strip on the floor glows; step into it and the room turns round you: the wall becomes the floor, and the door is now in front of you. The Attendant: «تم اكتشاف استخدام غير موصى به للجاذبية.»
 
 ## Challenge
-Real trouble in level 3: a castle with iron walls where only the heavy walrus or a balloon hit works. A loss costs nothing: the level restarts at once, free. Levels grow to two and three balloons, shielded marines and a moving fortress. Level 5 is the Admiral's flagship-castle guarding the whale.
+The first room is solved in under a minute; the first real puzzle is Floor 01's second room (a crate that must reach a ceiling sensor, two gravity switches in the right order), about minute three. Floor 02 asks you to plan a recording before you make it. Falling costs only the walk back from the last safe platform. After 90 seconds stuck in a room the Attendant gives a dry hint, then a plainer one *(provisional)*.
 
 ## Core loop
-(after play) Castles sail in and fire back: pick a crew member, aim from the moving ship, fire, tap for the ability; climb or sink to dodge, or shoot the cannonball down; the castle falls, the Captain patches a plank, the next castle comes.
-- Pick a crew member and load the cannon.
-- Aim, fire, tap for the ability.
-- Watch the castle tilt, fall and crash; enemies are knocked out.
-- Clear all enemies within the shots to win stars, or run out and retry at once; next castle.
+- Arrive on a floor and notice what is wrong with it
+- Try the rule in a safe room until you understand it
+- Use it to solve two rooms, the second with a twist
+- Reach the elevator: the floor's imprint is yours and the next floor opens
 
 ## Goal & fail state
-- Win: clear all 5 castles and free the cloud whale; each level gives 1-3 stars by shots left.
-- Fail: the ship sinks (no planks left), or the crew runs out with enemies still up; instant free retry.
+- Goal: get the parcel through the lobby, Floor 01 and Floor 02 to the elevator's last stop; the session ends on the floor that should not exist
+- Fail: none hard: a fall puts you back on the last safe platform at once *(you said)*
 
 ## Features
-- [x] Sailing battle: the ship sails on while castles drift at it; castle cannons glow, then fire; dodge by climbing or sinking, or shoot the cannonball down; a manned castle that reaches the ship rams it
-- [x] Ship hull of 5 planks: a hit costs one, the Captain patches one when a castle falls, zero sinks the ship; stars by hull left
-- [x] Cannon: drag-to-aim, dotted arc, power, fixed-step physics (same shot, same result)
-- [x] 4 crew of different sizes: Fitfit mouse (S, splits into 3) · Shara flying squirrel (S, glides) · Barmil armadillo (M, rolls and bounces) · Hamoud walrus cook (XL, heavy ground slam)
-- [x] Floating castles on balloons; popping a balloon drops what it holds. Materials: wood, cloud-ice, iron, steam barrels that explode
-- [x] 4 enemy kinds, each different: brass bots (S, 1 hit) · iron marines (M, shield in front) · steam golems (L, only heavy hits) · the Iron Admiral (boss)
-- [x] 5 levels + the whale ending, stars, level select
-- [x] Story panels: opening, and the reveal after level 5 (the Admiral's locket matches the Captain's)
-- [x] Look switch: cartoon and papercraft
-- [x] Skins wardrobe: 2 skins per crew member (thin stand-in)
+- [ ] The lobby and the elevator between floors, with its display and the Attendant's lines
+- [ ] Floor 01 — Sideways Gravity: zones with their own pull, switches that turn a zone, crates that fall with their zone; three rooms: learn, use, twist
+- [ ] Floor 02 — Shadow Echoes: record up to six seconds, the echo replays your moves and presses plates and switches; three rooms: learn, use, twist
+- [ ] Third-person camera that rolls to the new up when gravity turns
+- [ ] Falls return you to the last safe platform; hints after you are stuck
+- [ ] Results at the end: time, falls, echoes used
 
 ## Your systems
-- crew of different sizes · in the slice
-- story (the Admiral is the Captain's lost sister) · in the slice
-- skins · thin stand-in
-- fair play, no pay-to-win · in the slice
+- Floor Laws · in the slice
+- Rule Imprints · thin stand-in *(guessed)*
+- Misdelivery · later
+- Rule Bleed · later
+- The Attendant · in the slice
+- Co-op with friends · later
 
 ## Keep
 -
 
 ## Avoid
-- Angry Birds' name, art, characters and UI
-- pay to win
-- energy and waiting *(inferred (strong))*
+-
 
 ## Out of scope
-- Worlds of hand-made levels: grow it
-- Best scores shared online: needs a server, not built yet
-- A store or real purchases: grow it
-- Platform: phone: it runs in a phone's browser, with no touch kit yet: touch controls are built from your words, and no check plays them.
+- Floors 03 to 11, Floor −1 and Floor ∞, and the two endings: grow it
+- Misdelivery (sending objects through the shipping chute): add it as a feature
+- Rule Bleed into the lobby: add it as a feature
+- Playing with one to three friends: needs a server (this build is one player)
+- Touch controls for phones: add it as a feature
 
 ## Build order
-1. The slice: cannon, physics and balloon castles, 4 crew, 5 levels to the whale, with stars and instant retry.
-2. Story panels and the reveal; look switch.
-3. Skins wardrobe.
+1. The slice: lobby, elevator, Floor 01 (three rooms) and Floor 02 (three rooms), ending on the floor that should not exist, with the fall-and-return rule
 
 ---
-**Kill condition:** if popping balloons doesn't feel better than hitting walls after two tuning rounds.
+**Kill condition:** if players solve the gravity rooms by wandering rather than understanding after two tuning rounds.
 
-**Who it's for / what they feel:** mobile players who love the slingshot genre and want a story and a fair game; the joy of a whole castle falling from the sky. *(guessed)*
+**Who it's for / what they feel:** puzzle fans who like the click of finally seeing the room the other way up.
 
-**Games you love / don't:** love the slingshot genre ("زي angry birds بس امتع").
+**Games you love / don't:** concept pictures point to Manifold Garden and Escher-like spaces *(guessed)*

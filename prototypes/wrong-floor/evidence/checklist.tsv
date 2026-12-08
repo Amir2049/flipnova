@@ -1,0 +1,21 @@
+L1	pass	evidence/play-floor01-wall.png	warm lit boxes, brass-and-wood elevator panel (play-elevator.png), Floor 01 cream and gold, Floor 02 violet with stone platforms (play-floor02-echo.png), sky-blue zone with flowing streaks and arrows, violet translucent echo, courier with cap, jacket and parcel (figures.png)
+L2	pass	evidence/play-floor01-wall.png	couch and plant on the wall, a colour per gravity direction (index.html:167), short recordings coordinated with yourself; the clock hall belongs to Floor 04, out of this slice
+L3	pass	evidence/play-floor01-wall.png	third-person camera behind the courier, mouse drag or arrows turn it, rolls to the new up (index.html:408)
+F1	pass	evidence/play-elevator.png	lobby with the brass call panel (index.html:208), elevator ride with the floor display and the Attendant's line between floors
+F2	pass	index.html:222	three rooms: f1r1 learn (zone strip), f1r2 use (crate to ceiling sensor with zone switches A then B), f1r3 twist (turn the room, exit behind you); each solved by a scripted run
+F3	pass	evidence/play-floor02-echo.png	R records up to 6 s, the echo loops and holds the plate (f2r1), presses the far switch (f2r2), and Rana's echo holds a plate then walks through a false wall (f2r3)
+F4	pass	evidence/play-floor01-wall.png	camera rolled onto the wall after the sky-blue zone (index.html:408)
+F5	pass	index.html:487	falls put you back on the last safe ground; a dry nudge after 90 s, the plain hint at 135 s
+F6	pass	evidence/play-results.png	results: time, falls, echoes, room restarts (index.html:788)
+S1	pass	index.html:222	floor laws: zone gravity on Floor 01, echoes on Floor 02
+S2	missing	-	Rule Imprints have no stand-in in this build: nothing carries a learned rule from one floor to the next
+S3	pass	evidence/play-floor01-wall.png	the Attendant's subtitled lines on entering, on gravity misuse, on falls, as hints, at delivery
+M1	pass	evidence/play.png	the title and the lobby's first line say the parcel is for FLOOR ???
+M2	pass	evidence/play-elevator.png	walk the lobby, E at the panel, display runs 1 2 17 109 ∞ 0, then «أنت بدري طابق واحد»
+M3	pass	evidence/play-floor01-start.png	Floor 01: couch on the right wall, the exit door high on the far wall
+M4	pass	evidence/play-floor01-wall.png	step into the sky-blue strip: you fall onto the wall, the camera rolls, the door is ahead
+M5	pass	evidence/play-floor01-wall.png	the Attendant says «تم اكتشاف استخدام غير موصى به للجاذبية.» on the first gravity change
+C1	pass	index.html:237	room 1 takes seconds; room 2 needs A flipped with the crate, a push across the ceiling, then B flipped under the mark
+C2	pass	index.html:288	f2r2: the switch opens the door 2.5 s and the run back takes over 4 s, so the recording must hold the press
+C3	pass	index.html:487	a fall costs the walk back from the last safe ground
+C4	pass	index.html:577	after 90 s a dry nudge, after 135 s the plain hint

@@ -1,0 +1,126 @@
+# The one-shot's small check (check-run/1).
+# Written by one-shot-check.sh --record: the results are /prototype's reading of
+# evidence/self-check.tsv; never edited by hand.
+kind: check-run/1
+engine: web
+browser: "HeadlessChrome/158.0.0.0"
+time: "2026-12-08 19:33:01"
+checks:
+  - id: boots
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: shot
+    result: pass
+    evidence:
+      - "evidence/play.png"
+  - id: outlines
+    result: pass
+    evidence:
+      - "evidence/figures.png"
+  - id: brief-words
+    result: pass
+    evidence:
+      - "evidence/brief-words.tsv"
+  - id: emoji
+    result: pass
+    evidence:
+      - "evidence/self-check.tsv"
+  - id: nearest-game
+    result: pass
+    evidence:
+      - "evidence/nearest-game.txt"
+brief_checklist:
+  - id: L1
+    result: pass
+    evidence: "evidence/play-floor01-wall.png"
+    item: "Look: warm, soft-lit 3D with simple geometric shapes: an old grand hotel elevator in brass and dark wood, floors in their own colour (the gravity floor sky-blue and gold, the echo floor violet with stone platforms); each gravity zone tinted its own colour with arrows showing its pull, the way the Manifold Garden reviews say colour keeps players oriented; echoes are translucent violet copies of the player. The courier is drawn as a figure with a cap, jacket and a parcel, never a plain block *(provisional)*"
+  - id: L2
+    result: pass
+    evidence: "evidence/play-floor01-wall.png"
+    item: "References: the concept documents' pictures (elevator in brass and teal glow, the clock hall, rooms with furniture on the walls); Manifold Garden (a colour per gravity, teaching by play); The Last Clockwinder and Time Echo (short recordings, solving by coordinating with yourself)"
+  - id: L3
+    result: pass
+    evidence: "evidence/play-floor01-wall.png"
+    item: "View: 3D · Camera: third-person behind the character, the mouse turns it; it rolls smoothly to the new \"up\" when gravity changes"
+  - id: F1
+    result: pass
+    evidence: "evidence/play-elevator.png"
+    item: "The lobby and the elevator between floors, with its display and the Attendant's lines"
+  - id: F2
+    result: pass
+    evidence: "index.html:222"
+    item: "Floor 01 — Sideways Gravity: zones with their own pull, switches that turn a zone, crates that fall with their zone; three rooms: learn, use, twist"
+  - id: F3
+    result: pass
+    evidence: "evidence/play-floor02-echo.png"
+    item: "Floor 02 — Shadow Echoes: record up to six seconds, the echo replays your moves and presses plates and switches; three rooms: learn, use, twist"
+  - id: F4
+    result: pass
+    evidence: "evidence/play-floor01-wall.png"
+    item: "Third-person camera that rolls to the new up when gravity turns"
+  - id: F5
+    result: pass
+    evidence: "index.html:487"
+    item: "Falls return you to the last safe platform; hints after you are stuck"
+  - id: F6
+    result: pass
+    evidence: "evidence/play-results.png"
+    item: "Results at the end: time, falls, echoes used"
+  - id: S1
+    result: pass
+    evidence: "index.html:222"
+    item: "Floor Laws · in the slice"
+  - id: S2
+    result: fail
+    why: missing
+    item: "Rule Imprints · thin stand-in *(guessed)*"
+  - id: S3
+    result: pass
+    evidence: "evidence/play-floor01-wall.png"
+    item: "The Attendant · in the slice"
+  - id: M1
+    result: pass
+    evidence: "evidence/play.png"
+    item: "The note on screen: FLOOR ???."
+  - id: M2
+    result: pass
+    evidence: "evidence/play-elevator.png"
+    item: "You walk across a small lobby to the open elevator (moving taught by doing), press 3, and the display runs 1… 2… 17… 109… — YOU ARE ONE FLOOR EARLY."
+  - id: M3
+    result: pass
+    evidence: "evidence/play-floor01-start.png"
+    item: "The doors open on Floor 01: a living room with a couch hanging on the wall and the exit door high up, out of reach."
+  - id: M4
+    result: pass
+    evidence: "evidence/play-floor01-wall.png"
+    item: "A sky-blue strip on the floor glows; step into it and the room turns round you: the wall becomes the floor, and the door is now in front of you."
+  - id: M5
+    result: pass
+    evidence: "evidence/play-floor01-wall.png"
+    item: "The Attendant: «تم اكتشاف استخدام غير موصى به للجاذبية.»"
+  - id: C1
+    result: pass
+    evidence: "index.html:237"
+    item: "The first room is solved in under a minute; the first real puzzle is Floor 01's second room (a crate that must reach a ceiling sensor, two gravity switches in the right order), about minute three."
+  - id: C2
+    result: pass
+    evidence: "index.html:288"
+    item: "Floor 02 asks you to plan a recording before you make it."
+  - id: C3
+    result: pass
+    evidence: "index.html:487"
+    item: "Falling costs only the walk back from the last safe platform."
+  - id: C4
+    result: pass
+    evidence: "index.html:577"
+    item: "After 90 seconds stuck in a room the Attendant gives a dry hint, then a plainer one *(provisional)*."
+measures:
+  - id: step-time
+    value: 0.100
+    unit: ms
+    by: browser
+    detail: "mean 0.007 ms, slowest 0.100 ms, 30 steps"
+not_assessed:
+  - what: "responds"
+    why: "no key reached the play scene: start --keys with what leaves the title"
