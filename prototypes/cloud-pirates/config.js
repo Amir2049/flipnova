@@ -11,7 +11,7 @@ window.CONFIG = {
   gravity: { value: 1300, min: 400, max: 3000, step: 50 },          // px/s^2
   max_speed: { value: 1450, min: 600, max: 2200, step: 25 },        // px/s at full pull
   max_drag: { value: 170, min: 80, max: 300, step: 5 },             // screen px of pull for full power
-  aim_preview: { value: 0.75, min: 0.2, max: 2, step: 0.05 },       // s of flight shown as dots
+  aim_preview: { value: 0.4, min: 0.2, max: 2, step: 0.05 },       // s of flight shown as dots
   restitution: { value: 0.32, min: 0, max: 0.9, step: 0.02 },       // bounce off blocks
   friction: { value: 0.82, min: 0.3, max: 1, step: 0.02 },          // tangential speed kept on contact
 
@@ -86,6 +86,11 @@ window.CONFIG = {
   foe_range: { value: 26, min: 0, max: 80, step: 2 },     // px an enemy strays from its post
   foe_hop: { value: 200, min: 0, max: 500, step: 10 },    // px/s jump when a crew member is in the air
   topple_dmg: { value: 1.2, min: 0, max: 5, step: 0.1 },  // hp a second an enemy loses lying knocked flat
+  alarm_dist: { value: 260, min: 0, max: 600, step: 10 },  // px a crew member comes before an enemy panics
+  throw_interval: { value: 4.2, min: 1.5, max: 10, step: 0.1 }, // s between a bomber's throws
+  throw_windup: { value: 0.7, min: 0.2, max: 2, step: 0.05 },   // s a bomber winds up (your warning)
+  fix_time: { value: 3.5, min: 1, max: 10, step: 0.1 },         // s a repairer needs per broken block
+  wind_max: { value: 300, min: 0, max: 800, step: 10 },         // px/s^2 strongest wind on the crew in flight
   proj_density: { value: 2.5, min: 0.2, max: 4, step: 0.1 },
   block_density: { value: 0.7, min: 0.2, max: 4, step: 0.1 },
   blast_push: { value: 700, min: 0, max: 2000, step: 50 },

@@ -164,16 +164,16 @@ const skinOf = id => CREW[id].skins[SAVE.skins[CREW_IDS.indexOf(id)] || 0];
 const totalStars = () => SAVE.stars.reduce((a, b) => a + b, 0);
 
 const FOES = {
-  bot: { ar: 'روبوت نحاس', en: 'Brass bot', w: 40, h: 46, hp: () => tune.bot_hp, draw: drawBot },
-  marine: { ar: 'جندي حديد', en: 'Iron marine', w: 46, h: 62, hp: () => tune.marine_hp, draw: drawMarine },
-  golem: { ar: 'عملاق البخار', en: 'Steam golem', w: 84, h: 98, hp: () => tune.golem_hp, draw: drawGolem },
-  admiral: { ar: 'الأميرال الحديدية', en: 'Iron Admiral', w: 58, h: 104, hp: () => tune.admiral_hp, draw: (w, h) => drawPanda(h / 3.1, { admiral: true }) },
+  bot: { ar: 'روبوت نحاس', en: 'Brass bot', w: 46, h: 55, hp: () => tune.bot_hp, draw: drawBot },
+  marine: { ar: 'جندي حديد', en: 'Iron marine', w: 52, h: 72, hp: () => tune.marine_hp, draw: drawMarine },
+  golem: { ar: 'عملاق البخار', en: 'Steam golem', w: 96, h: 112, hp: () => tune.golem_hp, draw: drawGolem },
+  admiral: { ar: 'الأميرال الحديدية', en: 'Iron Admiral', w: 64, h: 118, hp: () => tune.admiral_hp, draw: (w, h) => drawPanda(h / 3.1, { admiral: true }) },
 };
 const MAT_HP = { gun: () => tune.gun_hp, wood: () => tune.hp_wood, ice: () => tune.hp_ice, iron: () => tune.hp_iron, barrel: () => 1 };
 
 const blk = (mat, lx, lb, w, h, fixed = false) => ({ t: 'block', mat, lx, lb, w, h, fixed });
 const brl = (lx, lb = 0) => ({ t: 'block', mat: 'barrel', lx, lb, w: 40, h: 50 });
-const foe = (kind, lx, lb = 0) => ({ t: 'foe', kind, lx, lb, w: FOES[kind].w, h: FOES[kind].h });
+const foe = (kind, lx, lb = 0, role = '') => ({ t: 'foe', kind, lx, lb, w: FOES[kind].w, h: FOES[kind].h, role }); // role: '' paces, 'throw' lobs bombs, 'fix' rebuilds
 const bal = (dx, dy, r = 48, armor = false) => ({ dx, dy, r, armor });
 
 const gun = (lx, lb = 0) => ({ t: 'block', mat: 'gun', lx, lb, w: 52, h: 34 });
@@ -182,44 +182,45 @@ const VIEW_W = 1800; // world width the camera shows; the ship sails at its left
 // A room: two posts and a roof plank. Its roof top sits at lb - h - 16, so the next storey starts there.
 const room = (x, lb, w, h, mat, roof = mat) => [blk(mat, x - w / 2 + 10, lb, 20, h), blk(mat, x + w / 2 - 10, lb, 20, h), blk(roof, x, lb - h, w + 14, 16)];
 const stack = (x, lb, n, mat, s = 36) => Array.from({ length: n }, (_, k) => blk(mat, x, lb - k * s, s, s));
+// Each level adds one new thing to play around: taunts, bombers, wind, repairers, then the Admiral.
 const LEVELS = [
-  { ar: 'أول طلقة', choose: false, lineup: ['fitfit', 'fitfit', 'fitfit', 'fitfit', 'fitfit'],
-    aim: 'السفينة ماشية والقلاع جاية! اسحب لورا وسيب، واضرب العواميد عشان القلعة تقع', fly: 'المس الشاشة لمسة خفيفة: فتفت يتقسم ٣!',
+  { ar: 'أول طلقة', choose: false, lineup: ['fitfit', 'fitfit', 'fitfit', 'fitfit'],
+    aim: 'اسحب لورا وسيب واضرب العواميد. لو فشلت.. الروبوتات هتضحك عليك!', fly: 'المس الشاشة لمسة خفيفة: فتفت يتقسم ٣!',
     decks: [{ at: 0, y: 520, w: 330, balloons: [bal(0, -300, 58)],
       items: [...room(-60, 0, 150, 72, 'wood'), foe('bot', -60), ...room(-60, -88, 110, 62, 'wood'), foe('bot', -60, -88),
-        ...stack(90, 0, 3, 'wood'), blk('ice', 90, -108, 60, 14)] },
-    { at: 18, y: 330, w: 240, balloons: [bal(0, -200, 52)], items: [gun(-60), ...room(50, 0, 80, 56, 'wood'), foe('bot', 50)] }] },
-  { ar: 'أسنان الحديد', choose: false, lineup: ['hamoud', 'fitfit', 'hamoud', 'fitfit', 'hamoud'],
-    aim: 'حمود تقيل: بيكسر الحديد. القلعة دي فيها مدفع: اطلع وانزل بالسفينة', fly: 'المس دلوقتي: حمود يخبط لتحت!',
-    decks: [{ at: 0, y: 530, w: 380, balloons: [bal(-130, -310, 52), bal(130, -310, 52)],
+        ...room(100, 0, 100, 68, 'wood', 'ice'), foe('bot', 100)] },
+    { at: 16, y: 330, w: 240, balloons: [bal(0, -200, 52)], items: [gun(-70), ...room(50, 0, 100, 66, 'wood'), foe('bot', 50)] }] },
+  { ar: 'قنابل النحاس', choose: false, lineup: ['hamoud', 'fitfit', 'hamoud', 'fitfit'],
+    aim: 'جديد: روبوت شايل قنبلة بيرميها على السفينة! اضربه الأول.. أو اطلع وانزل', fly: 'المس دلوقتي: حمود يخبط لتحت!',
+    decks: [{ at: 0, y: 530, w: 380, balloons: [bal(-130, -320, 52), bal(130, -320, 52)],
       items: [blk('iron', -180, 0, 20, 70, true), blk('iron', 180, 0, 20, 70, true),
-        ...room(-70, 0, 150, 80, 'iron', 'wood'), foe('bot', -70), ...room(-70, -96, 120, 64, 'wood'), foe('bot', -70, -96),
-        ...room(95, 0, 100, 72, 'ice'), foe('bot', 95), gun(95, -88)] },
-    { at: 20, y: 300, w: 240, balloons: [bal(0, -190, 50)], items: [gun(-60), ...room(55, 0, 80, 60, 'ice'), foe('bot', 55)] }] },
-  { ar: 'بخار وحديد', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'fitfit', 'barmil'],
-    aim: 'اختار مين يتضرب (المس صورته تحت). البالونات الحديد عايزة ضربة تقيلة.. أو برميل بخار', fly: '',
+        ...room(-70, 0, 150, 80, 'iron', 'wood'), foe('bot', -70), ...room(-70, -96, 120, 64, 'wood'), foe('bot', -70, -96), foe('bot', -70, -176, 'throw'),
+        ...room(95, 0, 100, 72, 'ice'), foe('bot', 95), foe('bot', 95, -88, 'throw')] },
+    { at: 16, y: 300, w: 240, balloons: [bal(0, -190, 50)], items: [gun(-70), ...room(50, 0, 100, 66, 'ice'), foe('bot', 50)] }] },
+  { ar: 'ريح السحاب', choose: true, wind: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'fitfit'],
+    aim: 'جديد: ريح! السهم فوق بيقولك اتجاهها وقوتها، وبتتغير بعد كل ضربة. اختار مين يتضرب من تحت', fly: '',
     decks: [{ at: 0, y: 530, w: 420, balloons: [bal(-160, -320, 50, true), bal(160, -320, 50, true)],
       items: [blk('iron', -200, 0, 22, 110, true), blk('iron', 200, 0, 22, 110, true),
-        ...room(-90, 0, 180, 82, 'wood'), brl(-140), foe('marine', -70), ...room(-90, -98, 130, 70, 'ice'), foe('bot', -90, -98),
+        ...room(-90, 0, 180, 82, 'wood'), brl(-140), foe('marine', -70), ...room(-90, -98, 130, 70, 'ice'), foe('bot', -90, -98), foe('bot', -90, -184, 'throw'),
         ...room(105, 0, 110, 92, 'wood'), foe('bot', 105), gun(105, -108)] },
-    { at: 12, y: 290, w: 240, balloons: [bal(0, -180, 46)], items: [...room(-45, 0, 90, 60, 'wood'), foe('bot', -45), brl(60)] }] },
-  { ar: 'القلعة الماشية', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'barmil', 'hamoud', 'shara'],
-    aim: 'القلعة بتطلع وتنزل! وعملاق البخار ما بيحسش غير بالضربات التقيلة', fly: '',
-    decks: [{ at: 0, y: 430, w: 330, bob: true, balloons: [bal(-120, -280, 48, true), bal(120, -280, 48)],
-      items: [...room(-75, 0, 130, 72, 'wood', 'ice'), foe('marine', -75), ...room(75, 0, 120, 72, 'ice'), foe('marine', 75),
-        ...room(0, -88, 130, 62, 'wood'), foe('bot', 0, -88), gun(0, -166)] },
+    { at: 12, y: 290, w: 240, balloons: [bal(0, -180, 46)], items: [...room(-40, 0, 100, 66, 'wood'), foe('bot', -40), brl(65)] }] },
+  { ar: 'المصلّحين', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'hamoud'],
+    aim: 'جديد: روبوت بشاكوش بيبني كل حتة بتكسرها! اضربه هو الأول. والقلعة دي بتطلع وتنزل', fly: '',
+    decks: [{ at: 0, y: 430, w: 340, bob: true, balloons: [bal(-120, -280, 48, true), bal(120, -280, 48)],
+      items: [...room(-75, 0, 130, 80, 'wood', 'ice'), foe('marine', -75), ...room(75, 0, 120, 80, 'ice'), foe('bot', 75, 0, 'fix'),
+        ...room(0, -96, 130, 64, 'wood'), foe('bot', 0, -96), foe('bot', 0, -176, 'throw')] },
     { at: 14, y: 560, w: 340, balloons: [bal(-120, -330, 48, true), bal(0, -370, 46), bal(120, -330, 48, true)],
-      items: [blk('iron', -160, 0, 20, 110, true), ...room(-55, 0, 130, 110, 'iron', 'wood'), foe('golem', -55), brl(55),
+      items: [blk('iron', -160, 0, 20, 110, true), ...room(-55, 0, 140, 124, 'iron', 'wood'), foe('golem', -55), brl(55), foe('bot', 55, -50, 'fix'),
         ...room(115, 0, 90, 62, 'wood'), foe('bot', 115), gun(115, -78)] }] },
-  { ar: 'سفينة الأميرال', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'hamoud', 'barmil', 'fitfit', 'shara'], whale: true,
-    aim: 'سفينة الأميرال الحديدية.. وآخر حوت سحاب مربوط وراها. حرره!', fly: '',
-    decks: [{ at: 0, y: 300, w: 220, balloons: [bal(0, -190, 44)], items: [...room(-35, 0, 90, 70, 'ice'), foe('marine', -35), gun(60)] },
+  { ar: 'سفينة الأميرال', choose: true, wind: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'hamoud', 'barmil'], whale: true,
+    aim: 'الأميرال بترمي ٣ قنابل مرة واحدة، والمصلّحين معاها، والريح شغالة. حرر الحوت!', fly: '',
+    decks: [{ at: 0, y: 300, w: 220, balloons: [bal(0, -190, 44)], items: [...room(-30, 0, 110, 84, 'ice'), foe('marine', -30), foe('bot', 70, 0, 'throw')] },
       { at: 3, slow: 0.45, flag: true, y: 560, w: 560, balloons: [bal(-220, -360, 54, true), bal(0, -400, 50), bal(220, -360, 54, true)],
         items: [blk('iron', -265, 0, 24, 100, true), blk('iron', 265, 0, 24, 100, true),
-          ...room(-170, 0, 120, 74, 'wood'), foe('marine', -170), brl(-170, -90), gun(-120, -90),
-          ...room(10, 0, 170, 120, 'iron', 'iron'), foe('admiral', 10), ...room(10, -136, 120, 64, 'wood', 'ice'), foe('bot', 10, -136),
-          ...room(185, 0, 120, 110, 'wood'), foe('golem', 185), gun(185, -126)] },
-      { at: 22, y: 260, w: 220, balloons: [bal(0, -170, 44)], items: [foe('bot', -40), brl(40)] }] },
+          ...room(-170, 0, 120, 74, 'wood'), foe('bot', -170, 0, 'fix'), brl(-170, -90), gun(-120, -90),
+          ...room(10, 0, 170, 120, 'iron', 'iron'), foe('marine', 10), ...room(10, -136, 120, 64, 'wood', 'ice'), foe('admiral', 10, -216, 'throw'),
+          ...room(185, 0, 130, 124, 'wood'), foe('golem', 185), foe('bot', 185, -140, 'fix')] },
+      { at: 22, y: 260, w: 220, balloons: [bal(0, -170, 44)], items: [foe('bot', -40, 0, 'throw'), brl(40)] }] },
 ];
 LEVELS.forEach(l => { l.w = VIEW_W; });
 
@@ -348,13 +349,18 @@ function spr(n, filter) {
   return TINT[key];
 }
 // draw a sprite so its larger side is `size`; anchor 'c' = centred, 'b' = bottom-centre at the origin
+let SWAY = 0; // px the top of the sprite being drawn leans (a jelly bend); 0 draws it whole
 function sprite(n, size, anchor = 'c', filter = '', flip = false) {
   const im = spr(n, filter); if (!im) return false;
   const k = size / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
   ctx.save(); if (flip) ctx.scale(-1, 1);
   if (look === 'paper') { ctx.shadowColor = 'rgba(60,35,20,0.35)'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4; }
   else { ctx.shadowColor = 'rgba(20,30,60,0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; }
-  ctx.drawImage(im, -w / 2, anchor === 'b' ? -h : -h / 2, w, h);
+  const top = anchor === 'b' ? -h : -h / 2;
+  if (SWAY) { // drawn in strips, each pushed sideways more toward the top: a jelly bend
+    ctx.shadowColor = 'transparent'; const N = 10;
+    for (let i = 0; i < N; i++) { const f = 1 - (i + 0.5) / N, sy0 = im.height * i / N, sh = Math.min(im.height / N + 1, im.height - sy0); ctx.drawImage(im, 0, sy0, im.width, sh, -w / 2 + SWAY * f * f, top + h * i / N, w, h * sh / im.height); }
+  } else ctx.drawImage(im, -w / 2, top, w, h);
   ctx.restore(); return true;
 }
 // sprite drawn bottom-centred at a given HEIGHT (for figures standing on a deck)
@@ -603,10 +609,19 @@ function drawBlock(it) {
 }
 function drawItem(it) {
   if (it.flash > 0) ctx.scale(1 + it.flash * 0.6, 1 - it.flash * 0.6);
-  if (it.t === 'foe') { // breathing, a waddle while walking, facing where it goes
-    const ph = it.ph || 0, br = Math.sin(ph * 3.2) * 0.035;
-    if (it.dir) ctx.rotate(Math.sin(ph * 11) * 0.07);
-    ctx.scale((1 - br) * (it.face === 1 ? 1 : -1), 1 + br); FOES[it.kind].draw(it.w, it.h, it); }
+  if (it.t === 'foe') { // a pose from what it is doing; the sprite bends like jelly
+    const ph = it.ph || 0, br = Math.sin(ph * 3.2) * 0.045;
+    let lift = 0, rot = 0, sx = 1 - br, sy = 1 + br, sway = (it.wob || 0) * Math.sin(ph * 26) * 12;
+    if (it.dir) { const w = Math.sin(ph * 9); lift = Math.abs(w) * 6; rot = w * 0.12; sway += w * 5; }
+    if (it.laugh > 0) { const w = Math.sin(ph * 15); lift = Math.abs(w) * 12; sway += w * 8; sy *= 1.04; }
+    if (it.alarm > 0) { sx *= 1.12; sy *= 0.85; rot += Math.sin(ph * 60) * 0.05; }
+    if (it.throwT > 0) { const k = it.throwT / tune.throw_windup; if (k > 0.25) { rot += 0.45 * (1 - k); sy *= 0.9; sway -= 10 * (1 - k); } else { rot -= 0.35; sy *= 1.14; sway += 14; } }
+    if (it.fixing) { const w = Math.sin(ph * 20); rot += w * 0.15; lift += Math.max(0, w) * 4; }
+    ctx.translate(0, -lift); ctx.rotate(rot); ctx.scale(sx * (it.face === 1 ? 1 : -1), sy);
+    SWAY = sway; FOES[it.kind].draw(it.w, it.h, it); SWAY = 0;
+    if (it.role === 'fix' && !it.dead) { ctx.save(); ctx.translate(it.w * 0.45, -it.h * 0.55); ctx.rotate(it.fixing ? Math.sin(ph * 20) * 0.9 - 0.3 : -0.3); fig(R(-3, -2, 6, 26, 2), '#8a5a33', { lw: 1.5 }); fig(R(-10, -8, 20, 9, 2), '#8b94a5', { lw: 1.5 }); ctx.restore(); }
+    if (it.role === 'throw' && !it.dead) { ctx.save(); const k = it.throwT > 0 ? it.throwT / tune.throw_windup : 1; ctx.translate(it.w * 0.2 + (k > 0.25 ? -14 * (1 - k) : 18), -it.h * (it.throwT > 0 ? 1.05 : 0.5)); fig(E(0, 0, 9, 9), '#2a2640', { lw: 1.5 }); dot(4 + Math.sin(ph * 40), -10, 3, '#ffb03a'); ctx.restore(); }
+  }
   else drawBlock(it);
 }
 
@@ -621,16 +636,17 @@ function newLevel(i) {
     t: 0, lvl: i, L, score: 0, gained: '', phase: 'battle', lineup: L.lineup.slice(), sel: 0, shots: 0,
     ship: { alt: 0, hull: tune.hull, hitT: 0 }, shells: [], reload: 0, endT: 0, liftHold: 0, ptrLift: 0, gunTips: 0, wakeT: 0,
     aimAng: -0.62, aimPow: 0.82, drag: null, projs: [], free: [], parts: [], floaters: [], booms: [], trail: [],
-    hitstop: 0, shake: 0, slowT: 0, recoil: 0, settleT: 0, calmT: 0, stars: 0, abilityShown: false,
+    hitstop: 0, shake: 0, slowT: 0, recoil: 0, settleT: 0, calmT: 0, stars: 0, abilityShown: false, wind: 0, shotKO: 0, inFlight: false,
     cam: null, decks: L.decks.map(d => ({
       x: d.at ? VIEW_W + d.w / 2 + 40 : VIEW_W - d.w / 2 - 150, y: d.y, baseY: d.y, w: d.w, at: d.at || 0, slow: d.slow || 1, flag: !!d.flag, spawned: false, manned: true, ang: 0, target: 0, falling: false, gone: false, vy: 0, spin: 0, bob: !!d.bob, moved: false, splashed: false,
-      balloons: d.balloons.map(b => ({ ...b, alive: true })), items: [],
+      balloons: d.balloons.map(b => ({ ...b, alive: true })), items: [], broken: [],
     })),
   };
   newWorld(); st.items = [];
   st.decks.forEach((d, k) => { d.items = L.decks[k].items.map(it => {
-    const n = { ...it }; n.max = n.hp = it.t === 'foe' ? FOES[it.kind].hp() : MAT_HP[it.mat](); n.home = d; n.flash = 0; n.cool = 0; n.charge = 0; n.grace = 0; n.hitCd = 0; st.items.push(n); return n; }); });
+    const n = { ...it, spec: it }; n.max = n.hp = it.t === 'foe' ? FOES[it.kind].hp() : MAT_HP[it.mat](); n.home = d; n.flash = 0; n.cool = 0; n.charge = 0; n.grace = 0; n.hitCd = 0; st.items.push(n); return n; }); });
   st.cam = overviewCam(st);
+  if (L.wind) st.wind = newWind();
   return st;
 }
 function startLevel(i) { state = newLevel(i); scene = 'play'; events.push({ e: 'level', i }); }
@@ -686,13 +702,17 @@ function spawnDeck(d) {
       it.fix = d.body.createFixture(PK.Box(it.w / 2 / PPM, it.h / 2 / PPM, M(it.lx, it.lb - it.h / 2 - 12), 0), { density: 3, friction: 0.6 });
       it.fix.setUserData({ it }); continue;
     }
-    const [m0, fr, re] = MATS[it.t === 'foe' ? 'foe' : it.mat], [x, y] = toWorld(d, it.lx, it.lb - it.h / 2);
-    it.body = world.createDynamicBody({ position: M(x, y), angle: d.ang, angularDamping: 0.3, linearDamping: 0.05 });
-    it.body.createFixture(PK.Box(it.w / 2 / PPM, it.h / 2 / PPM), { density: m0 * tune.block_density, friction: fr, restitution: re });
-    it.body.setUserData({ it });
+    itemBody(d, it);
   }
   events.push({ e: 'castle' });
 }
+function itemBody(d, it) {
+  const [m0, fr, re] = MATS[it.t === 'foe' ? 'foe' : it.mat], [x, y] = toWorld(d, it.lx, it.lb - it.h / 2);
+  it.body = world.createDynamicBody({ position: M(x, y), angle: d.ang, angularDamping: 0.3, linearDamping: 0.05 });
+  it.body.createFixture(PK.Box(it.w / 2 / PPM, it.h / 2 / PPM), { density: m0 * tune.block_density, friction: fr, restitution: re });
+  it.body.setUserData({ it });
+}
+function noteBroken(it) { if (it.t === 'block' && !it.fixed && it.mat !== 'barrel' && it.mat !== 'gun' && it.home && !it.home.falling) it.home.broken.push(it.spec); }
 function syncDeck(d) { const p = d.body.getPosition(), a = d.body.getAngle(); d.ang = a; d.x = p.x * PPM + Math.sin(a) * 12; d.y = p.y * PPM - Math.cos(a) * 12; }
 function dropDeck(d, spin) {
   if (d.falling) return; d.falling = true;
@@ -721,12 +741,14 @@ function damageItem(it, dmg, o) {
     if (it.kind === 'golem' && o.src !== 'boom' && dmg < tune.golem_min_hit) { if (o.src === 'proj') { const [x, y] = centerOf(it); floater(x, y - 60, 'خفيف عليه!'); SFX.iron(); } it.flash = 0.1; return false; }
   }
   it.hp -= dmg; it.flash = 0.18;
+  if (it.t === 'foe') { it.wob = 1; if (it.hp > 0 && dmg > 0.2) say(it, pick(LINES.hurt), 0.8); }
   if (it.hp > 0) return false;
   it.dead = true;
   const [x, y] = centerOf(it);
   removeItem(it);
   if (it.t === 'foe') koFoe(it, x, y);
   else {
+    noteBroken(it);
     const c = { wood: '#c2813f', ice: '#cdeffa', iron: '#8b94a5', gun: '#3a3550' }[it.mat], pts = { wood: 50, ice: 30, iron: 150, gun: 300 }[it.mat];
     burst(x, y, 14, c, 320, 'chip', 8, 0.9); burst(x, y, 5, '#f2f0ff', 120, 'puff', 12, 0.5);
     st.score += pts; floater(x, y - 10, '+' + pts, '#ffffff');
@@ -742,6 +764,10 @@ function koFoe(it, x, y) {
   st.score += pts; floater(x, y - 34, '+' + pts, '#ffe066', true);
   SFX.ko(); st.hitstop = Math.max(st.hitstop, tune.hitstop); shake(0.5); events.push({ e: 'ko', kind: it.kind });
   punch(x, y, it.kind === 'bot' ? 0.6 : 1);
+  st.shotKO++;
+  const mates = st.items.filter(i => i.t === 'foe' && !i.dead && i.home === it.home);
+  for (const m of mates) m.alarm = 0.7;
+  if (mates.length) say(mates[Math.floor(rng() * mates.length)], pick(LINES.ko), 1.2);
   if (foesAlive() === 0) { st.slowT = 1.1; punch(x, y, 1.6); }
 }
 function popBalloon(d, b) {
@@ -795,7 +821,7 @@ function fire() {
   const st = state, id = st.lineup[st.sel]; if (!id) return;
   st.lineup.splice(st.sel, 1); st.sel = 0; st.shots++;
   const [mx, my] = muzzle(st), [vx, vy] = aimVel(st);
-  st.projs = st.projs.filter(p => !p.dead); st.projs.push(mkProj(id, mx, my, vx, vy)); st.trail = []; st.recoil = 1;
+  st.projs = st.projs.filter(p => !p.dead); st.projs.push(mkProj(id, mx, my, vx, vy)); st.trail = []; st.recoil = 1; st.shotKO = 0; st.inFlight = true;
   burst(mx, my, 12, '#f2f0ff', 180, 'puff', 18, 0.6); burst(mx, my, 8, '#ffd23a', 380, 'spark', 5, 0.25); SFX.fire(); shake(0.3);
   events.push({ e: 'fire', id });
 }
@@ -826,6 +852,7 @@ function stepProj(p, dt) { // before the world steps: abilities steer the body
     p.body.setLinearVelocity(PK.Vec2(v.x + (p.dir * tune.glide_speed / PPM - v.x) * Math.min(1, dt * 4), v.y * Math.pow(0.15, dt)));
   }
   if (p.slam) p.body.applyForceToCenter(PK.Vec2(0, tune.gravity / PPM * p.body.getMass() * 0.6), true);
+  if (state.wind) p.body.applyForceToCenter(PK.Vec2(state.wind / PPM * p.body.getMass(), 0), true);
 }
 function afterProj(p, dt) { // after the step: read it back, balloons, and when it is spent
   if (p.dead) return;
@@ -881,33 +908,102 @@ function applyHits() {
   hits = [];
 }
 
-// ---- Enemies are alive: they breathe, pace their floor, and hop in alarm when a crew member flies ----
+// ---- Enemies are characters: they pace, panic, laugh at a miss, lob bombs, rebuild ----
+const LINES = {
+  laugh: ['ها ها!', 'فاشل!', 'قرّب كمان!', 'هي دي ضربتك؟', 'هههه!', 'جرب تاني!'],
+  alarm: ['!', 'جاي علينا!', 'استخبى!', 'يا ساتر!'],
+  ko: ['لااا!', 'يا خسارة!', 'هنتقم!', 'صاحبي!'],
+  hurt: ['آه!', 'آي!', 'اوو!'],
+  fix: ['صلّحتها!', 'زي الجديدة!', 'ولا كأن حاجة!'],
+  throw: ['خد دي!', 'قنبلة!', 'امسك!'],
+  boss: ['ارجع يا راي!', 'السحاب ملكي!', 'الحوت بتاعي!'],
+};
+const pick = a => a[Math.floor(rng() * a.length)];
+function say(it, s, t = 1.4) {
+  if (it.dead || (it.say && it.say.t > 0)) return;
+  if (state.items.filter(i => !i.dead && i.say && i.say.t > 0).length >= 2) return;
+  it.say = { s, t };
+}
+function newWind() { return (rng() < 0.5 ? -1 : 1) * (0.35 + 0.65 * rng()) * tune.wind_max; }
+function throwBomb(it) {
+  const st = state, [cx, cy] = centerOf(it), n = it.kind === 'admiral' ? 3 : 1, T = tune.shell_time * 1.15, x = cx - 10, y = cy - it.h * 0.6;
+  for (let k = 0; k < n; k++) {
+    const tx = 230 + (k - (n - 1) / 2) * 110, ty = 560 + st.ship.alt;
+    st.shells.push({ x, y, vx: (tx - x) / T, vy: (ty - y - 0.5 * tune.gravity * T * T) / T, dead: false, bomb: true });
+  }
+  tone(300, 0.15, 'triangle', 0.12, -150); events.push({ e: 'bomb', kind: it.kind });
+}
+function rebuild(d, spec) { // only where nothing is in the way
+  const st = state, [x, y] = toWorld(d, spec.lx, spec.lb - spec.h / 2);
+  for (const i of st.items) {
+    if (i.dead || !i.body) continue;
+    const [ix, iy] = centerOf(i);
+    if (Math.abs(ix - x) < (i.w + spec.w) / 2 - 3 && Math.abs(iy - y) < (i.h + spec.h) / 2 - 3) return false;
+  }
+  if (st.projs.some(p => !p.dead && Math.abs(p.x - x) < spec.w / 2 + p.r && Math.abs(p.y - y) < spec.h / 2 + p.r)) return false;
+  const n = { ...spec, spec, home: d, flash: 0.3, cool: 0, charge: 0, grace: 0.5, hitCd: 0, dead: false };
+  n.max = n.hp = MAT_HP[n.mat](); itemBody(d, n); d.items.push(n); st.items.push(n);
+  burst(x, y, 10, '#ffd23a', 220, 'spark', 4, 0.4); burst(x, y, 6, '#f2f0ff', 120, 'puff', 12, 0.5); tone(660, 0.08, 'square', 0.1, 220);
+  events.push({ e: 'rebuild' });
+  return true;
+}
+function actThrow(it, d, dt) {
+  if (it.role !== 'throw' || d.x - d.w / 2 > VIEW_W - 40) return false;
+  if (it.throwT > 0) { it.throwT -= dt; if (it.throwT <= 0) { throwBomb(it); it.cool = tune.throw_interval * (0.8 + rng() * 0.4); } return true; }
+  it.cool -= dt;
+  if (it.cool <= 0) { it.throwT = tune.throw_windup; say(it, pick(it.kind === 'admiral' ? LINES.boss : LINES.throw), 1); return true; }
+  return false;
+}
+function actFix(it, d, dt) {
+  if (it.role !== 'fix' || !d.broken.length) { it.fixing = false; return false; }
+  it.fixing = true; it.fixT += dt;
+  if (Math.floor(it.fixT * 3) !== Math.floor((it.fixT - dt) * 3)) { const [x, y] = centerOf(it); burst(x + 18 * (it.face === 1 ? 1 : -1), y, 3, '#ffd23a', 160, 'spark', 3, 0.25); tone(900, 0.04, 'square', 0.05); }
+  if (it.fixT >= tune.fix_time) {
+    it.fixT = 0;
+    if (rebuild(d, d.broken[0])) { d.broken.shift(); say(it, pick(LINES.fix), 1.3); } else d.broken.push(d.broken.shift());
+  }
+  return true;
+}
 function foeAI(dt) {
-  const st = state, flying = st.projs.some(p => !p.dead && !p.child);
+  const st = state, flying = st.projs.filter(p => !p.dead);
   for (const it of st.items) {
     if (it.t !== 'foe' || it.dead || !it.body) continue;
-    if (it.ph === undefined) { it.ph = rng() * 6; it.think = rng() * 1.5; it.dir = 0; it.face = -1; it.lx0 = it.lx; it.moved = 0; }
-    it.ph += dt;
-    const d = it.home, b = it.body, v = b.getLinearVelocity();
-    const lying = Math.abs(Math.atan2(Math.sin(b.getAngle() - d.ang), Math.cos(b.getAngle() - d.ang))) > 1.1;
-    if (lying && !(it.grace > 0)) { it.hp -= tune.topple_dmg * dt; it.flash = Math.max(it.flash, 0.05); if (it.hp <= 0) { damageItem(it, 1, { src: 'boom' }); continue; } } // knocked flat: out cold soon
-    if (!d.body || d.falling || Math.abs(b.getAngle() - d.ang) > 0.25) { it.dir = 0; continue; }
+    if (it.ph === undefined) Object.assign(it, { ph: rng() * 6, think: rng() * 1.5, dir: 0, face: -1, lx0: it.lx, moved: 0, wob: 0, laugh: 0, alarm: 0, throwT: 0, fixT: 0, landed: true });
+    it.ph += dt; it.wob = Math.max(0, it.wob - dt * 2.2); it.laugh = Math.max(0, it.laugh - dt); it.alarm = Math.max(0, it.alarm - dt);
+    if (it.say) it.say.t -= dt;
+    const d = it.home, b = it.body, v = b.getLinearVelocity(), tilt = Math.atan2(Math.sin(b.getAngle() - d.ang), Math.cos(b.getAngle() - d.ang));
+    if (Math.abs(tilt) > 1.1 && !(it.grace > 0)) { // knocked flat: out cold soon
+      it.hp -= tune.topple_dmg * dt; it.flash = Math.max(it.flash, 0.05);
+      if (it.hp <= 0) { damageItem(it, 1, { src: 'boom' }); continue; }
+    }
+    const [fx, fy] = centerOf(it);
+    if (flying.some(p => Math.hypot(p.x - fx, p.y - fy) < tune.alarm_dist)) { // a crew member bearing down
+      if (it.alarm <= 0) { it.wob = Math.max(it.wob, 0.5); if (rng() < 0.35) say(it, pick(LINES.alarm), 0.8); }
+      it.alarm = 0.3;
+    }
+    if (!d.body || d.falling || Math.abs(tilt) > 0.25) { it.dir = 0; it.fixing = false; it.throwT = 0; continue; }
     const dv = d.body.getLinearVelocity(), q = b.getPosition(), [lx] = toLocal(d, q.x * PPM, q.y * PPM);
-    if (Math.abs(v.y - dv.y) * PPM > 20 || Math.abs(v.x - dv.x) * PPM > tune.foe_walk * 2) continue; // airborne or knocked: physics has it
-    it.think -= dt;
-    if (it.think <= 0) { it.think = 1.2 + rng() * 2.2; it.dir = rng() < 0.35 ? 0 : rng() < 0.5 ? -1 : 1; it.moved = 0; }
-    if (it.dir && (lx - it.lx0) * it.dir > tune.foe_range) it.dir = -it.dir;   // pace around its post
-    if (it.dir) { // walked into a wall? turn around rather than shove it
-      const r = (v.x - dv.x) * PPM * it.dir; it.moved = r < tune.foe_walk * 0.3 ? it.moved + dt : 0;
-      if (it.moved > 0.25) { it.dir = -it.dir; it.moved = 0; }
+    if (Math.abs(v.y - dv.y) * PPM > 20 || Math.abs(v.x - dv.x) * PPM > tune.foe_walk * 2) { it.landed = false; continue; } // airborne or knocked
+    if (!it.landed) { it.landed = true; it.wob = Math.max(it.wob, 0.7); }
+    const busy = actThrow(it, d, dt) || actFix(it, d, dt);
+    if (busy || it.alarm > 0 || it.laugh > 0) it.dir = 0;
+    else {
+      it.think -= dt;
+      if (it.think <= 0) { it.think = 1.2 + rng() * 2.2; it.dir = rng() < 0.3 ? 0 : rng() < 0.5 ? -1 : 1; it.moved = 0; }
+      const range = it.lb < -20 || it.role ? 8 : tune.foe_range; // up on a roof or with a job: stay put
+      if (it.dir && (lx - it.lx0) * it.dir > range) it.dir = -it.dir; // pace around its post
+      if (it.dir) { // walked into a wall: turn round rather than shove it
+        const r = (v.x - dv.x) * PPM * it.dir; it.moved = r < tune.foe_walk * 0.3 ? it.moved + dt : 0;
+        if (it.moved > 0.25) { it.dir = -it.dir; it.moved = 0; }
+      }
     }
     it.face = it.dir || -1;
     const slow = it.kind === 'golem' || it.kind === 'admiral' ? 0.5 : 1;
     b.setLinearVelocity(PK.Vec2(dv.x + it.dir * tune.foe_walk * slow / PPM, v.y));
     b.setAngularVelocity(d.body.getAngularVelocity());
-    if (flying && !it.hopped && rng() < dt * 2) { it.hopped = true; b.setLinearVelocity(PK.Vec2(dv.x, dv.y - tune.foe_hop / PPM)); }
+    if (flying.length && !it.hopped && !busy && it.lb > -20 && rng() < dt * 2) { it.hopped = true; b.setLinearVelocity(PK.Vec2(dv.x, dv.y - tune.foe_hop / PPM)); }
   }
-  if (!flying) for (const it of st.items) it.hopped = false;
+  if (!flying.length) for (const it of st.items) it.hopped = false;
 }
 
 // ---- One simulation step ----
@@ -920,6 +1016,12 @@ function sim(dt) {
   world.step(dt, 8, 3);
   for (const d of st.decks) if (d.spawned && !d.gone) syncDeck(d);
   for (const p of st.projs) afterProj(p, dt);
+  if (st.inFlight && st.projs.every(p => p.dead)) { // the shot is over
+    st.inFlight = false;
+    const foes = st.items.filter(i => i.t === 'foe' && !i.dead && i.body);
+    if (!st.shotKO && foes.length) { for (const f of foes) f.laugh = 1.3 + rng() * 0.5; say(foes[Math.floor(rng() * foes.length)], pick(LINES.laugh), 1.6); events.push({ e: 'taunt' }); }
+    if (st.L.wind) { st.wind = newWind(); floater(W / 2, 190, st.wind < 0 ? 'الريح اتقلبت ←' : 'الريح اتقلبت →', '#bfe8ff'); }
+  }
   applyHits();
   for (const d of st.decks) {
     if (d.gone || !d.spawned || !d.falling) continue;
@@ -936,7 +1038,7 @@ function sim(dt) {
     if (it.hitCd > 0) it.hitCd -= dt;
     const [x, y] = centerOf(it);
     if (y > CLOUD_Y + 50 || x < -250 || x > VIEW_W + 600) {
-      if (it.t === 'foe') koFoe(it, x, Math.min(y, CLOUD_Y)); else { it.dead = true; removeItem(it); }
+      if (it.t === 'foe') koFoe(it, x, Math.min(y, CLOUD_Y)); else { it.dead = true; removeItem(it); noteBroken(it); }
       burst(x, CLOUD_Y, 8, '#ffffff', 180, 'puff', 14, 0.6);
     }
   }
@@ -1251,9 +1353,20 @@ function drawWorld(st) {
   for (let i = 0; i + 1 < st.trail.length; i += 2) dot(st.trail[i], st.trail[i + 1], 4, 'rgba(255,255,255,0.7)');
   for (const p of st.projs) if (!p.dead) drawProj(p);
   for (const sh of st.shells) {
+    if (sh.bomb) { ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(st.t * 8); fig(E(0, 0, 12, 12), '#2a2640'); dot(-4, -4, 3, '#8b94a5'); ln([0, -12, 4, -18], '#8a5a33', 3); ctx.restore(); dot(sh.x + Math.sin(st.t * 40) * 3, sh.y - 20, 5, '#ffb03a'); continue; }
     ln([sh.x, sh.y, sh.x - sh.vx * 0.05, sh.y - sh.vy * 0.05], 'rgba(255,240,220,0.5)', 6);
     fig(E(sh.x, sh.y, tune.shell_size, tune.shell_size), '#2a2640'); dot(sh.x - 4, sh.y - 5, 3, '#8b94a5');
     dot(sh.x + Math.sin(st.t * 40) * 2, sh.y - tune.shell_size - 3, 4, '#ffb03a');
+  }
+  for (const it of st.items) if (!it.dead && it.body && it.say && it.say.t > 0) {
+    const [x, y] = centerOf(it), by = y - it.h * 0.75 - 34, a = Math.min(1, it.say.t * 4);
+    ctx.font = `bold 22px ${FONT}`; const bw = ctx.measureText(it.say.s).width + 26;
+    ctx.globalAlpha = a; fig(PL([x - 6, by + 14, x + 6, by + 14, x - 2, by + 26]), '#ffffff', { lw: 2 });
+    fig(R(x - bw / 2, by - 18, bw, 34, 13), '#ffffff', { lw: 2 }); text(it.say.s, x, by - 1, 22, '#3b2a1e', 'center', { bold: true }); ctx.globalAlpha = 1;
+  }
+  if (st.wind) for (let k = 0; k < 9; k++) { // wind streaks
+    const sp = st.wind * 0.9, x = ((st.t * sp + k * 211) % (VIEW_W + 200) + VIEW_W + 200) % (VIEW_W + 200) - 100, y = 160 + (k * 97) % 420;
+    ln([x, y, x - Math.sign(sp) * (30 + Math.abs(sp) * 0.15), y], 'rgba(255,255,255,0.55)', 3);
   }
   if (scene === 'play' && st.lineup.length) {
     let [x, y] = muzzle(st), [vx, vy] = aimVel(st); const h = 1 / 60, n = Math.round(tune.aim_preview / h);
@@ -1286,6 +1399,12 @@ function drawHUD(st) {
     if (on) { dot(x - 8, y, 2, '#5a3a22'); dot(x + 8, y, 2, '#5a3a22'); }
   }
   text('السفينة', 326, 96, 18, ink2(), 'right');
+  if (st.L.wind) { // which way the wind blows, and how hard
+    const k = st.wind / tune.wind_max, x = W / 2, y = 62; card(x - 120, 40, 240, 46);
+    text('الريح', x + 92, y + 1, 18, ink2(), 'right');
+    const L = 70 * Math.abs(k), dir = Math.sign(k) || 1, x0 = x - 20 - dir * L / 2;
+    ln([x0, y, x0 + dir * L, y], '#bfe8ff', 7); fig(PL([x0 + dir * (L + 14), y, x0 + dir * L, y - 10, x0 + dir * L, y + 10]), '#bfe8ff', { lw: 2 });
+  }
   for (const b of LIFT_BTNS) {
     ctx.save(); ctx.translate(b.x, b.y); fig(E(0, 0, b.r, b.r), look === 'paper' ? '#f3e9d2' : '#8a5a33');
     fig(PL([0, 14 * b.dir, 13, -8 * b.dir, -13, -8 * b.dir]), look === 'paper' ? '#3b2a1e' : '#fff6e0', { noLine: true }); ctx.restore();
@@ -1303,7 +1422,7 @@ function drawHUD(st) {
   else if (st.L.choose) { const id = st.lineup[st.sel]; if (id) hint = `${CREW[id].ar}: ${CREW[id].ab.replace('المس: ', '')}  |  اختار بصورته أو 1-4`; }
   if (hint) {
     ctx.font = `20px ${FONT}`; const w = Math.min(820, ctx.measureText(hint).width + 60);
-    card(W / 2 - w / 2, 100, w, 46); text(hint, W / 2, 123, 20, ink(), 'center');
+    const hy = st.L.wind ? 96 : 100; card(W / 2 - w / 2, hy, w, 46); text(hint, W / 2, hy + 23, 20, ink(), 'center');
   }
   if (st.shots === 0 && st.lvl === 0) { // the ghost hand teaches the pull
     const [px, py] = worldToScreen(PIVOT.x, PIVOT.y), k = (st.t * 0.7) % 1;

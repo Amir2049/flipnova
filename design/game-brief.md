@@ -32,6 +32,7 @@ After play: ماشي بس دي مش شبه angry birds حاسس الرسوم م�
 - After play: one rendering style: a painted sky panorama, painted wood/ice/iron blocks with cracks as they break, soft clouds with no ink line, warm wood HUD; foes drawn larger, the ship smaller.
 - After play: castles are real rigid-body physics: posts topple, roofs fall, enemies crushed by falling planks are knocked out; every castle is taller, rooms stacked two storeys with enemies inside; hits stretch and squash the crew, punch the camera in, and the last enemy falls in slow motion.
 - After play: enemies are alive: they breathe, pace their floor, turn at walls, hop in alarm when a crew member flies, and an enemy knocked flat is soon out cold; the physics is the game's own small solver (physics.js), no library.
+- After play: harder, and every level adds one new thing: 1 taunting enemies, 2 bomb-throwing bots, 3 wind that changes each shot, 4 repair bots that rebuild what you break, 5 the Admiral throwing three bombs at once with repairers and wind; fewer crew and a shorter aiming guide; enemies are characters that pace, panic and duck, laugh at a miss, wind up and throw, hammer blocks back, wobble like jelly when hit, and talk in speech bubbles.
 - View: 2D side view · Camera: follow2d, follows the shot then pans back.
 
 ## First minute
