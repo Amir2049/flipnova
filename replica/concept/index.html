@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gravibang — Concept Sheet</title>
+<style>
+  :root{--bg:#1C1230;--surface:#2A1D47;--border:#3F2E66;--text:#FFF6E6;--muted:#C8BDE4;--accent:#FFB224;--aurora:#2EC4B6;--danger:#FF7A6B}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--text);font:600 16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif;padding:32px}
+  h1{font-size:52px;font-weight:900;letter-spacing:1px;direction:ltr;text-align:center;color:var(--accent);text-shadow:0 5px 0 #7a4a00}
+  .tag{text-align:center;color:var(--muted);margin:6px 0 28px}
+  h2{font-size:22px;margin:28px 0 12px;color:var(--aurora)}
+  .scene{border-radius:24px;overflow:hidden;border:4px solid var(--border);box-shadow:0 8px 0 #120B22}
+  .row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .card{background:var(--surface);border:3px solid var(--border);border-radius:18px;padding:10px;text-align:center;box-shadow:0 4px 0 #120B22}
+  .card b{display:block;color:var(--accent);direction:ltr}
+  .card span{font-size:13px;color:var(--muted)}
+  .pal{display:flex;gap:10px;flex-wrap:wrap}
+  .sw{width:120px;border-radius:14px;overflow:hidden;border:3px solid var(--border)}
+  .sw div{height:56px}.sw p{font-size:12px;padding:6px;background:var(--surface);direction:ltr;text-align:center}
+  .ui{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .btn{background:var(--accent);color:#2A1600;font-weight:900;font-size:20px;padding:12px 28px;border-radius:999px;box-shadow:0 5px 0 #a86a00}
+  .stars{font-size:40px;color:var(--accent);letter-spacing:4px;text-shadow:0 4px 0 #7a4a00}
+</style>
+</head>
+<body>
+<h1>GRAVIBANG</h1>
+<p class="tag">اقلب الجاذبية. اهدم الحصن. كل نجمة تكسبها بمهارتك.</p>
+
+<div class="scene">
+<svg viewBox="0 0 1200 520" width="100%" style="display:block;direction:ltr">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1650"/><stop offset=".6" stop-color="#5B2A7A"/><stop offset="1" stop-color="#E0697A"/></linearGradient>
+    <linearGradient id="aur" x1="0" x2="1"><stop offset="0" stop-color="#2EC4B6" stop-opacity="0"/><stop offset=".5" stop-color="#2EC4B6" stop-opacity=".55"/><stop offset="1" stop-color="#7CF0C8" stop-opacity="0"/></linearGradient>
+    <radialGradient id="star" cx=".4" cy=".35"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFB224"/></radialGradient>
+    <radialGradient id="moon" cx=".4" cy=".35"><stop offset="0" stop-color="#CFC6E0"/><stop offset="1" stop-color="#8E80A8"/></radialGradient>
+  </defs>
+  <rect width="1200" height="520" fill="url(#sky)"/>
+  <path d="M0 120 C300 40 500 200 800 90 S1100 60 1200 110 L1200 170 C1000 130 900 230 650 160 S200 140 0 190Z" fill="url(#aur)"/>
+  <g fill="#fff" opacity=".8"><circle cx="90" cy="60" r="2"/><circle cx="260" cy="30" r="1.5"/><circle cx="420" cy="80" r="2"/><circle cx="700" cy="40" r="1.5"/><circle cx="980" cy="70" r="2"/><circle cx="1130" cy="30" r="1.5"/><circle cx="560" cy="25" r="1.5"/></g>
+  <circle cx="1050" cy="110" r="46" fill="#F7E9C8" opacity=".9"/>
+  <!-- launch island -->
+  <path d="M40 420 Q170 380 300 420 L270 470 Q170 520 80 470Z" fill="#4B3A2A" stroke="#1A1020" stroke-width="5"/>
+  <path d="M40 420 Q170 380 300 420 L300 432 Q170 396 40 432Z" fill="#5EE6A8" stroke="#1A1020" stroke-width="4"/>
+  <!-- crystal launcher -->
+  <path d="M175 410 L160 300 M175 410 L200 300" stroke="#6A4A2E" stroke-width="16" stroke-linecap="round"/>
+  <path d="M175 410 L160 300 M175 410 L200 300" stroke="#1A1020" stroke-width="22" stroke-linecap="round" opacity=".0"/>
+  <polygon points="150,300 160,270 170,300" fill="#2EC4B6" stroke="#1A1020" stroke-width="4"/>
+  <polygon points="190,300 200,270 210,300" fill="#2EC4B6" stroke="#1A1020" stroke-width="4"/>
+  <path d="M160 300 Q150 330 140 318 Q170 345 200 300" fill="none" stroke="#FF7A6B" stroke-width="5"/>
+  <!-- trajectory -->
+  <g fill="#FFF6E6" opacity=".7"><circle cx="260" cy="250" r="5"/><circle cx="340" cy="200" r="5"/><circle cx="430" cy="170" r="5"/><circle cx="520" cy="160" r="5"/><circle cx="610" cy="170" r="5"/></g>
+  <!-- flying Nova with flip ring -->
+  <g transform="translate(690 190)">
+    <circle r="44" fill="none" stroke="#2EC4B6" stroke-width="4" stroke-dasharray="10 8"/>
+    <path d="M-30 -6 L-48 -2 L-30 4Z" fill="#FFB224" stroke="#1A1020" stroke-width="3" opacity=".7"/>
+    <circle r="28" fill="url(#star)" stroke="#1A1020" stroke-width="5"/>
+    <path d="M-8 -30 L0 -44 L8 -30" fill="#FFB224" stroke="#1A1020" stroke-width="4"/>
+    <ellipse cx="-9" cy="-4" rx="7" ry="9" fill="#fff" stroke="#1A1020" stroke-width="3"/><ellipse cx="9" cy="-4" rx="7" ry="9" fill="#fff" stroke="#1A1020" stroke-width="3"/>
+    <circle cx="-7" cy="-2" r="3.5" fill="#1A1020"/><circle cx="11" cy="-2" r="3.5" fill="#1A1020"/>
+    <path d="M-16 -16 L-3 -12 M16 -16 L3 -12" stroke="#1A1020" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-8 12 Q0 6 8 12" stroke="#1A1020" stroke-width="4" fill="#7a2a00"/>
+    <text x="0" y="-58" text-anchor="middle" fill="#2EC4B6" font-weight="900" font-size="18">FLIP!</text>
+  </g>
+  <!-- fort island (floating) -->
+  <path d="M780 440 Q960 410 1140 440 L1100 490 Q960 530 820 490Z" fill="#4B3A2A" stroke="#1A1020" stroke-width="5"/>
+  <path d="M780 440 Q960 410 1140 440 L1140 452 Q960 422 780 452Z" fill="#9C8FB3" stroke="#1A1020" stroke-width="4"/>
+  <!-- fort: moonrock, ice crystal, junk metal, wood -->
+  <g stroke="#1A1020" stroke-width="4">
+    <rect x="840" y="330" width="26" height="110" fill="#C98A4B"/><rect x="1050" y="330" width="26" height="110" fill="#C98A4B"/>
+    <rect x="830" y="310" width="256" height="22" fill="#B7C7D6"/>
+    <rect x="900" y="360" width="22" height="80" fill="#8FE3F0" opacity=".85"/><rect x="995" y="360" width="22" height="80" fill="#8FE3F0" opacity=".85"/>
+    <rect x="890" y="250" width="140" height="22" fill="#C98A4B"/>
+    <rect x="900" y="272" width="22" height="38" fill="#9C8FB3"/><rect x="998" y="272" width="22" height="38" fill="#9C8FB3"/>
+    <polygon points="900,250 960,200 1020,250" fill="#9C8FB3"/>
+  </g>
+  <!-- Moonjacks -->
+  <g transform="translate(960 410)">
+    <circle r="26" fill="url(#moon)" stroke="#1A1020" stroke-width="5"/>
+    <path d="M-20 -22 L-14 -40 L-4 -24 M20 -22 L14 -40 L4 -24" fill="#9C8FB3" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-24 -6 Q0 -18 24 -6 L22 6 Q0 -2 -22 6Z" fill="#FF7A6B" stroke="#1A1020" stroke-width="3"/>
+    <circle cx="-9" cy="-1" r="4" fill="#fff"/><circle cx="9" cy="-1" r="4" fill="#fff"/>
+    <circle cx="-9" cy="0" r="2" fill="#1A1020"/><circle cx="9" cy="0" r="2" fill="#1A1020"/>
+    <path d="M-8 13 Q0 18 8 11" stroke="#1A1020" stroke-width="3" fill="none"/>
+  </g>
+  <g transform="translate(960 232) scale(.8)">
+    <circle r="26" fill="url(#moon)" stroke="#1A1020" stroke-width="5"/>
+    <path d="M-20 -22 L-14 -40 L-4 -24 M20 -22 L14 -40 L4 -24" fill="#9C8FB3" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-24 -6 Q0 -18 24 -6 L22 6 Q0 -2 -22 6Z" fill="#FF7A6B" stroke="#1A1020" stroke-width="3"/>
+    <circle cx="-9" cy="-1" r="4" fill="#fff"/><circle cx="9" cy="-1" r="4" fill="#fff"/>
+    <circle cx="-9" cy="0" r="2" fill="#1A1020"/><circle cx="9" cy="0" r="2" fill="#1A1020"/>
+    <rect x="-16" y="-52" width="32" height="14" rx="4" fill="#B7C7D6" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-8 11 Q0 7 8 13" stroke="#1A1020" stroke-width="3" fill="none"/>
+  </g>
+  <!-- HUD -->
+  <g font-weight="900" font-size="26" fill="#FFF6E6"><text x="1170" y="44" text-anchor="end">12,450</text><text x="30" y="44" fill="#FFB224">★ ★ ☆</text></g>
+</svg>
+</div>
+
+<h2>النوفاز (الأبطال) — نجوم صغيرة سرق القمر نورها</h2>
+<div class="row" id="heroes"></div>
+
+<h2>المون جاكس (الأشرار) — لصوص القمر الماكرون</h2>
+<p style="color:var(--muted)">كائنات رمادية-بنفسجية بأقنعة لصوص مرجانية، يبنون حصوناً من الخردة وصخر القمر على جزر طائرة. خوذات قِدر، وملك بتاج من ملعقة.</p>
+
+<h2>المواد</h2>
+<div class="row" id="mats"></div>
+
+<h2>الألوان</h2>
+<div class="pal" id="pal"></div>
+
+<h2>الواجهة</h2>
+<div class="ui"><span class="btn">العب!</span><span class="stars">★★★</span><span class="btn" style="background:#2EC4B6;box-shadow:0 5px 0 #157a70;color:#062a27">اقلب ⟲</span></div>
+
+<script>
+const heroes=[["Pip","البطل الأساسي — ضربة قوية","#FFB224"],["Splitz","ينقسم إلى 3 نجوم","#FF7A6B"],["Anchor","ثقيل جداً، يسقط كالصخرة","#8E80A8"],["Flip","يقلب الجاذبية أثناء الطيران","#2EC4B6"],["Bubbl","فقاعة انعدام وزن تطفو بالقطع","#9ED8FF"],["Void","ثقب أسود صغير يشفط الحصن","#6B4BCC"]];
+document.getElementById('heroes').innerHTML=heroes.map(([n,d,c])=>`<div class="card"><svg viewBox="-40 -50 80 90" width="80"><circle r="28" fill="${c}" stroke="#1A1020" stroke-width="5"/><path d="M-8 -30 L0 -44 L8 -30" fill="${c}" stroke="#1A1020" stroke-width="4"/><ellipse cx="-9" cy="-4" rx="7" ry="9" fill="#fff" stroke="#1A1020" stroke-width="3"/><ellipse cx="9" cy="-4" rx="7" ry="9" fill="#fff" stroke="#1A1020" stroke-width="3"/><circle cx="-7" cy="-2" r="3.5" fill="#1A1020"/><circle cx="11" cy="-2" r="3.5" fill="#1A1020"/><path d="M-16 -16 L-3 -12 M16 -16 L3 -12" stroke="#1A1020" stroke-width="4" stroke-linecap="round"/><path d="M-8 12 Q0 6 8 12" stroke="#1A1020" stroke-width="4" fill="none"/></svg><b>${n}</b><span>${d}</span></div>`).join('');
+const mats=[["خشب","#C98A4B","ينكسر بسهولة"],["كريستال جليد","#8FE3F0","يتحطم شظايا"],["صخر القمر","#9C8FB3","صلب جداً"],["خردة معدن","#B7C7D6","يرتد ويتطاير"],["فطر نطاط","#FF7A6B","يقذف ما فوقه"],["TNT نجمي","#FFB224","ينفجر"]];
+document.getElementById('mats').innerHTML=mats.map(([n,c,d])=>`<div class="card"><div style="height:46px;border-radius:10px;background:${c};border:4px solid #1A1020"></div><b>${n}</b><span>${d}</span></div>`).join('');
+const pal=[["Night","#1C1230"],["Surface","#2A1D47"],["Star amber","#FFB224"],["Aurora teal","#2EC4B6"],["Bandit coral","#FF7A6B"],["Moon lilac","#9C8FB3"],["Cream","#FFF6E6"]];
+document.getElementById('pal').innerHTML=pal.map(([n,c])=>`<div class="sw"><div style="background:${c}"></div><p>${n}<br>${c}</p></div>`).join('');
+</script>
+</body>
+</html>

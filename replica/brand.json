@@ -1,0 +1,6 @@
+{
+  "name": "Gravibang",
+  "avoid": ["Angry Birds", "AngryBirds", "Angry Bird", "Rovio", "Bad Piggies", "Piggies", "Slingshot Smash", "Splat!"],
+  "domains": ["angrybirds.com", "rovio.com"],
+  "colors": []
+}
