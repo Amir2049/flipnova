@@ -7,6 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wrong Floor 3D</title>
+<meta name="claude:search" content="A third-person 3D puzzle game in Arabic: a courier rides an elevator to floors with their own physics, walks onto walls in coloured gravity zones and records six-second echoes of themself to hold plates and press switches. Warm boxy rooms, a brass elevator, violet ghost copies. A rule-bending puzzle game in the vein of gravity and time-loop puzzlers.">
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; font-family: Tahoma, "Segoe UI", "DejaVu Sans", sans-serif; }
@@ -23,6 +24,13 @@
   .sub b { color: #e8c37a; margin-left: 10px; }
   .prompt { position: absolute; top: 60%; left: 50%; transform: translateX(-50%); font-size: 22px; direction: rtl; padding: 6px 16px; border-radius: 8px; background: #000a; display: none; }
   .fade { position: absolute; inset: 0; background: #000; opacity: 0; }
+  .flash { position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; }
+  .vign { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, #d01828 130%); }
+  .card { position: absolute; left: 0; right: 0; top: 190px; text-align: center; direction: rtl; opacity: 0; pointer-events: none; }
+  .card .num { font: bold 150px/1 Georgia, "DejaVu Serif", serif; color: #fff; letter-spacing: 6px; text-shadow: 0 0 40px var(--c), 0 6px 0 #0006; direction: ltr; }
+  .card .law { font-size: 44px; color: var(--c); margin-top: 6px; text-shadow: 0 3px 8px #000c; }
+  .card .rule { font-size: 24px; color: #fff; margin-top: 10px; opacity: .9; text-shadow: 0 2px 6px #000; }
+  .bar { position: absolute; left: 0; right: 0; height: 0; background: #000; }
   .panel { position: absolute; inset: 0; background: radial-gradient(#2a1c12f0, #0d0805fa); direction: rtl; text-align: center; }
   .panel h1 { margin: 110px 0 4px; font-size: 76px; letter-spacing: 2px; color: #f1d08a; font-family: Georgia, "DejaVu Serif", serif; direction: ltr; }
   .panel h2 { margin: 0 0 30px; font-size: 26px; color: #d9b98a; font-weight: normal; }
@@ -64,6 +72,10 @@
   </div>
   <div class="layer panel" id="L-pause" style="background:#000a"><h1 style="margin-top:250px">إيقاف مؤقت</h1><p>P أو Esc للرجوع · F تعيد الغرفة</p></div>
   <div class="layer res" id="L-res"></div>
+  <div class="vign" id="vign"></div>
+  <div class="flash" id="flash"></div>
+  <div class="bar" id="barT" style="top:0"></div><div class="bar" id="barB" style="bottom:0"></div>
+  <div class="card" id="card"><div class="num" id="cardNum"></div><div class="law" id="cardLaw"></div><div class="rule" id="cardRule"></div></div>
   <div class="fade" id="fade"></div>
 </div>
 <script src="config.js"></script>
@@ -131,10 +143,48 @@ function startAudio() {
     const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
     const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
     out.connect(ac.destination); audio = { ac, out };
+    if (music && music.want) setSong(music.want);
   }
   if (audio.ac.state === 'suspended') audio.ac.resume();
 }
 function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+// music: a slow pad plus a sparse arpeggio, its key and mood set by the floor
+const SONGS = {
+  lobby: { root: 220, chords: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]], bpm: 72, wave: 'triangle' },
+  f1: { root: 261.6, chords: [[0, 4, 7, 14], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 19]], bpm: 96, wave: 'triangle' },
+  f2: { root: 196, chords: [[0, 3, 7, 10], [8, 12, 15, 19], [5, 8, 12, 15], [7, 10, 14, 17]], bpm: 84, wave: 'sine' },
+  nf: { root: 146.8, chords: [[0, 3, 6, 10], [1, 5, 8, 12]], bpm: 50, wave: 'sine' },
+};
+let music = null;
+function setSong(key) {
+  if (!audio) { music = { want: key }; return; }
+  if (music && music.key === key && music.bus) return;
+  const ac = audio.ac;
+  if (music && music.bus) { const old = music.bus; old.gain.setTargetAtTime(0, ac.currentTime, 0.6); setTimeout(() => old.disconnect(), 3000); }
+  const bus = ac.createGain(); bus.gain.value = 0; bus.connect(audio.out);
+  bus.gain.setTargetAtTime(tune.music_volume, ac.currentTime, 1.2);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(bus);
+  music = { key, bus, lp, song: SONGS[key], next: ac.currentTime + 0.1, beat: 0 };
+}
+function musicTick() {
+  if (!audio || muted || !music || !music.bus) { if (audio && music && music.want && !music.bus) setSong(music.want); return; }
+  const ac = audio.ac, m = music, S = m.song, beat = 60 / S.bpm;
+  while (m.next < ac.currentTime + 0.3) {
+    const ch = S.chords[Math.floor(m.beat / 8) % S.chords.length], t = m.next, f = n => S.root * Math.pow(2, n / 12);
+    if (m.beat % 8 === 0) for (const n of ch) for (const det of [-4, 4]) { // the pad: two detuned voices per note
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f(n) / 2; o.detune.value = det;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + beat * 2); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 8.5);
+      o.connect(g).connect(m.lp); o.start(t); o.stop(t + beat * 8.6);
+    }
+    const pat = [0, 2, 1, 3, 2, 1, 3, 2], n = ch[pat[m.beat % 8]] + 12; // the arpeggio
+    if (m.beat % 2 === 0 || S.bpm > 80) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = S.wave; o.frequency.value = f(n);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + beat * 1.6);
+      o.connect(g).connect(m.bus); o.start(t); o.stop(t + beat * 1.7);
+    }
+    m.beat++; m.next += beat / 2;
+  }
+}
 addEventListener('tune', () => setMuted(muted));
 function tone(freq, dur, type = 'sine', vol = 0.25, f1 = 0, delay = 0) {
   if (!audio || muted) return;
@@ -157,6 +207,11 @@ const SFX = {
   fall: () => tone(300, 0.6, 'sine', 0.14, 60),
   ding: () => { tone(1318, 0.9, 'sine', 0.16); tone(1047, 1.1, 'sine', 0.12, 0, 0.18); },
   exit: () => [523, 659, 784].forEach((f, i) => tone(f, 0.35, 'triangle', 0.12, 0, i * 0.07)),
+  boom: () => { tone(70, 0.7, 'sine', 0.35, 38); tone(1600, 0.35, 'sawtooth', 0.04, 200); },
+  tick: () => tone(1500, 0.04, 'square', 0.05),
+  rewind: () => { tone(1200, 0.45, 'sawtooth', 0.06, 150); tone(600, 0.5, 'sine', 0.12, 1200, 0.3); },
+  whir: () => { tone(80, tune.ride_time * 0.8, 'sawtooth', 0.05, 160); tone(40, tune.ride_time * 0.8, 'sine', 0.2, 60); },
+  card: () => { tone(196, 1.6, 'sawtooth', 0.05, 0); tone(294, 1.6, 'triangle', 0.1, 0, 0.05); tone(392, 1.8, 'triangle', 0.08, 0, 0.12); tone(587, 2, 'sine', 0.06, 0, 0.2); },
   win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.4, 'triangle', 0.14, 0, i * 0.13)),
 };
 
@@ -358,10 +413,43 @@ function gravityAt(room, p) {
 function plate(room, id) { const pl = room.plates.find(q => q.id === id); return pl && pl.on; }
 
 // ---- State --------------------------------------------------------------------------------
-let scene, state, room;
+let scene, state, room, fx;
+// ---- Feel: every effect is one call, every strength a config value ---------------------------
+const FLOORS = {
+  L: ['LOBBY', 'اللوبي اللي بيكدب', 'الطرد مكتوب عليه: الطابق ؟؟؟', '#f1d08a', 'lobby'],
+  '01': ['01', 'جاذبية جانبية', 'القانون: كل منطقة ليها تحت خاص بيها', '#5fc8ff', 'f1'],
+  '02': ['02', 'أصداء الظل', 'القانون: الماضي بيتكرر — اضغط R', '#a98bff', 'f2'],
+  '??': ['??', 'الطابق اللي ملوش رقم', 'القانون: مفيش قانون', '#ff6a6a', 'nf'],
+};
+function cssRGB(c) { return `rgb(${c.map(v => Math.round(v * 255)).join(',')})`; }
+function kick({ shake = 0, flash = 0, col = '#fff', fov = 0, slow = 0 } = {}) {
+  fx.shake = Math.max(fx.shake, shake * tune.shake_scale); fx.fov = Math.max(fx.fov, fov);
+  if (flash) { fx.flash = Math.max(fx.flash, flash * tune.flash_scale); fx.flashCol = col; }
+  if (slow) fx.slow = Math.max(fx.slow, slow);
+}
+function burst(p, col, n, speed, life = 0.6, size = 0.06, up = null) {
+  for (let i = 0; i < n; i++) {
+    const a = rng() * Math.PI * 2, b = (rng() - 0.3) * Math.PI;
+    let v = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)];
+    if (up) v = V.add(V.mul(v, 0.8), V.mul(up, 0.6 + rng() * 0.6));
+    fx.parts.push({ p: p.slice(), v: V.mul(v, speed * (0.4 + rng() * 0.8)), life, t: 0, col, size: size * (0.6 + rng() * 0.8) });
+  }
+}
+function updateFx(dt) {
+  fx.shake = Math.max(0, fx.shake - dt * 2.5); fx.flash = Math.max(0, fx.flash - dt * 2.4);
+  fx.fov = Math.max(0, fx.fov - dt * 22); fx.card = Math.max(0, fx.card - dt); fx.sq += (1 - fx.sq) * Math.min(1, dt * 14);
+  for (const q of fx.parts) { q.t += dt; q.p = V.add(q.p, V.mul(q.v, dt)); q.v = V.mul(q.v, 1 - dt * 2.2); }
+  fx.parts = fx.parts.filter(q => q.t < q.life);
+}
+function floorCard() {
+  const F = FLOORS[room.floor]; if (!F || state.floorSeen === room.floor) return;
+  state.floorSeen = room.floor; fx.card = 3.2; fx.cardF = F;
+  setSong(F[4]); SFX.card(); events.push({ kind: 'card', floor: room.floor });
+}
 function reset() {
   seed = Number(params.get('seed')) || CONFIG.seed;
-  state = { t: 0, score: 0, gained: '', falls: 0, echoes: 0, restarts: 0, roomT: 0, hinted: false, ride: null, fade: 0, done: false, totalT: 0 };
+  state = { t: 0, score: 0, gained: '', falls: 0, echoes: 0, restarts: 0, roomT: 0, hinted: false, ride: null, fade: 0, done: false, totalT: 0, floorSeen: '' };
+  fx = { shake: 0, flash: 0, flashCol: '#fff', fov: 0, slow: 0, sq: 1, card: 0, parts: [], bars: 0 };
   load('lobby');
 }
 function load(id) {
@@ -371,6 +459,7 @@ function load(id) {
   state.player = P; state.rec = null; state.echo = null; state.roomT = 0; state.hinted = false; state.lines = [];
   state.cam = { up: [0, 1, 0], f: room.face.slice(), pitch: tune.cam_pitch, dist: tune.cam_dist };
   state.room = id;
+  if (fx) { fx.parts = []; floorCard(); }
   buildStatic();
   for (const l of room.lines.enter || []) say(l);
   events.push({ kind: 'room', id });
@@ -387,7 +476,7 @@ function updateLines(dt) {
 // ---- The elevator --------------------------------------------------------------------------
 function startRide(next, seq, line) {
   if (state.ride) return;
-  SFX.ding(); state.ride = { t: 0, next, seq, line }; events.push({ kind: 'ride', next });
+  SFX.ding(); SFX.whir(); state.ride = { t: 0, next, seq, line }; events.push({ kind: 'ride', next });
 }
 function updateRide(dt) {
   const r = state.ride; r.t += dt;
@@ -437,7 +526,9 @@ function updatePlayer(dt) {
   const P = state.player, cam = state.cam;
   const g = gravityAt(room, P.p);
   if (g !== P.g) {
-    P.g = g; SFX.shift(); events.push({ kind: 'gravity', dir: g });
+    P.g = g; SFX.shift(); SFX.boom(); events.push({ kind: 'gravity', dir: g });
+    kick({ shake: 0.35, flash: 0.55, col: cssRGB(DCOL[g]), fov: tune.fov_kick, slow: tune.slowmo_time });
+    burst(P.p, [...DCOL[g], 1], 26, 6, 0.7, 0.07);
     if (room.lines.zone && !room.said.zone) { room.said.zone = 1; say(room.lines.zone); }
     if (room.lines.turn && g === 5 && !room.said.turn) { room.said.turn = 1; say(room.lines.turn); }
   }
@@ -456,7 +547,7 @@ function updatePlayer(dt) {
   const diff = V.sub(want, vp), dl = V.len(diff), acc = (P.ground ? tune.ground_accel : tune.air_accel) * dt;
   const np = dl > acc ? V.add(vp, V.mul(diff, acc / dl)) : want;
   let nu = vu - tune.gravity * dt;
-  if (P.ground && pressed('Space')) { nu = tune.jump_speed; SFX.jump(); P.ground = false; events.push({ kind: 'jump' }); }
+  if (P.ground && pressed('Space')) { nu = tune.jump_speed; SFX.jump(); fx.sq = 1 + tune.squash * 0.6; burst(V.sub(P.p, V.mul(up, 0.42)), [1, 1, 1, 1], 6, 2, 0.35, 0.05, up); P.ground = false; events.push({ kind: 'jump' }); }
   nu = Math.max(nu, -tune.max_fall);
   P.v = V.add(np, V.mul(up, nu));
   if (wl > 0) { const f = V.norm(want); P.face = V.norm(V.lerp(P.face, f, Math.min(1, dt * 12))); P.walk += dt * V.len(np) * 2.2; }
@@ -476,12 +567,16 @@ function updatePlayer(dt) {
       c.p[i] += a; c.v[i] = a / STEP * 0.9;
     }
   }
-  const was = P.ground; P.ground = false;
+  const was = P.ground, impact = -V.dot(P.v, up); P.ground = false;
   moveEntity(P, solidsFor(room), (i, d) => {
     if (i === ax && Math.sign(d) === Math.sign(DIRS[g][ax])) P.ground = true;
     P.v[i] = 0;
   });
-  if (P.ground && !was && P.air > 0.25) SFX.land();
+  if (P.ground && !was && P.air > 0.25) {
+    SFX.land(); const k = Math.min(1, impact / 18);
+    fx.sq = 1 - tune.squash * (0.4 + k); burst(V.sub(P.p, V.mul(up, 0.42)), [0.95, 0.9, 0.8, 1], 6 + Math.round(k * 14), 2 + k * 4, 0.45, 0.06, up);
+    if (k > 0.45) { kick({ shake: 0.25 * k }); SFX.boom(); }
+  }
   P.air = P.ground ? 0 : P.air + dt;
   // the last safe place: on the ground a moment, out of any pit
   if (P.ground) { P.safeT += dt; if (P.safeT > 0.3) { P.safe = { p: P.p.slice(), g: room.g, z: room.zones.map(z => z.s) }; } } else P.safeT = 0;
@@ -507,7 +602,7 @@ function updateCrates(dt) {
 function use(p, who) {
   let best = null, bd = tune.use_radius;
   for (const s of room.switches) { const d = V.len(V.sub(s.p, p)); if (d < bd) { bd = d; best = s; } }
-  if (best) { best.act(); best.flash = 0.4; SFX.click(); events.push({ kind: 'use', who, label: best.label }); }
+  if (best) { best.act(); best.flash = 0.4; SFX.click(); burst(best.p, [1, 0.85, 0.4, 1], 12, 3, 0.4, 0.05); if (who === 'you') kick({ shake: 0.08 }); events.push({ kind: 'use', who, label: best.label }); }
   return best;
 }
 function updateRules(dt) {
@@ -523,7 +618,7 @@ function updateRules(dt) {
   for (const d of room.doors) {
     const open = d.cond(), t0 = d.t;
     d.t = Math.max(0, Math.min(1, d.t + (open ? 1 : -1) * tune.door_speed * dt));
-    if (t0 === 0 && d.t > 0) SFX.door(); if (t0 === 1 && d.t < 1) SFX.shut();
+    if (t0 === 0 && d.t > 0) { SFX.door(); burst([(d.mn[0] + d.mx[0]) / 2, d.mx[1], (d.mn[2] + d.mx[2]) / 2], [0.66, 0.55, 1, 1], 18, 4, 0.6, 0.07); } if (t0 === 1 && d.t < 1) SFX.shut();
   }
   for (const s of room.switches) s.flash = Math.max(0, (s.flash || 0) - dt);
   // notes on the floor: Rana's message
@@ -533,11 +628,12 @@ function updateEcho(dt) {
   const P = state.player;
   if (room.echo && pressed('KeyR')) {
     if (state.rec) stopRec();
-    else { state.rec = { frames: [] }; state.echo = null; SFX.rec(); events.push({ kind: 'rec' }); }
+    else { state.rec = { frames: [] }; state.echo = null; SFX.rec(); kick({ flash: 0.35, col: '#ff3040' }); events.push({ kind: 'rec' }); }
   }
   if (state.rec) {
     state.rec.frames.push({ p: P.p.slice(), f: P.face.slice(), g: P.g, e: pressed('KeyE'), w: P.walk });
-    if (state.rec.frames.length >= tune.echo_seconds * 60) stopRec();
+    if (state.rec.frames.length % 60 === 0) SFX.tick();
+    if (state.rec && state.rec.frames.length >= tune.echo_seconds * 60) stopRec();
   }
   if (state.echo) {
     const E = state.echo, fr = E.frames[E.i];
@@ -558,12 +654,13 @@ function updateEcho(dt) {
 function stopRec() {
   const fr = state.rec.frames; state.rec = null;
   if (fr.length < 6) return;
-  state.echo = { frames: fr, i: 0, p: fr[0].p }; state.echoes++; SFX.recEnd(); events.push({ kind: 'echo', frames: fr.length });
+  state.echo = { frames: fr, i: 0, p: fr[0].p }; state.echoes++; SFX.recEnd(); SFX.rewind();
+  kick({ flash: 0.6, col: '#9a7bff', fov: tune.fov_kick * 0.6, slow: tune.slowmo_time }); burst(fr[0].p, [0.66, 0.55, 1, 1], 40, 5, 0.9, 0.07); events.push({ kind: 'echo', frames: fr.length });
   if (state.echoes === 1) say('تم تسجيل صدى. هو مش انت. بس بيقلدك كويس.');
 }
 function updatePlay(dt) {
   state.t += dt; state.totalT += dt; state.roomT += dt;
-  updateLines(dt);
+  updateLines(dt); updateFx(dt);
   if (state.ride) { updateRide(dt); return; }
   if (state.done) { state.doneT += dt; if (state.doneT > 3.2) { scene = 'results'; events.push({ kind: 'results' }); } updateCamera(dt); return; }
   if (pressed('KeyF')) { restartRoom(); return; }
@@ -577,7 +674,7 @@ function updatePlay(dt) {
   if (state.roomT > tune.hint_time && !state.hinted) { state.hinted = 1; say(['لاحظت إنك بقالك شوية هنا. المبنى كمان لاحظ.', 'الحل موجود في الغرفة. أنا مش مسموح لي أشاور عليه. لسه.'][state.restarts % 2]); events.push({ kind: 'hint', room: room.id, level: 1 }); }
   if (state.roomT > tune.hint_time * 1.5 && state.hinted === 1) { state.hinted = 2; say(room.lines.hint); events.push({ kind: 'hint', room: room.id, level: 2 }); }
   if (room.exit && overlap(box(state.player), room.exit) && (!room.exit.need || room.exit.need())) {
-    const i = ORDER.indexOf(room.id); SFX.exit(); events.push({ kind: 'exit', room: room.id, t: state.roomT });
+    const i = ORDER.indexOf(room.id); SFX.exit(); kick({ flash: 0.7, col: '#b8ffd0', fov: tune.fov_kick }); events.push({ kind: 'exit', room: room.id, t: state.roomT });
     const after = AFTER[room.id];
     if (after) startRide(after[0], after[1], after[2]);
     else state.fade = 1, load(ORDER[i + 1]);
@@ -593,10 +690,12 @@ function buildStatic() {
   R.setStatic(out);
 }
 // the courier: cap, jacket, parcel; built along its own up and facing
-function figure(out, p, up, face, walk, col, alpha, glow = 0) {
-  const u = up, f = V.norm(V.sub(face, V.mul(u, V.dot(face, u)))), r = V.norm(V.cross(f, u));
-  const at = (x, y, z) => V.add(p, V.add(V.mul(r, x), V.add(V.mul(u, y), V.mul(f, z))));
-  const part = (c, hx, hy, hz, cl) => R3.pushBox(out, c, [V.mul(r, hx), V.mul(u, hy), V.mul(f, hz)], [cl[0], cl[1], cl[2], alpha], glow);
+function figure(out, p, up, face, walk, col, alpha, glow = 0, sq = 1) {
+  if (sq !== 1) { p = V.add(p, V.mul(up, -0.45 + 0.45 * sq)); up = V.mul(up, sq); }
+  const u = up, un = V.norm(up), f = V.norm(V.sub(face, V.mul(un, V.dot(face, un)))), r = V.norm(V.cross(f, un));
+  const k = 1 / Math.sqrt(sq), rr = V.mul(r, k), ff = V.mul(f, k);
+  const at = (x, y, z) => V.add(p, V.add(V.mul(rr, x), V.add(V.mul(u, y), V.mul(ff, z))));
+  const part = (c, hx, hy, hz, cl) => R3.pushBox(out, c, [V.mul(rr, hx), V.mul(u, hy), V.mul(ff, hz)], [cl[0], cl[1], cl[2], alpha], glow);
   const sw = Math.sin(walk) * 0.16, bob = Math.abs(Math.cos(walk)) * 0.03;
   part(at(-0.13, -0.3 + bob, sw), 0.09, 0.15, 0.1, col.pants); part(at(0.13, -0.3 + bob, -sw), 0.09, 0.15, 0.1, col.pants);
   part(at(-0.13, -0.43, sw + 0.03), 0.1, 0.03, 0.14, col.shoe); part(at(0.13, -0.43, -sw + 0.03), 0.1, 0.03, 0.14, col.shoe);
@@ -654,8 +753,9 @@ function viewMatrix() {
   const back = V.mul(dir, -1), hitT = castSolid(tgt, back, tune.cam_dist);
   const dist = Math.max(0.6, hitT - 0.25);
   cam.dist += (dist - cam.dist) * (dist < cam.dist ? 1 : 0.12);
-  const eye = V.add(tgt, V.mul(back, cam.dist));
-  const proj = R3.perspective(tune.fov * Math.PI / 180, W / H, 0.05, 200);
+  let eye = V.add(tgt, V.mul(back, cam.dist));
+  if (fx.shake > 0) { const t = state.t * 47, a = fx.shake * fx.shake * 0.5; eye = V.add(eye, [Math.sin(t) * a, Math.sin(t * 1.31 + 2) * a, Math.sin(t * 0.83 + 4) * a]); }
+  const proj = R3.perspective((tune.fov + fx.fov) * Math.PI / 180, W / H, 0.05, 200);
   return { vp: R3.mmul(proj, R3.lookAt(eye, V.add(eye, dir), cam.up)), eye };
 }
 let lastVP = null;
@@ -712,7 +812,11 @@ function drawWorld() {
   if (sh < 30) { const sp = V.add(P.p, V.mul(DIRS[P.g], sh - 0.01)); const s = Math.max(0.15, 0.42 - sh * 0.03);
     const a = [[s, 0, 0], [0, s, 0], [0, 0, s]]; a[AXIS[P.g]] = [0, 0, 0].map((_, k) => k === AXIS[P.g] ? 0.004 : 0);
     R3.pushBox(cl, sp, a, [0, 0, 0, 0.35]); }
-  figure(op, P.p, up, P.face, P.walk, LOOK.you, 1);
+  figure(op, P.p, up, P.face, P.walk, LOOK.you, 1, 0, fx.sq);
+  for (const q of fx.parts) { const s = q.size * (1 - q.t / q.life); if (s > 0.005) R3.pushBox(op, q.p, [[s, 0, 0], [0, s, 0], [0, 0, s]], q.col, 1); }
+  // the echo leaves a short trail of itself
+  if (state.echo && state.echo.p) for (const back of [6, 12]) { const E = state.echo, fr0 = E.frames[(E.i - back + E.frames.length) % E.frames.length];
+    figure(cl, fr0.p, V.mul(DIRS[fr0.g], -1), fr0.f, fr0.w, LOOK.echo, back === 6 ? 0.22 : 0.1, 0.6); }
   if (state.echo && state.echo.p) figure(cl, state.echo.p, V.mul(DIRS[state.echo.g], -1), state.echo.f, state.echo.w, LOOK.echo, 0.5, 0.45);
   if (state.foreignP) figure(cl, state.foreignP, [0, 1, 0], state.foreignF, state.foreignW, LOOK.rana, 0.5, 0.45);
   const th = room.th, fr = viewMatrix(); lastVP = fr.vp;
@@ -734,6 +838,17 @@ function drawHUD() {
 function drawSub() {
   const L = state && state.lines && state.lines[0], el = $('sub');
   if (L && (scene === 'play' || scene === 'pause')) { el.style.display = 'block'; el.innerHTML = `<b>${L.who}:</b>${L.text}`; } else el.style.display = 'none';
+}
+function drawOverlayFx() {
+  const fl = $('flash'); fl.style.opacity = Math.min(1, fx.flash); fl.style.background = `radial-gradient(ellipse at center, transparent 20%, ${fx.flashCol} 140%)`;
+  const v = $('vign'); v.style.opacity = state.rec ? 0.55 + 0.25 * Math.sin(state.t * 6) : 0;
+  const c = $('card'), F = fx.cardF;
+  if (fx.card > 0 && F) {
+    const t = 3.2 - fx.card, a = Math.min(1, t * 3, fx.card * 2);
+    c.style.opacity = a; c.style.setProperty('--c', F[3]); c.style.transform = `scale(${1.25 - 0.25 * Math.min(1, t * 2.5)})`;
+    $('cardNum').textContent = F[0]; $('cardLaw').textContent = F[1]; $('cardRule').textContent = F[2];
+    $('barT').style.height = $('barB').style.height = `${70 * a}px`;
+  } else { c.style.opacity = 0; $('barT').style.height = $('barB').style.height = '0px'; }
 }
 function layers(on) { for (const id of ['L-play', 'L-figs', 'L-lift', 'L-title', 'L-pause', 'L-res']) $(id).classList.toggle('show', on.includes(id)); }
 
@@ -768,15 +883,19 @@ const scenes = {
     draw() {
       if (state.ride) {
         const r = state.ride, i = Math.min(r.seq.length - 1, Math.floor(r.t / (tune.ride_time * 0.8) * r.seq.length));
-        $('disp').textContent = r.seq[i];
+        const glitch = (Math.floor(r.t * 20) % 7 === 0) && r.t < tune.ride_time * 0.8;
+        $('disp').textContent = glitch ? ['∆', '#', '?', '%'][Math.floor(r.t * 13) % 4] : r.seq[i];
+        const sh = 3 * tune.shake_scale * (1 - Math.min(1, r.t / tune.ride_time));
+        $('L-lift').style.transform = `translate(${Math.sin(r.t * 53) * sh}px, ${Math.sin(r.t * 71) * sh}px)`;
         $('lsay').textContent = r.t > tune.ride_time * 0.62 ? r.line : 'المصعد بيتحرك…';
         layers(['L-lift']);
         $('fade').style.opacity = r.t > tune.ride_time ? 1 - (r.t - tune.ride_time) / 0.6 : 0;
         if (r.loaded) { drawWorld(); }
+        drawOverlayFx();
         return;
       }
       drawWorld(); drawHUD(); layers(['L-play']);
-      $('fade').style.opacity = state.fade;
+      $('fade').style.opacity = state.fade; drawOverlayFx();
     },
   },
   pause: {
@@ -803,7 +922,9 @@ function step() {
 let last, acc = 0, ALPHA = 1;
 function tick() {
   const now = clock.now();
-  acc += Math.min(now - last, 0.25); last = now;
+  const real = Math.min(now - last, 0.25); last = now;
+  const ts = fx && fx.slow > 0 ? tune.slowmo_scale : 1; if (fx) fx.slow = Math.max(0, fx.slow - real);
+  acc += real * ts; musicTick();
   while (acc >= STEP) { step(); acc -= STEP; }
   ALPHA = acc / STEP;
   drawFrame();

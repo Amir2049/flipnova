@@ -30,5 +30,13 @@ window.CONFIG = {
   void_depth: { value: 14, min: 4, max: 40, step: 1 },        // metres out of a room before you are put back
   hint_time: { value: 90, min: 10, max: 300, step: 5 },       // seconds in a room before the Attendant hints
   line_time: { value: 4.2, min: 1, max: 10, step: 0.1 },      // seconds each subtitle stays
+  // feel (game-feel pass): every strength can be turned down or off
+  shake_scale: { value: 1, min: 0, max: 2, step: 0.05 },      // 0 turns camera shake off
+  flash_scale: { value: 1, min: 0, max: 1.5, step: 0.05 },    // 0 turns screen flashes off
+  fov_kick: { value: 12, min: 0, max: 30, step: 1 },          // degrees added on a gravity change, easing back
+  slowmo_time: { value: 0.22, min: 0, max: 1, step: 0.02 },   // real seconds of slow motion on a gravity change
+  slowmo_scale: { value: 0.35, min: 0.1, max: 1, step: 0.05 },// game speed during it
+  squash: { value: 0.28, min: 0, max: 0.6, step: 0.02 },      // landing squash / jump stretch
+  music_volume: { value: 0.55, min: 0, max: 1, step: 0.05 },  // the floor's music, under the sounds
   ride_time: { value: 5.5, min: 1, max: 15, step: 0.5 },      // seconds of each elevator ride
 };
