@@ -1516,5 +1516,185 @@
     "seen": 1796735350.4139614,
     "ast_hash": "4e2c0d07c1310adca77af85f5e0638ea",
     "semantic_hash": ""
+  },
+  "prototypes/wadi/tools/build_addons.sh": {
+    "mtime": 1796738436.6738315,
+    "seen": 1796738464.4777727,
+    "ast_hash": "262f29df77c3dda7261f7687dfdd4d27",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/tools/canyon.cpp": {
+    "mtime": 1796737786.0660362,
+    "seen": 1796738464.4777749,
+    "ast_hash": "8702bf264e8074045f0ebdf1899d9e2c",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/README.md": {
+    "mtime": 1796738448.6441321,
+    "seen": 1796738464.4779232,
+    "ast_hash": "5fb65f0aa1587b8fe7956be77cf48a25",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/assets/Changa-OFL.txt": {
+    "mtime": 1796737270.113896,
+    "seen": 1796738464.4779243,
+    "ast_hash": "c64162c4bb68c79bb419ec3690f1d065",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/assets/textures/ruin_albedo.png": {
+    "mtime": 1796737269.4520621,
+    "seen": 1796738464.477985,
+    "ast_hash": "f35602e5f7ca82be94c97a2a8a24b141",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/assets/textures/ruin_normal.png": {
+    "mtime": 1796737269.836062,
+    "seen": 1796738464.477986,
+    "ast_hash": "f285ac4d98a767d8812ecb79a94dd667",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/assets/textures/sand_albedo_height.png": {
+    "mtime": 1796737268.848062,
+    "seen": 1796738464.4779868,
+    "ast_hash": "686db2da52aa7a04a6c6b4e0f3bd03de",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/assets/textures/sand_normal_rough.png": {
+    "mtime": 1796737269.132062,
+    "seen": 1796738464.4779878,
+    "ast_hash": "d7becdde4d9802893d7e5fbc03508605",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/assets/textures/sandstone_albedo_height.png": {
+    "mtime": 1796737267.652062,
+    "seen": 1796738464.4779887,
+    "ast_hash": "f6d52f57a98b3e74d6b16a2335e68dd3",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/assets/textures/sandstone_normal_rough.png": {
+    "mtime": 1796737268.172062,
+    "seen": 1796738464.4780135,
+    "ast_hash": "b02246a76e7f1f5dffccca95c2b16473",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Arrow.png": {
+    "mtime": 1796737270.1218615,
+    "seen": 1796738464.4780161,
+    "ast_hash": "4098035d2173ce37da58b514f6296f6e",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Burst01.png": {
+    "mtime": 1796737270.124319,
+    "seen": 1796738464.4780183,
+    "ast_hash": "b1c04bb542f9637e473dbf9117cf3a1c",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Cloud01.png": {
+    "mtime": 1796737270.124567,
+    "seen": 1796738464.47802,
+    "ast_hash": "01e8efc2261cc4b1ead0afd9e166e539",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Flame01.png": {
+    "mtime": 1796737270.1247244,
+    "seen": 1796738464.4780211,
+    "ast_hash": "03fefa651870bdeb72605800c61a7116",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/LaserMain01.png": {
+    "mtime": 1796737270.1249797,
+    "seen": 1796738464.478023,
+    "ast_hash": "02e7934ab33b1d6b15d71024291e54c2",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/LaserMain02.png": {
+    "mtime": 1796737270.1251137,
+    "seen": 1796738464.4780247,
+    "ast_hash": "4395bde1f2cff40ee5881bbff6b6add7",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle01.png": {
+    "mtime": 1796737270.125294,
+    "seen": 1796738464.4780262,
+    "ast_hash": "2a31e552f62f6823af550392afd74fbe",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle02.png": {
+    "mtime": 1796737270.125434,
+    "seen": 1796738464.4780276,
+    "ast_hash": "ed2fa94f9ea4e20e9a9cee7d77e1bdf3",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle03.png": {
+    "mtime": 1796737270.1255746,
+    "seen": 1796738464.478029,
+    "ast_hash": "8b9879d2f80eb9d76ed5af383ec2d7e7",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle04_bokashi_hard.png": {
+    "mtime": 1796737270.1257179,
+    "seen": 1796738464.4780307,
+    "ast_hash": "b4e2bff2536cebc1a16cd3019c9d5e6f",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle04_bokashi_soft.png": {
+    "mtime": 1796737270.1258938,
+    "seen": 1796738464.4780319,
+    "ast_hash": "ba64e874a36cbe965a4ce1f60463da98",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle04_bokashistrong_hard.png": {
+    "mtime": 1796737270.1260352,
+    "seen": 1796738464.4780333,
+    "ast_hash": "0bc4d9253fd3436369120717258c0077",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle04_bokashistrong_soft.png": {
+    "mtime": 1796737270.1266327,
+    "seen": 1796738464.4780345,
+    "ast_hash": "0de2ea378036c21b4f4ef3db1edb7ecc",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle04_clear_hard.png": {
+    "mtime": 1796737270.1267993,
+    "seen": 1796738464.4780357,
+    "ast_hash": "7e90fea99e42027c26e103f5bf33de8f",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Particle04_clear_soft.png": {
+    "mtime": 1796737270.126984,
+    "seen": 1796738464.4780369,
+    "ast_hash": "aa6cd580850b32b4cabd45956502283a",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Splash01.png": {
+    "mtime": 1796737270.292062,
+    "seen": 1796738464.4780383,
+    "ast_hash": "c543dfd336c14d940ed542d1cd8af946",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/SwordLine01.png": {
+    "mtime": 1796737270.2983713,
+    "seen": 1796738464.4780397,
+    "ast_hash": "72749ce5fc1ff75bb3577c9dc532c2b3",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Thunder01.png": {
+    "mtime": 1796737270.2985685,
+    "seen": 1796738464.478041,
+    "ast_hash": "127d40564e66978e5429a9d2e7629e3b",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/Wind01.png": {
+    "mtime": 1796737270.2988095,
+    "seen": 1796738464.478042,
+    "ast_hash": "57c7c8989337b5f94e4d36801cd0e3f6",
+    "semantic_hash": ""
+  },
+  "prototypes/wadi/effects/Texture/wind02.png": {
+    "mtime": 1796737270.3023877,
+    "seen": 1796738464.4780428,
+    "ast_hash": "6c0318ddca998767165461fbe2d8fd2c",
+    "semantic_hash": ""
   }
 }
