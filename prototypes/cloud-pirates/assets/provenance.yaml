@@ -9,3 +9,75 @@
 #   date: 2026-01-31
 #   ships: true               # false for a file only the build uses
 #   placeholder: true         # until it is replaced; leave the line out otherwise
+- path: assets/walrus.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/armadillo.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/ray.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/squirrel.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/mouse.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/bot.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/marine.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/golem.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/admiral.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/ship.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/whale.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut to a transparent sprite by a Python flood-fill script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/sprites.js
+  origin: code
+  tool: "tools/pack-sprites.py: the sprites above packed as WebP data URLs"
+  model: "claude-opus-5-5"
+  date: 2026-12-08
+  ships: true

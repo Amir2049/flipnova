@@ -7,12 +7,15 @@
 3. Camera: المعتاد
 4. Look: الشكل عاوزك تجرب الاتنين (saturated 2.5D cartoon like Kingdom Rush, and storybook papercraft like Wildfrost)
 5. Challenge: الصعبه المعتاد
+After play: شكلها حلو بس محتاجه تحسين كبير اوي رسوميا وحلسس طابعها رسومي سيء قليلا وبرده شبه angry birds اوي وده سيء
+After play: (picked) the castles shoot back and the ship has health · the ship sails while castles go past · art: rich lit cartoon and a paper diorama: «تكون نفس رسوم angry birds اوي رسوم افضل شوف» (read as: as polished as it, in art of our own)
+After play: عاوز احلى الرسوميات مش عجباني برده · (picked) كرتون مرسوم فاتح: bright painted cartoon, cute big-eyed characters
 
 **Pitch:** Fire your animal pirate crew from the ship's cannon to bring down the Iron Admiral's floating castles and free the last cloud whale.
 
 **Genre:** physics-puzzle (launch and topple)
 
-**Controls:** drag back on the cannon to aim and set power (dotted arc), release to fire, tap mid-flight for the crew member's ability. Touch and mouse.
+**Controls:** drag back anywhere to aim and set power (dotted arc), release to fire; a light tap uses the ability of the crew member in the air; two arrow buttons on the right (or W/S) climb and sink the ship. Touch and mouse.
 
 **Question:** Do firing crew members of different sizes, plus castles that hang from balloons, feel more fun than plain tower toppling?
 
@@ -23,6 +26,8 @@
 ## Look and references
 - Look: two looks to compare, switched by a button: (A) saturated 2.5D cartoon with thick dark outlines; (B) storybook papercraft: paper-cut shapes, paper grain, soft drop shadows, muted inks. Both: dusk sky in orange and violet over a sea of clouds; a wooden pirate ship on the left; iron-and-wood castles hanging from patched balloons on the right. Palette roles: sky violet/orange background, clouds cream, wood warm brown, iron slate blue, Admiral steel and red, crew bright. Signature: the chained cloud whale glowing soft teal behind the last castle. Every figure drawn, no emoji, no plain circles.
 - References: the slingshot genre (launch and topple, stars); Kingdom Rush (saturated cartoon look); Wildfrost (picture-book papercraft look).
+- After play: the cartoon look is lit from above with a soft gloss and blinking eyes; the paper look stands hills of cut paper one behind another like a diorama; sky, clouds and wind stream past while the ship sails.
+- After play: every crew member, foe, the ship and the whale are bright painted cartoon sprites (AI-painted, cut out, in assets/); the cartoon look is a sunny day sky with grassy floating islands and white clouds; skins are tinted copies of the sprite; the paper look keeps its dusk diorama.
 - View: 2D side view · Camera: follow2d, follows the shot then pans back.
 
 ## First minute
@@ -32,6 +37,7 @@ The ship rocks on the clouds. Captain Ray (a red panda) points at a small wooden
 Real trouble in level 3: a castle with iron walls where only the heavy walrus or a balloon hit works. A loss costs nothing: the level restarts at once, free. Levels grow to two and three balloons, shielded marines and a moving fortress. Level 5 is the Admiral's flagship-castle guarding the whale.
 
 ## Core loop
+(after play) Castles sail in and fire back: pick a crew member, aim from the moving ship, fire, tap for the ability; climb or sink to dodge, or shoot the cannonball down; the castle falls, the Captain patches a plank, the next castle comes.
 - Pick a crew member and load the cannon.
 - Aim, fire, tap for the ability.
 - Watch the castle tilt, fall and crash; enemies are knocked out.
@@ -39,9 +45,11 @@ Real trouble in level 3: a castle with iron walls where only the heavy walrus or
 
 ## Goal & fail state
 - Win: clear all 5 castles and free the cloud whale; each level gives 1-3 stars by shots left.
-- Fail: out of shots with enemies still up; instant free retry.
+- Fail: the ship sinks (no planks left), or the crew runs out with enemies still up; instant free retry.
 
 ## Features
+- [x] Sailing battle: the ship sails on while castles drift at it; castle cannons glow, then fire; dodge by climbing or sinking, or shoot the cannonball down; a manned castle that reaches the ship rams it
+- [x] Ship hull of 5 planks: a hit costs one, the Captain patches one when a castle falls, zero sinks the ship; stars by hull left
 - [x] Cannon: drag-to-aim, dotted arc, power, fixed-step physics (same shot, same result)
 - [x] 4 crew of different sizes: Fitfit mouse (S, splits into 3) · Shara flying squirrel (S, glides) · Barmil armadillo (M, rolls and bounces) · Hamoud walrus cook (XL, heavy ground slam)
 - [x] Floating castles on balloons; popping a balloon drops what it holds. Materials: wood, cloud-ice, iron, steam barrels that explode
@@ -67,7 +75,6 @@ Real trouble in level 3: a castle with iron walls where only the heavy walrus or
 
 ## Out of scope
 - Worlds of hand-made levels: grow it
-- Wind and moving targets: change it after play
 - Best scores shared online: needs a server, not built yet
 - A store or real purchases: grow it
 - Platform: phone: it runs in a phone's browser, with no touch kit yet: touch controls are built from your words, and no check plays them.

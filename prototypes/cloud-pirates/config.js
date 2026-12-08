@@ -72,4 +72,22 @@ window.CONFIG = {
   armor_hit: { value: 2.4, min: 0.5, max: 8, step: 0.1 },        // an iron-banded balloon pops only from a hit this hard
   move_amp: { value: 70, min: 0, max: 200, step: 5 },           // px the moving fortress rises and sinks
   move_speed: { value: 1.1, min: 0.2, max: 4, step: 0.1 },      // rad/s
+
+  // --- The voyage: a sailing battle (after play) ---
+  sail_speed: { value: 90, min: 0, max: 300, step: 5 },          // px/s the sky and clouds stream past
+  drift_speed: { value: 26, min: 5, max: 80, step: 1 },          // px/s castles drift toward the ship
+  ship_lift: { value: 230, min: 60, max: 500, step: 10 },        // px/s the ship climbs or sinks
+  alt_min: { value: -170, min: -300, max: 0, step: 10 },         // highest the ship can climb (px)
+  alt_max: { value: 70, min: 0, max: 150, step: 10 },            // lowest it can sink (px)
+  ship_deck: { value: 0.62, min: 0.4, max: 0.8, step: 0.01 },  // where the painted ship's deck rail sits, as a share of its height
+  hull: { value: 5, min: 1, max: 10, step: 1 },                  // hull planks; zero sinks the ship
+  reload_time: { value: 0.9, min: 0.2, max: 3, step: 0.1 },      // s before the next crew member is in the cannon
+  gun_hp: { value: 2.5, min: 0.5, max: 10, step: 0.25 },
+  gun_warn: { value: 1.5, min: 0.4, max: 4, step: 0.1 },         // s a castle cannon glows before it fires
+  gun_interval: { value: 5, min: 1.5, max: 12, step: 0.5 },      // s between its shots
+  gun_first: { value: 3, min: 0.5, max: 10, step: 0.5 },         // s after it arrives before its first shot
+  shell_time: { value: 1.8, min: 0.8, max: 3.5, step: 0.1 },     // s a cannonball flies to where the ship was
+  shell_size: { value: 13, min: 6, max: 30, step: 1 },
+  ram_damage: { value: 2, min: 0, max: 5, step: 1 },             // planks lost when a manned castle reaches the ship
+  repair_on_clear: { value: 1, min: 0, max: 3, step: 1 },        // planks the Captain patches when a castle falls
 };

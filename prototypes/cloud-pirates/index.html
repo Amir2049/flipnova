@@ -16,6 +16,7 @@
 <body>
 <canvas id="game"></canvas>
 <script src="config.js"></script>
+<script src="assets/sprites.js"></script>
 <script>
 'use strict';
 // Cloud Pirates: fire your crew from the ship's cannon at the Iron Admiral's castles, which
@@ -29,8 +30,8 @@ const W = 1280, H = 720;        // logical size
 const PIXEL = false;
 const FONT = "Tajawal, Cairo, 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif";
 const TITLE = 'Cloud Pirates: The Last Cloud Whale';
-const CONTROLS = ['اسحب لورا من أي مكان وسيب: اضرب', 'المس الشاشة وهو طاير: قدرة الطاقم',
-  'كيبورد: الأسهم تنشن، مسافة تضرب', 'P إيقاف   M صوت   L الشكل   R إعادة'];
+const CONTROLS = ['اسحب لورا وسيب: اضرب. لمسة خفيفة: قدرة الطاقم', 'السهمين على اليمين: السفينة تطلع وتنزل',
+  'كيبورد: الأسهم تنشن، مسافة تضرب، W/S ارتفاع', 'P إيقاف   M صوت   L الشكل   R إعادة'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap';
 let seed;
@@ -145,16 +146,16 @@ const CREW_IDS = ['fitfit', 'shara', 'barmil', 'hamoud'];
 const CREW = {
   fitfit: { ar: 'فتفت', en: 'Fitfit', what: 'فأر صغير', ab: 'المس: يتقسم ٣', draw: drawMouse,
     mass: () => tune.fitfit_mass, r: () => tune.fitfit_size,
-    skins: [{ name: 'الأصلي', fur: '#b8afa6', band: '#e2383b' }, { name: 'ريشة السما', fur: '#f4e9d2', band: '#1fb5a6', feather: true }] },
+    skins: [{ name: 'الأصلي', fur: '#b8afa6', band: '#e2383b' }, { name: 'ريشة السما', fur: '#f4e9d2', band: '#1fb5a6', feather: true, filter: 'hue-rotate(170deg) saturate(1.2)' }] },
   shara: { ar: 'شرارة', en: 'Shara', what: 'سنجاب طاير', ab: 'المس: تطير بعيد', draw: drawSquirrel,
     mass: () => tune.shara_mass, r: () => tune.shara_size,
-    skins: [{ name: 'الأصلي', fur: '#c97a3a', tail: '#e09a55', gog: '#c9a227' }, { name: 'ليل البحر', fur: '#55598c', tail: '#7c80b8', gog: '#2ec4b6' }] },
+    skins: [{ name: 'الأصلي', fur: '#c97a3a', tail: '#e09a55', gog: '#c9a227' }, { name: 'ليل البحر', fur: '#55598c', tail: '#7c80b8', gog: '#2ec4b6', filter: 'hue-rotate(205deg) saturate(0.8)' }] },
   barmil: { ar: 'برميل', en: 'Barmil', what: 'أرماديلو', ab: 'المس: يتكور ويتنطط', draw: drawArmadillo,
     mass: () => tune.barmil_mass, r: () => tune.barmil_size,
-    skins: [{ name: 'الأصلي', shell: '#b8875a', skin: '#e9b98d' }, { name: 'درع الحديد', shell: '#7f90a5', skin: '#d9b89a', rivets: true }] },
+    skins: [{ name: 'الأصلي', shell: '#b8875a', skin: '#e9b98d' }, { name: 'درع الحديد', shell: '#7f90a5', skin: '#d9b89a', rivets: true, filter: 'saturate(0.15) brightness(1.1) contrast(1.1)' }] },
   hamoud: { ar: 'حمود', en: 'Hamoud', what: 'فظ طباخ تقيل', ab: 'المس: خبطة لتحت', draw: drawWalrus,
     mass: () => tune.hamoud_mass, r: () => tune.hamoud_size,
-    skins: [{ name: 'الطباخ', body: '#8b6654', belly: '#c99e84', hat: 'chef' }, { name: 'القبطان', body: '#6b7f90', belly: '#a7b8c4', hat: 'captain' }] },
+    skins: [{ name: 'الطباخ', body: '#8b6654', belly: '#c99e84', hat: 'chef' }, { name: 'القبطان', body: '#6b7f90', belly: '#a7b8c4', hat: 'captain', filter: 'hue-rotate(185deg) saturate(0.7)' }] },
 };
 const SKIN_COST = [2, 4, 6, 8]; // total stars that open each crew member's second skin: earned, never bought
 const skinOf = id => CREW[id].skins[SAVE.skins[CREW_IDS.indexOf(id)] || 0];
@@ -166,42 +167,49 @@ const FOES = {
   golem: { ar: 'عملاق البخار', en: 'Steam golem', w: 84, h: 98, hp: () => tune.golem_hp, draw: drawGolem },
   admiral: { ar: 'الأميرال الحديدية', en: 'Iron Admiral', w: 58, h: 104, hp: () => tune.admiral_hp, draw: (w, h) => drawPanda(h / 3.1, { admiral: true }) },
 };
-const MAT_HP = { wood: () => tune.hp_wood, ice: () => tune.hp_ice, iron: () => tune.hp_iron, barrel: () => 1 };
+const MAT_HP = { gun: () => tune.gun_hp, wood: () => tune.hp_wood, ice: () => tune.hp_ice, iron: () => tune.hp_iron, barrel: () => 1 };
 
 const blk = (mat, lx, lb, w, h, fixed = false) => ({ t: 'block', mat, lx, lb, w, h, fixed });
 const brl = (lx, lb = 0) => ({ t: 'block', mat: 'barrel', lx, lb, w: 40, h: 50 });
 const foe = (kind, lx, lb = 0) => ({ t: 'foe', kind, lx, lb, w: FOES[kind].w, h: FOES[kind].h });
 const bal = (dx, dy, r = 48, armor = false) => ({ dx, dy, r, armor });
 
+const gun = (lx, lb = 0) => ({ t: 'block', mat: 'gun', lx, lb, w: 52, h: 34 });
+const VIEW_W = 1800; // world width the camera shows; the ship sails at its left
+// Each castle sails in from the right at its time (or at once when no manned castle is left) and drifts at the ship.
 const LEVELS = [
-  { ar: 'أول طلقة', w: 1700, choose: false, lineup: ['fitfit', 'fitfit', 'fitfit'],
-    aim: 'الكابتن راي: اسحب لورا وسيب! فرقع البالونة والقلعة كلها تقع', fly: 'المس الشاشة دلوقتي: فتفت يتقسم ٣!',
-    decks: [{ x: 1250, y: 430, w: 260, balloons: [bal(0, -210, 56)],
-      items: [blk('wood', -110, 0, 22, 78), blk('wood', 110, 0, 22, 78), blk('wood', 0, -78, 252, 18), foe('bot', -30), blk('wood', 50, 0, 40, 40)] }] },
-  { ar: 'أسنان الحديد', w: 1900, choose: false, lineup: ['hamoud', 'fitfit', 'hamoud'],
-    aim: 'حمود تقيل جدًا: بيكسر الحديد. بالونتين = القلعة تميل', fly: 'المس دلوقتي: حمود يخبط لتحت!',
-    decks: [{ x: 1330, y: 470, w: 340, balloons: [bal(-120, -210, 50), bal(120, -210, 50)],
+  { ar: 'أول طلقة', choose: false, lineup: ['fitfit', 'fitfit', 'fitfit', 'fitfit', 'fitfit'],
+    aim: 'السفينة ماشية والقلاع جاية! اسحب لورا وسيب، وفرقع البالونة قبل ما القلعة توصلك', fly: 'المس الشاشة لمسة خفيفة: فتفت يتقسم ٣!',
+    decks: [{ at: 0, y: 420, w: 260, balloons: [bal(0, -210, 56)],
+      items: [blk('wood', -110, 0, 22, 78), blk('wood', 110, 0, 22, 78), blk('wood', 0, -78, 252, 18), foe('bot', -30), blk('wood', 50, 0, 40, 40)] },
+    { at: 18, y: 330, w: 230, balloons: [bal(0, -190, 52)], items: [gun(-50), foe('bot', 55)] }] },
+  { ar: 'أسنان الحديد', choose: false, lineup: ['hamoud', 'fitfit', 'hamoud', 'fitfit', 'hamoud'],
+    aim: 'حمود تقيل: بيكسر الحديد. القلعة دي فيها مدفع: اطلع وانزل بالسفينة', fly: 'المس دلوقتي: حمود يخبط لتحت!',
+    decks: [{ at: 0, y: 470, w: 340, balloons: [bal(-120, -210, 50), bal(120, -210, 50)],
       items: [blk('iron', -160, 0, 20, 60, true), blk('iron', 160, 0, 20, 60, true), blk('wood', -70, 0, 70, 64), foe('bot', -70, -64),
-        blk('iron', 20, 0, 46, 90), foe('bot', 95, 0), blk('ice', 95, -46, 70, 16)] }] },
-  { ar: 'بخار وحديد', w: 2000, choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud'],
+        blk('iron', 20, 0, 46, 90), foe('bot', 95, 0), blk('ice', 95, -46, 70, 16), gun(95, -62)] },
+    { at: 20, y: 290, w: 230, balloons: [bal(0, -180, 50)], items: [gun(-50), foe('bot', 55)] }] },
+  { ar: 'بخار وحديد', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'fitfit', 'barmil'],
     aim: 'اختار مين يتضرب (المس صورته تحت). البالونات الحديد عايزة ضربة تقيلة.. أو برميل بخار', fly: '',
-    decks: [{ x: 1250, y: 500, w: 380, balloons: [bal(-150, -160, 50, true), bal(150, -160, 50, true)],
+    decks: [{ at: 0, y: 500, w: 380, balloons: [bal(-150, -160, 50, true), bal(150, -160, 50, true)],
       items: [blk('iron', -180, 0, 22, 120, true), blk('iron', 180, 0, 22, 120, true), brl(-130), foe('marine', -60),
-        blk('wood', 30, 0, 60, 60), foe('bot', 30, -60), foe('bot', 120, 0), blk('wood', 0, -120, 382, 16)] },
-    { x: 1640, y: 300, w: 200, balloons: [bal(0, -170, 46)], items: [foe('bot', -40), brl(45)] }] },
-  { ar: 'القلعة الماشية', w: 2100, choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'barmil'],
+        blk('wood', 30, 0, 60, 60), foe('bot', 30, -60), foe('bot', 120, 0), blk('wood', 0, -120, 382, 16), gun(110, -136)] },
+    { at: 12, y: 290, w: 220, balloons: [bal(0, -170, 46)], items: [foe('bot', -50), brl(45)] }] },
+  { ar: 'القلعة الماشية', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'barmil', 'hamoud', 'shara'],
     aim: 'القلعة بتطلع وتنزل! وعملاق البخار ما بيحسش غير بالضربات التقيلة', fly: '',
-    decks: [{ x: 1200, y: 380, w: 300, bob: true, balloons: [bal(-110, -180, 48, true), bal(110, -180, 48)],
-      items: [blk('wood', -120, 0, 22, 70), blk('wood', 120, 0, 22, 70), blk('ice', 0, -70, 262, 16), foe('marine', -50), foe('marine', 50), foe('bot', 0, -86)] },
-    { x: 1760, y: 520, w: 300, balloons: [bal(-110, -190, 48, true), bal(0, -230, 46), bal(110, -190, 48, true)],
-      items: [blk('iron', -140, 0, 20, 100, true), foe('golem', -60), brl(40), blk('wood', 110, 0, 50, 50), foe('bot', 110, -50)] }] },
-  { ar: 'سفينة الأميرال', w: 2300, choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'hamoud', 'barmil'], whale: true,
+    decks: [{ at: 0, y: 380, w: 300, bob: true, balloons: [bal(-110, -180, 48, true), bal(110, -180, 48)],
+      items: [blk('wood', -120, 0, 22, 70), blk('wood', 120, 0, 22, 70), blk('ice', 0, -70, 262, 16), foe('marine', -50), foe('marine', 50), foe('bot', 60, -86), gun(-60, -86)] },
+    { at: 14, y: 520, w: 300, balloons: [bal(-110, -190, 48, true), bal(0, -230, 46), bal(110, -190, 48, true)],
+      items: [blk('iron', -140, 0, 20, 100, true), foe('golem', -60), brl(40), foe('bot', 40, -50), blk('wood', 110, 0, 50, 50), gun(110, -50)] }] },
+  { ar: 'سفينة الأميرال', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'hamoud', 'barmil', 'fitfit', 'shara'], whale: true,
     aim: 'سفينة الأميرال الحديدية.. وآخر حوت سحاب مربوط وراها. حرره!', fly: '',
-    decks: [{ x: 1100, y: 300, w: 200, balloons: [bal(0, -160, 44)], items: [foe('marine', -30), brl(50)] },
-      { x: 1700, y: 490, w: 540, balloons: [bal(-210, -220, 54, true), bal(0, -260, 50), bal(210, -220, 54, true)],
-        items: [blk('iron', -255, 0, 24, 90, true), blk('iron', 255, 0, 24, 90, true), foe('marine', -190), brl(-130),
-          blk('wood', -60, 0, 70, 70), foe('bot', -60, -70), foe('admiral', 30), blk('iron', 110, 0, 40, 110), foe('golem', 190)] }] },
+    decks: [{ at: 0, y: 290, w: 210, balloons: [bal(0, -160, 44)], items: [foe('marine', -40), gun(50)] },
+      { at: 3, slow: 0.45, flag: true, y: 500, w: 540, balloons: [bal(-210, -220, 54, true), bal(0, -260, 50), bal(210, -220, 54, true)],
+        items: [blk('iron', -255, 0, 24, 90, true), blk('iron', 255, 0, 24, 90, true), foe('marine', -190), brl(-130), gun(-130, -50),
+          blk('wood', -60, 0, 70, 70), foe('bot', -60, -70), foe('admiral', 30), blk('iron', 110, 0, 40, 110), gun(110, -110), foe('golem', 190)] },
+      { at: 22, y: 250, w: 210, balloons: [bal(0, -160, 44)], items: [foe('bot', -40), brl(40)] }] },
 ];
+LEVELS.forEach(l => { l.w = VIEW_W; });
 
 // ======================== drawing: the two looks =================================
 // Cartoon: saturated fills, thick dark ink. Paper: muted inks, cut-paper drop shadows, grain.
@@ -214,9 +222,28 @@ function col(c) {
   r = r * 0.68 + 236 * 0.32; g = g * 0.68 + 222 * 0.32; b = b * 0.68 + 196 * 0.32;
   return (MUTE[c] = `rgb(${r | 0},${g | 0},${b | 0})`);
 }
-const E = (cx, cy, rx, ry, rot = 0) => () => ctx.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), rot, 0, Math.PI * 2);
-const R = (x, y, w, h, rad = 0) => () => { if (rad) ctx.roundRect(x, y, w, h, rad); else ctx.rect(x, y, w, h); };
-const PL = pts => () => { ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); };
+// Each shape knows its height span (b) so the cartoon look can light it from above; ellipses also carry e for their gloss.
+const E = (cx, cy, rx, ry, rot = 0) => Object.assign(() => ctx.ellipse(cx, cy, Math.abs(rx), Math.abs(ry), rot, 0, Math.PI * 2),
+  { b: [cy - Math.abs(ry), cy + Math.abs(ry)], e: [cx, cy, Math.abs(rx), Math.abs(ry), rot] });
+const R = (x, y, w, h, rad = 0) => Object.assign(() => { if (rad) ctx.roundRect(x, y, w, h, rad); else ctx.rect(x, y, w, h); }, { b: [y, y + h] });
+const PL = pts => {
+  let lo = Infinity, hi = -Infinity; for (let i = 1; i < pts.length; i += 2) { lo = Math.min(lo, pts[i]); hi = Math.max(hi, pts[i]); }
+  return Object.assign(() => { ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); }, { b: [lo, hi] });
+};
+const SHADE = {};
+function shade(c, k) { // k > 0 toward warm light, k < 0 toward deep violet shadow
+  const key = c + k; if (SHADE[key]) return SHADE[key];
+  const n = parseInt(c.slice(1), 16); let r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  const [tr, tg, tb] = k > 0 ? [255, 248, 225] : [40, 16, 60], a = Math.abs(k);
+  r += (tr - r) * a; g += (tg - g) * a; b += (tb - b) * a;
+  return (SHADE[key] = `rgb(${r | 0},${g | 0},${b | 0})`);
+}
+const blinkNow = () => ((state ? state.t : 0) % 3.6) < 0.13;
+function eye(x, y, r) {
+  if (blinkNow()) { ln([x - r, y + r * 0.2, x + r, y + r * 0.2], INK, Math.max(1, r * 0.32)); return; }
+  fig(E(x, y, r, r * 1.15), '#ffffff', { lw: 1.5, noShine: true });
+  dot(x + r * 0.32, y + r * 0.12, r * 0.58, INK); dot(x + r * 0.5, y - r * 0.15, r * 0.22, '#ffffff');
+}
 function scaleNow() { const m = ctx.getTransform(); return Math.hypot(m.a, m.b) / PXR || 1; }
 function fig(build, fill, o = {}) {
   const sc = scaleNow();
@@ -229,7 +256,18 @@ function fig(build, fill, o = {}) {
       ctx.lineWidth = Math.max(2, Math.min(5, 3.4 * sc)) / sc; ctx.stroke();
     }
   }
-  ctx.beginPath(); build(); ctx.fillStyle = col(fill); ctx.fill();
+  ctx.beginPath(); build();
+  if (look === 'cartoon' && build.b && fill[0] === '#' && !o.flat && build.b[1] - build.b[0] > 2) {
+    const g = ctx.createLinearGradient(0, build.b[0], 0, build.b[1]);
+    g.addColorStop(0, shade(fill, 0.34)); g.addColorStop(0.5, fill); g.addColorStop(1, shade(fill, -0.3));
+    ctx.fillStyle = g;
+  } else ctx.fillStyle = col(fill);
+  ctx.fill();
+  if (look === 'cartoon' && build.e && !o.noShine && !o.flat && build.e[2] * sc > 7 && build.e[3] > build.e[2] * 0.45) { // a soft gloss on the upper left
+    const [cx, cy, rx, ry, rot] = build.e;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.beginPath();
+    ctx.ellipse(-rx * 0.28, -ry * 0.5, rx * 0.42, ry * 0.2, -0.35, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fill(); ctx.restore();
+  }
   if (o.noLine) return;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (look === 'paper') { ctx.strokeStyle = 'rgba(70,46,30,0.55)'; ctx.lineWidth = 1.1 / sc; }
@@ -282,8 +320,40 @@ function grain() { // the paper look's fibre and grain, made once from a hash
   ctx.restore();
 }
 
+// ---- Painted sprites (assets/*.png, AI-painted and cut out). The code drawings below stay as the
+// fallback while an image loads or if it is missing. Skins are tinted copies, made once and cached.
+const SPR = {};
+for (const n of ['mouse', 'squirrel', 'armadillo', 'walrus', 'ray', 'admiral', 'bot', 'marine', 'golem', 'ship', 'whale']) {
+  if (!window.SPRITES || !SPRITES[n]) continue;
+  const im = new Image(); im.onload = () => { SPR[n] = im; }; im.src = SPRITES[n];
+}
+const TINT = {};
+function spr(n, filter) {
+  const im = SPR[n]; if (!im || !filter) return im;
+  const key = n + '|' + filter;
+  if (!TINT[key]) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = filter; g.drawImage(im, 0, 0); TINT[key] = c; }
+  return TINT[key];
+}
+// draw a sprite so its larger side is `size`; anchor 'c' = centred, 'b' = bottom-centre at the origin
+function sprite(n, size, anchor = 'c', filter = '', flip = false) {
+  const im = spr(n, filter); if (!im) return false;
+  const k = size / Math.max(im.width, im.height), w = im.width * k, h = im.height * k;
+  ctx.save(); if (flip) ctx.scale(-1, 1);
+  if (look === 'paper') { ctx.shadowColor = 'rgba(60,35,20,0.35)'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 4; }
+  else { ctx.shadowColor = 'rgba(20,30,60,0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; }
+  ctx.drawImage(im, -w / 2, anchor === 'b' ? -h : -h / 2, w, h);
+  ctx.restore(); return true;
+}
+// sprite drawn bottom-centred at a given HEIGHT (for figures standing on a deck)
+function spriteH(n, hgt, filter = '', flip = false) {
+  const im = spr(n, filter); if (!im) return false;
+  return sprite(n, hgt * Math.max(im.width, im.height) / im.height, 'b', filter, flip);
+}
+
 // ---- Figures: crew (facing right, centred on the body) ----
 function drawMouse(r, k) {
+  if (sprite('mouse', r * 2.7, 'c', k.filter)) return;
+
   ln([-r * 0.8, r * 0.35, -r * 1.4, r * 0.45, -r * 1.9, r * 0.05, -r * 2.1, -r * 0.4], '#d98c8c', r * 0.12);
   fig(E(-r * 0.55, -r * 0.75, r * 0.48, r * 0.48), k.fur); dot(-r * 0.55, -r * 0.75, r * 0.28, '#f0a2ae');
   fig(E(-r * 0.1, r * 0.1, r * 0.95, r * 0.78), k.fur);
@@ -292,12 +362,14 @@ function drawMouse(r, k) {
   fig(PL([-r * 0.05, -r * 0.6, r * 0.95, -r * 0.62, r * 0.98, -r * 0.4, -r * 0.05, -r * 0.36]), k.band);
   fig(PL([-r * 0.05, -r * 0.52, -r * 0.55, -r * 0.85, -r * 0.6, -r * 0.35]), k.band);
   if (k.feather) fig(PL([r * 0.2, -r * 0.62, r * 0.0, -r * 1.55, r * 0.38, -r * 0.7]), '#ffd166');
-  dot(r * 0.66, -r * 0.22, r * 0.13, INK); dot(r * 0.7, -r * 0.27, r * 0.05, '#ffffff');
+  eye(r * 0.66, -r * 0.24, r * 0.2);
   dot(r * 1.12, -r * 0.08, r * 0.12, '#e2697b');
   ln([r * 0.95, -r * 0.02, r * 1.45, -r * 0.15], INK, r * 0.04); ln([r * 0.95, r * 0.06, r * 1.45, r * 0.14], INK, r * 0.04);
   fig(E(r * 0.35, r * 0.8, r * 0.25, r * 0.13), k.fur); fig(E(-r * 0.5, r * 0.82, r * 0.25, r * 0.13), k.fur);
 }
 function drawSquirrel(r, k, p) {
+  if (sprite('squirrel', r * (p && p.glide > 0 ? 3.1 : 2.7), 'c', k.filter)) return;
+
   const gl = p && p.glide > 0;
   fig(E(-r * 1.05, -r * 0.55, r * 0.6, r * 0.95, -0.55), k.tail);
   fig(E(-r * 1.0, -r * 0.5, r * 0.28, r * 0.6, -0.55), '#f3d9b5', { noLine: true });
@@ -312,6 +384,8 @@ function drawSquirrel(r, k, p) {
   if (!gl) { fig(E(r * 0.5, r * 0.5, r * 0.2, r * 0.12), k.fur); fig(E(-r * 0.45, r * 0.5, r * 0.2, r * 0.12), k.fur); }
 }
 function drawArmadillo(r, k, p) {
+  if (!(p && p.roll) && sprite('armadillo', r * 2.6, 'c', k.filter)) return;
+
   if (p && p.roll) {
     fig(E(0, 0, r, r), k.shell);
     for (let i = -2; i <= 2; i++) { const x = i * r * 0.36, y = Math.sqrt(r * r - x * x) * 0.95; ln([x, -y, x * 1.2, 0, x, y], '#6b4a2c', r * 0.08); }
@@ -329,9 +403,11 @@ function drawArmadillo(r, k, p) {
   }
   fig(PL([r * 0.85, -r * 0.05, r * 1.65, r * 0.32, r * 0.85, r * 0.5]), k.skin);
   fig(E(r * 0.92, -r * 0.12, r * 0.14, r * 0.22, 0.3), k.skin);
-  dot(r * 1.12, r * 0.12, r * 0.08, INK);
+  eye(r * 1.06, r * 0.08, r * 0.15);
 }
 function drawWalrus(r, k, p) {
+  if (sprite('walrus', r * 2.8, 'c', k.filter)) { if (p && p.slam) for (let i = -1; i <= 1; i++) ln([i * r * 0.5, -r * 1.5, i * r * 0.5, -r * 2.3], '#ffffff', r * 0.08); return; }
+
   fig(PL([-r * 0.9, r * 0.4, -r * 1.6, r * 0.75, -r * 1.45, r * 0.2]), k.body);
   fig(E(-r * 0.1, r * 0.05, r * 1.1, r * 0.85), k.body);
   fig(E(r * 0.1, r * 0.3, r * 0.75, r * 0.5), k.belly, { noLine: true });
@@ -341,7 +417,7 @@ function drawWalrus(r, k, p) {
   fig(PL([r * 1.1, -r * 0.2, r * 1.18, r * 0.45, r * 1.25, -r * 0.18]), '#fff8e1');
   fig(E(r * 0.92, -r * 0.3, r * 0.25, r * 0.2), k.belly); fig(E(r * 1.18, -r * 0.3, r * 0.25, r * 0.2), k.belly);
   dot(r * 1.05, -r * 0.48, r * 0.09, INK);
-  dot(r * 0.66, -r * 0.62, r * 0.08, INK); dot(r * 0.95, -r * 0.68, r * 0.08, INK);
+  eye(r * 0.6, -r * 0.6, r * 0.14); eye(r * 0.9, -r * 0.66, r * 0.14);
   for (let i = 0; i < 3; i++) { dot(r * (0.85 + i * 0.08), -r * 0.26, r * 0.025, INK); dot(r * (1.12 + i * 0.08), -r * 0.26, r * 0.025, INK); }
   if (k.hat === 'chef') {
     fig(R(r * 0.35, -r * 1.05, r * 0.62, r * 0.2, 3), '#fffdf5');
@@ -354,6 +430,8 @@ function drawWalrus(r, k, p) {
 }
 // Captain Ray and the Iron Admiral: both red pandas (the twist is in plain sight). Origin at the feet.
 function drawPanda(r, v) {
+  if (spriteH(v.admiral ? 'admiral' : 'ray', r * 3.3)) return;
+
   const fur = v.admiral ? '#b4492a' : '#d6612f';
   fig(E(-r * 0.85, -r * 0.75, r * 0.38, r * 0.9, 0.5), fur);
   fig(E(-r * 0.98, -r * 1.0, r * 0.3, r * 0.13, 0.5), '#6e2a16', { noLine: true }); fig(E(-r * 0.72, -r * 0.52, r * 0.3, r * 0.13, 0.5), '#6e2a16', { noLine: true });
@@ -370,7 +448,7 @@ function drawPanda(r, v) {
   fig(E(0, -r * 2.08, r * 0.58, r * 0.48), fur);
   fig(E(-r * 0.28, -r * 1.93, r * 0.22, r * 0.16), '#fff3e3', { noLine: true }); fig(E(r * 0.28, -r * 1.93, r * 0.22, r * 0.16), '#fff3e3', { noLine: true });
   fig(E(-r * 0.22, -r * 2.26, r * 0.12, r * 0.06), '#fff3e3', { noLine: true }); fig(E(r * 0.22, -r * 2.26, r * 0.12, r * 0.06), '#fff3e3', { noLine: true });
-  dot(-r * 0.2, -r * 2.1, r * 0.07, INK); dot(r * 0.2, -r * 2.1, r * 0.07, INK); dot(0, -r * 1.98, r * 0.07, INK);
+  eye(-r * 0.21, -r * 2.12, r * 0.13); eye(r * 0.2, -r * 2.12, r * 0.13); dot(0, -r * 1.97, r * 0.08, INK);
   if (v.admiral) {
     fig(PL([0, -r * 2.48, r * 0.6, -r * 2.3, r * 0.62, -r * 1.9, 0, -r * 1.8]), '#8b94a5');
     dot(r * 0.24, -r * 2.1, r * 0.1, '#ff3b3b'); dot(r * 0.48, -r * 2.25, r * 0.04, '#dfe6ee'); dot(r * 0.48, -r * 1.95, r * 0.04, '#dfe6ee');
@@ -382,6 +460,8 @@ function drawPanda(r, v) {
 }
 // ---- Figures: the Admiral's forces (facing right; the world flips them to face the ship) ----
 function drawBot(w, h) {
+  if (spriteH('bot', h * 1.15)) return;
+
   ln([0, -h * 0.9, 0, -h * 1.08], INK, 2); dot(0, -h * 1.1, w * 0.09, '#ff5a4a');
   fig(R(-w * 0.32, -h * 0.17, w * 0.18, h * 0.17, 2), '#5b4a3a'); fig(R(w * 0.14, -h * 0.17, w * 0.18, h * 0.17, 2), '#5b4a3a');
   fig(E(-w * 0.5, -h * 0.5, w * 0.14, w * 0.14), '#b07f2a');
@@ -391,6 +471,8 @@ function drawBot(w, h) {
   ln([-w * 0.15, -h * 0.3, w * 0.3, -h * 0.3], '#7a5418', 2);
 }
 function drawMarine(w, h) {
+  if (spriteH('marine', h * 1.1)) return;
+
   fig(R(-w * 0.3, -h * 0.2, w * 0.2, h * 0.2, 2), '#3d424e'); fig(R(w * 0.05, -h * 0.2, w * 0.2, h * 0.2, 2), '#3d424e');
   fig(PL([-w * 0.42, -h * 0.18, w * 0.3, -h * 0.18, w * 0.25, -h * 0.72, -w * 0.36, -h * 0.72]), '#6b7383');
   fig(R(-w * 0.42, -h * 0.34, w * 0.7, h * 0.07, 2), '#a3202e');
@@ -402,6 +484,8 @@ function drawMarine(w, h) {
   for (const y of [-0.74, -0.2]) { dot(w * 0.28, h * y, w * 0.035, '#5a6170'); dot(w * 0.48, h * y, w * 0.035, '#5a6170'); }
 }
 function drawGolem(w, h) {
+  if (spriteH('golem', h * 1.15)) return;
+
   const t = state ? state.t : 0;
   fig(R(-w * 0.42, -h * 1.08, w * 0.16, h * 0.36, 3), '#3b3f4a');
   if (scene !== 'figures') for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; fig(E(-w * 0.34 - k * 8, -h * 1.12 - k * 40, 7 + k * 10, 6 + k * 8), '#ece8f2', { noLine: true }); }
@@ -421,6 +505,7 @@ function drawWhale(s, chained) {
   const g = ctx.createRadialGradient(0, 0, 30, 0, 0, 280);
   g.addColorStop(0, look === 'paper' ? 'rgba(120,220,200,0.35)' : 'rgba(80,255,230,0.5)'); g.addColorStop(1, 'rgba(80,255,230,0)');
   ctx.fillStyle = g; ctx.fillRect(-300, -220, 600, 440);
+  if (SPR.whale) { ctx.restore(); ctx.save(); sprite('whale', 600 * s, 'c', '', true); ctx.restore(); return; }
   fig(PL([150, -10, 250, -75, 232, -20, 272, 32, 160, 25]), '#27a99d');
   fig(E(0, 0, 190, 85), '#2ec4b6');
   fig(E(-25, 42, 150, 38), '#bff5ee', { noLine: true });
@@ -463,6 +548,19 @@ function drawBlock(it) {
     fig(R(x0, y0, w, h, 2), '#6d7686');
     ln([x0 + 3, y0 + h / 2, x0 + w - 3, y0 + h / 2], '#545c6a', 1.5);
     for (let y = y0 + 6; y < -3; y += 14) { dot(x0 + 5, y, 2, '#a7b0bf'); dot(-x0 - 5, y, 2, '#a7b0bf'); }
+  } else if (it.mat === 'gun') {
+    fig(R(x0 + 6, y0 + h * 0.45, w - 12, h * 0.55, 4), '#6b4226');
+    fig(E(x0 + 14, -6, 8, 8), '#3a2416'); fig(E(-x0 - 14, -6, 8, 8), '#3a2416');
+    fig(R(x0 - 10, y0 + 2, w * 0.85, h * 0.46, 7), '#3a3550');
+    fig(R(x0 - 14, y0, 10, h * 0.55, 3), '#2a2640');
+    fig(R(x0 + w * 0.35, y0 + 1, 7, h * 0.5, 2), '#a3202e');
+    if (it.cool <= 0 && it.charge > 0) { // the warning glow grows until it fires
+      const k = it.charge, gx = x0 - 16, gy = y0 + h * 0.25;
+      const g = ctx.createRadialGradient(gx, gy, 2, gx, gy, 26 + k * 30);
+      g.addColorStop(0, `rgba(255,90,60,${0.5 + k * 0.5})`); g.addColorStop(1, 'rgba(255,90,60,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, 26 + k * 30, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx, gy, 10 + (1 - k) * 30, 0, Math.PI * 2); ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 3; ctx.stroke();
+    }
   } else if (it.mat === 'barrel') {
     fig(R(x0, y0, w, h, 10), '#cf4a2c');
     fig(R(x0, y0 + h * 0.2, w, h * 0.1, 2), '#8a6b3a'); fig(R(x0, y0 + h * 0.7, w, h * 0.1, 2), '#8a6b3a');
@@ -488,16 +586,17 @@ function newLevel(i) {
   seed = Number(params.get('seed')) || CONFIG.seed;
   const L = LEVELS[i];
   const st = {
-    t: 0, lvl: i, L, score: 0, gained: '', phase: 'aim', lineup: L.lineup.slice(), sel: 0, shots: 0,
+    t: 0, lvl: i, L, score: 0, gained: '', phase: 'battle', lineup: L.lineup.slice(), sel: 0, shots: 0,
+    ship: { alt: 0, hull: tune.hull, hitT: 0 }, shells: [], reload: 0, endT: 0, liftHold: 0, ptrLift: 0, gunTips: 0, wakeT: 0,
     aimAng: -0.62, aimPow: 0.82, drag: null, projs: [], free: [], parts: [], floaters: [], booms: [], trail: [],
     hitstop: 0, shake: 0, slowT: 0, recoil: 0, settleT: 0, calmT: 0, stars: 0, abilityShown: false,
     cam: null, decks: L.decks.map(d => ({
-      x: d.x, y: d.y, baseY: d.y, w: d.w, ang: 0, target: 0, falling: false, gone: false, vy: 0, spin: 0, bob: !!d.bob, moved: false, splashed: false,
+      x: d.at ? VIEW_W + d.w / 2 + 40 : VIEW_W - d.w / 2 - 150, y: d.y, baseY: d.y, w: d.w, at: d.at || 0, slow: d.slow || 1, flag: !!d.flag, spawned: false, manned: true, ang: 0, target: 0, falling: false, gone: false, vy: 0, spin: 0, bob: !!d.bob, moved: false, splashed: false,
       balloons: d.balloons.map(b => ({ ...b, alive: true })), items: [],
     })),
   };
   st.decks.forEach((d, k) => { d.items = L.decks[k].items.map(it => {
-    const n = { ...it }; n.max = n.hp = it.t === 'foe' ? FOES[it.kind].hp() : MAT_HP[it.mat](); n.d = d; n.flash = 0; return n; }); });
+    const n = { ...it }; n.max = n.hp = it.t === 'foe' ? FOES[it.kind].hp() : MAT_HP[it.mat](); n.d = d; n.flash = 0; n.cool = 0; n.charge = 0; return n; }); });
   st.cam = overviewCam(st);
   return st;
 }
@@ -543,9 +642,10 @@ function damageItem(it, dmg, o) {
   const [x, y] = centerOf(it);
   if (it.t === 'foe') koFoe(it, x, y);
   else {
-    const c = { wood: '#c2813f', ice: '#e4f8ff', iron: '#8b94a5' }[it.mat];
-    burst(x, y, 10, c, 300, 'chip', 7); st.score += { wood: 50, ice: 30, iron: 150 }[it.mat];
-    SFX[it.mat]();
+    const c = { wood: '#c2813f', ice: '#e4f8ff', iron: '#8b94a5', gun: '#3a3550' }[it.mat];
+    burst(x, y, 10, c, 300, 'chip', 7); st.score += { wood: 50, ice: 30, iron: 150, gun: 300 }[it.mat];
+    (SFX[it.mat] || SFX.iron)();
+    if (it.mat === 'gun') floater(x, y - 30, 'المدفع اتكسر!');
   }
   return true;
 }
@@ -652,12 +752,12 @@ function fire() {
   const st = state, id = st.lineup[st.sel]; if (!id) return;
   st.lineup.splice(st.sel, 1); st.sel = 0; st.shots++;
   const [mx, my] = muzzle(st), [vx, vy] = aimVel(st);
-  st.projs = [mkProj(id, mx, my, vx, vy)]; st.trail = []; st.phase = 'flight'; st.recoil = 1;
+  st.projs = st.projs.filter(p => !p.dead); st.projs.push(mkProj(id, mx, my, vx, vy)); st.trail = []; st.recoil = 1;
   burst(mx, my, 10, '#f2f0ff', 160, 'puff', 16, 0.6); SFX.fire(); shake(0.25);
   events.push({ e: 'fire', id });
 }
 function ability() {
-  const st = state, p = st.projs.find(q => !q.dead && !q.used); if (!p) return;
+  const st = state, p = st.projs.slice().reverse().find(q => !q.dead && !q.used); if (!p) return;
   p.used = true; SFX.ability(); burst(p.x, p.y, 8, '#ffffff', 180, 'puff', 10, 0.4); events.push({ e: 'ability', id: p.id });
   if (p.id === 'fitfit') {
     const a = Math.atan2(p.vy, p.vx), sp = Math.hypot(p.vx, p.vy);
@@ -713,7 +813,7 @@ function resolve(p, h, it, d, fb) {
 function collideProj(p) {
   const st = state;
   for (const d of st.decks) {
-    if (d.gone) continue;
+    if (d.gone || !d.spawned) continue;
     for (const b of d.balloons) {
       if (!b.alive) continue;
       const [bx, by] = toWorld(d, b.dx, b.dy), dx = p.x - bx, dy = p.y - by, rr = p.r + b.r * 0.9, dist = Math.hypot(dx, dy);
@@ -764,8 +864,9 @@ function stepProj(p, dt) {
 // ---- One simulation step ----
 function sim(dt) {
   const st = state;
+  voyage(dt);
   for (const d of st.decks) {
-    if (d.gone) continue;
+    if (d.gone || !d.spawned) continue;
     d.moved = false;
     if (d.falling) {
       d.vy += tune.gravity * 0.9 * dt; d.y += d.vy * dt; d.ang += d.spin * dt;
@@ -793,7 +894,7 @@ function sim(dt) {
     f.vy += tune.gravity * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.ang += f.spin * dt;
     const by = f.y + f.it.h / 2;
     if (f.vy > 0) for (const d of st.decks) {
-      if (d.gone) continue;
+      if (d.gone || !d.spawned) continue;
       const [, ply] = toLocal(d, px, py), [lx, ly] = toLocal(d, f.x, by);
       let best = null, under = null;
       if (Math.abs(lx) <= d.w / 2 && ply <= 2 && ly >= 0) best = 0;
@@ -817,6 +918,7 @@ function sim(dt) {
   }
   st.free = st.free.filter(f => !f.landed && !f.it.dead);
   for (const p of st.projs) stepProj(p, dt);
+  stepShells(dt);
   const due = st.booms.filter(b => (b.t -= dt) <= 0);
   st.booms = st.booms.filter(b => b.t > 0);
   for (const b of due) explode(b.x, b.y);
@@ -834,38 +936,85 @@ function sim(dt) {
 function calm() {
   const st = state;
   return st.free.length === 0 && st.booms.length === 0 && st.projs.every(p => p.dead) &&
-    st.decks.every(d => d.gone || (!d.falling && !d.moved));
+    st.decks.every(d => d.gone || !d.spawned || (!d.falling && !d.moved));
 }
 
-// ---- Camera: zoomed out to aim, follows the shot ----
-function overviewCam(st) {
-  const z = Math.min(1, W / st.L.w);
-  return { x: st.L.w / 2, y: CLOUD_Y + 50 - H / 2 / z, z };
-}
-function updateCam(dt) {
-  const st = state; let tgt = overviewCam(st);
-  const lead = st.projs.find(p => !p.dead);
-  if (st.phase === 'flight' && lead) {
-    const z = tune.flight_zoom, hw = W / 2 / z, hh = H / 2 / z;
-    tgt = { z, x: Math.max(hw, Math.min(Math.max(hw, st.L.w - hw), lead.x + 150)), y: Math.min(lead.y, CLOUD_Y + 50 - hh) };
-  }
-  const k = 1 - Math.exp(-4 * dt);
-  st.cam.x += (tgt.x - st.cam.x) * k; st.cam.y += (tgt.y - st.cam.y) * k; st.cam.z += (tgt.z - st.cam.z) * k;
-}
+// ---- Camera: one battle view, the ship at its left ----
+function overviewCam() { const z = W / VIEW_W; return { x: VIEW_W / 2, y: CLOUD_Y + 50 - H / 2 / z, z }; }
+function updateCam() { state.cam = overviewCam(); }
 const worldToScreen = (x, y) => { const c = state.cam; return [(x - c.x) * c.z + W / 2, (y - c.y) * c.z + H / 2]; };
 
-// ---- Judge ----
-function judge() {
-  const st = state;
-  if (foesAlive() === 0) {
-    const left = st.lineup.length;
-    st.stars = left >= 2 ? 3 : left === 1 ? 2 : 1;
-    st.score += left * 1000;
-    SAVE.stars[st.lvl] = Math.max(SAVE.stars[st.lvl], st.stars); save();
-    st.gained = 'القلعة وقعت!'; SFX.win(); scene = 'cleared'; events.push({ e: 'win', stars: st.stars });
-  } else if (!st.lineup.length) {
-    st.gained = 'خلصت الطلقات'; SFX.lose(); scene = 'over'; events.push({ e: 'lose' });
-  } else { st.phase = 'aim'; st.sel = 0; }
+// ---- The end of a voyage ----
+function win() {
+  const st = state, h = st.ship.hull;
+  st.stars = h >= tune.hull - 1 ? 3 : h >= 2 ? 2 : 1;
+  st.score += h * 1000 + st.lineup.length * 500;
+  SAVE.stars[st.lvl] = Math.max(SAVE.stars[st.lvl], st.stars); save();
+  st.gained = 'انتصرت في المعركة!'; SFX.win(); scene = 'cleared'; events.push({ e: 'win', stars: st.stars });
+}
+function lose(msg) { state.gained = msg; SFX.lose(); scene = 'over'; events.push({ e: 'lose', why: msg }); }
+
+// ---- The ship, the castles' cannons and their shells ----
+function tryFire() { const st = state; if (st.reload > 0 || !st.lineup.length) return; fire(); st.reload = tune.reload_time; }
+function fireShell(d, it) {
+  const st = state, [x, y] = toWorld(d, it.lx - it.w / 2 - 8, it.lb - it.h * 0.62), T = tune.shell_time;
+  const tx = 230, ty = 560 + st.ship.alt;
+  st.shells.push({ x, y, vx: (tx - x) / T, vy: (ty - y - 0.5 * tune.gravity * T * T) / T, dead: false });
+  burst(x, y, 8, '#f2f0ff', 160, 'puff', 12, 0.5); tone(140, 0.25, 'sawtooth', 0.18, 0, 0.5); st.gunTips++;
+  events.push({ e: 'shell' });
+}
+function hurtShip(n, x, y, msg) {
+  const st = state; st.ship.hull = Math.max(0, st.ship.hull - n); st.ship.hitT = 0.5;
+  shake(1); SFX.boom(); burst(x, y, 16, '#7a4a2a', 380, 'chip', 9, 0.9); burst(x, y, 8, '#f2f0ff', 200, 'puff', 16, 0.6);
+  floater(x, y - 40, msg, '#ff8a7a'); events.push({ e: 'hurt', n });
+}
+function voyage(dt) {
+  const st = state, ship = st.ship;
+  ship.alt = Math.max(tune.alt_min, Math.min(tune.alt_max, ship.alt + Math.sign(st.liftHold) * tune.ship_lift * dt));
+  PIVOT.y = 500 + ship.alt + Math.sin(st.t * 1.3) * 5;
+  if (ship.hitT > 0) ship.hitT -= dt;
+  st.reload = Math.max(0, st.reload - dt);
+  st.wakeT += dt;
+  if (st.wakeT > 0.09) { st.wakeT = 0; st.parts.push({ x: 40, y: 605 + ship.alt, vx: -tune.sail_speed * 1.4, vy: -10 + rng() * 20, life: 0.9, max: 0.9, c: '#ffffff', kind: 'puff', size: 9 + rng() * 6, rot: 0 }); }
+  const manned = d => d.items.some(i => i.t === 'foe' && !i.dead);
+  const noFoes = !st.decks.some(d => d.spawned && !d.gone && manned(d));
+  let first = true;
+  for (const d of st.decks) {
+    if (d.spawned) continue;
+    if (st.t >= d.at || (first && noFoes)) { d.spawned = true; d.x = d.at ? VIEW_W + d.w / 2 + 40 : VIEW_W - d.w / 2 - 150; d.items.forEach((it, k) => { it.cool = tune.gun_first + k * 0.35; }); events.push({ e: 'castle' }); }
+    first = false;
+  }
+  for (const d of st.decks) {
+    if (!d.spawned || d.gone) continue;
+    d.x -= tune.drift_speed * d.slow * dt;
+    if (d.falling) continue;
+    const m = manned(d);
+    if (d.manned && !m) { d.manned = false; ship.hull = Math.min(tune.hull, ship.hull + tune.repair_on_clear); floater(230, 420 + ship.alt, 'الكابتن صلّح لوح!', '#9be37a'); }
+    if (m && d.x - d.w / 2 < 450) { hurtShip(tune.ram_damage, 440, d.y, 'اصطدام!'); d.falling = true; d.vy = -60; d.spin = -1.1; events.push({ e: 'ram' }); continue; }
+    if (!m || d.x > VIEW_W - 30) continue;
+    for (const it of d.items) {
+      if (it.mat !== 'gun' || it.dead) continue;
+      if (it.cool > 0) it.cool -= dt;
+      else { it.charge += dt / tune.gun_warn; if (it.charge >= 1) { fireShell(d, it); it.charge = 0; it.cool = tune.gun_interval; } }
+    }
+  }
+}
+function stepShells(dt) {
+  const st = state, alt = st.ship.alt;
+  for (const sh of st.shells) {
+    if (sh.dead) continue;
+    sh.vy += tune.gravity * dt; sh.x += sh.vx * dt; sh.y += sh.vy * dt;
+    for (const p of st.projs) if (!p.dead && Math.hypot(p.x - sh.x, p.y - sh.y) < p.r + tune.shell_size) {
+      sh.dead = true; burst(sh.x, sh.y, 10, '#ffd23a', 300, 'spark', 5, 0.4); burst(sh.x, sh.y, 6, '#f2f0ff', 160, 'puff', 12, 0.5);
+      floater(sh.x, sh.y - 20, 'صد!'); st.score += 100; SFX.iron(); events.push({ e: 'block' }); break;
+    }
+    if (sh.dead) continue;
+    const inHull = sh.x > 30 && sh.x < 432 && sh.y > 530 + alt && sh.y < 632 + alt;
+    const inRig = sh.x > 110 && sh.x < 280 && sh.y > 290 + alt && sh.y <= 530 + alt;
+    if (inHull || inRig) { sh.dead = true; hurtShip(1, sh.x, sh.y, '-1 لوح'); continue; }
+    if (sh.y > CLOUD_Y + 40 || sh.x < -150) { sh.dead = true; burst(sh.x, CLOUD_Y, 5, '#ffffff', 120, 'puff', 10, 0.4); }
+  }
+  st.shells = st.shells.filter(q => !q.dead);
 }
 
 // ======================== HUD and buttons ============================================
@@ -885,6 +1034,7 @@ function hudIcon(id, x, y) {
   ctx.restore();
 }
 const portraitPos = i => ({ x: 52 + i * 70, y: H - 52, r: 30 });
+const LIFT_BTNS = [{ dir: -1, x: 1210, y: 470, r: 36 }, { dir: 1, x: 1210, y: 560, r: 36 }]; // climb and sink, under the right thumb
 function drawPortrait(id, x, y, r, selected, dim) {
   ctx.save(); ctx.translate(x, y);
   if (selected) fig(E(0, 0, r + 6, r + 6), '#f4c25a');
@@ -923,10 +1073,10 @@ function overlayAction(id) {
 }
 
 // ======================== backgrounds ==================================================
-function cloudRow(y0, x0, x1, step, rr, fill, key) {
+function cloudRow(y0, x0, x1, step, rr, fill, key, period = 10) {
   const build = () => {
     for (let x = x0, i = 0; x <= x1; x += step, i++) {
-      const r = rr * (0.7 + hsh(i * 13 + key) * 0.6), cy = y0 - r * 0.3;
+      const r = rr * (0.7 + hsh((i % period) * 13 + key) * 0.6), cy = y0 - r * 0.3;
       ctx.moveTo(x + r * 1.3, cy); ctx.ellipse(x, cy, r * 1.3, r, 0, 0, Math.PI * 2);
     }
     ctx.moveTo(x0, y0); ctx.rect(x0 - 60, y0, x1 - x0 + 120, 1400);
@@ -938,28 +1088,51 @@ function cloudRow(y0, x0, x1, step, rr, fill, key) {
     ctx.beginPath(); build(); ctx.strokeStyle = INK; ctx.lineWidth = 5 / scaleNow(); ctx.stroke(); ctx.fillStyle = fill; ctx.fill();
   }
 }
+function paperLayers(px) { // the diorama: hills of cut paper standing one behind another
+  const tints = ['#a57aa8', '#c98f9c', '#e3ab93'];
+  tints.forEach((c, L) => {
+    const f = 0.06 + L * 0.08, per = 600, o = (px * f) % per, base = 430 + L * 55, pts = [];
+    for (let x = -per - o, i = 0; x <= W + per; x += 60, i++) pts.push(x, base - hsh((i % 10) + L * 31) * (70 - L * 12));
+    pts.push(W + per, H, -per - o, H);
+    fig(PL(pts), c);
+  });
+}
 function drawSky(px, whaleFar = true) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, col('#2d1660')); g.addColorStop(0.45, col('#8e4592')); g.addColorStop(0.8, col('#ff9552')); g.addColorStop(1, col('#ffc77a'));
+  const day = look === 'cartoon'; // the cartoon look is a bright day sky; the paper look keeps its dusk
+  if (day) { g.addColorStop(0, '#2f8ff0'); g.addColorStop(0.5, '#7fcfff'); g.addColorStop(0.82, '#d9f3ff'); g.addColorStop(1, '#fff1c9'); }
+  else { g.addColorStop(0, col('#2d1660')); g.addColorStop(0.45, col('#8e4592')); g.addColorStop(0.8, col('#ff9552')); g.addColorStop(1, col('#ffc77a')); }
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 40; i++) dot((hsh(i) * W * 1.3 - px * 0.03) % W, hsh(i + 99) * H * 0.35, 1 + hsh(i + 7) * 1.4, '#fff6e0');
+  if (!day) for (let i = 0; i < 40; i++) dot((hsh(i) * W * 1.3 - px * 0.03) % W, hsh(i + 99) * H * 0.35, 1 + hsh(i + 7) * 1.4, '#fff6e0');
   const sx = 920 - px * 0.05;
   const sg = ctx.createRadialGradient(sx, 560, 40, sx, 560, 260);
   sg.addColorStop(0, 'rgba(255,220,140,0.75)'); sg.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = sg; ctx.fillRect(sx - 260, 300, 520, 420);
   fig(E(sx, 560, 92, 92), '#ffd27a', { noLine: look === 'cartoon' });
   for (let i = 0; i < 4; i++) {
     const x = ((i * 380 + 120 - px * 0.12) % 1600 + 1600) % 1600 - 160, y = 300 + hsh(i + 3) * 160, s = 0.6 + hsh(i + 9) * 0.6;
-    fig(PL([x - 60 * s, y, x + 60 * s, y, x + 30 * s, y + 50 * s, x - 5 * s, y + 80 * s, x - 35 * s, y + 45 * s]), '#5a2f6e', { lw: 2 });
-    fig(E(x, y - 4 * s, 64 * s, 12 * s), '#7a4a8a', { lw: 2 });
+    fig(PL([x - 60 * s, y, x + 60 * s, y, x + 30 * s, y + 50 * s, x - 5 * s, y + 80 * s, x - 35 * s, y + 45 * s]), day ? '#c4915f' : '#5a2f6e', { lw: 2 });
+    fig(E(x, y - 4 * s, 64 * s, 12 * s), day ? '#7fcf55' : '#7a4a8a', { lw: 2 });
   }
   if (whaleFar) { ctx.save(); ctx.translate(620 - px * 0.08, 210); ctx.globalAlpha = 0.55; drawWhale(0.22, true); ctx.restore(); }
-  ctx.save(); ctx.translate(-px * 0.2 % 400, 0); cloudRow(610, -400, W + 400, 90, 46, '#f6b9c8', 1); ctx.restore();
+  if (look === 'paper') paperLayers(px);
+  const o = (px * 0.2) % 400; cloudRow(610, -400 - o, W + 400, 100, 46, day ? '#ffffff' : '#f6b9c8', 1, 4);
+  for (let k = 0; k < 7; k++) { // wind streaks: the ship is under sail
+    const x = ((k * 397 - px * 2.4) % 1700 + 1700) % 1700 - 200, y = 90 + hsh(k + 40) * 420;
+    ln([x, y, x + 70 + hsh(k) * 60, y], day ? 'rgba(255,255,255,0.6)' : 'rgba(255,246,224,0.35)', 2);
+  }
 }
 
 // ======================== the play scene: drawing ======================================
 function drawShip(st) {
-  const t = st.t;
+  const t = st.t, off = st.ship ? PIVOT.y - 500 : 0, hull = st.ship ? st.ship.hull : tune.hull;
+  ctx.save(); ctx.translate(0, off);
+  if (st.ship && st.ship.hitT > 0) ctx.translate(Math.sin(t * 80) * 4, 0);
   ctx.save(); ctx.translate(230, 600); ctx.rotate(Math.sin(t * 1.4) * 0.018); ctx.translate(-230, -600 + Math.sin(t * 1.1) * 3); // the ship rocks on the clouds
+  if (SPR.ship) { // the painted ship: its deck rail sits at y 540, bow to the right
+    const im = SPR.ship, sw = 450, sh = im.height * sw / im.width;
+    ctx.save(); ctx.shadowColor = 'rgba(20,30,60,0.25)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
+    ctx.drawImage(im, 0, 540 - sh * tune.ship_deck, sw, sh); ctx.restore();
+  } else {
   fig(R(140, 300, 12, 250, 3), '#6b4226');
   fig(PL([152, 315, 262, 332, 252, 470, 152, 482]), '#f1e3c2');
   fig(R(186, 350, 30, 26, 2), '#d9c59a'); ln([190, 356, 212, 356], '#8a6b3a', 1.5); ln([190, 368, 212, 368], '#8a6b3a', 1.5);
@@ -970,22 +1143,30 @@ function drawShip(st) {
   ln([52, 565, 418, 565], '#5a341c', 2); ln([66, 590, 405, 590], '#5a341c', 2);
   fig(R(40, 536, 388, 12, 4), '#c9893e');
   for (let x = 110; x < 380; x += 70) { fig(E(x, 578, 9, 9), '#3a2416'); dot(x - 2, 576, 3, '#ffd27a'); }
+  }
+  for (let k = 0; k < tune.hull - hull; k++) { // holes from cannonballs, with a little smoke
+    const hx = 80 + hsh(k + 5) * 300, hy = 556 + hsh(k + 9) * 50;
+    fig(PL([hx - 14, hy - 8, hx + 4, hy - 12, hx + 15, hy, hx + 2, hy + 11, hx - 12, hy + 6]), '#1d0f12', { lw: 1.6 });
+    dot(hx + 4 + Math.sin(t * 3 + k) * 3, hy - 20 - ((t * 30 + k * 13) % 30), 6, 'rgba(90,80,90,0.45)');
+  }
   ctx.save(); ctx.translate(26, 585); ctx.scale(1, Math.cos(t * 14)); fig(E(0, 0, 7, 28), '#8b94a5'); ctx.restore();
   ctx.restore();
   fig(E(320, 534, 17, 17), '#5a3a22'); dot(320, 534, 5, '#f4c25a');
-  ctx.save(); ctx.translate(PIVOT.x, PIVOT.y); ctx.rotate(st.aimAng); ctx.translate(-st.recoil * 12, 0);
+  ctx.save(); ctx.translate(PIVOT.x, 500 + (PIVOT.y - 500 - off)); ctx.rotate(st.aimAng); ctx.translate(-st.recoil * 12, 0);
   fig(R(-26, -17, MUZZLE + 26, 34, 12), '#3a3550');
   fig(R(MUZZLE - 14, -21, 18, 42, 6), '#2a2640');
   fig(R(8, -18, 10, 36, 3), '#f4c25a');
   ctx.restore();
   fig(PL([296, 545, 364, 545, 348, 510, 312, 510]), '#6b4226');
   ctx.save(); ctx.translate(232, 540); drawPanda(20, {}); ctx.restore();
-  const wait = st.lineup.filter((_, i) => st.phase !== 'aim' || i !== st.sel);
+  const ready = !(st.reload > 0);
+  const wait = st.lineup.filter((_, i) => !ready || i !== st.sel);
   wait.slice(0, 5).forEach((id, i) => { const r = CREW[id].r() * 0.75; ctx.save(); ctx.translate(180 - i * 34, 536 - r * 0.9); ctx.scale(0.75, 0.75); CREW[id].draw(CREW[id].r(), skinOf(id), null); ctx.restore(); });
-  if (st.phase === 'aim' && st.lineup[st.sel]) {
+  if (ready && st.lineup[st.sel]) {
     const id = st.lineup[st.sel], r = CREW[id].r(), c = Math.cos(st.aimAng), s = Math.sin(st.aimAng);
-    ctx.save(); ctx.translate(PIVOT.x - c * 14, PIVOT.y - s * 14 - r - 6); CREW[id].draw(r, skinOf(id), null); ctx.restore();
+    ctx.save(); ctx.translate(PIVOT.x - c * 14, 500 - s * 14 - r - 6); CREW[id].draw(r, skinOf(id), null); ctx.restore();
   }
+  ctx.restore();
 }
 function drawDeck(d, i0, t) {
   d.balloons.forEach((b, i) => {
@@ -1014,22 +1195,29 @@ function drawProj(p) {
 }
 function drawWorld(st) {
   const c = st.cam, sx = Math.sin(st.t * 93) * st.shake, sy = Math.cos(st.t * 71) * st.shake;
-  drawSky(c.x * c.z, !st.L.whale);
+  drawSky(st.t * tune.sail_speed, !st.L.whale);
   ctx.save();
   ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(c.z, c.z); ctx.translate(-c.x, -c.y);
-  cloudRow(CLOUD_Y - 26, -600, st.L.w + 600, 110, 55, '#f9d6e0', 5);
-  if (st.L.whale) {
-    const f = st.decks[1], [ex, ey] = toWorld(f, f.w / 2, 10);
-    if (!f.gone) for (let k = 0; k <= 12; k++) { const x = ex + (1990 - ex) * k / 12, y = ey + (390 - ey) * k / 12 + Math.sin(k / 12 * Math.PI) * 30; fig(E(x, y, 8, 5, k % 2 ? 1.2 : 0.3), '#8a8f9c', { lw: 1.4 }); }
-    ctx.save(); ctx.translate(2150, 390 + Math.sin(st.t) * 8); drawWhale(0.8, !f.gone); ctx.restore();
+  const o1 = (st.t * tune.sail_speed * 0.6) % 1100;
+  cloudRow(CLOUD_Y - 26, -1100 - o1, VIEW_W + 1100, 110, 55, look === 'cartoon' ? '#f4fbff' : '#f9d6e0', 5);
+  const f = st.decks.find(d => d.flag);
+  if (f && f.spawned) { // the whale is towed behind the flagship
+    const wx = f.x + 470, wy = 380 + Math.sin(st.t) * 8, [ex, ey] = toWorld(f, f.w / 2, 10);
+    if (!f.gone) for (let k = 0; k <= 12; k++) { const x = ex + (wx - 160 - ex) * k / 12, y = ey + (wy - ey) * k / 12 + Math.sin(k / 12 * Math.PI) * 30; fig(E(x, y, 8, 5, k % 2 ? 1.2 : 0.3), '#8a8f9c', { lw: 1.4 }); }
+    ctx.save(); ctx.translate(wx, wy); drawWhale(0.8, !f.gone); ctx.restore();
   }
   let i0 = 0;
-  for (const d of st.decks) { if (!d.gone) drawDeck(d, i0, st.t); i0 += d.balloons.length; }
+  for (const d of st.decks) { if (!d.gone && d.spawned) drawDeck(d, i0, st.t); i0 += d.balloons.length; }
   for (const f of st.free) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang); ctx.translate(0, f.it.h / 2); drawItem(f.it); ctx.restore(); }
   drawShip(st);
   for (let i = 0; i + 1 < st.trail.length; i += 2) dot(st.trail[i], st.trail[i + 1], 4, 'rgba(255,255,255,0.7)');
   for (const p of st.projs) if (!p.dead) drawProj(p);
-  if (st.phase === 'aim' && scene === 'play') {
+  for (const sh of st.shells) {
+    ln([sh.x, sh.y, sh.x - sh.vx * 0.05, sh.y - sh.vy * 0.05], 'rgba(255,240,220,0.5)', 6);
+    fig(E(sh.x, sh.y, tune.shell_size, tune.shell_size), '#2a2640'); dot(sh.x - 4, sh.y - 5, 3, '#8b94a5');
+    dot(sh.x + Math.sin(st.t * 40) * 2, sh.y - tune.shell_size - 3, 4, '#ffb03a');
+  }
+  if (scene === 'play' && st.lineup.length) {
     let [x, y] = muzzle(st), [vx, vy] = aimVel(st); const h = 1 / 60, n = Math.round(tune.aim_preview / h);
     for (let i = 1; i <= n; i++) { vy += tune.gravity * h; x += vx * h; y += vy * h; if (i % 4 === 0) { fig(E(x, y, 6, 6), '#ffffff', { lw: 1.6 }); } }
   }
@@ -1042,28 +1230,43 @@ function drawWorld(st) {
     else if (p.kind === 'ring') { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.2 - a), 0, Math.PI * 2); ctx.strokeStyle = p.c; ctx.lineWidth = 6 * a + 1; ctx.stroke(); }
   }
   ctx.globalAlpha = 1;
-  cloudRow(CLOUD_Y + 40, -600, st.L.w + 600, 130, 62, '#fff1f4', 9);
+  const o2 = (st.t * tune.sail_speed) % 1300;
+  cloudRow(CLOUD_Y + 40, -1300 - o2, VIEW_W + 1300, 130, 62, '#fff1f4', 9);
   for (const f of st.floaters) { ctx.globalAlpha = Math.min(1, f.life * 2); text(f.s, f.x, f.y, 30, f.c, 'center', { bold: true, stroke: INK, lw: 5 }); }
   ctx.globalAlpha = 1;
   ctx.restore();
 }
 function drawHUD(st) {
-  card(16, 14, 290, 72);
-  text(`${st.lvl + 1}. ${st.L.ar}`, 290, 38, 24, ink(), 'right', { bold: true });
-  text(`الأعداء: ${foesAlive()}`, 290, 68, 19, ink2(), 'right');
-  text(`${st.score}`, 34, 52, 26, ink(), 'left', { bold: true });
+  card(16, 14, 330, 104);
+  text(`${st.lvl + 1}. ${st.L.ar}`, 326, 38, 24, ink(), 'right', { bold: true });
+  text(`الأعداء: ${foesAlive()}`, 326, 66, 18, ink2(), 'right');
+  text(`${st.score}`, 34, 40, 22, ink(), 'left', { bold: true });
+  for (let i = 0; i < tune.hull; i++) { // hull planks: the ship's health
+    const x = 40 + i * 32, y = 96, on = i < st.ship.hull;
+    fig(R(x - 13, y - 9, 26, 18, 4), on ? '#c2813f' : '#3d2a4a', { lw: 2 });
+    if (on) { dot(x - 8, y, 2, '#5a3a22'); dot(x + 8, y, 2, '#5a3a22'); }
+  }
+  text('السفينة', 326, 96, 18, ink2(), 'right');
+  for (const b of LIFT_BTNS) {
+    ctx.save(); ctx.translate(b.x, b.y); fig(E(0, 0, b.r, b.r), look === 'paper' ? '#f3e9d2' : '#3a2160');
+    fig(PL([0, 14 * b.dir, 13, -8 * b.dir, -13, -8 * b.dir]), look === 'paper' ? '#3b2a1e' : '#fff6e0', { noLine: true }); ctx.restore();
+  }
   for (const b of HUD_BTNS) hudIcon(b.id, b.x, b.y);
-  st.lineup.forEach((id, i) => { const p = portraitPos(i); drawPortrait(id, p.x, p.y, p.r, st.phase === 'aim' && i === st.sel, st.phase !== 'aim' || (!st.L.choose && i > 0)); });
-  if (st.lineup.length === 0 && st.phase !== 'aim') text('آخر طلقة!', 40, H - 52, 22, '#ffe9a8', 'left', { bold: true, stroke: INK, lw: 4 });
+  st.lineup.forEach((id, i) => { const p = portraitPos(i); drawPortrait(id, p.x, p.y, p.r, i === st.sel, st.reload > 0 || (!st.L.choose && i > 0)); });
+  if (st.reload > 0 && st.lineup.length) { const p = portraitPos(st.sel); ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - st.reload / tune.reload_time)); ctx.strokeStyle = '#9be37a'; ctx.lineWidth = 5; ctx.stroke(); }
+  if (st.lineup.length === 0) text('خلص الطاقم!', 40, H - 52, 22, '#ffe9a8', 'left', { bold: true, stroke: INK, lw: 4 });
   let hint = '';
-  if (st.phase === 'aim' && st.shots === 0) hint = st.L.aim;
-  else if (st.phase === 'aim' && st.L.choose) { const id = st.lineup[st.sel]; if (id) hint = `${CREW[id].ar}: ${CREW[id].ab.replace('المس: ', '')}  |  اختار بصورته أو 1-4`; }
-  else if (st.phase === 'flight') { const p = st.projs.find(q => !q.dead && !q.used); if (p) hint = st.shots === 1 && st.L.fly ? st.L.fly : CREW[p.id].ab; }
+  const live = st.projs.slice().reverse().find(q => !q.dead && !q.used);
+  const gunHot = st.decks.some(d => d.spawned && !d.gone && !d.falling && d.items.some(i => i.mat === 'gun' && !i.dead && i.cool <= 0 && i.charge > 0));
+  if (gunHot && st.gunTips < 3) hint = 'مدفع بيجهز! اطلع أو انزل بالسفينة (الأسهم على الشمال أو W/S) أو اضرب القذيفة في الهوا';
+  else if (live) hint = st.shots === 1 && st.L.fly ? st.L.fly : CREW[live.id].ab;
+  else if (st.shots === 0) hint = st.L.aim;
+  else if (st.L.choose) { const id = st.lineup[st.sel]; if (id) hint = `${CREW[id].ar}: ${CREW[id].ab.replace('المس: ', '')}  |  اختار بصورته أو 1-4`; }
   if (hint) {
     ctx.font = `20px ${FONT}`; const w = Math.min(820, ctx.measureText(hint).width + 60);
     card(W / 2 - w / 2, 100, w, 46); text(hint, W / 2, 123, 20, ink(), 'center');
   }
-  if (st.phase === 'aim' && st.shots === 0 && st.lvl === 0) { // the ghost hand teaches the pull
+  if (st.shots === 0 && st.lvl === 0) { // the ghost hand teaches the pull
     const [px, py] = worldToScreen(PIVOT.x, PIVOT.y), k = (st.t * 0.7) % 1;
     const hx = px - 20 - k * 120, hy = py + 10 + k * 70;
     ctx.setLineDash([6, 8]); ln([px, py, hx, hy], '#ffffff', 3); ctx.setLineDash([]);
@@ -1092,7 +1295,7 @@ const STORY = {
 function drawStoryArt(art, t) {
   ctx.save(); ctx.beginPath(); ctx.roundRect(140, 70, 1000, 440, 18); ctx.clip();
   drawSky(t * 30, false);
-  ctx.save(); ctx.translate(0, -60); cloudRow(560, 100, 1200, 90, 50, '#f9d6e0', 3); ctx.restore();
+  ctx.save(); ctx.translate(0, -60); cloudRow(560, 100, 1200, 90, 50, look === 'cartoon' ? '#f4fbff' : '#f9d6e0', 3); ctx.restore();
   const crew = (x, y, s) => CREW_IDS.forEach((id, i) => { ctx.save(); ctx.translate(x + i * 70 * s, y - CREW[id].r() * s); ctx.scale(s, s); CREW[id].draw(CREW[id].r(), skinOf(id), null); ctx.restore(); });
   if (art === 'whale' || art === 'free') { ctx.save(); ctx.translate(640, 300 + Math.sin(t) * 8); drawWhale(1.1, art !== 'free'); ctx.restore(); if (art === 'free') crew(330, 470, 1.2); }
   if (art === 'admiral') {
@@ -1271,48 +1474,48 @@ const scenes = {
       if (pressed('KeyR')) { startLevel(st.lvl); return; }
       st.t += dt;
       st.shake *= 0.88; st.recoil = Math.max(0, st.recoil - dt * 4);
-      updateCam(dt);
+      updateCam();
       if (st.hitstop > 0) { st.hitstop -= dt; return; }
       let sd = dt; if (st.slowT > 0) { st.slowT -= dt; sd = dt * tune.last_slowmo; }
-      if (st.phase === 'aim') {
-        if (down.has('ArrowUp')) st.aimAng -= 1.1 * dt;
-        if (down.has('ArrowDown')) st.aimAng += 1.1 * dt;
-        if (down.has('ArrowRight')) st.aimPow += 0.6 * dt;
-        if (down.has('ArrowLeft')) st.aimPow -= 0.6 * dt;
-        st.aimAng = Math.max(-1.5, Math.min(0.4, st.aimAng)); st.aimPow = Math.max(0.15, Math.min(1, st.aimPow));
-        if (st.L.choose) {
-          CREW_IDS.forEach((id, k) => { if (pressed('Digit' + (k + 1))) { const j = st.lineup.indexOf(id); if (j >= 0) st.sel = j; } });
-          if (pressed('Tab')) st.sel = (st.sel + 1) % st.lineup.length;
-        }
-        if (pressed('Space') && !st.drag) fire();
-      } else if (st.phase === 'flight') {
-        if (pressed('Space')) ability();
-        if (st.projs.every(p => p.dead)) { st.phase = 'settle'; st.settleT = 0; st.calmT = 0; }
+      if (down.has('ArrowUp')) st.aimAng -= 1.1 * dt;
+      if (down.has('ArrowDown')) st.aimAng += 1.1 * dt;
+      if (down.has('ArrowRight')) st.aimPow += 0.6 * dt;
+      if (down.has('ArrowLeft')) st.aimPow -= 0.6 * dt;
+      st.aimAng = Math.max(-1.5, Math.min(0.4, st.aimAng)); st.aimPow = Math.max(0.15, Math.min(1, st.aimPow));
+      st.liftHold = (down.has('KeyW') ? -1 : 0) + (down.has('KeyS') ? 1 : 0) + st.ptrLift;
+      if (st.L.choose && st.lineup.length) {
+        CREW_IDS.forEach((id, k) => { if (pressed('Digit' + (k + 1))) { const j = st.lineup.indexOf(id); if (j >= 0) st.sel = j; } });
+        if (pressed('Tab')) st.sel = (st.sel + 1) % st.lineup.length;
       }
+      if (pressed('Space')) { if (st.projs.some(p => !p.dead && !p.used)) ability(); else tryFire(); }
+      if (pressed('KeyF') || pressed('Enter')) tryFire();
       sim(sd);
-      if (st.phase === 'settle') {
-        st.settleT += sd; st.calmT = calm() ? st.calmT + sd : 0;
-        if (st.calmT >= tune.settle_time || st.settleT >= tune.settle_max) judge();
-      }
+      if (st.sel >= st.lineup.length) st.sel = 0;
+      const foes = foesAlive(), allIn = st.decks.every(d => d.spawned);
+      if (st.ship.hull <= 0) { st.endT += sd; if (st.endT > 1) lose('السفينة غرقت!'); }
+      else if (allIn && foes === 0) { st.endT += sd; if ((st.endT > 1.2 && calm()) || st.endT > 4) win(); }
+      else if (!st.lineup.length && st.projs.every(p => p.dead) && !st.booms.length) { st.endT += sd; if (st.endT > 2.5) lose('خلص الطاقم'); }
+      else st.endT = 0;
     },
     pointer(e) {
       const st = state;
       if (e.type === 'down') {
         const b = HUD_BTNS.find(q => inCirc(e, q));
         if (b) { if (b.id === 'pause') scene = 'pause'; else if (b.id === 'retry') startLevel(st.lvl); else if (b.id === 'look') toggleLook(); else setMuted(!muted); return; }
-        if (st.phase === 'aim' && st.L.choose) {
+        const lb = LIFT_BTNS.find(q => inCirc(e, q));
+        if (lb) { st.ptrLift = lb.dir; return; }
+        if (st.L.choose) {
           const i = st.lineup.findIndex((_, k) => inCirc(e, portraitPos(k)));
           if (i >= 0) { st.sel = i; SFX.click(); return; }
         }
-        if (st.phase === 'aim') st.drag = { sx: e.x, sy: e.y, x: e.x, y: e.y };
-        else if (st.phase === 'flight') ability();
+        st.drag = { sx: e.x, sy: e.y, x: e.x, y: e.y };
       } else if (e.type === 'move' && st.drag) {
         const d = st.drag; d.x = e.x; d.y = e.y;
         const dx = d.sx - d.x, dy = d.sy - d.y, len = Math.hypot(dx, dy);
-        if (len > 10) { st.aimAng = Math.max(-1.5, Math.min(0.4, Math.atan2(dy, dx))); st.aimPow = Math.max(0.15, Math.min(1, len / tune.max_drag / VIEW_S * VIEW_S)); }
-      } else if (e.type === 'up' && st.drag) {
-        const d = st.drag, len = Math.hypot(d.sx - d.x, d.sy - d.y); st.drag = null;
-        if (len > 25) fire();
+        if (len > 15) { st.aimAng = Math.max(-1.5, Math.min(0.4, Math.atan2(dy, dx))); st.aimPow = Math.max(0.15, Math.min(1, len / tune.max_drag)); }
+      } else if (e.type === 'up') {
+        st.ptrLift = 0;
+        if (st.drag) { const d = st.drag, len = Math.hypot(d.sx - d.x, d.sy - d.y); st.drag = null; if (len > 25) tryFire(); else if (len < 15) ability(); }
       }
     },
     draw() { drawWorld(state); drawHUD(state); if (look === 'paper') grain(); },
@@ -1351,7 +1554,7 @@ const scenes = {
       card(W / 2 - 380, 150, 760, 410); title(state.gained, W / 2, 210, 54);
       for (let s = 0; s < 3; s++) star(W / 2 - 90 + s * 90, 300 - (s === 1 ? 14 : 0), s === 1 ? 44 : 36, s < state.stars ? '#ffd23a' : '#5a4a6a');
       text(`النقاط ${state.score}`, W / 2, 380, 28, ink(), 'center', { bold: true });
-      text(state.lineup.length >= 2 ? 'تلات نجوم!' : 'طلقة أقل = نجوم أكتر', W / 2, 420, 20, ink2());
+      text(state.stars === 3 ? 'تلات نجوم!' : 'خلي السفينة سليمة = نجوم أكتر', W / 2, 420, 20, ink2());
       overlayBtns('cleared').forEach((b, i) => drawBtn(b, i === 0));
     },
   },
