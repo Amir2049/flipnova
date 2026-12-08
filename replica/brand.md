@@ -1,4 +1,6 @@
-# Gravibang — brand
+# Gravibang: The Stolen Sun — brand (v2)
+
+> v2 (2026-12-08): world, heroes and enemies replaced after feedback that v1 had no story, looked too close to the genre leader, and had no skins or sizes. Story, cast, sizes, skins and worlds: see `story.md`. The sections below that mention Novas / Moonjacks / floating islands are superseded by story.md.
 
 Angle (from fixes.md): **fair**. Every star is earned by skill, never bought. Signature mechanic: **gravity**.
 

@@ -3,123 +3,287 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gravibang — Concept Sheet</title>
+<title>Gravibang: The Stolen Sun — Concept v2</title>
 <style>
-  :root{--bg:#1C1230;--surface:#2A1D47;--border:#3F2E66;--text:#FFF6E6;--muted:#C8BDE4;--accent:#FFB224;--aurora:#2EC4B6;--danger:#FF7A6B}
+  :root{--bg:#14102A;--surface:#221B42;--border:#3A2F66;--text:#FFF4E0;--muted:#CBBFE3;--gold:#FFB52E;--nile:#22C3B5;--terra:#E8704A}
   *{box-sizing:border-box;margin:0}
-  body{background:var(--bg);color:var(--text);font:600 16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif;padding:32px}
-  h1{font-size:52px;font-weight:900;letter-spacing:1px;direction:ltr;text-align:center;color:var(--accent);text-shadow:0 5px 0 #7a4a00}
-  .tag{text-align:center;color:var(--muted);margin:6px 0 28px}
-  h2{font-size:22px;margin:28px 0 12px;color:var(--aurora)}
-  .scene{border-radius:24px;overflow:hidden;border:4px solid var(--border);box-shadow:0 8px 0 #120B22}
-  .row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-  .card{background:var(--surface);border:3px solid var(--border);border-radius:18px;padding:10px;text-align:center;box-shadow:0 4px 0 #120B22}
-  .card b{display:block;color:var(--accent);direction:ltr}
+  body{background:var(--bg);color:var(--text);font:600 16px/1.55 system-ui,"Segoe UI",Tahoma,sans-serif;padding:28px}
+  h1{font-size:56px;font-weight:900;direction:ltr;text-align:center;color:var(--gold);text-shadow:0 5px 0 #7a4a00;letter-spacing:1px}
+  .sub{direction:ltr;text-align:center;color:var(--nile);font-weight:900;letter-spacing:6px;margin-top:-6px}
+  .tag{text-align:center;color:var(--muted);margin:8px auto 22px;max-width:760px}
+  h2{font-size:22px;margin:30px 0 12px;color:var(--nile)}
+  .scene{border-radius:24px;overflow:hidden;border:4px solid var(--border);box-shadow:0 8px 0 #0B0818}
+  svg.s{display:block;direction:ltr}
+  .grid{display:grid;gap:12px}
+  .g6{grid-template-columns:repeat(6,1fr)} .g5{grid-template-columns:repeat(5,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--surface);border:3px solid var(--border);border-radius:18px;padding:10px;text-align:center;box-shadow:0 4px 0 #0B0818;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+  .card b{color:var(--gold);direction:ltr;font-size:18px}
   .card span{font-size:13px;color:var(--muted)}
-  .pal{display:flex;gap:10px;flex-wrap:wrap}
-  .sw{width:120px;border-radius:14px;overflow:hidden;border:3px solid var(--border)}
-  .sw div{height:56px}.sw p{font-size:12px;padding:6px;background:var(--surface);direction:ltr;text-align:center}
-  .ui{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-  .btn{background:var(--accent);color:#2A1600;font-weight:900;font-size:20px;padding:12px 28px;border-radius:999px;box-shadow:0 5px 0 #a86a00}
-  .stars{font-size:40px;color:var(--accent);letter-spacing:4px;text-shadow:0 4px 0 #7a4a00}
+  .size{display:inline-block;background:var(--nile);color:#06231f;border-radius:999px;padding:0 10px;font-size:12px;font-weight:900;direction:ltr;margin:4px 0}
+  .size.e{background:var(--terra);color:#2a0d00}
+  .story{background:var(--surface);border:3px solid var(--border);border-radius:18px;padding:18px;color:var(--muted)}
+  .story b{color:var(--text)}
+  .ruler{border-top:3px dashed var(--border);margin-top:6px;width:100%}
 </style>
 </head>
 <body>
 <h1>GRAVIBANG</h1>
-<p class="tag">اقلب الجاذبية. اهدم الحصن. كل نجمة تكسبها بمهارتك.</p>
+<p class="sub">THE STOLEN SUN</p>
+<p class="tag">سرق سلطان الرمال قرص الشمس وكسره إلى سبع شظايا، فغرقت الصحراء في ليل لا ينتهي وجُنّت الجاذبية. عصابة الواحة تبني منجنيقاً من نخلة وتنطلق لاسترجاع الشمس — حصناً بعد حصن.</p>
+
+<svg width="0" height="0" style="position:absolute">
+<defs>
+  <!-- ===== HEROES ===== (origin = feet center, facing right) -->
+  <g id="zizo"><!-- jerboa S -->
+    <path d="M-14 -10 C-40 -6 -52 4 -60 -12" stroke="#1A1020" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M-14 -10 C-40 -6 -52 4 -60 -12" stroke="#E9C08A" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-62" cy="-15" rx="7" ry="5" fill="#fff" stroke="#1A1020" stroke-width="3"/>
+    <ellipse cx="4" cy="-3" rx="12" ry="5" fill="#E9C08A" stroke="#1A1020" stroke-width="3"/>
+    <ellipse cx="0" cy="-20" rx="17" ry="16" fill="#E9C08A" stroke="#1A1020" stroke-width="4"/>
+    <ellipse cx="-3" cy="-46" rx="6" ry="17" fill="#E9C08A" stroke="#1A1020" stroke-width="3.5" transform="rotate(-18 -3 -46)"/>
+    <ellipse cx="10" cy="-46" rx="6" ry="17" fill="#E9C08A" stroke="#1A1020" stroke-width="3.5" transform="rotate(14 10 -46)"/>
+    <ellipse cx="10" cy="-46" rx="2.5" ry="11" fill="#F4A3A3" transform="rotate(14 10 -46)"/>
+    <ellipse cx="7" cy="-24" rx="6.5" ry="7.5" fill="#fff" stroke="#1A1020" stroke-width="2.5"/>
+    <circle cx="9" cy="-23" r="3.6" fill="#1A1020"/><circle cx="10" cy="-25" r="1.2" fill="#fff"/>
+    <circle cx="17" cy="-16" r="2.5" fill="#1A1020"/>
+    <path d="M6 -11 Q11 -8 14 -11" stroke="#1A1020" stroke-width="2.5" fill="none"/>
+  </g>
+  <g id="fanous"><!-- fennec M, with lantern -->
+    <path d="M-22 -18 Q-46 -30 -40 -6 Q-30 2 -20 -8" fill="#F2A65A" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-40 -8 Q-36 -2 -30 -6" fill="#fff" stroke="#1A1020" stroke-width="3"/>
+    <ellipse cx="0" cy="-20" rx="22" ry="20" fill="#F2A65A" stroke="#1A1020" stroke-width="4"/>
+    <ellipse cx="0" cy="-14" rx="14" ry="10" fill="#FFE8C8"/>
+    <path d="M-16 -46 L-30 -92 L-2 -56Z" fill="#F2A65A" stroke="#1A1020" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-15 -54 L-25 -84 L-7 -60Z" fill="#F7C2B4"/>
+    <path d="M8 -54 L24 -96 L22 -50Z" fill="#F2A65A" stroke="#1A1020" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M11 -58 L21 -86 L19 -56Z" fill="#F7C2B4"/>
+    <ellipse cx="0" cy="-48" rx="20" ry="17" fill="#F2A65A" stroke="#1A1020" stroke-width="4"/>
+    <ellipse cx="6" cy="-42" rx="12" ry="9" fill="#FFE8C8"/>
+    <ellipse cx="-4" cy="-52" rx="5.5" ry="6.5" fill="#fff" stroke="#1A1020" stroke-width="2.5"/><ellipse cx="10" cy="-52" rx="5.5" ry="6.5" fill="#fff" stroke="#1A1020" stroke-width="2.5"/>
+    <circle cx="-2" cy="-51" r="3" fill="#1A1020"/><circle cx="12" cy="-51" r="3" fill="#1A1020"/>
+    <path d="M-11 -61 L0 -58 M20 -61 L10 -58" stroke="#1A1020" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="19" cy="-41" r="3.2" fill="#1A1020"/>
+    <path d="M6 -36 Q12 -32 17 -36" stroke="#1A1020" stroke-width="2.5" fill="none"/>
+    <!-- lantern -->
+    <path d="M22 -26 L30 -36" stroke="#1A1020" stroke-width="3"/>
+    <circle cx="36" cy="-26" r="14" fill="#FFB52E" opacity=".35"/>
+    <path d="M30 -36 L42 -36 L44 -18 L28 -18Z" fill="#FFD66B" stroke="#1A1020" stroke-width="3"/>
+    <path d="M28 -18 L44 -18 L40 -13 L32 -13Z M33 -36 L36 -42 L39 -36" fill="#C9862B" stroke="#1A1020" stroke-width="2.5"/>
+  </g>
+  <g id="khepri"><!-- scarab S -->
+    <path d="M-14 -2 L-22 4 M-4 -2 L-8 6 M8 -2 L12 6 M16 -4 L24 2" stroke="#1A1020" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-16" rx="22" ry="16" fill="#1F7F86" stroke="#1A1020" stroke-width="4"/>
+    <path d="M0 -32 L0 -1" stroke="#1A1020" stroke-width="3"/>
+    <path d="M-16 -22 Q-8 -30 0 -30 Q8 -30 16 -22" stroke="#FFD66B" stroke-width="3" fill="none"/>
+    <ellipse cx="22" cy="-16" rx="10" ry="9" fill="#2C9AA0" stroke="#1A1020" stroke-width="3.5"/>
+    <path d="M26 -24 L34 -34 L36 -26" fill="#FFB52E" stroke="#1A1020" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="25" cy="-17" rx="4" ry="4.5" fill="#fff" stroke="#1A1020" stroke-width="2"/><circle cx="26" cy="-17" r="2.2" fill="#1A1020"/>
+    <path d="M19 -22 L28 -21" stroke="#1A1020" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g id="bastet"><!-- sand cat M -->
+    <path d="M-22 -14 Q-52 -16 -44 -46" stroke="#1A1020" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M-22 -14 Q-52 -16 -44 -46" stroke="#D9B27C" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-4" cy="-18" rx="24" ry="17" fill="#D9B27C" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-12 -4 L-12 0 M6 -4 L6 0" stroke="#1A1020" stroke-width="7" stroke-linecap="round"/>
+    <path d="M2 -64 L-2 -86 L12 -70Z M22 -70 L32 -88 L32 -64Z" fill="#D9B27C" stroke="#1A1020" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="16" cy="-50" rx="20" ry="18" fill="#D9B27C" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-4 -34 Q16 -24 34 -34" stroke="#1F7F86" stroke-width="6" fill="none"/>
+    <circle cx="16" cy="-27" r="4" fill="#FFB52E" stroke="#1A1020" stroke-width="2"/>
+    <path d="M4 -54 Q10 -58 14 -53 M20 -53 Q25 -58 31 -54" stroke="#1A1020" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M3 -51 L-2 -50 M32 -51 L37 -50" stroke="#1A1020" stroke-width="3" stroke-linecap="round"/>
+    <path d="M17 -46 L15 -42 L19 -42Z" fill="#F4A3A3" stroke="#1A1020" stroke-width="1.5"/>
+    <path d="M12 -39 Q17 -36 22 -39" stroke="#1A1020" stroke-width="2.5" fill="none"/>
+  </g>
+  <g id="gamal"><!-- camel L -->
+    <path d="M-40 -6 L-40 6 M-22 -6 L-22 6 M18 -6 L18 6 M34 -6 L34 6" stroke="#1A1020" stroke-width="10" stroke-linecap="round"/>
+    <path d="M-40 -6 L-40 6 M-22 -6 L-22 6 M18 -6 L18 6 M34 -6 L34 6" stroke="#C98B4F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-52 -14 Q-56 -40 -30 -44 Q-20 -76 2 -48 Q16 -70 30 -44 Q48 -40 46 -14 Q0 -2 -52 -14Z" fill="#C98B4F" stroke="#1A1020" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-30 -30 L30 -30" stroke="#E8704A" stroke-width="6"/><path d="M-30 -30 L30 -30" stroke="#FFB52E" stroke-width="2" stroke-dasharray="4 4"/>
+    <path d="M40 -26 Q56 -40 54 -70 L70 -78" stroke="#1A1020" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M40 -26 Q56 -40 54 -70 L70 -78" stroke="#C98B4F" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <ellipse cx="72" cy="-80" rx="20" ry="13" fill="#C98B4F" stroke="#1A1020" stroke-width="4"/>
+    <ellipse cx="84" cy="-76" rx="9" ry="8" fill="#E2B888" stroke="#1A1020" stroke-width="3"/>
+    <path d="M60 -88 Q68 -84 78 -88" stroke="#1A1020" stroke-width="3.5" fill="#E2B888"/>
+    <circle cx="70" cy="-86" r="2.6" fill="#1A1020"/>
+    <path d="M58 -92 L62 -98" stroke="#1A1020" stroke-width="4" stroke-linecap="round"/>
+    <path d="M80 -70 Q86 -68 90 -71" stroke="#1A1020" stroke-width="2.5" fill="none"/>
+  </g>
+  <g id="bata"><!-- hippo XL -->
+    <path d="M-34 -6 L-34 6 M-12 -4 L-12 6 M14 -4 L14 6 M34 -6 L34 6" stroke="#1A1020" stroke-width="16" stroke-linecap="round"/>
+    <path d="M-34 -6 L-34 6 M-12 -4 L-12 6 M14 -4 L14 6 M34 -6 L34 6" stroke="#8E7BB5" stroke-width="10" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-36" rx="50" ry="36" fill="#8E7BB5" stroke="#1A1020" stroke-width="5"/>
+    <ellipse cx="0" cy="-24" rx="34" ry="18" fill="#B9A9DA"/>
+    <ellipse cx="38" cy="-50" rx="30" ry="24" fill="#8E7BB5" stroke="#1A1020" stroke-width="5"/>
+    <ellipse cx="56" cy="-42" rx="20" ry="16" fill="#B9A9DA" stroke="#1A1020" stroke-width="4"/>
+    <ellipse cx="54" cy="-46" rx="3" ry="4" fill="#1A1020"/><ellipse cx="64" cy="-44" rx="3" ry="4" fill="#1A1020"/>
+    <circle cx="26" cy="-74" r="7" fill="#8E7BB5" stroke="#1A1020" stroke-width="3.5"/><circle cx="44" cy="-76" r="7" fill="#8E7BB5" stroke="#1A1020" stroke-width="3.5"/>
+    <ellipse cx="30" cy="-60" rx="5.5" ry="6" fill="#fff" stroke="#1A1020" stroke-width="2.5"/><ellipse cx="44" cy="-61" rx="5.5" ry="6" fill="#fff" stroke="#1A1020" stroke-width="2.5"/>
+    <circle cx="32" cy="-59" r="3" fill="#1A1020"/><circle cx="46" cy="-60" r="3" fill="#1A1020"/>
+    <path d="M44 -32 Q54 -26 66 -32" stroke="#1A1020" stroke-width="3" fill="none"/>
+    <circle cx="22" cy="-46" r="4" fill="#F4A3A3" opacity=".7"/>
+  </g>
+  <!-- ===== ENEMIES ===== -->
+  <g id="mumling"><!-- S -->
+    <ellipse cx="0" cy="-16" rx="14" ry="16" fill="#EDE3CC" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-13 -24 L13 -20 M-14 -14 L12 -10 M-12 -4 L13 -6" stroke="#B9AE95" stroke-width="3"/>
+    <path d="M-12 -20 L12 -20 L12 -13 L-12 -13Z" fill="#1A1020"/>
+    <circle cx="-5" cy="-16.5" r="3" fill="#7CF0C8"/><circle cx="5" cy="-16.5" r="3" fill="#7CF0C8"/>
+    <path d="M10 -6 Q22 -2 20 8" stroke="#EDE3CC" stroke-width="4" fill="none"/><path d="M10 -6 Q22 -2 20 8" stroke="#1A1020" stroke-width="1.5" fill="none"/>
+  </g>
+  <g id="jackal"><!-- M, shield -->
+    <path d="M-6 -50 L-12 -84 L2 -56Z M8 -56 L16 -86 L18 -52Z" fill="#2B2540" stroke="#1A1020" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="4" cy="-22" rx="18" ry="22" fill="#3A3157" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-10 -52 Q4 -62 18 -50 L30 -38 L16 -34 Q2 -32 -10 -40Z" fill="#2B2540" stroke="#1A1020" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-8 -48 L18 -48" stroke="#FFB52E" stroke-width="4"/>
+    <circle cx="6" cy="-44" r="3" fill="#FF6B5A"/>
+    <path d="M28 -40 L34 -36" stroke="#1A1020" stroke-width="3"/>
+    <rect x="-26" y="-40" width="16" height="36" rx="6" fill="#C98B4F" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-18 -34 L-18 -10" stroke="#FFB52E" stroke-width="3"/><circle cx="-18" cy="-22" r="4" fill="#FFB52E" stroke="#1A1020" stroke-width="2"/>
+  </g>
+  <g id="brute"><!-- L sandstone statue -->
+    <rect x="-34" y="-74" width="68" height="70" rx="10" fill="#D6A866" stroke="#1A1020" stroke-width="5"/>
+    <path d="M-34 -52 L34 -52 M-10 -74 L-14 -52 M18 -52 L14 -4 M-34 -28 L14 -28" stroke="#A97A3E" stroke-width="3"/>
+    <rect x="-24" y="-98" width="48" height="30" rx="8" fill="#D6A866" stroke="#1A1020" stroke-width="5"/>
+    <path d="M-16 -86 L-4 -84 M6 -84 L18 -86" stroke="#1A1020" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="-10" cy="-80" r="3.5" fill="#FF6B5A"/><circle cx="12" cy="-80" r="3.5" fill="#FF6B5A"/>
+    <path d="M-10 -72 L12 -72" stroke="#1A1020" stroke-width="3.5"/>
+    <rect x="-50" y="-66" width="16" height="42" rx="7" fill="#D6A866" stroke="#1A1020" stroke-width="4"/><rect x="34" y="-66" width="16" height="42" rx="7" fill="#D6A866" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-30 -4 L-30 4 M26 -4 L26 4" stroke="#1A1020" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <g id="wisp"><!-- M djinn wisp -->
+    <path d="M0 -6 Q-14 -2 -6 10 Q-22 8 -14 -10 Q-26 -22 -8 -30" fill="#7B5CE0" stroke="#1A1020" stroke-width="3.5"/>
+    <ellipse cx="2" cy="-40" rx="18" ry="16" fill="#7B5CE0" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-12 -52 Q2 -66 16 -52" fill="#E8704A" stroke="#1A1020" stroke-width="3.5"/>
+    <circle cx="-4" cy="-41" r="4" fill="#FFD66B"/><circle cx="8" cy="-41" r="4" fill="#FFD66B"/>
+    <path d="M-4 -31 Q2 -28 8 -32" stroke="#1A1020" stroke-width="2.5" fill="none"/>
+  </g>
+  <g id="sultan"><!-- XXL boss -->
+    <path d="M0 0 Q-40 -10 -20 -40 Q-60 -40 -40 -80 Q-10 -70 -20 -110" fill="#5B3FC4" stroke="#1A1020" stroke-width="5"/>
+    <path d="M-60 -150 Q-70 -110 -30 -100 L30 -100 Q70 -110 60 -150 Q0 -120 -60 -150Z" fill="#5B3FC4" stroke="#1A1020" stroke-width="5"/>
+    <ellipse cx="0" cy="-150" rx="58" ry="52" fill="#6E4FE0" stroke="#1A1020" stroke-width="5"/>
+    <path d="M-60 -170 Q0 -240 60 -170 Q0 -200 -60 -170Z" fill="#FFF4E0" stroke="#1A1020" stroke-width="5"/>
+    <path d="M-62 -168 Q0 -196 62 -168" stroke="#E8704A" stroke-width="10" fill="none"/>
+    <circle cx="0" cy="-200" r="12" fill="#FFB52E" stroke="#1A1020" stroke-width="4"/>
+    <path d="M-30 -160 L-8 -152 M30 -160 L8 -152" stroke="#1A1020" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="-20" cy="-144" rx="9" ry="7" fill="#FFD66B" stroke="#1A1020" stroke-width="3"/><ellipse cx="20" cy="-144" rx="9" ry="7" fill="#FFD66B" stroke="#1A1020" stroke-width="3"/>
+    <circle cx="-18" cy="-143" r="3.5" fill="#1A1020"/><circle cx="22" cy="-143" r="3.5" fill="#1A1020"/>
+    <path d="M-34 -118 Q-20 -126 0 -120 Q20 -126 34 -118 Q20 -112 0 -116 Q-20 -112 -34 -118Z" fill="#1A1020"/>
+    <path d="M-16 -110 Q0 -100 16 -110" stroke="#1A1020" stroke-width="4" fill="none"/>
+    <circle cx="70" cy="-120" r="22" fill="#FFB52E" stroke="#1A1020" stroke-width="5"/>
+    <path d="M58 -132 L82 -108 M82 -132 L66 -120" stroke="#1A1020" stroke-width="3"/>
+  </g>
+  <!-- palm catapult -->
+  <g id="catapult">
+    <path d="M0 0 Q-6 -60 18 -120" stroke="#1A1020" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M0 0 Q-6 -60 18 -120" stroke="#8A5A33" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M-4 -30 L6 -28 M-4 -60 L6 -58 M2 -90 L12 -88" stroke="#5E3A1E" stroke-width="3"/>
+    <g stroke="#1A1020" stroke-width="4" fill="#2E9E5B" stroke-linejoin="round">
+      <path d="M18 -120 Q50 -140 80 -112 Q48 -124 18 -120Z"/><path d="M18 -120 Q-10 -150 -44 -128 Q-10 -130 18 -120Z"/>
+      <path d="M18 -120 Q30 -160 62 -164 Q36 -146 18 -120Z"/><path d="M18 -120 Q0 -160 -26 -166 Q-4 -146 18 -120Z"/>
+    </g>
+    <ellipse cx="22" cy="-112" rx="22" ry="12" fill="#C98B4F" stroke="#1A1020" stroke-width="4"/>
+    <path d="M4 -112 L40 -112 M8 -106 L36 -106" stroke="#8A5A33" stroke-width="2.5"/>
+  </g>
+</defs>
+</svg>
 
 <div class="scene">
-<svg viewBox="0 0 1200 520" width="100%" style="display:block;direction:ltr">
+<svg class="s" viewBox="0 0 1200 560" width="100%">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1650"/><stop offset=".6" stop-color="#5B2A7A"/><stop offset="1" stop-color="#E0697A"/></linearGradient>
-    <linearGradient id="aur" x1="0" x2="1"><stop offset="0" stop-color="#2EC4B6" stop-opacity="0"/><stop offset=".5" stop-color="#2EC4B6" stop-opacity=".55"/><stop offset="1" stop-color="#7CF0C8" stop-opacity="0"/></linearGradient>
-    <radialGradient id="star" cx=".4" cy=".35"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFB224"/></radialGradient>
-    <radialGradient id="moon" cx=".4" cy=".35"><stop offset="0" stop-color="#CFC6E0"/><stop offset="1" stop-color="#8E80A8"/></radialGradient>
+    <linearGradient id="nsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140F33"/><stop offset=".65" stop-color="#3B2470"/><stop offset="1" stop-color="#8A3E6E"/></linearGradient>
+    <radialGradient id="shard"><stop offset="0" stop-color="#FFF1B0"/><stop offset=".5" stop-color="#FFB52E"/><stop offset="1" stop-color="#FFB52E" stop-opacity="0"/></radialGradient>
+    <linearGradient id="dune" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98B4F"/><stop offset="1" stop-color="#7A4A2A"/></linearGradient>
   </defs>
-  <rect width="1200" height="520" fill="url(#sky)"/>
-  <path d="M0 120 C300 40 500 200 800 90 S1100 60 1200 110 L1200 170 C1000 130 900 230 650 160 S200 140 0 190Z" fill="url(#aur)"/>
-  <g fill="#fff" opacity=".8"><circle cx="90" cy="60" r="2"/><circle cx="260" cy="30" r="1.5"/><circle cx="420" cy="80" r="2"/><circle cx="700" cy="40" r="1.5"/><circle cx="980" cy="70" r="2"/><circle cx="1130" cy="30" r="1.5"/><circle cx="560" cy="25" r="1.5"/></g>
-  <circle cx="1050" cy="110" r="46" fill="#F7E9C8" opacity=".9"/>
-  <!-- launch island -->
-  <path d="M40 420 Q170 380 300 420 L270 470 Q170 520 80 470Z" fill="#4B3A2A" stroke="#1A1020" stroke-width="5"/>
-  <path d="M40 420 Q170 380 300 420 L300 432 Q170 396 40 432Z" fill="#5EE6A8" stroke="#1A1020" stroke-width="4"/>
-  <!-- crystal launcher -->
-  <path d="M175 410 L160 300 M175 410 L200 300" stroke="#6A4A2E" stroke-width="16" stroke-linecap="round"/>
-  <path d="M175 410 L160 300 M175 410 L200 300" stroke="#1A1020" stroke-width="22" stroke-linecap="round" opacity=".0"/>
-  <polygon points="150,300 160,270 170,300" fill="#2EC4B6" stroke="#1A1020" stroke-width="4"/>
-  <polygon points="190,300 200,270 210,300" fill="#2EC4B6" stroke="#1A1020" stroke-width="4"/>
-  <path d="M160 300 Q150 330 140 318 Q170 345 200 300" fill="none" stroke="#FF7A6B" stroke-width="5"/>
-  <!-- trajectory -->
-  <g fill="#FFF6E6" opacity=".7"><circle cx="260" cy="250" r="5"/><circle cx="340" cy="200" r="5"/><circle cx="430" cy="170" r="5"/><circle cx="520" cy="160" r="5"/><circle cx="610" cy="170" r="5"/></g>
-  <!-- flying Nova with flip ring -->
-  <g transform="translate(690 190)">
-    <circle r="44" fill="none" stroke="#2EC4B6" stroke-width="4" stroke-dasharray="10 8"/>
-    <path d="M-30 -6 L-48 -2 L-30 4Z" fill="#FFB224" stroke="#1A1020" stroke-width="3" opacity=".7"/>
-    <circle r="28" fill="url(#star)" stroke="#1A1020" stroke-width="5"/>
-    <path d="M-8 -30 L0 -44 L8 -30" fill="#FFB224" stroke="#1A1020" stroke-width="4"/>
-    <ellipse cx="-9" cy="-4" rx="7" ry="9" fill="#fff" stroke="#1A1020" stroke-width="3"/><ellipse cx="9" cy="-4" rx="7" ry="9" fill="#fff" stroke="#1A1020" stroke-width="3"/>
-    <circle cx="-7" cy="-2" r="3.5" fill="#1A1020"/><circle cx="11" cy="-2" r="3.5" fill="#1A1020"/>
-    <path d="M-16 -16 L-3 -12 M16 -16 L3 -12" stroke="#1A1020" stroke-width="4" stroke-linecap="round"/>
-    <path d="M-8 12 Q0 6 8 12" stroke="#1A1020" stroke-width="4" fill="#7a2a00"/>
-    <text x="0" y="-58" text-anchor="middle" fill="#2EC4B6" font-weight="900" font-size="18">FLIP!</text>
+  <rect width="1200" height="560" fill="url(#nsky)"/>
+  <g fill="#fff"><circle cx="80" cy="50" r="2"/><circle cx="240" cy="90" r="1.5"/><circle cx="380" cy="40" r="2"/><circle cx="520" cy="110" r="1.5"/><circle cx="760" cy="30" r="2"/><circle cx="900" cy="80" r="1.5"/><circle cx="1150" cy="50" r="2"/></g>
+  <!-- broken sun shards -->
+  <circle cx="600" cy="90" r="70" fill="url(#shard)" opacity=".8"/>
+  <g stroke="#1A1020" stroke-width="4" stroke-linejoin="round" fill="#FFB52E">
+    <path d="M570 70 L600 52 L604 92 Z"/><path d="M612 58 L640 80 L606 98Z" fill="#FFD66B"/><path d="M580 104 L604 100 L596 128Z"/>
   </g>
-  <!-- fort island (floating) -->
-  <path d="M780 440 Q960 410 1140 440 L1100 490 Q960 530 820 490Z" fill="#4B3A2A" stroke="#1A1020" stroke-width="5"/>
-  <path d="M780 440 Q960 410 1140 440 L1140 452 Q960 422 780 452Z" fill="#9C8FB3" stroke="#1A1020" stroke-width="4"/>
-  <!-- fort: moonrock, ice crystal, junk metal, wood -->
-  <g stroke="#1A1020" stroke-width="4">
-    <rect x="840" y="330" width="26" height="110" fill="#C98A4B"/><rect x="1050" y="330" width="26" height="110" fill="#C98A4B"/>
-    <rect x="830" y="310" width="256" height="22" fill="#B7C7D6"/>
-    <rect x="900" y="360" width="22" height="80" fill="#8FE3F0" opacity=".85"/><rect x="995" y="360" width="22" height="80" fill="#8FE3F0" opacity=".85"/>
-    <rect x="890" y="250" width="140" height="22" fill="#C98A4B"/>
-    <rect x="900" y="272" width="22" height="38" fill="#9C8FB3"/><rect x="998" y="272" width="22" height="38" fill="#9C8FB3"/>
-    <polygon points="900,250 960,200 1020,250" fill="#9C8FB3"/>
+  <!-- upside-down floating pyramid -->
+  <g transform="translate(330 150)">
+    <path d="M-80 -40 L80 -40 L0 70Z" fill="#D6A866" stroke="#1A1020" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-50 -10 L50 -10 M-25 25 L25 25 M0 -40 L0 70" stroke="#A97A3E" stroke-width="3"/>
+    <path d="M-70 -48 Q0 -60 70 -48" stroke="#E9C08A" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+    <text x="0" y="-62" text-anchor="middle" fill="#22C3B5" font-weight="900" font-size="15">↑ GRAVITY ZONE ↑</text>
   </g>
-  <!-- Moonjacks -->
-  <g transform="translate(960 410)">
-    <circle r="26" fill="url(#moon)" stroke="#1A1020" stroke-width="5"/>
-    <path d="M-20 -22 L-14 -40 L-4 -24 M20 -22 L14 -40 L4 -24" fill="#9C8FB3" stroke="#1A1020" stroke-width="4"/>
-    <path d="M-24 -6 Q0 -18 24 -6 L22 6 Q0 -2 -22 6Z" fill="#FF7A6B" stroke="#1A1020" stroke-width="3"/>
-    <circle cx="-9" cy="-1" r="4" fill="#fff"/><circle cx="9" cy="-1" r="4" fill="#fff"/>
-    <circle cx="-9" cy="0" r="2" fill="#1A1020"/><circle cx="9" cy="0" r="2" fill="#1A1020"/>
-    <path d="M-8 13 Q0 18 8 11" stroke="#1A1020" stroke-width="3" fill="none"/>
+  <!-- dunes -->
+  <path d="M0 470 Q200 410 420 460 T820 450 T1200 440 L1200 560 L0 560Z" fill="url(#dune)" stroke="#1A1020" stroke-width="5"/>
+  <path d="M0 500 Q260 470 520 505 T1200 490 L1200 560 L0 560Z" fill="#6A3E22" opacity=".6"/>
+  <!-- catapult + loaded hero -->
+  <g transform="translate(130 470)"><use href="#catapult"/><g transform="translate(22 -118) scale(.75)"><use href="#zizo"/></g></g>
+  <!-- waiting crew by size -->
+  <g transform="translate(40 488) scale(.55)"><use href="#bata"/></g>
+  <g transform="translate(250 482) scale(.6)"><use href="#gamal"/></g>
+  <!-- flying Bastet with flip -->
+  <g fill="#FFF4E0" opacity=".6"><circle cx="260" cy="290" r="5"/><circle cx="330" cy="250" r="5"/><circle cx="400" cy="232" r="5"/><circle cx="470" cy="234" r="5"/></g>
+  <g transform="translate(560 300) scale(1,-1)"><circle cx="0" cy="40" r="58" fill="none" stroke="#22C3B5" stroke-width="4" stroke-dasharray="10 8"/><use href="#bastet"/></g>
+  <text x="560" y="190" text-anchor="middle" fill="#22C3B5" font-weight="900" font-size="22">FLIP!</text>
+  <!-- fort: sandstone, mud brick, clay jars, papyrus, gold -->
+  <g stroke="#1A1020" stroke-width="4" stroke-linejoin="round">
+    <rect x="820" y="350" width="28" height="112" fill="#B9874F"/><rect x="1080" y="340" width="28" height="122" fill="#B9874F"/>
+    <rect x="810" y="326" width="310" height="24" fill="#D6A866"/>
+    <rect x="900" y="400" width="24" height="62" fill="#9C6A3C"/><rect x="1000" y="400" width="24" height="62" fill="#9C6A3C"/>
+    <path d="M944 462 Q930 432 944 418 L956 410 L968 418 Q982 432 968 462Z" fill="#E8704A"/>
+    <rect x="870" y="250" width="200" height="22" fill="#E9D9A6"/>
+    <path d="M880 250 L880 270 M900 250 L900 270 M920 250 L920 270 M940 250 L940 270 M960 250 L960 270 M980 250 L980 270 M1000 250 L1000 270 M1020 250 L1020 270 M1040 250 L1040 270 M1060 250 L1060 270" stroke="#B8A56A" stroke-width="2"/>
+    <rect x="880" y="272" width="24" height="54" fill="#B9874F"/><rect x="1036" y="272" width="24" height="54" fill="#B9874F"/>
+    <path d="M900 250 L970 196 L1040 250Z" fill="#D6A866"/>
+    <rect x="955" y="186" width="30" height="16" rx="3" fill="#FFB52E"/>
   </g>
-  <g transform="translate(960 232) scale(.8)">
-    <circle r="26" fill="url(#moon)" stroke="#1A1020" stroke-width="5"/>
-    <path d="M-20 -22 L-14 -40 L-4 -24 M20 -22 L14 -40 L4 -24" fill="#9C8FB3" stroke="#1A1020" stroke-width="4"/>
-    <path d="M-24 -6 Q0 -18 24 -6 L22 6 Q0 -2 -22 6Z" fill="#FF7A6B" stroke="#1A1020" stroke-width="3"/>
-    <circle cx="-9" cy="-1" r="4" fill="#fff"/><circle cx="9" cy="-1" r="4" fill="#fff"/>
-    <circle cx="-9" cy="0" r="2" fill="#1A1020"/><circle cx="9" cy="0" r="2" fill="#1A1020"/>
-    <rect x="-16" y="-52" width="32" height="14" rx="4" fill="#B7C7D6" stroke="#1A1020" stroke-width="4"/>
-    <path d="M-8 11 Q0 7 8 13" stroke="#1A1020" stroke-width="3" fill="none"/>
-  </g>
+  <!-- enemies of different sizes -->
+  <g transform="translate(860 462) scale(.62)"><use href="#brute"/></g>
+  <g transform="translate(956 324) scale(.8)"><use href="#jackal"/></g>
+  <g transform="translate(1046 462) scale(.9)"><use href="#mumling"/></g>
+  <g transform="translate(970 246) scale(.9)"><use href="#mumling"/></g>
+  <g transform="translate(1130 250) scale(.8)"><use href="#wisp"/></g>
   <!-- HUD -->
-  <g font-weight="900" font-size="26" fill="#FFF6E6"><text x="1170" y="44" text-anchor="end">12,450</text><text x="30" y="44" fill="#FFB224">★ ★ ☆</text></g>
+  <g font-weight="900" font-size="26" fill="#FFF4E0"><text x="1170" y="44" text-anchor="end">18,300</text><text x="30" y="44" fill="#FFB52E">★ ★ ☆</text></g>
+  <text x="600" y="545" text-anchor="middle" fill="#FFF4E0" font-weight="900" font-size="16" opacity=".85">WORLD 3 · FLOATING PYRAMIDS · 3-4</text>
 </svg>
 </div>
 
-<h2>النوفاز (الأبطال) — نجوم صغيرة سرق القمر نورها</h2>
-<div class="row" id="heroes"></div>
+<h2>القصة</h2>
+<div class="story">
+  <b>في وادي النيل</b> كان قرص الشمس يدفّي الصحراء ويثبّت كل شيء على الأرض. في ليلة سرقه <b>سلطان الرمال</b> — جنّي طمّاع — وكسره سبع شظايا. انطفأت الشمس، وجُنّت الجاذبية: الرمل بيطير، والنيل بيجري لفوق، والأهرامات متعلقة في السما بالمقلوب.
+  <b>عصابة الواحة</b> — جربوع وفنك وجعران وقطة رملية وجمل وفرس نهر — بيعملوا منجنيق من نخلة ويبدأوا رحلة ٧ عوالم لاسترجاع الشظايا. كل شظية بيكسبوها بتديهم قوة جاذبية جديدة، لحد قصر السلطان في السحاب.
+</div>
 
-<h2>المون جاكس (الأشرار) — لصوص القمر الماكرون</h2>
-<p style="color:var(--muted)">كائنات رمادية-بنفسجية بأقنعة لصوص مرجانية، يبنون حصوناً من الخردة وصخر القمر على جزر طائرة. خوذات قِدر، وملك بتاج من ملعقة.</p>
+<h2>عصابة الواحة — أبطال بأحجام وأوزان مختلفة</h2>
+<div class="grid g6" id="heroes"></div>
 
-<h2>المواد</h2>
-<div class="row" id="mats"></div>
+<h2>عصابة السلطان — أعداء بأربعة أحجام</h2>
+<div class="grid g5" id="enemies"></div>
 
-<h2>الألوان</h2>
-<div class="pal" id="pal"></div>
+<h2>السكنات — شكل فقط، لا تغيّر القوة أبداً</h2>
+<div class="grid g5" id="skins"></div>
 
-<h2>الواجهة</h2>
-<div class="ui"><span class="btn">العب!</span><span class="stars">★★★</span><span class="btn" style="background:#2EC4B6;box-shadow:0 5px 0 #157a70;color:#062a27">اقلب ⟲</span></div>
+<h2>العوالم السبعة</h2>
+<div class="grid g4" id="worlds"></div>
 
 <script>
-const heroes=[["Pip","البطل الأساسي — ضربة قوية","#FFB224"],["Splitz","ينقسم إلى 3 نجوم","#FF7A6B"],["Anchor","ثقيل جداً، يسقط كالصخرة","#8E80A8"],["Flip","يقلب الجاذبية أثناء الطيران","#2EC4B6"],["Bubbl","فقاعة انعدام وزن تطفو بالقطع","#9ED8FF"],["Void","ثقب أسود صغير يشفط الحصن","#6B4BCC"]];
-document.getElementById('heroes').innerHTML=heroes.map(([n,d,c])=>`<div class="card"><svg viewBox="-40 -50 80 90" width="80"><circle r="28" fill="${c}" stroke="#1A1020" stroke-width="5"/><path d="M-8 -30 L0 -44 L8 -30" fill="${c}" stroke="#1A1020" stroke-width="4"/><ellipse cx="-9" cy="-4" rx="7" ry="9" fill="#fff" stroke="#1A1020" stroke-width="3"/><ellipse cx="9" cy="-4" rx="7" ry="9" fill="#fff" stroke="#1A1020" stroke-width="3"/><circle cx="-7" cy="-2" r="3.5" fill="#1A1020"/><circle cx="11" cy="-2" r="3.5" fill="#1A1020"/><path d="M-16 -16 L-3 -12 M16 -16 L3 -12" stroke="#1A1020" stroke-width="4" stroke-linecap="round"/><path d="M-8 12 Q0 6 8 12" stroke="#1A1020" stroke-width="4" fill="none"/></svg><b>${n}</b><span>${d}</span></div>`).join('');
-const mats=[["خشب","#C98A4B","ينكسر بسهولة"],["كريستال جليد","#8FE3F0","يتحطم شظايا"],["صخر القمر","#9C8FB3","صلب جداً"],["خردة معدن","#B7C7D6","يرتد ويتطاير"],["فطر نطاط","#FF7A6B","يقذف ما فوقه"],["TNT نجمي","#FFB224","ينفجر"]];
-document.getElementById('mats').innerHTML=mats.map(([n,c,d])=>`<div class="card"><div style="height:46px;border-radius:10px;background:${c};border:4px solid #1A1020"></div><b>${n}</b><span>${d}</span></div>`).join('');
-const pal=[["Night","#1C1230"],["Surface","#2A1D47"],["Star amber","#FFB224"],["Aurora teal","#2EC4B6"],["Bandit coral","#FF7A6B"],["Moon lilac","#9C8FB3"],["Cream","#FFF6E6"]];
-document.getElementById('pal').innerHTML=pal.map(([n,c])=>`<div class="sw"><div style="background:${c}"></div><p>${n}<br>${c}</p></div>`).join('');
+const mk=(id,s,ox,oy,w,h)=>`<svg viewBox="${-w/2} ${-h} ${w} ${h+10}" width="${w*s}" height="${(h+10)*s}" style="overflow:visible"><g transform="translate(${ox} ${oy})"><use href="#${id}"/></g></svg>`;
+const heroes=[
+ ["zizo","Zizo","جربوع","S","يرتد 3 مرات من أي شيء",0.9,10,0,140,110],
+ ["khepri","Khepri","جعران","S","يحفر خلال طوبة كاملة",0.9,-8,0,140,110],
+ ["fanous","Fanous","فنك","M","فانوس يحرق الخشب والبردي",0.9,-8,0,140,110],
+ ["bastet","Bastet","قطة رملية","M","تقلب الجاذبية ثانيتين",0.9,0,0,140,110],
+ ["gamal","Gamal","جمل","L","هجمة مستقيمة لا توقفها الجاذبية",0.72,-20,0,190,140],
+ ["bata","Bata","فرس نهر","XL","ضربة أرضية بموجة صادمة",0.72,-14,0,190,140]];
+document.getElementById('heroes').innerHTML=heroes.map(([id,n,a,sz,d,s,ox,oy,w,h])=>`<div class="card">${mk(id,s,ox,oy,w,h)}<b>${n}</b><span>${a}</span><span class="size">${sz}</span><span>${d}</span></div>`).join('');
+const enemies=[["mumling","Mumlings","مومياوات صغيرة — ضربة واحدة","S",1.3,0,0,80,60],["jackal","Jackal Guards","درع يصد من الأمام","M",1,0,0,110,100],["wisp","Djinn Wisps","تطفو وتختفي","M",1,0,0,100,80],["brute","Sandstone Brutes","تماثيل — تحتاج كسر حجر","L",0.8,0,0,130,110],["sultan","Sand Sultan","الزعيم الأخير — 3 مراحل","XXL",0.48,-10,0,200,230]];
+document.getElementById('enemies').innerHTML=enemies.map(([id,n,d,sz,s,ox,oy,w,h])=>`<div class="card">${mk(id,s,ox,oy,w,h)}<b>${n}</b><span class="size e">${sz}</span><span>${d}</span></div>`).join('');
+const acc={
+ classic:"",
+ pharaoh:`<path d="M-16 -36 L-22 -2 L-10 -18 M16 -36 L22 -2 L10 -18" fill="#FFB52E" stroke="#1A1020" stroke-width="3"/><path d="M-18 -38 Q0 -50 18 -38 L14 -30 Q0 -36 -14 -30Z" fill="#FFB52E" stroke="#1A1020" stroke-width="3"/><path d="M-12 -40 L12 -40" stroke="#1F7F86" stroke-width="3"/><circle cx="0" cy="-46" r="4" fill="#1F7F86" stroke="#1A1020" stroke-width="2"/>`,
+ ramadan:`<path d="M20 -10 L26 -18" stroke="#1A1020" stroke-width="2.5"/><circle cx="30" cy="-10" r="11" fill="#FFB52E" opacity=".35"/><path d="M24 -18 L36 -18 L38 -4 L22 -4Z" fill="#E8704A" stroke="#1A1020" stroke-width="2.5"/><path d="M26 -14 L34 -14 M26 -9 L34 -9" stroke="#FFD66B" stroke-width="2"/><path d="M-10 -60 A9 9 0 1 0 -2 -48 A7 7 0 1 1 -10 -60Z" fill="#FFD66B" stroke="#1A1020" stroke-width="2"/>`,
+ football:`<path d="M-15 -14 Q0 -6 16 -14 L16 0 L-15 0Z" fill="#E8704A" stroke="#1A1020" stroke-width="3"/><text x="0" y="-2" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">10</text><circle cx="26" cy="-6" r="7" fill="#fff" stroke="#1A1020" stroke-width="2.5"/><path d="M23 -8 L26 -10 L29 -8 L28 -4 L24 -4Z" fill="#1A1020"/>`,
+ astro:`<circle cx="2" cy="-28" r="30" fill="#9ED8FF" opacity=".28" stroke="#1A1020" stroke-width="3"/><path d="M-14 -48 Q-6 -56 4 -54" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/><rect x="-10" y="-4" width="24" height="6" rx="3" fill="#C9D3E0" stroke="#1A1020" stroke-width="2.5"/>`};
+const skins=[["classic","Classic","الأساسي"],["pharaoh","Pharaoh","فرعون"],["ramadan","Ramadan Nights","ليالي رمضان"],["football","Football","كورة"],["astro","Astronaut","رائد فضاء"]];
+document.getElementById('skins').innerHTML=skins.map(([k,n,a])=>`<div class="card"><svg viewBox="-70 -80 130 95" width="130" height="95" style="overflow:visible"><use href="#zizo"/>${acc[k]}</svg><b>${n}</b><span>Zizo · ${a}</span></div>`).join('');
+const worlds=[["1","Nile Delta","دلتا النيل","البردي يحترق","Croco-Captain"],["2","Night Bazaar","سوق الليل","جِرار مليانة رمل","Lantern Thief"],["3","Floating Pyramids","الأهرامات الطائرة","مناطق قلب الجاذبية","Sphinx Golem"],["4","Frozen Oasis","الواحة المتجمدة","جليد زلق","Frost Ghoul"],["5","Sandstorm Canyon","وادي العاصفة","الرياح تدفع الرمية","Dune Worm"],["6","Tomb of Echoes","مقبرة الأصداء","مرايا ترد الرمية","Mummy Pharaoh"],["7","Sky Palace","قصر السحاب","كل القوى معاً","Sand Sultan"]];
+document.getElementById('worlds').innerHTML=worlds.map(([i,n,a,m,b])=>`<div class="card" style="align-items:stretch;text-align:right"><b style="text-align:left">${i} · ${n}</b><span style="color:var(--text)">${a}</span><span>جديد: ${m}</span><span>الزعيم: <span style="direction:ltr;display:inline-block">${b}</span></span></div>`).join('');
 </script>
 </body>
 </html>
