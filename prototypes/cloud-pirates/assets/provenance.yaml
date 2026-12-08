@@ -123,3 +123,17 @@
   source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
   date: 2026-12-08
   ships: true
+- path: vendor/planck.min.js
+  origin: licensed
+  tool: "npm pack planck@1.4.2"
+  source: {vendor: "Ali Shakiba (planck.js, a Box2D port)", product: "planck.js 1.4.2", url: "https://www.npmjs.com/package/planck"}
+  licence: {id: MIT}
+  date: 2026-12-08
+  ships: true
+- path: vendor/planck-LICENSE.txt
+  origin: licensed
+  tool: "npm pack planck@1.4.2"
+  source: {vendor: "Ali Shakiba", product: "planck.js 1.4.2 licence", url: "https://www.npmjs.com/package/planck"}
+  licence: {id: MIT}
+  date: 2026-12-08
+  ships: true

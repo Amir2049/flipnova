@@ -18,6 +18,7 @@
 <canvas id="game"></canvas>
 <script src="config.js"></script>
 <script src="assets/sprites.js"></script>
+<script src="vendor/planck.min.js"></script>
 <script>
 'use strict';
 // Cloud Pirates: fire your crew from the ship's cannon at the Iron Admiral's castles, which
@@ -178,37 +179,47 @@ const bal = (dx, dy, r = 48, armor = false) => ({ dx, dy, r, armor });
 const gun = (lx, lb = 0) => ({ t: 'block', mat: 'gun', lx, lb, w: 52, h: 34 });
 const VIEW_W = 1800; // world width the camera shows; the ship sails at its left
 // Each castle sails in from the right at its time (or at once when no manned castle is left) and drifts at the ship.
+// A room: two posts and a roof plank. Its roof top sits at lb - h - 16, so the next storey starts there.
+const room = (x, lb, w, h, mat, roof = mat) => [blk(mat, x - w / 2 + 10, lb, 20, h), blk(mat, x + w / 2 - 10, lb, 20, h), blk(roof, x, lb - h, w + 14, 16)];
+const stack = (x, lb, n, mat, s = 36) => Array.from({ length: n }, (_, k) => blk(mat, x, lb - k * s, s, s));
 const LEVELS = [
   { ar: 'أول طلقة', choose: false, lineup: ['fitfit', 'fitfit', 'fitfit', 'fitfit', 'fitfit'],
-    aim: 'السفينة ماشية والقلاع جاية! اسحب لورا وسيب، وفرقع البالونة قبل ما القلعة توصلك', fly: 'المس الشاشة لمسة خفيفة: فتفت يتقسم ٣!',
-    decks: [{ at: 0, y: 420, w: 260, balloons: [bal(0, -210, 56)],
-      items: [blk('wood', -110, 0, 22, 78), blk('wood', 110, 0, 22, 78), blk('wood', 0, -78, 252, 18), foe('bot', -30), blk('wood', 50, 0, 40, 40)] },
-    { at: 18, y: 330, w: 230, balloons: [bal(0, -190, 52)], items: [gun(-50), foe('bot', 55)] }] },
+    aim: 'السفينة ماشية والقلاع جاية! اسحب لورا وسيب، واضرب العواميد عشان القلعة تقع', fly: 'المس الشاشة لمسة خفيفة: فتفت يتقسم ٣!',
+    decks: [{ at: 0, y: 520, w: 330, balloons: [bal(0, -300, 58)],
+      items: [...room(-60, 0, 150, 72, 'wood'), foe('bot', -60), ...room(-60, -88, 110, 62, 'wood'), foe('bot', -60, -88),
+        ...stack(90, 0, 3, 'wood'), blk('ice', 90, -108, 60, 14)] },
+    { at: 18, y: 330, w: 240, balloons: [bal(0, -200, 52)], items: [gun(-60), ...room(50, 0, 80, 56, 'wood'), foe('bot', 50)] }] },
   { ar: 'أسنان الحديد', choose: false, lineup: ['hamoud', 'fitfit', 'hamoud', 'fitfit', 'hamoud'],
     aim: 'حمود تقيل: بيكسر الحديد. القلعة دي فيها مدفع: اطلع وانزل بالسفينة', fly: 'المس دلوقتي: حمود يخبط لتحت!',
-    decks: [{ at: 0, y: 470, w: 340, balloons: [bal(-120, -210, 50), bal(120, -210, 50)],
-      items: [blk('iron', -160, 0, 20, 60, true), blk('iron', 160, 0, 20, 60, true), blk('wood', -70, 0, 70, 64), foe('bot', -70, -64),
-        blk('iron', 20, 0, 46, 90), foe('bot', 95, 0), blk('ice', 95, -46, 70, 16), gun(95, -62)] },
-    { at: 20, y: 290, w: 230, balloons: [bal(0, -180, 50)], items: [gun(-50), foe('bot', 55)] }] },
+    decks: [{ at: 0, y: 530, w: 380, balloons: [bal(-130, -310, 52), bal(130, -310, 52)],
+      items: [blk('iron', -180, 0, 20, 70, true), blk('iron', 180, 0, 20, 70, true),
+        ...room(-70, 0, 150, 80, 'iron', 'wood'), foe('bot', -70), ...room(-70, -96, 120, 64, 'wood'), foe('bot', -70, -96),
+        ...room(95, 0, 100, 72, 'ice'), foe('bot', 95), gun(95, -88)] },
+    { at: 20, y: 300, w: 240, balloons: [bal(0, -190, 50)], items: [gun(-60), ...room(55, 0, 80, 60, 'ice'), foe('bot', 55)] }] },
   { ar: 'بخار وحديد', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'fitfit', 'barmil'],
     aim: 'اختار مين يتضرب (المس صورته تحت). البالونات الحديد عايزة ضربة تقيلة.. أو برميل بخار', fly: '',
-    decks: [{ at: 0, y: 500, w: 380, balloons: [bal(-150, -160, 50, true), bal(150, -160, 50, true)],
-      items: [blk('iron', -180, 0, 22, 120, true), blk('iron', 180, 0, 22, 120, true), brl(-130), foe('marine', -60),
-        blk('wood', 30, 0, 60, 60), foe('bot', 30, -60), foe('bot', 120, 0), blk('wood', 0, -120, 382, 16), gun(110, -136)] },
-    { at: 12, y: 290, w: 220, balloons: [bal(0, -170, 46)], items: [foe('bot', -50), brl(45)] }] },
+    decks: [{ at: 0, y: 530, w: 420, balloons: [bal(-160, -320, 50, true), bal(160, -320, 50, true)],
+      items: [blk('iron', -200, 0, 22, 110, true), blk('iron', 200, 0, 22, 110, true),
+        ...room(-90, 0, 180, 82, 'wood'), brl(-140), foe('marine', -70), ...room(-90, -98, 130, 70, 'ice'), foe('bot', -90, -98),
+        ...room(105, 0, 110, 92, 'wood'), foe('bot', 105), gun(105, -108)] },
+    { at: 12, y: 290, w: 240, balloons: [bal(0, -180, 46)], items: [...room(-45, 0, 90, 60, 'wood'), foe('bot', -45), brl(60)] }] },
   { ar: 'القلعة الماشية', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'barmil', 'hamoud', 'shara'],
     aim: 'القلعة بتطلع وتنزل! وعملاق البخار ما بيحسش غير بالضربات التقيلة', fly: '',
-    decks: [{ at: 0, y: 380, w: 300, bob: true, balloons: [bal(-110, -180, 48, true), bal(110, -180, 48)],
-      items: [blk('wood', -120, 0, 22, 70), blk('wood', 120, 0, 22, 70), blk('ice', 0, -70, 262, 16), foe('marine', -50), foe('marine', 50), foe('bot', 60, -86), gun(-60, -86)] },
-    { at: 14, y: 520, w: 300, balloons: [bal(-110, -190, 48, true), bal(0, -230, 46), bal(110, -190, 48, true)],
-      items: [blk('iron', -140, 0, 20, 100, true), foe('golem', -60), brl(40), foe('bot', 40, -50), blk('wood', 110, 0, 50, 50), gun(110, -50)] }] },
+    decks: [{ at: 0, y: 430, w: 330, bob: true, balloons: [bal(-120, -280, 48, true), bal(120, -280, 48)],
+      items: [...room(-75, 0, 130, 72, 'wood', 'ice'), foe('marine', -75), ...room(75, 0, 120, 72, 'ice'), foe('marine', 75),
+        ...room(0, -88, 130, 62, 'wood'), foe('bot', 0, -88), gun(0, -166)] },
+    { at: 14, y: 560, w: 340, balloons: [bal(-120, -330, 48, true), bal(0, -370, 46), bal(120, -330, 48, true)],
+      items: [blk('iron', -160, 0, 20, 110, true), ...room(-55, 0, 130, 110, 'iron', 'wood'), foe('golem', -55), brl(55),
+        ...room(115, 0, 90, 62, 'wood'), foe('bot', 115), gun(115, -78)] }] },
   { ar: 'سفينة الأميرال', choose: true, lineup: ['fitfit', 'shara', 'barmil', 'hamoud', 'hamoud', 'barmil', 'fitfit', 'shara'], whale: true,
     aim: 'سفينة الأميرال الحديدية.. وآخر حوت سحاب مربوط وراها. حرره!', fly: '',
-    decks: [{ at: 0, y: 290, w: 210, balloons: [bal(0, -160, 44)], items: [foe('marine', -40), gun(50)] },
-      { at: 3, slow: 0.45, flag: true, y: 500, w: 540, balloons: [bal(-210, -220, 54, true), bal(0, -260, 50), bal(210, -220, 54, true)],
-        items: [blk('iron', -255, 0, 24, 90, true), blk('iron', 255, 0, 24, 90, true), foe('marine', -190), brl(-130), gun(-130, -50),
-          blk('wood', -60, 0, 70, 70), foe('bot', -60, -70), foe('admiral', 30), blk('iron', 110, 0, 40, 110), gun(110, -110), foe('golem', 190)] },
-      { at: 22, y: 250, w: 210, balloons: [bal(0, -160, 44)], items: [foe('bot', -40), brl(40)] }] },
+    decks: [{ at: 0, y: 300, w: 220, balloons: [bal(0, -190, 44)], items: [...room(-35, 0, 90, 70, 'ice'), foe('marine', -35), gun(60)] },
+      { at: 3, slow: 0.45, flag: true, y: 560, w: 560, balloons: [bal(-220, -360, 54, true), bal(0, -400, 50), bal(220, -360, 54, true)],
+        items: [blk('iron', -265, 0, 24, 100, true), blk('iron', 265, 0, 24, 100, true),
+          ...room(-170, 0, 120, 74, 'wood'), foe('marine', -170), brl(-170, -90), gun(-120, -90),
+          ...room(10, 0, 170, 120, 'iron', 'iron'), foe('admiral', 10), ...room(10, -136, 120, 64, 'wood', 'ice'), foe('bot', 10, -136),
+          ...room(185, 0, 120, 110, 'wood'), foe('golem', 185), gun(185, -126)] },
+      { at: 22, y: 260, w: 220, balloons: [bal(0, -170, 44)], items: [foe('bot', -40), brl(40)] }] },
 ];
 LEVELS.forEach(l => { l.w = VIEW_W; });
 
@@ -613,8 +624,9 @@ function newLevel(i) {
       balloons: d.balloons.map(b => ({ ...b, alive: true })), items: [],
     })),
   };
+  newWorld(); st.items = [];
   st.decks.forEach((d, k) => { d.items = L.decks[k].items.map(it => {
-    const n = { ...it }; n.max = n.hp = it.t === 'foe' ? FOES[it.kind].hp() : MAT_HP[it.mat](); n.d = d; n.flash = 0; n.cool = 0; n.charge = 0; return n; }); });
+    const n = { ...it }; n.max = n.hp = it.t === 'foe' ? FOES[it.kind].hp() : MAT_HP[it.mat](); n.home = d; n.flash = 0; n.cool = 0; n.charge = 0; n.grace = 0; n.hitCd = 0; st.items.push(n); return n; }); });
   st.cam = overviewCam(st);
   return st;
 }
@@ -622,147 +634,157 @@ function startLevel(i) { state = newLevel(i); scene = 'play'; events.push({ e: '
 
 const toWorld = (d, lx, ly) => { const c = Math.cos(d.ang), s = Math.sin(d.ang); return [d.x + lx * c - ly * s, d.y + lx * s + ly * c]; };
 const toLocal = (d, wx, wy) => { const c = Math.cos(d.ang), s = Math.sin(d.ang), dx = wx - d.x, dy = wy - d.y; return [dx * c + dy * s, -dx * s + dy * c]; };
-function centerOf(it) { return it.fb ? [it.fb.x, it.fb.y] : toWorld(it.d, it.lx, it.lb - it.h / 2); }
-function foesAlive() {
-  let n = 0;
-  for (const d of state.decks) if (!d.gone) for (const it of d.items) if (it.t === 'foe' && !it.dead) n++;
-  for (const f of state.free) if (f.it.t === 'foe' && !f.it.dead) n++;
-  return n;
+// ---- Physics: a real rigid-body world (planck.js, a Box2D port, in vendor/) ----
+// Castles are stacks of separate blocks that topple, slide and crush each other. The deck a castle
+// stands on is carried by its balloons (a kinematic body); with every balloon popped it falls.
+// Positions are in px on screen; planck works in metres, PPM px to the metre.
+const PPM = 30, PK = window.planck;
+let world = null, hits = [];
+const M = (x, y) => PK.Vec2(x / PPM, y / PPM);
+const MATS = { wood: [1, 0.7, 0.08], ice: [0.75, 0.12, 0.05], iron: [3, 0.6, 0.02], barrel: [0.8, 0.6, 0.1], gun: [2.2, 0.7, 0.02], foe: [0.9, 0.8, 0.12] }; // density, friction, bounce
+function newWorld() {
+  world = PK.World({ gravity: M(0, tune.gravity) }); hits = [];
+  world.on('pre-solve', c => { // an impact: how fast the two touching bodies closed on each other
+    const A = c.getFixtureA().getBody(), B = c.getFixtureB().getBody();
+    if (!c.getManifold().pointCount) return;
+    const wm = c.getWorldManifold(null), p = wm.points[0], n = wm.normal;
+    const va = A.getLinearVelocityFromWorldPoint(p), vb = B.getLinearVelocityFromWorldPoint(p);
+    const sp = -((vb.x - va.x) * n.x + (vb.y - va.y) * n.y) * PPM;
+    if (sp > tune.min_impact) hits.push({ A, B, fa: c.getFixtureA(), fb: c.getFixtureB(), sp, nx: n.x, ny: n.y, x: p.x * PPM, y: p.y * PPM });
+  });
 }
+const bodyMass = b => b.isDynamic() ? b.getMass() : Infinity;
+function itemAt(f, b) { const u = f.getUserData() || b.getUserData(); return u && u.it && !u.it.dead ? u.it : null; }
+function projAt(b) { const u = b.getUserData(); return u && u.p && !u.p.dead ? u.p : null; }
+function centerOf(it) {
+  if (it.body) { const p = it.body.getPosition(); return [p.x * PPM, p.y * PPM]; }
+  return toWorld(it.home, it.lx, it.lb - it.h / 2);
+}
+function foesAlive() { let n = 0; for (const it of state.items) if (it.t === 'foe' && !it.dead) n++; return n; }
 function burst(x, y, n, c, sp, kind = 'chip', size = 6, life = 0.8) {
   for (let i = 0; i < n; i++) {
     const a = rng() * Math.PI * 2, v = sp * (0.3 + rng() * 0.7);
     state.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.3, life: life * (0.6 + rng() * 0.4), max: life, c, kind, size: size * (0.6 + rng() * 0.6), rot: rng() * 6 });
   }
 }
-function floater(x, y, s, c = '#ffe9a8') { state.floaters.push({ x, y, s, c, life: 1.1 }); }
+function floater(x, y, s, c = '#ffe9a8', big = false) { state.floaters.push({ x, y, s, c, life: 1.1, big }); }
+function punch(x, y, k) { const st = state; if (!st.punch || st.punch.k < k) st.punch = { x, y, k }; }
 function shake(k) { state.shake = Math.max(state.shake, tune.shake * Math.min(1, k)); }
+
+// ---- Building a castle when it sails in ----
+function spawnDeck(d) {
+  d.spawned = true; d.x = d.at ? VIEW_W + d.w / 2 + 40 : VIEW_W - d.w / 2 - 150;
+  d.body = world.createKinematicBody({ position: M(d.x, d.y + 12) });
+  d.body.setUserData({ d });
+  d.body.createFixture(PK.Box(d.w / 2 / PPM, 12 / PPM), { density: 2, friction: 0.9 });
+  for (const it of d.items) {
+    it.cool = tune.gun_first + d.items.indexOf(it) * 0.35; it.grace = 0.7;
+    if (it.fixed) { // iron pillars are bolted to the deck: part of its body
+      it.fix = d.body.createFixture(PK.Box(it.w / 2 / PPM, it.h / 2 / PPM, M(it.lx, it.lb - it.h / 2 - 12), 0), { density: 3, friction: 0.6 });
+      it.fix.setUserData({ it }); continue;
+    }
+    const [m0, fr, re] = MATS[it.t === 'foe' ? 'foe' : it.mat], [x, y] = toWorld(d, it.lx, it.lb - it.h / 2);
+    it.body = world.createDynamicBody({ position: M(x, y), angle: d.ang, angularDamping: 0.3, linearDamping: 0.05 });
+    it.body.createFixture(PK.Box(it.w / 2 / PPM, it.h / 2 / PPM), { density: m0 * tune.block_density, friction: fr, restitution: re });
+    it.body.setUserData({ it });
+  }
+  events.push({ e: 'castle' });
+}
+function syncDeck(d) { const p = d.body.getPosition(), a = d.body.getAngle(); d.ang = a; d.x = p.x * PPM + Math.sin(a) * 12; d.y = p.y * PPM - Math.cos(a) * 12; }
+function dropDeck(d, spin) {
+  if (d.falling) return; d.falling = true;
+  d.body.setType('dynamic'); d.body.resetMassData(); d.body.setAngularVelocity(spin);
+}
+function removeItem(it) {
+  if (it.body) { world.destroyBody(it.body); it.body = null; }
+  if (it.fix && it.home.body) { it.home.body.destroyFixture(it.fix); it.fix = null; }
+}
 
 // ---- Damage, knocks, explosions ----
 function damageItem(it, dmg, o) {
-  if (it.dead || dmg <= 0) return false;
+  if (it.dead || dmg <= 0 || (it.grace > 0 && o.src !== 'boom')) return false;
   const st = state;
   if (it.t === 'block') {
     if (it.mat === 'barrel') {
-      if (dmg >= 0.25 || o.src === 'boom') { it.dead = true; const [x, y] = centerOf(it); st.booms.push({ x, y, t: 0.08 }); return true; }
+      if (dmg >= 0.25 || o.src === 'boom') { it.dead = true; const [x, y] = centerOf(it); removeItem(it); st.booms.push({ x, y, t: 0.08 }); return true; }
       return false;
     }
     if (it.mat === 'iron' && o.src !== 'boom' && dmg < tune.iron_min_hit) {
-      const [x, y] = centerOf(it); burst(x, y, 5, '#ffd23a', 220, 'spark', 4, 0.3); SFX.iron(); return false;
+      if (dmg > 0.6) { const [x, y] = centerOf(it); burst(x, y, 4, '#ffd23a', 220, 'spark', 4, 0.3); SFX.iron(); }
+      return false;
     }
   } else {
     if (it.kind === 'marine' && o.fromLeft && o.src === 'proj') { dmg *= tune.shield_factor; const [x, y] = centerOf(it); floater(x, y - 40, 'درع!'); SFX.iron(); }
-    if (it.kind === 'golem' && o.src !== 'boom' && dmg < tune.golem_min_hit) { const [x, y] = centerOf(it); floater(x, y - 60, 'خفيف عليه!'); SFX.iron(); it.flash = 0.1; return false; }
+    if (it.kind === 'golem' && o.src !== 'boom' && dmg < tune.golem_min_hit) { if (o.src === 'proj') { const [x, y] = centerOf(it); floater(x, y - 60, 'خفيف عليه!'); SFX.iron(); } it.flash = 0.1; return false; }
   }
   it.hp -= dmg; it.flash = 0.18;
   if (it.hp > 0) return false;
   it.dead = true;
   const [x, y] = centerOf(it);
+  removeItem(it);
   if (it.t === 'foe') koFoe(it, x, y);
   else {
-    const c = { wood: '#c2813f', ice: '#e4f8ff', iron: '#8b94a5', gun: '#3a3550' }[it.mat];
-    burst(x, y, 10, c, 300, 'chip', 7); st.score += { wood: 50, ice: 30, iron: 150, gun: 300 }[it.mat];
-    (SFX[it.mat] || SFX.iron)();
-    if (it.mat === 'gun') floater(x, y - 30, 'المدفع اتكسر!');
+    const c = { wood: '#c2813f', ice: '#cdeffa', iron: '#8b94a5', gun: '#3a3550' }[it.mat], pts = { wood: 50, ice: 30, iron: 150, gun: 300 }[it.mat];
+    burst(x, y, 14, c, 320, 'chip', 8, 0.9); burst(x, y, 5, '#f2f0ff', 120, 'puff', 12, 0.5);
+    st.score += pts; floater(x, y - 10, '+' + pts, '#ffffff');
+    (SFX[it.mat] || SFX.iron)(); shake(0.25);
+    if (it.mat === 'gun') floater(x, y - 34, 'المدفع اتكسر!');
   }
   return true;
 }
 function koFoe(it, x, y) {
-  const st = state;
-  burst(x, y, 14, '#f2f0ff', 200, 'puff', 14, 0.7); burst(x, y, 8, '#d9a441', 320, 'chip', 6);
-  st.score += it.kind === 'admiral' ? 3000 : it.kind === 'golem' ? 1500 : 500;
-  floater(x, y - 30, '+' + (it.kind === 'admiral' ? 3000 : it.kind === 'golem' ? 1500 : 500));
-  SFX.ko(); st.hitstop = Math.max(st.hitstop, tune.hitstop); events.push({ e: 'ko', kind: it.kind });
-  if (foesAlive() === 0) st.slowT = 1.1;
-}
-function moveItem(d, it, dx) { // slide an item along its deck, stopped by anything level with it
-  let nx = it.lx + dx;
-  for (const o of d.items) {
-    if (o === it || o.dead) continue;
-    const vOver = Math.min(it.lb, o.lb) - Math.max(it.lb - it.h, o.lb - o.h);
-    if (vOver < 2) continue;
-    if (dx > 0 && o.lx >= it.lx) nx = Math.min(nx, Math.max(it.lx, o.lx - o.w / 2 - it.w / 2));
-    if (dx < 0 && o.lx <= it.lx) nx = Math.max(nx, Math.min(it.lx, o.lx + o.w / 2 + it.w / 2));
-  }
-  const moved = Math.abs(nx - it.lx) > 0.01; it.lx = nx; return moved;
+  const st = state, pts = it.kind === 'admiral' ? 3000 : it.kind === 'golem' ? 1500 : 500;
+  it.dead = true; removeItem(it);
+  burst(x, y, 16, '#f2f0ff', 220, 'puff', 16, 0.8); burst(x, y, 10, '#d9a441', 340, 'chip', 6); burst(x, y, 6, '#ffe066', 160, 'star', 9, 1.0);
+  st.score += pts; floater(x, y - 34, '+' + pts, '#ffe066', true);
+  SFX.ko(); st.hitstop = Math.max(st.hitstop, tune.hitstop); shake(0.5); events.push({ e: 'ko', kind: it.kind });
+  punch(x, y, it.kind === 'bot' ? 0.6 : 1);
+  if (foesAlive() === 0) { st.slowT = 1.1; punch(x, y, 1.6); }
 }
 function popBalloon(d, b) {
   if (!b.alive) return;
   b.alive = false; const [x, y] = toWorld(d, b.dx, b.dy);
-  burst(x, y, 12, ['#e8504a', '#f2b53a', '#4fb3e8'][d.balloons.indexOf(b) % 3], 380, 'chip', 8, 0.6);
+  burst(x, y, 14, ['#e8504a', '#f2b53a', '#4fb3e8'][d.balloons.indexOf(b) % 3], 400, 'chip', 8, 0.6);
   state.parts.push({ x, y, vx: 0, vy: 0, life: 0.3, max: 0.3, c: '#ffffff', kind: 'ring', size: b.r, rot: 0 });
-  SFX.pop(); shake(0.35); state.score += 100; floater(x, y, 'بوم!'); events.push({ e: 'pop' });
+  SFX.pop(); shake(0.4); state.score += 100; floater(x, y, 'بوم!'); events.push({ e: 'pop' });
   const alive = d.balloons.filter(q => q.alive);
-  if (!alive.length) { d.falling = true; d.vy = 0; d.spin = tune.deck_spin * (b.dx < 0 ? -1 : 1); }
-  else {
-    let k = 0; for (const q of d.balloons) if (!q.alive) k += Math.sign(q.dx);
-    d.target = Math.max(-1.5, Math.min(1.5, k)) * tune.tilt_angle;
+  if (!alive.length) dropDeck(d, tune.deck_spin * (b.dx < 0 ? -1 : 1));
+  else { let k = 0; for (const q of d.balloons) if (!q.alive) k += Math.sign(q.dx); d.target = Math.max(-1.5, Math.min(1.5, k)) * tune.tilt_angle; }
+}
+function pushAll(x, y, R, power, dmgOf, src) { // a blast: shove and hurt everything in reach
+  for (const it of state.items) {
+    if (it.dead || !it.home.spawned) continue;
+    const [cx, cy] = centerOf(it), dx = cx - x, dy = cy - y, dist = Math.hypot(dx, dy) || 1;
+    if (dist > R + Math.max(it.w, it.h) / 2) continue;
+    const k = Math.max(0.15, 1 - dist / R);
+    damageItem(it, dmgOf(k), { src });
+    if (it.body && !it.dead) { const m = it.body.getMass(); it.body.applyLinearImpulse(PK.Vec2(dx / dist * power * k * m / PPM, (dy / dist - 0.5) * power * k * m / PPM), it.body.getWorldCenter(), true); it.body.applyAngularImpulse((rng() - 0.5) * k * m * 2, true); }
   }
 }
 function explode(x, y) {
   const st = state, R = tune.barrel_radius;
-  burst(x, y, 26, '#ff8a2a', 520, 'chip', 9, 0.9); burst(x, y, 16, '#f2f0ff', 260, 'puff', 26, 1.0);
+  burst(x, y, 30, '#ff8a2a', 560, 'chip', 9, 0.9); burst(x, y, 18, '#f2f0ff', 280, 'puff', 28, 1.0); burst(x, y, 10, '#ffd23a', 420, 'spark', 6, 0.5);
   st.parts.push({ x, y, vx: 0, vy: 0, life: 0.35, max: 0.35, c: '#ffd23a', kind: 'ring', size: R, rot: 0 });
   SFX.boom(); shake(1); st.hitstop = Math.max(st.hitstop, tune.hitstop * 1.5); events.push({ e: 'boom' });
-  for (const d of st.decks) {
-    if (d.gone) continue;
-    for (const b of d.balloons) if (b.alive) { const [bx, by] = toWorld(d, b.dx, b.dy); if (Math.hypot(bx - x, by - y) < R + b.r) popBalloon(d, b); }
-    for (const it of d.items) {
-      if (it.dead) continue;
-      const [cx, cy] = centerOf(it), dist = Math.hypot(cx - x, cy - y);
-      if (dist > R + Math.max(it.w, it.h) / 2) continue;
-      const dmg = tune.barrel_damage * Math.max(0.15, 1 - dist / R);
-      damageItem(it, dmg, { src: 'boom' });
-      if (!it.dead && !it.fixed) moveItem(d, it, Math.sign(toLocal(d, cx, cy)[0] - toLocal(d, x, y)[0]) * Math.max(0, R - dist) * 0.25);
-    }
-  }
-  for (const f of st.free) { const dx = f.x - x, dy = f.y - y, dist = Math.hypot(dx, dy) || 1; if (dist < R * 1.4) { f.vx += dx / dist * 500; f.vy += dy / dist * 500 - 200; f.spin += 4; } }
-  for (const p of st.projs) { const dx = p.x - x, dy = p.y - y, dist = Math.hypot(dx, dy) || 1; if (!p.dead && dist < R) { p.vx += dx / dist * 400; p.vy += dy / dist * 400; } }
+  for (const d of st.decks) if (d.spawned && !d.gone) for (const b of d.balloons) if (b.alive) { const [bx, by] = toWorld(d, b.dx, b.dy); if (Math.hypot(bx - x, by - y) < R + b.r) popBalloon(d, b); }
+  pushAll(x, y, R, tune.blast_push, k => tune.barrel_damage * k, 'boom');
+  for (const p of st.projs) if (!p.dead && p.body) { const dx = p.x - x, dy = p.y - y, dist = Math.hypot(dx, dy) || 1; if (dist < R) p.body.applyLinearImpulse(PK.Vec2(dx / dist * 12 * p.body.getMass(), dy / dist * 12 * p.body.getMass()), p.body.getWorldCenter(), true); }
 }
 function shockwave(x, y) {
   const st = state, R = tune.slam_radius;
   st.parts.push({ x, y, vx: 0, vy: 0, life: 0.3, max: 0.3, c: '#ffffff', kind: 'ring', size: R, rot: 0 });
-  burst(x, y, 12, '#f2f0ff', 300, 'puff', 16, 0.6); shake(0.8);
-  for (const d of st.decks) {
-    if (d.gone) continue;
-    for (const it of d.items) {
-      if (it.dead) continue;
-      const [cx, cy] = centerOf(it), dist = Math.hypot(cx - x, cy - y);
-      if (dist > R + it.w / 2) continue;
-      damageItem(it, tune.slam_power * 1.5 * Math.max(0.3, 1 - dist / R), { src: 'slam' });
-      if (!it.dead && !it.fixed) moveItem(d, it, Math.sign(toLocal(d, cx, cy)[0] - toLocal(d, x, y)[0]) * 16);
-    }
-  }
-}
-
-// ---- Support: what stands on what ----
-function supported(d, it) {
-  if (Math.abs(it.lb) < 2) return Math.abs(it.lx) <= d.w / 2;
-  for (const o of d.items) {
-    if (o === it || o.dead) continue;
-    const over = Math.min(it.lx + it.w / 2, o.lx + o.w / 2) - Math.max(it.lx - it.w / 2, o.lx - o.w / 2);
-    if (Math.abs((o.lb - o.h) - it.lb) < 3 && over > Math.min(it.w, o.w) * 0.25) return true;
-  }
-  return false;
-}
-function settleSupports(d) {
-  for (let guard = 0; guard < 40; guard++) {
-    const it = d.items.find(q => !q.dead && !supported(d, q));
-    if (!it) return;
-    detach(d, it);
-  }
-}
-function detach(d, it) {
-  d.items.splice(d.items.indexOf(it), 1);
-  const [x, y] = toWorld(d, it.lx, it.lb - it.h / 2);
-  const dir = Math.sign(d.ang) || (it.lx >= 0 ? 1 : -1);
-  const fb = { it, x, y, vx: dir * 70, vy: d.falling ? d.vy : 0, ang: d.ang, spin: (rng() - 0.5) * 2 + dir * 1.5 };
-  it.fb = fb; it.d = null; state.free.push(fb);
+  burst(x, y, 14, '#f2f0ff', 320, 'puff', 16, 0.6); shake(0.9); st.hitstop = Math.max(st.hitstop, tune.hitstop);
+  pushAll(x, y, R, tune.blast_push * 0.7, k => tune.slam_power * 1.5 * Math.max(0.3, k), 'slam');
 }
 
 // ---- The shot ----
 function mkProj(id, x, y, vx, vy, child = false) {
-  return { id, x, y, vx, vy, r: CREW[id].r(), mass: CREW[id].mass(), used: child, dead: false, life: 0, still: 0, glide: 0, dir: 1, roll: false, bounces: 0, slam: false, slammed: false, spin: 0, child };
+  const p = { id, x, y, vx, vy, r: CREW[id].r(), mass: CREW[id].mass(), used: child, dead: false, life: 0, still: 0, glide: 0, dir: 1, roll: false, bounces: 0, slam: false, slammed: false, spin: 0, child, squash: 0 };
+  const rm = p.r / PPM;
+  p.body = world.createDynamicBody({ position: M(x, y), bullet: true, angularDamping: 0.6 });
+  p.fix = p.body.createFixture(PK.Circle(rm), { density: p.mass * tune.proj_density / (Math.PI * rm * rm), friction: 0.6, restitution: tune.restitution, filterGroupIndex: -1 });
+  p.body.setLinearVelocity(M(vx, vy)); p.body.setUserData({ p });
+  return p;
 }
 function aimVel(st) { const v = st.aimPow * tune.max_speed; return [Math.cos(st.aimAng) * v, Math.sin(st.aimAng) * v]; }
 function muzzle(st) { return [PIVOT.x + Math.cos(st.aimAng) * MUZZLE, PIVOT.y + Math.sin(st.aimAng) * MUZZLE]; }
@@ -771,66 +793,43 @@ function fire() {
   st.lineup.splice(st.sel, 1); st.sel = 0; st.shots++;
   const [mx, my] = muzzle(st), [vx, vy] = aimVel(st);
   st.projs = st.projs.filter(p => !p.dead); st.projs.push(mkProj(id, mx, my, vx, vy)); st.trail = []; st.recoil = 1;
-  burst(mx, my, 10, '#f2f0ff', 160, 'puff', 16, 0.6); SFX.fire(); shake(0.25);
+  burst(mx, my, 12, '#f2f0ff', 180, 'puff', 18, 0.6); burst(mx, my, 8, '#ffd23a', 380, 'spark', 5, 0.25); SFX.fire(); shake(0.3);
   events.push({ e: 'fire', id });
 }
 function ability() {
   const st = state, p = st.projs.slice().reverse().find(q => !q.dead && !q.used); if (!p) return;
-  p.used = true; SFX.ability(); burst(p.x, p.y, 8, '#ffffff', 180, 'puff', 10, 0.4); events.push({ e: 'ability', id: p.id });
+  p.used = true; SFX.ability(); burst(p.x, p.y, 10, '#ffffff', 200, 'puff', 12, 0.4); events.push({ e: 'ability', id: p.id });
+  const v = p.body.getLinearVelocity();
   if (p.id === 'fitfit') {
-    const a = Math.atan2(p.vy, p.vx), sp = Math.hypot(p.vx, p.vy);
+    const a = Math.atan2(v.y, v.x), sp = Math.hypot(v.x, v.y) * PPM;
     for (const s of [-1, 1]) st.projs.push(mkProj('fitfit', p.x, p.y, Math.cos(a + s * tune.split_spread) * sp, Math.sin(a + s * tune.split_spread) * sp, true));
-  } else if (p.id === 'shara') { p.glide = tune.glide_time; p.dir = p.vx >= 0 ? 1 : -1; }
-  else if (p.id === 'barmil') { p.roll = true; p.bounces = tune.roll_bounces; p.vx *= tune.roll_boost; p.vy *= tune.roll_boost; }
-  else if (p.id === 'hamoud') { p.slam = true; p.vx *= 0.25; p.vy = tune.slam_speed; }
+  } else if (p.id === 'shara') { p.glide = tune.glide_time; p.dir = v.x >= 0 ? 1 : -1; }
+  else if (p.id === 'barmil') { p.roll = true; p.fix.setRestitution(tune.roll_bounce); p.body.setLinearVelocity(PK.Vec2(v.x * tune.roll_boost, v.y * tune.roll_boost)); p.body.setAngularVelocity(v.x * 2); }
+  else if (p.id === 'hamoud') { p.slam = true; p.body.setLinearVelocity(PK.Vec2(v.x * 0.25, tune.slam_speed / PPM)); }
 }
-function boxHit(px, py, r, ox, oy, c, s, x0, y0, x1, y1) {
-  const dx = px - ox, dy = py - oy, lx = dx * c + dy * s, ly = -dx * s + dy * c;
-  const qx = Math.max(x0, Math.min(x1, lx)), qy = Math.max(y0, Math.min(y1, ly));
-  let nx = lx - qx, ny = ly - qy, pen; const d2 = nx * nx + ny * ny;
-  if (d2 > r * r) return null;
-  if (d2 > 1e-6) { const d = Math.sqrt(d2); nx /= d; ny /= d; pen = r - d; }
-  else {
-    const l = lx - x0, rr = x1 - lx, t = ly - y0, b = y1 - ly, m = Math.min(l, rr, t, b);
-    if (m === l) { nx = -1; ny = 0; } else if (m === rr) { nx = 1; ny = 0; } else if (m === t) { nx = 0; ny = -1; } else { nx = 0; ny = 1; }
-    pen = m + r;
-  }
-  return { nx: nx * c - ny * s, ny: nx * s + ny * c, pen };
+function killProj(p) {
+  if (p.dead) return; p.dead = true;
+  if (p.body) { world.destroyBody(p.body); p.body = null; }
+  if (p.y > CLOUD_Y) burst(p.x, CLOUD_Y, 8, '#ffffff', 200, 'puff', 14, 0.5);
+  else burst(p.x, p.y, 6, '#ffffff', 120, 'puff', 10, 0.4);
 }
-function resolve(p, h, it, d, fb) {
-  p.x += h.nx * h.pen; p.y += h.ny * h.pen;
-  const vn = p.vx * h.nx + p.vy * h.ny;
-  if (vn >= 0) return;
-  const speed = -vn;
-  let dmg = speed < tune.min_impact ? 0 : p.mass * speed / tune.impact_scale;
-  if (p.slam) dmg *= tune.slam_power;
-  let broke = false;
-  if (it) broke = damageItem(it, dmg, { src: 'proj', fromLeft: h.nx < -0.5 });
-  if (p.slam && !p.slammed) { p.slammed = true; p.slam = false; shockwave(p.x, p.y); }
-  if (broke) { p.vx *= 0.62; p.vy *= 0.62; }
-  else {
-    const rolling = p.roll && p.bounces > 0;
-    const e = rolling ? tune.roll_bounce : tune.restitution;
-    if (rolling && speed > 120) p.bounces--;
-    const tx = p.vx - vn * h.nx, ty = p.vy - vn * h.ny, fr = rolling ? 1 : tune.friction;
-    p.vx = tx * fr - e * vn * h.nx; p.vy = ty * fr - e * vn * h.ny;
-    if (it && d && !it.fixed && !it.dead && dmg > 0.3) {
-      const c = Math.cos(d.ang), s = Math.sin(d.ang), lx = -h.nx * c - h.ny * s;
-      if (Math.abs(lx) > 0.3) moveItem(d, it, Math.sign(lx) * Math.min(16, dmg * 7));
-    }
-    if (fb) { fb.vx -= h.nx * speed * 0.3 * p.mass / 2; fb.vy -= h.ny * speed * 0.2; fb.spin += (rng() - 0.5) * 4; }
+function stepProj(p, dt) { // before the world steps: abilities steer the body
+  if (p.dead) return;
+  p.life += dt;
+  const v = p.body.getLinearVelocity();
+  if (p.glide > 0) {
+    p.glide -= dt; const m = p.body.getMass();
+    p.body.applyForceToCenter(PK.Vec2(0, -tune.gravity / PPM * m * (1 - tune.glide_gravity)), true);
+    p.body.setLinearVelocity(PK.Vec2(v.x + (p.dir * tune.glide_speed / PPM - v.x) * Math.min(1, dt * 4), v.y * Math.pow(0.15, dt)));
   }
-  if (dmg > 0.3) {
-    const m = it ? (it.t === 'foe' ? 'wood' : it.mat) : 'wood';
-    if (!broke && m !== 'barrel') SFX[m] && SFX[m]();
-    burst(p.x - h.nx * p.r, p.y - h.ny * p.r, 4, '#fff6e0', 160, 'spark', 4, 0.25);
-    shake(dmg / 6);
-    if (dmg >= 3) state.hitstop = Math.max(state.hitstop, tune.hitstop);
-  }
+  if (p.slam) p.body.applyForceToCenter(PK.Vec2(0, tune.gravity / PPM * p.body.getMass() * 0.6), true);
 }
-function collideProj(p) {
-  const st = state;
-  for (const d of st.decks) {
+function afterProj(p, dt) { // after the step: read it back, balloons, and when it is spent
+  if (p.dead) return;
+  const pos = p.body.getPosition(), v = p.body.getLinearVelocity();
+  p.x = pos.x * PPM; p.y = pos.y * PPM; p.vx = v.x * PPM; p.vy = v.y * PPM; p.spin = p.body.getAngle();
+  p.squash = Math.max(0, p.squash - dt * 5);
+  for (const d of state.decks) {
     if (d.gone || !d.spawned) continue;
     for (const b of d.balloons) {
       if (!b.alive) continue;
@@ -839,122 +838,94 @@ function collideProj(p) {
       const imp = p.mass * Math.hypot(p.vx, p.vy) / tune.impact_scale * (p.slam ? tune.slam_power : 1);
       if (b.armor && imp < tune.armor_hit) {
         const nx = dx / (dist || 1), ny = dy / (dist || 1), vn = p.vx * nx + p.vy * ny;
-        p.x = bx + nx * rr; p.y = by + ny * rr;
-        if (vn < 0) { p.vx -= 1.5 * vn * nx; p.vy -= 1.5 * vn * ny; }
+        p.body.setPosition(M(bx + nx * rr, by + ny * rr));
+        if (vn < 0) p.body.setLinearVelocity(M(p.vx - 1.5 * vn * nx, p.vy - 1.5 * vn * ny));
         SFX.iron(); floater(bx, by - b.r, 'حديد!'); burst(p.x, p.y, 5, '#ffd23a', 200, 'spark', 4, 0.3);
-      } else { popBalloon(d, b); p.vx *= 0.88; p.vy *= 0.88; }
-    }
-    const c = Math.cos(d.ang), s = Math.sin(d.ang);
-    let h = boxHit(p.x, p.y, p.r, d.x, d.y, c, s, -d.w / 2, 0, d.w / 2, 24);
-    if (h) resolve(p, h, null, d);
-    for (const it of d.items) {
-      if (it.dead) continue;
-      h = boxHit(p.x, p.y, p.r, d.x, d.y, c, s, it.lx - it.w / 2, it.lb - it.h, it.lx + it.w / 2, it.lb);
-      if (h) resolve(p, h, it, d);
+      } else { popBalloon(d, b); p.body.setLinearVelocity(PK.Vec2(v.x * 0.88, v.y * 0.88)); }
     }
   }
-  for (const f of st.free) {
-    if (f.it.dead) continue;
-    const h = boxHit(p.x, p.y, p.r, f.x, f.y, 1, 0, -f.it.w / 2, -f.it.h / 2, f.it.w / 2, f.it.h / 2);
-    if (h) resolve(p, h, f.it, null, f);
-  }
-}
-function killProj(p) {
-  if (p.dead) return; p.dead = true;
-  if (p.y > CLOUD_Y) burst(p.x, CLOUD_Y, 8, '#ffffff', 200, 'puff', 14, 0.5);
-  else burst(p.x, p.y, 6, '#ffffff', 120, 'puff', 10, 0.4);
-}
-function stepProj(p, dt) {
-  if (p.dead) return;
-  p.life += dt;
-  let gm = 1;
-  if (p.glide > 0) { p.glide -= dt; gm = tune.glide_gravity; p.vx += (p.dir * tune.glide_speed - p.vx) * Math.min(1, dt * 4); p.vy *= Math.pow(0.15, dt); }
-  if (p.slam) gm = 1.6;
-  p.vy += tune.gravity * gm * dt;
-  const sp = Math.hypot(p.vx, p.vy), n = Math.max(1, Math.ceil(sp * dt / (p.r * 0.45))), h = dt / n;
-  for (let k = 0; k < n && !p.dead; k++) { p.x += p.vx * h; p.y += p.vy * h; collideProj(p); }
-  p.spin += (p.roll ? p.vx / p.r : p.vx / 300) * dt;
+  const sp = Math.hypot(p.vx, p.vy);
   p.still = sp < 45 ? p.still + dt : 0;
-  if (p.still > 0.5 || p.life > 9 || p.y > CLOUD_Y + 30 || p.x < -300 || p.x > state.L.w + 400) killProj(p);
+  if (p.still > 0.6 || p.life > 9 || p.y > CLOUD_Y + 30 || p.x < -300 || p.x > state.L.w + 400) killProj(p);
   if (!p.child && Math.round(p.life / dt) % 3 === 0) state.trail.push(p.x, p.y);
+}
+
+// ---- Impacts: who hit what, how hard ----
+function applyHits() {
+  const st = state;
+  for (const h of hits) {
+    const pa = projAt(h.A), pb = projAt(h.B), ia = itemAt(h.fa, h.A), ib = itemAt(h.fb, h.B);
+    const ma = bodyMass(h.A), mb = bodyMass(h.B), mr = !isFinite(ma) ? mb : !isFinite(mb) ? ma : ma * mb / (ma + mb);
+    let dmg = mr * h.sp / tune.impact_scale * tune.phys_damage;
+    const p = pa || pb;
+    if (p) {
+      if (p.slam) dmg *= tune.slam_power;
+      p.squash = Math.min(1, h.sp / 900);
+      if (p.slam && !p.slammed) { p.slammed = true; p.slam = false; shockwave(p.x, p.y); }
+    }
+    const fromLeft = p ? p.vx > 0 : false, src = p ? 'proj' : 'fall';
+    let broke = false;
+    for (const it of [ia, ib]) if (it && it.home.spawned && !(it.hitCd > 0)) { it.hitCd = 0.06; broke = damageItem(it, dmg, { src, fromLeft }) || broke; }
+    if (dmg > 0.35 && (p || dmg > 0.8)) {
+      const it = ia || ib, m = it ? (it.t === 'foe' ? 'wood' : it.mat) : 'wood';
+      if (!broke && m !== 'barrel' && SFX[m]) SFX[m]();
+      burst(h.x, h.y, p ? 6 : 3, p ? '#fff6e0' : '#e8d3b0', 180, p ? 'spark' : 'puff', p ? 4 : 8, 0.3);
+      shake(dmg / 5);
+      if (p && dmg >= 2.5) st.hitstop = Math.max(st.hitstop, tune.hitstop);
+      if (p && dmg >= 1) punch(h.x, h.y, Math.min(1, dmg / 4));
+    }
+  }
+  hits = [];
 }
 
 // ---- One simulation step ----
 function sim(dt) {
   const st = state;
+  if (st.punch) st.punch.k = Math.max(0, st.punch.k - dt * 3);
   voyage(dt);
-  for (const d of st.decks) {
-    if (d.gone || !d.spawned) continue;
-    d.moved = false;
-    if (d.falling) {
-      d.vy += tune.gravity * 0.9 * dt; d.y += d.vy * dt; d.ang += d.spin * dt;
-      if (!d.splashed && d.y > CLOUD_Y) { d.splashed = true; burst(d.x, CLOUD_Y, 20, '#ffffff', 300, 'puff', 24, 0.9); shake(0.7); SFX.boom(); }
-      if (d.y > CLOUD_Y + 220) {
-        d.gone = true;
-        for (const it of d.items) if (!it.dead) { it.dead = true; if (it.t === 'foe') koFoe(it, d.x + it.lx, CLOUD_Y); }
-      }
-      continue;
-    }
-    if (d.bob) d.y = d.baseY + Math.sin(st.t * tune.move_speed) * tune.move_amp;
-    const diff = d.target - d.ang, stepA = tune.tilt_speed * dt;
-    d.ang += Math.abs(diff) < stepA ? diff : Math.sign(diff) * stepA;
-    if (Math.abs(d.ang) > 0.1) {
-      const dir = Math.sign(d.ang), amt = tune.slide_speed * Math.min(1, Math.abs(d.ang) / tune.tilt_angle) * dt * dir;
-      const mov = d.items.filter(i => !i.fixed && !i.dead).sort((a, b) => dir > 0 ? b.lx - a.lx : a.lx - b.lx);
-      for (const it of mov) if (moveItem(d, it, amt)) d.moved = true;
-    }
-    if (Math.abs(diff) > 0.001) d.moved = true;
-    settleSupports(d);
-  }
-  for (const f of st.free) {
-    if (f.it.dead) continue;
-    const py = f.y + f.it.h / 2, px = f.x;
-    f.vy += tune.gravity * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.ang += f.spin * dt;
-    const by = f.y + f.it.h / 2;
-    if (f.vy > 0) for (const d of st.decks) {
-      if (d.gone || !d.spawned) continue;
-      const [, ply] = toLocal(d, px, py), [lx, ly] = toLocal(d, f.x, by);
-      let best = null, under = null;
-      if (Math.abs(lx) <= d.w / 2 && ply <= 2 && ly >= 0) best = 0;
-      for (const o of d.items) {
-        if (o.dead || Math.abs(lx - o.lx) > o.w / 2) continue;
-        const s = o.lb - o.h;
-        if (ply <= s + 2 && ly >= s && (best === null || s < best)) { best = s; under = o; }
-      }
-      if (best === null) continue;
-      const it = f.it; it.fb = null; it.d = d; it.lx = lx; it.lb = best; d.items.push(it); f.landed = true;
-      if (f.vy > tune.fall_damage_speed) {
-        const dmg = 1 + (f.vy - tune.fall_damage_speed) / tune.fall_damage_speed * 2;
-        damageItem(it, dmg, { src: 'fall' }); if (under) damageItem(under, dmg * 0.6, { src: 'fall' });
-      }
-      SFX.wood(); break;
-    }
-    if (!f.landed && f.y - f.it.h / 2 > CLOUD_Y + 30) {
-      f.it.dead = true; burst(f.x, CLOUD_Y, 6, '#ffffff', 160, 'puff', 12, 0.5);
-      if (f.it.t === 'foe') koFoe(f.it, f.x, CLOUD_Y);
-    }
-  }
-  st.free = st.free.filter(f => !f.landed && !f.it.dead);
   for (const p of st.projs) stepProj(p, dt);
+  world.step(dt, 8, 3);
+  for (const d of st.decks) if (d.spawned && !d.gone) syncDeck(d);
+  for (const p of st.projs) afterProj(p, dt);
+  applyHits();
+  for (const d of st.decks) {
+    if (d.gone || !d.spawned || !d.falling) continue;
+    if (!d.splashed && d.y > CLOUD_Y) { d.splashed = true; burst(d.x, CLOUD_Y, 22, '#ffffff', 320, 'puff', 26, 0.9); shake(0.7); SFX.boom(); }
+    if (d.y > CLOUD_Y + 240) {
+      d.gone = true;
+      for (const it of d.items) if (!it.dead && it.fix) { it.dead = true; it.fix = null; }
+      world.destroyBody(d.body); d.body = null;
+    }
+  }
+  for (const it of st.items) { // the sea of clouds swallows whatever falls into it
+    if (it.dead || !it.body) continue;
+    if (it.grace > 0) it.grace -= dt;
+    if (it.hitCd > 0) it.hitCd -= dt;
+    const [x, y] = centerOf(it);
+    if (y > CLOUD_Y + 50 || x < -250 || x > VIEW_W + 600) {
+      if (it.t === 'foe') koFoe(it, x, Math.min(y, CLOUD_Y)); else { it.dead = true; removeItem(it); }
+      burst(x, CLOUD_Y, 8, '#ffffff', 180, 'puff', 14, 0.6);
+    }
+  }
   stepShells(dt);
   const due = st.booms.filter(b => (b.t -= dt) <= 0);
   st.booms = st.booms.filter(b => b.t > 0);
   for (const b of due) explode(b.x, b.y);
-  for (const d of st.decks) if (!d.gone && d.items.some(i => i.dead)) { d.items = d.items.filter(i => !i.dead); settleSupports(d); }
   for (const p of st.parts) {
     p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
-    if (p.kind === 'chip' || p.kind === 'spark') p.vy += tune.gravity * 0.6 * dt; else { p.vx *= 0.96; p.vy *= 0.96; }
+    if (p.kind === 'chip' || p.kind === 'spark' || p.kind === 'star') p.vy += tune.gravity * 0.6 * dt; else { p.vx *= 0.96; p.vy *= 0.96; }
     p.rot += dt * 8;
   }
   st.parts = st.parts.filter(p => p.life > 0);
   for (const f of st.floaters) { f.life -= dt; f.y -= 50 * dt; }
   st.floaters = st.floaters.filter(f => f.life > 0);
-  for (const d of st.decks) for (const it of d.items) if (it.flash > 0) it.flash = Math.max(0, it.flash - dt);
+  for (const it of st.items) if (it.flash > 0) it.flash = Math.max(0, it.flash - dt);
 }
 function calm() {
   const st = state;
-  return st.free.length === 0 && st.booms.length === 0 && st.projs.every(p => p.dead) &&
-    st.decks.every(d => d.gone || !d.spawned || (!d.falling && !d.moved));
+  if (st.booms.length || !st.projs.every(p => p.dead)) return false;
+  for (const it of st.items) if (!it.dead && it.body && it.body.isAwake() && (it.body.getLinearVelocity().length() * PPM > 25 || Math.abs(it.body.getAngularVelocity()) > 0.3)) return false;
+  return st.decks.every(d => d.gone || !d.spawned || !d.falling);
 }
 
 // ---- Camera: one battle view, the ship at its left ----
@@ -975,7 +946,7 @@ function lose(msg) { state.gained = msg; SFX.lose(); scene = 'over'; events.push
 // ---- The ship, the castles' cannons and their shells ----
 function tryFire() { const st = state; if (st.reload > 0 || !st.lineup.length) return; fire(); st.reload = tune.reload_time; }
 function fireShell(d, it) {
-  const st = state, [x, y] = toWorld(d, it.lx - it.w / 2 - 8, it.lb - it.h * 0.62), T = tune.shell_time;
+  const st = state, [cx, cy] = centerOf(it), x = cx - it.w / 2 - 8, y = cy - it.h * 0.12, T = tune.shell_time;
   const tx = 230, ty = 560 + st.ship.alt;
   st.shells.push({ x, y, vx: (tx - x) / T, vy: (ty - y - 0.5 * tune.gravity * T * T) / T, dead: false });
   burst(x, y, 8, '#f2f0ff', 160, 'puff', 12, 0.5); tone(140, 0.25, 'sawtooth', 0.18, 0, 0.5); st.gunTips++;
@@ -994,24 +965,25 @@ function voyage(dt) {
   st.reload = Math.max(0, st.reload - dt);
   st.wakeT += dt;
   if (st.wakeT > 0.09) { st.wakeT = 0; st.parts.push({ x: 40, y: 605 + ship.alt, vx: -tune.sail_speed * 1.4, vy: -10 + rng() * 20, life: 0.9, max: 0.9, c: '#ffffff', kind: 'puff', size: 9 + rng() * 6, rot: 0 }); }
-  const manned = d => d.items.some(i => i.t === 'foe' && !i.dead);
+  const manned = d => st.items.some(i => i.home === d && i.t === 'foe' && !i.dead);
   const noFoes = !st.decks.some(d => d.spawned && !d.gone && manned(d));
   let first = true;
   for (const d of st.decks) {
     if (d.spawned) continue;
-    if (st.t >= d.at || (first && noFoes)) { d.spawned = true; d.x = d.at ? VIEW_W + d.w / 2 + 40 : VIEW_W - d.w / 2 - 150; d.items.forEach((it, k) => { it.cool = tune.gun_first + k * 0.35; }); events.push({ e: 'castle' }); }
+    if (st.t >= d.at || (first && noFoes)) spawnDeck(d);
     first = false;
   }
   for (const d of st.decks) {
-    if (!d.spawned || d.gone) continue;
-    d.x -= tune.drift_speed * d.slow * dt;
-    if (d.falling) continue;
+    if (!d.spawned || d.gone || d.falling) continue;
+    const bobV = d.bob ? Math.cos(st.t * tune.move_speed) * tune.move_amp * tune.move_speed : 0;
+    d.body.setLinearVelocity(M(-tune.drift_speed * d.slow, bobV));
+    d.body.setAngularVelocity(Math.max(-tune.tilt_speed, Math.min(tune.tilt_speed, (d.target - d.ang) * 4)));
     const m = manned(d);
     if (d.manned && !m) { d.manned = false; ship.hull = Math.min(tune.hull, ship.hull + tune.repair_on_clear); floater(230, 420 + ship.alt, 'الكابتن صلّح لوح!', '#9be37a'); }
-    if (m && d.x - d.w / 2 < 450) { hurtShip(tune.ram_damage, 440, d.y, 'اصطدام!'); d.falling = true; d.vy = -60; d.spin = -1.1; events.push({ e: 'ram' }); continue; }
+    if (m && d.x - d.w / 2 < 450) { hurtShip(tune.ram_damage, 440, d.y, 'اصطدام!'); dropDeck(d, -1.1); d.body.setLinearVelocity(M(0, -60)); events.push({ e: 'ram' }); continue; }
     if (!m || d.x > VIEW_W - 30) continue;
     for (const it of d.items) {
-      if (it.mat !== 'gun' || it.dead) continue;
+      if (it.mat !== 'gun' || it.dead || (it.body && Math.abs(it.body.getAngle()) > 0.7)) continue;
       if (it.cool > 0) it.cool -= dt;
       else { it.charge += dt / tune.gun_warn; if (it.charge >= 1) { fireShell(d, it); it.charge = 0; it.cool = tune.gun_interval; } }
     }
@@ -1208,7 +1180,7 @@ function drawDeck(d, i0, t) {
   fig(R(-d.w / 2, 0, d.w, 24, 4), '#8a5a33');
   for (let x = -d.w / 2 + 30; x < d.w / 2; x += 40) ln([x, 3, x, 21], '#5a341c', 1.5);
   fig(R(-d.w / 2 - 6, -3, 14, 30, 3), '#6d7686'); fig(R(d.w / 2 - 8, -3, 14, 30, 3), '#6d7686');
-  for (const it of d.items) { ctx.save(); ctx.translate(it.lx, it.lb); drawItem(it); ctx.restore(); }
+  for (const it of d.items) if (it.fix && !it.dead) { ctx.save(); ctx.translate(it.lx, it.lb); drawItem(it); ctx.restore(); }
   ctx.restore();
 }
 function drawProj(p) {
@@ -1217,6 +1189,8 @@ function drawProj(p) {
   if (p.id === 'barmil' && p.roll) ctx.rotate(p.spin);
   else if (p.id === 'hamoud') ctx.rotate(p.slam ? 0.4 : Math.max(-0.5, Math.min(0.5, p.vy / 1500)));
   else { const a = Math.atan2(p.vy, p.vx); if (p.vx < 0) { ctx.scale(-1, 1); ctx.rotate(Math.PI - a); } else ctx.rotate(a * 0.7); }
+  const sp = Math.hypot(p.vx, p.vy), st = Math.min(1, sp / 1400) * tune.stretch - p.squash * tune.squash; // stretch in flight, squash on a hit
+  ctx.scale(1 + st, 1 - st * 0.8);
   CREW[p.id].draw(p.r, k, p);
   ctx.restore();
 }
@@ -1225,6 +1199,7 @@ function drawWorld(st) {
   drawSky(st.t * tune.sail_speed, !st.L.whale);
   ctx.save();
   ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(c.z, c.z); ctx.translate(-c.x, -c.y);
+  if (st.punch && st.punch.k > 0) { const u = st.punch, z = 1 + tune.punch_zoom * u.k; ctx.translate(u.x, u.y); ctx.scale(z, z); ctx.translate(-u.x, -u.y); } // a quick zoom toward a hard hit
   const o1 = (st.t * tune.sail_speed * 0.6) % 1100;
   cloudRow(CLOUD_Y - 26, -1100 - o1, VIEW_W + 1100, 110, 55, look === 'cartoon' ? '#f4fbff' : '#f9d6e0', 5);
   const f = st.decks.find(d => d.flag);
@@ -1235,7 +1210,10 @@ function drawWorld(st) {
   }
   let i0 = 0;
   for (const d of st.decks) { if (!d.gone && d.spawned) drawDeck(d, i0, st.t); i0 += d.balloons.length; }
-  for (const f of st.free) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang); ctx.translate(0, f.it.h / 2); drawItem(f.it); ctx.restore(); }
+  for (const it of st.items) { // every loose block and foe, where the physics put it
+    if (it.dead || !it.body) continue;
+    const q = it.body.getPosition(); ctx.save(); ctx.translate(q.x * PPM, q.y * PPM); ctx.rotate(it.body.getAngle()); ctx.translate(0, it.h / 2); drawItem(it); ctx.restore();
+  }
   drawShip(st);
   for (let i = 0; i + 1 < st.trail.length; i += 2) dot(st.trail[i], st.trail[i + 1], 4, 'rgba(255,255,255,0.7)');
   for (const p of st.projs) if (!p.dead) drawProj(p);
@@ -1254,12 +1232,13 @@ function drawWorld(st) {
     if (p.kind === 'chip') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = col(p.c); ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66); ctx.restore(); }
     else if (p.kind === 'puff') dot(p.x, p.y, p.size * (1.4 - a * 0.4), p.c);
     else if (p.kind === 'spark') ln([p.x, p.y, p.x - p.vx * 0.03, p.y - p.vy * 0.03], p.c, 3);
+    else if (p.kind === 'star') { ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.5); star(p.x, p.y, p.size, p.c); ctx.restore(); }
     else if (p.kind === 'ring') { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.2 - a), 0, Math.PI * 2); ctx.strokeStyle = p.c; ctx.lineWidth = 6 * a + 1; ctx.stroke(); }
   }
   ctx.globalAlpha = 1;
   const o2 = (st.t * tune.sail_speed) % 1300;
   cloudRow(CLOUD_Y + 40, -1300 - o2, VIEW_W + 1300, 130, 62, '#fff1f4', 9);
-  for (const f of st.floaters) { ctx.globalAlpha = Math.min(1, f.life * 2); text(f.s, f.x, f.y, 30, f.c, 'center', { bold: true, stroke: INK, lw: 5 }); }
+  for (const f of st.floaters) { ctx.globalAlpha = Math.min(1, f.life * 2); const k = f.big ? 1 + Math.max(0, f.life - 0.8) * 2 : 1; text(f.s, f.x, f.y, (f.big ? 46 : 30) * k, f.c, 'center', { bold: true, stroke: INK, lw: f.big ? 7 : 5 }); }
   ctx.globalAlpha = 1;
   ctx.restore();
 }

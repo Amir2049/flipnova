@@ -79,6 +79,13 @@ window.CONFIG = {
   ship_lift: { value: 230, min: 60, max: 500, step: 10 },        // px/s the ship climbs or sinks
   alt_min: { value: -170, min: -300, max: 0, step: 10 },         // highest the ship can climb (px)
   alt_max: { value: 70, min: 0, max: 150, step: 10 },            // lowest it can sink (px)
+  stretch: { value: 0.14, min: 0, max: 0.4, step: 0.01 },       // crew stretch along flight at full speed
+  squash: { value: 0.35, min: 0, max: 0.6, step: 0.01 },        // crew squash on a hard hit
+  punch_zoom: { value: 0.05, min: 0, max: 0.15, step: 0.01 },   // camera zoom toward a hard hit
+  proj_density: { value: 2.5, min: 0.2, max: 4, step: 0.1 },
+  block_density: { value: 0.7, min: 0.2, max: 4, step: 0.1 },
+  blast_push: { value: 700, min: 0, max: 2000, step: 50 },
+  phys_damage: { value: 1, min: 0.2, max: 4, step: 0.1 },
   ship_deck: { value: 0.62, min: 0.4, max: 0.8, step: 0.01 },  // where the painted ship's deck rail sits, as a share of its height
   hull: { value: 5, min: 1, max: 10, step: 1 },                  // hull planks; zero sinks the ship
   reload_time: { value: 0.9, min: 0.2, max: 3, step: 0.1 },      // s before the next crew member is in the cannon

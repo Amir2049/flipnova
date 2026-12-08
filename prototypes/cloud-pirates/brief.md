@@ -30,6 +30,7 @@ After play: ماشي بس دي مش شبه angry birds حاسس الرسوم م�
 - After play: the cartoon look is lit from above with a soft gloss and blinking eyes; the paper look stands hills of cut paper one behind another like a diorama; sky, clouds and wind stream past while the ship sails.
 - After play: every crew member, foe, the ship and the whale are bright painted cartoon sprites (AI-painted, cut out, in assets/); the cartoon look is a sunny day sky with grassy floating islands and white clouds; skins are tinted copies of the sprite; the paper look keeps its dusk diorama.
 - After play: one rendering style: a painted sky panorama, painted wood/ice/iron blocks with cracks as they break, soft clouds with no ink line, warm wood HUD; foes drawn larger, the ship smaller.
+- After play: castles are real rigid-body physics (planck.js): posts topple, roofs fall, enemies crushed by falling planks are knocked out; every castle is taller, rooms stacked two storeys with enemies inside; hits stretch and squash the crew, punch the camera in, and the last enemy falls in slow motion.
 - View: 2D side view · Camera: follow2d, follows the shot then pans back.
 
 ## First minute
