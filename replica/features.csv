@@ -1,0 +1,16 @@
+feature,area,priority,original,clone,notes
+Slingshot drag-aim-release with trajectory preview,core,must,yes,no,genre core loop
+2D physics forts (wood / glass / stone) that collapse,core,must,yes,no,
+Targets to destroy to clear a level,core,must,yes,no,our own characters
+3-star scoring per level,core,must,yes,no,
+Projectiles with special abilities (split / dash / bomb),core,must,yes,no,our own abilities
+Level map / world select,meta,must,yes,no,
+Bosses,content,should,yes,no,bosses 10 reviews
+No energy or lives system,fix,must,no,no,energy 27 reviews
+No pay-to-win power-ups; rewarded ads opt-in only + one-time remove ads,fix,must,no,no,ads 190 + p2w 128
+Deterministic physics + 3-star replay,fix,must,no,no,rigged/luck 70
+Roguelike Siege Run mode with upgrades and boss,fix,should,no,no,progression 70 / modes 72
+Gravity powers (flip / low / zero),fix,should,no,no,gravity thin + FLIPNOVA identity
+Level editor with share codes,fix,could,no,no,level editor 6 (thin)
+Async friend duel,fix,could,no,no,friends 4 (thin)
+Gems / energy store,skip,skip,yes,no,deliberately left out: top complaint
