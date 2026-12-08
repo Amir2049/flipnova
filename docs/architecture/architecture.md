@@ -1,7 +1,7 @@
 # Wrong Floor 3D — Master Architecture
 
 ## Document Status
-- Version: 1
+- Version: 2 (added: Third-Party Tools review, from the "10 GitHub repos for an AAA game" video)
 - Last Updated: 2026-12-08
 - Engine: Unity 6.3 LTS (6000.3.29f1), C#, URP, PhysX
 - GDDs Covered: none (workflow `minimal`); source of requirements is `design/game-brief.md`
@@ -178,6 +178,26 @@ No ADRs exist. Coverage: 0 of 14 requirements covered, 14 gaps, all listed below
 10. ADR-0010 Save format and versioning → TR-save-001
 
 **Defer:** zone volume and echo ghost shaders (render graph), the audio mix.
+
+## Third-Party Tools Review
+Reviewed on 2026-12-08: the ten open-source repos from the video "10 GitHub repos to make an AAA game with Claude Code". Each one is judged against this game: an indoor puzzle game on Unity 6.3, with axis gravity and no open world, terrain, crowds or combat.
+
+> ملخص: معظم المكتبات العشرة معمولة لـ Godot أو لمحرك C++ مكتوب من الصفر أو لألعاب العالم المفتوح. هناخد منهم اللي يفيد Wrong Floor بس.
+
+| Repo | What it is | Verdict for Wrong Floor 3D | Why |
+|------|-----------|----------------------------|-----|
+| Material Maker | Procedural PBR texture tool (MIT, exports texture maps) | **ADOPT as an art tool** | Makes the floors' tile, wood, brass and stone textures with no painter. It runs outside the game, so nothing enters the build except PNGs |
+| Effekseer | Particle effects editor and runtime | **CANDIDATE — spike first** | Could make the gravity-shift, echo and elevator effects. A Unity 6.3 / URP render-graph plugin is NOT SOURCEABLE this run (the search found no page). Fallback: Unity's own VFX Graph / Particle System |
+| Recast/Detour (recastnavigation) | Navigation meshes, crowds | **USE UNITY'S BUILT-IN** if ever needed | No enemies or crowds in the slice. Rana's echo follows a recorded path, not a navmesh. Unity's AI Navigation package covers navmeshes |
+| Jolt Physics | Multi-core rigid-body physics | **NOT USED** | ADR-0005 keeps movement kinematic for exact echo replay. Unity ships PhysX for the few rigid bodies we may want |
+| ozz-animation | C++ skeletal animation runtime | **NOT USED** | Unity's Animator covers the courier, and the style is simple shapes |
+| meshoptimizer | Mesh simplification and compression | **NOT USED** | Rooms are simple geometry with a small polygon budget |
+| FastNoise2 | Fast noise generation (C++) | **NOT USED** | No procedural terrain. Unity.Mathematics has noise for small touches |
+| Terrain3D | Terrain system for Godot 4 | **NOT APPLICABLE** | Godot only, and there is no outdoor terrain |
+| Voxel Tools | Voxel module for Godot | **NOT APPLICABLE** | Godot only, and the world is not voxels |
+| The Forge | Cross-platform C++ rendering framework | **NOT APPLICABLE** | It replaces an engine's renderer, and we use Unity URP |
+
+Rule kept: a library enters only through an ADR or an Allowed Libraries entry, with its licence recorded.
 
 ## Architecture Principles
 1. **The simulation is plain C# on a fixed tick.** It is deterministic, testable in EditMode, and Unity only draws it and feeds it input.
