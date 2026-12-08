@@ -82,6 +82,10 @@ window.CONFIG = {
   stretch: { value: 0.14, min: 0, max: 0.4, step: 0.01 },       // crew stretch along flight at full speed
   squash: { value: 0.35, min: 0, max: 0.6, step: 0.01 },        // crew squash on a hard hit
   punch_zoom: { value: 0.05, min: 0, max: 0.15, step: 0.01 },   // camera zoom toward a hard hit
+  foe_walk: { value: 22, min: 0, max: 60, step: 1 },      // px/s an enemy paces its floor
+  foe_range: { value: 26, min: 0, max: 80, step: 2 },     // px an enemy strays from its post
+  foe_hop: { value: 200, min: 0, max: 500, step: 10 },    // px/s jump when a crew member is in the air
+  topple_dmg: { value: 1.2, min: 0, max: 5, step: 0.1 },  // hp a second an enemy loses lying knocked flat
   proj_density: { value: 2.5, min: 0.2, max: 4, step: 0.1 },
   block_density: { value: 0.7, min: 0.2, max: 4, step: 0.1 },
   blast_push: { value: 700, min: 0, max: 2000, step: 50 },

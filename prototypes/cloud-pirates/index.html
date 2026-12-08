@@ -18,7 +18,7 @@
 <canvas id="game"></canvas>
 <script src="config.js"></script>
 <script src="assets/sprites.js"></script>
-<script src="vendor/planck.min.js"></script>
+<script src="physics.js"></script>
 <script>
 'use strict';
 // Cloud Pirates: fire your crew from the ship's cannon at the Iron Admiral's castles, which
@@ -603,7 +603,10 @@ function drawBlock(it) {
 }
 function drawItem(it) {
   if (it.flash > 0) ctx.scale(1 + it.flash * 0.6, 1 - it.flash * 0.6);
-  if (it.t === 'foe') { ctx.scale(-1, 1); FOES[it.kind].draw(it.w, it.h, it); }
+  if (it.t === 'foe') { // breathing, a waddle while walking, facing where it goes
+    const ph = it.ph || 0, br = Math.sin(ph * 3.2) * 0.035;
+    if (it.dir) ctx.rotate(Math.sin(ph * 11) * 0.07);
+    ctx.scale((1 - br) * (it.face === 1 ? 1 : -1), 1 + br); FOES[it.kind].draw(it.w, it.h, it); }
   else drawBlock(it);
 }
 
@@ -638,10 +641,10 @@ const toLocal = (d, wx, wy) => { const c = Math.cos(d.ang), s = Math.sin(d.ang),
 // Castles are stacks of separate blocks that topple, slide and crush each other. The deck a castle
 // stands on is carried by its balloons (a kinematic body); with every balloon popped it falls.
 // Positions are in px on screen; planck works in metres, PPM px to the metre.
-const PPM = 30, PK = window.planck;
+const PPM = 30, PK = window.minibox;
 let world = null, hits = [];
 const M = (x, y) => PK.Vec2(x / PPM, y / PPM);
-const MATS = { wood: [1, 0.7, 0.08], ice: [0.75, 0.12, 0.05], iron: [3, 0.6, 0.02], barrel: [0.8, 0.6, 0.1], gun: [2.2, 0.7, 0.02], foe: [0.9, 0.8, 0.12] }; // density, friction, bounce
+const MATS = { wood: [1, 0.7, 0.08], ice: [0.75, 0.12, 0.05], iron: [3, 0.6, 0.02], barrel: [0.8, 0.6, 0.1], gun: [2.2, 0.7, 0.02], foe: [0.9, 0.1, 0.12] }; // density, friction, bounce (enemies grip by walking: foeAI holds their speed)
 function newWorld() {
   world = PK.World({ gravity: M(0, tune.gravity) }); hits = [];
   world.on('pre-solve', c => { // an impact: how fast the two touching bodies closed on each other
@@ -878,12 +881,42 @@ function applyHits() {
   hits = [];
 }
 
+// ---- Enemies are alive: they breathe, pace their floor, and hop in alarm when a crew member flies ----
+function foeAI(dt) {
+  const st = state, flying = st.projs.some(p => !p.dead && !p.child);
+  for (const it of st.items) {
+    if (it.t !== 'foe' || it.dead || !it.body) continue;
+    if (it.ph === undefined) { it.ph = rng() * 6; it.think = rng() * 1.5; it.dir = 0; it.face = -1; it.lx0 = it.lx; it.moved = 0; }
+    it.ph += dt;
+    const d = it.home, b = it.body, v = b.getLinearVelocity();
+    const lying = Math.abs(Math.atan2(Math.sin(b.getAngle() - d.ang), Math.cos(b.getAngle() - d.ang))) > 1.1;
+    if (lying && !(it.grace > 0)) { it.hp -= tune.topple_dmg * dt; it.flash = Math.max(it.flash, 0.05); if (it.hp <= 0) { damageItem(it, 1, { src: 'boom' }); continue; } } // knocked flat: out cold soon
+    if (!d.body || d.falling || Math.abs(b.getAngle() - d.ang) > 0.25) { it.dir = 0; continue; }
+    const dv = d.body.getLinearVelocity(), q = b.getPosition(), [lx] = toLocal(d, q.x * PPM, q.y * PPM);
+    if (Math.abs(v.y - dv.y) * PPM > 20 || Math.abs(v.x - dv.x) * PPM > tune.foe_walk * 2) continue; // airborne or knocked: physics has it
+    it.think -= dt;
+    if (it.think <= 0) { it.think = 1.2 + rng() * 2.2; it.dir = rng() < 0.35 ? 0 : rng() < 0.5 ? -1 : 1; it.moved = 0; }
+    if (it.dir && (lx - it.lx0) * it.dir > tune.foe_range) it.dir = -it.dir;   // pace around its post
+    if (it.dir) { // walked into a wall? turn around rather than shove it
+      const r = (v.x - dv.x) * PPM * it.dir; it.moved = r < tune.foe_walk * 0.3 ? it.moved + dt : 0;
+      if (it.moved > 0.25) { it.dir = -it.dir; it.moved = 0; }
+    }
+    it.face = it.dir || -1;
+    const slow = it.kind === 'golem' || it.kind === 'admiral' ? 0.5 : 1;
+    b.setLinearVelocity(PK.Vec2(dv.x + it.dir * tune.foe_walk * slow / PPM, v.y));
+    b.setAngularVelocity(d.body.getAngularVelocity());
+    if (flying && !it.hopped && rng() < dt * 2) { it.hopped = true; b.setLinearVelocity(PK.Vec2(dv.x, dv.y - tune.foe_hop / PPM)); }
+  }
+  if (!flying) for (const it of st.items) it.hopped = false;
+}
+
 // ---- One simulation step ----
 function sim(dt) {
   const st = state;
   if (st.punch) st.punch.k = Math.max(0, st.punch.k - dt * 3);
   voyage(dt);
   for (const p of st.projs) stepProj(p, dt);
+  foeAI(dt);
   world.step(dt, 8, 3);
   for (const d of st.decks) if (d.spawned && !d.gone) syncDeck(d);
   for (const p of st.projs) afterProj(p, dt);
