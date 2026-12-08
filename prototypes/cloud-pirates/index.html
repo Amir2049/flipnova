@@ -7,6 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Cloud Pirates: The Last Cloud Whale</title>
+<meta name="claude:search" content="A playable browser game in Arabic: a pirate ship of animal crew sails the clouds and fires its crew from a cannon at iron castles hanging from balloons. Drag to aim and fire, tap for each crew member's ability, raise or lower the ship to dodge shells. Bright painted cartoon look with a sky ship and a chained cloud whale; a physics launch game.">
 <style>
   html, body { margin: 0; height: 100%; background: #160b26; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; }
@@ -271,7 +272,7 @@ function fig(build, fill, o = {}) {
   if (o.noLine) return;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (look === 'paper') { ctx.strokeStyle = 'rgba(70,46,30,0.55)'; ctx.lineWidth = 1.1 / sc; }
-  else { ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.1, Math.min(3.4, (o.lw || 2.6) * sc)) / sc; }
+  else { ctx.strokeStyle = 'rgba(70,40,25,0.6)'; ctx.lineWidth = Math.max(1, Math.min(2, (o.lw || 2.6) * sc * 0.7)) / sc; } // soft brown linework, like the painted sprites
   ctx.stroke();
 }
 function dot(x, y, r, c) { ctx.beginPath(); ctx.arc(x, y, Math.abs(r), 0, Math.PI * 2); ctx.fillStyle = col(c); ctx.fill(); }
@@ -292,7 +293,8 @@ function card(x, y, w, h) {
     ctx.fillStyle = '#f3e9d2'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill();
     ctx.strokeStyle = 'rgba(90,61,43,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
   } else {
-    ctx.fillStyle = 'rgba(38,20,62,0.92)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fill();
+    const wg = ctx.createLinearGradient(0, y, 0, y + h); wg.addColorStop(0, 'rgba(140,86,46,0.96)'); wg.addColorStop(1, 'rgba(98,58,30,0.96)');
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.roundRect(x, y, w, h, 14); ctx.fill();
     ctx.strokeStyle = '#f4c25a'; ctx.lineWidth = 3; ctx.stroke();
     ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - 2, y - 2, w + 4, h + 4, 15); ctx.stroke();
   }
@@ -323,7 +325,7 @@ function grain() { // the paper look's fibre and grain, made once from a hash
 // ---- Painted sprites (assets/*.png, AI-painted and cut out). The code drawings below stay as the
 // fallback while an image loads or if it is missing. Skins are tinted copies, made once and cached.
 const SPR = {};
-for (const n of ['mouse', 'squirrel', 'armadillo', 'walrus', 'ray', 'admiral', 'bot', 'marine', 'golem', 'ship', 'whale']) {
+for (const n of ['mouse', 'squirrel', 'armadillo', 'walrus', 'ray', 'admiral', 'bot', 'marine', 'golem', 'ship', 'whale', 'wood_long', 'wood_box', 'iron_box', 'iron_long', 'ice_box', 'ice_long', 'sky']) {
   if (!window.SPRITES || !SPRITES[n]) continue;
   const im = new Image(); im.onload = () => { SPR[n] = im; }; im.src = SPRITES[n];
 }
@@ -460,7 +462,7 @@ function drawPanda(r, v) {
 }
 // ---- Figures: the Admiral's forces (facing right; the world flips them to face the ship) ----
 function drawBot(w, h) {
-  if (spriteH('bot', h * 1.15)) return;
+  if (spriteH('bot', h * 1.35)) return;
 
   ln([0, -h * 0.9, 0, -h * 1.08], INK, 2); dot(0, -h * 1.1, w * 0.09, '#ff5a4a');
   fig(R(-w * 0.32, -h * 0.17, w * 0.18, h * 0.17, 2), '#5b4a3a'); fig(R(w * 0.14, -h * 0.17, w * 0.18, h * 0.17, 2), '#5b4a3a');
@@ -471,7 +473,7 @@ function drawBot(w, h) {
   ln([-w * 0.15, -h * 0.3, w * 0.3, -h * 0.3], '#7a5418', 2);
 }
 function drawMarine(w, h) {
-  if (spriteH('marine', h * 1.1)) return;
+  if (spriteH('marine', h * 1.3)) return;
 
   fig(R(-w * 0.3, -h * 0.2, w * 0.2, h * 0.2, 2), '#3d424e'); fig(R(w * 0.05, -h * 0.2, w * 0.2, h * 0.2, 2), '#3d424e');
   fig(PL([-w * 0.42, -h * 0.18, w * 0.3, -h * 0.18, w * 0.25, -h * 0.72, -w * 0.36, -h * 0.72]), '#6b7383');
@@ -484,7 +486,7 @@ function drawMarine(w, h) {
   for (const y of [-0.74, -0.2]) { dot(w * 0.28, h * y, w * 0.035, '#5a6170'); dot(w * 0.48, h * y, w * 0.035, '#5a6170'); }
 }
 function drawGolem(w, h) {
-  if (spriteH('golem', h * 1.15)) return;
+  if (spriteH('golem', h * 1.3)) return;
 
   const t = state ? state.t : 0;
   fig(R(-w * 0.42, -h * 1.08, w * 0.16, h * 0.36, 3), '#3b3f4a');
@@ -533,8 +535,24 @@ function drawBalloon(b, i, t) {
   fig(R(-r * 0.25, r * 0.92, r * 0.5, r * 0.14, 3), '#8a5a33');
   ctx.restore();
 }
+// painted blocks: a long piece for planks and posts (a post is a plank turned upright), a box piece otherwise
+function blockSprite(mat, w, h) {
+  const tall = h > w * 1.6, long = tall || w > h * 1.6, im = SPR[mat + (long ? '_long' : '_box')];
+  if (!im) return false;
+  ctx.save(); ctx.shadowColor = 'rgba(30,40,70,0.3)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+  if (tall) { ctx.translate(0, -h / 2); ctx.rotate(Math.PI / 2); ctx.drawImage(im, -h / 2, -w / 2, h, w); }
+  else ctx.drawImage(im, -w / 2, -h, w, h);
+  ctx.restore(); return true;
+}
+function blockCracks(it, x0, y0, w, h) {
+  if (!(it.max && it.hp < it.max)) return;
+  const k = 1 - it.hp / it.max, c = it.mat === 'ice' ? 'rgba(255,255,255,0.95)' : 'rgba(35,20,12,0.8)';
+  const pts = [x0 + w * 0.25, y0 + 2, x0 + w * 0.42, y0 + h * (0.25 + 0.4 * k), x0 + w * 0.33, y0 + h * (0.3 + 0.65 * k)];
+  ln(pts, c, 2.2); if (k > 0.45) ln([x0 + w * 0.42, y0 + h * 0.35, x0 + w * 0.7, y0 + h * 0.55, x0 + w * 0.78, -3], c, 2);
+}
 function drawBlock(it) {
   const w = it.w, h = it.h, x0 = -w / 2, y0 = -h;
+  if ((it.mat === 'wood' || it.mat === 'ice' || it.mat === 'iron') && blockSprite(it.mat, w, h)) { blockCracks(it, x0, y0, w, h); return; }
   if (it.mat === 'wood') {
     fig(R(x0, y0, w, h, 3), '#c2813f');
     if (w > h) ln([x0 + 6, y0 + h * 0.5, x0 + w - 6, y0 + h * 0.5], '#8a5428', 1.5);
@@ -1021,7 +1039,7 @@ function stepShells(dt) {
 const HUD_BTNS = [{ id: 'pause', x: W - 44 }, { id: 'retry', x: W - 104 }, { id: 'look', x: W - 164 }, { id: 'mute', x: W - 224 }].map(b => ({ ...b, y: 44, r: 24 }));
 function hudIcon(id, x, y) {
   ctx.save(); ctx.translate(x, y);
-  fig(E(0, 0, 24, 24), look === 'paper' ? '#f3e9d2' : '#3a2160');
+  fig(E(0, 0, 24, 24), look === 'paper' ? '#f3e9d2' : '#8a5a33');
   const c = look === 'paper' ? '#3b2a1e' : '#fff6e0';
   if (id === 'pause') { fig(R(-8, -10, 6, 20, 2), c, { noLine: true }); fig(R(2, -10, 6, 20, 2), c, { noLine: true }); }
   else if (id === 'retry') { ctx.beginPath(); ctx.arc(0, 0, 10, 0.6, Math.PI * 1.8); ctx.strokeStyle = col(c); ctx.lineWidth = 3.5; ctx.stroke(); fig(PL([8, -12, 13, -3, 3, -4]), c, { noLine: true }); }
@@ -1038,7 +1056,7 @@ const LIFT_BTNS = [{ dir: -1, x: 1210, y: 470, r: 36 }, { dir: 1, x: 1210, y: 56
 function drawPortrait(id, x, y, r, selected, dim) {
   ctx.save(); ctx.translate(x, y);
   if (selected) fig(E(0, 0, r + 6, r + 6), '#f4c25a');
-  fig(E(0, 0, r, r), look === 'paper' ? '#efe3c8' : '#4a2b78');
+  fig(E(0, 0, r, r), look === 'paper' ? '#efe3c8' : '#fff4dc');
   ctx.globalAlpha = dim ? 0.45 : 1;
   const k = r * 0.55 / CREW[id].r();
   ctx.scale(k, k); CREW[id].draw(CREW[id].r(), skinOf(id), null);
@@ -1057,7 +1075,7 @@ function drawBtn(b, primary) {
     ctx.strokeStyle = 'rgba(90,61,43,0.7)'; ctx.lineWidth = 1.2; ctx.stroke();
     text(b.label, b.x + b.w / 2, b.y + b.h / 2, 26, primary ? '#fff8ea' : '#3b2a1e', 'center', { bold: true });
   } else {
-    ctx.fillStyle = primary ? '#ff8a2a' : '#6a3fa8'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 16); ctx.fill();
+    ctx.fillStyle = primary ? '#ff8a2a' : '#8a5a33'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 16); ctx.fill();
     ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
     text(b.label, b.x + b.w / 2, b.y + b.h / 2, 26, '#ffffff', 'center', { bold: true, stroke: INK, lw: 4 });
   }
@@ -1085,7 +1103,10 @@ function cloudRow(y0, x0, x1, step, rr, fill, key, period = 10) {
     const sc = scaleNow(); ctx.save(); ctx.translate(2 / sc, -5 / sc); ctx.beginPath(); build(); ctx.fillStyle = 'rgba(64,40,26,0.18)'; ctx.fill(); ctx.restore();
     ctx.beginPath(); build(); ctx.fillStyle = col(fill); ctx.fill();
   } else {
-    ctx.beginPath(); build(); ctx.strokeStyle = INK; ctx.lineWidth = 5 / scaleNow(); ctx.stroke(); ctx.fillStyle = fill; ctx.fill();
+    // soft painted clouds: a light rim of shade, then a gradient body, no hard ink line
+    const sc = scaleNow(); ctx.save(); ctx.translate(0, 6 / sc); ctx.beginPath(); build(); ctx.fillStyle = 'rgba(150,180,220,0.45)'; ctx.fill(); ctx.restore();
+    const g = ctx.createLinearGradient(0, y0 - rr * 1.6, 0, y0 + 120); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dbeaf8');
+    ctx.beginPath(); build(); ctx.fillStyle = g; ctx.fill();
   }
 }
 function paperLayers(px) { // the diorama: hills of cut paper standing one behind another
@@ -1103,8 +1124,13 @@ function drawSky(px, whaleFar = true) {
   if (day) { g.addColorStop(0, '#2f8ff0'); g.addColorStop(0.5, '#7fcfff'); g.addColorStop(0.82, '#d9f3ff'); g.addColorStop(1, '#fff1c9'); }
   else { g.addColorStop(0, col('#2d1660')); g.addColorStop(0.45, col('#8e4592')); g.addColorStop(0.8, col('#ff9552')); g.addColorStop(1, col('#ffc77a')); }
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (day && SPR.sky) { // the painted sky, drifting very slowly
+    const dx = (px * 0.015) % 40; ctx.drawImage(SPR.sky, -20 - dx, 0, W + 60, H);
+  }
   if (!day) for (let i = 0; i < 40; i++) dot((hsh(i) * W * 1.3 - px * 0.03) % W, hsh(i + 99) * H * 0.35, 1 + hsh(i + 7) * 1.4, '#fff6e0');
+  const painted = day && SPR.sky;
   const sx = 920 - px * 0.05;
+  if (!painted) {
   const sg = ctx.createRadialGradient(sx, 560, 40, sx, 560, 260);
   sg.addColorStop(0, 'rgba(255,220,140,0.75)'); sg.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = sg; ctx.fillRect(sx - 260, 300, 520, 420);
   fig(E(sx, 560, 92, 92), '#ffd27a', { noLine: look === 'cartoon' });
@@ -1113,9 +1139,10 @@ function drawSky(px, whaleFar = true) {
     fig(PL([x - 60 * s, y, x + 60 * s, y, x + 30 * s, y + 50 * s, x - 5 * s, y + 80 * s, x - 35 * s, y + 45 * s]), day ? '#c4915f' : '#5a2f6e', { lw: 2 });
     fig(E(x, y - 4 * s, 64 * s, 12 * s), day ? '#7fcf55' : '#7a4a8a', { lw: 2 });
   }
+  }
   if (whaleFar) { ctx.save(); ctx.translate(620 - px * 0.08, 210); ctx.globalAlpha = 0.55; drawWhale(0.22, true); ctx.restore(); }
   if (look === 'paper') paperLayers(px);
-  const o = (px * 0.2) % 400; cloudRow(610, -400 - o, W + 400, 100, 46, day ? '#ffffff' : '#f6b9c8', 1, 4);
+  const o = (px * 0.2) % 400; if (!painted) cloudRow(610, -400 - o, W + 400, 100, 46, day ? '#ffffff' : '#f6b9c8', 1, 4);
   for (let k = 0; k < 7; k++) { // wind streaks: the ship is under sail
     const x = ((k * 397 - px * 2.4) % 1700 + 1700) % 1700 - 200, y = 90 + hsh(k + 40) * 420;
     ln([x, y, x + 70 + hsh(k) * 60, y], day ? 'rgba(255,255,255,0.6)' : 'rgba(255,246,224,0.35)', 2);
@@ -1129,7 +1156,7 @@ function drawShip(st) {
   if (st.ship && st.ship.hitT > 0) ctx.translate(Math.sin(t * 80) * 4, 0);
   ctx.save(); ctx.translate(230, 600); ctx.rotate(Math.sin(t * 1.4) * 0.018); ctx.translate(-230, -600 + Math.sin(t * 1.1) * 3); // the ship rocks on the clouds
   if (SPR.ship) { // the painted ship: its deck rail sits at y 540, bow to the right
-    const im = SPR.ship, sw = 450, sh = im.height * sw / im.width;
+    const im = SPR.ship, sw = 410, sh = im.height * sw / im.width;
     ctx.save(); ctx.shadowColor = 'rgba(20,30,60,0.25)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
     ctx.drawImage(im, 0, 540 - sh * tune.ship_deck, sw, sh); ctx.restore();
   } else {
@@ -1248,7 +1275,7 @@ function drawHUD(st) {
   }
   text('السفينة', 326, 96, 18, ink2(), 'right');
   for (const b of LIFT_BTNS) {
-    ctx.save(); ctx.translate(b.x, b.y); fig(E(0, 0, b.r, b.r), look === 'paper' ? '#f3e9d2' : '#3a2160');
+    ctx.save(); ctx.translate(b.x, b.y); fig(E(0, 0, b.r, b.r), look === 'paper' ? '#f3e9d2' : '#8a5a33');
     fig(PL([0, 14 * b.dir, 13, -8 * b.dir, -13, -8 * b.dir]), look === 'paper' ? '#3b2a1e' : '#fff6e0', { noLine: true }); ctx.restore();
   }
   for (const b of HUD_BTNS) hudIcon(b.id, b.x, b.y);

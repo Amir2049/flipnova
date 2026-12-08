@@ -81,3 +81,45 @@
   model: "claude-opus-5-5"
   date: 2026-12-08
   ships: true
+- path: assets/wood_long.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut out by a Python script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/wood_box.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut out by a Python script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/iron_box.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut out by a Python script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/iron_long.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut out by a Python script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/ice_box.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut out by a Python script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/ice_long.png
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut out by a Python script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true
+- path: assets/sky.jpg
+  origin: ai
+  tool: "Canva AI image generation (generate-image), exported via Canva and cut out by a Python script"
+  source: {vendor: "Canva", product: "Canva AI image", url: "https://www.canva.com"}
+  date: 2026-12-08
+  ships: true

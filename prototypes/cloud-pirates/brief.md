@@ -10,6 +10,7 @@
 After play: شكلها حلو بس محتاجه تحسين كبير اوي رسوميا وحلسس طابعها رسومي سيء قليلا وبرده شبه angry birds اوي وده سيء
 After play: (picked) the castles shoot back and the ship has health · the ship sails while castles go past · art: rich lit cartoon and a paper diorama: «تكون نفس رسوم angry birds اوي رسوم افضل شوف» (read as: as polished as it, in art of our own)
 After play: عاوز احلى الرسوميات مش عجباني برده · (picked) كرتون مرسوم فاتح: bright painted cartoon, cute big-eyed characters
+After play: ماشي بس دي مش شبه angry birds حاسس الرسوم مش منطقيه تقدر تستخدم مهارات اكتر (read as: the art must hang together as one polished world)
 
 **Pitch:** Fire your animal pirate crew from the ship's cannon to bring down the Iron Admiral's floating castles and free the last cloud whale.
 
@@ -28,6 +29,7 @@ After play: عاوز احلى الرسوميات مش عجباني برده · (
 - References: the slingshot genre (launch and topple, stars); Kingdom Rush (saturated cartoon look); Wildfrost (picture-book papercraft look).
 - After play: the cartoon look is lit from above with a soft gloss and blinking eyes; the paper look stands hills of cut paper one behind another like a diorama; sky, clouds and wind stream past while the ship sails.
 - After play: every crew member, foe, the ship and the whale are bright painted cartoon sprites (AI-painted, cut out, in assets/); the cartoon look is a sunny day sky with grassy floating islands and white clouds; skins are tinted copies of the sprite; the paper look keeps its dusk diorama.
+- After play: one rendering style: a painted sky panorama, painted wood/ice/iron blocks with cracks as they break, soft clouds with no ink line, warm wood HUD; foes drawn larger, the ship smaller.
 - View: 2D side view · Camera: follow2d, follows the shot then pans back.
 
 ## First minute
