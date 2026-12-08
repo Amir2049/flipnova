@@ -1,0 +1,31 @@
+# Project configuration (primary store). Written by /setup-engine on 2026-12-08.
+# .claude/docs/technical-preferences.md mirrors the engine facts; this file wins.
+project:
+  name: "Wrong Floor 3D"
+engine:
+  name: "Unity"
+  version: "6000.3.29f1"   # Unity 6.3 LTS, supported to December 2027
+  language: "C#"
+  rendering: "URP"
+  physics: "PhysX"
+  # path: set to the editor executable once Unity Hub has installed 6000.3.x on the dev machine
+specialists:
+  code: unity-specialist
+  shader: unity-shader-specialist
+  ui: unity-ui-specialist
+  additional: [unity-dots-specialist, unity-addressables-specialist]
+naming:
+  classes: PascalCase
+  variables: camelCase          # private fields _camelCase
+  constants: PascalCase         # UNVERIFIED — C# convention, not sourced from docs/engine-reference/unity/
+  signals: "C# events: On + PascalCase (OnGravityChanged)"
+  files: "PascalCase.cs, one public type per file, file name = type name"
+  scenes: PascalCase
+platform:
+  targets: [PC]                  # Windows/macOS first; WebGL and mobile later
+  input: [keyboard_mouse, gamepad]
+commands:
+  # TODO: the Unity editor was not found here (cloud container). Replace <Unity editor> with the
+  # full path on the dev machine, e.g. C:/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Unity.exe
+  test: '"<Unity editor>" -batchmode -runTests -projectPath . -testPlatform EditMode -testResults test-results/editmode.xml'
+  smoke: '"<Unity editor>" -batchmode -quit -projectPath . -logFile -'
