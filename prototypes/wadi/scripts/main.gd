@@ -13,7 +13,6 @@ const N := 1024
 const SPELL := "res://effects/Simple_Turbulence_Particles.efkefc"
 const BLAST := "res://effects/Simple_Turbulence_Fireworks.efkefc"
 const RING := "res://effects/Simple_Ring_Shape1.efkefc"
-const WARP := "res://effects/Simple_Distortion.efkefc"
 const BEAM := "res://effects/Laser01.efkefc"
 
 var cinematic := false
@@ -429,8 +428,9 @@ func spawn_swarm(center: Vector3, count: int) -> void:
 		var s: Node3D = ScarabScript.new()
 		s.terrain = terrain
 		s.target = hero
-		s.speed = randf_range(4.8, 6.6)
+		s.speed = randf_range(6.5, 8.5)
 		add_child(s)
+		s.size = 1.7
 		var p := center + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
 		p.y = _ground(p)
 		s.global_position = p
@@ -443,7 +443,7 @@ func swarm_center(north: bool) -> Vector3:
 	var n := 0
 	var acc := Vector3.ZERO
 	for s in scarabs:
-		if (s.global_position.z > hero.global_position.z) == north:
+		if (s.global_position.x < hero.global_position.x) == north:
 			acc += s.global_position
 			n += 1
 	return acc / n if n else best
@@ -515,7 +515,6 @@ func _launch(target: Vector3, power: float) -> void:
 func blast(at: Vector3, power := 1.0) -> void:
 	_effect(BLAST, at, 2.2 * power, 5.0)
 	_effect(RING, at + Vector3.UP * 0.3, 3.0 * power, 3.0)
-	_effect(WARP, at, 2.0 * power, 2.0)
 	var flash := OmniLight3D.new()
 	flash.light_color = Color(1.0, 0.75, 0.4)
 	flash.light_energy = 16.0 * power
@@ -641,9 +640,10 @@ func _film_script() -> void:
 	_at(0.6, func(): _fade(title, 1.0, 1.4))
 	_at(1.6, func(): _fade(subtitle, 1.0, 1.2))
 	_at(5.2, func(): _fade(title, 0.0, 1.0); _fade(subtitle, 0.0, 1.0))
-	_at(10.0, func():
-		spawn_swarm(plaza + Vector3(_canyon_x(plaza.z + 70) - plaza.x, 0, 70), 34)
-		spawn_swarm(plaza + Vector3(_canyon_x(plaza.z - 92) - plaza.x, 0, -92), 22))
+	_at(8.5, func():
+		# both swarms pour out round the sides of the temple, in front of the camera
+		spawn_swarm(plaza + Vector3(-39, 0, -10), 30)
+		spawn_swarm(plaza + Vector3(39, 0, -10), 26))
 	_at(17.2, func(): cast(swarm_center(true)))
 	_at(19.6, func(): cast(columns[1][1].global_position, 1.1))
 	_at(22.0, func(): cast(columns[7][1].global_position, 1.1))
@@ -652,6 +652,11 @@ func _film_script() -> void:
 	_at(27.4, func(): Engine.time_scale = 0.35)
 	_at(28.4, func(): Engine.time_scale = 1.0)
 	_at(31.0, func(): cast(obelisk.global_position + Vector3(0, 4, 0), 1.9))
+	# the blast alone pushes the obelisk into its plinth; tip it over, away from the guardian
+	_at(31.3, func():
+		obelisk.sleeping = false
+		var away: Vector3 = (obelisk.global_position - hero.global_position) * Vector3(1, 0, 1)
+		obelisk.apply_impulse(away.normalized() * obelisk.mass * 7.0, Vector3(0, 4.5, 0)))
 	_at(32.2, func():
 		for s in scarabs.duplicate():
 			s.kill(hero.global_position))
@@ -767,6 +772,9 @@ func _play_mode(delta: float) -> void:
 func _process(delta: float) -> void:
 	t += delta
 	shake = maxf(0.0, shake - delta * 1.5)
+	if OS.has_environment("WADI_DBG") and Engine.get_process_frames() % 30 == 0 and scarabs.size():
+		var s0: Node3D = scarabs[0]
+		print("t=%.1f hero=%s n=%d s0=%s next=%s" % [t, hero.global_position - plaza, scarabs.size(), s0.global_position - plaza, s0.agent.get_next_path_position() - plaza])
 	if cinematic:
 		while events.size() and events[0][0] <= t:
 			var ev: Array = events.pop_front()

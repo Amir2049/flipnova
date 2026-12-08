@@ -7,6 +7,7 @@ signal died(scarab)
 var terrain: Node            # Terrain3D
 var target: Node3D
 var speed := 5.5
+var size := 1.0
 var alive := true
 var agent: NavigationAgent3D
 var legs: Array[Node3D] = []
@@ -109,6 +110,7 @@ func _move(delta: float) -> void:
 		var look := global_position - Vector3(_vel.x, 0, _vel.z)
 		var t := global_transform.looking_at(look, Vector3.UP)
 		global_transform = global_transform.interpolate_with(t, clampf(delta * 10.0, 0, 1))
+		scale = Vector3.ONE * size
 	phase += delta * (6.0 + _vel.length() * 3.0)
 	for i in legs.size():
 		var s := 1.0 if (i % 2 == 0) else -1.0
