@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Can an arcade 5-a-side football game in the browser feel big, fast and legendary? -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="claude:search" content="football soccer 3d arcade legend shot">
+<title>كورة الأساطير</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05070d; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none;
+    font-family: "Cairo", "Tajawal", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif; color: #fff; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  /* scoreboard */
+  #score { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; direction: ltr;
+    border-radius: 12px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.5); font-weight: 900; }
+  #score .tm { padding: 6px 14px; font-size: 17px; display: flex; align-items: center; gap: 8px; background: rgba(10,14,26,.88); }
+  #score .tm i { width: 12px; height: 22px; border-radius: 3px; display: inline-block; }
+  #score .num { background: #f4f4f4; color: #0a0e1a; font-size: 22px; padding: 4px 12px; min-width: 76px; text-align: center; letter-spacing: 2px; }
+  #score .clk { background: #ffd23f; color: #0a0e1a; font-size: 16px; padding: 6px 10px; display: flex; align-items: center; min-width: 52px; justify-content: center; }
+  #comm { position: absolute; bottom: 22%; left: 50%; transform: translateX(-50%); font-size: clamp(16px, 3.2vw, 26px); font-weight: 900; padding: 6px 18px; border-radius: 30px;
+    background: linear-gradient(90deg, rgba(255,210,63,0), rgba(10,14,26,.8) 15%, rgba(10,14,26,.8) 85%, rgba(255,210,63,0)); opacity: 0; transition: opacity .25s; white-space: nowrap; text-shadow: 0 2px 6px #000; }
+  #big { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: clamp(54px, 13vw, 150px); font-weight: 900; font-style: italic; opacity: 0;
+    color: #ffd23f; text-shadow: 0 0 30px rgba(255,140,0,.9), 0 6px 0 #a33a00, 0 10px 30px #000; transform: scale(.4); transition: none; letter-spacing: -2px; }
+  #big.show { animation: bigIn 2.6s cubic-bezier(.2,1.6,.4,1) forwards; }
+  @keyframes bigIn { 0% { opacity: 0; transform: scale(.3) rotate(-8deg); } 12% { opacity: 1; transform: scale(1.15) rotate(2deg); } 22% { transform: scale(1) rotate(0); } 80% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.6); } }
+  #legend { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: 14px; width: 210px; direction: rtl; }
+  #legend .lbl { font-size: 13px; font-weight: 900; margin-bottom: 4px; text-shadow: 0 2px 4px #000; letter-spacing: .5px; }
+  #legend .bar { height: 14px; border-radius: 8px; background: rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.35); overflow: hidden; }
+  #legend .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff3d00, #ffb300, #fff59d); transition: width .15s; }
+  #legend.full .bar { border-color: #ffd23f; box-shadow: 0 0 18px #ff9800; animation: pulse .6s infinite alternate; }
+  @keyframes pulse { to { box-shadow: 0 0 34px #ffcc00; } }
+  #power { position: absolute; width: 64px; height: 9px; margin-left: -32px; border-radius: 6px; background: rgba(0,0,0,.6); border: 2px solid #fff; overflow: hidden; display: none; direction: ltr; }
+  #power div { height: 100%; width: 0%; background: linear-gradient(90deg, #3cff6b, #ffe600 70%, #ff2a2a 92%); }
+  #replay { position: absolute; top: 76px; right: 22px; font-weight: 900; font-size: 18px; padding: 4px 12px; background: #e10600; border-radius: 6px; display: none; letter-spacing: 1px; }
+  #replay::before { content: ""; display: inline-block; width: 10px; height: 10px; background: #fff; border-radius: 50%; margin-left: 8px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #keys { position: absolute; bottom: 12px; right: 16px; font-size: 12px; opacity: .75; text-align: left; direction: rtl; line-height: 1.6; text-shadow: 0 1px 3px #000; }
+  /* menus */
+  .card { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: auto;
+    background: radial-gradient(ellipse at center, rgba(5,7,13,.25), rgba(5,7,13,.85)); }
+  .card .box { text-align: center; padding: 20px; max-width: 94vw; }
+  .logo { font-size: clamp(44px, 10vw, 104px); font-weight: 900; line-height: 1; font-style: italic; letter-spacing: -2px;
+    background: linear-gradient(180deg, #fff6c2, #ffd23f 45%, #ff7a00); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 0 #7a2600) drop-shadow(0 12px 30px rgba(255,120,0,.55)); }
+  .sub { font-size: clamp(14px, 2.6vw, 20px); opacity: .85; margin: 10px 0 18px; font-weight: 700; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .opt { font: inherit; font-weight: 900; font-size: 17px; color: #fff; padding: 10px 18px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(20,26,44,.8); cursor: pointer; min-width: 110px; }
+  .opt.on { border-color: #ffd23f; background: rgba(255,210,63,.18); box-shadow: 0 0 20px rgba(255,210,63,.35); }
+  .opt i { display: inline-block; width: 12px; height: 18px; border-radius: 3px; vertical-align: middle; margin-left: 8px; }
+  .go { font: inherit; font-weight: 900; font-size: 26px; color: #1a0f00; padding: 12px 46px; border-radius: 16px; border: 0; cursor: pointer; margin-top: 14px;
+    background: linear-gradient(180deg, #ffe680, #ffb300); box-shadow: 0 6px 0 #a35a00, 0 10px 30px rgba(255,160,0,.5); }
+  .go:active { transform: translateY(4px); box-shadow: 0 2px 0 #a35a00; }
+  .stats { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 22px; font-size: 18px; font-weight: 700; margin: 14px auto; max-width: 420px; direction: ltr; }
+  .stats b { font-size: 15px; opacity: .7; font-weight: 700; direction: rtl; }
+  .final { font-size: clamp(50px, 11vw, 96px); font-weight: 900; direction: ltr; }
+  /* touch */
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #touch.on { display: block; }
+  #stick { position: absolute; left: 0; bottom: 0; width: 45%; height: 62%; pointer-events: auto; }
+  #stickBase { position: absolute; width: 130px; height: 130px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); background: rgba(255,255,255,.07); display: none; }
+  #stickKnob { position: absolute; width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,.55); left: 36px; top: 36px; }
+  #btns { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 250px; height: 230px; pointer-events: none; }
+  .tb { position: absolute; pointer-events: auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff;
+    border: 3px solid rgba(255,255,255,.6); text-shadow: 0 2px 3px #000; font-size: 15px; touch-action: none; }
+  .tb.down { transform: scale(.9); filter: brightness(1.4); }
+  #tShoot { width: 96px; height: 96px; right: 0; bottom: 18px; background: rgba(225,40,40,.6); font-size: 18px; }
+  #tPass { width: 74px; height: 74px; right: 104px; bottom: 0; background: rgba(40,170,80,.6); }
+  #tThru { width: 64px; height: 64px; right: 112px; bottom: 86px; background: rgba(40,120,220,.6); font-size: 13px; }
+  #tSprint { width: 64px; height: 64px; right: 16px; bottom: 124px; background: rgba(120,120,140,.6); }
+  #tSkill { width: 58px; height: 58px; right: 186px; bottom: 40px; background: rgba(150,70,220,.6); font-size: 13px; }
+  #tLegend { width: 70px; height: 70px; right: 84px; bottom: 160px; background: rgba(255,150,0,.25); border-color: rgba(255,200,0,.5); font-size: 13px; opacity: .45; }
+  #tLegend.ready { opacity: 1; background: rgba(255,140,0,.75); box-shadow: 0 0 24px #ff9800; animation: pulse .5s infinite alternate; }
+  #tPause { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 12px; pointer-events: auto; background: rgba(10,14,26,.7);
+    display: flex; align-items: center; justify-content: center; font-size: 18px; border: 2px solid rgba(255,255,255,.3); }
+  body.touch #keys { display: none; }
+  body.touch #legend { bottom: auto; top: 62px; left: 50%; transform: translateX(-50%); width: 180px; }
+  #rot { position: fixed; inset: 0; background: #05070d; display: none; align-items: center; justify-content: center; text-align: center; font-size: 22px; font-weight: 900; z-index: 9; padding: 30px; }
+  @media (orientation: portrait) and (max-width: 760px) { body.touch #rot { display: flex; } }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div id="score"><div class="tm"><i id="c0"></i><span id="n0"></span></div><div class="num" id="sc">0 - 0</div><div class="tm"><span id="n1"></span><i id="c1"></i></div><div class="clk" id="clk">0'</div></div>
+  <div id="comm"></div>
+  <div id="big"></div>
+  <div id="replay">إعادة</div>
+  <div id="power"><div></div></div>
+  <div id="legend"><div class="lbl">🔥 نَفَس الأسطورة</div><div class="bar"><div class="fill" id="lgf"></div></div></div>
+  <div id="keys">الأسهم / WASD حركة · Shift جري · J تمرير · L طولية · K تسديد (اضغط مطوّل) · E مهارة · Q تسديدة الأسطورة<br>في الدفاع: J تبديل اللاعب · K عرقلة · P إيقاف</div>
+</div>
+<div id="touch">
+  <div id="stick"><div id="stickBase"><div id="stickKnob"></div></div></div>
+  <div id="btns">
+    <div class="tb" id="tShoot" data-k="KeyK">تسديد</div>
+    <div class="tb" id="tPass" data-k="KeyJ">تمرير</div>
+    <div class="tb" id="tThru" data-k="KeyL">طولية</div>
+    <div class="tb" id="tSprint" data-k="ShiftLeft">جري</div>
+    <div class="tb" id="tSkill" data-k="KeyE">مهارة</div>
+    <div class="tb" id="tLegend" data-k="KeyQ">أسطورة</div>
+  </div>
+  <div id="tPause" data-k="KeyP">❚❚</div>
+</div>
+<div class="card" id="title"><div class="box">
+  <div class="logo">كورة الأساطير</div>
+  <div class="sub">خمسة ضد خمسة · ماتش سريع · تسديدة واحدة ممكن تخليك أسطورة</div>
+  <div class="row" id="teamRow"></div>
+  <div class="row" id="lvlRow"></div>
+  <button class="go" id="play">يلا نلعب</button>
+</div></div>
+<div class="card" id="pause"><div class="box"><div class="logo" style="font-size:60px">إيقاف</div><div class="row"><button class="go" id="resume">كمّل</button></div><div class="row"><button class="opt" id="quit">القائمة</button></div></div></div>
+<div class="card" id="end"><div class="box">
+  <div class="sub" id="endT">نهاية الماتش</div>
+  <div class="final" id="endS">0 - 0</div>
+  <div class="stats" id="stats"></div>
+  <button class="go" id="again">ماتش تاني</button>
+</div></div>
+<div id="rot">لف الموبايل بالعرض ⟲<br><span style="font-size:15px;opacity:.7">الملعب محتاج الشاشة كلها</span></div>
+<script src="config.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
