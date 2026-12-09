@@ -1696,5 +1696,17 @@
     "seen": 1796738464.4780428,
     "ast_hash": "6c0318ddca998767165461fbe2d8fd2c",
     "semantic_hash": ""
+  },
+  "harix/tools/analysis/scout.py": {
+    "mtime": 1796825914.3399231,
+    "seen": 1796826114.2014337,
+    "ast_hash": "281e53394dceb0bcbfca74986dc64c22",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/scout_video.py": {
+    "mtime": 1796826054.391651,
+    "seen": 1796826114.201435,
+    "ast_hash": "32433b9f114382e10ccf6141c70dfe83",
+    "semantic_hash": ""
   }
 }
