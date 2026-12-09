@@ -5,7 +5,7 @@
 window.CONFIG = {
   seed: 11,
   volume: { value: 0.7, min: 0, max: 1, step: 0.05 },
-  match_seconds: { value: 180, min: 30, max: 900, step: 10 },   // real seconds for the 90 minutes on the clock
+  match_seconds: { value: 300, min: 30, max: 900, step: 10 },   // real seconds for the 90 minutes on the clock
   // players (metres, seconds)
   run_speed: { value: 6.4, min: 3, max: 12, step: 0.1 },
   sprint_speed: { value: 8.6, min: 4, max: 14, step: 0.1 },
@@ -38,7 +38,7 @@ window.CONFIG = {
   legend_per_skill: { value: 0.12, min: 0, max: 1, step: 0.01 },
   legend_keeper_save: { value: 0.12, min: 0, max: 1, step: 0.01 },// chance the keeper stops a legend shot
   // feel
-  bloom: { value: 0.55, min: 0, max: 2, step: 0.05 },
+  bloom: { value: 0.22, min: 0, max: 2, step: 0.05 },
   shake_scale: { value: 1, min: 0, max: 2, step: 0.05 },
   hitstop: { value: 0.06, min: 0, max: 0.2, step: 0.01 },        // freeze on a hard shot
   slowmo_goal: { value: 0.35, min: 0.1, max: 1, step: 0.05 },
