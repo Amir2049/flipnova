@@ -69,7 +69,7 @@ def load(match_id, root):
     ecent = (epd.x_dim.min or 0) < 0
     team_idx = lambda t: 0 if t is not None and t.team_id == home.team_id else 1
     frame_at = lambda t: int(np.clip(round(t * scout.HZ), 0, n - 1))
-    passes = []
+    passes, pending, touches = [], [], []
     for e in ev.events:
         if e.period is None or e.period.id not in offset:
             continue
@@ -81,17 +81,16 @@ def load(match_id, root):
                                                                             epd.pitch_width or 68.0)
         team = team_idx(e.team)
         player = key(e.player.player_id) if e.player is not None and e.player.player_id in team_of else None
+        if player and e.event_type.name not in ("SUBSTITUTION", "CARD", "FOUL_COMMITTED"):
+            touches.append((t, player))
         add = lambda kind, outcome=None, tm=team: m.events.append(model.Event(t, kind, tm, player, x, y, outcome))
         name = e.event_type.name
         sp = {q.value.name for q in (e.qualifiers or []) if hasattr(q.value, "name")}
         if name == "PASS":
             ok = e.result is not None and e.result.name == "COMPLETE"
             add("pass", "success" if ok else "fail")
-            if player and getattr(e, "receiver_player", None) is not None and e.receiver_player.player_id in team_of \
-                    and getattr(e, "receive_timestamp", None) is not None:
-                passes.append(dict(f0=frame_at(t), f1=frame_at(offset[e.period.id] +
-                                                               e.receive_timestamp.total_seconds()),
-                                   passer=player, team=team, complete=ok, toucher=key(e.receiver_player.player_id)))
+            if player:
+                pending.append((t, player, team, ok))
         elif name == "SHOT":
             res = e.result.name if e.result is not None else ""
             add("shot", "goal" if res == "GOAL" else "on_target" if res == "SAVED" else "off")
@@ -122,6 +121,16 @@ def load(match_id, root):
             add("free_kick")
         elif "PENALTY" in sp:
             add("penalty")
+    # the feed names no receiver, so the pass arrives at the next on-ball event by another player
+    touches.sort()
+    tt = np.array([x[0] for x in touches])
+    for t, player, team, ok in pending:
+        j = int(np.searchsorted(tt, t, side="right"))
+        while j < len(touches) and touches[j][1] == player:
+            j += 1
+        if j < len(touches) and touches[j][0] - t < 10.0:
+            passes.append(dict(f0=frame_at(t), f1=frame_at(touches[j][0]), passer=player, team=team, complete=ok,
+                               toucher=touches[j][1]))
     m.passes = [p for p in passes if p["f1"] > p["f0"]]
     m.reported_kinds = set(model.EVENT_KINDS)
     return scout._real_passes(m)
