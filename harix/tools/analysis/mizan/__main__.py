@@ -4,60 +4,15 @@
 Per-match metrics are cached (keyed by file path, size and mtime), since a real match takes minutes to load."""
 import argparse
 import glob
-import hashlib
 import json
-import math
 import os
 import sys
-import traceback
 
-import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from mizan import harix_loader, idsse_loader, metrics, report, skillcorner_loader, stats  # noqa: E402
-
-
-def _code_version():
-    """hash of MIZAN's and SCOUT's code: a cached result is stale as soon as a definition changes"""
-    h = hashlib.sha1()
-    here = os.path.dirname(os.path.abspath(__file__))
-    for f in sorted(glob.glob(os.path.join(here, "*.py"))) + [os.path.join(os.path.dirname(here), "scout.py")]:
-        h.update(open(f, "rb").read())
-    return h.hexdigest()[:12]
-
-
-CODE_VERSION = _code_version()
-
-
-def _key(paths):
-    h = hashlib.sha1((CODE_VERSION + metrics.grade_key()).encode())
-    for p in paths:
-        st = os.stat(p)
-        h.update(f"{os.path.abspath(p)}:{st.st_size}:{st.st_mtime_ns}".encode())
-    return h.hexdigest()[:16]
-
-
-def cached(cache, paths, compute):
-    """compute() -> {"metrics": {...}, "dist": {name: list}}; stored per source files + code version"""
-    f = os.path.join(cache, _key(paths) + ".json") if cache else None
-    if f and os.path.exists(f):
-        return json.load(open(f))
-    r = compute()
-    if f:
-        os.makedirs(cache, exist_ok=True)
-        tmp = f + ".tmp"
-        json.dump(r, open(tmp, "w"))
-        os.replace(tmp, f)       # a killed run never leaves a half-written cache entry
-    return r
-
-
-def measure(load):
-    """load() -> Match; returns the cacheable metrics + distributions"""
-    m = load()
-    kin = metrics.kinematics(m)
-    d = metrics.distributions(m, kin)
-    return {"metrics": metrics.compute(m, kin), "dist": {k: np.round(v, 3).tolist() for k, v in d.items()}}
+from mizan import metrics, report, stats  # noqa: E402
+from mizan.jobs import _job, run_jobs  # noqa: E402
 
 
 def _stats_for(track, stats_dir):
@@ -66,21 +21,6 @@ def _stats_for(track, stats_dir):
     if not found and stats_dir:
         found = sorted(glob.glob(os.path.join(stats_dir, "*.json")))
     return found[-1] if found else None
-
-
-def _job(args):
-    """one source match -> (group, name, result or None, error); runs in a worker process"""
-    group, name, paths, kind, extra, cache = args
-    try:
-        if kind == "skc":
-            load = lambda: skillcorner_loader.load(extra, paths[0])
-        elif kind == "idsse":
-            load = lambda: idsse_loader.load(extra[0], extra[1])
-        else:
-            load = lambda: harix_loader.load(paths[0], paths[1] if len(paths) > 1 else None)
-        return group, name, cached(cache, paths, lambda: measure(load)), None
-    except Exception:
-        return group, name, None, traceback.format_exc(limit=3)
 
 
 def collect(a):
@@ -98,13 +38,11 @@ def collect(a):
         jobs.append(("harix", t, [t] + ([s] if s else []), "harix", None, a.cache))
     for t in a.pes:
         jobs.append(("pes", t, [t], "harix", None, a.cache))      # same track format, no stats file
+    jobs = [j + (metrics.GRADE,) for j in jobs]
     out = {"real": {}, "harix": {}, "pes": {}}
     if a.jobs > 1 and len(jobs) > 1:
-        import multiprocessing as mp
-        with mp.get_context("fork").Pool(a.jobs) as pool:
-            results = pool.imap_unordered(_job, jobs)
-            for group, name, r, err in results:
-                _keep(out, group, name, r, err)
+        for group, name, r, err in run_jobs(_job, jobs, a.jobs, a.timeout):
+            _keep(out, group, name, r, err)
     else:
         for j in jobs:
             _keep(out, *_job(j))
@@ -139,6 +77,7 @@ def main():
     ap.add_argument("--stats-dir")
     ap.add_argument("--cache", help="per-match results cache (keyed by files + code version)")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--timeout", type=float, default=1800, help="seconds per match before it is killed and left out")
     ap.add_argument("--before", help="a previous --json of HARIX runs: adds a before/after test per metric")
     ap.add_argument("--json")
     a = ap.parse_args()
