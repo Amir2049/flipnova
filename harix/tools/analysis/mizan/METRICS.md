@@ -13,6 +13,7 @@ optical tracking give comparable speeds. A number the source cannot give is NaN,
 | Key | Definition |
 |---|---|
 | `km_per90` | Mean over outfield players of (distance covered ÷ minutes present × 90), in km. |
+| (outfield players) | A non-keeper counts when present for half the observed time: samples where anyone at all is tracked, so replays and gaps in a radar read do not drop players. |
 | `stand_pct` | Share of in-play 10 Hz samples of outfield players with speed < 0.5 m/s. |
 | `hiacc_pct` | Share of in-play samples with \|d(speed)/dt\| > 3 m/s² (acceleration along the run, speed smoothed again over 0.5 s). |
 | `dir_changes_per_min` | Turns per player-minute in play: the heading now differs from the heading 1 s earlier by > 45°, both samples above 2 m/s; a run of such samples counts once. |

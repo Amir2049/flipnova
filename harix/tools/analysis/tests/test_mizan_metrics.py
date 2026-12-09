@@ -96,3 +96,15 @@ def test_teleport_is_not_running():
     assert abs(km - 2.0 * 60 * 90 / 1000) / (2.0 * 60 * 90 / 1000) < 0.02
     m.pos = {k: v for k, v in m.pos.items() if k in ("0:0", "1:0", "0:1")}
     assert metrics.compute(m)["top_speed_kmh"] < 2.0 * 3.6 * 1.05
+
+
+def test_presence_counts_observed_time_only():
+    # a radar read is blank during replays and before kick-off. A player on the radar whenever it shows is a full
+    # player, even if the radar showed only 40% of the file.
+    n = 25 * 60
+    m = _match(n, _run(3.0))
+    for k in m.pos:
+        m.pos[k][: int(n * 0.6)] = np.nan
+    m.pos["0:2"][int(n * 0.6): int(n * 0.65)] = np.nan          # one player briefly lost as well
+    kin = metrics.kinematics(m)
+    assert len(metrics._outfield(m, kin)) == 20

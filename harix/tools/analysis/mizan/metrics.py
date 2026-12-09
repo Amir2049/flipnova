@@ -96,7 +96,12 @@ def kinematics(m):
 
 
 def _outfield(m, kin):
-    need = PRESENT_SHARE * len(_grid10(m))
+    """non-keepers present for PRESENT_SHARE of the observed time: samples where anyone at all is on the track.
+    A radar read is blank in replays and menus; those samples say nothing about who played."""
+    observed = np.zeros(len(_grid10(m)), bool)
+    for k in kin.values():
+        observed |= k["present"]
+    need = PRESENT_SHARE * observed.sum()
     return [p for p in m.pos if p not in getattr(m, "keepers", set()) and kin[p]["present"].sum() >= need]
 
 
