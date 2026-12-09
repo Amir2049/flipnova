@@ -23,7 +23,7 @@ optical tracking give comparable speeds. A number the source cannot give is NaN,
 
 | Key | Definition |
 |---|---|
-| `reaction_s` | `scout.movement_and_reaction`: median time after a pass is released until an outfield player within 35 m of the ball changes velocity by > 1.2 m/s. |
+| `reaction_s` | `metrics.reaction_latency`: how long outfield players within 35 m of the ball take to answer a pass, net of background. After each pass, the wait until a player's velocity leaves its pre-pass value by > 1.2 m/s; the same wait at moments with no pass gives the background; the answer's distribution is 1 − S_pass/S_background (competing clocks), and the latency is where it reaches half its 2 s value. (The old measure, first change after a pass, read the background: it gives 0.24 s on synthetic players whose true answer is 0.8 s.) |
 | `pass_completion` | Share of passes (ball travels ≥ 4 m) reaching a teammate. |
 | `lane_weight` | Weight on `lane_safety` in SCOUT's conditional logit of pass choice, fitted on this match (needs > 30 passes). |
 | `pass_speed_ms` | Median ball speed over the first 0.4 s after release, for passes lasting ≥ 0.4 s. |

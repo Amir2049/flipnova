@@ -108,3 +108,45 @@ def test_presence_counts_observed_time_only():
     m.pos["0:2"][int(n * 0.6): int(n * 0.65)] = np.nan          # one player briefly lost as well
     kin = metrics.kinematics(m)
     assert len(metrics._outfield(m, kin)) == 20
+
+
+def _reacting_match(delay_s, background_hz, seconds=600, seed=0):
+    """20 outfielders around the ball whose velocity jumps at random (background_hz per player) and, after each
+    pass every 4 s, 70% of them answer it with a velocity jump exactly delay_s after release. A weak spring keeps
+    everyone within reach of the ball."""
+    rng = np.random.default_rng(seed)
+    hz = 25
+    n = seconds * hz
+    m = model.new_match("reacting", n, minutes=seconds / 60.0)
+    m.ball[:] = 0.0
+    m.period = np.ones(n, int)
+    pass_frames = list(range(5 * hz, n - 5 * hz, 4 * hz))
+    for t in (0, 1):
+        for k in range(11):
+            key = f"{t}:{k}"
+            m.team[key] = t
+            jumps = rng.random(n) < background_hz / hz
+            for f in pass_frames:
+                if rng.random() < 0.7:
+                    jumps[f + int(round(delay_s * hz))] = True
+            pos, cur = np.zeros((n, 2)), rng.normal(0, 1.5, 2)
+            x = rng.uniform(-10, 10, 2)
+            for i in range(n):
+                if jumps[i]:
+                    cur = np.clip(cur + 2.5 * rng.choice([-1, 1], 2) / np.sqrt(2) + rng.normal(0, 0.5, 2) - 0.1 * x,
+                                  -5, 5)
+                x = x + cur / hz
+                pos[i] = x
+            m.pos[key] = pos
+    m.keepers = {"0:0", "1:0"}
+    m.passes = [dict(f0=f, f1=f + 25, passer="0:5", team=0, complete=True) for f in pass_frames]
+    return m
+
+
+def test_reaction_latency_is_the_answer_not_the_background():
+    # the old measure (first velocity change after a pass) reads the background jitter; this one must recover
+    # the true answer delay whatever the background rate
+    for delay in (0.3, 0.8):
+        for bg in (0.3, 2.0):
+            got = metrics.reaction_latency(_reacting_match(delay, bg, seed=int(delay * 10 + bg * 7)))
+            assert abs(got - delay) <= 0.12, (delay, bg, got)

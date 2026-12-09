@@ -142,6 +142,79 @@ def movement(m, kin):
                 top_speed_kmh=float(np.mean(top)))
 
 
+REACT_DV = 1.2            # m/s: a clear change of what a player was doing
+REACT_WINDOW_S = 2.0
+REACT_RADIUS_M = 35.0
+
+
+def _first_change(vel, f0, w):
+    """frames until velocity leaves its value just before f0 by more than REACT_DV; w + 1 if it never does"""
+    with np.errstate(invalid="ignore"):
+        pre = vel[f0 - 6:f0 - 1]
+        v0 = np.nanmean(pre, 0) if (~np.isnan(pre[:, 0])).any() else np.full(2, np.nan)
+    if np.isnan(v0).any():
+        return None
+    dv = np.hypot(*(vel[f0:f0 + w + 1] - v0).T)
+    hit = np.flatnonzero(dv > REACT_DV)
+    return int(hit[0]) if len(hit) else w + 1
+
+
+def reaction_latency(m, kin=None):
+    """How long players take to answer a pass, net of how often they change what they do anyway.
+
+    After each pass, for every outfield player near the ball, the wait until his velocity clearly changes is the
+    sooner of two clocks: his background changes and his answer to the pass. The same wait measured at moments
+    with no pass around gives the background alone. Assuming the two clocks run independently, the survival of
+    "no answer yet" is S_pass / S_background, so the answer's distribution is R(L) = 1 - S_pass(L) / S_bg(L).
+    Latency = the lag where R reaches half its value at REACT_WINDOW_S: the median answer of those who answer.
+    NaN without passes or when passes draw no answer above background."""
+    hz = scout.HZ
+    w = int(REACT_WINDOW_S * hz)
+    passes = [p["f0"] for p in getattr(m, "passes", []) if 10 <= p["f0"] < m.n - w - 1]
+    if len(passes) < 10:
+        return NAN
+    keepers = getattr(m, "keepers", set())
+    vel = {p: np.gradient(_smooth_nan(a, 3), axis=0) * hz for p, a in m.pos.items() if p not in keepers}
+    passers = {p["f0"]: p.get("passer") for p in m.passes}
+
+    def waits(frames, skip):
+        out = []
+        for f0 in frames:
+            for p, v in vel.items():
+                if p == skip.get(f0):
+                    continue
+                x = m.pos[p][f0]
+                if np.isnan(x[0]) or np.isnan(m.ball[f0][0]) or np.hypot(*(x - m.ball[f0])) > REACT_RADIUS_M:
+                    continue
+                t = _first_change(v, f0, w)
+                if t is not None:
+                    out.append(t)
+        return np.array(out)
+
+    near = np.zeros(m.n, bool)                       # control moments: in play, no pass from 0.5 s before to w after
+    for f in passes:
+        near[max(0, f - w - 1):f + int(0.5 * hz) + 1] = True
+    inplay = getattr(m, "inplay", np.ones(m.n, bool))
+    cand = np.flatnonzero(~near & inplay)
+    cand = cand[(cand >= 10) & (cand < m.n - w - 1)]
+    if len(cand) < 10:
+        return NAN
+    ctrl = cand[np.linspace(0, len(cand) - 1, min(len(cand), 4 * len(passes))).astype(int)]
+    wp, wc = waits(passes, passers), waits(ctrl, {})
+    if len(wp) < 20 or len(wc) < 20:
+        return NAN
+    lags = np.arange(w + 1)
+    s_pass = np.array([np.mean(wp > L) for L in lags])
+    s_bg = np.array([np.mean(wc > L) for L in lags])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r = 1.0 - np.where(s_bg > 0.02, s_pass / s_bg, np.nan)
+    r = np.fmax.accumulate(np.nan_to_num(r, nan=0.0))         # a distribution function never falls
+    if r[-1] < 0.05:
+        return NAN
+    half = np.flatnonzero(r >= 0.5 * r[-1])[0]
+    return float(half / hz)
+
+
 # ------------------------------------------------------------------------------------------------ decisions, shape
 
 def _dirs(m):
@@ -163,7 +236,7 @@ def decisions(m, dirs):
         return r
     r["pass_completion"] = float(np.mean([p["complete"] for p in m.passes]))
     if dirs is not None:
-        r["reaction_s"] = float(scout.movement_and_reaction(m, dirs)["reaction_s"])
+        r["reaction_s"] = reaction_latency(m)
         samples = [o for o in (scout.option_features(m, dirs, ps) for ps in m.passes) if o]
         if len(samples) > 30:
             r["lane_weight"] = float(scout.fit_choice(samples)["weights"]["lane_safety"])
