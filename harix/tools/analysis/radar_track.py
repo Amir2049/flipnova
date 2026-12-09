@@ -91,23 +91,30 @@ def radar_shown(img, origin, box):
 
 
 def team_hues(video, box, n=60):
-    """the two dominant saturated hues over the first frames that show the radar"""
+    """the two dominant saturated hues over the first n sampled frames (one in 15) whose radar shows dots;
+    frames with an empty radar (menus, cut-scenes) are skipped. Raises if a second kit colour never shows."""
     hist = np.zeros(36)
     seen = 0
     for k, (_, img, origin) in enumerate(frames(video, box)):
         if k % 15 or not radar_shown(img, origin, box):
             continue
         h, s, v = hsv(img)
-        m = (s > 0.45) & (v > 0.45)
+        m = (s > 0.45) & (v > 0.6)
+        if m.sum() < 40:                       # fewer coloured pixels than a handful of dots: nothing to learn
+            continue
         hist += np.histogram(h[m], bins=36, range=(0, 360))[0]
         seen += 1
         if seen >= n:
             break
+    if hist.sum() == 0:
+        raise SystemExit("no coloured dots found on the radar: check the box, or pass --hues")
     first = int(hist.argmax())
     masked = hist.copy()
     for j in range(-4, 5):
         masked[(first + j) % 36] = 0
     second = int(masked.argmax())
+    if masked[second] < 0.1 * hist[first]:
+        raise SystemExit("only one kit colour found on the radar: pass --hues h0,h1 (degrees)")
     return [first * 10 + 5, second * 10 + 5]
 
 

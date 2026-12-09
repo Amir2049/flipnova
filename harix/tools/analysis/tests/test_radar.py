@@ -72,3 +72,16 @@ def test_radar_box_found(graded, tmp_path_factory):
     score, box = radar_box.find(radar_box.sample(vid, n=20))
     assert box is not None and score > 0.5
     assert all(abs(a - b) <= 1 for a, b in zip(box, radar_synth.BOX))
+
+
+def test_team_colours_found_after_an_empty_start(tmp_path):
+    # a recording that opens on an empty radar (menus, a cut-scene, a gap in data) must still find both kits
+    import radar_track
+    m = _match(seconds=8.0, seed=3)
+    for k in m.pos:
+        m.pos[k][:150] = np.nan                     # nobody on the radar for the first 6 s
+    vid = str(tmp_path / "v.mp4")
+    radar_synth.write(m, vid, str(tmp_path / "t.txt"), 0, m.n, fps=30, every=0, hide=0)
+    # n=10 samples, one every 15 frames at 30 fps, would all fall in the empty first 6 s
+    hues = sorted(radar_track.team_hues(vid, radar_synth.BOX, n=10))
+    assert abs(hues[0] - 225) <= 15 and abs(hues[1] - 355) <= 15
