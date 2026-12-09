@@ -1,0 +1,76 @@
+import math
+
+import numpy as np
+
+from mizan import metrics, model
+
+
+def _match(n, mover):
+    """22 players standing on their own half lines, keeper per team; `mover(i)` gives player 0:1's position"""
+    m = model.new_match("synthetic", n, minutes=n / 25.0 / 60.0)
+    m.ball[:] = 0.0
+    m.period = np.ones(n, int)
+    for t in (0, 1):
+        for k in range(11):
+            key = f"{t}:{k}"
+            x = (-50.0 if k == 0 else -30.0 + 2 * k) * (1 if t == 0 else -1)
+            a = np.tile([x, float(k * 3 - 15)], (n, 1))
+            m.pos[key], m.team[key] = a, t
+            m.body[key] = np.full(n, np.nan)
+            m.feet[key] = np.full(n, np.nan)
+    m.keepers = {"0:0", "1:0"}
+    a = np.array([mover(i) for i in range(n)], float)
+    m.pos["0:1"] = a
+    return m
+
+
+def _run(speed, hz=25.0):
+    return lambda i: (-30.0 + speed * i / hz, 0.0)
+
+
+def test_resample_10hz():
+    # a 5 m/s run: distance must not depend on the source rate once both are on the 10 Hz kinematics grid
+    m = _match(25 * 60, _run(5.0))
+    km = metrics.player_km_per90(m)["0:1"]
+    assert abs(km - 5.0 * 60 * 90 / 1000) / (5.0 * 60 * 90 / 1000) < 0.01
+
+
+def test_hiacc_zero_for_constant_speed():
+    m = _match(25 * 60, _run(5.0))
+    assert metrics.compute(m)["hiacc_pct"] == 0.0
+
+
+def test_stand_pct():
+    # one outfielder runs half the time, the 19 others stand: stand share = (19 + 0.5) / 20
+    n = 25 * 60
+    m = _match(n, lambda i: (-30.0 + 2.0 * min(i, n // 2) / 25.0, 0.0))
+    assert abs(metrics.compute(m)["stand_pct"] - 19.5 / 20) < 0.01
+
+
+def test_nan_frames_skipped():
+    def mover(i):
+        return (math.nan, math.nan) if 300 <= i < 400 else (-30.0 + 5.0 * i / 25.0, 0.0)
+    m = _match(25 * 60, mover)
+    r = metrics.compute(m)
+    assert all(not (isinstance(v, float) and math.isinf(v)) for v in r.values())
+    assert not math.isnan(r["km_per90"])
+
+
+def test_missing_events_nan():
+    m = _match(25 * 60, _run(5.0))
+    r = metrics.compute(m)
+    assert math.isnan(r["fouls"]) and math.isnan(r["shots"])
+
+
+def test_events_per90():
+    m = _match(25 * 60, _run(5.0))     # one minute
+    m.events = [model.Event(1.0, "foul", 0, None), model.Event(2.0, "foul", 1, None)]
+    assert abs(metrics.compute(m)["fouls"] - 180.0) < 1e-6
+
+
+def test_totals_used_when_no_events():
+    m = _match(25 * 60, _run(5.0))
+    m.totals = dict(shot=4, on_target=2, save=1, foul=3, card=0, corner=1, offside=0)
+    r = metrics.compute(m)
+    assert abs(r["shots"] - 360.0) < 1e-6 and abs(r["on_target_pct"] - 0.5) < 1e-9
+    assert abs(r["save_pct"] - 0.5) < 1e-9 and math.isnan(r["aerials"])

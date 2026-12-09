@@ -56,6 +56,8 @@ def load(match_dir, tracking_path):
     m = model.new_match(f"skillcorner {mid}", n, minutes=n / scout.HZ / 60.0)
     m.ball[:] = _to_grid(ball10, n)
     m.inplay[:] = ~np.isnan(m.ball[:, 0])
+    m.inplay_known = False     # the ball is missing whenever it is off camera, not only when it is out
+    m.reported_kinds = {"pass", "shot", "foul", "corner", "free_kick", "pressure"}
     near = np.clip(np.round(np.arange(n) * SRC_HZ / scout.HZ).astype(int), 0, n10 - 1)
     m.period = period10[near]
     m.minutes = float(np.sum(m.period > 0)) / scout.HZ / 60.0
