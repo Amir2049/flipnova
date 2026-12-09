@@ -41,8 +41,10 @@ def _resample(a, m, t10):
     return out
 
 
-def _smooth_nan(a, k=SMOOTH):
-    """centred moving average; NaN when any sample in the window is NaN or the window runs off the ends"""
+def _smooth_nan(a, k=None):
+    """centred moving average over k samples (default SMOOTH, read at call time); NaN when any sample in the window
+    is NaN or the window runs off the ends"""
+    k = k or SMOOTH
     out = np.full(a.shape, np.nan)
     h = k // 2
     if len(a) < k:

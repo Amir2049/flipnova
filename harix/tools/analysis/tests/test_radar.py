@@ -1,0 +1,64 @@
+"""radar_track.py graded on a radar video drawn by radar_synth.py from positions we know."""
+import os
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import radar_eval  # noqa: E402
+import radar_synth  # noqa: E402
+from mizan import model  # noqa: E402
+
+
+def _match(seconds=12.0, seed=1):
+    """22 players on smooth random runs up to 7 m/s, with two pairs that cross (dots overlap) mid-clip"""
+    rng = np.random.default_rng(seed)
+    n = int(seconds * 25)
+    m = model.new_match("radar test", n, minutes=n / 1500.0)
+    t = np.arange(n) / 25.0
+    for team in (0, 1):
+        for k in range(11):
+            key = f"{team}:{k}"
+            x0, y0 = rng.uniform(-45, 45), rng.uniform(-30, 30)
+            ax, ay, w = rng.uniform(3, 12), rng.uniform(3, 10), rng.uniform(0.3, 0.7)
+            ph = rng.uniform(0, 6.3)
+            m.pos[key] = np.stack([x0 + ax * np.sin(w * t + ph), y0 + ay * np.cos(w * t * 0.8 + ph)], 1)
+            m.team[key] = team
+    # two head-on crossings: 0:1 and 1:1 pass through the same spot at t = 6 s
+    m.pos["0:1"] = np.stack([-10 + 2.5 * (t - 2), np.full(n, 5.0)], 1)
+    m.pos["1:1"] = np.stack([10 - 2.5 * (t - 2), np.full(n, 5.0)], 1)
+    m.ball[:] = np.nan
+    return m
+
+
+@pytest.fixture(scope="module")
+def graded(tmp_path_factory):
+    d = tmp_path_factory.mktemp("radar")
+    vid, truth, read = str(d / "v.mp4"), str(d / "truth.txt"), str(d / "read.txt")
+    m = _match()
+    radar_synth.write(m, vid, truth, 0, m.n, fps=30, every=8.0, hide=1.5)
+    box = ",".join(map(str, radar_synth.BOX))
+    subprocess.run([sys.executable, os.path.join(HERE, "radar_track.py"), vid, box, read], check=True,
+                   capture_output=True)
+    t, r = radar_eval.load(truth), radar_eval.load(read)
+    return t, r, radar_eval.best_grade(t, r)
+
+
+def test_one_line_per_25hz_frame(graded):
+    t, r, _ = graded
+    assert abs(r.n - t.n) <= 1
+
+
+def test_finds_nearly_every_player(graded):
+    assert graded[2]["coverage"] >= 0.97
+
+
+def test_positions_within_a_quarter_metre(graded):
+    assert graded[2]["error_median_m"] <= 0.25
+    assert graded[2]["error_p95_m"] <= 0.8
+
+
+def test_identities_hold(graded):
+    assert graded[2]["switches_per_player_min"] <= 0.5
