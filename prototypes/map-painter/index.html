@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Does "the line you draw becomes real", with little ink, make every line a magic decision? -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>رسّام الخرايط</title>
+<style>
+  :root { --ink:#3b2414; --paper:#efe0bd; --red:#9c2a1c; --blue:#2f5f86; }
+  html,body { margin:0; height:100%; background:#1d140c; overflow:hidden; touch-action:none;
+    font-family: "Amiri","Noto Naskh Arabic","Scheherazade New","Traditional Arabic","Times New Roman",serif; color:var(--ink);
+    -webkit-user-select:none; user-select:none; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #ui { position:fixed; inset:0; pointer-events:none; }
+  .bar { position:absolute; left:0; right:0; display:flex; align-items:center; gap:10px; padding:8px 14px; pointer-events:none; }
+  #top { top:0; justify-content:space-between; }
+  #bottom { bottom:0; justify-content:center; flex-wrap:wrap; gap:8px; padding-bottom:max(10px, env(safe-area-inset-bottom)); }
+  .chip { pointer-events:auto; background:rgba(239,224,189,.93); border:2px solid var(--ink); border-radius:14px;
+    box-shadow:0 3px 0 rgba(59,36,20,.55); padding:6px 12px; font-size:18px; font-weight:bold; }
+  button.tool { pointer-events:auto; min-width:64px; min-height:58px; font:inherit; font-size:17px; font-weight:bold; color:var(--ink);
+    background:rgba(239,224,189,.95); border:2px solid var(--ink); border-radius:16px; box-shadow:0 4px 0 rgba(59,36,20,.6);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:4px 10px; cursor:pointer; }
+  button.tool svg { width:34px; height:22px; }
+  button.tool.on { background:#f8e9a8; transform:translateY(2px); box-shadow:0 2px 0 rgba(59,36,20,.6), 0 0 0 3px #d9a03a inset; }
+  button.tool.go { background:#cfe3b0; font-size:20px; min-width:96px; }
+  button.tool.go.again { background:#f3c9a6; }
+  button.tool:disabled { opacity:.35; }
+  #ink { display:flex; align-items:center; gap:8px; }
+  #inkbar { width:150px; height:14px; border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:#d8c497; }
+  #inkfill { height:100%; width:100%; background:linear-gradient(#24324a,#0f1828); transition:width .08s; }
+  #ink.shake { animation:shk .3s; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  #card { position:absolute; inset:0; display:none; align-items:center; justify-content:center; pointer-events:auto; background:rgba(20,12,5,.45); }
+  #card .scroll { max-width:min(620px, 88vw); background:var(--paper); border:3px solid var(--ink); border-radius:10px; padding:22px 28px 16px;
+    box-shadow:0 10px 40px rgba(0,0,0,.6), inset 0 0 50px rgba(120,80,30,.35); text-align:center; }
+  #card h1 { margin:0 0 4px; font-size:clamp(26px,5vw,40px); }
+  #card h2 { margin:0 0 10px; font-size:clamp(15px,2.6vw,19px); opacity:.7; font-weight:normal; }
+  #card p { font-size:clamp(17px,3.2vw,22px); line-height:1.7; margin:6px 0; min-height:1.7em; }
+  #card .tap { margin-top:12px; font-size:15px; opacity:.6; }
+  #card button { font:inherit; font-size:20px; font-weight:bold; margin:8px 6px 0; padding:8px 22px; border:2px solid var(--ink); border-radius:14px;
+    background:#cfe3b0; color:var(--ink); box-shadow:0 4px 0 rgba(59,36,20,.6); cursor:pointer; }
+  #toast { position:absolute; top:62px; left:50%; transform:translateX(-50%); font-size:clamp(16px,3vw,21px); font-weight:bold;
+    background:rgba(239,224,189,.95); border:2px solid var(--ink); border-radius:12px; padding:5px 14px; opacity:0; transition:opacity .3s; white-space:nowrap; }
+  #rotate { position:absolute; inset:auto 0 90px 0; text-align:center; color:#efe0bd; font-size:16px; display:none; }
+  @media (orientation:portrait) and (max-width:700px) { #rotate { display:block; } }
+</style>
+<meta name="claude:search" content="map painter drawing puzzle story ink">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div class="bar" id="top">
+    <div class="chip" id="title">الفصل</div>
+    <div class="chip" id="ink"><svg width="20" height="26" viewBox="0 0 20 26"><path d="M6 2h8v4l3 3v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9l3-3z" fill="#24324a" stroke="#3b2414" stroke-width="2"/></svg><div id="inkbar"><div id="inkfill"></div></div><span id="inknum">0</span></div>
+    <div style="display:flex;gap:8px">
+      <button class="tool" id="bRestart" style="min-height:40px;min-width:44px;font-size:15px" title="من الأول">↻</button>
+      <button class="tool" id="bMute" style="min-height:40px;min-width:44px;font-size:15px" title="الصوت">♪</button>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <div class="bar" id="bottom"></div>
+  <div id="rotate">لف الموبايل بالعرض عشان الخريطة تكبر</div>
+  <div id="card"><div class="scroll"><h1 id="cardH"></h1><h2 id="cardS"></h2><div id="cardP"></div><div id="cardB"></div><div class="tap" id="cardT">المس عشان تكمّل</div></div></div>
+</div>
+<script src="config.js"></script>
+<script>
+// PROTOTYPE - NOT FOR PRODUCTION
+// Map Painter: whatever you draw on the king's map becomes real. Fixed step, seeded rng(),
+// window.game hooks, play and figures scenes. Every tuning value is read through tune.X.
+'use strict';
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => { const v = window.CONFIG[k]; return v && typeof v === 'object' ? v.value : v; } });
+let seed = (+params.get('seed') || window.CONFIG.seed) >>> 0;
+function rng() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+let fseed = 99; // a second stream for looks and music, so they never move gameplay
+function frng() { fseed = fseed * 16807 % 2147483647; return (fseed - 1) / 2147483646; }
+const events = [];
+function emit(type, data) { events.push({ type, t: +clock.toFixed(3), ...(data || {}) }); if (events.length > 400) events.shift(); }
+
+// ---------- map grid ----------
+const W = 960, H = 600, C = 10, GW = W / C, GH = H / C;
+const LAND = 0, WATER = 1, MOUNT = 2;
+let base = new Uint8Array(GW * GH);   // the map as the king left it
+let drawn = new Uint8Array(GW * GH);  // 0 none, 1 bridge, 2 river, 3 mountain
+let smudge = new Uint8Array(GW * GH); // where the eraser has been (looks only)
+const idx = (gx, gy) => gy * GW + gx;
+const inG = (gx, gy) => gx >= 0 && gy >= 0 && gx < GW && gy < GH;
+function cellType(i) { const d = drawn[i];
+  if (d === 1) return base[i] === WATER ? LAND : base[i];
+  if (d === 2) return WATER; if (d === 3) return MOUNT; return base[i]; }
+function walkable(gx, gy) { return inG(gx, gy) && cellType(idx(gx, gy)) === LAND; }
+function typeAt(x, y) { const gx = Math.floor(x / C), gy = Math.floor(y / C); return inG(gx, gy) ? cellType(idx(gx, gy)) : MOUNT; }
+
+// shapes that build a level's base map
+function paintLine(arr, pts, r, val) { for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+  const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
+  for (let k = 0; k <= n; k++) paintDisc(arr, x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n, r, val); } }
+function paintDisc(arr, x, y, r, val) { const g0 = Math.floor((x - r) / C), g1 = Math.floor((x + r) / C), h0 = Math.floor((y - r) / C), h1 = Math.floor((y + r) / C);
+  for (let gy = h0; gy <= h1; gy++) for (let gx = g0; gx <= g1; gx++) { if (!inG(gx, gy)) continue;
+    const cx = gx * C + C / 2, cy = gy * C + C / 2; if ((cx - x) ** 2 + (cy - y) ** 2 <= r * r) arr[idx(gx, gy)] = val; } }
+
+// ---------- the story ----------
+const PROLOGUE = ['أنا الخريطة. أي حاجة تترسم عليّا… بتبقى حقيقة.',
+  'الملك ماحي خاف من قرية الرسّامين، فمسح «عين الحبر» من عليّا. واختفت من الدنيا.',
+  'فاضل قلم واحد بحبر قليل. وهو دلوقتي في إيدك.'];
+const LEVELS = [
+  { name: 'الكوبري الأول', tools: ['bridge'], ink: 150,
+    intro: ['أهلك تاهوا ورا النهر، ومكان القرية فاضي ومنقّط.', 'ارسم كوبري فوق المية… وشوف.'],
+    outro: ['شفت؟ الحبر بيطيعك.', 'بس الملك عرف إن فيه قلم لسه بيكتب.'],
+    build() { paintLine(base, [[470, -20], [500, 120], [455, 260], [500, 400], [470, 620]], 24, WATER);
+      mountains([[60, 90], [110, 70], [150, 100], [800, 480], [860, 500], [900, 470], [90, 500], [850, 90]]); },
+    people: [[150, 280], [175, 310], [140, 330], [185, 270]], home: [810, 300], soldiers: [],
+    hint: [{ tool: 'bridge', pts: [[420, 300], [550, 300]] }] },
+  { name: 'نهر قدّام الجيش', tools: ['bridge', 'river'], ink: 175,
+    intro: ['الملك بعت جنوده من الشمال. هيعدّوا من الممر اللي بين الجبال.', 'المية مابتعرفش حد. ارسم نهر في طريقهم… أو فوق راسهم.'],
+    outro: ['الجنود مابيعرفوش يعوموا.', 'والملك بقى عارف اسمك.'],
+    build() { ridge(250, 0, 430); ridge(250, 530, 960); mountains([[700, 470], [760, 500], [80, 90], [900, 110]]); },
+    people: [[120, 430], [150, 455], [110, 470], [160, 420], [135, 400]], home: [830, 430],
+    soldiers: [[480, 170, 0], [455, 140, 0.5], [505, 140, 1]],
+    hint: [{ tool: 'river', pts: [[422, 250], [540, 254]] }] },
+  { name: 'الممر', tools: ['bridge', 'river', 'mount'], ink: 175,
+    intro: ['الكوبري بتاعك مش ليك لوحدك. أي حد يقدر يمشي عليه… حتى جنود الملك.', 'معسكرهم في الوادي. اقفل بُقّ الوادي بجبل — الجبل أرخص من النهر.'],
+    outro: ['الجبال اللي بترسمها مابتتهزّش.', 'الملك زعل. وقال إنه هينزل بنفسه.'],
+    build() { paintLine(base, [[540, -20], [520, 150], [560, 330], [530, 620]], 22, WATER);
+      paintLine(base, [[690, 40], [690, 170], [760, 175]], 13, MOUNT); paintLine(base, [[850, 175], [930, 170], [930, 40]], 13, MOUNT);
+      paintLine(base, [[690, 40], [930, 40]], 13, MOUNT);
+      mountains([[80, 80], [130, 520], [190, 540], [870, 520]]); },
+    people: [[130, 300], [160, 330], [120, 340], [165, 280]], home: [830, 390],
+    soldiers: [[810, 100, 0], [780, 110, 0.4], [840, 120, 0.8]],
+    hint: [{ tool: 'mount', pts: [[762, 178], [848, 178]] }, { tool: 'bridge', pts: [[512, 420], [592, 420]] }] },
+  { name: 'ممحاة الملك', tools: ['bridge', 'river', 'mount'], ink: 230,
+    intro: ['الملك نزل بنفسه وفي إيده ممحاته الرمادي.', 'أي خط بتعدّي عليه الممحاة… بيروح. واللي واقف عليه يغرق.', 'بص على طريقها المنقّط قبل ما ترسم.'],
+    outro: ['الممحاة بتمسح الحبر… بس مابتمسحش اللي فهمته.', 'دلوقتي… القرية.'],
+    build() { paintLine(base, [[480, -20], [470, 200], [490, 400], [470, 620]], 26, WATER);
+      mountains([[90, 520], [150, 540], [860, 80], [900, 120], [820, 540]]); },
+    people: [[140, 150], [170, 175], [130, 190], [175, 140]], home: [820, 160],
+    soldiers: [[60, 60, 6], [40, 110, 6.6]],
+    eraser: { x: 478, y0: 40, y1: 400 },
+    hint: [{ tool: 'bridge', pts: [[420, 500], [545, 500]] }] },
+  { name: 'عين الحبر', tools: ['house'], ink: 1700, houses: true,
+    intro: ['وصلتوا. بس مفيش قرية… فيه بس خطوط باهتة.', 'ارسم البيوت على الخط المنقّط زي ما كانت. الحبر على القد، فارسم بهدوء.'],
+    outro: ['«عين الحبر» رجعت على الخريطة… ورجعت في الدنيا.', 'والملك ماحي اتعلّم إن الحبر أقوى من الممحاة.', 'النهاية — شكرًا يا رسّام.'],
+    build() { paintLine(base, [[120, -20], [100, 200], [140, 400], [110, 620]], 20, WATER); mountains([[860, 90], [900, 130], [820, 70], [870, 520], [910, 490]]); },
+    people: [[470, 470], [500, 480], [440, 485], [530, 470], [410, 470]], home: null, soldiers: [],
+    get hint() { return HOUSES.map(h => ({ tool: 'house', pts: houseOutline(h) })); } },
+];
+function ridge(y, x0, x1) { paintLine(base, [[x0, y], [x1, y + 6]], 16, MOUNT); }
+let decoMounts = [];
+function mountains(list) { for (const [x, y] of list) { paintDisc(base, x, y, 18, MOUNT); } }
+const HOUSES = [[300, 220, 64, 46], [400, 170, 56, 42], [520, 200, 70, 50], [640, 230, 58, 44], [460, 300, 62, 44]];
+function houseOutline(h) { const [x, y, w, hh] = h, r = hh * 0.62; // body then roof, as one path of points
+  return [[x, y + hh], [x, y], [x + w / 2, y - r], [x + w, y], [x + w, y + hh], [x, y + hh]]; }
+
+// ---------- state ----------
+const S = { scene: 'title', lvl: 0, phase: 'plan', ink: 0, inkMax: 0, tool: 'bridge', strokes: [], people: [], soldiers: [],
+  eraser: null, cur: null, fx: [], glows: [], planT: 0, hint: false, done: false, houses: [], shake: 0, cardQ: null, endT: 0 };
+let clock = 0;
+const pending = []; // soldiers not yet on the map
+
+function loadLevel(n) {
+  S.lvl = n; const L = LEVELS[n]; base.fill(LAND); drawn.fill(0); smudge.fill(0);
+  L.build(); S.ink = S.inkMax = L.ink; S.tool = L.tools[0]; S.strokes = []; S.fx = []; S.glows = []; S.cur = null;
+  S.phase = L.houses ? 'trace' : 'plan'; S.planT = 0; S.hint = false; S.done = false; S.endT = 0;
+  S.people = L.people.map(([x, y], i) => ({ x, y, vx: 0, vy: 0, home: L.houses ? true : false, dead: false, col: PCOL[i % PCOL.length], ph: i * 1.7, stuck: 0 }));
+  S.soldiers = []; pending.length = 0; for (const [x, y, d] of L.soldiers) pending.push({ x, y, d });
+  S.eraser = L.eraser ? { ...L.eraser, t: 0, x: L.eraser.x, y: L.eraser.y0 } : null;
+  S.houses = L.houses ? HOUSES.map(h => { const o = houseOutline(h); return { h, samples: sampleLine(o, 4), hit: null, done: false, t: 0 }; }) : [];
+  for (const hs of S.houses) hs.hit = new Uint8Array(hs.samples.length);
+  dirty = true; buildToolbar(); updateHud(); emit('level', { n });
+}
+const PCOL = ['#7a3e7e', '#2f6b4f', '#a5612a', '#38507e', '#8b3b3b'];
+
+// ---------- flow fields ----------
+function bfs(sources) { const d = new Int32Array(GW * GH).fill(1e9), q = new Int32Array(GW * GH); let h = 0, t = 0;
+  for (const [gx, gy] of sources) { if (!inG(gx, gy)) continue; const i = idx(gx, gy); if (d[i] === 0) continue; d[i] = 0; q[t++] = i; }
+  while (h < t) { const i = q[h++], gx = i % GW, gy = (i / GW) | 0;
+    for (const [dx, dy] of N4) { const nx = gx + dx, ny = gy + dy; if (!walkable(nx, ny)) continue; const j = idx(nx, ny);
+      if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q[t++] = j; } } }
+  return d; }
+const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+let homeField = null, huntField = null, huntT = 0;
+function homeSources() { const L = LEVELS[S.lvl]; if (!L.home) return []; const out = []; const [hx, hy] = L.home, r = tune.home_radius * 0.6;
+  for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) { const cx = gx * C + 5, cy = gy * C + 5; if ((cx - hx) ** 2 + (cy - hy) ** 2 < r * r && walkable(gx, gy)) out.push([gx, gy]); }
+  return out; }
+function rebuildFields() { homeField = bfs(homeSources()); huntField = bfs(S.people.filter(p => !p.dead && !p.home).map(p => [Math.floor(p.x / C), Math.floor(p.y / C)])); }
+function stepDir(field, x, y) { const gx = Math.floor(x / C), gy = Math.floor(y / C); if (!inG(gx, gy)) return null;
+  let best = field[idx(gx, gy)], bx = null, by = null;
+  for (const [dx, dy] of N8) { const nx = gx + dx, ny = gy + dy; if (!walkable(nx, ny)) continue;
+    if (dx && dy && (!walkable(gx + dx, gy) || !walkable(gx, gy + dy))) continue;
+    const v = field[idx(nx, ny)] + (dx && dy ? 0.4 : 0); if (v < best) { best = v; bx = nx; by = ny; } }
+  if (bx === null) { if (field[idx(gx, gy)] >= 1e9) return null; return [0, 0]; }
+  const tx = bx * C + 5 - x, ty = by * C + 5 - y, m = Math.hypot(tx, ty) || 1; return [tx / m, ty / m]; }
+
+// ---------- strokes ----------
+const TOOLS = {
+  bridge: { label: 'كوبري', cost: () => tune.bridge_cost, r: () => tune.bridge_width, val: 1, col: '#6b4221' },
+  river: { label: 'نهر', cost: () => tune.river_cost, r: () => tune.river_width, val: 2, col: '#2f5f86' },
+  mount: { label: 'جبل', cost: () => tune.mount_cost, r: () => tune.mount_width, val: 3, col: '#5a4632' },
+  house: { label: 'بيوت', cost: () => tune.house_cost, r: () => 3, val: 0, col: '#3b2414' },
+};
+function beginStroke(x, y) { if (S.scene !== 'play' || S.done) return; if (S.ink <= 0.5) { noInk(); return; }
+  S.cur = { tool: S.tool, pts: [[x, y]], len: 0 }; sfx.scratchOn(); }
+function moveStroke(x, y) { const s = S.cur; if (!s) return; const [lx, ly] = s.pts[s.pts.length - 1]; let d = Math.hypot(x - lx, y - ly); if (d < 3) return;
+  const cost = TOOLS[s.tool].cost(); const have = S.ink - s.len * cost; if (have <= 0) { noInk(); return; }
+  if (d * cost > have) { const k = have / cost / d; x = lx + (x - lx) * k; y = ly + (y - ly) * k; d = Math.hypot(x - lx, y - ly); }
+  s.pts.push([x, y]); s.len += d; sfx.scratch(d); }
+function endStroke() { const s = S.cur; S.cur = null; sfx.scratchOff(); if (!s) return;
+  if (s.len < tune.min_stroke) return; commitStroke(s.tool, s.pts, s.len); }
+function strokeLen(pts) { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return l; }
+function commitStroke(tool, pts, len) {
+  len = len ?? strokeLen(pts); const T = TOOLS[tool]; S.ink = Math.max(0, S.ink - len * T.cost());
+  const st = { tool, pts, len, cells: [] };
+  if (tool === 'house') { traceHouses(pts); }
+  else { const tmp = new Uint8Array(GW * GH); paintLine(tmp, pts, T.r(), 1);
+    for (let i = 0; i < tmp.length; i++) if (tmp[i]) { if (tool === 'bridge' && base[i] !== WATER && !(drawn[i] === 2)) continue;
+      if ((tool === 'river' || tool === 'mount') && base[i] === WATER && drawn[i] !== 1) continue;
+      if (tool === 'bridge' && drawn[i] === 2) { /* a bridge over a drawn river */ }
+      st.cells.push([i, drawn[i]]); drawn[i] = tool === 'bridge' && drawn[i] === 2 ? 1 : T.val; if (tool === 'bridge' && base[i] !== WATER) drawn[i] = 4; }
+    dirty = true; pushOut(); drownCheck(); rebuildFields(); }
+  S.strokes.push(st); S.glows.push({ pts, t: 0, tool });
+  inkSparks(pts, T.col); sfx.settle(tool); if (tool === 'mount') S.shake = 6;
+  emit('stroke', { tool, len: Math.round(len), ink: Math.round(S.ink) }); updateHud();
+}
+function undo() { if (S.phase !== 'plan' || !S.strokes.length) return; const st = S.strokes.pop();
+  for (let k = st.cells.length - 1; k >= 0; k--) { const [i, old] = st.cells[k]; drawn[i] = old; }
+  S.ink = Math.min(S.inkMax, S.ink + st.len * TOOLS[st.tool].cost()); dirty = true; rebuildFields(); sfx.undo(); updateHud(); emit('undo'); }
+function noInk() { const el = document.getElementById('ink'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); sfx.empty(); toast('الحبر خلص'); }
+
+// a bridge drawn over a drawn river is cell value 4: it reads as land, and is drawn as a bridge
+function pushOut() { for (const a of [...S.people, ...S.soldiers]) { if (a.dead) continue; if (typeAt(a.x, a.y) !== MOUNT) continue;
+  let best = null, bd = 1e9; const gx = Math.floor(a.x / C), gy = Math.floor(a.y / C);
+  for (let r = 1; r < 8 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (!walkable(gx + dx, gy + dy)) continue; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [gx + dx, gy + dy]; } }
+  if (best) { a.x = best[0] * C + 5; a.y = best[1] * C + 5; } } }
+function drownCheck() { for (const p of S.people) if (!p.dead && !p.home && typeAt(p.x, p.y) === WATER) { p.dead = true; p.deadT = 0; splash(p.x, p.y); emit('drown', { who: 'villager' }); lose('غرّقت حد من أهلك… المية مابتعرفش حد.'); }
+  for (const s of S.soldiers) if (!s.dead && typeAt(s.x, s.y) === WATER) { s.dead = true; s.deadT = 0; splash(s.x, s.y); sfx.splash(); S.shake = 4; emit('drown', { who: 'soldier' }); } }
+
+// tracing the village
+function sampleLine(pts, step) { const out = []; for (let i = 0; i < pts.length - 1; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[i + 1]; const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / step));
+  for (let k = 0; k < n; k++) out.push([x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n]); } return out; }
+function traceHouses(pts) { const dense = sampleLine(pts, 2), tol = tune.trace_tolerance ** 2;
+  for (const hs of S.houses) { if (hs.done) continue; for (let i = 0; i < hs.samples.length; i++) { if (hs.hit[i]) continue; const [sx, sy] = hs.samples[i];
+      for (const [x, y] of dense) if ((x - sx) ** 2 + (y - sy) ** 2 <= tol) { hs.hit[i] = 1; break; } }
+    const cov = hs.hit.reduce((a, b) => a + b, 0) / hs.samples.length;
+    if (cov >= tune.trace_needed) { hs.done = true; hs.t = 0; const [x, y, w, h] = hs.h; inkSparks([[x, y], [x + w, y + h], [x + w / 2, y - h * .6]], '#d9a03a', 30); sfx.house(S.houses.filter(q => q.done).length); S.shake = 3; emit('house', { n: S.houses.filter(q => q.done).length }); } }
+  if (S.houses.every(h => h.done)) win(); }
+
+// ---------- march ----------
+function march() { if (S.phase !== 'plan' || S.scene !== 'play') return; S.phase = 'march'; rebuildFields(); sfx.horn(); buildToolbar(); emit('march'); }
+function win() { if (S.done) return; S.done = true; S.endT = 0; emit('win', { lvl: S.lvl }); sfx.win();
+  try { localStorage.setItem('mp_reached', String(Math.max(+localStorage.getItem('mp_reached') || 0, S.lvl + 1))); } catch (e) {}
+  setTimeout(() => { const L = LEVELS[S.lvl]; const last = S.lvl === LEVELS.length - 1;
+    showCard(last ? 'عين الحبر رجعت' : 'الفصل خلص', L.name, L.outro, last ? [['من الأول', () => startGame(0)]] : null, () => { if (!last) chapterIntro(S.lvl + 1); }); }, 1600); }
+function lose(msg) { if (S.done) return; S.done = true; emit('lose', { msg }); sfx.lose(); S.shake = 8;
+  setTimeout(() => showCard('الخطة وقعت', LEVELS[S.lvl].name, [msg], [['حاول تاني', () => { hideCard(); loadLevel(S.lvl); }]], null), 1300); }
+
+function update(dt) {
+  clock += dt; S.shake = Math.max(0, S.shake - dt * 30);
+  for (const g of S.glows) g.t += dt; S.glows = S.glows.filter(g => g.t < tune.glow_time + 0.6);
+  for (const f of S.fx) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.g || 0) * dt; f.vx *= 0.97; } S.fx = S.fx.filter(f => f.t < f.life);
+  for (const hs of S.houses) hs.t += dt;
+  if (S.scene !== 'play') return;
+  if (S.phase === 'plan' || S.phase === 'trace') { S.planT += dt; if (!S.hint && S.planT > tune.hint_time && LEVELS[S.lvl].hint.length) { S.hint = true; toast('الخريطة بتلمّح بخط باهت…'); } }
+  // eraser sweeps whatever the phase
+  if (S.eraser && !S.done) { const E = S.eraser; E.t += dt; const ph = (E.t % tune.eraser_period) / tune.eraser_period; const u = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);
+    E.y = E.y0 + (E.y1 - E.y0) * u; E.x = E.x0 ?? E.x; let hit = false; const r = tune.eraser_radius;
+    for (let gy = Math.floor((E.y - r) / C); gy <= Math.floor((E.y + r) / C); gy++) for (let gx = Math.floor((E.x - r) / C); gx <= Math.floor((E.x + r) / C); gx++) {
+      if (!inG(gx, gy)) continue; const cx = gx * C + 5, cy = gy * C + 5; if ((cx - E.x) ** 2 + (cy - E.y) ** 2 > r * r) continue; const i = idx(gx, gy);
+      smudge[i] = Math.min(255, smudge[i] + 1); if (drawn[i]) { drawn[i] = 0; hit = true; } }
+    if (hit) { dirty = true; sfx.erase(); drownCheck(); rebuildFields(); emit('erased'); } }
+  if (S.phase !== 'march' || S.done) return;
+  huntT -= dt; if (huntT <= 0) { huntT = 0.4; huntField = bfs(S.people.filter(p => !p.dead && !p.home).map(p => [Math.floor(p.x / C), Math.floor(p.y / C)])); }
+  const L = LEVELS[S.lvl];
+  for (let i = pending.length - 1; i >= 0; i--) { pending[i].d -= dt; if (pending[i].d <= 0) { const q = pending.splice(i, 1)[0]; S.soldiers.push({ x: q.x, y: q.y, vx: 0, vy: 0, dead: false, ph: rng() * 6 }); emit('soldier'); } }
+  for (const p of S.people) { if (p.dead || p.home) continue; const d = stepDir(homeField, p.x, p.y); moveAgent(p, d, tune.villager_speed, dt, S.people);
+    if (!d) p.stuck += dt; else p.stuck = 0;
+    if (Math.hypot(p.x - L.home[0], p.y - L.home[1]) < tune.home_radius) { p.home = true; p.homeT = 0; sfx.arrive(S.people.filter(q => q.home).length); inkSparks([[p.x, p.y]], '#d9a03a', 12); emit('home'); } }
+  for (const s of S.soldiers) { if (s.dead) { s.deadT += dt; continue; } const d = stepDir(huntField, s.x, s.y); moveAgent(s, d, tune.soldier_speed, dt, S.soldiers);
+    for (const p of S.people) if (!p.dead && !p.home && Math.hypot(p.x - s.x, p.y - s.y) < tune.catch_radius) { p.dead = true; p.caught = true; emit('caught'); lose('جنود الملك مسكوا حد من أهلك.'); } }
+  for (const p of S.people) if (p.dead) p.deadT = (p.deadT || 0) + dt;
+  drownCheck();
+  const alive = S.people.filter(p => !p.dead);
+  if (alive.length && alive.every(p => p.home)) win();
+  else if (alive.some(p => !p.home && p.stuck > 1.2)) { if (!S.stuckToast) { S.stuckToast = true; toast('مفيش طريق… ارسم واحد'); } if (S.ink < 6) lose('الحبر خلص وأهلك مالهمش طريق.'); }
+  else S.stuckToast = false;
+}
+function moveAgent(a, d, speed, dt, group) { let tx = 0, ty = 0; if (d) { tx = d[0] * speed; ty = d[1] * speed; }
+  for (const b of group) { if (b === a || b.dead || b.home) continue; const dx = a.x - b.x, dy = a.y - b.y, dd = dx * dx + dy * dy; if (dd > 0.01 && dd < 144) { const k = (12 - Math.sqrt(dd)) * 3; tx += dx / Math.sqrt(dd) * k; ty += dy / Math.sqrt(dd) * k; } }
+  a.vx += (tx - a.vx) * Math.min(1, dt * 8); a.vy += (ty - a.vy) * Math.min(1, dt * 8);
+  const nx = a.x + a.vx * dt, ny = a.y + a.vy * dt;
+  if (typeAt(nx, a.y) === LAND) a.x = nx; else a.vx = 0; if (typeAt(a.x, ny) === LAND) a.y = ny; else a.vy = 0; a.ph += dt * Math.hypot(a.vx, a.vy) * 0.25; }
+
+// ---------- effects ----------
+function inkSparks(pts, col, n = 22) { for (let k = 0; k < n; k++) { const [x, y] = pts[Math.floor(frng() * pts.length)]; const a = frng() * Math.PI * 2, v = 30 + frng() * 90;
+  S.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, g: 60, t: 0, life: 0.5 + frng() * 0.6, col, r: 1.5 + frng() * 2.5 }); } }
+function splash(x, y) { for (let k = 0; k < 18; k++) { const a = -Math.PI * frng(), v = 40 + frng() * 70; S.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 180, t: 0, life: 0.7, col: '#bcd8ec', r: 2 + frng() * 2 }); } }
+
+// ---------- drawing ----------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let view = { s: 1, ox: 0, oy: 0, dpr: 1 };
+function resize() { const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const s = Math.min(innerWidth / W, innerHeight / H); view = { s, ox: (innerWidth - W * s) / 2, oy: (innerHeight - H * s) / 2, dpr }; }
+addEventListener('resize', resize); resize();
+const paper = document.createElement('canvas'); paper.width = W; paper.height = H;
+const terr = document.createElement('canvas'); terr.width = W; terr.height = H; let dirty = true;
+function makePaper() { const g = paper.getContext('2d'); const gr = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, 620);
+  gr.addColorStop(0, '#f3e6c4'); gr.addColorStop(0.7, '#e6d1a2'); gr.addColorStop(1, '#b88a4e'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(${90 + frng() * 60 | 0},${60 + frng() * 40 | 0},20,${frng() * 0.06})`; const r = frng() * 3; g.fillRect(frng() * W, frng() * H, r, r); }
+  for (let k = 0; k < 14; k++) { g.fillStyle = 'rgba(140,95,40,0.05)'; g.beginPath(); g.arc(frng() * W, frng() * H, 20 + frng() * 70, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(80,50,20,0.10)'; g.lineWidth = 1; for (let x = 80; x < W; x += 120) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 60; y < H; y += 120) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.strokeStyle = 'rgba(59,36,20,0.7)'; g.lineWidth = 3; g.strokeRect(14, 14, W - 28, H - 28); g.lineWidth = 1; g.strokeRect(22, 22, W - 44, H - 44);
+  // compass rose
+  g.save(); g.translate(W - 70, H - 120); g.strokeStyle = 'rgba(59,36,20,.55)'; g.fillStyle = 'rgba(59,36,20,.45)';
+  for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -34); g.lineTo(6, 0); g.lineTo(-6, 0); g.closePath(); k % 2 ? g.stroke() : g.fill(); }
+  g.beginPath(); g.arc(0, 0, 18, 0, 7); g.stroke(); g.font = 'bold 14px serif'; g.textAlign = 'center'; g.fillText('ش', 0, -40); g.restore();
+  // burnt edges
+  const e = g.createLinearGradient(0, 0, 0, H); g.globalCompositeOperation = 'multiply';
+  for (let k = 0; k < 40; k++) { const side = k % 4, t = frng(); const x = side === 0 ? t * W : side === 1 ? t * W : side === 2 ? 0 : W, y = side === 0 ? 0 : side === 1 ? H : t * H;
+    const rg = g.createRadialGradient(x, y, 0, x, y, 30 + frng() * 50); rg.addColorStop(0, 'rgba(80,40,10,.55)'); rg.addColorStop(1, 'rgba(80,40,10,0)'); g.fillStyle = rg; g.fillRect(x - 90, y - 90, 180, 180); }
+  g.globalCompositeOperation = 'source-over'; }
+makePaper();
+function blob(g, test, r1, r2, c1, c2) { g.fillStyle = c1; g.beginPath(); for (let i = 0; i < GW * GH; i++) if (test(i)) { const x = (i % GW) * C + 5, y = ((i / GW) | 0) * C + 5; g.moveTo(x + r1, y); g.arc(x, y, r1, 0, 7); } g.fill();
+  g.fillStyle = c2; g.beginPath(); for (let i = 0; i < GW * GH; i++) if (test(i)) { const x = (i % GW) * C + 5, y = ((i / GW) | 0) * C + 5; g.moveTo(x + r2, y); g.arc(x, y, r2, 0, 7); } g.fill(); }
+function renderTerrain() { const g = terr.getContext('2d'); g.clearRect(0, 0, W, H);
+  // smudges left by the eraser
+  g.fillStyle = 'rgba(110,105,100,.10)'; for (let i = 0; i < GW * GH; i++) if (smudge[i]) { const x = (i % GW) * C + 5, y = ((i / GW) | 0) * C + 5; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }
+  const isW = i => cellType(i) === WATER || (base[i] === WATER && drawn[i] === 1) || drawn[i] === 4;
+  blob(g, isW, 9.5, 7.2, '#2a4a66', '#8db3cc');
+  // waves, clipped to water
+  g.save(); g.globalCompositeOperation = 'source-atop'; g.strokeStyle = 'rgba(40,80,120,.45)'; g.lineWidth = 1.2;
+  for (let y = 4; y < H; y += 9) { g.beginPath(); for (let x = 0; x <= W; x += 6) g.lineTo(x, y + Math.sin(x * 0.09 + y) * 1.8); g.stroke(); } g.restore();
+  // drawn rivers get a fresh-ink rim
+  g.strokeStyle = 'rgba(30,60,100,.0)';
+  // mountains: hatched peaks
+  for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) { const i = idx(gx, gy); if (cellType(i) !== MOUNT) continue; if ((gx + gy * 3) % 2) continue;
+    const j = (gx * 73856093 ^ gy * 19349663) >>> 0, jx = (j % 7) - 3, jy = ((j >> 3) % 7) - 3, h = 14 + (j % 9), w = 11 + (j >> 5) % 6;
+    const x = gx * C + 5 + jx, y = gy * C + 10 + jy, fresh = drawn[i] === 3;
+    g.fillStyle = fresh ? '#d4bf93' : '#d9c497'; g.strokeStyle = fresh ? '#4a3523' : '#5a4632'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(x - w, y); g.lineTo(x, y - h); g.lineTo(x + w, y); g.closePath(); g.fill(); g.stroke();
+    g.lineWidth = 1; g.beginPath(); for (let k = 1; k < 4; k++) { g.moveTo(x + k * w / 4 * 0.9, y - h + k * h / 4); g.lineTo(x + k * w / 4 * 0.5, y); } g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x - 3, y - h + 5); g.lineTo(x + 3, y - h + 5); g.fill(); }
+  // bridges: rails and planks along each bridge stroke
+  for (const st of S.strokes) if (st.tool === 'bridge') { const alive = st.cells.some(([i]) => drawn[i] === 1 || drawn[i] === 4); if (!alive) continue; drawBridge(g, st); }
+  dirty = false; }
+function drawBridge(g, st) { const pts = sampleLine(st.pts, 5); const near = (x, y) => { const gx = Math.floor(x / C), gy = Math.floor(y / C);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (inG(gx + dx, gy + dy) && (drawn[idx(gx + dx, gy + dy)] === 1 || drawn[idx(gx + dx, gy + dy)] === 4)) return true; return false; };
+  const r = tune.bridge_width * 0.65;
+  for (let k = 0; k < pts.length - 1; k++) { const [x1, y1] = pts[k], [x2, y2] = pts[k + 1]; if (!near(x1, y1)) continue; const dx = x2 - x1, dy = y2 - y1, m = Math.hypot(dx, dy) || 1, nx = -dy / m, ny = dx / m;
+    g.strokeStyle = '#5a3418'; g.lineWidth = 4; g.beginPath(); g.moveTo(x1 + nx * r, y1 + ny * r); g.lineTo(x1 - nx * r, y1 - ny * r); g.stroke();
+    g.strokeStyle = '#b07a42'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x1 + nx * (r - 1), y1 + ny * (r - 1)); g.lineTo(x1 - nx * (r - 1), y1 - ny * (r - 1)); g.stroke();
+    g.strokeStyle = '#3b2414'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x1 + nx * (r + 1), y1 + ny * (r + 1)); g.lineTo(x2 + nx * (r + 1), y2 + ny * (r + 1)); g.moveTo(x1 - nx * (r + 1), y1 - ny * (r + 1)); g.lineTo(x2 - nx * (r + 1), y2 - ny * (r + 1)); g.stroke(); } }
+
+function figVillager(g, x, y, col, ph, scale = 1, state = 0) { g.save(); g.translate(x, y); g.scale(scale, scale); const bob = Math.sin(ph * 2) * 1.2, step = Math.sin(ph * 2);
+  g.fillStyle = 'rgba(40,25,10,.25)'; g.beginPath(); g.ellipse(0, 7, 6, 2.2, 0, 0, 7); g.fill();
+  g.strokeStyle = '#3b2414'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-2, 3); g.lineTo(-2 + step * 2, 7); g.moveTo(2, 3); g.lineTo(2 - step * 2, 7); g.stroke();
+  g.translate(0, bob * 0.5); g.fillStyle = col; g.beginPath(); g.moveTo(0, -11); g.quadraticCurveTo(6, -9, 6.5, 4); g.lineTo(-6.5, 4); g.quadraticCurveTo(-6, -9, 0, -11); g.fill(); g.stroke();
+  g.fillStyle = '#e8c49a'; g.beginPath(); g.arc(0, -7.5, 2.6, 0, 7); g.fill(); g.lineWidth = 1; g.stroke();
+  g.strokeStyle = '#5a3418'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(3, -2); g.lineTo(9, -10); g.stroke(); g.fillStyle = '#c9a36a'; g.beginPath(); g.arc(9.5, -11, 3, 0, 7); g.fill(); g.strokeStyle = '#3b2414'; g.lineWidth = 1; g.stroke();
+  g.restore(); }
+function figSoldier(g, x, y, ph, scale = 1) { g.save(); g.translate(x, y); g.scale(scale, scale); const step = Math.sin(ph * 2);
+  g.fillStyle = 'rgba(40,25,10,.25)'; g.beginPath(); g.ellipse(0, 7, 6, 2.2, 0, 0, 7); g.fill();
+  g.strokeStyle = '#5c140c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-2, 2); g.lineTo(-2 + step * 2.5, 7); g.moveTo(2, 2); g.lineTo(2 - step * 2.5, 7); g.stroke();
+  g.fillStyle = '#9c2a1c'; g.beginPath(); g.moveTo(-5, -5); g.lineTo(5, -5); g.lineTo(4, 3); g.lineTo(-4, 3); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#c9c3b5'; g.beginPath(); g.moveTo(-5, -7); g.quadraticCurveTo(0, -15, 5, -7); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#9c2a1c'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -13); g.quadraticCurveTo(-4, -16, -7, -12); g.stroke();
+  g.strokeStyle = '#3b2414'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(7, 6); g.lineTo(7, -16); g.stroke(); g.fillStyle = '#8f8a80'; g.beginPath(); g.moveTo(7, -20); g.lineTo(9, -15); g.lineTo(5, -15); g.closePath(); g.fill();
+  g.restore(); }
+function figEraser(g, x, y, t, r) { g.save(); g.translate(x, y);
+  for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + t * 0.6, rr = r * (0.55 + 0.15 * Math.sin(t * 2 + k));
+    const gr = g.createRadialGradient(Math.cos(a) * r * .35, Math.sin(a) * r * .35, 0, Math.cos(a) * r * .35, Math.sin(a) * r * .35, rr);
+    gr.addColorStop(0, 'rgba(120,115,110,.45)'); gr.addColorStop(1, 'rgba(120,115,110,0)'); g.fillStyle = gr; g.beginPath(); g.arc(Math.cos(a) * r * .35, Math.sin(a) * r * .35, rr, 0, 7); g.fill(); }
+  // the king's eraser block with a crown stamp
+  g.rotate(Math.sin(t * 3) * 0.2); g.fillStyle = '#d9a3a0'; g.strokeStyle = '#3b2414'; g.lineWidth = 2; g.beginPath(); g.roundRect(-16, -10, 32, 20, 4); g.fill(); g.stroke();
+  g.fillStyle = '#4a5a8a'; g.fillRect(-16, -10, 12, 20); g.strokeRect(-16, -10, 12, 20);
+  g.fillStyle = '#d9a03a'; g.beginPath(); g.moveTo(2, 4); g.lineTo(2, -3); g.lineTo(5, 0); g.lineTo(8, -5); g.lineTo(11, 0); g.lineTo(14, -3); g.lineTo(14, 4); g.closePath(); g.fill(); g.lineWidth = 1; g.stroke();
+  g.restore(); }
+function figHouse(g, h, k, col) { const [x, y, w, hh] = h; const r = hh * 0.62; g.save(); const s = Math.min(1, k); g.translate(x + w / 2, y + hh); g.scale(s, s); g.translate(-(x + w / 2), -(y + hh));
+  g.fillStyle = 'rgba(40,25,10,.2)'; g.beginPath(); g.ellipse(x + w / 2, y + hh + 2, w * 0.6, 5, 0, 0, 7); g.fill();
+  g.fillStyle = col || '#e9d2a0'; g.strokeStyle = '#3b2414'; g.lineWidth = 2.2; g.beginPath(); g.rect(x, y, w, hh); g.fill(); g.stroke();
+  g.fillStyle = '#a8442c'; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + w / 2, y - r); g.lineTo(x + w + 4, y); g.closePath(); g.fill(); g.stroke();
+  g.lineWidth = 1; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x + w / 2 - (w / 2 + 4) * i / 4, y - r + r * i / 4); g.lineTo(x + w / 2 + (w / 2 + 4) * i / 4, y - r + r * i / 4); g.stroke(); }
+  g.fillStyle = '#5a3418'; g.fillRect(x + w / 2 - 6, y + hh - 18, 12, 18); g.strokeRect(x + w / 2 - 6, y + hh - 18, 12, 18);
+  g.fillStyle = '#f4d27a'; g.fillRect(x + 7, y + 9, 10, 9); g.strokeRect(x + 7, y + 9, 10, 9); g.fillRect(x + w - 17, y + 9, 10, 9); g.strokeRect(x + w - 17, y + 9, 10, 9);
+  g.restore(); }
+
+function strokePath(g, pts) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); }
+function draw() {
+  const { s, ox, oy, dpr } = view; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1d140c'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const sh = S.shake * tune.shake_scale; ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (ox + (frng() - .5) * sh), dpr * (oy + (frng() - .5) * sh));
+  ctx.drawImage(paper, 0, 0);
+  if (S.scene === 'figures') return drawFigures();
+  if (dirty) renderTerrain(); ctx.drawImage(terr, 0, 0);
+  const L = LEVELS[S.lvl], t = clock;
+  // the village: a dotted ghost until it is drawn back
+  if (L.home) { const [hx, hy] = L.home; ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = 'rgba(59,36,20,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, hy, tune.home_radius + Math.sin(t * 2) * 2, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(59,36,20,.6)'; ctx.font = 'bold 17px serif'; ctx.textAlign = 'center'; ctx.fillText('عين الحبر؟', hx, hy - tune.home_radius - 8);
+    ctx.globalAlpha = 0.25; figHouse(ctx, [hx - 16, hy - 8, 32, 22], 1, 'rgba(0,0,0,0)'); ctx.restore(); }
+  if (L.houses) { for (const hs of S.houses) { if (hs.done) { const k = Math.min(1.12, hs.t * 4) - Math.max(0, hs.t * 4 - 1) * 0.12; figHouse(ctx, hs.h, Math.max(0.01, Math.min(1.12, k))); continue; }
+      ctx.save(); ctx.setLineDash([3, 6]); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(59,36,20,${0.35 + 0.15 * Math.sin(t * 3)})`; strokePath(ctx, houseOutline(hs.h)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#3b2414'; for (let i = 0; i < hs.samples.length; i++) if (hs.hit[i]) { ctx.beginPath(); ctx.arc(hs.samples[i][0], hs.samples[i][1], 1.8, 0, 7); ctx.fill(); } ctx.restore(); }
+    const done = S.houses.filter(h => h.done).length; if (done === S.houses.length) { ctx.save(); ctx.fillStyle = '#3b2414'; ctx.font = 'bold 40px serif'; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, S.endT * 1.5); ctx.fillText('عين الحبر', 480, 110); ctx.restore(); } }
+  // eraser route
+  if (S.eraser) { const E = S.eraser; ctx.save(); ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(110,105,100,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(E.x - tune.eraser_radius, E.y0); ctx.lineTo(E.x + tune.eraser_radius, E.y0); ctx.moveTo(E.x, E.y0); ctx.lineTo(E.x, E.y1); ctx.moveTo(E.x - tune.eraser_radius, E.y1); ctx.lineTo(E.x + tune.eraser_radius, E.y1); ctx.stroke(); ctx.restore(); }
+  // hint ghost
+  if (S.hint && !S.done) { ctx.save(); ctx.setLineDash([2, 7]); ctx.lineCap = 'round'; for (const h of L.hint) { ctx.strokeStyle = TOOLS[h.tool].col; ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 4); ctx.lineWidth = 6; strokePath(ctx, h.pts); ctx.stroke(); } ctx.restore(); }
+  // the glow of new lines
+  for (const gl of S.glows) { const k = 1 - gl.t / (tune.glow_time + 0.6); if (k <= 0) continue; ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = gl.tool === 'house' ? '#3b2414' : '#f6d77a'; ctx.globalAlpha = k * (gl.tool === 'house' ? 0.9 : 0.8); ctx.lineWidth = gl.tool === 'house' ? 3 : 4 + 10 * (1 - k); ctx.shadowColor = '#f6c34a'; ctx.shadowBlur = 16 * k; strokePath(ctx, gl.pts); ctx.stroke(); ctx.restore(); }
+  // houses traced keep their ink lines
+  // people
+  const actors = [...S.people.map(p => ({ p, v: 1 })), ...S.soldiers.map(p => ({ p, v: 2 }))].sort((a, b) => a.p.y - b.p.y);
+  for (const { p, v } of actors) { if (p.dead) { if (p.caught) { figVillager(ctx, p.x, p.y, '#777', 0, 1); continue; } const k = Math.max(0, 1 - (p.deadT || 0) / 1.2); if (k <= 0) continue;
+      ctx.save(); ctx.globalAlpha = k; ctx.beginPath(); ctx.rect(p.x - 20, p.y - 30, 40, 30 + 8 * k); ctx.clip(); (v === 1 ? figVillager(ctx, p.x, p.y + (1 - k) * 14, p.col, 0) : figSoldier(ctx, p.x, p.y + (1 - k) * 14, 0)); ctx.restore();
+      ctx.strokeStyle = `rgba(220,240,255,${k})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 10 * (2 - k), 3.5 * (2 - k), 0, 0, 7); ctx.stroke(); continue; }
+    if (v === 1) { figVillager(ctx, p.x, p.y, p.col, p.ph, 1.15); if (p.home && L.home) { } } else figSoldier(ctx, p.x, p.y, p.ph, 1.15); }
+  for (const q of pending) figSoldier(ctx, q.x, q.y, Math.sin(t * 2 + q.x) * 0.3, 1.15); // the king's camp waits for the march
+  if (S.eraser) figEraser(ctx, S.eraser.x, S.eraser.y, t, tune.eraser_radius);
+  // the line being drawn
+  if (S.cur && S.cur.pts.length > 1) { const T = TOOLS[S.cur.tool]; ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (S.cur.tool !== 'house') { ctx.strokeStyle = T.col; ctx.globalAlpha = 0.22; ctx.lineWidth = T.r() * 2; strokePath(ctx, S.cur.pts); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = T.col; ctx.lineWidth = S.cur.tool === 'house' ? 3 : 3.5; strokePath(ctx, S.cur.pts); ctx.stroke();
+    const [lx, ly] = S.cur.pts[S.cur.pts.length - 1]; drawPen(ctx, lx, ly); ctx.restore(); }
+  // house strokes stay visible
+  for (const st of S.strokes) if (st.tool === 'house') { ctx.save(); ctx.strokeStyle = 'rgba(59,36,20,.75)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; strokePath(ctx, st.pts); ctx.stroke(); ctx.restore(); }
+  for (const f of S.fx) { ctx.globalAlpha = Math.max(0, 1 - f.t / f.life); ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  // chapter cartouche
+  ctx.save(); ctx.fillStyle = 'rgba(59,36,20,.75)'; ctx.font = 'bold 15px serif'; ctx.textAlign = 'center'; ctx.fillText('مملكة الملك ماحي', 130, H - 34); ctx.restore();
+}
+function drawPen(g, x, y) { g.save(); g.translate(x, y); g.rotate(-0.7); g.fillStyle = '#3b2414'; g.beginPath(); g.moveTo(0, 0); g.lineTo(4, -8); g.lineTo(-4, -8); g.closePath(); g.fill();
+  g.fillStyle = '#6b4221'; g.fillRect(-4, -34, 8, 26); g.fillStyle = '#d9a03a'; g.fillRect(-4, -14, 8, 4); g.restore(); }
+function drawFigures() { ctx.fillStyle = '#3b2414'; ctx.font = 'bold 22px serif'; ctx.textAlign = 'center'; ctx.fillText('الشخصيات والأشكال', 480, 60);
+  const lab = (x, y, s) => { ctx.font = '15px serif'; ctx.fillStyle = '#3b2414'; ctx.fillText(s, x, y); };
+  PCOL.forEach((c, i) => figVillager(ctx, 120 + i * 50, 150, c, clock * 3 + i, 2.2)); lab(220, 205, 'أهل القرية');
+  for (let i = 0; i < 3; i++) figSoldier(ctx, 520 + i * 60, 150, clock * 3 + i, 2.2); lab(580, 205, 'جنود الملك');
+  figEraser(ctx, 800, 150, clock, 50); lab(800, 220, 'ممحاة الملك');
+  figHouse(ctx, [100, 290, 70, 50], 1); figHouse(ctx, [200, 300, 60, 44], 1); lab(170, 370, 'بيوت عين الحبر');
+  base.fill(LAND); drawn.fill(0); paintLine(base, [[380, 250], [400, 400]], 22, WATER); paintDisc(base, 600, 320, 30, MOUNT); renderTerrain(); ctx.drawImage(terr, 0, 0);
+  drawBridge(ctx, { pts: [[340, 330], [450, 320]] }); lab(400, 430, 'نهر وكوبري'); lab(600, 400, 'جبل'); drawPen(ctx, 780, 330); lab(780, 400, 'القلم'); }
+
+// ---------- audio ----------
+const sfx = (() => { let ac = null, master = null, music = null, muted = false, scr = null, scrG = null, nextNote = 0;
+  function init() { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } master = ac.createGain(); master.gain.value = tune.volume; master.connect(ac.destination);
+    music = ac.createGain(); music.gain.value = tune.music_volume * 0.35; music.connect(master);
+    const n = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = frng() * 2 - 1;
+    scr = ac.createBufferSource(); scr.buffer = n; scr.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.8; scrG = ac.createGain(); scrG.gain.value = 0; scr.connect(f); f.connect(scrG); scrG.connect(master); scr.start(); }
+  function tone(freq, t0, dur, type = 'triangle', vol = 0.2, dest) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur); o.connect(g); g.connect(dest || master); o.start(t0); o.stop(t0 + dur + 0.05); }
+  function noise(t0, dur, f0, f1, vol = 0.25, type = 'lowpass') { if (!ac) return; const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (frng() * 2 - 1) * (1 - i / d.length);
+    const s = ac.createBufferSource(); s.buffer = b; const f = ac.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur); const g = ac.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(master); s.start(t0); }
+  const HJ = [293.7, 311.1, 370, 392, 440, 466.2, 523.3, 587.3]; // a hijaz scale on D
+  const pluck = (f, t, v = 0.16, d) => { tone(f, t, 0.7, 'triangle', v, d); tone(f * 2, t, 0.25, 'sine', v * 0.3, d); };
+  return {
+    init, get muted() { return muted; },
+    mute() { muted = !muted; if (master) master.gain.value = muted ? 0 : tune.volume; },
+    scratchOn() { init(); }, scratch(d) { if (scrG) { scrG.gain.cancelScheduledValues(ac.currentTime); scrG.gain.setTargetAtTime(Math.min(0.12, d * 0.012), ac.currentTime, 0.02); scrG.gain.setTargetAtTime(0, ac.currentTime + 0.06, 0.05); } },
+    scratchOff() { if (scrG) scrG.gain.setTargetAtTime(0, ac.currentTime, 0.03); },
+    settle(tool) { if (!ac) return; const t = ac.currentTime;
+      if (tool === 'bridge') { [0, 2, 4].forEach((k, i) => { tone(HJ[k] / 2, t + i * 0.07, 0.15, 'square', 0.07); }); pluck(HJ[4], t + 0.22); }
+      else if (tool === 'river') { noise(t, 0.9, 400, 3000, 0.18, 'bandpass'); [7, 5, 4, 2].forEach((k, i) => tone(HJ[k], t + i * 0.08, 0.3, 'sine', 0.08)); }
+      else if (tool === 'mount') { tone(70, t, 0.5, 'sine', 0.4); noise(t, 0.4, 900, 80, 0.3); }
+      else { pluck(HJ[2], t, 0.08); } },
+    undo() { if (!ac) return; tone(330, ac.currentTime, 0.1, 'sine', 0.08); tone(220, ac.currentTime + 0.06, 0.12, 'sine', 0.08); },
+    empty() { if (!ac) return; tone(150, ac.currentTime, 0.2, 'square', 0.06); },
+    erase() { if (!ac) return; noise(ac.currentTime, 0.25, 1500, 300, 0.12); },
+    splash() { if (!ac) return; noise(ac.currentTime, 0.6, 2500, 200, 0.35); tone(90, ac.currentTime, 0.3, 'sine', 0.2); },
+    horn() { init(); if (!ac) return; const t = ac.currentTime; tone(146.8, t, 0.6, 'sawtooth', 0.06); tone(220, t + 0.15, 0.7, 'sawtooth', 0.05); },
+    arrive(n) { if (!ac) return; pluck(HJ[(n * 2) % 8] * 2, ac.currentTime, 0.12); },
+    house(n) { if (!ac) return; const t = ac.currentTime; pluck(HJ[n % 8], t, 0.2); pluck(HJ[(n + 2) % 8], t + 0.1, 0.16); pluck(HJ[(n + 4) % 8] * 2, t + 0.2, 0.12); },
+    win() { if (!ac) return; const t = ac.currentTime; [0, 2, 3, 4, 7].forEach((k, i) => pluck(HJ[k], t + i * 0.13, 0.2)); },
+    lose() { if (!ac) return; const t = ac.currentTime; [4, 3, 1, 0].forEach((k, i) => tone(HJ[k] / 2, t + i * 0.16, 0.4, 'triangle', 0.15)); },
+    music(dt) { if (!ac || muted) return; music.gain.value = tune.music_volume * 0.35; if (ac.currentTime < nextNote) return; const t = Math.max(ac.currentTime, nextNote);
+      const k = Math.floor(frng() * 8), slow = 0.42 + frng() * 0.5; pluck(HJ[k] / (frng() < 0.3 ? 2 : 1), t, 0.12, music); if (frng() < 0.25) tone(73.4, t, 2.2, 'sine', 0.12, music); nextNote = t + slow; },
+  }; })();
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+const ICON = {
+  bridge: '<svg viewBox="0 0 34 22"><path d="M2 8h30M2 15h30" stroke="#3b2414" stroke-width="2"/><path d="M6 6v11M12 6v11M18 6v11M24 6v11M30 6v11" stroke="#8a5a2b" stroke-width="3"/></svg>',
+  river: '<svg viewBox="0 0 34 22"><path d="M2 8q5-5 10 0t10 0t10 0M2 15q5-5 10 0t10 0t10 0" fill="none" stroke="#2f5f86" stroke-width="2.6"/></svg>',
+  mount: '<svg viewBox="0 0 34 22"><path d="M2 20L12 4l8 12 4-6 8 10z" fill="#d9c497" stroke="#3b2414" stroke-width="2"/></svg>',
+  house: '<svg viewBox="0 0 34 22"><path d="M8 20V10h18v10zM6 10l11-8 11 8z" fill="#e9d2a0" stroke="#3b2414" stroke-width="2"/></svg>',
+};
+function buildToolbar() { const b = $('bottom'); b.innerHTML = ''; if (S.scene !== 'play') return; const L = LEVELS[S.lvl];
+  for (const t of L.tools) { const el = document.createElement('button'); el.className = 'tool' + (S.tool === t ? ' on' : ''); el.innerHTML = ICON[t] + '<span>' + TOOLS[t].label + '</span>';
+    el.onpointerdown = e => { e.stopPropagation(); S.tool = t; sfx.init(); buildToolbar(); }; b.appendChild(el); }
+  if (!L.houses) { const u = document.createElement('button'); u.className = 'tool'; u.innerHTML = '<span style="font-size:22px">↶</span><span>تراجع</span>'; u.disabled = S.phase !== 'plan' || !S.strokes.length;
+    u.onpointerdown = e => { e.stopPropagation(); undo(); buildToolbar(); }; b.appendChild(u);
+    const g = document.createElement('button'); g.className = 'tool go' + (S.phase === 'march' ? ' again' : ''); g.innerHTML = S.phase === 'plan' ? '<span>امشوا ←</span>' : '<span>↻ من الأول</span>';
+    g.onpointerdown = e => { e.stopPropagation(); if (S.phase === 'plan') march(); else loadLevel(S.lvl); }; b.appendChild(g); } }
+function updateHud() { const L = LEVELS[S.lvl]; $('title').textContent = S.scene === 'play' ? `الفصل ${S.lvl + 1}: ${L.name}` : 'رسّام الخرايط';
+  $('inkfill').style.width = (100 * S.ink / Math.max(1, S.inkMax)) + '%'; $('inknum').textContent = Math.round(S.ink); $('ink').style.visibility = S.scene === 'play' ? 'visible' : 'hidden'; }
+let toastT = 0; function toast(s) { const el = $('toast'); el.textContent = s; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2200); }
+let card = null;
+function showCard(h, sub, lines, buttons, onDone) { card = { lines, i: 0, ch: 0, onDone, buttons }; $('cardH').textContent = h; $('cardS').textContent = sub || ''; $('cardP').innerHTML = '';
+  $('cardB').innerHTML = ''; $('card').style.display = 'flex'; $('cardT').style.display = 'block'; nextLine(); emit('card', { h }); }
+function nextLine() { const p = document.createElement('p'); $('cardP').appendChild(p); card.p = p; card.ch = 0; }
+function cardTick(dt) { if (!card || !card.p) return; const line = card.lines[card.i]; if (card.ch < line.length) { card.ch = Math.min(line.length, card.ch + dt * tune.type_speed); card.p.textContent = line.slice(0, Math.floor(card.ch)); } }
+function cardTap() { if (!card) return; const line = card.lines[card.i];
+  if (card.ch < line.length) { card.ch = line.length; card.p.textContent = line; return; }
+  if (card.i < card.lines.length - 1) { card.i++; nextLine(); return; }
+  if (card.buttons) { if (!$('cardB').children.length) { $('cardT').style.display = 'none'; for (const [label, fn] of card.buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = e => { e.stopPropagation(); fn(); }; $('cardB').appendChild(b); } } return; }
+  const f = card.onDone; hideCard(); f && f(); }
+function hideCard() { card = null; $('card').style.display = 'none'; }
+$('card').addEventListener('pointerdown', e => { if (e.target.tagName === 'BUTTON') return; sfx.init(); cardTap(); });
+function chapterIntro(n) { S.scene = 'play'; loadLevel(n); showCard(`الفصل ${n + 1}`, LEVELS[n].name, LEVELS[n].intro, null, () => {}); }
+function startGame(n) { hideCard(); chapterIntro(n); }
+function titleScreen() { S.scene = 'title'; loadLevel(0); S.scene = 'title'; buildToolbar(); updateHud(); let reached = 0; try { reached = +localStorage.getItem('mp_reached') || 0; } catch (e) {}
+  const btns = [['ابدأ الحكاية', () => { hideCard(); showCard('', 'البداية', PROLOGUE, null, () => chapterIntro(0)); }]];
+  if (reached > 0 && reached < LEVELS.length) btns.push([`كمّل من الفصل ${reached + 1}`, () => startGame(reached)]);
+  showCard('رسّام الخرايط', 'أي حاجة ترسمها… بتبقى حقيقة', ['ارسم على خريطة الملك بحبر قليل، ورجّع قريتك من العدم.'], btns, null); card.ch = 999; card.p.textContent = card.lines[0]; cardTap(); }
+$('bRestart').onpointerdown = e => { e.stopPropagation(); if (S.scene === 'play') { hideCard(); loadLevel(S.lvl); } };
+$('bMute').onpointerdown = e => { e.stopPropagation(); sfx.init(); sfx.mute(); $('bMute').style.opacity = sfx.muted ? 0.4 : 1; };
+
+// ---------- input ----------
+function toMap(e) { return [(e.clientX - view.ox) / view.s, (e.clientY - view.oy) / view.s]; }
+let activeId = null;
+cv.addEventListener('pointerdown', e => { if (card) return; sfx.init(); if (activeId !== null) return; activeId = e.pointerId; cv.setPointerCapture(e.pointerId); const [x, y] = toMap(e); beginStroke(x, y); });
+cv.addEventListener('pointermove', e => { if (e.pointerId !== activeId) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of evs) { const [x, y] = toMap(ev); moveStroke(x, y); } });
+const endP = e => { if (e.pointerId !== activeId) return; activeId = null; endStroke(); buildToolbar(); };
+cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
+addEventListener('keydown', e => { press(e.code); });
+function press(code) { if (card && (code === 'Enter' || code === 'Space')) { cardTap(); return; }
+  if (S.scene !== 'play') return; const L = LEVELS[S.lvl];
+  if (code === 'Digit1' && L.tools[0]) S.tool = L.tools[0]; if (code === 'Digit2' && L.tools[1]) S.tool = L.tools[1]; if (code === 'Digit3' && L.tools[2]) S.tool = L.tools[2];
+  if (code === 'KeyZ') undo(); if (code === 'Enter') march(); if (code === 'KeyR') loadLevel(S.lvl); buildToolbar(); }
+
+// ---------- loop ----------
+const STEP = 1 / 60; let acc = 0, last = performance.now(), manual = params.has('manual');
+function frame(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!manual) { acc += dt; while (acc >= STEP) { tick(); acc -= STEP; } } draw(); requestAnimationFrame(frame); }
+function tick() { update(STEP); cardTick(STEP); if (S.done) S.endT += STEP; sfx.music(STEP); if (S.phase === 'march' && frameN++ % 6 === 0) updateHud(); }
+let frameN = 0;
+window.game = {
+  get scene() { return S.scene; }, get state() { return { lvl: S.lvl, phase: S.phase, ink: Math.round(S.ink), done: S.done,
+    people: S.people.map(p => ({ x: Math.round(p.x), y: Math.round(p.y), home: p.home, dead: p.dead })), soldiers: S.soldiers.map(s => ({ x: Math.round(s.x), y: Math.round(s.y), dead: s.dead })),
+    houses: S.houses.map(h => h.done), card: !!card }; },
+  events, press, hold: press, step(n = 1) { for (let i = 0; i < n; i++) tick(); draw(); },
+  goto(n) { hideCard(); S.scene = 'play'; loadLevel(n); }, tool(t) { S.tool = t; buildToolbar(); },
+  stroke(tool, pts) { S.tool = tool; beginStroke(...pts[0]); for (const q of sampleLine(pts, 4).slice(1)) moveStroke(...q); moveStroke(...pts[pts.length - 1]); endStroke(); buildToolbar(); },
+  march, undo, solve() { for (const h of LEVELS[S.lvl].hint) this.stroke(h.tool, h.pts); }, tap: cardTap, levels: LEVELS.length,
+};
+const sc = params.get('scene');
+if (sc === 'figures') { S.scene = 'figures'; } else if (params.has('level')) { window.game.goto(+params.get('level')); } else titleScreen();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
