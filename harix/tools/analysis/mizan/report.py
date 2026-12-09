@@ -28,15 +28,26 @@ def _order(keys):
     return [k for k in ORDER if k in keys] + sorted(keys - set(ORDER))
 
 
-def table(real, harix):
-    """real, harix: metric -> list of per-match values"""
+def _z(x, mean, sd):
+    return (x - mean) / sd if sd and not math.isnan(sd) and sd > 0 and not math.isnan(x) else math.nan
+
+
+def table(real, harix, pes=None):
+    """real, harix, pes: metric -> list of per-match values. Without PES, HARIX is judged against real football;
+    with PES, against PES (the feel we are after), and z against real football stays in the row."""
     rows = []
-    for k in _order(set(real) | set(harix)):
+    for k in _order(set(real) | set(harix) | set(pes or {})):
         rm, rs, rn = _stats(real.get(k, []))
         hm, hs, hn = _stats(harix.get(k, []))
-        z = (hm - rm) / rs if rs and not math.isnan(rs) and rs > 0 and not math.isnan(hm) else math.nan
-        rows.append(dict(metric=k, real_mean=rm, real_sd=rs, real_n=rn, harix_mean=hm, harix_sd=hs, harix_n=hn,
-                         harix_ci=stats.bootstrap_ci(harix.get(k, [])), z=z, verdict=stats.closeness(z)))
+        z = _z(hm, rm, rs)
+        row = dict(metric=k, real_mean=rm, real_sd=rs, real_n=rn, harix_mean=hm, harix_sd=hs, harix_n=hn,
+                   harix_ci=stats.bootstrap_ci(harix.get(k, [])), z=z, verdict=stats.closeness(z))
+        if pes is not None:
+            pm, ps, pn = _stats(pes.get(k, []))
+            zp = _z(hm, pm, ps)
+            row.update(pes_mean=pm, pes_sd=ps, pes_n=pn, z_pes=zp,
+                       verdict=stats.closeness(zp).replace("real", "PES"))
+        rows.append(row)
     return rows
 
 
@@ -58,12 +69,22 @@ def _f(x):
 
 
 def render(rows, floors=None, cmp=None):
-    out = ["| metric | real mean | real SD | HARIX mean | HARIX 95% CI | z | verdict |",
-           "|---|---|---|---|---|---|---|"]
+    with_pes = any("pes_mean" in r for r in rows)
+    if with_pes:
+        out = ["| metric | real mean | PES mean | PES SD | HARIX mean | HARIX 95% CI | z vs real | z vs PES | verdict |",
+               "|---|---|---|---|---|---|---|---|---|"]
+    else:
+        out = ["| metric | real mean | real SD | HARIX mean | HARIX 95% CI | z | verdict |",
+               "|---|---|---|---|---|---|---|"]
     for r in rows:
         lo, hi = r.get("harix_ci", (math.nan, math.nan))
-        out.append(f"| {r['metric']} | {_f(r['real_mean'])} | {_f(r['real_sd'])} | {_f(r['harix_mean'])} | "
-                   f"{_f(lo)}–{_f(hi)} | {_f(r['z'])} | {r.get('verdict', '')} |")
+        if with_pes:
+            out.append(f"| {r['metric']} | {_f(r['real_mean'])} | {_f(r.get('pes_mean'))} | {_f(r.get('pes_sd'))} | "
+                       f"{_f(r['harix_mean'])} | {_f(lo)}–{_f(hi)} | {_f(r['z'])} | {_f(r.get('z_pes'))} | "
+                       f"{r.get('verdict', '')} |")
+        else:
+            out.append(f"| {r['metric']} | {_f(r['real_mean'])} | {_f(r['real_sd'])} | {_f(r['harix_mean'])} | "
+                       f"{_f(lo)}–{_f(hi)} | {_f(r['z'])} | {r.get('verdict', '')} |")
     if floors:
         out += ["", "| distribution | HARIX distance | real-vs-real 90% | ratio | verdict |", "|---|---|---|---|---|"]
         for k, f in floors.items():
@@ -87,5 +108,5 @@ def _clean(v):
     return v
 
 
-def to_json(rows, floors, cmp, real, harix):
-    return _clean(dict(rows=rows, floors=floors, compare=cmp, real=real, harix=harix))
+def to_json(rows, floors, cmp, real, harix, pes=None, grade=None):
+    return _clean(dict(rows=rows, floors=floors, compare=cmp, real=real, harix=harix, pes=pes or {}, grade=grade))

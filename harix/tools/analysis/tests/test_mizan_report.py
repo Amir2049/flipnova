@@ -37,3 +37,12 @@ def test_render_runs():
     txt = report.render(rows, {"speed": {"verdict": "different", "harix": 0.5, "floor": 0.2, "ratio": 3.0}},
                         report.compare({"x": [1.0, 1.1]}, {"x": [2.0, 2.1]}))
     assert "| x |" in txt and "speed" in txt
+
+
+def test_pes_is_the_target_when_given():
+    # with PES runs, HARIX is judged against PES (the feel we want), and real football stays as a reference
+    r = report.table({"x": [10.0, 12.0]}, {"x": [20.0, 20.5]}, pes={"x": [19.0, 21.0]})[0]
+    assert abs(r["pes_mean"] - 20.0) < 1e-9
+    assert abs(r["z_pes"] - (20.25 - 20.0) / math.sqrt(2.0)) < 1e-9
+    assert r["verdict"] == "inside PES spread"
+    assert "PES mean" in report.render([r])

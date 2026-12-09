@@ -50,3 +50,23 @@ optical tracking give comparable speeds. A number the source cannot give is NaN,
 | `on_target_pct` | Shots saved or scored ÷ shots. |
 | `save_pct` | Saves ÷ shots on target. |
 | `take_on_success` | Ground duels started by the ball carrier that he won ÷ all of them (IDSSE TacklingGame). |
+
+## Grades (time scale)
+
+Every source in one report is measured at the same grade, so a coarse source never meets a fine one.
+
+| grade | smoothing | high-acceleration threshold | for |
+|---|---|---|---|
+| `tracking` (default) | 0.5 s | 3.0 m/s² | broadcast or optical tracking (SkillCorner, IDSSE) and HARIX |
+| `radar` (default with `--pes`) | 1.3 s | 1.25 m/s² | anything read from a game radar (`radar_track.py`) |
+
+Why: a radar draws about 0.5 m per pixel. radar_eval.py on synthetic radar from real tracking shows the read
+position is unbiased (error SD about 0.11 m) but wobbles slowly as a dot crosses the pixel grid, which looks like
+acceleration and turning at the half-second scale (hiacc 2.8 % read vs 1.1 % true, turns 4.2 vs 2.8 per minute).
+At 1.3 s with a 1.25 m/s² threshold the read and the truth agree (hiacc 8.3 % vs 8.1 %, turns 2.53 vs 2.49).
+Distance per 90 agrees at every grade. The grade is part of the cache key.
+
+## PES as the target
+
+`--pes <tracks>` adds PES runs read from footage. HARIX is then judged against PES (z vs PES, verdict "inside
+PES spread"), and z against real football stays in each row as a sanity reference.

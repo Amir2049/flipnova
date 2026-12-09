@@ -16,6 +16,24 @@ TURN_DEG, TURN_WINDOW_S, TURN_MIN_SPEED = 45.0, 1.0, 2.0
 PRESENT_SHARE = 0.5        # a player counts for per-player numbers when on the pitch this share of the track
 OWN_ZONE_X = 10.5          # PPDA: the passing team's own 60% of a 105 m pitch, x measured toward their attack
 
+# A grade is the time scale every source is measured at. Broadcast and optical tracking resolve half a second;
+# a game radar (about 0.5 m per pixel) wobbles at that scale, so radar comparisons measure every source, real and
+# HARIX included, at 1.3 s with the acceleration threshold scaled to match (radar_eval.py, synthetic radar).
+GRADES = {"tracking": dict(SMOOTH=5, HIACC_MS2=3.0), "radar": dict(SMOOTH=13, HIACC_MS2=1.25)}
+GRADE = "tracking"
+
+
+def set_grade(name):
+    global GRADE
+    for k, v in GRADES[name].items():
+        globals()[k] = v
+    GRADE = name
+
+
+def grade_key():
+    return f"{GRADE}:{SMOOTH}:{HIACC_MS2}"
+
+
 NAN = float("nan")
 DIST_MAX = 5000            # samples kept per match per distribution (fixed-seed subsample)
 

@@ -31,7 +31,7 @@ CODE_VERSION = _code_version()
 
 
 def _key(paths):
-    h = hashlib.sha1(CODE_VERSION.encode())
+    h = hashlib.sha1((CODE_VERSION + metrics.grade_key()).encode())
     for p in paths:
         st = os.stat(p)
         h.update(f"{os.path.abspath(p)}:{st.st_size}:{st.st_mtime_ns}".encode())
@@ -96,7 +96,9 @@ def collect(a):
     for t in a.harix:
         s = _stats_for(t, a.stats_dir)
         jobs.append(("harix", t, [t] + ([s] if s else []), "harix", None, a.cache))
-    out = {"real": {}, "harix": {}}
+    for t in a.pes:
+        jobs.append(("pes", t, [t], "harix", None, a.cache))      # same track format, no stats file
+    out = {"real": {}, "harix": {}, "pes": {}}
     if a.jobs > 1 and len(jobs) > 1:
         import multiprocessing as mp
         with mp.get_context("fork").Pool(a.jobs) as pool:
@@ -131,6 +133,9 @@ def main():
     ap.add_argument("--skc-matches", help="SkillCorner opendata/data/matches")
     ap.add_argument("--idsse", help="dir of the IDSSE DFL XML files")
     ap.add_argument("--harix", nargs="*", default=[], help="ZF_TRACK files (run_harix.sh: <out>/run_*/track.txt)")
+    ap.add_argument("--pes", nargs="*", default=[], help="tracks read from PES footage (radar_track.py): the target")
+    ap.add_argument("--grade", choices=sorted(metrics.GRADES), help="time scale for every source; default radar "
+                    "when --pes is given, else tracking")
     ap.add_argument("--stats-dir")
     ap.add_argument("--cache", help="per-match results cache (keyed by files + code version)")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
@@ -139,9 +144,11 @@ def main():
     a = ap.parse_args()
     if a.skc_tracking and not a.skc_matches:
         ap.error("--skc-tracking needs --skc-matches")
+    metrics.set_grade(a.grade or ("radar" if a.pes else "tracking"))
+    print(f"[mizan] grade {metrics.grade_key()}", file=sys.stderr)
     res = collect(a)
-    real, harix = by_metric(res["real"]), by_metric(res["harix"])
-    rows = report.table(real, harix)
+    real, harix, pes = by_metric(res["real"]), by_metric(res["harix"]), by_metric(res["pes"])
+    rows = report.table(real, harix, pes=pes or None)
     dist_names = sorted({k for g in res.values() for r in g.values() for k in r["dist"]})
     floors = {k: stats.noise_floor([r["dist"][k] for r in res["real"].values() if k in r["dist"]],
                                    [r["dist"][k] for r in res["harix"].values() if k in r["dist"]])
@@ -152,7 +159,8 @@ def main():
         compare = report.compare(prev, harix)
     print(report.render(rows, floors, compare))
     if a.json:
-        json.dump(report.to_json(rows, floors, compare, real, harix), open(a.json, "w"), indent=1)
+        json.dump(report.to_json(rows, floors, compare, real, harix, pes, metrics.grade_key()), open(a.json, "w"),
+                  indent=1)
 
 
 if __name__ == "__main__":
