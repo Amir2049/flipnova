@@ -408,7 +408,7 @@ index a395d3d..4d23b6a 100644
  
  void EnvironmentManager::Pause_ms(int duration) {
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..06dcbb3 100644
+index 863c8c6..af02201 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -658,12 +658,50 @@ index 863c8c6..06dcbb3 100644
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5569,29 @@ void Match::Process() {
+@@ -5376,6 +5569,67 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
 +  if (IsInPlay()) ScriptedGamepad::MarkKickoff();
 +  ScriptedGamepad::MarkMatchLive();
++  {   // ZF_TRACK=<file>: every player's and the ball's position at 25 Hz, for comparing with real tracking data
++    static FILE* trk = nullptr;
++    static bool trkTried = false;
++    static int trkTick = 0;
++    static std::map<int, std::string> trkAnimSeen;
++    if (!trkTried) { trkTried = true; if (const char* f = getenv("ZF_TRACK")) trk = fopen(f, "w"); }
++    if (trk && (trkTick++ % 4) == 0) {
++      const Vector3 b = GetBall()->Predict(0);
++      fprintf(trk, "F %lu %d %d %.3f %.3f %.3f", GetActualTime_ms(), IsInPlay() ? 1 : 0,
++              GetTeam(0)->HasPossession() ? 0 : (GetTeam(1)->HasPossession() ? 1 : -1), b.coords[0], b.coords[1], b.coords[2]);
++      // T:<team>:<player>:<ms> = last touch, so passes, receptions and turnovers can be cut out exactly
++      if (Player* lt = GetLastTouchPlayer())
++        fprintf(trk, " T:%d:%d:%lu", GetLastTouchTeamID(), lt->GetID(), lt->GetLastTouchTime_ms());
++      for (int t = 0; t < 2; t++) {
++        std::vector<Player*> ps;
++        GetTeam(t)->GetActivePlayers(ps);
++        for (Player* pl : ps) {
++          Humanoid* h = pl->CastHumanoid();
++          const Vector3 pp = pl->GetPosition();
++          const Anim* a = h ? h->GetCurrentAnim() : nullptr;
++          const int aid = (a && a->anim) ? a->id : -1;
++          if (aid >= 0 && !trkAnimSeen.count(aid)) {
++            trkAnimSeen[aid] = a->anim->GetName();
++            static FILE* an = nullptr;
++            if (!an) an = fopen((std::string(getenv("ZF_TRACK")) + ".anims").c_str(), "w");
++            if (an) { fprintf(an, "%d %s\n", aid, trkAnimSeen[aid].c_str()); fflush(an); }
++          }
++          // feet facing and torso facing, degrees from +x, for orientation and scanning analysis
++          const Vector3 fd = pl->GetDirectionVec(), bd = pl->GetBodyDirectionVec();
++          fprintf(trk, " %d:%d:%.3f:%.3f:%d:%d:%.0f:%.0f", t, pl->GetID(), pp.coords[0], pp.coords[1], aid,
++                  (a ? (int)a->functionType : -1), atan2f(fd.coords[1], fd.coords[0]) * 57.2958f,
++                  atan2f(bd.coords[1], bd.coords[0]) * 57.2958f);
++        }
++      }
++      fprintf(trk, "\n");
++      fflush(trk);
++    }
++  }
 +  ScriptedGamepad::SetAttacking(GetTeam(0)->HasPossession() ||
 +                                (!GetTeam(1)->HasPossession() && GetLastTouchTeamID() == 0));
 +  {
@@ -767,6 +805,193 @@ index 195ae50..8f21ebe 100644
    FormationEntry entry = CastPlayer()->GetDynamicFormationEntry();
    float mindSet = AI_GetMindSet(entry.role);
  
+diff --git a/src/onthepitch/player/controller/strategies/offtheball/default_def.cpp b/src/onthepitch/player/controller/strategies/offtheball/default_def.cpp
+index a8cfd64..5cda15d 100644
+--- a/src/onthepitch/player/controller/strategies/offtheball/default_def.cpp
++++ b/src/onthepitch/player/controller/strategies/offtheball/default_def.cpp
+@@ -53,15 +53,5 @@ void DefaultDefenseStrategy::RequestInput(const MentalImage* mentalImage, Vector
+     team->GetController()->ApplyOffsideTrap(desiredPosition);
+   }
+ 
+-  direction = (desiredPosition - player->GetPosition()).GetNormalized(player->GetDirectionVec());
+-  float desiredVelocity =
+-      (desiredPosition - player->GetPosition()).GetLength() * distanceToVelocityMultiplier;
+-
+-  // laziness
+-  if (laziness)
+-    desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
+-
+-  desiredVelocity = clamp(desiredVelocity, 0, sprintVelocity);
+-
+-  velocity = desiredVelocity;
++  PaceOffTheBall(desiredPosition, laziness, false, direction, velocity);
+ }
+diff --git a/src/onthepitch/player/controller/strategies/offtheball/default_mid.cpp b/src/onthepitch/player/controller/strategies/offtheball/default_mid.cpp
+index 876508a..1537138 100644
+--- a/src/onthepitch/player/controller/strategies/offtheball/default_mid.cpp
++++ b/src/onthepitch/player/controller/strategies/offtheball/default_mid.cpp
+@@ -19,6 +19,7 @@ void DefaultMidfieldStrategy::RequestInput(const MentalImage* mentalImage, Vecto
+   bool offensiveComponents = true;
+   bool defensiveComponents = true;
+   bool laziness = true;
++  bool makeRun = false;
+ 
+   Vector3 desiredPosition_static =
+       team->GetController()->GetAdaptedFormationPosition(CastPlayer(), false);
+@@ -37,7 +38,7 @@ void DefaultMidfieldStrategy::RequestInput(const MentalImage* mentalImage, Vecto
+     // support position
+     float attackBias =
+         NormalizedClamp((controller->GetFadingTeamPossessionAmount() - 0.5f) * 1.0f, 0.1f, 0.7f);
+-    bool makeRun = false;
++    makeRun = false;
+     // Same dead gate as default_off had (> 0.9 against a 0.1..0.7 clamp):
+     // run whenever the flag names us.
+     if (team->GetController()->GetEndApplyAttackingRun_ms() > match->GetActualTime_ms() &&
+@@ -59,15 +60,5 @@ void DefaultMidfieldStrategy::RequestInput(const MentalImage* mentalImage, Vecto
+     team->GetController()->ApplyOffsideTrap(desiredPosition);
+   }
+ 
+-  direction = (desiredPosition - player->GetPosition()).GetNormalized(player->GetDirectionVec());
+-  float desiredVelocity =
+-      (desiredPosition - player->GetPosition()).GetLength() * distanceToVelocityMultiplier;
+-
+-  // laziness
+-  if (laziness)
+-    desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
+-
+-  desiredVelocity = clamp(desiredVelocity, 0, sprintVelocity);
+-
+-  velocity = desiredVelocity;
++  PaceOffTheBall(desiredPosition, laziness, makeRun, direction, velocity);
+ }
+diff --git a/src/onthepitch/player/controller/strategies/offtheball/default_off.cpp b/src/onthepitch/player/controller/strategies/offtheball/default_off.cpp
+index b36f532..f0595bc 100644
+--- a/src/onthepitch/player/controller/strategies/offtheball/default_off.cpp
++++ b/src/onthepitch/player/controller/strategies/offtheball/default_off.cpp
+@@ -18,6 +18,7 @@ void DefaultOffenseStrategy::RequestInput(const MentalImage* mentalImage, Vector
+   bool offensiveComponents = true;
+   bool defensiveComponents = true;
+   bool laziness = true;
++  bool makeRun = false;
+ 
+   Vector3 desiredPosition_static =
+       team->GetController()->GetAdaptedFormationPosition(CastPlayer(), false);
+@@ -45,7 +46,7 @@ void DefaultOffenseStrategy::RequestInput(const MentalImage* mentalImage, Vector
+     // support position
+     float attackBias =
+         NormalizedClamp((controller->GetFadingTeamPossessionAmount() - 0.5f) * 1.0f, 0.1f, 0.6f);
+-    bool makeRun = false;
++    makeRun = false;
+     // attackBias can never exceed 0.6: NormalizedClamp(..., 0.1, 0.6) above.
+     // The old "> 0.7" gate was therefore dead, and no designated runner ever
+     // ran - every sprint in the census came from the counterattack path, which
+@@ -76,15 +77,5 @@ void DefaultOffenseStrategy::RequestInput(const MentalImage* mentalImage, Vector
+     GetDebugOverlay()->DrawRectangle(scrX - 5, scrY - 5, 10, 10, color);
+   }
+ 
+-  direction = (desiredPosition - player->GetPosition()).GetNormalized(player->GetDirectionVec());
+-  float desiredVelocity =
+-      (desiredPosition - player->GetPosition()).GetLength() * distanceToVelocityMultiplier;
+-
+-  // laziness
+-  if (laziness)
+-    desiredVelocity = controller->GetLazyVelocity(desiredVelocity);
+-
+-  desiredVelocity = clamp(desiredVelocity, 0, sprintVelocity);
+-
+-  velocity = desiredVelocity;
++  PaceOffTheBall(desiredPosition, laziness, makeRun, direction, velocity);
+ }
+diff --git a/src/onthepitch/player/controller/strategies/strategy.cpp b/src/onthepitch/player/controller/strategies/strategy.cpp
+index 1017132..b003668 100644
+--- a/src/onthepitch/player/controller/strategies/strategy.cpp
++++ b/src/onthepitch/player/controller/strategies/strategy.cpp
+@@ -4,3 +4,63 @@
+ // :)
+ 
+ #include "strategy.hpp"
++
++#include <cstdlib>
++
++void Strategy::PaceOffTheBall(const Vector3& desiredPosition, bool laziness, bool makeRun,
++                              Vector3& direction, float& velocity) {
++  static const bool raw = getenv("ZF_RAWMOVE") != nullptr;  // A/B: the engine's own pacing
++  const Vector3 pos = player->GetPosition();
++  if (raw) {
++    direction = (desiredPosition - pos).GetNormalized(player->GetDirectionVec());
++    float v = (desiredPosition - pos).GetLength() * distanceToVelocityMultiplier;
++    if (laziness) v = controller->GetLazyVelocity(v);
++    velocity = clamp(v, 0, sprintVelocity);
++    return;
++  }
++  const unsigned long now = match->GetActualTime_ms();
++  // 1. smooth the target (~0.4 s); start fresh when this strategy was not used for a while
++  if (!hxHasTarget || now - hxLast_ms > 250) {
++    hxTarget = desiredPosition;
++    hxHasTarget = true;
++    hxMoving = false;
++    hxTier = 0;
++  } else {
++    float dt = clamp((now - hxLast_ms) * 0.001f, 0.0f, 0.1f);
++    hxTarget = hxTarget + (desiredPosition - hxTarget) * (1.0f - std::exp(-dt / 0.4f));
++  }
++  hxLast_ms = now;
++
++  const Vector3 ballPos = match->GetBall()->Predict(0).Get2D();
++  const Vector3 toTarget = (hxTarget - pos).Get2D();
++  const float dist = toTarget.GetLength();
++  const float ballDist = (ballPos - pos.Get2D()).GetLength();
++
++  // 2. dead zone, HELIOS dist_thr = max(1, ball_dist * 0.1), with hysteresis so nobody jitters on its edge
++  const float thr = std::max(1.0f, ballDist * 0.1f);
++  if (hxMoving && dist < thr * 0.5f) hxMoving = false;
++  else if (!hxMoving && dist > thr) hxMoving = true;
++  if (!hxMoving) {
++    direction = (ballPos - pos.Get2D()).GetNormalized(player->GetDirectionVec());  // stand and watch
++    velocity = idleVelocity;
++    hxTier = 0;
++    return;
++  }
++
++  // 3. how fast: the engine's wish, capped to a tier
++  float want = dist * distanceToVelocityMultiplier;
++  if (laziness) want = controller->GetLazyVelocity(want);
++  const bool defending = !team->HasPossession();
++  const Vector3 ownGoal(pitchHalfW * team->GetSide(), 0, 0);
++  // recovering = the spot is behind me (towards my goal) and the ball is too
++  const bool recovering = defending && (ownGoal - pos).Get2D().GetNormalized(Vector3(0)).GetDotProduct(
++                                           toTarget.GetNormalized(Vector3(0))) > 0.5f && dist > 6.0f;
++  const bool nearPlay = ballDist < 15.0f && dist > 4.0f;
++  int tier = 1;                                          // 1 jog 3.5, 2 run 5, 3 sprint 8
++  if (dist > 7.0f || (hxTier >= 2 && dist > 4.0f)) tier = 2;
++  if (makeRun || recovering || nearPlay) tier = 3;
++  hxTier = tier;
++  const float cap = tier == 3 ? sprintVelocity : tier == 2 ? walkVelocity : dribbleVelocity;
++  velocity = clamp(want, dribbleVelocity, cap);
++  direction = toTarget.GetNormalized(player->GetDirectionVec());
++}
+diff --git a/src/onthepitch/player/controller/strategies/strategy.hpp b/src/onthepitch/player/controller/strategies/strategy.hpp
+index 4f86275..a1d51ee 100644
+--- a/src/onthepitch/player/controller/strategies/strategy.hpp
++++ b/src/onthepitch/player/controller/strategies/strategy.hpp
+@@ -33,6 +33,17 @@ public:
+   std::string GetName() { return name; }
+ 
+ protected:
++  // HARIX: how an off-the-ball player walks to his spot. Ideas from HELIOS base (MIT, Bhv_BasicMove and
++  // Strategy::get_normal_dash_power); our own code. A smoothed target, a dead zone that grows with the
++  // distance to the ball, and jog by default: sprint only to recover or for a run.
++  void PaceOffTheBall(const Vector3& desiredPosition, bool laziness, bool makeRun, Vector3& direction,
++                      float& velocity);
++  Vector3 hxTarget;
++  bool hxHasTarget = false;
++  bool hxMoving = false;
++  int hxTier = 0;
++  unsigned long hxLast_ms = 0;
++
+   ElizaController* controller;
+ 
+   std::string name;
 diff --git a/src/onthepitch/player/humanoid/animcollection.hpp b/src/onthepitch/player/humanoid/animcollection.hpp
 index 4accdcd..37d515a 100644
 --- a/src/onthepitch/player/humanoid/animcollection.hpp
