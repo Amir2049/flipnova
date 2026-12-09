@@ -5,7 +5,7 @@
 <html lang="ar">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Wrong Floor 3D</title>
 <meta name="claude:search" content="A third-person 3D puzzle game in Arabic: a courier rides an elevator to floors with their own physics, walks onto walls in coloured gravity zones and records six-second echoes of themself to hold plates and press switches. Warm boxy rooms, a brass elevator, violet ghost copies. A rule-bending puzzle game in the vein of gravity and time-loop puzzlers.">
 <style>
@@ -46,6 +46,22 @@
   .res { position: absolute; inset: 0; background: #08060cee; direction: rtl; text-align: center; }
   .res h1 { margin-top: 120px; font-size: 56px; color: #f1d08a; }
   .res p { font-size: 26px; color: #e6dcf0; margin: 12px; }
+  body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .tc { display: none; }
+  body.touch .tc { display: block; }
+  body.touch .keys, body.touch .kbd { display: none; }
+  .pad { position: absolute; left: 50px; bottom: 50px; width: 250px; height: 250px; border-radius: 50%; pointer-events: auto;
+         background: radial-gradient(circle, #ffffff18 0 55%, #ffffff30 56% 60%, transparent 61%); }
+  .knob { position: absolute; left: 80px; top: 80px; width: 90px; height: 90px; border-radius: 50%; background: #ffffffc0; box-shadow: 0 4px 14px #0008; }
+  .tb { position: absolute; pointer-events: auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
+        color: #fff; font-size: 22px; line-height: 1.1; background: #0000006e; border: 3px solid #ffffffa0; box-shadow: 0 4px 14px #0007; direction: rtl; }
+  .tb.on { background: #ffffff55; transform: scale(.94); }
+  .tb.jump { right: 60px; bottom: 60px; width: 150px; height: 150px; font-size: 28px; }
+  .tb.use { right: 230px; bottom: 70px; width: 110px; height: 110px; border-color: #f1d08a; }
+  .tb.recb { right: 90px; bottom: 230px; width: 110px; height: 110px; border-color: #ff6070; }
+  .tb.runb { left: 330px; bottom: 60px; width: 100px; height: 100px; font-size: 20px; }
+  .tb.sm { width: 72px; height: 72px; font-size: 18px; top: 92px; }
+  .tb.pz { left: 24px; } .tb.rs { left: 108px; } .tb.mu { left: 192px; }
   .lab { position: absolute; transform: translateX(-50%); font-size: 20px; direction: rtl; text-shadow: 0 2px 3px #000; white-space: nowrap; }
 </style>
 </head>
@@ -56,6 +72,16 @@
     <div class="hud" id="hud"></div>
     <div class="rec" id="rec" style="display:none"></div>
     <div class="prompt" id="prompt"></div>
+    <div class="tc">
+      <div class="pad" id="pad"><div class="knob" id="knob"></div></div>
+      <div class="tb jump" data-k="Space">قفزة</div>
+      <div class="tb use" data-k="KeyE">استخدم</div>
+      <div class="tb recb" data-k="KeyR">● سجّل</div>
+      <div class="tb runb" data-k="ShiftLeft" data-toggle="1">جري</div>
+      <div class="tb sm pz" data-k="KeyP">❚❚</div>
+      <div class="tb sm rs" data-k="KeyF">↺</div>
+      <div class="tb sm mu" data-k="KeyM">♪</div>
+    </div>
     <div class="keys">WASD تحرك · Shift جري · Space قفزة · السحب بالماوس أو الأسهم للكاميرا · E استخدم · R سجّل صدى · F أعد الغرفة · P إيقاف · M صوت</div>
   </div>
   <div class="sub" id="sub"></div>
@@ -68,9 +94,11 @@
     <p>انت عامل توصيل، والطرد مكتوب عليه: «الطابق ؟؟؟»</p>
     <p>WASD تحرك · Shift جري · Space قفزة · اسحب بالماوس أو الأسهم لتلف الكاميرا</p>
     <p>E تستخدم مفتاح · R تسجّل صداك (٦ ثواني) · F تعيد الغرفة · P إيقاف · M كتم الصوت</p>
-    <p class="go">Enter للبدء</p>
+    <p class="go kbd">Enter للبدء</p>
+    <p class="go tc">المس الشاشة للبدء · امسك الموبايل بالعرض</p>
+    <p class="tc">الدايرة الشمال للحركة · اسحب في أي حتة تانية عشان تلف الكاميرا</p>
   </div>
-  <div class="layer panel" id="L-pause" style="background:#000a"><h1 style="margin-top:250px">إيقاف مؤقت</h1><p>P أو Esc للرجوع · F تعيد الغرفة</p></div>
+  <div class="layer panel" id="L-pause" style="background:#000a"><h1 style="margin-top:250px">إيقاف مؤقت</h1><p class="kbd">P أو Esc للرجوع · F تعيد الغرفة</p><p class="tc">المس الشاشة للرجوع</p></div>
   <div class="layer res" id="L-res"></div>
   <div class="vign" id="vign"></div>
   <div class="flash" id="flash"></div>
@@ -131,9 +159,43 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => down.delete(e.code));
 let drag = null, dragDX = 0, dragDY = 0;
-canvas.addEventListener('pointerdown', e => { startAudio(); drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', e => { if (!drag) return; dragDX += e.clientX - drag[0]; dragDY += e.clientY - drag[1]; drag = [e.clientX, e.clientY]; });
-canvas.addEventListener('pointerup', () => { drag = null; });
+canvas.addEventListener('pointerdown', e => {
+  startAudio(); if (e.pointerType === 'touch') setTouch(true);
+  if (scene === 'title' || scene === 'results') { hit.add('Enter'); return; }
+  if (scene === 'pause') { hit.add('KeyP'); return; }
+  if (drag) return; drag = [e.clientX, e.clientY, e.pointerId]; canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag[2]) return; const k = e.pointerType === 'touch' ? 1.6 : 1; dragDX += (e.clientX - drag[0]) * k; dragDY += (e.clientY - drag[1]) * k; drag = [e.clientX, e.clientY, drag[2]]; });
+const endDrag = e => { if (drag && e.pointerId === drag[2]) drag = null; };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+// ---- Touch: a stick on the left, buttons on the right, drag anywhere else to look ----------
+const stick = { x: 0, y: 0, id: null };
+let touchOn = false;
+function setTouch(on) { touchOn = on; document.body.classList.toggle('touch', on); }
+if (params.get('touch') === '1' || matchMedia('(pointer: coarse)').matches) setTouch(true);
+{
+  const pad = document.getElementById('pad'), knob = document.getElementById('knob');
+  const moveStick = e => {
+    const r = pad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R0 = r.width * 0.4;
+    let dx = (e.clientX - cx) / R0, dy = (e.clientY - cy) / R0; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+    stick.x = dx; stick.y = -dy; knob.style.transform = `translate(${dx * 80}px, ${dy * 80}px)`;
+  };
+  pad.addEventListener('pointerdown', e => { startAudio(); stick.id = e.pointerId; pad.setPointerCapture(e.pointerId); moveStick(e); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === stick.id) moveStick(e); });
+  const up = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+  for (const b of document.querySelectorAll('.tb')) {
+    const k = b.dataset.k;
+    b.addEventListener('pointerdown', e => {
+      startAudio(); b.setPointerCapture(e.pointerId);
+      if (b.dataset.toggle) { const on = !down.has(k); on ? down.add(k) : down.delete(k); b.classList.toggle('on', on); return; }
+      hit.add(k); down.add(k); b.classList.add('on');
+    });
+    const rel = () => { if (b.dataset.toggle) return; down.delete(k); b.classList.remove('on'); };
+    b.addEventListener('pointerup', rel); b.addEventListener('pointercancel', rel);
+  }
+  addEventListener('contextmenu', e => e.preventDefault());
+}
 addEventListener('blur', () => { down.clear(); drag = null; });
 
 // ---- Audio: started on first input, mute on M --------------------------------------------
@@ -539,9 +601,11 @@ function updatePlayer(dt) {
   let mx = 0, mz = 0;
   if (down.has('KeyW')) mz += 1; if (down.has('KeyS')) mz -= 1;
   if (down.has('KeyD')) mx += 1; if (down.has('KeyA')) mx -= 1;
+  let amount = 1; // the touch stick is analog: a small push walks slowly
+  if (!mx && !mz && (stick.x || stick.y)) { mx = stick.x; mz = stick.y; amount = Math.min(1, Math.hypot(mx, mz) * 1.15); if (amount < 0.12) mx = mz = 0; }
   let want = V.add(V.mul(fw, mz), V.mul(rt, mx));
   const wl = V.len(want);
-  const speed = down.has('ShiftLeft') || down.has('ShiftRight') ? tune.run_speed : tune.walk_speed;
+  const speed = (down.has('ShiftLeft') || down.has('ShiftRight') ? tune.run_speed : tune.walk_speed) * amount;
   want = wl > 0 ? V.mul(want, speed / wl) : [0, 0, 0];
   const vu = V.dot(P.v, up), vp = V.sub(P.v, V.mul(up, vu));
   const diff = V.sub(want, vp), dl = V.len(diff), acc = (P.ground ? tune.ground_accel : tune.air_accel) * dt;
@@ -833,7 +897,7 @@ function drawHUD() {
   let near = null, bd = tune.use_radius;
   for (const s of room.switches) { const d = V.len(V.sub(s.p, P.p)); if (d < bd) { bd = d; near = s; } }
   const pr = $('prompt');
-  if (near && !state.ride && !state.done) { pr.style.display = 'block'; pr.textContent = `E — ${near.label}`; } else pr.style.display = 'none';
+  if (near && !state.ride && !state.done) { pr.style.display = 'block'; pr.textContent = `${touchOn ? 'استخدم' : 'E'} — ${near.label}`; } else pr.style.display = 'none';
 }
 function drawSub() {
   const L = state && state.lines && state.lines[0], el = $('sub');
@@ -908,7 +972,7 @@ const scenes = {
       drawWorld();
       $('L-res').innerHTML = `<h1>تم التوصيل</h1><p>الطابق: غير موجود · التوقيع: غير مقروء</p>
         <p>الوقت ${fmt(state.totalT)} · الوقعات ${state.falls} · الأصداء ${state.echoes} · إعادة الغرف ${state.restarts}</p>
-        <p style="margin-top:30px;color:#c9b6ff">«الطرد اللي بعده مكتوب عليه: الطابق −1»</p><p style="margin-top:40px">Enter تلعب تاني</p>`;
+        <p style="margin-top:30px;color:#c9b6ff">«الطرد اللي بعده مكتوب عليه: الطابق −1»</p><p style="margin-top:40px">${touchOn ? 'المس الشاشة' : 'Enter'} تلعب تاني</p>`;
       layers(['L-res']);
     },
   },
