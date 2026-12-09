@@ -84,3 +84,15 @@ def test_distributions():
     d = metrics.distributions(m)
     assert 0 < len(d["speed"]) <= metrics.DIST_MAX
     assert abs(d["pass_length"][0] - 13.0) < 1e-9
+
+
+def test_teleport_is_not_running():
+    # the engine puts players back on their spots at kick-offs and set pieces: a 40 m jump in one frame.
+    # That is not running: km and top speed must match the 2 m/s jog alone.
+    n = 25 * 60
+    jog = _run(2.0)
+    m = _match(n, lambda i: jog(i) if i < n // 2 else (jog(i)[0] + 40.0, 0.0))
+    km = metrics.player_km_per90(m)["0:1"]
+    assert abs(km - 2.0 * 60 * 90 / 1000) / (2.0 * 60 * 90 / 1000) < 0.02
+    m.pos = {k: v for k, v in m.pos.items() if k in ("0:0", "1:0", "0:1")}
+    assert metrics.compute(m)["top_speed_kmh"] < 2.0 * 3.6 * 1.05

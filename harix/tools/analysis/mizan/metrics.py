@@ -8,6 +8,7 @@ import numpy as np
 import scout
 
 KIN_HZ = 10.0
+JUMP_MS = 12.5          # m/s; faster than the fastest sprinter, so only a reset or a glitch
 SMOOTH = 5                 # samples at 10 Hz = 0.5 s
 STAND_MS = 0.5             # m/s
 HIACC_MS2 = 3.0            # m/s^2, tangential
@@ -61,7 +62,11 @@ def kinematics(m):
     inplay = _resample(m.inplay.astype(float)[:, None], m, t10)[:, 0] > 0.5
     out = {}
     for p, a in m.pos.items():
-        x = _smooth_nan(_resample(a, m, t10))
+        x = _resample(a, m, t10)
+        # a step faster than any human (kick-off and set-piece resets, tracking glitches) is a break, not a run
+        jump = np.hypot(*np.diff(x, axis=0).T) * KIN_HZ > JUMP_MS
+        x[np.r_[jump, False] | np.r_[False, jump]] = np.nan
+        x = _smooth_nan(x)
         v = np.gradient(x, axis=0) * KIN_HZ
         speed = np.hypot(v[:, 0], v[:, 1])
         tacc = np.gradient(_smooth_nan(speed), axis=0) * KIN_HZ
