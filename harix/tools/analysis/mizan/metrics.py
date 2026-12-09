@@ -16,6 +16,7 @@ PRESENT_SHARE = 0.5        # a player counts for per-player numbers when on the 
 OWN_ZONE_X = 10.5          # PPDA: the passing team's own 60% of a 105 m pitch, x measured toward their attack
 
 NAN = float("nan")
+DIST_MAX = 5000            # samples kept per match per distribution (fixed-seed subsample)
 
 
 # ------------------------------------------------------------------------------------------------ kinematics
@@ -229,8 +230,8 @@ def events(m):
     return r
 
 
-def compute(m):
-    kin = kinematics(m)
+def compute(m, kin=None):
+    kin = kin or kinematics(m)
     dirs = _dirs(m)
     r = {}
     r.update(movement(m, kin))
@@ -239,3 +240,23 @@ def compute(m):
     r.update(tempo(m, dirs))
     r.update(events(m))
     return r
+
+
+def distributions(m, kin=None):
+    """samples to compare whole distributions, not only means: outfield in-play speeds (m/s), pass lengths (m,
+    release to next touch) and pass speeds over the first 0.4 s (m/s)"""
+    kin = kin or kinematics(m)
+    rng = np.random.default_rng(0)
+    cut = lambda v: v if len(v) <= DIST_MAX else rng.choice(v, DIST_MAX, replace=False)
+    ps = _outfield(m, kin)
+    sp = np.concatenate([kin[p]["speed"][kin[p]["present"] & kin[p]["inplay"]] for p in ps]) if ps else np.array([])
+    pl, pv = [], []
+    w = int(0.4 * scout.HZ)
+    for p in m.passes:
+        a, b = m.ball[p["f0"]], m.ball[p["f1"]]
+        if not (np.isnan(a[0]) or np.isnan(b[0])):
+            pl.append(float(np.hypot(*(b - a))))
+        c = m.ball[min(m.n - 1, p["f0"] + w)]
+        if p["f1"] - p["f0"] >= w and not (np.isnan(a[0]) or np.isnan(c[0])):
+            pv.append(float(np.hypot(*(c - a)) / (w / scout.HZ)))
+    return dict(speed=cut(sp[~np.isnan(sp)]), pass_length=np.array(pl), pass_speed=np.array(pv))

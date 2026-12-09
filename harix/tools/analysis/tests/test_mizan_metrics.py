@@ -74,3 +74,13 @@ def test_totals_used_when_no_events():
     r = metrics.compute(m)
     assert abs(r["shots"] - 360.0) < 1e-6 and abs(r["on_target_pct"] - 0.5) < 1e-9
     assert abs(r["save_pct"] - 0.5) < 1e-9 and math.isnan(r["aerials"])
+
+
+def test_distributions():
+    m = _match(25 * 60, _run(5.0))
+    m.passes = [dict(f0=10, f1=60, passer="0:2", team=0, complete=True, toucher="0:3")]
+    m.ball[10] = (0.0, 0.0)
+    m.ball[60] = (12.0, 5.0)
+    d = metrics.distributions(m)
+    assert 0 < len(d["speed"]) <= metrics.DIST_MAX
+    assert abs(d["pass_length"][0] - 13.0) < 1e-9
