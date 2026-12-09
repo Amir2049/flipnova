@@ -1,4 +1,4 @@
-"""python3 -I -m mizan (from harix/tools/analysis) --skc-tracking <dir> --skc-matches <opendata/data/matches>
+"""python3 -m mizan (from harix/tools/analysis) --skc-tracking <dir> --skc-matches <opendata/data/matches>
      --idsse <dir> --harix <track.txt ...> [--stats-dir <dir>] [--cache <dir>] [--json out.json]
 
 Per-match metrics are cached (keyed by file path, size and mtime), since a real match takes minutes to load."""
