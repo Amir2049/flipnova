@@ -407,8 +407,58 @@ index a395d3d..4d23b6a 100644
  }
  
  void EnvironmentManager::Pause_ms(int duration) {
+diff --git a/src/onthepitch/gameplaytuning.hpp b/src/onthepitch/gameplaytuning.hpp
+index eec993e..02c6697 100644
+--- a/src/onthepitch/gameplaytuning.hpp
++++ b/src/onthepitch/gameplaytuning.hpp
+@@ -7,6 +7,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <cmath>
++#include <cstdlib>
+ 
+ #include "base/math/bluntmath.hpp"
+ #include "base/properties.hpp"
+@@ -413,6 +414,37 @@ inline int GetReactionTime_ms(float reactionStat) {
+   return int(std::round(80.0f - Clamp01(reactionStat) * 40.0f));
+ }
+ 
++// What a CPU outfielder decides on is the world as it was this long ago: human
++// perception plus the start of a decision, 350 ms for no reaction stat and
++// 200 ms for a perfect one. GetReactionTime_ms above is a controller's input
++// lag, kept for the human-controlled man and for animation checks; used as
++// perception it made CPU players answer a pass in 0.24 s against real
++// players' 0.78 s (SCOUT, tracking data), the "frantic" feel. The mental image
++// buffer (Match::mentalImages) holds 600 ms so this and the scan ages fit.
++// Tuning knobs a headless run can override without a rebuild (MIZAN / MURABBI
++// sweeps): ZF_TUNE_<NAME>=<value>. Read once per process.
++inline float TuneValue(const char* name, float fallback) {
++  const char* v = std::getenv(name);
++  return v ? static_cast<float>(std::atof(v)) : fallback;
++}
++
++inline int GetPerceptionDelay_ms(float reactionStat) {
++  static const float slow = TuneValue("ZF_TUNE_PERCEPTION_SLOW_MS", 350.0f);
++  static const float fast = TuneValue("ZF_TUNE_PERCEPTION_FAST_MS", 200.0f);
++  return int(std::round(slow - Clamp01(reactionStat) * (slow - fast)));
++}
++
++// How much a CPU passer fears a lane that may be cut. The chance a pass arrives
++// enters the value of what it gains raised to this power: at 1 (the engine's
++// own formula) a forward ball with a 40% lane still beat a safe square ball,
++// because the gain term reaches ~11 for a forward against the safety term's 1;
++// SCOUT measured the result as a negative weight on lane safety (-0.31, real
++// players +0.73) and 65% completion against 83%.
++inline float GetPassRiskExponent() {
++  static const float e = TuneValue("ZF_TUNE_PASS_RISK", 2.0f);
++  return e;
++}
++
+ // The five PES goalkeeper attributes, each anchored so that the stock value
+ // (the engine's 0.6 default) reproduces the behaviour the engine shipped with.
+ 
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..af02201 100644
+index 863c8c6..6b14bee 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -726,8 +776,17 @@ index 863c8c6..af02201 100644
    // The cutscene's clock runs on the match's own delta, so pausing holds it where it
    // is. Space skips it, as PES lets you skip a cutscene.
    //
+@@ -5511,7 +5765,7 @@ void Match::Process() {
+     auto mentalImage = std::make_shared<MentalImage>(this);
+     mentalImage->TakeSnapshot();
+     mentalImages.insert(mentalImages.begin(), mentalImage);
+-    if (mentalImages.size() > 30) {
++    if (mentalImages.size() > 60) {  // 600 ms of history: perception delay + scan age
+       mentalImages.pop_back();
+     }
+ 
 diff --git a/src/onthepitch/player/controller/elizacontroller.cpp b/src/onthepitch/player/controller/elizacontroller.cpp
-index 195ae50..8f21ebe 100644
+index 195ae50..274b00e 100644
 --- a/src/onthepitch/player/controller/elizacontroller.cpp
 +++ b/src/onthepitch/player/controller/elizacontroller.cpp
 @@ -75,6 +75,74 @@ void ElizaController::RequestCommand(PlayerCommandQueue& commandQueue) {
@@ -805,6 +864,33 @@ index 195ae50..8f21ebe 100644
    FormationEntry entry = CastPlayer()->GetDynamicFormationEntry();
    float mindSet = AI_GetMindSet(entry.role);
  
+@@ -1346,7 +1414,8 @@ void ElizaController::GetOnTheBallCommands(std::vector<PlayerCommand>& commandQu
+         // The plain odds term survives alongside it so a safe ball with no
+         // tactical gain is still worth playing.
+         float totalRating =
+-            upside * mateRating.passRating + mateRating.passRating * passWeight - oneTouchIsHard;
++            upside * std::pow(mateRating.passRating, GameplayTuning::GetPassRiskExponent()) +
++            mateRating.passRating * passWeight - oneTouchIsHard;
+ 
+         totalRating /= totalWeight2;
+ 
+diff --git a/src/onthepitch/player/controller/playercontroller.cpp b/src/onthepitch/player/controller/playercontroller.cpp
+index 25c7e73..630a455 100644
+--- a/src/onthepitch/player/controller/playercontroller.cpp
++++ b/src/onthepitch/player/controller/playercontroller.cpp
+@@ -80,6 +80,12 @@ bool PlayerController::AddEntranceCommands(PlayerCommandQueue& commandQueue) {
+ 
+ void PlayerController::Process() {
+   int reactionTime_ms = GetReactionTime_ms();
++  // CPU outfielders think on a human-scale delay; the man a gamer controls keeps the controller lag, so the
++  // pad stays as responsive as before.
++  if (CastPlayer()->GetExternalController() == nullptr &&
++      CastPlayer()->GetFormationEntry().role != e_PlayerRole_GK)
++    reactionTime_ms = GameplayTuning::GetPerceptionDelay_ms(player->GetStat("physical_reaction")) +
++                      (team->GetHumanGamerCount() == 0 ? (1.0f - GetMatch()->GetMatchDifficulty()) * 100 : 0);
+   if (match->GetLastTouchPlayer() == CastPlayer() &&
+       CastPlayer()->GetLastTouchType() != e_TouchType_Accidental)
+     reactionTime_ms = 0;
 diff --git a/src/onthepitch/player/controller/strategies/offtheball/default_def.cpp b/src/onthepitch/player/controller/strategies/offtheball/default_def.cpp
 index a8cfd64..5cda15d 100644
 --- a/src/onthepitch/player/controller/strategies/offtheball/default_def.cpp
@@ -1088,6 +1174,51 @@ index 121cfe8..9b0cd42 100644
      currentAnim->functionType = command.desiredFunctionType;
      currentAnim->frameNum = 0;
      currentAnim->touchFrame = touchFrame_tmp;
+diff --git a/src/onthepitch/player/player.cpp b/src/onthepitch/player/player.cpp
+index 9b9e670..0d6c6de 100644
+--- a/src/onthepitch/player/player.cpp
++++ b/src/onthepitch/player/player.cpp
+@@ -327,6 +327,28 @@ void Player::UpdatePossessionStats(bool onInterval) {
+   timeNeededToGetToBall_previous_ms =
+       timeNeededToGetToBall_ms;  // todo: this will fail to function as intended when this function
+                                  // is ran multiple times consecutively
++  const unsigned long now_ms = match->GetActualTime_ms();
++  const unsigned long elapsed_ms = now_ms > possessionStatsTime_ms ? now_ms - possessionStatsTime_ms : 0;
++  possessionStatsTime_ms = now_ms;
++
++  // A CPU outfielder learns that someone else has given the ball a new path only after his perception delay
++  // (GameplayTuning::GetPerceptionDelay_ms). Until then he goes on judging the old path: his time to the ball just
++  // runs down. The mental image alone cannot do this, since it is held within 2.5 m of reality and the time to
++  // the ball, which decides who goes for it, is computed from the live ball every frame.
++  if (GetExternalController() == nullptr && GetFormationEntry().role != e_PlayerRole_GK &&
++      match->GetBallRetainer() != this && !TouchPending()) {
++    Player* toucher = match->GetLastTouchPlayer();
++    if (toucher && toucher != this) {
++      const unsigned long since_ms = now_ms - std::min(now_ms, (unsigned long)toucher->GetLastTouchTime_ms());
++      if (since_ms < (unsigned long)GameplayTuning::GetPerceptionDelay_ms(GetStat("physical_reaction"))) {
++        const unsigned int step = (unsigned int)std::min<unsigned long>(elapsed_ms, 1000);
++        timeNeededToGetToBall_ms = std::max(10u, timeNeededToGetToBall_ms > step ? timeNeededToGetToBall_ms - step : 10u);
++        timeNeededToGetToBall_optimistic_ms =
++            std::max(10u, timeNeededToGetToBall_optimistic_ms > step ? timeNeededToGetToBall_optimistic_ms - step : 10u);
++        return;
++      }
++    }
++  }
+ 
+   // default
+   timeNeededToGetToBall_ms =
+diff --git a/src/onthepitch/player/player.hpp b/src/onthepitch/player/player.hpp
+index 0db7354..9cacc61 100644
+--- a/src/onthepitch/player/player.hpp
++++ b/src/onthepitch/player/player.hpp
+@@ -162,6 +162,7 @@ protected:
+   unsigned int timeNeededToGetToBall_ms;
+   unsigned int timeNeededToGetToBall_optimistic_ms;
+   unsigned int timeNeededToGetToBall_previous_ms;
++  unsigned long possessionStatsTime_ms = 0;   // match time of the last interval update (perception lag)
+ 
+   bool triggerControlledBallCollision;
+ 
 diff --git a/src/onthepitch/teamAIcontroller.cpp b/src/onthepitch/teamAIcontroller.cpp
 index f8b0ad1..14cd141 100644
 --- a/src/onthepitch/teamAIcontroller.cpp
