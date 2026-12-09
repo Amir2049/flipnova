@@ -125,7 +125,9 @@ def write(m, out, truth, i0, n25, fps=60, style="pes", every=20.0, hide=4.0, crf
         if not np.isnan(ball[0]):
             own = [(np.hypot(x - ball[0], y - ball[1]), (x, y)) for tm, x, y in players if tm == 0 and not np.isnan(x)]
             ctrl = min(own)[1] if own else None
-        enc.stdin.write(draw(bg, players, ball, ctrl, style, shown_at(t)).tobytes())
+        # the game camera pans, so the picture behind the radar moves while the radar stays put
+        moving = np.roll(bg, (int(40 * np.sin(t * 0.7)), int(300 * np.sin(t * 0.23))), axis=(0, 1))
+        enc.stdin.write(draw(moving, players, ball, ctrl, style, shown_at(t)).tobytes())
     enc.stdin.close()
     enc.wait()
 

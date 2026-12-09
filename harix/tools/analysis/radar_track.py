@@ -131,7 +131,12 @@ def dots(img, hues, origin, box):
         area = ndimage.sum(m, lab, idx)
         mass = ndimage.sum(wgt, lab, idx)
         cen = np.array(ndimage.center_of_mass(wgt, lab, idx)).reshape(-1, 2)
-        keep = (area >= 4) & (mass > 0)
+        vmax = ndimage.maximum(v, lab, idx)
+        # a radar dot is drawn at full brightness; the game picture showing through a translucent radar is dim,
+        # and its specks are much smaller than a dot
+        keep = (area >= 4) & (mass > 0) & (vmax > 0.6)
+        if keep.any():
+            keep &= area >= 0.3 * np.median(area[keep])
         area, cen = area[keep], cen[keep]
         if len(area) == 0:
             out[t] = np.zeros((0, 3))
