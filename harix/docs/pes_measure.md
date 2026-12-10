@@ -35,12 +35,21 @@ PES. Real football stays in the table as a reference.
 
 ## What a radar can and cannot give
 
-Measured well at the radar grade, checked on synthetic radar drawn from real tracking (`radar_eval.py`), on a clip
-the settings were never tuned on (truth / read): distance per 90 9.31 / 9.27 km, standing 8.5 / 8.7 %,
-high acceleration 6.6 / 6.5 %, turns 0.77 / 0.82 per minute, top speed 17.3 / 17.4 km/h. At the finer tracking
-grade turns and accelerations read about double, which is why radar comparisons use the radar grade. Team shape
+Each player's reads are smoothed with a Kalman filter and Rauch-Tung-Striebel smoother (`rts_smooth`), which
+knows how fast a footballer can change pace, instead of a moving average, which cannot tell pixel jitter from a
+cut. Its two settings were tuned on synthetic clip 1 only and then checked on clip 2, drawn from real tracking
+(`radar_eval.py`), truth / read:
+
+| grade | distance per 90 | standing | high acceleration | turns per minute | top speed |
+|---|---|---|---|---|---|
+| tracking (0.5 s) | 9.51 / 9.50 km | 8.4 / 8.6 % | 1.0 / 1.1 % | 1.24 / 1.01 | 18.0 / 18.2 km/h |
+| radar (1.3 s) | 9.31 / 9.31 km | 8.5 / 8.5 % | 6.6 / 6.8 % | 0.77 / 0.68 | 17.3 / 17.7 km/h |
+
+With the old moving average the tracking grade read turns at 2.40 and high acceleration at 2.3 %, about double;
+the Kalman smoother makes the fine grade usable, so quick changes of pace, the feel itself, can be compared.
+Turns read up to a fifth low at either grade: allow for it. Team shape
 is not yet checked on synthetic radar. Not available from a radar: the ball (unless the game draws it), animations, passes and shots. Those need
 the broadcast picture (`scout_video.py`) or hand-logged events.
 
 Accuracy on synthetic radar (210 x 136 px, H.264), held-out clip: 99.4 % of players found, median position error
-0.12 m, 0.2 identity switches per player-minute, mostly when two same-colour dots cross.
+0.11 m, 0.17 identity switches per player-minute, mostly when two same-colour dots cross.

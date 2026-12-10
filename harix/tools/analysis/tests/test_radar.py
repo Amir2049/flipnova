@@ -85,3 +85,47 @@ def test_team_colours_found_after_an_empty_start(tmp_path):
     # n=10 samples, one every 15 frames at 30 fps, would all fall in the empty first 6 s
     hues = sorted(radar_track.team_hues(vid, radar_synth.BOX, n=10))
     assert abs(hues[0] - 225) <= 15 and abs(hues[1] - 355) <= 15
+
+
+def _sprint_and_cut(fps=30.0, seconds=8.0, seed=3):
+    """a player standing, sprinting to 7 m/s in 1.5 s, then cutting 90 degrees at speed; seen on a 0.5 m pixel
+    grid with half a pixel of encoder wobble, as a radar shows him"""
+    rng = np.random.default_rng(seed)
+    t = np.arange(0, seconds, 1 / fps)
+    v = np.zeros((len(t), 2))
+    for i, ti in enumerate(t):
+        s = 0.0 if ti < 1 else min(7.0, 7.0 * (ti - 1) / 1.5)
+        v[i] = (s, 0.0) if ti < 5 else (0.0, s)
+    x = np.cumsum(v, 0) / fps
+    z = np.round((x + rng.normal(0, 0.12, x.shape)) / 0.5) * 0.5
+    return t, x, v, z
+
+
+def test_kalman_smoother_reads_a_sprint_better_than_any_moving_average():
+    import radar_track
+    t, x, v, z = _sprint_and_cut()
+    w = np.ones(len(t))
+
+    def speed_err(p):
+        sp = np.hypot(*np.gradient(p, t, axis=0).T)
+        return float(np.sqrt(np.nanmean((sp - np.hypot(*v.T)) ** 2)))
+
+    rts = speed_err(radar_track.rts_smooth(t, z, w))
+    box = min(speed_err(radar_track.smooth_track(z, k)) for k in (3, 7, 13, 21, 39))
+    assert rts < 0.6 * box, (rts, box)
+
+
+def test_kalman_smoother_bridges_a_short_hide_and_stops_at_a_long_one():
+    import radar_track
+    t, x, v, z = _sprint_and_cut()
+    w = np.ones(len(t))
+    z = z.copy()
+    hide = (t > 2.0) & (t < 2.4)
+    z[hide] = np.nan
+    w[hide] = 0.0
+    long_gap = (t > 6.0) & (t < 7.5)
+    z[long_gap] = np.nan
+    w[long_gap] = 0.0
+    s = radar_track.rts_smooth(t, z, w)
+    assert np.all(~np.isnan(s[hide])) and np.max(np.hypot(*(s[hide] - x[hide]).T)) < 0.5
+    assert np.all(np.isnan(s[long_gap]))

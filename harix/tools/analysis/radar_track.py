@@ -1,6 +1,6 @@
 """Read every player's position from a football game's radar (the mini-map) in a gameplay video.
 
-  python3 harix/tools/analysis/radar_track.py <video> <x0,y0,x1,y1> <out track.txt> [--hues h0,h1] [--smooth 0.2] [--debug <png>]
+  python3 harix/tools/analysis/radar_track.py <video> <x0,y0,x1,y1> <out track.txt> [--hues h0,h1] [--smoother rts|box] [--smooth 0.2 (box only)] [--raw <reads.pkl>] [--debug <png>]
 
 <x0,y0,x1,y1> is the pitch outline inside the radar, in video pixels: x0,y0 = the corner of one goal line and
 touchline, x1,y1 = the opposite corner. The output is the HARIX track format (harix/docs/track_format.md) at 25 Hz,
@@ -213,6 +213,7 @@ class Tracker:
         pred = self.pos + self.vel * dt
         self.unseen += dt
         out = np.full((self.n, 2), np.nan)
+        self.trust = np.zeros(self.n)              # per player this frame: 1 a clean dot, 0.25 a merged blob, 0 none
         used = np.zeros(len(pts), bool)
         li = np.where(live)[0]
         if len(li) and len(pts):
@@ -231,6 +232,7 @@ class Tracker:
                     self.pos[i] = pred[i] + 0.3 * (z - pred[i])
                     self.unseen[i] = 0.0
                     out[i] = self.pos[i]
+                    self.trust[i] = 0.25
                     continue
                 if self.unseen[i] <= 0.2 + dt:
                     self.vel[i] = 0.6 * self.vel[i] + 0.4 * (z - self.pos[i]) / max(self.unseen[i], dt)
@@ -238,6 +240,7 @@ class Tracker:
                     self.vel[i] = 0.0
                 self.pos[i] = z
                 self.unseen[i] = 0.0
+                self.trust[i] = 1.0
         for i in li:                                 # unmatched: coast on the prediction for a moment
             if self.unseen[i] > 0 and self.unseen[i] <= COAST_S:
                 self.pos[i] = pred[i]
@@ -251,11 +254,12 @@ class Tracker:
             i = free.pop(0)
             self.pos[i], self.vel[i], self.unseen[i] = pts[b], 0.0, 0.0
             out[i] = pts[b]
+            self.trust[i] = 1.0
         return out
 
 
 def read(video, box, hues=None, debug=None):
-    """[(t_sec, [(11,2), (11,2)] or None for a gap)] for every video frame"""
+    """[(t_sec, [(11,2), (11,2)], [(11,), (11,)] trust) or (t_sec, None) for a gap] for every video frame"""
     hues = hues or team_hues(video, box)
     raw = []
     trackers = [Tracker(), Tracker()]
@@ -273,11 +277,79 @@ def read(video, box, hues=None, debug=None):
             gap = False
         dt = (t - last_t) if last_t is not None else 0.0
         last_t = t
-        raw.append((t, [trackers[j].step(d[j], dt) for j in (0, 1)]))
+        pos = [trackers[j].step(d[j], dt) for j in (0, 1)]
+        raw.append((t, pos, [trackers[j].trust.copy() for j in (0, 1)]))
         if debug and k == 300:
             from PIL import Image
             Image.fromarray(img).resize((img.shape[1] * 4, img.shape[0] * 4), Image.NEAREST).save(debug)
     return hues, raw
+
+
+Q_ACC = 1.0              # m^2/s^3: white-noise acceleration; tuned on synthetic radar clip 1, checked on held-out clip 2
+R_M = 0.7                # m: one read's error incl. slow encoder wobble and dots leaning on neighbours (same tuning)
+MAX_HIDE_S = 1.0         # a player unread longer than this is a new segment: the smoother never invents a run
+
+
+def rts_smooth(t, z, w, q=Q_ACC, r=R_M, max_hide=MAX_HIDE_S):
+    """Kalman filter forward, Rauch-Tung-Striebel smoother back, constant-velocity model with white acceleration.
+    t (n,) seconds, z (n, 2) reads (NaN = none), w (n,) trust per read: 1 a clean dot, less inside a merged blob
+    (variance r^2 / w), 0 none. Unlike a moving average it knows how fast a player can change pace, so it takes
+    out the pixel grid without blunting a sprint or a cut. Returns (n, 2); NaN outside a segment's first and last
+    read and across hides longer than max_hide."""
+    n = len(t)
+    out = np.full((n, 2), np.nan)
+    good = (w > 0) & ~np.isnan(z[:, 0])
+    idx = np.where(good)[0]
+    if not len(idx):
+        return out
+    segs, s0 = [], idx[0]
+    for a, b in zip(idx[:-1], idx[1:]):
+        if t[b] - t[a] > max_hide:
+            segs.append((s0, a))
+            s0 = b
+    segs.append((s0, idx[-1]))
+    r2 = r * r
+    for s, e in segs:
+        m = e - s + 1
+        xf = np.zeros((m, 2, 2))          # [k, axis, (pos, vel)]
+        xp = np.zeros((m, 2, 2))
+        Pf = np.zeros((m, 3))             # shared by both axes: (p00, p01, p11)
+        Pp = np.zeros((m, 3))
+        dts = np.zeros(m)
+        x = np.array([[z[s, 0], 0.0], [z[s, 1], 0.0]])
+        p00, p01, p11 = r2, 0.0, 25.0
+        for j in range(m):
+            k = s + j
+            if j:
+                dt = t[k] - t[k - 1]
+                dts[j] = dt
+                x = np.stack([x[:, 0] + dt * x[:, 1], x[:, 1]], 1)
+                p00, p01, p11 = (p00 + 2 * dt * p01 + dt * dt * p11 + q * dt ** 3 / 3,
+                                 p01 + dt * p11 + q * dt * dt / 2, p11 + q * dt)
+            xp[j], Pp[j] = x, (p00, p01, p11)
+            if good[k]:
+                S = p00 + r2 / w[k]
+                k0, k1 = p00 / S, p01 / S
+                y = z[k] - x[:, 0]
+                x = x + np.stack([k0 * y, k1 * y], 1)
+                p00, p01, p11 = (1 - k0) * p00, (1 - k0) * p01, p11 - k1 * p01
+            xf[j], Pf[j] = x, (p00, p01, p11)
+        xs = xf[-1].copy()
+        out[e] = xs[:, 0]
+        for j in range(m - 2, -1, -1):
+            dt = dts[j + 1]
+            f00, f01, f11 = Pf[j]
+            q00, q01, q11 = Pp[j + 1]
+            # C = Pf F^T Pp^-1, F = [[1, dt], [0, 1]]
+            a00, a01 = f00 + dt * f01, f01
+            a10, a11 = f01 + dt * f11, f11
+            det = q00 * q11 - q01 * q01
+            i00, i01, i11 = q11 / det, -q01 / det, q00 / det
+            C = np.array([[a00 * i00 + a01 * i01, a00 * i01 + a01 * i11],
+                          [a10 * i00 + a11 * i01, a10 * i01 + a11 * i11]])
+            xs = xf[j] + (xs - xp[j + 1]) @ C.T
+            out[s + j] = xs[:, 0]
+    return out
 
 
 def smooth_track(a, k):
@@ -296,21 +368,44 @@ def smooth_track(a, k):
     return out
 
 
-def write_track(raw, out, smooth_s=SMOOTH_S):
-    """one line per 40 ms from 0 to the last video frame, each from the nearest video frame; then each player's
-    track is smoothed over smooth_s to take out the pixel grid's jitter"""
+def _rts_raw(raw):
+    """each player's reads over the video frames, Kalman-smoothed within each stretch the radar stays on:
+    (2, 11, frames, 2)"""
+    ts = np.array([r[0] for r in raw])
+    out = np.full((2, 11, len(raw), 2), np.nan)
+    live = np.array([r[1] is not None for r in raw])
+    edges = np.flatnonzero(np.diff(np.r_[0, live.astype(int), 0]))
+    for a, b in zip(edges[::2], edges[1::2]):
+        for team in (0, 1):
+            z = np.stack([raw[f][1][team] for f in range(a, b)], 1)            # (11, m, 2)
+            w = np.stack([raw[f][2][team] if len(raw[f]) > 2 else (~np.isnan(raw[f][1][team][:, 0])).astype(float)
+                          for f in range(a, b)], 1)
+            for j in range(11):
+                out[team, j, a:b] = rts_smooth(ts[a:b], z[j], w[j])
+    return out
+
+
+def write_track(raw, out, smooth_s=SMOOTH_S, smoother="rts"):
+    """one line per 40 ms from 0 to the last video frame, each from the nearest video frame. Each player's track
+    is first smoothed to take out the pixel grid's jitter: by default with the Kalman smoother on every video
+    frame (rts_smooth), or with smoother="box" a moving average over smooth_s"""
     ts = np.array([r[0] for r in raw])
     n = int(np.floor(ts[-1] * HZ)) + 1
     k = np.array([int(np.argmin(np.abs(ts - i / HZ))) for i in range(n)])
     live = np.array([raw[j][1] is not None for j in k])
     pos = np.full((2, 11, n, 2), np.nan)
-    for i in np.where(live)[0]:
+    if smoother == "rts":
+        sm = _rts_raw(raw)
+        for i in np.where(live)[0]:
+            pos[:, :, i] = sm[:, :, k[i]]
+    else:
+        for i in np.where(live)[0]:
+            for team in (0, 1):
+                pos[team, :, i] = raw[k[i]][1][team]
+        w = max(1, int(round(smooth_s * HZ)) | 1)
         for team in (0, 1):
-            pos[team, :, i] = raw[k[i]][1][team]
-    w = max(1, int(round(smooth_s * HZ)) | 1)
-    for team in (0, 1):
-        for j in range(11):
-            pos[team, j] = smooth_track(pos[team, j], w)
+            for j in range(11):
+                pos[team, j] = smooth_track(pos[team, j], w)
     with open(out, "w") as f:
         for i in range(n):
             ms = int(round(i / HZ * 1000))
@@ -329,7 +424,11 @@ def main():
     hues, raw = read(video, box, hues, debug)
     print("team hues", hues)
     smooth = float(sys.argv[sys.argv.index("--smooth") + 1]) if "--smooth" in sys.argv else SMOOTH_S
-    write_track(raw, out, smooth)
+    smoother = sys.argv[sys.argv.index("--smoother") + 1] if "--smoother" in sys.argv else "rts"
+    write_track(raw, out, smooth, smoother)
+    if "--raw" in sys.argv:                       # keep the unsmoothed reads, to re-smooth without re-reading
+        import pickle
+        pickle.dump(raw, open(sys.argv[sys.argv.index("--raw") + 1], "wb"))
     live = sum(r[1] is not None for r in raw)
     print(f"frames {len(raw)}, radar live in {live} ({live / max(len(raw), 1):.0%})")
 
