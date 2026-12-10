@@ -7,9 +7,9 @@ import numpy as np
 
 from mizan import stats
 
-ORDER = ["km_per90", "stand_pct", "hiacc_pct", "dir_changes_per_min", "top_speed_kmh",
+ORDER = ["km_per90", "stand_pct", "hiacc_pct", "dir_changes_per_min", "top_speed_kmh", "met_power_wkg", "hi_power_pct",
          "reaction_s", "pass_completion", "lane_weight", "pass_speed_ms",
-         "team_length_in_m", "team_length_out_m", "follow_x",
+         "team_length_in_m", "team_length_out_m", "follow_x", "space_poss_pct", "space_att_third_pct",
          "ball_in_play_pct", "ppda",
          "shots", "on_target_pct", "save_pct", "fouls", "cards", "corners", "offsides", "aerials",
          "free_kicks", "penalties", "take_on_success"]

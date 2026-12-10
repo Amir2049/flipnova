@@ -77,7 +77,8 @@ def _smooth_nan(a, k=None):
 
 
 def kinematics(m):
-    """per player: dict(t10 mask arrays) speed (m/s), tacc (m/s^2, along the run), heading (rad), present, inplay"""
+    """per player: dict(t10 mask arrays) speed (m/s), tacc (m/s^2, along the run), heading (rad), present, inplay,
+    xy (smoothed positions, m)"""
     t10 = _grid10(m)
     inplay = _resample(m.inplay.astype(float)[:, None], m, t10)[:, 0] > 0.5
     out = {}
@@ -91,7 +92,7 @@ def kinematics(m):
         speed = np.hypot(v[:, 0], v[:, 1])
         tacc = np.gradient(_smooth_nan(speed), axis=0) * KIN_HZ
         out[p] = dict(speed=speed, tacc=tacc, heading=np.arctan2(v[:, 1], v[:, 0]),
-                      present=~np.isnan(speed), inplay=inplay)
+                      present=~np.isnan(speed), inplay=inplay, xy=x)
     return out
 
 
@@ -342,6 +343,9 @@ def compute(m, kin=None):
     r.update(shape(m, dirs))
     r.update(tempo(m, dirs))
     r.update(events(m))
+    from mizan import openmetrics
+    r.update(openmetrics.metabolic(m, kin, _outfield(m, kin)))
+    r.update(openmetrics.space(m, dirs, _possession(m)))
     return r
 
 

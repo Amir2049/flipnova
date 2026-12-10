@@ -18,6 +18,8 @@ optical tracking give comparable speeds. A number the source cannot give is NaN,
 | `hiacc_pct` | Share of in-play samples with \|d(speed)/dt\| > 3 m/s² (acceleration along the run, speed smoothed again over 0.5 s). |
 | `dir_changes_per_min` | Turns per player-minute in play: the heading now differs from the heading 1 s earlier by > 45°, both samples above 2 m/s; a run of such samples counts once. |
 | `top_speed_kmh` | Mean over outfield players of their 99th-percentile speed, km/h. |
+| `met_power_wkg` | floodlight `MetabolicPowerModel` (di Prampero & Osgnach; running cost after Minetti & Pavei) on the same 10 Hz smoothed positions: mean metabolic power of outfield players in play, W/kg. Constant 4 m/s reads 15 W/kg. |
+| `hi_power_pct` | Share of those samples above 20 W/kg (Osgnach 2010 high-power line). Every hard start costs power, so stop-start movement shows here. |
 
 ## Decisions (SCOUT)
 
@@ -35,6 +37,8 @@ optical tracking give comparable speeds. A number the source cannot give is NaN,
 | `team_length_in_m` | Mean distance along x between a team's deepest and most advanced outfield player (≥ 8 outfield players on the pitch, in play) while that team has the ball (team of the latest pass). |
 | `team_length_out_m` | The same while the other team has the ball. |
 | `follow_x` | `scout.off_ball`: median slope of a player's x on the ball's x, in his team's attacking frame. |
+| `space_poss_pct` | floodlight `DiscreteVoronoiModel` (Euclidean, about 2 m cells) once per second of play with at least 9 players per team on the track: share of the pitch the team in possession reaches first. |
+| `space_att_third_pct` | Same frames: share of its attacking third (beyond 17.5 m past halfway) the team in possession reaches first. |
 
 ## Tempo
 
