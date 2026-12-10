@@ -1512,9 +1512,9 @@
     "semantic_hash": ""
   },
   "harix/tools/analysis/radar_track.py": {
-    "mtime": 1796419028.838208,
-    "seen": 1796735350.4139614,
-    "ast_hash": "4e2c0d07c1310adca77af85f5e0638ea",
+    "mtime": 1796895124.567886,
+    "seen": 1796895806.1266925,
+    "ast_hash": "4810faba39087c9479fc5822ba75a901",
     "semantic_hash": ""
   },
   "prototypes/wadi/tools/build_addons.sh": {
@@ -1707,6 +1707,240 @@
     "mtime": 1796826054.391651,
     "seen": 1796826114.201435,
     "ast_hash": "32433b9f114382e10ccf6141c70dfe83",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/__init__.py": {
+    "mtime": 1796840608.4416542,
+    "seen": 1796895806.1266577,
+    "ast_hash": "fd4ba236bd279a887300a852a09f81ab",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/__main__.py": {
+    "mtime": 1796846876.5186884,
+    "seen": 1796895806.126661,
+    "ast_hash": "44052e43ee65ed7b95a665d935a4e003",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/fetch_data.sh": {
+    "mtime": 1796840754.5059114,
+    "seen": 1796895806.1266637,
+    "ast_hash": "9d62a9c4af8ad53a8948e77a7804e23d",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/harix_loader.py": {
+    "mtime": 1796840619.9413033,
+    "seen": 1796895806.1266658,
+    "ast_hash": "744982212e1c380adcd9b64f35e7fd05",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/idsse_loader.py": {
+    "mtime": 1796841313.987812,
+    "seen": 1796895806.1266675,
+    "ast_hash": "de55ac0cf14a5cb9bd8de60ddedc5323",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/jobs.py": {
+    "mtime": 1796846818.3539648,
+    "seen": 1796895806.1266696,
+    "ast_hash": "25c714370cb0837e74df525088adfb2c",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/metrics.py": {
+    "mtime": 1796847980.4272351,
+    "seen": 1796895806.1266718,
+    "ast_hash": "a6153888e1e6e79385395ec3d3e55b53",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/model.py": {
+    "mtime": 1796840608.4421778,
+    "seen": 1796895806.126674,
+    "ast_hash": "ad71f447a9c65e5b3355f448c2000cef",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/report.py": {
+    "mtime": 1796844263.4689183,
+    "seen": 1796895806.1266763,
+    "ast_hash": "671f8a7b47d2b996566b7309270c0eab",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/run_harix.sh": {
+    "mtime": 1796841283.574218,
+    "seen": 1796895806.126678,
+    "ast_hash": "1b401e7ea09f86ae5bdc5c65334bb0ee",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/skillcorner_loader.py": {
+    "mtime": 1796841195.7683349,
+    "seen": 1796895806.1266801,
+    "ast_hash": "7f5a4569e526258432217cd3f7dc8f96",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/stats.py": {
+    "mtime": 1796841648.6622396,
+    "seen": 1796895806.1266818,
+    "ast_hash": "2b0679c59178252ae780ca6a49bc59c5",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/radar_box.py": {
+    "mtime": 1796844350.072286,
+    "seen": 1796895806.1266866,
+    "ast_hash": "1127a26e0ce3aeb432891698b14197e1",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/radar_eval.py": {
+    "mtime": 1796843835.333057,
+    "seen": 1796895806.126688,
+    "ast_hash": "98fe17619a56af6874a9d34cd2513ccc",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/radar_synth.py": {
+    "mtime": 1796844350.0672743,
+    "seen": 1796895806.12669,
+    "ast_hash": "895fdb52d527c69c1c58475f6c4c8858",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/conftest.py": {
+    "mtime": 1796840593.3569357,
+    "seen": 1796895806.1266994,
+    "ast_hash": "f5b402875e2737740af3710f4240665f",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_mizan_cache.py": {
+    "mtime": 1796846818.3552125,
+    "seen": 1796895806.1267016,
+    "ast_hash": "6c943a45d813a98f840b09d5158d1236",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_mizan_harix.py": {
+    "mtime": 1796840619.918307,
+    "seen": 1796895806.126703,
+    "ast_hash": "77890650d261b4fd5b165e5a0f364ab9",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_mizan_idsse.py": {
+    "mtime": 1796840811.5110927,
+    "seen": 1796895806.126705,
+    "ast_hash": "20c0796aab6c4f6be81e0fab02b6b915",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_mizan_metrics.py": {
+    "mtime": 1796847693.2228913,
+    "seen": 1796895806.1267064,
+    "ast_hash": "2f049a20a71bdf9223a7a4b8ca3c7cf9",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_mizan_report.py": {
+    "mtime": 1796844240.9223938,
+    "seen": 1796895806.126708,
+    "ast_hash": "bad044d2b4ab90f89241ea49dbe47f36",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_mizan_skillcorner.py": {
+    "mtime": 1796840722.6229029,
+    "seen": 1796895806.1267097,
+    "ast_hash": "a9427f92aaf1293a8e261244cb2f6f92",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_mizan_stats.py": {
+    "mtime": 1796841635.8014224,
+    "seen": 1796895806.1267118,
+    "ast_hash": "2c0e10549574b32c12a91708c82e76a7",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_radar.py": {
+    "mtime": 1796894306.1676488,
+    "seen": 1796895806.1267133,
+    "ast_hash": "1ff292689c8d37eca7598b50ea3e72e9",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_turing.py": {
+    "mtime": 1796894685.7294421,
+    "seen": 1796895806.1267152,
+    "ast_hash": "f6403f317bcdec03ecca3dff0b4846c9",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/turing.py": {
+    "mtime": 1796895218.3896532,
+    "seen": 1796895806.1267166,
+    "ast_hash": "91df39446ea3a900bce8185ad61ac559",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/turing_proof.py": {
+    "mtime": 1796895209.5917025,
+    "seen": 1796895806.1267183,
+    "ast_hash": "56c2b8ab603dd54ac4509b36e81923b6",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-09-pes2017-feel.md": {
+    "mtime": 1796841847.2081938,
+    "seen": 1796895806.127049,
+    "ast_hash": "6ed334cde9e80105861209ea51f8eb61",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-09-pes2017-feel-design.md": {
+    "mtime": 1796840446.3661683,
+    "seen": 1796895806.1270514,
+    "ast_hash": "0f411ce6311f7a59530dbb4257764d0a",
+    "semantic_hash": ""
+  },
+  "harix/docs/pes_measure.md": {
+    "mtime": 1796895244.2470374,
+    "seen": 1796895806.1270576,
+    "ast_hash": "d90f177e7d325409e244fd1208722412",
+    "semantic_hash": ""
+  },
+  "harix/docs/tools_ar.md": {
+    "mtime": 1796895273.2797062,
+    "seen": 1796895806.1270618,
+    "ast_hash": "39ff44ec0ff0a4718e0e503e9e87b6ec",
+    "semantic_hash": ""
+  },
+  "harix/docs/track_format.md": {
+    "mtime": 1796842146.759392,
+    "seen": 1796895806.1270633,
+    "ast_hash": "d3fd0a2c8045969b5345dc4a04867083",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/METRICS.md": {
+    "mtime": 1796847721.9821014,
+    "seen": 1796895806.1270733,
+    "ast_hash": "1216adaf031b0d63a69d4e60e3a41a13",
+    "semantic_hash": ""
+  },
+  "reports/\u0627\u0644\u0637\u0631\u064a\u0642 \u0644\u0625\u062d\u0633\u0627\u0633 \u0628\u064a\u0633 21.md": {
+    "mtime": 1796827463.2437015,
+    "seen": 1796895806.1270876,
+    "ast_hash": "1f8fd82d85c625493d01d23564300c6a",
+    "semantic_hash": ""
+  },
+  "research_notes/\u0627\u0644\u0637\u0631\u064a\u0642 \u0644\u0625\u062d\u0633\u0627\u0633 \u0628\u064a\u0633 21/football_science_targets.md": {
+    "mtime": 1796827070.6516874,
+    "seen": 1796895806.12709,
+    "ast_hash": "27f0fd50bd1c99179162ca448d1778b1",
+    "semantic_hash": ""
+  },
+  "research_notes/\u0627\u0644\u0637\u0631\u064a\u0642 \u0644\u0625\u062d\u0633\u0627\u0633 \u0628\u064a\u0633 21/industry_patents_talks.md": {
+    "mtime": 1796827108.6836886,
+    "seen": 1796895806.127092,
+    "ast_hash": "48a5301ad4232d6c4665e3b932725fef",
+    "semantic_hash": ""
+  },
+  "research_notes/\u0627\u0644\u0637\u0631\u064a\u0642 \u0644\u0625\u062d\u0633\u0627\u0633 \u0628\u064a\u0633 21/measure_and_tune.md": {
+    "mtime": 1796827137.5836897,
+    "seen": 1796895806.1270943,
+    "ast_hash": "b628982cbb940c438577fa2eb07d7675",
+    "semantic_hash": ""
+  },
+  "research_notes/\u0627\u0644\u0637\u0631\u064a\u0642 \u0644\u0625\u062d\u0633\u0627\u0633 \u0628\u064a\u0633 21/open_code_datasets.md": {
+    "mtime": 1796827178.639691,
+    "seen": 1796895806.1270964,
+    "ast_hash": "df2bf9ea1d5e66c6ce3ac386cee3c7f7",
+    "semantic_hash": ""
+  },
+  "research_notes/\u0627\u0644\u0637\u0631\u064a\u0642 \u0644\u0625\u062d\u0633\u0627\u0633 \u0628\u064a\u0633 21/pes_feel_mechanics.md": {
+    "mtime": 1796827085.815688,
+    "seen": 1796895806.1270983,
+    "ast_hash": "79dc7f7733418d36c261a2c9e6ea83c5",
     "semantic_hash": ""
   }
 }
