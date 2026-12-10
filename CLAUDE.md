@@ -9,3 +9,9 @@ Rules:
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
 - The HARIX engine (zocram4cc source + our patch, kept outside git) has its own graph: add `--graph harix/engine/graph/graph.json` to query/path/explain for engine questions.
+
+## Quality rule (from the project owner)
+
+- Visual and gameplay work is not done until the result is excellent and matches the reference (PES 2017 first) side by side, measured where it can be measured, not just "closer".
+- Keep iterating without waiting to be asked. If progress stalls (two attempts with no gain), stop guessing: research how it is done (engine docs, GDC/SIGGRAPH talks, papers, open-source engines, CC0 assets) and change approach.
+- Show before / now / reference images with each step.
