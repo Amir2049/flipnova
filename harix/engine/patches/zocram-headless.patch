@@ -494,7 +494,7 @@ index eec993e..b4c1f5c 100644
  // (the engine's 0.6 default) reproduces the behaviour the engine shipped with.
  
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..1cc82a3 100644
+index 863c8c6..20b3868 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -752,7 +752,7 @@ index 863c8c6..1cc82a3 100644
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5570,77 @@ void Match::Process() {
+@@ -5376,6 +5570,86 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
@@ -800,6 +800,15 @@ index 863c8c6..1cc82a3 100644
 +          fprintf(trk, " %d:%d:%.3f:%.3f:%d:%d:%.0f:%.0f", t, pl->GetID(), pp.coords[0], pp.coords[1], aid,
 +                  (a ? (int)a->functionType : -1), atan2f(fd.coords[1], fd.coords[0]) * 57.2958f,
 +                  atan2f(bd.coords[1], bd.coords[0]) * 57.2958f);
++          // the neck node's world rotation (x:y:z:w), so readers of the picture can be checked on the head too
++          if (h) {
++            const auto& nm = h->GetNodeMap();
++            auto it = nm.find("neck");
++            if (it != nm.end()) {
++              const Quaternion q = it->second->GetDerivedRotation();
++              fprintf(trk, ":%.3f:%.3f:%.3f:%.3f", q.elements[0], q.elements[1], q.elements[2], q.elements[3]);
++            }
++          }
 +        }
 +      }
 +      fprintf(trk, "\n");
@@ -830,7 +839,7 @@ index 863c8c6..1cc82a3 100644
    // The cutscene's clock runs on the match's own delta, so pausing holds it where it
    // is. Space skips it, as PES lets you skip a cutscene.
    //
-@@ -5511,7 +5776,7 @@ void Match::Process() {
+@@ -5511,7 +5785,7 @@ void Match::Process() {
      auto mentalImage = std::make_shared<MentalImage>(this);
      mentalImage->TakeSnapshot();
      mentalImages.insert(mentalImages.begin(), mentalImage);
@@ -839,7 +848,7 @@ index 863c8c6..1cc82a3 100644
        mentalImages.pop_back();
      }
  
-@@ -6029,6 +6294,7 @@ void Match::Put() {
+@@ -6029,6 +6303,7 @@ void Match::Put() {
      * gameSequenceInfo.sequenceTime_ms);
    */
  

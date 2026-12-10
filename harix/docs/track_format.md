@@ -23,7 +23,7 @@ F <ms> <inplay> <poss> <bx> <by> <bz> [T:<team>:<pid>:<touch_ms>] <player> <play
 Each player is one token, 8 fields joined by `:`:
 
 ```
-<team>:<pid>:<x>:<y>:<anim_id>:<anim_type>:<feet_deg>:<torso_deg>
+<team>:<pid>:<x>:<y>:<anim_id>:<anim_type>:<feet_deg>:<torso_deg>[:<neck_x>:<neck_y>:<neck_z>:<neck_w>]
 ```
 
 | Field | Meaning |
@@ -35,6 +35,7 @@ Each player is one token, 8 fields joined by `:`:
 | `anim_type` | animation function type (engine enum), -1 if none |
 | `feet_deg` | facing of the feet, degrees from +x, rounded |
 | `torso_deg` | facing of the torso, degrees from +x, rounded. Used for scanning analysis |
+| `neck_x..neck_w` | world rotation of the neck node as a quaternion (x, y, z, w), 3 decimals. Newer tracks only; readers must accept tokens without it. `ayn_check.py` finds the rig's forward axis from it and turns it into head facing |
 
 ## Recorded video frames (optional)
 

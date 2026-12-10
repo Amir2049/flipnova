@@ -32,7 +32,8 @@ HEIGHT_M = 1.8
 
 
 def read_track(path):
-    """R lines -> {video frame: (ms, P, V, w, h)}; F lines -> sorted ms and {ms: {(team, pid): (x, y, torso)}}"""
+    """R lines -> {video frame: (ms, P, V, w, h)}; F lines -> {ms: (in play, {(team, pid): (x, y, torso, head)})}.
+    head is the facing of the neck node in degrees from +x (nan on tracks written before the engine exported it)"""
     cams, frames = {}, {}
     for line in open(path):
         if line.startswith("R "):
@@ -49,10 +50,61 @@ def read_track(path):
             ps = {}
             for tok in v[7:]:
                 f = tok.split(":")
-                if len(f) == 8:
-                    ps[(int(f[0]), int(f[1]))] = (float(f[2]), float(f[3]), float(f[7]))
+                if len(f) >= 8:
+                    quat = tuple(map(float, f[8:12])) if len(f) >= 12 else None
+                    ps[(int(f[0]), int(f[1]))] = (float(f[2]), float(f[3]), float(f[7]), quat)
             frames[ms] = (int(v[2]), ps)
+    axis, fit = neck_axis(frames)
+    for ms, (inplay, ps) in frames.items():
+        for q, (x, y, torso, quat) in ps.items():
+            ps[q] = (x, y, torso, head_deg(quat, axis) if quat and axis is not None else math.nan)
+    read_track.neck_fit = fit
     return cams, frames
+
+
+AXES = [np.array(a, float) for a in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+NECK_FIT_DEG = 30.0     # the chosen neck axis must follow the torso this closely (median) to be trusted
+
+
+def rotate(quat, v):
+    """rotate v by the engine quaternion (x, y, z, w)"""
+    x, y, z, w = quat
+    u = np.array([x, y, z])
+    return 2 * (u @ v) * u + (w * w - u @ u) * v + 2 * w * np.cross(u, v)
+
+
+def head_deg(quat, axis):
+    d = rotate(quat, axis)
+    return math.degrees(math.atan2(d[1], d[0])) if math.hypot(d[0], d[1]) > 0.2 else math.nan
+
+
+def _circ(a, b):
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+
+def neck_axis(frames, sample=4000):
+    """the neck node's local forward axis is not documented: take the one of the six that best follows the
+    torso over many players (heads mostly look where the body faces). None if no axis follows it closely."""
+    rows = [(t, quat) for _, ps in frames.values() for (_, _, t, quat) in ps.values() if quat]
+    if not rows:
+        return None, math.nan
+    rows = rows[:: max(1, len(rows) // sample)]
+    best = (math.inf, None)
+    for ax in AXES:
+        d = [_circ(head_deg(q, ax), t) for t, q in rows]
+        d = [v for v in d if not math.isnan(v)]
+        if len(d) > len(rows) / 2:
+            best = min(best, (float(np.median(d)), tuple(ax)), key=lambda b: b[0])
+    if best[1] is None or best[0] > NECK_FIT_DEG:
+        return None, best[0]
+    return np.array(best[1]), best[0]
+
+
+def head_off_torso(frames, deg=45.0):
+    """from the engine truth alone: share of in-play player-frames whose head points deg or more off the torso"""
+    d = [_circ(hd, t) for inplay, ps in frames.values() if inplay for (_, _, t, hd) in ps.values()
+         if not math.isnan(hd)]
+    return (float(np.mean(np.array(d) >= deg)), len(d)) if d else (math.nan, 0)
 
 
 def project(P, V, w, h, pts, mirror):
@@ -197,9 +249,12 @@ def evaluate(video, track, models, every=1, preview=None, max_frames=10 ** 9, lo
                 q = keys[idx[ti]]
                 b = boxes[bi]
                 g = to_ground(P, V, w, h, ((b[0] + b[2]) / 2, b[3]), False)
-                torso, _head = scout_video.angles(kp, kc)
+                torso, head = scout_video.angles(kp, kc)
+                hd = ps[q][3]
                 rows.append(dict(err=float(np.hypot(*(g - base[idx[ti], :2]))), torso=torso,
-                                 truth=true_yaw(ps[q][0], ps[q][1], ps[q][2], cam), px=float(heights[idx[ti]])))
+                                 truth=true_yaw(ps[q][0], ps[q][1], ps[q][2], cam), px=float(heights[idx[ti]]),
+                                 head=abs(head) if not math.isnan(head) else math.nan,
+                                 head_truth=true_yaw(ps[q][0], ps[q][1], hd, cam) if not math.isnan(hd) else math.nan))
         if preview and done == 0:
             out = img.copy()
             for p, ins in zip(fp, inside):
@@ -212,6 +267,8 @@ def evaluate(video, track, models, every=1, preview=None, max_frames=10 ** 9, lo
         print(f"[ayn] frame {k} ms {ms}: {len(idx)} in view, {len(pairs)} found, {len(boxes)} boxes", file=log)
     r = summarize(rows, seen, found, extra, done)
     r["lag_ms"], r["flip"] = lag, flip
+    r["neck_fit_deg"] = getattr(read_track, "neck_fit", math.nan)
+    r["head_off_torso_45"], r["head_off_torso_n"] = head_off_torso(frames)
     return r
 
 
@@ -229,7 +286,19 @@ def summarize(rows, seen, found, extra, frames):
                 torso_median_deg=q(d, 50), torso_p90_deg=q(d, 90),
                 torso_within_45=float(np.mean(d <= 45)) if len(d) else math.nan,
                 torso_flips=float(np.mean(d > 135)) if len(d) else math.nan,
-                player_px_median=q(np.array([r["px"] for r in rows]), 50))
+                player_px_median=q(np.array([r["px"] for r in rows]), 50), **_head_summary(rows))
+
+
+def _head_summary(rows):
+    h = np.array([r.get("head", math.nan) for r in rows], float)
+    ht = np.array([r.get("head_truth", math.nan) for r in rows], float)
+    has = ~np.isnan(ht)
+    ok = has & ~np.isnan(h)
+    d = np.abs(h[ok] - ht[ok])
+    q = lambda a, p: float(np.percentile(a, p)) if len(a) else math.nan
+    return dict(head_truths=int(has.sum()), head_read_share=float(ok.sum() / has.sum()) if has.any() else math.nan,
+                head_median_deg=q(d, 50), head_p90_deg=q(d, 90),
+                head_within_45=float(np.mean(d <= 45)) if len(d) else math.nan)
 
 
 def to_md(r):
@@ -244,7 +313,13 @@ def to_md(r):
         f"| torso read at all | {r['torso_read_share']:.3f} ({r['torso_reads']}) |",
         f"| torso error: median / 90% | {r['torso_median_deg']:.0f} / {r['torso_p90_deg']:.0f} deg |",
         f"| torso within 45 deg | {r['torso_within_45']:.3f} |",
-        f"| torso front/back flips (> 135 deg) | {r['torso_flips']:.3f} |"]) + "\n"
+        f"| torso front/back flips (> 135 deg) | {r['torso_flips']:.3f} |",
+        f"| head truth on the track (neck axis fit, median off torso) | {r['head_truths']} ({r.get('neck_fit_deg', math.nan):.0f} deg) |",
+        f"| head read at all | {r['head_read_share']:.3f} |",
+        f"| head error: median / 90% | {r['head_median_deg']:.0f} / {r['head_p90_deg']:.0f} deg |",
+        f"| head within 45 deg | {r['head_within_45']:.3f} |",
+        f"| engine truth: head 45 deg or more off the torso | {r.get('head_off_torso_45', math.nan):.3f} "
+        f"({r.get('head_off_torso_n', 0)} player-frames) |"]) + "\n"
 
 
 def main():
