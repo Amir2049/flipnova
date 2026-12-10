@@ -56,7 +56,8 @@ def twitch(m, amp, seed):
 
 
 def _row(name, r, bar_ok, note=""):
-    return f"| {name} | {r['auc']:.2f} | {r['auc_lo']:.2f}–{r['auc_hi']:.2f} | " \
+    return f"| {name} | {r['matches_a']}/{r['matches_b']} ({r['clips_a']}/{r['clips_b']}) | {r['auc']:.2f} | " \
+           f"{r['auc_lo']:.2f}–{r['auc_hi']:.2f} | " \
            f"{r['importance'][0][0] if r['importance'] else '—'} | {'PASS' if bar_ok else 'FAIL'} | {note} |"
 
 
@@ -70,7 +71,8 @@ def main(argv=None):
     ap.add_argument("--perms", type=int, default=40)
     ap.add_argument("--md")
     a = ap.parse_args(argv)
-    lines = ["# TURING proofs", "", "| check | AUC | 95% | top giveaway | bar | note |", "|---|---|---|---|---|---|"]
+    lines = ["# TURING proofs", "", "| check | matches (clips) | AUC | 95% | top giveaway | bar | note |",
+             "|---|---|---|---|---|---|---|"]
     verdicts = []
 
     def keep(name, r, ok, note=""):
