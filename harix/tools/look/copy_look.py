@@ -31,7 +31,11 @@ from scipy import ndimage
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "analysis"))
 import scout_video as sv  # noqa: E402  (pitch_mask)
 
-SIZE = 33
+# 32, not 33: the engine uploads the strip with OpenGL's default 4-byte row alignment,
+# and a 33-wide strip is 1089 px = 3267 bytes a row, so every row slid a byte further
+# and the channels rotated with it. That is what made the pitch speckle in two tones and
+# turned the lines blue, even through an identity table. 32 gives 1024 px = 3072 bytes.
+SIZE = 32
 BANDS = 4  # day, cloudy, evening, night (scenegrade.hpp)
 HUD_TOP, HUD_BOTTOM = 0.12, 0.20  # scoreboard and radar/name bars, left out of the fit
 VIGNETTE = 0.18  # postprocess.frag: frame *= max(0, 1 - r^2 * 0.18)^1.2, after the grade
@@ -110,15 +114,37 @@ def apply_affine(t, x):
     return (x - ms) @ a.T + mr
 
 
-def grass_weight(src_grass, src_rest, size=SIZE, sigma=2.0):
-    """Per lattice colour, the share of HARIX pixels of that colour that are grass."""
+def grass_weight(src_grass, src_rest, size=SIZE, sigma=2.0, reach=2.5):
+    """Per lattice colour, how far the grass transfer applies: the share of HARIX pixels
+    of that colour that are grass, times a falloff outside the grass colour cloud.
+
+    The falloff matters more than it looks. The transfer is affine and fitted on a
+    tight cloud, so far from it it extrapolates: a distant white line, which reaches
+    the frame as pale green, came out blue, and the cream logo mint."""
     edges = [np.linspace(0, 1, size + 1)] * 3
     hg, _ = np.histogramdd(src_grass, bins=edges)
     hr, _ = np.histogramdd(src_rest, bins=edges)
     hg = ndimage.gaussian_filter(hg / max(len(src_grass), 1), sigma)
     hr = ndimage.gaussian_filter(hr / max(len(src_rest), 1), sigma)
-    eps = 1e-9
-    return hg / (hg + hr + eps)  # indexed [r, g, b]; 0 where nothing was seen
+    share = hg / (hg + hr + 0.02 * hg.max())  # colours seen in neither: not grass
+    axis = np.linspace(0, 1, size)
+    c = np.stack(np.meshgrid(axis, axis, axis, indexing="ij"), -1).reshape(-1, 3)
+    mu, cov = src_grass.mean(0), np.cov(src_grass.T) + np.eye(3) * 1e-5
+    dm = np.sqrt(np.einsum("ij,jk,ik->i", c - mu, np.linalg.inv(cov), c - mu))
+    fall = np.exp(-0.5 * np.maximum(0, dm - reach) ** 2).reshape(share.shape)
+    return share * fall  # indexed [r, g, b]
+
+
+def green_gate(size=SIZE):
+    """1 for lattice colours that can be turf (green hue, some saturation), 0 elsewhere,
+    with soft edges. Without it the grass transfer leaked onto anything near grass in
+    colour space: the red and cream centre logo came out green."""
+    axis = np.linspace(0, 1, size)
+    r, g, b = np.meshgrid(axis, axis, axis, indexing="ij")
+    hsv = cv2.cvtColor(np.stack([b, g, r], -1).reshape(-1, 1, 3).astype(np.float32), cv2.COLOR_BGR2HSV)
+    h, sat = hsv[..., 0].reshape(r.shape), hsv[..., 1].reshape(r.shape)  # h in degrees
+    ramp = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
+    return ramp(h, 50, 70) * (1 - ramp(h, 165, 185)) * ramp(sat, 0.12, 0.25)
 
 
 def build_lut(t_grass, t_rest, weight, size=SIZE):
@@ -126,7 +152,7 @@ def build_lut(t_grass, t_rest, weight, size=SIZE):
     axis = np.linspace(0, 1, size)
     r, g, b = np.meshgrid(axis, axis, axis, indexing="ij")
     c = np.stack([r, g, b], -1).reshape(-1, 3)
-    w = weight.reshape(-1, 1)
+    w = (weight * green_gate(size)).reshape(-1, 1)
     out = w * apply_affine(t_grass, c) + (1 - w) * apply_affine(t_rest, c)
     return np.clip(out, 0, 1).reshape(size, size, size, 3)
 
@@ -204,6 +230,9 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="grade.png to write")
     ap.add_argument("--frames", type=int, default=40)
     ap.add_argument("--preview", help="side-by-side image: HARIX before | after | reference")
+    ap.add_argument("--rest", choices=["keep", "per-channel"], default="keep",
+                    help="what happens to everything that is not turf: keep it (default; lines, "
+                    "kits and logos stay as made) or move it per channel toward the reference")
     ap.add_argument("--prev", help="the grade.png the --src renders were made with: what is still off "
                     "is measured on them and folded into this table (closes the loop on the engine)")
     args = ap.parse_args(argv)
@@ -221,7 +250,9 @@ def main(argv=None):
     summary("harix", sg, sr)
     # fitted where the shader looks the table up: display space on both sides
     d = linear_to_display
-    lut = build_lut(mkl(d(sg), d(rg)), per_channel(d(sr), d(rr)), grass_weight(d(sg), d(sr)))
+    keep = (np.eye(3), np.zeros(3), np.zeros(3))
+    t_rest = per_channel(d(sr), d(rr)) if args.rest == "per-channel" else keep
+    lut = build_lut(mkl(d(sg), d(rg)), t_rest, grass_weight(d(sg), d(sr)))
     if args.prev:
         prev = strip_to_lut(cv2.imread(args.prev)[..., ::-1])
         lut = compose(lut, prev)

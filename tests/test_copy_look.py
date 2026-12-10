@@ -77,3 +77,34 @@ def test_compose_applies_before_then_after():
     both = cl.compose(plus, half)
     probe = np.array([[0.8, 0.6, 0.4]])
     assert np.allclose(cl.apply_lut(both, probe)[0], [0.5, 0.3, 0.2], atol=1e-6)
+
+
+def test_grass_transfer_leaves_red_and_cream_alone():
+    n = cl.SIZE
+    w = np.ones((n, n, n))  # even if every colour looked like grass
+    t_grass = (np.eye(3), np.zeros(3), np.array([0.0, 0.2, 0.0]))
+    t_rest = (np.eye(3), np.zeros(3), np.zeros(3))
+    lut = cl.build_lut(t_grass, t_rest, w)
+    red, cream, turf = cl.apply_lut(lut, np.array([[0.8, 0.15, 0.15], [0.9, 0.85, 0.7], [0.25, 0.5, 0.15]]))
+    assert abs(red[1] - 0.15) < 0.02 and abs(cream[1] - 0.85) < 0.03
+    assert turf[1] > 0.65
+
+
+def test_grass_transfer_does_not_reach_pale_line_colours():
+    rng = np.random.default_rng(4)
+    grass = rng.normal([0.23, 0.47, 0.13], 0.03, (30000, 3))
+    # as in real frames: a few line pixels land in the turf mask, and nothing else is near them
+    grass = np.vstack([grass, rng.normal([0.55, 0.78, 0.45], 0.01, (60, 3))])
+    rest = rng.normal([0.6, 0.15, 0.15], 0.04, (30000, 3))
+    w = cl.grass_weight(grass, rest)
+    tilt = (np.array([[1.5, -0.6, 0], [0, 1, 0], [0.4, -0.9, 1.2]]), grass.mean(0), np.array([0.46, 0.55, 0.31]))
+    lut = cl.build_lut(tilt, (np.eye(3), np.zeros(3), np.zeros(3)), w)
+    pale = np.array([[0.55, 0.78, 0.45]])  # a distant white line mixed with turf: green, but far from the turf cloud
+    assert np.allclose(cl.apply_lut(lut, pale)[0], pale[0], atol=0.03)
+    assert cl.apply_lut(lut, grass.mean(0)[None])[0][0] > 0.4  # turf itself still moves
+
+
+def test_strip_rows_are_4_byte_aligned():
+    # GL_UNPACK_ALIGNMENT is 4 in the engine; an unaligned RGB row skews the table
+    strip = cl.lut_to_strip(np.zeros((cl.SIZE,) * 3 + (3,)))
+    assert (strip.shape[1] * 3) % 4 == 0
