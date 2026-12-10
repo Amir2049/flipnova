@@ -166,6 +166,19 @@ index e4b4763..0179071 100644
      cpu_set_t cpus;
      CPU_ZERO(&cpus);
      CPU_SET(affinity, &cpus);
+diff --git a/src/gamedefines.hpp b/src/gamedefines.hpp
+index 1b6d211..63356ca 100644
+--- a/src/gamedefines.hpp
++++ b/src/gamedefines.hpp
+@@ -31,7 +31,7 @@ const float analogStickDeadzone = 0.75f;
+ // is what "the camera is 1.4x too close and shows no touchline" was: too steep
+ // to see the far side, too near to hold the width. Each of these four is the
+ // game's own knob, so a user can still shoot it however he likes.
+-const float _default_CameraZoom = 0.62f;    // 55 m back
++const float _default_CameraZoom = 0.50f;    // matched to PES 2017 wide: players the same size at every screen height
+ const float _default_CameraHeight = 0.0f;   // 18 m up: 18 degrees, not 28
+ const float _default_CameraFOV = 0.9f;      // 28 degrees vertical / 48 across
+ const float _default_CameraAngleFactor = 0.4f;  // pans with play, as PES does
 diff --git a/src/gametask.hpp b/src/gametask.hpp
 index 4e7ff0c..ffc58bb 100644
 --- a/src/gametask.hpp

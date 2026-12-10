@@ -112,24 +112,35 @@ def _drop_nested(b, s, inside=0.7):
     return b[~drop], s[~drop]
 
 
+def pitch_mask(img):
+    """the playing surface: the convex hull of the largest green region, so a logo or a centre-circle painting
+    inside the pitch counts as pitch while the stands and boards outside it do not. The green band is wide
+    enough for grass in shadow."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    g = cv2.inRange(hsv, (30, 40, 20), (90, 255, 255))
+    k = max(5, (img.shape[0] // 60) | 1)
+    g = cv2.morphologyEx(g, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    cs, _ = cv2.findContours(g, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    m = np.zeros(img.shape[:2], np.uint8)
+    if cs:
+        cv2.fillConvexPoly(m, cv2.convexHull(max(cs, key=cv2.contourArea)), 255)
+    return m > 0
+
+
 def on_pitch(img, boxes, need=0.35):
-    """keep boxes standing on grass: the strip under the feet is mostly green (drops the crowd, benches and
-    advertising boards, which a person detector also finds)"""
+    """keep boxes standing on the pitch (drops the crowd, benches and advertising boards, which a person
+    detector also finds): the strip under the feet lies mostly inside the pitch mask"""
     if not len(boxes):
         return np.zeros(0, bool)
-    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    m = pitch_mask(img)
     H, W = img.shape[:2]
     keep = []
     for x0, y0, x1, y1 in boxes:
         bh = y1 - y0
         ya, yb = int(np.clip(y1 - 0.1 * bh, 0, H - 1)), int(np.clip(y1 + 0.25 * bh, 1, H))
         xa, xb = int(np.clip(x0 - 0.5 * (x1 - x0), 0, W - 1)), int(np.clip(x1 + 0.5 * (x1 - x0), 1, W))
-        strip = hsv[ya:yb, xa:xb].reshape(-1, 3)
-        if not len(strip):
-            keep.append(False)
-            continue
-        green = (strip[:, 0] >= 30) & (strip[:, 0] <= 90) & (strip[:, 1] >= 50) & (strip[:, 2] >= 40)
-        keep.append(green.mean() >= need)
+        strip = m[ya:yb, xa:xb]
+        keep.append(bool(strip.size) and strip.mean() >= need)
     return np.array(keep)
 
 
