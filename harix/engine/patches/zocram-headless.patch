@@ -494,7 +494,7 @@ index eec993e..b4c1f5c 100644
  // (the engine's 0.6 default) reproduces the behaviour the engine shipped with.
  
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..6b14bee 100644
+index 863c8c6..1cc82a3 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -505,7 +505,15 @@ index 863c8c6..6b14bee 100644
  
  #include <algorithm>
  #include <cctype>
-@@ -62,7 +63,7 @@ const unsigned int replaySize_ms = GoalSequence::kReplayBuffer_ms;
+@@ -37,6 +38,7 @@
+ #include "onthepitch/staginganchor.hpp"
+ #include "onthepitch/stadiumsky.hpp"
+ #include "onthepitch/playerbody.hpp"
++#include "utils/zf_recording.hpp"
+ #include "player/playerofficial.hpp"
+ #include "proceduralpitch.hpp"
+ #include "scene/objectfactory.hpp"
+@@ -62,7 +64,7 @@ const unsigned int replaySize_ms = GoalSequence::kReplayBuffer_ms;
  // Match::SetReplayCamera's modes, named where they are chosen from.
  const int kReplayCameraBehindGoal = 1;
  const int kReplayCameraCloseUp = 2;
@@ -514,7 +522,7 @@ index 863c8c6..6b14bee 100644
  const float excitementEventDecayRate = 0.99f;  // per 10ms tick
  const float crowdGainUpdateThreshold = 0.001f;
  
-@@ -4763,6 +4764,11 @@ void Match::UpdateIngameCamera() {
+@@ -4763,6 +4765,11 @@ void Match::UpdateIngameCamera() {
    height = cameraUserHeight * 1.5f;
  
    float playerBias = 0.6f;  // 0.7f;
@@ -526,7 +534,7 @@ index 863c8c6..6b14bee 100644
    Vector3 ballPos = ball->Predict(0) * (1.0f - playerBias) +
                      GetDesignatedPossessionPlayer()->GetPosition() * playerBias;
    // look in possession player's direction
-@@ -4809,13 +4815,21 @@ void Match::UpdateIngameCamera() {
+@@ -4809,13 +4816,21 @@ void Match::UpdateIngameCamera() {
    }
  
    average /= count;
@@ -549,7 +557,7 @@ index 863c8c6..6b14bee 100644
  
    if (!IsGoalScored() || (IsGoalScored() && goalScoredTimer < 1000)) {
      if (camMethod == 1) {
-@@ -4868,7 +4882,11 @@ void Match::UpdateIngameCamera() {
+@@ -4868,7 +4883,11 @@ void Match::UpdateIngameCamera() {
      // The broadcast camera is computed, not authored: when its next step would
      // pass through a stand it holds its ground instead of flying through the
      // ring (dbgink, 958 s). Authored tracks are never touched.
@@ -562,7 +570,7 @@ index 863c8c6..6b14bee 100644
        cameraNodePosition = cameraLastGood;
      } else {
        cameraLastGood = cameraNodePosition;
-@@ -5352,6 +5370,181 @@ void Match::EndEntrance() {
+@@ -5352,6 +5371,181 @@ void Match::EndEntrance() {
    }
  }
  
@@ -744,7 +752,7 @@ index 863c8c6..6b14bee 100644
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5569,67 @@ void Match::Process() {
+@@ -5376,6 +5570,77 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
@@ -756,6 +764,16 @@ index 863c8c6..6b14bee 100644
 +    static int trkTick = 0;
 +    static std::map<int, std::string> trkAnimSeen;
 +    if (!trkTried) { trkTried = true; if (const char* f = getenv("ZF_TRACK")) trk = fopen(f, "w"); }
++    static long trkFrames = 0;
++    if (trk && g_zfRecordedFrames.load() != trkFrames) {
++      trkFrames = g_zfRecordedFrames.load();
++      std::lock_guard<std::mutex> lock(g_zfCamMutex);
++      const ZfCam& c = g_zfRecorded;
++      fprintf(trk, "R %ld %lu %d %d", c.frame, c.ms, c.w, c.h);
++      for (int i = 0; i < 16; i++) fprintf(trk, " %.6g", c.proj[i]);
++      for (int i = 0; i < 16; i++) fprintf(trk, " %.6g", c.view[i]);
++      fprintf(trk, "\n");
++    }
 +    if (trk && (trkTick++ % 4) == 0) {
 +      const Vector3 b = GetBall()->Predict(0);
 +      fprintf(trk, "F %lu %d %d %.3f %.3f %.3f", GetActualTime_ms(), IsInPlay() ? 1 : 0,
@@ -812,7 +830,7 @@ index 863c8c6..6b14bee 100644
    // The cutscene's clock runs on the match's own delta, so pausing holds it where it
    // is. Space skips it, as PES lets you skip a cutscene.
    //
-@@ -5511,7 +5765,7 @@ void Match::Process() {
+@@ -5511,7 +5776,7 @@ void Match::Process() {
      auto mentalImage = std::make_shared<MentalImage>(this);
      mentalImage->TakeSnapshot();
      mentalImages.insert(mentalImages.begin(), mentalImage);
@@ -821,6 +839,14 @@ index 863c8c6..6b14bee 100644
        mentalImages.pop_back();
      }
  
+@@ -6029,6 +6294,7 @@ void Match::Put() {
+     * gameSequenceInfo.sequenceTime_ms);
+   */
+ 
++  g_zfPutMs.store(GetActualTime_ms());
+   camera->SetPosition(Vector3(0, 0, 0), false);
+   camera->SetRotation(fetchedbuf_cameraOrientation, false);
+   cameraNode->SetPosition(fetchedbuf_cameraNodePosition, false);
 diff --git a/src/onthepitch/momentum.hpp b/src/onthepitch/momentum.hpp
 new file mode 100644
 index 0000000..f2e08c2
@@ -1540,13 +1566,15 @@ index 0000000..904789d
 +};
 +}  // namespace blunted
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-index 71227db..5522289 100644
+index 71227db..d72d056 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
 +++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-@@ -18,6 +18,94 @@
+@@ -17,6 +17,95 @@
+ // :)
  
  #include "opengl_renderer3d.hpp"
- 
++#include "../../../utils/zf_recording.hpp"
++
 +// HARIX on phones: the same renderer on OpenGL ES 3.0 (Android). ZF_GLES turns it on anywhere (a desktop with
 +// Mesa's GLES can test it); __ANDROID__ always does.
 +#if defined(__ANDROID__) && !defined(ZF_GLES)
@@ -1634,11 +1662,10 @@ index 71227db..5522289 100644
 +  ScriptedGamepad::SetAuto(sx, sy, b.empty() ? "-" : b);
 +}
 +#endif
-+
+ 
  #include "autoexposure.hpp"
  
- #include <algorithm>
-@@ -235,7 +323,9 @@ void StartFrameRecording(const std::string& path) {
+@@ -235,7 +324,9 @@ void StartFrameRecording(const std::string& path) {
    }
    // No pacer thread at all for the overwhelmingly common case (no path):
    // every ordinary match calls this once at startup with an empty path.
@@ -1649,7 +1676,7 @@ index 71227db..5522289 100644
      frameRecordingPacerRun.store(true);
      frameRecordingPacer = std::thread(FrameRecordingPacerLoop);
    }
-@@ -252,7 +342,149 @@ void StopFrameRecording() {
+@@ -252,7 +343,149 @@ void StopFrameRecording() {
    frameRecordingPath.clear();
  }
  
@@ -1799,7 +1826,7 @@ index 71227db..5522289 100644
    SDL_GL_SwapWindow(window);
    presentedFrames++;
  
-@@ -308,6 +540,16 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
+@@ -308,6 +541,22 @@ void OpenGLRenderer3D::MeasureFrameBrightness() {
  }
  
  void OpenGLRenderer3D::WriteRecordedFrame() {
@@ -1808,7 +1835,13 @@ index 71227db..5522289 100644
 +    FrameRecordingPacerTick();   // each-frame mode: this frame, once
 +    // a stamp in the same stream as the engine's event prints, so a log line maps to its video frame
 +    static long recordedFrames = 0;
++    {
++      std::lock_guard<std::mutex> lock(g_zfCamMutex);
++      g_zfRecorded = g_zfPending;
++      g_zfRecorded.frame = recordedFrames;
++    }
 +    printf("@frame %ld\n", recordedFrames++);
++    g_zfRecordedFrames.store(recordedFrames);
 +  }
 +}
 +
@@ -1816,7 +1849,7 @@ index 71227db..5522289 100644
    std::lock_guard<std::mutex> lock(frameRecordingMutex);
    if (frameRecordingPath.empty() || frameRecordingGaveUp) return;
  
-@@ -628,6 +870,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
+@@ -628,6 +877,19 @@ void OpenGLRenderer3D::InitializeOverlayAndQuadBuffers() {
    quadBuffer = CreateSimpleVertexBuffer(quadVertices, sizeof(quadVertices));
  }
  
@@ -1836,7 +1869,7 @@ index 71227db..5522289 100644
  bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullscreen) {
    this->context_width = width;
    this->context_height = height;
-@@ -659,6 +914,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+@@ -659,6 +921,11 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
  
    SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
@@ -1848,7 +1881,7 @@ index 71227db..5522289 100644
  
    // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
    // SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
-@@ -716,7 +976,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
+@@ -716,7 +983,8 @@ bool OpenGLRenderer3D::CreateContext(int width, int height, int bpp, bool fullsc
  #define SDL_PROC(ret, func, params)                                               \
    do {                                                                            \
      *reinterpret_cast<void**>(&(mapping.func)) = SDL_GL_GetProcAddress(#func);    \
@@ -1858,7 +1891,7 @@ index 71227db..5522289 100644
        Log(e_FatalError, "OpenGLRenderer3D", "CreateContext",                      \
            "Couldn't load GL function " #func ": " + std::string(SDL_GetError())); \
        SDL_GL_DeleteContext(context);                                              \
-@@ -2159,6 +2420,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2159,6 +2427,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
      }
@@ -1873,7 +1906,7 @@ index 71227db..5522289 100644
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
      // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-@@ -2174,8 +2443,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2174,8 +2450,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
    }
  
    if (!multisample) {
@@ -1908,7 +1941,7 @@ index 71227db..5522289 100644
    } else {
      // todo: needs opengl 3.2 libs!
      // glTexImage2DMultiSample(GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 5,
-@@ -2261,7 +2556,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
+@@ -2261,7 +2563,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
    int h = source->h;
  
    SDL_LockSurface(source);
@@ -1968,7 +2001,7 @@ index 71227db..5522289 100644
    SDL_UnlockSurface(source);
  
    if (mipmaps) {
-@@ -2471,6 +2818,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
+@@ -2471,6 +2825,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
      source_flat.append("\n");
    }
  
@@ -1996,7 +2029,7 @@ index 71227db..5522289 100644
    const char* sourceChar = source_flat.c_str();
    mapping.glShaderSource(shaderID, 1, &sourceChar, nullptr);
    mapping.glCompileShader(shaderID);
-@@ -2986,6 +3354,9 @@ void OpenGLRenderer3D::operator()() {
+@@ -2986,6 +3361,9 @@ void OpenGLRenderer3D::operator()() {
            break;
        }
  
@@ -2018,6 +2051,35 @@ index 6cf6467..2e02c74 100644
    // Measures the presented frame for the exposure to adapt toward (autoexposure.hpp).
    void MeasureFrameBrightness();
    bool contextIsActive;
+diff --git a/src/systems/graphics/rendering/r3d_messages.cpp b/src/systems/graphics/rendering/r3d_messages.cpp
+index 987c7e9..6fb4bba 100644
+--- a/src/systems/graphics/rendering/r3d_messages.cpp
++++ b/src/systems/graphics/rendering/r3d_messages.cpp
+@@ -4,6 +4,7 @@
+ // :)
+ 
+ #include "r3d_messages.hpp"
++#include "../../../utils/zf_recording.hpp"
+ 
+ #include "autoexposure.hpp"
+ 
+@@ -29,6 +30,16 @@ bool Renderer3DMessage_RenderView::Execute(void* caller) {
+   Matrix4 projectionMatrix = renderer->CreatePerspectiveMatrix(
+       view.width / (view.height * 1.0f), buffer.cameraNearCap, buffer.cameraFarCap);
+   Matrix4 viewMatrix = buffer.cameraMatrix;
++  {
++    std::lock_guard<std::mutex> lock(g_zfCamMutex);
++    for (int i = 0; i < 16; i++) {
++      g_zfPending.proj[i] = projectionMatrix.elements[i];
++      g_zfPending.view[i] = viewMatrix.elements[i];
++    }
++    g_zfPending.w = view.width;
++    g_zfPending.h = view.height;
++    g_zfPending.ms = g_zfPutMs.load();
++  }
+ 
+   // not sorting actually seems to be fastest atm. (the sorting being slower than the performance
+   // win by reducing state changes)
 diff --git a/src/systems/graphics/rendering/sdl_glfuncs.h b/src/systems/graphics/rendering/sdl_glfuncs.h
 index 4fbb66d..43f2915 100644
 --- a/src/systems/graphics/rendering/sdl_glfuncs.h
@@ -2028,6 +2090,32 @@ index 4fbb66d..43f2915 100644
  SDL_PROC(void,glViewport,(GLint x, GLint y, GLsizei width, GLsizei height))
 +SDL_PROC(void,glUniform4f,(GLint,GLfloat,GLfloat,GLfloat,GLfloat))
 +SDL_PROC(void,glDisableVertexAttribArray,(GLuint))
+diff --git a/src/utils/zf_recording.hpp b/src/utils/zf_recording.hpp
+new file mode 100644
+index 0000000..c144037
+--- /dev/null
++++ b/src/utils/zf_recording.hpp
+@@ -0,0 +1,20 @@
++// HARIX: ties each recorded video frame to its game moment and camera, for checking picture readers against
++// the truth (harix/tools/analysis/ayn_check.py). Match::Put stamps the game time of the state it hands to the
++// renderer; the render pass copies that stamp and its camera matrices into "pending"; when the recorder writes
++// the frame, pending becomes "recorded" with the frame number. The ZF_TRACK writer prints
++// "R <frame> <game ms> <view w> <view h> <projection 16> <view 16>" for each new recorded frame.
++#pragma once
++#include <atomic>
++#include <mutex>
++
++struct ZfCam {
++  long frame = -1;
++  unsigned long ms = 0;
++  int w = 0, h = 0;
++  float proj[16] = {0}, view[16] = {0};
++};
++
++inline std::atomic<long> g_zfRecordedFrames{0};
++inline std::atomic<unsigned long> g_zfPutMs{0};
++inline std::mutex g_zfCamMutex;
++inline ZfCam g_zfPending, g_zfRecorded;
 diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
 index b9553d2..a387fde 100644
 --- a/tests/CMakeLists.txt

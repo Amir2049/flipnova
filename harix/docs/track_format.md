@@ -36,6 +36,20 @@ Each player is one token, 8 fields joined by `:`:
 | `feet_deg` | facing of the feet, degrees from +x, rounded |
 | `torso_deg` | facing of the torso, degrees from +x, rounded. Used for scanning analysis |
 
+## Recorded video frames (optional)
+
+With the frame recorder on (`frame_recording_path`) the engine also writes, once per video frame it records:
+
+```
+R <frame> <ms> <w> <h> <projection 16> <view 16>
+```
+
+`frame` is the video frame number (from 0, menus included), `ms` the match clock of the state that frame shows,
+`w h` the view size, then the projection and view matrices the renderer drew it with, row-major. A world point
+(x, y, z) lands at pixel ((ndc_x + 1) / 2 · w, (1 − ndc_y) / 2 · h) with ndc = (P · V · [x y z 1]) / w_clip.
+`ayn_check.py` uses these lines to check readers of the picture against the truth. The recorder can write the
+picture flipped; `ayn_check.py` finds the orientation and any lag between `ms` and the drawn state by itself.
+
 ## Pitch coordinates
 
 - Metres, origin at the centre spot.

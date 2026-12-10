@@ -28,7 +28,17 @@ import numpy as np
 
 
 def load(models):
+    """DWPose set (yolox_l.onnx + dw-ll_ucoco_384.onnx) or, when present, the light MMPose set (Apache-2.0):
+    yolox_m.onnx (YOLOX-m HumanArt, NMS inside) + rtmpose_m.onnx (RTMPose-m body7, 17 COCO points), about 5x
+    faster on a CPU; the torso and head angles use only COCO points, so both sets give the same reads"""
+    import os
     from rtmlib import RTMPose
+    if os.path.exists(f"{models}/yolox_m.onnx") and os.path.exists(f"{models}/rtmpose_m.onnx"):
+        from rtmlib import YOLOX
+        det = YOLOX(f"{models}/yolox_m.onnx", model_input_size=(640, 640), backend="onnxruntime", device="cpu")
+        pose = RTMPose(f"{models}/rtmpose_m.onnx", model_input_size=(192, 256), backend="onnxruntime",
+                       device="cpu")
+        return det, pose
     import onnxruntime as ort
     det = ort.InferenceSession(f"{models}/yolox_l.onnx", providers=["CPUExecutionProvider"])
     pose = RTMPose(f"{models}/dw-ll_ucoco_384.onnx", model_input_size=(288, 384), backend="onnxruntime",
@@ -38,6 +48,9 @@ def load(models):
 
 def _yolox(det, tile, score_thr):
     """raw YOLOX output -> person boxes in tile pixels"""
+    if callable(det):                     # rtmlib YOLOX with NMS inside: boxes only, already above 0.3
+        b = np.asarray(det(tile), float).reshape(-1, 4)
+        return b, np.ones(len(b))
     h, w = tile.shape[:2]
     r = min(640 / h, 640 / w)
     pad = np.full((640, 640, 3), 114, np.uint8)
@@ -78,7 +91,46 @@ def detect(det, img, scale=2.0, score_thr=0.25):
     keep = cv2.dnn.NMSBoxes([[float(v[0]), float(v[1]), float(v[2] - v[0]), float(v[3] - v[1])] for v in b],
                             s.tolist(), score_thr, 0.45)
     keep = np.array(keep).reshape(-1)
-    return b[keep], s[keep]
+    b, s = b[keep], s[keep]
+    return _drop_nested(b, s)
+
+
+def _drop_nested(b, s, inside=0.7):
+    """tiles overlap, so one player can come back as a whole box and a part box; drop a box mostly inside a
+    bigger one"""
+    area = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
+    drop = np.zeros(len(b), bool)
+    for i in range(len(b)):
+        for j in range(len(b)):
+            if i == j or area[j] <= area[i] or drop[j]:
+                continue
+            ix = max(0, min(b[i, 2], b[j, 2]) - max(b[i, 0], b[j, 0]))
+            iy = max(0, min(b[i, 3], b[j, 3]) - max(b[i, 1], b[j, 1]))
+            if ix * iy >= inside * area[i]:
+                drop[i] = True
+                break
+    return b[~drop], s[~drop]
+
+
+def on_pitch(img, boxes, need=0.35):
+    """keep boxes standing on grass: the strip under the feet is mostly green (drops the crowd, benches and
+    advertising boards, which a person detector also finds)"""
+    if not len(boxes):
+        return np.zeros(0, bool)
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    H, W = img.shape[:2]
+    keep = []
+    for x0, y0, x1, y1 in boxes:
+        bh = y1 - y0
+        ya, yb = int(np.clip(y1 - 0.1 * bh, 0, H - 1)), int(np.clip(y1 + 0.25 * bh, 1, H))
+        xa, xb = int(np.clip(x0 - 0.5 * (x1 - x0), 0, W - 1)), int(np.clip(x1 + 0.5 * (x1 - x0), 1, W))
+        strip = hsv[ya:yb, xa:xb].reshape(-1, 3)
+        if not len(strip):
+            keep.append(False)
+            continue
+        green = (strip[:, 0] >= 30) & (strip[:, 0] <= 90) & (strip[:, 1] >= 50) & (strip[:, 2] >= 40)
+        keep.append(green.mean() >= need)
+    return np.array(keep)
 
 
 # COCO body keypoints inside the 133-point whole-body set
@@ -186,6 +238,7 @@ def main():
     ap.add_argument("--every", type=int, default=2)
     ap.add_argument("--scale", type=float, default=2.0)
     ap.add_argument("--preview")
+    ap.add_argument("--all-people", action="store_true", help="keep people off the grass too (crowd, benches)")
     ap.add_argument("--max-frames", type=int, default=10 ** 9)
     a = ap.parse_args()
     det, pose = load(a.models)
@@ -195,6 +248,9 @@ def main():
         if n >= a.max_frames:
             break
         boxes, scores = detect(det, img, a.scale)
+        if not a.all_people and len(boxes):
+            k = on_pitch(img, boxes)
+            boxes, scores = boxes[k], scores[k]
         rows = []
         if len(boxes):
             kps, kcs = pose(img, bboxes=boxes.tolist())
