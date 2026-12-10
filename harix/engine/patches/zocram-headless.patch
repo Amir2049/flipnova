@@ -507,7 +507,7 @@ index eec993e..b4c1f5c 100644
  // (the engine's 0.6 default) reproduces the behaviour the engine shipped with.
  
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..20b3868 100644
+index 863c8c6..b74f369 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -535,7 +535,24 @@ index 863c8c6..20b3868 100644
  const float excitementEventDecayRate = 0.99f;  // per 10ms tick
  const float crowdGainUpdateThreshold = 0.001f;
  
-@@ -4763,6 +4765,11 @@ void Match::UpdateIngameCamera() {
+@@ -1402,6 +1404,16 @@ void Match::SetSunParams() {
+   Vector3 sunPos =
+       Vector3(sunSource.direction[0], sunSource.direction[1], sunSource.direction[2]);
+   sunPos.Normalize();
++  // graphics_sun_elevation (degrees) lifts the default sun, keeping its bearing: the higher it
++  // stands, the less of the pitch the stands put in shadow (PES's day grounds are evenly lit)
++  const float sunElevation = GetConfiguration()->GetReal("graphics_sun_elevation", 68.0f);
++  if (!haveStadiumSun && sunElevation > 0.0f) {
++    const float e = std::min(sunElevation, 89.0f) * pi / 180.0f;
++    const float flat = std::sqrt(sunPos.coords[0] * sunPos.coords[0] + sunPos.coords[1] * sunPos.coords[1]);
++    if (flat > 1e-4f) {
++      sunPos = Vector3(sunPos.coords[0] / flat * std::cos(e), sunPos.coords[1] / flat * std::cos(e), std::sin(e));
++    }
++  }
+   sunNode->GetObject("sun")->SetPosition(sunPos * 10000.0f);
+ 
+   float defaultRadius = 1000000.0f;
+@@ -4763,6 +4775,11 @@ void Match::UpdateIngameCamera() {
    height = cameraUserHeight * 1.5f;
  
    float playerBias = 0.6f;  // 0.7f;
@@ -547,7 +564,7 @@ index 863c8c6..20b3868 100644
    Vector3 ballPos = ball->Predict(0) * (1.0f - playerBias) +
                      GetDesignatedPossessionPlayer()->GetPosition() * playerBias;
    // look in possession player's direction
-@@ -4809,13 +4816,21 @@ void Match::UpdateIngameCamera() {
+@@ -4809,13 +4826,21 @@ void Match::UpdateIngameCamera() {
    }
  
    average /= count;
@@ -570,7 +587,7 @@ index 863c8c6..20b3868 100644
  
    if (!IsGoalScored() || (IsGoalScored() && goalScoredTimer < 1000)) {
      if (camMethod == 1) {
-@@ -4868,7 +4883,11 @@ void Match::UpdateIngameCamera() {
+@@ -4868,7 +4893,11 @@ void Match::UpdateIngameCamera() {
      // The broadcast camera is computed, not authored: when its next step would
      // pass through a stand it holds its ground instead of flying through the
      // ring (dbgink, 958 s). Authored tracks are never touched.
@@ -583,7 +600,7 @@ index 863c8c6..20b3868 100644
        cameraNodePosition = cameraLastGood;
      } else {
        cameraLastGood = cameraNodePosition;
-@@ -5352,6 +5371,181 @@ void Match::EndEntrance() {
+@@ -5352,6 +5381,181 @@ void Match::EndEntrance() {
    }
  }
  
@@ -765,7 +782,7 @@ index 863c8c6..20b3868 100644
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5570,86 @@ void Match::Process() {
+@@ -5376,6 +5580,86 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
@@ -852,7 +869,7 @@ index 863c8c6..20b3868 100644
    // The cutscene's clock runs on the match's own delta, so pausing holds it where it
    // is. Space skips it, as PES lets you skip a cutscene.
    //
-@@ -5511,7 +5785,7 @@ void Match::Process() {
+@@ -5511,7 +5795,7 @@ void Match::Process() {
      auto mentalImage = std::make_shared<MentalImage>(this);
      mentalImage->TakeSnapshot();
      mentalImages.insert(mentalImages.begin(), mentalImage);
@@ -861,7 +878,7 @@ index 863c8c6..20b3868 100644
        mentalImages.pop_back();
      }
  
-@@ -6029,6 +6303,7 @@ void Match::Put() {
+@@ -6029,6 +6313,7 @@ void Match::Put() {
      * gameSequenceInfo.sequenceTime_ms);
    */
  
@@ -1437,6 +1454,28 @@ index a5e407a..06b094a 100644
  }
  
  void PlayerBase::SetExternalController(IController* externalController) {
+diff --git a/src/onthepitch/proceduralpitch.cpp b/src/onthepitch/proceduralpitch.cpp
+index 4b5ced0..8b15c3c 100644
+--- a/src/onthepitch/proceduralpitch.cpp
++++ b/src/onthepitch/proceduralpitch.cpp
+@@ -129,6 +129,17 @@ Uint32 GetPitchDiffuseColor(SDL_Surface* pitchSurf, float xCoord, float yCoord)
+   g *= darkness;
+   b *= darkness;
+ 
++  // per-channel gain on the turf, so the rendered grass can be matched to a measured target
++  // (defaults matched to PES 2017 wide footage: mean grass RGB 122,133,68 rendered vs 116,137,73)
++  static const float gainR = GetConfiguration()->GetReal("graphics_pitch_gain_r", 2.1f);
++  static const float gainG = GetConfiguration()->GetReal("graphics_pitch_gain_g", 1.55f);
++  static const float gainB = GetConfiguration()->GetReal("graphics_pitch_gain_b", 2.3f);
++  if (!usingStadiumTurf) {  // a stadium's own turf is already its own colour
++    r *= gainR;
++    g *= gainG;
++    b *= gainB;
++  }
++
+   float overlayX = ((xCoord / pitchFullHalfW) * 0.5f + 0.5f) * overlayTexW;
+   float overlayY = ((yCoord / pitchFullHalfH) * 0.5f + 0.5f) * overlayTexH;
+   Vector3 overlay = BilinearSample(overlayTex, overlayX, overlayY, overlayTexW, overlayTexH);
 diff --git a/src/onthepitch/teamAIcontroller.cpp b/src/onthepitch/teamAIcontroller.cpp
 index f8b0ad1..14cd141 100644
 --- a/src/onthepitch/teamAIcontroller.cpp
@@ -2074,7 +2113,7 @@ index 6cf6467..2e02c74 100644
    void MeasureFrameBrightness();
    bool contextIsActive;
 diff --git a/src/systems/graphics/rendering/r3d_messages.cpp b/src/systems/graphics/rendering/r3d_messages.cpp
-index 987c7e9..6fb4bba 100644
+index 987c7e9..0abb0e6 100644
 --- a/src/systems/graphics/rendering/r3d_messages.cpp
 +++ b/src/systems/graphics/rendering/r3d_messages.cpp
 @@ -4,6 +4,7 @@
@@ -2102,6 +2141,18 @@ index 987c7e9..6fb4bba 100644
  
    // not sorting actually seems to be fastest atm. (the sorting being slower than the performance
    // win by reducing state changes)
+@@ -321,7 +332,10 @@ bool Renderer3DMessage_RenderView::Execute(void* caller) {
+   // half-life, the way an eye adapts. graphics_exposure_half_life is that time in
+   // seconds; 0 turns the smoothing off and 0 for the key turns the whole thing off.
+   {
+-    const float key = GetConfiguration()->GetReal("graphics_exposure_key", 0.45f);
++    // Default 0 (fixed exposure, like a broadcast camera): adapting to what is in view
++    // swung the grass by 3x between a shot toward the stands and one down the pitch
++    // (per-frame green 66..205 on the stock ground; 110..152 with it off).
++    const float key = GetConfiguration()->GetReal("graphics_exposure_key", 0.0f);
+     const float minGain = GetConfiguration()->GetReal("graphics_exposure_min_gain", 0.55f);
+     const float maxGain = GetConfiguration()->GetReal("graphics_exposure_max_gain", 1.6f);
+     const float halfLife = GetConfiguration()->GetReal("graphics_exposure_half_life", 1.2f);
 diff --git a/src/systems/graphics/rendering/sdl_glfuncs.h b/src/systems/graphics/rendering/sdl_glfuncs.h
 index 4fbb66d..43f2915 100644
 --- a/src/systems/graphics/rendering/sdl_glfuncs.h

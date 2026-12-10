@@ -1704,9 +1704,9 @@
     "semantic_hash": ""
   },
   "harix/tools/analysis/scout_video.py": {
-    "mtime": 1796826054.391651,
-    "seen": 1796826114.201435,
-    "ast_hash": "32433b9f114382e10ccf6141c70dfe83",
+    "mtime": 1796911403.8415356,
+    "seen": 1796934626.6051447,
+    "ast_hash": "5b260a38aa4a2774026c8d443db8204f",
     "semantic_hash": ""
   },
   "harix/tools/analysis/mizan/__init__.py": {
@@ -1746,9 +1746,9 @@
     "semantic_hash": ""
   },
   "harix/tools/analysis/mizan/metrics.py": {
-    "mtime": 1796847980.4272351,
-    "seen": 1796895806.1266718,
-    "ast_hash": "a6153888e1e6e79385395ec3d3e55b53",
+    "mtime": 1796904682.3214464,
+    "seen": 1796934626.6051211,
+    "ast_hash": "7480688f87aa0250d5f10ad055ce3c4d",
     "semantic_hash": ""
   },
   "harix/tools/analysis/mizan/model.py": {
@@ -1758,9 +1758,9 @@
     "semantic_hash": ""
   },
   "harix/tools/analysis/mizan/report.py": {
-    "mtime": 1796844263.4689183,
-    "seen": 1796895806.1266763,
-    "ast_hash": "671f8a7b47d2b996566b7309270c0eab",
+    "mtime": 1796897666.953366,
+    "seen": 1796934626.6051269,
+    "ast_hash": "c4a4cf8ce481f14a8acf91a7d0eed9d4",
     "semantic_hash": ""
   },
   "harix/tools/analysis/mizan/run_harix.sh": {
@@ -1824,9 +1824,9 @@
     "semantic_hash": ""
   },
   "harix/tools/analysis/tests/test_mizan_metrics.py": {
-    "mtime": 1796847693.2228913,
-    "seen": 1796895806.1267064,
-    "ast_hash": "2f049a20a71bdf9223a7a4b8ca3c7cf9",
+    "mtime": 1796904682.321019,
+    "seen": 1796934626.605152,
+    "ast_hash": "85b10306fe9d6884fd2e3b04dca970c0",
     "semantic_hash": ""
   },
   "harix/tools/analysis/tests/test_mizan_report.py": {
@@ -1866,9 +1866,9 @@
     "semantic_hash": ""
   },
   "harix/tools/analysis/turing_proof.py": {
-    "mtime": 1796895209.5917025,
-    "seen": 1796895806.1267183,
-    "ast_hash": "56c2b8ab603dd54ac4509b36e81923b6",
+    "mtime": 1796896594.165691,
+    "seen": 1796934626.6051624,
+    "ast_hash": "201bac429b19cf88dfc1aab4e0fba120",
     "semantic_hash": ""
   },
   "docs/superpowers/plans/2026-12-09-pes2017-feel.md": {
@@ -1890,21 +1890,21 @@
     "semantic_hash": ""
   },
   "harix/docs/tools_ar.md": {
-    "mtime": 1796895273.2797062,
-    "seen": 1796895806.1270618,
-    "ast_hash": "39ff44ec0ff0a4718e0e503e9e87b6ec",
+    "mtime": 1796904280.9330287,
+    "seen": 1796934626.6053767,
+    "ast_hash": "b59ad4a63b776b5f59d04d915923fa80",
     "semantic_hash": ""
   },
   "harix/docs/track_format.md": {
-    "mtime": 1796842146.759392,
-    "seen": 1796895806.1270633,
-    "ast_hash": "d3fd0a2c8045969b5345dc4a04867083",
+    "mtime": 1796905813.8833508,
+    "seen": 1796934626.6053777,
+    "ast_hash": "116a700662e90629eef8b2c82759cc03",
     "semantic_hash": ""
   },
   "harix/tools/analysis/mizan/METRICS.md": {
-    "mtime": 1796847721.9821014,
-    "seen": 1796895806.1270733,
-    "ast_hash": "1216adaf031b0d63a69d4e60e3a41a13",
+    "mtime": 1796897701.639152,
+    "seen": 1796934626.6053836,
+    "ast_hash": "4318ebb387336935d93f482cc618cccf",
     "semantic_hash": ""
   },
   "reports/\u0627\u0644\u0637\u0631\u064a\u0642 \u0644\u0625\u062d\u0633\u0627\u0633 \u0628\u064a\u0633 21.md": {
@@ -1941,6 +1941,96 @@
     "mtime": 1796827085.815688,
     "seen": 1796895806.1270983,
     "ast_hash": "79dc7f7733418d36c261a2c9e6ea83c5",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/ayn_check.py": {
+    "mtime": 1796905772.533018,
+    "seen": 1796934626.6051044,
+    "ast_hash": "83870778a4739b3b871f92edeeed0e59",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/crosscheck.py": {
+    "mtime": 1796898317.6222677,
+    "seen": 1796934626.6051066,
+    "ast_hash": "eeda85145928d48bb3a33e447b67cb9f",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/mizan/openmetrics.py": {
+    "mtime": 1796897842.102961,
+    "seen": 1796934626.6051252,
+    "ast_hash": "129f8afb2a5c1eb7aa12ed6e2aad7139",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/scout_stats.py": {
+    "mtime": 1796904396.2442486,
+    "seen": 1796934626.6051433,
+    "ast_hash": "bb098b0e23b2e8d23e27248cb5e21a2a",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_ayn_head.py": {
+    "mtime": 1796905781.630194,
+    "seen": 1796934626.6051471,
+    "ast_hash": "c47eeae5b1eb1b32d798a77027b9e859",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_mizan_openmetrics.py": {
+    "mtime": 1796897840.4050481,
+    "seen": 1796934626.6051533,
+    "ast_hash": "ac43fcfa6145feaea4f1172e84dd3637",
+    "semantic_hash": ""
+  },
+  "harix/tools/analysis/tests/test_scout_stats.py": {
+    "mtime": 1796904408.7981284,
+    "seen": 1796934626.6051593,
+    "ast_hash": "86732f08882574a835aa5a4047aa61c6",
+    "semantic_hash": ""
+  },
+  "harix/tools/data/build_original_data.sh": {
+    "mtime": 1796934568.5342717,
+    "seen": 1796934626.6051662,
+    "ast_hash": "9558ac5a2f8a53c1d6a26a8cd13eff66",
+    "semantic_hash": ""
+  },
+  "harix/tools/data/original_league.py": {
+    "mtime": 1796934319.1526992,
+    "seen": 1796934626.6051683,
+    "ast_hash": "2480cef9d09ee81a06b074a0f5766c51",
+    "semantic_hash": ""
+  },
+  "harix/tools/kits/make_kits.py": {
+    "mtime": 1796911582.2082262,
+    "seen": 1796934626.60517,
+    "ast_hash": "95d50d14c31248c2989e62fc38591147",
+    "semantic_hash": ""
+  },
+  "harix/tools/look/copy_look.py": {
+    "mtime": 1796933709.9064722,
+    "seen": 1796934626.605171,
+    "ast_hash": "03cfbbdccb96b2d8a3791c725f910016",
+    "semantic_hash": ""
+  },
+  "harix/tools/pitch/make_pitch_overlay.py": {
+    "mtime": 1796934180.6686985,
+    "seen": 1796934626.6051724,
+    "ast_hash": "9f94386fdcc30394b86f39ac56189fca",
+    "semantic_hash": ""
+  },
+  "tests/test_copy_look.py": {
+    "mtime": 1796933709.9099894,
+    "seen": 1796934626.6052365,
+    "ast_hash": "ee17f4f96bfde709c749a677871715c3",
+    "semantic_hash": ""
+  },
+  "tests/test_original_league.py": {
+    "mtime": 1796934319.1580322,
+    "seen": 1796934626.6052377,
+    "ast_hash": "5ece1320883127d902baf87980b8408d",
+    "semantic_hash": ""
+  },
+  "tests/test_pitch_overlay.py": {
+    "mtime": 1796934199.8472354,
+    "seen": 1796934626.6052387,
+    "ast_hash": "3eef933a33a89542ba1959e8be8137b2",
     "semantic_hash": ""
   }
 }
