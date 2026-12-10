@@ -507,7 +507,7 @@ index eec993e..b4c1f5c 100644
  // (the engine's 0.6 default) reproduces the behaviour the engine shipped with.
  
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..b74f369 100644
+index 863c8c6..1b39820 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -541,7 +541,7 @@ index 863c8c6..b74f369 100644
    sunPos.Normalize();
 +  // graphics_sun_elevation (degrees) lifts the default sun, keeping its bearing: the higher it
 +  // stands, the less of the pitch the stands put in shadow (PES's day grounds are evenly lit)
-+  const float sunElevation = GetConfiguration()->GetReal("graphics_sun_elevation", 68.0f);
++  const float sunElevation = GetConfiguration()->GetReal("graphics_sun_elevation", 80.0f);
 +  if (!haveStadiumSun && sunElevation > 0.0f) {
 +    const float e = std::min(sunElevation, 89.0f) * pi / 180.0f;
 +    const float flat = std::sqrt(sunPos.coords[0] * sunPos.coords[0] + sunPos.coords[1] * sunPos.coords[1]);
@@ -1455,18 +1455,98 @@ index a5e407a..06b094a 100644
  
  void PlayerBase::SetExternalController(IController* externalController) {
 diff --git a/src/onthepitch/proceduralpitch.cpp b/src/onthepitch/proceduralpitch.cpp
-index 4b5ced0..8b15c3c 100644
+index 4b5ced0..8f33ae9 100644
 --- a/src/onthepitch/proceduralpitch.cpp
 +++ b/src/onthepitch/proceduralpitch.cpp
-@@ -129,6 +129,17 @@ Uint32 GetPitchDiffuseColor(SDL_Surface* pitchSurf, float xCoord, float yCoord)
+@@ -62,11 +62,55 @@ T BilinearSample(T* tex, float x, float y, int w, int h) {
+   return result;
+ }
+ 
++// The turf's look, tunable from the config so it can be matched to a reference frame
++// without a rebuild. Defaults are matched to PES 2017 broadcast-camera footage with
++// harix's grass meter (fine grain, broad variation, band coherence, mean colour):
++// PES grain 0.020-0.024 / broad 0.048-0.070; the stock turf measured 0.057 / 0.088,
++// blotchy and grainy, with no visible mowing. Engine originals in brackets.
++//   graphics_pitch_detail   share of the tiled grass photo in the albedo (0.3)
++//   graphics_pitch_perlin   large-scale perlin patchiness (0.4)
++//   graphics_pitch_jitter   per-texel jitter of the perlin lookup, in texels (2.5) - grain
++//   graphics_pitch_stripe_m / _contrast   mowing bands across the length: width in
++//                           metres and +-brightness (0: none). PES mows its pitch in
++//                           bands you can see from the broadcast camera; the stock pitch
++//                           only had them in the normal map, visible at one sun angle.
++//   graphics_pitch_stripe_edge  how sharp a band's edge is (tanh gain)
++//   graphics_pitch_edge_darkening  the "fake ambient occlusion" darkening toward the
++//                           corners (0.18); PES lights its turf evenly end to end
++//   (graphics_pitch_mow_normal now defaults to 0: the normal map's mown lines ran both
++//   ways, an 11 m checkerboard, where PES's bands run one way only)
++//   graphics_pitch_normal_noise / graphics_pitch_mow_normal   per-texel normal noise
++//                           (0.06) and the strength of the mown lines in the normal map (1)
++struct TurfLook {
++  float detail, perlin, jitter, stripeM, stripeContrast, normalNoise, mowNormal, stripeEdge,
++      edgeDarkening;
++};
++static const TurfLook& Turf() {
++  static const TurfLook t = {
++      (float)GetConfiguration()->GetReal("graphics_pitch_detail", 0.12f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_perlin", 0.06f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_jitter", 0.0f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_stripe_m", 5.25f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_stripe_contrast", 0.028f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_normal_noise", 0.02f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_mow_normal", 0.0f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_stripe_edge", 8.0f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_edge_darkening", 0.05f)};
++  return t;
++}
++
++// +-1 across alternate mowing bands, with soft edges; bands are centred on the
++// halfway line so the pattern is symmetric end to end.
++static float MowBand(float x, float widthM) {
++  const float k = Turf().stripeEdge;
++  return std::tanh(k * std::sin(pi * (x / widthM + 0.5f))) / std::tanh(k);
++}
++
+ Uint32 GetPitchDiffuseColor(SDL_Surface* pitchSurf, float xCoord, float yCoord) {
+-  float texMultiplier = 0.3f;
++  float texMultiplier = Turf().detail;
+   float texScale = 0.32f;
+   float randomNoiseMultiplier = 0.0f;
+-  float perlinNoiseMultiplier = 0.4f;
++  float perlinNoiseMultiplier = Turf().perlin;
+   float brightness = 2.0f;
+ 
+   float r, g, b;
+@@ -90,7 +134,7 @@ Uint32 GetPitchDiffuseColor(SDL_Surface* pitchSurf, float xCoord, float yCoord)
+ 
+   float perlX = ((xCoord / pitchFullHalfW) * 0.5f + 0.5f) * perlinTexW;
+   float perlY = ((yCoord / pitchFullHalfH) * 0.5f + 0.5f) * perlinTexH;
+-  float randomSpread = 2.5f;
++  float randomSpread = Turf().jitter;
+   float randomX = fastrandom(-1, 1);
+   perlX = clamp(perlX + randomX * randomSpread, 0.0f, static_cast<float>(perlinTexW - 1));
+   float randomY = fastrandom(-1, 1);
+@@ -124,11 +168,29 @@ Uint32 GetPitchDiffuseColor(SDL_Surface* pitchSurf, float xCoord, float yCoord)
+                          0.7f,
+                      0.0, 1.0),
+                1.5f) *
+-          0.18f;
++          Turf().edgeDarkening;
+   r *= darkness;
    g *= darkness;
    b *= darkness;
  
++  if (Turf().stripeContrast != 0.0f) {
++    const float band = 1.0f + Turf().stripeContrast * MowBand(xCoord, Turf().stripeM);
++    r *= band;
++    g *= band;
++    b *= band;
++  }
++
 +  // per-channel gain on the turf, so the rendered grass can be matched to a measured target
 +  // (defaults matched to PES 2017 wide footage: mean grass RGB 122,133,68 rendered vs 116,137,73)
-+  static const float gainR = GetConfiguration()->GetReal("graphics_pitch_gain_r", 2.1f);
-+  static const float gainG = GetConfiguration()->GetReal("graphics_pitch_gain_g", 1.55f);
-+  static const float gainB = GetConfiguration()->GetReal("graphics_pitch_gain_b", 2.3f);
++  static const float gainR = GetConfiguration()->GetReal("graphics_pitch_gain_r", 2.01f);
++  static const float gainG = GetConfiguration()->GetReal("graphics_pitch_gain_g", 1.54f);
++  static const float gainB = GetConfiguration()->GetReal("graphics_pitch_gain_b", 2.27f);
 +  if (!usingStadiumTurf) {  // a stadium's own turf is already its own colour
 +    r *= gainR;
 +    g *= gainG;
@@ -1476,6 +1556,25 @@ index 4b5ced0..8b15c3c 100644
    float overlayX = ((xCoord / pitchFullHalfW) * 0.5f + 0.5f) * overlayTexW;
    float overlayY = ((yCoord / pitchFullHalfH) * 0.5f + 0.5f) * overlayTexH;
    Vector3 overlay = BilinearSample(overlayTex, overlayX, overlayY, overlayTexW, overlayTexH);
+@@ -182,15 +244,15 @@ float GetSmoothGrassDirection(float coord, float repeat, int transitionSharpness
+ 
+ Uint32 GetPitchNormalColor(SDL_Surface* pitchSurf, float xCoord, float yCoord,
+                            float repeatMultiplier) {
+-  float noisefac = 0.06f;
++  float noisefac = Turf().normalNoise;
+ 
+   Vector3 normal = Vector3(0, 0, 1);
+ 
+   if (fabs(xCoord) < pitchHalfW && fabs(yCoord) < pitchHalfH) {
+   float xRepeat = 11.0f * repeatMultiplier;
+   float yRepeat = 11.0f * repeatMultiplier;
+-  float xStrength = 0.12f;
+-  float yStrength = 0.1f;  // i *think* the mowing of the 'lateral' lines may undo the strength of
++  float xStrength = 0.12f * Turf().mowNormal;
++  float yStrength = 0.1f * Turf().mowNormal;  // i *think* the mowing of the 'lateral' lines may undo the strength of
+                             // these medial lines. so make this less apparent
+ 
+     int transitionSharpness = 5;
 diff --git a/src/onthepitch/teamAIcontroller.cpp b/src/onthepitch/teamAIcontroller.cpp
 index f8b0ad1..14cd141 100644
 --- a/src/onthepitch/teamAIcontroller.cpp

@@ -10,7 +10,7 @@ Mapping (proceduralpitch.cpp): texture u = (x / pitchFullHalfW) * 0.5 + 0.5, v l
 with pitchFullHalfH; the texture spans the full 120 x 80 m including the rim, so a
 metre is a different number of pixels across than down and circles are ellipses here.
 
-    make_pitch_overlay.py --out overlay.png [--size 4096x2048] [--line 0.12]
+    make_pitch_overlay.py --out overlay.png [--size 4096x2048] [--line 0.08]
 """
 
 import argparse
@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 
 HALF_W, HALF_H = 52.5, 34.0          # gametypes.hpp pitchHalfW / pitchHalfH
 FULL_HALF_W, FULL_HALF_H = 60.0, 40.0  # pitchFullHalfW / pitchFullHalfH
-LINE = 0.12                          # m; Law 1: no wider than 12 cm
+LINE = 0.08                          # m; Law 1: no wider than 12 cm
 SS = 2                               # supersampling, for smooth edges
 COLOUR = (246, 246, 240)             # painted white
 ALPHA = 0.92
