@@ -162,7 +162,7 @@ def calibrate(video, cams, frames, fms, det, every, n=6, lags=range(-600, 601, 4
     return f, lag
 
 
-def evaluate(video, track, models, every=1, preview=None, max_frames=10 ** 9, log=sys.stderr):
+def evaluate(video, track, models, every=1, preview=None, max_frames=10 ** 9, log=sys.stderr, pitch_filter=True):
     cams, frames = read_track(track)
     fms = np.array(sorted(frames))
     det, pose = scout_video.load(models)
@@ -183,6 +183,8 @@ def evaluate(video, track, models, every=1, preview=None, max_frames=10 ** 9, lo
         keys, base, fp, heights, inside = _feet(P, V, w, h, ps)
         idx = np.flatnonzero(inside)
         boxes, _ = scout_video.detect(det, img)
+        if pitch_filter and len(boxes):
+            boxes = boxes[scout_video.on_pitch(img, boxes)]     # what scout_video keeps by default
         pairs = match(fp[idx], heights[idx], boxes)
         seen += len(idx)
         found += len(pairs)
@@ -254,8 +256,10 @@ def main():
     ap.add_argument("--max-frames", type=int, default=10 ** 9)
     ap.add_argument("--preview")
     ap.add_argument("--md")
+    ap.add_argument("--all-people", action="store_true", help="skip the pitch filter scout_video uses by default")
     a = ap.parse_args()
-    r = evaluate(a.video, a.track, a.models, a.every, preview=a.preview, max_frames=a.max_frames)
+    r = evaluate(a.video, a.track, a.models, a.every, preview=a.preview, max_frames=a.max_frames,
+                 pitch_filter=not a.all_people)
     md = to_md(r)
     if a.md:
         open(a.md, "w").write(md)

@@ -150,3 +150,21 @@ def test_reaction_latency_is_the_answer_not_the_background():
         for bg in (0.3, 2.0):
             got = metrics.reaction_latency(_reacting_match(delay, bg, seed=int(delay * 10 + bg * 7)))
             assert abs(got - delay) <= 0.12, (delay, bg, got)
+
+
+def test_shots_without_outcomes_give_no_on_target_share():
+    # SkillCorner marks shots but not where they went: that is unknown, not "all missed"
+    m = _match(25 * 60, _run(5.0))
+    m.events = [model.Event(1.0, "shot", 0, None), model.Event(2.0, "shot", 1, None)]
+    m.reported_kinds = {"shot"}
+    r = metrics.events(m)
+    assert abs(r["shots"] - 180.0) < 1e-6
+    assert math.isnan(r["on_target_pct"]) and math.isnan(r["save_pct"])
+
+
+def test_saves_never_exceed_shots_on_target():
+    # the engine's own stats can count more saves than shots on target: the counts disagree, so the
+    # save share is unknown rather than above 100%
+    m = _match(25 * 60, _run(5.0))
+    m.totals = dict(shot=25, on_target=16, save=18)
+    assert math.isnan(metrics.events(m)["save_pct"])

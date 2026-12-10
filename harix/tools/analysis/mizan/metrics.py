@@ -315,8 +315,10 @@ def events(m):
         reported = getattr(m, "reported_kinds", None) or {e.kind for e in m.events}
         count = lambda kind: sum(1 for e in m.events if e.kind == kind) if kind in reported else NAN
         shots = count("shot")
-        on = sum(1 for e in m.events if e.kind == "shot" and e.outcome in ("on_target", "goal")) \
-            if "shot" in reported else NAN
+        shot_out = [e.outcome for e in m.events if e.kind == "shot"]
+        # a source that marks shots but not where they went (SkillCorner) leaves the share unknown
+        on = sum(1 for o in shot_out if o in ("on_target", "goal")) \
+            if "shot" in reported and any(o is not None for o in shot_out) else NAN
         saves = count("save")
         to = [e.outcome == "success" for e in m.events if e.kind == "take_on"]
         take_on = float(np.mean(to)) if to else NAN
@@ -329,7 +331,8 @@ def events(m):
     for name, kind in EVENT_COUNTS.items():
         r[name] = count(kind) * per90
     r["on_target_pct"] = on / shots if shots and not math.isnan(shots) else NAN
-    r["save_pct"] = saves / on if on and not math.isnan(on) else NAN
+    # more saves than shots on target means the source's counts disagree: unknown, not above 100%
+    r["save_pct"] = saves / on if on and not math.isnan(on) and saves <= on else NAN
     r["take_on_success"] = take_on
     return r
 
