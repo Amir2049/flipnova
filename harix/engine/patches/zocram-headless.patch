@@ -408,7 +408,7 @@ index a395d3d..4d23b6a 100644
  
  void EnvironmentManager::Pause_ms(int duration) {
 diff --git a/src/onthepitch/gameplaytuning.hpp b/src/onthepitch/gameplaytuning.hpp
-index eec993e..02c6697 100644
+index eec993e..b4c1f5c 100644
 --- a/src/onthepitch/gameplaytuning.hpp
 +++ b/src/onthepitch/gameplaytuning.hpp
 @@ -7,6 +7,7 @@
@@ -419,7 +419,7 @@ index eec993e..02c6697 100644
  
  #include "base/math/bluntmath.hpp"
  #include "base/properties.hpp"
-@@ -413,6 +414,37 @@ inline int GetReactionTime_ms(float reactionStat) {
+@@ -413,6 +414,73 @@ inline int GetReactionTime_ms(float reactionStat) {
    return int(std::round(80.0f - Clamp01(reactionStat) * 40.0f));
  }
  
@@ -441,6 +441,42 @@ index eec993e..02c6697 100644
 +  static const float slow = TuneValue("ZF_TUNE_PERCEPTION_SLOW_MS", 350.0f);
 +  static const float fast = TuneValue("ZF_TUNE_PERCEPTION_FAST_MS", 200.0f);
 +  return int(std::round(slow - Clamp01(reactionStat) * (slow - fast)));
++}
++
++// THIQL (momentum). MIZAN measured HARIX players at 26% of their running time above 3 m/s^2 of acceleration
++// and 10 changes of direction a minute; real players: 1.6% and 2. Two engine habits cause it:
++//  - at the end of every animation the speed is snapped to the animation's speed class: a player still moving
++//    at 3 m/s whose animation ends "idle" is stopped dead in 10 ms, one standing whose animation ends moving is
++//    thrown to 3.5 m/s. The engine ships a soft version of this snap (keep the speed, just inside the class
++//    boundary at 1.8 m/s) that was switched off; ZF_TUNE_SOFT_SNAP=1 switches it on.
++//  - the per-step velocity change cap (0.03 m/s per ms, ~30 m/s^2, before stat and speed factors) lets a
++//    player turn and stop far harder than a footballer can; ZF_TUNE_MAX_CHANGE scales it.
++inline bool GetSoftVelocitySnap() {
++  static const bool soft = TuneValue("ZF_TUNE_SOFT_SNAP", 0.0f) > 0.5f;
++  return soft;
++}
++
++inline float GetMaxChangeScale() {
++  static const float s = TuneValue("ZF_TUNE_MAX_CHANGE", 1.0f);
++  return s;
++}
++
++// THIQL governor (momentum.hpp) on CPU movement commands: off unless ZF_TUNE_MOMENTUM=1 while it is measured.
++inline bool GetMomentumEnabled() {
++  static const bool on = TuneValue("ZF_TUNE_MOMENTUM", 0.0f) > 0.5f;
++  return on;
++}
++inline float GetMomentumHorizon_s() {
++  static const float h = TuneValue("ZF_TUNE_MOMENTUM_H", 0.4f);
++  return h;
++}
++inline float GetMomentumAccUp() {
++  static const float a = TuneValue("ZF_TUNE_ACC_UP", 3.0f);
++  return a;
++}
++inline float GetMomentumAccDown() {
++  static const float a = TuneValue("ZF_TUNE_ACC_DOWN", 4.5f);
++  return a;
 +}
 +
 +// How much a CPU passer fears a lane that may be cut. The chance a pass arrives
@@ -785,6 +821,57 @@ index 863c8c6..6b14bee 100644
        mentalImages.pop_back();
      }
  
+diff --git a/src/onthepitch/momentum.hpp b/src/onthepitch/momentum.hpp
+new file mode 100644
+index 0000000..f2e08c2
+--- /dev/null
++++ b/src/onthepitch/momentum.hpp
+@@ -0,0 +1,45 @@
++// Copyright 2026 HARIX contributors. Licensed under the Apache License, Version 2.0.
++//
++// THIQL (momentum): how fast a CPU player's commanded velocity may change. The engine's AI asks for one of a few
++// speeds (stand, 3.5, 5, 8 m/s) and switches between them at once; MIZAN measured the result as 26% of running time
++// above 3 m/s^2 against 1.6% for real players. Govern() moves the command from the player's current velocity
++// toward the AI's wish by at most what a footballer can do over one command's horizon: accUp when speeding up,
++// accDown when slowing or turning.
++
++#ifndef _HPP_ONTHEPITCH_MOMENTUM
++#define _HPP_ONTHEPITCH_MOMENTUM
++
++#include <algorithm>
++#include <cmath>
++
++namespace Momentum {
++
++// current (cx, cy) and wished (tx, ty) velocities in m/s; out (ox, oy)
++inline void Govern(float cx, float cy, float tx, float ty, float horizon_s, float accUp, float accDown, float& ox,
++                   float& oy) {
++  const float dx = tx - cx, dy = ty - cy;
++  const float speed = std::hypot(cx, cy);
++  if (speed < 1e-3f) {
++    const float n = std::hypot(dx, dy), cap = accUp * horizon_s;
++    const float k = n > cap ? cap / n : 1.0f;
++    ox = cx + dx * k;
++    oy = cy + dy * k;
++    return;
++  }
++  const float ux = cx / speed, uy = cy / speed;
++  float along = dx * ux + dy * uy;
++  float lx = dx - along * ux, ly = dy - along * uy;
++  const float capAlong = (along > 0 ? accUp : accDown) * horizon_s;
++  along = std::max(-capAlong, std::min(along, capAlong));
++  const float ln = std::hypot(lx, ly), capSide = accDown * horizon_s;
++  if (ln > capSide) {
++    lx *= capSide / ln;
++    ly *= capSide / ln;
++  }
++  ox = cx + along * ux + lx;
++  oy = cy + along * uy + ly;
++}
++
++}  // namespace Momentum
++
++#endif
 diff --git a/src/onthepitch/player/controller/elizacontroller.cpp b/src/onthepitch/player/controller/elizacontroller.cpp
 index 195ae50..274b00e 100644
 --- a/src/onthepitch/player/controller/elizacontroller.cpp
@@ -1139,10 +1226,18 @@ index b1f351a..1e3684a 100644
    Vector3 shot = desiredShot * (1.0f - worstCaseFactor) + worstCaseShot * worstCaseFactor;
  
 diff --git a/src/onthepitch/player/humanoid/humanoidbase.cpp b/src/onthepitch/player/humanoid/humanoidbase.cpp
-index 121cfe8..9b0cd42 100644
+index 121cfe8..46d703c 100644
 --- a/src/onthepitch/player/humanoid/humanoidbase.cpp
 +++ b/src/onthepitch/player/humanoid/humanoidbase.cpp
-@@ -1881,6 +1881,22 @@ bool HumanoidBase::SelectAnim(
+@@ -8,6 +8,7 @@
+ 
+ #include "../../../main.hpp"
+ #include "../../AIsupport/AIfunctions.hpp"
++#include "../../gameplaytuning.hpp"
+ #include "../../humanspeed.hpp"
+ #include "../../match.hpp"
+ #include "../../playerbody.hpp"
+@@ -1881,6 +1882,22 @@ bool HumanoidBase::SelectAnim(
  
    DataSet dataSet;
    anims->CrudeSelection(dataSet, query);
@@ -1165,7 +1260,7 @@ index 121cfe8..9b0cd42 100644
    if (dataSet.size() == 0) {
      if (command.desiredFunctionType == e_FunctionType_Movement) {
        // if (player->GetDebug()) printf("selected player: ");
-@@ -2063,6 +2079,8 @@ bool HumanoidBase::SelectAnim(
+@@ -2063,6 +2080,8 @@ bool HumanoidBase::SelectAnim(
  
      currentAnim->anim = anims->GetAnim(selectedAnimID);
      currentAnim->id = selectedAnimID;
@@ -1174,6 +1269,23 @@ index 121cfe8..9b0cd42 100644
      currentAnim->functionType = command.desiredFunctionType;
      currentAnim->frameNum = 0;
      currentAnim->touchFrame = touchFrame_tmp;
+@@ -3128,6 +3147,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation* anim, bool useDesiredMov
+       // }
+ 
+       maxChange *= powerFactor;
++      maxChange *= GameplayTuning::GetMaxChangeScale();
+ 
+       float desiredLength = toDesired.GetLength();
+       float maxAddition = maxChange * timeStep_ms;
+@@ -3188,7 +3208,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation* anim, bool useDesiredMov
+ 
+     // make sure outgoing velocity is of the same idleness as the anim
+     if (time_ms >= (anim->GetFrameCount() - 2) * 10) {
+-      bool hardQuantize = true;
++      bool hardQuantize = !GameplayTuning::GetSoftVelocitySnap();
+       if (!hardQuantize && anim->GetVariable("outgoing_special_state").compare("") != 0)
+         hardQuantize = true;
+ 
 diff --git a/src/onthepitch/player/player.cpp b/src/onthepitch/player/player.cpp
 index 9b9e670..0d6c6de 100644
 --- a/src/onthepitch/player/player.cpp
@@ -1219,6 +1331,64 @@ index 0db7354..9cacc61 100644
  
    bool triggerControlledBallCollision;
  
+diff --git a/src/onthepitch/player/playerbase.cpp b/src/onthepitch/player/playerbase.cpp
+index a5e407a..06b094a 100644
+--- a/src/onthepitch/player/playerbase.cpp
++++ b/src/onthepitch/player/playerbase.cpp
+@@ -1,3 +1,4 @@
++#include <cmath>
+ // written by bastiaan konings schuiling 2008 - 2015
+ // this work is public domain. the code is undocumented, scruffy, untested, and should generally not
+ // be used for anything important. i do not offer support, so don't ask. to be used for inspiration
+@@ -5,7 +6,9 @@
+ 
+ #include "../../main.hpp"
+ #include "../../utils.hpp"
++#include "../gameplaytuning.hpp"
+ #include "../humanspeed.hpp"
++#include "../momentum.hpp"
+ #include "../match.hpp"
+ #include "base/geometry/triangle.hpp"
+ #include "controller/elizacontroller.hpp"
+@@ -74,10 +77,35 @@ IController* PlayerBase::GetController() {
+ }
+ 
+ void PlayerBase::RequestCommand(PlayerCommandQueue& commandQueue) {
+-  if (externalController)
++  if (externalController) {
+     externalController->RequestCommand(commandQueue);
+-  else
+-    controller->RequestCommand(commandQueue);
++    return;
++  }
++  controller->RequestCommand(commandQueue);
++  if (!GameplayTuning::GetMomentumEnabled())
++    return;
++  // THIQL: a CPU player's movement wish changes no faster than a footballer's legs allow (momentum.hpp)
++  const Vector3 now = GetMovement().Get2D();
++  for (unsigned int i = 0; i < commandQueue.size(); i++) {
++    PlayerCommand& c = commandQueue[i];
++    if (c.desiredFunctionType != e_FunctionType_Movement || !c.useDesiredMovement)
++      continue;
++    const Vector3 dir = c.desiredDirection.Get2D().GetNormalized(Vector3(0));
++    float ox, oy;
++    Momentum::Govern(now.coords[0], now.coords[1], dir.coords[0] * c.desiredVelocityFloat,
++                     dir.coords[1] * c.desiredVelocityFloat, GameplayTuning::GetMomentumHorizon_s(),
++                     GameplayTuning::GetMomentumAccUp(), GameplayTuning::GetMomentumAccDown(), ox, oy);
++    float v = std::hypot(ox, oy);
++    // the animation system has no step between standing and 1.8 m/s: a start that would stay below it never
++    // starts, so a wish to move from standing still begins just above the threshold
++    if (c.desiredVelocityFloat >= idleDribbleSwitch && v < idleDribbleSwitch && now.GetLength() < idleDribbleSwitch)
++      v = idleDribbleSwitch + 0.1f;
++    if (v > 0.01f) {
++      const Vector3 gd = Vector3(ox, oy, 0).GetNormalized(dir);
++      c.desiredDirection = gd;
++    }
++    c.desiredVelocityFloat = v;
++  }
+ }
+ 
+ void PlayerBase::SetExternalController(IController* externalController) {
 diff --git a/src/onthepitch/teamAIcontroller.cpp b/src/onthepitch/teamAIcontroller.cpp
 index f8b0ad1..14cd141 100644
 --- a/src/onthepitch/teamAIcontroller.cpp
@@ -1858,3 +2028,59 @@ index 4fbb66d..43f2915 100644
  SDL_PROC(void,glViewport,(GLint x, GLint y, GLsizei width, GLsizei height))
 +SDL_PROC(void,glUniform4f,(GLint,GLfloat,GLfloat,GLfloat,GLfloat))
 +SDL_PROC(void,glDisableVertexAttribArray,(GLuint))
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index b9553d2..a387fde 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -768,6 +768,7 @@ add_executable(gameplayfootball_simulation_tests
+   onthepitch/team_philosophy_test.cpp
+   onthepitch/team_instructions_test.cpp
+   onthepitch/gameplay_tuning_test.cpp
++  onthepitch/momentum_test.cpp
+   onthepitch/match_mentality_test.cpp
+   onthepitch/match_pressure_test.cpp
+   onthepitch/pitch_conditions_test.cpp
+diff --git a/tests/onthepitch/momentum_test.cpp b/tests/onthepitch/momentum_test.cpp
+new file mode 100644
+index 0000000..49663b4
+--- /dev/null
++++ b/tests/onthepitch/momentum_test.cpp
+@@ -0,0 +1,38 @@
++// THIQL: a CPU player's commanded velocity changes no faster than a footballer can change his.
++
++#include <gtest/gtest.h>
++
++#include <cmath>
++
++#include "onthepitch/momentum.hpp"
++
++using Momentum::Govern;
++
++TEST(MomentumTest, StandingStartGainsAtMostTheAccelerationLimit) {
++  float x, y;
++  Govern(0, 0, 8, 0, 0.4f, 3.0f, 4.5f, x, y);
++  EXPECT_NEAR(x, 1.2f, 1e-4f);
++  EXPECT_NEAR(y, 0.0f, 1e-4f);
++}
++
++TEST(MomentumTest, StoppingLosesAtMostTheBrakingLimit) {
++  float x, y;
++  Govern(5, 0, 0, 0, 0.4f, 3.0f, 4.5f, x, y);
++  EXPECT_NEAR(x, 5.0f - 1.8f, 1e-4f);
++}
++
++TEST(MomentumTest, ASharpCutIsSpreadOverTime) {
++  float x, y;
++  Govern(5, 0, 0, 5, 0.4f, 3.0f, 4.5f, x, y);   // asked to turn 90 degrees at 5 m/s
++  const float change = std::hypot(x - 5.0f, y);
++  EXPECT_LE(change, std::hypot(1.8f, 1.8f) + 1e-4f);
++  EXPECT_GT(y, 0.0f);
++  EXPECT_GT(x, 3.0f);                             // still mostly running the old way
++}
++
++TEST(MomentumTest, ASmallAdjustmentPassesUntouched) {
++  float x, y;
++  Govern(4, 0, 4.5f, 0.3f, 0.4f, 3.0f, 4.5f, x, y);
++  EXPECT_NEAR(x, 4.5f, 1e-4f);
++  EXPECT_NEAR(y, 0.3f, 1e-4f);
++}
