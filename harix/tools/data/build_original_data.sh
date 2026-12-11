@@ -19,3 +19,5 @@ import sys, cv2
 im = cv2.imread(sys.argv[1], cv2.IMREAD_UNCHANGED); im[..., :3] = (236, 240, 240)
 cv2.imwrite(sys.argv[1], im)
 PY
+# the players' body: the CC0 MakeHuman player in the engine's skeleton (picked by "player_body" "fullbody_harix")
+python3 "$HERE/data/mh_to_fullbody.py" "$HERE/../../assets/player.glb" "$DATA" > /dev/null

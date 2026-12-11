@@ -1986,9 +1986,9 @@
     "semantic_hash": ""
   },
   "harix/tools/data/build_original_data.sh": {
-    "mtime": 1796981652.658889,
-    "seen": 1796981692.4775813,
-    "ast_hash": "30af6669565c79b4a1a87b40ac05b851",
+    "mtime": 1796987824.5305438,
+    "seen": 1796987856.8342617,
+    "ast_hash": "db1891ba55b0333c06d1981197a76815",
     "semantic_hash": ""
   },
   "harix/tools/data/original_league.py": {
@@ -2043,6 +2043,30 @@
     "mtime": 1796936319.0581446,
     "seen": 1796936348.8921351,
     "ast_hash": "49b21417ded0efc6c1e3ea4cdf15021c",
+    "semantic_hash": ""
+  },
+  "harix/tools/data/mh_to_fullbody.py": {
+    "mtime": 1796987752.2404892,
+    "seen": 1796987856.8342638,
+    "ast_hash": "9f1dec21b030ee62d56f13427e934846",
+    "semantic_hash": ""
+  },
+  "harix/tools/look/copy_camera.py": {
+    "mtime": 1796987063.5166383,
+    "seen": 1796987856.834273,
+    "ast_hash": "22656cecf31f7d733f94f652c886e0bd",
+    "semantic_hash": ""
+  },
+  "tests/test_copy_camera.py": {
+    "mtime": 1796986978.6084616,
+    "seen": 1796987856.834349,
+    "ast_hash": "57c8566b951f231fa8c1ef4b81879c59",
+    "semantic_hash": ""
+  },
+  "tests/test_mh_to_fullbody.py": {
+    "mtime": 1796987790.4187896,
+    "seen": 1796987856.834353,
+    "ast_hash": "75b17aa79b87a05709301f46345c41bf",
     "semantic_hash": ""
   }
 }
