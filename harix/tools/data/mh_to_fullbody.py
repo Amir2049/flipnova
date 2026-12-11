@@ -210,6 +210,75 @@ def repose(P, J, W, corr, normals=False):
     return out
 
 
+# the build: MakeHuman's default man next to PES 2017's players, both read the same way (mean silhouettes in
+# metres through the fitted broadcast camera, tools/look and harix/tools/look/copy_camera.py), was narrow at the
+# shoulders, wide and baggy at the waist and hips, and thin in the shins. Each region is scaled across (not
+# up) about its own axis: the torso about the body's centre line, a leg about the line thigh-knee-ankle, the
+# head about its joint. Per vertex the scales blend by the skin weights, so neighbours that ride different
+# bones move together and no seam opens.
+TORSO_SCALE = ((0.80, 0.86), (0.95, 0.84), (1.13, 0.93), (1.29, 1.10), (1.45, 1.10))   # (height m, across)
+ARM_SCALE = 1.08        # the arms' distance out from the body's centre line (broader shoulders)
+THIGH_SCALE = 0.90
+SHIN_SCALE = 1.25
+HEAD_SCALE = 1.10
+
+
+def _axis_point(z, pts):
+    """the point at height z on the polyline pts (top to bottom)"""
+    zs = np.array([q[2] for q in pts])[::-1]
+    xs = np.array([q[0] for q in pts])[::-1]
+    ys = np.array([q[1] for q in pts])[::-1]
+    return np.interp(z, zs, xs), np.interp(z, zs, ys)
+
+
+def shape(P, J, W, en):
+    """P in the engine bind pose -> P with the build above"""
+    def across(Q, ax, ay, s):
+        out = Q.copy()
+        out[:, 0] = ax + (Q[:, 0] - ax) * s
+        out[:, 1] = ay + (Q[:, 1] - ay) * s
+        return out
+    tz = [z for z, _ in TORSO_SCALE]
+    torso_line = [en["neck"][0], en["chest"][0], en["middle"][0], en["hip"][0]]
+    moved = {}
+    def target(name):
+        if name in moved:
+            return moved[name]
+        if name in ("body", "middle"):
+            ax, ay = _axis_point(P[:, 2], torso_line)
+            out = across(P, ax, ay, np.interp(P[:, 2], tz, [v for _, v in TORSO_SCALE]))
+        elif name.endswith(("_thigh", "_knee")):
+            side = name.split("_")[0]
+            line = [en[f"{side}_thigh"][0], en[f"{side}_knee"][0], en[f"{side}_ankle"][0]]
+            ax, ay = _axis_point(P[:, 2], line)
+            out = across(P, ax, ay, THIGH_SCALE if name.endswith("_thigh") else SHIN_SCALE)
+        elif name.endswith(("_shoulder", "_elbow")):
+            ax, ay = _axis_point(P[:, 2], torso_line)
+            out = P.copy()
+            out[:, 0] = ax + (P[:, 0] - ax) * ARM_SCALE
+        elif name == "neck":
+            c = en["head"][0]
+            out = c + (P - c) * HEAD_SCALE
+            low = smooth01((P[:, 2] - en["neck"][0][2]) / 0.08)[:, None]   # the neck itself stays put
+            out = P + (out - P) * low
+        else:
+            out = P
+        moved[name] = out
+        return out
+    out = np.zeros_like(P)
+    tot = np.zeros(len(P))
+    for k in range(J.shape[1]):
+        for name in np.unique(J[:, k]):
+            m = (J[:, k] == name) & (W[:, k] > 0)
+            if m.any():
+                out[m] += W[m, k, None] * target(name)[m]
+                tot[m] += W[m, k]
+    keep = tot < 1e-6
+    out[~keep] /= tot[~keep, None]
+    out[keep] = P[keep]
+    return out
+
+
 def smooth01(x):
     x = np.clip(x, 0, 1)
     return x * x * (3 - 2 * x)
@@ -404,6 +473,7 @@ def convert(glb, data_dir, name="fullbody_harix", hair="Hair_short"):
     surfaces = {}
     for p in parts:
         P = repose(p["P"], p["J"], p["W"], corr)
+        P = shape(P, p["J"], p["W"], en)
         N = repose(p["N"], p["J"], p["W"], corr, normals=True)
         surf = p["material"]
         if surf == "kit":
