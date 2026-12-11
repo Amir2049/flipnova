@@ -116,7 +116,7 @@ dec = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-framerate", str(FPS), 
 enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                         "-r", str(FPS), "-i", "-", "-i", sfx, "-map", "0:v", "-map", "1:a",
                         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", "-t", f"{TOTAL / FPS:.3f}",
-                        "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p",
+                        "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p",
                         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
 nbytes = W * FH * 3 * 2
 src = None
