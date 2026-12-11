@@ -113,7 +113,7 @@ index 3d74d33..68666ac 100644
      float taken = 0.0f;
      for (int i = 0; i < 4; ++i) {
 diff --git a/data/media/shaders/simple.frag b/data/media/shaders/simple.frag
-index e072915..2e6379d 100644
+index e072915..6f1c322 100644
 --- a/data/media/shaders/simple.frag
 +++ b/data/media/shaders/simple.frag
 @@ -15,7 +15,7 @@ uniform vec3 materialbools;
@@ -125,6 +125,49 @@ index e072915..2e6379d 100644
  uniform int uvanim_family;    // 0 none, 1 scroll, 2 step
  uniform vec2 uvanim_scroll;   // (du, dv): the scroll translation
  uniform vec2 uvanim_step;     // (du, dv): the step tile offset
+@@ -30,6 +30,15 @@ in vec3 frag_texcoord;
+ in vec3 frag_tangent;
+ in vec3 frag_bitangent;
+ 
++const float kAlphaMipScale = 0.5;
++
++// Dither threshold in (0, 1) from the pixel's position: interleaved gradient noise
++// (Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare",
++// SIGGRAPH 2014). A 4x4 Bayer matrix here drew its own visible grid over the net.
++float DitherCut(vec2 p) {
++  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
++}
++
+ out vec4 stdout0;
+ out vec4 stdout1;
+ out vec4 stdout2;
+@@ -43,7 +52,25 @@ void main(void) {
+     uv = uv + uvanim_scroll;
+   }
+   vec4 base = texture2D(map_albedo, uv);
+-  if (base.a < 0.12) discard;
++  // Cut-outs thin away with distance: a mip level averages a one-texel net strand
++  // with the empty texels around it, its alpha sinks under the cut below, and the
++  // goal net broke up into scattered dots where PES shows a fine white mesh. So the
++  // alpha is scaled up by how far down the mip chain this fragment samples, which
++  // keeps the strands' coverage roughly what it was at full size (Ben Golus, "Anti-
++  // aliased Alpha Test: The Esoteric Alpha To Coverage", 2017, the MipScale step).
++  // Opaque texels (alpha 1) are untouched.
++  vec2 texels = uv * vec2(textureSize(map_albedo, 0));
++  vec2 du = dFdx(texels), dv = dFdy(texels);
++  float lod = max(0.0, 0.5 * log2(max(dot(du, du), dot(dv, dv))));
++  base.a *= 1.0 + lod * kAlphaMipScale;
++  // Up close the cut stays a plain threshold, so strands and edges are crisp. Once a
++  // texel is smaller than a pixel the mip's alpha is a coverage, and cutting it at a
++  // fixed level makes a moire of whichever strands happen to land on pixel centres;
++  // there the cut follows a per-pixel dither instead, which keeps that fraction of
++  // the pixels - alpha to coverage done with the screen instead of MSAA samples - and
++  // the net reads as the even white veil it is in PES.
++  float cut = mix(0.12, DitherCut(gl_FragCoord.xy), smoothstep(0.5, 2.0, lod));
++  if (base.a < cut) discard;
+   if (uvanim_family == 2) {
+     // The timing map's alpha is a binary mask the sweep walks across (the
+     // preview gates visibility on it at 0.5): a sampled 0 hides this
 diff --git a/src/base/log.cpp b/src/base/log.cpp
 index ef827f3..9f975af 100644
 --- a/src/base/log.cpp
@@ -1455,7 +1498,7 @@ index a5e407a..06b094a 100644
  
  void PlayerBase::SetExternalController(IController* externalController) {
 diff --git a/src/onthepitch/proceduralpitch.cpp b/src/onthepitch/proceduralpitch.cpp
-index 4b5ced0..8f33ae9 100644
+index 4b5ced0..80375d5 100644
 --- a/src/onthepitch/proceduralpitch.cpp
 +++ b/src/onthepitch/proceduralpitch.cpp
 @@ -62,11 +62,55 @@ T BilinearSample(T* tex, float x, float y, int w, int h) {
@@ -1491,10 +1534,10 @@ index 4b5ced0..8f33ae9 100644
 +      (float)GetConfiguration()->GetReal("graphics_pitch_perlin", 0.06f),
 +      (float)GetConfiguration()->GetReal("graphics_pitch_jitter", 0.0f),
 +      (float)GetConfiguration()->GetReal("graphics_pitch_stripe_m", 5.25f),
-+      (float)GetConfiguration()->GetReal("graphics_pitch_stripe_contrast", 0.028f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_stripe_contrast", 0.024f),
 +      (float)GetConfiguration()->GetReal("graphics_pitch_normal_noise", 0.02f),
 +      (float)GetConfiguration()->GetReal("graphics_pitch_mow_normal", 0.0f),
-+      (float)GetConfiguration()->GetReal("graphics_pitch_stripe_edge", 8.0f),
++      (float)GetConfiguration()->GetReal("graphics_pitch_stripe_edge", 60.0f),
 +      (float)GetConfiguration()->GetReal("graphics_pitch_edge_darkening", 0.05f)};
 +  return t;
 +}
@@ -1632,6 +1675,64 @@ index b556c34..7408a7a 100644
      Log(e_Notice, "GraphicsSystem", "Initialize",
          "Created context, resolution " + int_to_str(width) + " * " + int_to_str(height) + " @ " +
              int_to_str(bpp) + " bpp");
+diff --git a/src/systems/graphics/objects/graphics_geometry.cpp b/src/systems/graphics/objects/graphics_geometry.cpp
+index 5287f49..2b6a5ee 100644
+--- a/src/systems/graphics/objects/graphics_geometry.cpp
++++ b/src/systems/graphics/objects/graphics_geometry.cpp
+@@ -25,6 +25,9 @@
+ 
+ namespace blunted {
+ 
++static bool IsSparseCutout(SDL_Surface* surface);
++
++
+ GraphicsGeometry::GraphicsGeometry(GraphicsScene* graphicsScene) : GraphicsObject(graphicsScene) {}
+ 
+ GraphicsGeometry::~GraphicsGeometry() {}
+@@ -193,6 +196,29 @@ void LoadMaterials(Renderer3D* renderer3D, const Material* material,
+   r3dMaterial.shininess = material->shininess;
+   r3dMaterial.specular_amount = material->specular_amount;
+   r3dMaterial.self_illumination = material->self_illumination;
++  if (material->diffuseTexture) {
++    material->diffuseTexture->resourceMutex.lock();
++    r3dMaterial.sparseCutout = IsSparseCutout(material->diffuseTexture->GetResource()->GetData());
++    material->diffuseTexture->resourceMutex.unlock();
++  }
++}
++
++// A cut-out that is mostly holes: under a quarter of its texels opaque, like the
++// goal net (6%).
++static bool IsSparseCutout(SDL_Surface* surface) {
++  if (!surface || !surface->format || surface->format->BytesPerPixel != 4 ||
++      surface->format->Amask == 0 || surface->w <= 0 || surface->h <= 0)
++    return false;
++  SDL_LockSurface(surface);
++  long opaque = 0;
++  for (int y = 0; y < surface->h; ++y) {
++    const Uint32* row = reinterpret_cast<const Uint32*>(static_cast<const Uint8*>(surface->pixels) +
++                                                        y * surface->pitch);
++    for (int x = 0; x < surface->w; ++x)
++      if (((row[x] & surface->format->Amask) >> surface->format->Ashift) >= 128) ++opaque;
++  }
++  SDL_UnlockSurface(surface);
++  return opaque * 4 < static_cast<long>(surface->w) * surface->h;
+ }
+ 
+ void GraphicsGeometry_GeometryInterpreter::OnLoad(boost::intrusive_ptr<Geometry> geometry) {
+diff --git a/src/systems/graphics/rendering/interface_renderer3d.hpp b/src/systems/graphics/rendering/interface_renderer3d.hpp
+index bf44641..92ae701 100644
+--- a/src/systems/graphics/rendering/interface_renderer3d.hpp
++++ b/src/systems/graphics/rendering/interface_renderer3d.hpp
+@@ -38,6 +38,9 @@ struct Renderer3DMaterial {
+   float shininess;
+   float specular_amount;
+   Vector3 self_illumination;
++  // The diffuse texture is mostly holes (the goal net): left out of the depth-only
++  // passes, which cannot see its alpha. Set in graphics_geometry.cpp.
++  bool sparseCutout = false;
+ };
+ 
+ struct VertexBufferIndex {
 diff --git a/src/systems/graphics/rendering/null_renderer3d.hpp b/src/systems/graphics/rendering/null_renderer3d.hpp
 new file mode 100644
 index 0000000..904789d
@@ -1726,7 +1827,7 @@ index 0000000..904789d
 +};
 +}  // namespace blunted
 diff --git a/src/systems/graphics/rendering/opengl_renderer3d.cpp b/src/systems/graphics/rendering/opengl_renderer3d.cpp
-index 71227db..d72d056 100644
+index 71227db..65cab38 100644
 --- a/src/systems/graphics/rendering/opengl_renderer3d.cpp
 +++ b/src/systems/graphics/rendering/opengl_renderer3d.cpp
 @@ -17,6 +17,95 @@
@@ -2051,7 +2152,27 @@ index 71227db..d72d056 100644
        Log(e_FatalError, "OpenGLRenderer3D", "CreateContext",                      \
            "Couldn't load GL function " #func ": " + std::string(SDL_GetError())); \
        SDL_GL_DeleteContext(context);                                              \
-@@ -2159,6 +2427,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -1702,6 +1970,19 @@ void OpenGLRenderer3D::RenderVertexBuffer(
+       // VertexBufferIndex *vbIndex = (*vertexBufferIter).get();
+       const VertexBufferIndex* vbIndex = &(*vertexBufferIter);
+ 
++      // The depth-only passes draw no textures, so a cut-out casts its whole quad:
++      // the goal net threw a solid black slab across the six-yard box where PES
++      // shows at most a faint mesh. A mostly empty cut-out is left out of them
++      // instead; its strands are too fine for this shadow map to resolve anyway.
++      if (renderMode == e_RenderMode_GeometryOnly && vbIndex->material.sparseCutout) {
++        if (sequential && bufferChunk.count > 0)
++          DrawBufferChunk(bufferChunk.startIndex, bufferChunk.count, instancesThisBatch);
++        sequential = false;
++        bufferChunk.count = 0;
++        vertexBufferIter++;
++        continue;
++      }
++
+       if (renderMode != e_RenderMode_GeometryOnly) {
+         int diffuseTextureID = 0;
+         int normalTextureID = 0;
+@@ -2159,6 +2440,14 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
        mapping.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
      }
@@ -2066,7 +2187,7 @@ index 71227db..d72d056 100644
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
      //      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
      // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-@@ -2174,8 +2450,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
+@@ -2174,8 +2463,34 @@ int OpenGLRenderer3D::CreateTexture(e_InternalPixelFormat internalPixelFormat,
    }
  
    if (!multisample) {
@@ -2101,7 +2222,7 @@ index 71227db..d72d056 100644
    } else {
      // todo: needs opengl 3.2 libs!
      // glTexImage2DMultiSample(GL_TEXTURE_2D_MULTISAMPLE_ARRAY, 5,
-@@ -2261,7 +2563,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
+@@ -2261,7 +2576,59 @@ void OpenGLRenderer3D::UpdateTexture(int textureID, SDL_Surface* source, bool al
    int h = source->h;
  
    SDL_LockSurface(source);
@@ -2161,7 +2282,7 @@ index 71227db..d72d056 100644
    SDL_UnlockSurface(source);
  
    if (mipmaps) {
-@@ -2471,6 +2825,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
+@@ -2471,6 +2838,27 @@ void LoadGLShader(GLuint shaderID, const std::string& filename) {
      source_flat.append("\n");
    }
  
@@ -2189,7 +2310,7 @@ index 71227db..d72d056 100644
    const char* sourceChar = source_flat.c_str();
    mapping.glShaderSource(shaderID, 1, &sourceChar, nullptr);
    mapping.glCompileShader(shaderID);
-@@ -2986,6 +3361,9 @@ void OpenGLRenderer3D::operator()() {
+@@ -2986,6 +3374,9 @@ void OpenGLRenderer3D::operator()() {
            break;
        }
  

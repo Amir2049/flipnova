@@ -13,3 +13,9 @@ for d in 1bundesliga 2hug ateam dbg eredivisie hdg ink lcg premierleague primera
 done
 python3 "$HERE/kits/make_kits.py" "$DB"
 python3 "$HERE/pitch/make_pitch_overlay.py" --out "$DATA/media/textures/pitch/overlay.png"
+# goal net strands white like PES's, not the stock pale green (alpha untouched)
+python3 - "$DATA/media/textures/stadium/goalnetting.png" <<'PY'
+import sys, cv2
+im = cv2.imread(sys.argv[1], cv2.IMREAD_UNCHANGED); im[..., :3] = (236, 240, 240)
+cv2.imwrite(sys.argv[1], im)
+PY
