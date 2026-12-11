@@ -1,7 +1,7 @@
 # AMIR NEWS issue 02 (Blender 3D) sound: no music, no tones. Every effect is shaped noise. Leaves room for AMIR's voice.
 import sys, wave, numpy as np
 SR, FPS = 48000, 24
-DUR = 666 / FPS          # 630 film frames + 36-frame end-card hold
+DUR = 678 / FPS          # 630 film frames + 48-frame end-card hold
 N = int(SR * DUR)
 rng = np.random.default_rng(7)
 def noise(sec): return rng.standard_normal(max(1, int(sec * SR)))

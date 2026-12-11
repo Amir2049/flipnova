@@ -18,7 +18,7 @@ export const CAPS = [
   ['c5', 398, 418, 'cap', 'الملف… فاضي!'],
   ['c6', 462, 515, 'cap', 'علشان اللعبة الجاية… لسه محدش اخترعها'],
   ['c7', 518, 550, 'cap', 'طالب في المدرسة · وبيشتغل · وبيعمل ألعاب'],
-  ['end', 596, 666, 'end', 'اكتبولي في الكومنتات: أعمل لعبة عن إيه؟'],
+  ['end', 631, 678, 'end', 'اكتبولي في الكومنتات: أعمل لعبة عن إيه؟'],
 ];
 
 const html = (kind, text) => `<!doctype html><html><head><meta charset="utf-8">
@@ -32,10 +32,10 @@ html,body{margin:0;width:1920px;height:1080px;background:transparent;overflow:hi
 .title{position:absolute;left:0;right:0;top:4px;text-align:center}
 .title b{display:block;font:400 58px Anton;letter-spacing:10px;color:#f0c46a;text-shadow:0 3px 0 #000}
 .title i{display:block;font-style:normal;direction:rtl;font:700 32px Cairo;color:#e8e2d6;margin-top:-10px;text-shadow:0 2px 0 #000}
-.endbg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,.25),rgba(0,0,0,.82))}
-.end{position:absolute;left:0;right:0;top:400px;text-align:center;direction:rtl}
-.end .q{font:900 78px Cairo;color:#fff;text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.8)}
-.end .s{font:400 46px Anton;letter-spacing:8px;color:#f0c46a;margin-top:18px}
+.endbg{position:absolute;left:0;right:0;bottom:0;height:420px;background:linear-gradient(0deg,rgba(0,0,0,.9),rgba(0,0,0,0))}
+.end{position:absolute;left:0;right:0;top:770px;text-align:center;direction:rtl}
+.end .q{font:900 72px Cairo;color:#fff;text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.8)}
+.end .s{font:400 46px Anton;letter-spacing:8px;color:#f0c46a;margin-top:8px}
 </style></head><body>${
   kind === 'cap' ? `<div class="cap">${text}</div>` :
   kind === 'tag' ? `<div class="tag">${text}</div>` :

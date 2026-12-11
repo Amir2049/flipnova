@@ -21,13 +21,14 @@ Sound: effects only (shaped noise), **no music and no tones**. Room left for AMI
 | 13 | 419–442 | Shock: the eyes go huge and the crown flies off his head | — |
 | 14 | 443–478 | The stamp slams down: NOT INVENTED YET | علشان اللعبة الجاية… لسه محدش اخترعها |
 | 15 | 479–550 | Alone on the edge of the roof, under the moon | طالب في المدرسة · وبيشتغل · وبيعمل ألعاب |
-| 16 | 551–630 (+1.5 s end card) | He turns to the camera, happy eyes | اكتبولي في الكومنتات: أعمل لعبة عن إيه؟ |
+| 16 | 551–630 (+2 s end card) | He turns to the camera, happy eyes | اكتبولي في الكومنتات: أعمل لعبة عن إيه؟ |
 
 ## Files
 - `src/film.py` — the whole film in one Blender file (models, set, lighting, animation, 18 cameras).
   It needs the kit from the blender-film-making skill (filmkit / cinekit / kit).
 - `src/mix_blender.py` — the effects, frame-timed (noise only).
 - `src/overlays.mjs` — Arabic captions and the end card as transparent PNGs (Chrome + Cairo font).
-- `src/finish_film.py` — final assembly: 1920×1080 letterbox, captions, the flash, sound at −16 LUFS.
+- `src/finish_film.py` — final assembly: 1920×1080 letterbox, captions, the flash, sound.
+- `amir-news-02-blender.mp4` — the final video: 28.25 s, 1920×1080, 24 fps, −17.2 LUFS, peak −1.3 dBFS.
 
 Workflow based on a prompt by @chetaslua - https://x.com/chetaslua (skill: blender-film-making).

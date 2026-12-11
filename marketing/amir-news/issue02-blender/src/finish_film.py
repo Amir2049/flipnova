@@ -4,15 +4,15 @@ Usage: python3 finish_film.py <frames_dir> <overlay_dir> <sfx.wav> <out.mp4>"""
 import json, subprocess, sys
 
 frames, ovl, sfx, out = sys.argv[1:5]
-FPS, LAST, HOLD = 24, 630, 36
+FPS, LAST, HOLD = 24, 630, 48
 DUR = (LAST + HOLD) / FPS
 caps = json.load(open(f"{ovl}/caps.json"))
 cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-start_number", "1", "-i", f"{frames}/frame_%04d.png"]
 for c in caps:
     cmd += ["-loop", "1", "-framerate", str(FPS), "-t", f"{DUR:.3f}", "-i", f"{ovl}/{c[0]}.png"]
 cmd += ["-i", sfx]
-fg = [f"[0]scale=1920:804:flags=lanczos,pad=1920:1080:0:138:black,tpad=stop_mode=clone:stop={HOLD},"
-      f"negate=enable='between(n,346,347)',format=yuv420p[v0]"]
+fg = [f"[0]scale=1920:804:flags=lanczos,negate=enable='between(n,346,347)',"
+      f"pad=1920:1080:0:138:black,tpad=stop_mode=clone:stop={HOLD},format=yuv420p[v0]"]
 prev = "v0"
 for i, (cid, a, b, kind, _) in enumerate(caps, 1):
     t0, t1, d = (a - 1) / FPS, b / FPS, 0.17
