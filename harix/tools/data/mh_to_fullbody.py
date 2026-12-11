@@ -216,11 +216,11 @@ def repose(P, J, W, corr, normals=False):
 # up) about its own axis: the torso about the body's centre line, a leg about the line thigh-knee-ankle, the
 # head about its joint. Per vertex the scales blend by the skin weights, so neighbours that ride different
 # bones move together and no seam opens.
-TORSO_SCALE = ((0.80, 0.86), (0.95, 0.84), (1.13, 0.93), (1.29, 1.10), (1.45, 1.10))   # (height m, across)
-ARM_SCALE = 1.08        # the arms' distance out from the body's centre line (broader shoulders)
-THIGH_SCALE = 0.90
-SHIN_SCALE = 1.25
-HEAD_SCALE = 1.10
+TORSO_SCALE = ((0.80, 1.0), (1.45, 1.0))   # (height m, across); 1.0 everywhere: the build is now made at the
+ARM_SCALE = 1.0                             # source (tools/make_mh_player.py), these stay for fine trims
+THIGH_SCALE = 1.0
+SHIN_SCALE = 1.0
+HEAD_SCALE = 1.0
 
 
 def _axis_point(z, pts):

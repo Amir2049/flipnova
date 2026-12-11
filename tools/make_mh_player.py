@@ -104,7 +104,19 @@ ATHLETE = {
     "armslegs/l-upperleg-muscle-incr": 0.6, "armslegs/r-upperleg-muscle-incr": 0.6,
     "armslegs/l-lowerleg-muscle-incr": 0.65, "armslegs/r-lowerleg-muscle-incr": 0.65,
     "neck/neck-scale-horiz-incr": 0.35,
+    # 3.x: next to PES 2017's players (mean silhouettes in metres through the fitted broadcast camera) ours were
+    # wide at the hips and waist, narrow at the shoulders and thin in the shins
+    "hip/hip-scale-horiz-decr": 0.5, "stomach/stomach-pregnant-decr": 0.3,
 }
+ATHLETE.update({"torso/torso-vshape-incr": 0.9,
+                "armslegs/l-lowerleg-muscle-incr": 0.95, "armslegs/r-lowerleg-muscle-incr": 0.95})
+# how far the cloth stands off the skin (m): at the chest / added toward the hem. A broadcast kit is cut close to
+# the body; looser values (0.010 / 0.014 for the shirt, a 2.5 cm drape below the chest) read as baggy next to PES
+SHIRT_OFF = (0.006, 0.004)
+SLEEVE_OFF = (0.006, 0.006)
+SHORTS_OFF = (0.010, 0.012)
+DRAPE_MAX = 0.008
+
 
 
 def build(mh_data, anim_dir, out_glb, verbose=True):
@@ -368,11 +380,11 @@ def build(mh_data, anim_dir, out_glb, verbose=True):
     def offset(reg, v):
         p = P[v]
         if reg == "shirt":
-            return 0.010 + 0.014 * float(smoothstep(chest_y, shirt_hem, p[1]))
+            return SHIRT_OFF[0] + SHIRT_OFF[1] * float(smoothstep(chest_y, shirt_hem, p[1]))
         if reg == "sleeve":
-            return 0.009 + 0.012 * float(np.clip(v_tarm[v] / sleeve_t, 0, 1))
+            return SLEEVE_OFF[0] + SLEEVE_OFF[1] * float(np.clip(v_tarm[v] / sleeve_t, 0, 1))
         if reg == "shorts":
-            return 0.014 + 0.026 * float(np.clip(v_tthigh[v] / shorts_t, 0, 1)) ** 1.5 if p[1] < hip_y - 0.03 else 0.014
+            return SHORTS_OFF[0] + SHORTS_OFF[1] * float(np.clip(v_tthigh[v] / shorts_t, 0, 1)) ** 1.5 if p[1] < hip_y - 0.03 else SHORTS_OFF[0]
         if reg == "socks":
             return 0.004
         if reg == "shoe":
@@ -488,7 +500,7 @@ def build(mh_data, anim_dir, out_glb, verbose=True):
                 k, rt = drape(P[v])
                 r0 = math.hypot(q[0], q[2] - zc)
                 if k > 0 and rt > r0 > 1e-6:
-                    f = (r0 + min(rt - r0, 0.025) * k) / r0
+                    f = (r0 + min(rt - r0, DRAPE_MAX) * k) / r0
                     q = np.array([q[0] * f, q[1], zc + (q[2] - zc) * f])
             if reg == "sole":
                 q = base + np.array([0, -0.006, 0]) + N0[v] * 0.004
