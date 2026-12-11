@@ -550,7 +550,7 @@ index eec993e..b4c1f5c 100644
  // (the engine's 0.6 default) reproduces the behaviour the engine shipped with.
  
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..1b39820 100644
+index 863c8c6..ee1fe0e 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -607,7 +607,7 @@ index 863c8c6..1b39820 100644
    Vector3 ballPos = ball->Predict(0) * (1.0f - playerBias) +
                      GetDesignatedPossessionPlayer()->GetPosition() * playerBias;
    // look in possession player's direction
-@@ -4809,13 +4826,21 @@ void Match::UpdateIngameCamera() {
+@@ -4809,36 +4826,51 @@ void Match::UpdateIngameCamera() {
    }
  
    average /= count;
@@ -630,7 +630,57 @@ index 863c8c6..1b39820 100644
  
    if (!IsGoalScored() || (IsGoalScored() && goalScoredTimer < 1000)) {
      if (camMethod == 1) {
-@@ -4868,7 +4893,11 @@ void Match::UpdateIngameCamera() {
+-      // wide cam
+-
+-      zoom = (0.6f + zoom * 1.0f) * (1.0f / fov);
+-      height = 4.0f + height * 10;
+-
+-      float distRot = average.coords[1] / 800.0f;
+-
+-      cameraOrientation.SetAngleAxis(distRot + (0.42f - height * 0.01f) * pi, Vector3(1, 0, 0));
+-      cameraNodeOrientation.SetAngleAxis(
+-          (-average.coords[0] / pitchHalfW) * (1.0f - angleFac) * 0.25f * pi * 1.24f,
+-          Vector3(0, 0, 1));
+-      cameraNodePosition =
+-          average *
+-              Vector3(1.0f * (1.0f - cameraUserAngleFactor * 0.2f) * (1.0f - cameraUserZoom * 0.3f),
+-                      0.9f - cameraUserZoom * 0.3f, 0.2f) +
+-          Vector3(0, -41.4f - (cameraUserFOV * 3.7f) + pow(height, 1.2f) * 0.46f, 10.0f + height) *
+-              zoom;
+-      cameraFOV = (fov * 28.0f) - (cameraNodePosition.coords[1] / 30.0f);
+-      cameraNearCap = cameraNodePosition.coords[2];
+-      cameraFarCap = 200;
++      // wide cam, measured off PES 2017 broadcast footage with harix/tools/look/copy_camera.py (two
++      // matches, 160 main-camera frames, fit error ~2 px): the camera stands still across the pitch and
++      // in height, 14.9 m up and 24.8 m behind the near touchline, tilted 20.9 degrees down with a 27.7
++      // degree (vertical) field of view - none of which changes with play. It only slides along the
++      // touchline with the play, one metre for one metre, turning slightly toward the far goal
++      // (0.093 degrees per metre) and stopping when its aim is 41 m from the centre. The aim across the
++      // pitch therefore stays put, 14.4 m in from the near touchline; the whole width is in the picture.
++      // The old camera followed the ball across the pitch (0.75 m per m), stood 7.5 m behind the line
++      // 16.2 m up, and slid only 0.78 m per m. The user's zoom still scales the distance (1 at its
++      // default) and their height setting the height.
++      static const float kWideHeight_m = 14.9f, kWideBack_m = 24.8f, kWideTilt_deg = 20.9f,
++                         kWideFov_deg = 27.7f, kWidePanPerM_deg = 0.093f, kWideMaxAimX_m = 41.0f;
++      const float distScale = (0.6f + cameraUserZoom) / 1.1f;
++      const float camHeight = kWideHeight_m * distScale * (1.0f + cameraUserHeight * 0.5f);
++      const float camY = -pitchHalfH - kWideBack_m * distScale;
++      const float tilt = kWideTilt_deg * pi / 180.0f;
++      const float aimX = clamp(average.coords[0], -kWideMaxAimX_m, kWideMaxAimX_m);
++      const float pan = kWidePanPerM_deg * aimX * pi / 180.0f;
++      // keep the aim on aimX: the camera sits where its turned line of sight comes down on that x
++      const float reach = camHeight / std::tan(tilt);  // horizontal distance to the aim
++
++      cameraOrientation.SetAngleAxis((0.5f * pi) - tilt, Vector3(1, 0, 0));
++      cameraNodeOrientation.SetAngleAxis(-pan, Vector3(0, 0, 1));
++      cameraNodePosition = Vector3(aimX - reach * std::sin(pan), camY, camHeight);
++      cameraFOV = kWideFov_deg * (0.5f + cameraUserFOV * 0.5f) / 0.95f;
++      cameraNearCap = std::max(1.0f, camHeight - 6.0f);
++      cameraFarCap = 260;
+ 
+     } else if (camMethod == 2) {
+       // birds-eye cam
+@@ -4868,7 +4900,11 @@ void Match::UpdateIngameCamera() {
      // The broadcast camera is computed, not authored: when its next step would
      // pass through a stand it holds its ground instead of flying through the
      // ring (dbgink, 958 s). Authored tracks are never touched.
@@ -643,7 +693,7 @@ index 863c8c6..1b39820 100644
        cameraNodePosition = cameraLastGood;
      } else {
        cameraLastGood = cameraNodePosition;
-@@ -5352,6 +5381,181 @@ void Match::EndEntrance() {
+@@ -5352,6 +5388,181 @@ void Match::EndEntrance() {
    }
  }
  
@@ -825,7 +875,7 @@ index 863c8c6..1b39820 100644
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5580,86 @@ void Match::Process() {
+@@ -5376,6 +5587,86 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
@@ -912,7 +962,7 @@ index 863c8c6..1b39820 100644
    // The cutscene's clock runs on the match's own delta, so pausing holds it where it
    // is. Space skips it, as PES lets you skip a cutscene.
    //
-@@ -5511,7 +5795,7 @@ void Match::Process() {
+@@ -5511,7 +5802,7 @@ void Match::Process() {
      auto mentalImage = std::make_shared<MentalImage>(this);
      mentalImage->TakeSnapshot();
      mentalImages.insert(mentalImages.begin(), mentalImage);
@@ -921,7 +971,7 @@ index 863c8c6..1b39820 100644
        mentalImages.pop_back();
      }
  
-@@ -6029,6 +6313,7 @@ void Match::Put() {
+@@ -6029,6 +6320,7 @@ void Match::Put() {
      * gameSequenceInfo.sequenceTime_ms);
    */
  
@@ -1497,6 +1547,21 @@ index a5e407a..06b094a 100644
  }
  
  void PlayerBase::SetExternalController(IController* externalController) {
+diff --git a/src/onthepitch/playerbody.cpp b/src/onthepitch/playerbody.cpp
+index a0deddc..34e36ac 100644
+--- a/src/onthepitch/playerbody.cpp
++++ b/src/onthepitch/playerbody.cpp
+@@ -3,7 +3,9 @@
+ namespace PlayerBody {
+ 
+ const char* const kLegacyBody = "fullbody";
+-const char* const kDefaultBody = "fullbody_pes";
++// HARIX's own body: the CC0 MakeHuman player converted by harix/tools/data/mh_to_fullbody.py (the PES
++// body this used to name is not shipped, so every match fell back to the 450-vertex legacy body).
++const char* const kDefaultBody = "fullbody_harix";
+ 
+ std::string ObjectPath(const std::string& bodyName) {
+   return "media/objects/players/" + bodyName + ".object";
 diff --git a/src/onthepitch/proceduralpitch.cpp b/src/onthepitch/proceduralpitch.cpp
 index 4b5ced0..80375d5 100644
 --- a/src/onthepitch/proceduralpitch.cpp
@@ -2464,4 +2529,19 @@ index 0000000..49663b4
 +  Govern(4, 0, 4.5f, 0.3f, 0.4f, 3.0f, 4.5f, x, y);
 +  EXPECT_NEAR(x, 4.5f, 1e-4f);
 +  EXPECT_NEAR(y, 0.3f, 1e-4f);
++}
+diff --git a/tests/onthepitch/player_body_test.cpp b/tests/onthepitch/player_body_test.cpp
+index beb6fc0..8c9430e 100644
+--- a/tests/onthepitch/player_body_test.cpp
++++ b/tests/onthepitch/player_body_test.cpp
+@@ -77,3 +77,10 @@ TEST(PlayerBody, ACustomModelNamesItsGeometryAfterItsDirectory) {
+ TEST(PlayerBody, ACustomModelPathSurvivesADirectoryWithNoSlash) {
+   EXPECT_EQ(PlayerBody::CustomModelPath("lcg_2701"), "lcg_2701/fullbody_lcg_2701.ase");
+ }
++
++TEST(PlayerBody, DefaultsToTheBodyHarixShips) {
++  // fullbody_harix is built by harix/tools/data/mh_to_fullbody.py from the CC0 player; a default that
++  // names a body nobody ships (it was fullbody_pes) silently drops every match to the legacy body
++  EXPECT_STREQ(PlayerBody::kDefaultBody, "fullbody_harix");
++  EXPECT_FALSE(PlayerBody::UsesLegacyHairstyles(PlayerBody::kDefaultBody));
 +}
