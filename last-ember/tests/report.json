@@ -1,0 +1,348 @@
+{
+  "passed": 57,
+  "failed": 0,
+  "results": [
+    {
+      "skill": "custom-engines",
+      "name": "page boots with no errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "level-design",
+      "name": "goal_reachable(start → lantern) with held keys",
+      "ok": true,
+      "detail": "33 (room, keys) states"
+    },
+    {
+      "skill": "level-design",
+      "name": "no soft-locks: every reachable state can return to a bench",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "level-design",
+      "name": "every room is reachable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "level-design",
+      "name": "wall ability is truly required (removing the shrine blocks the goal)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "level-design",
+      "name": "pacing_problems() is empty",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "platformer",
+      "name": "held jump peaks at 3.5 tuned tiles + apex hang (3.5–4.3)",
+      "ok": true,
+      "detail": "height 4.05 tiles, run-jump distance 5.83 tiles, jump+dash 12.67 tiles"
+    },
+    {
+      "skill": "level-design",
+      "name": "hall: pillar step within 0.7× jump reach",
+      "ok": true,
+      "detail": "gap 0/5.8, rise 2/4.1"
+    },
+    {
+      "skill": "level-design",
+      "name": "well: plank stairs within 0.7× jump reach",
+      "ok": true,
+      "detail": "gap 0/5.8, rise 3/4.1"
+    },
+    {
+      "skill": "level-design",
+      "name": "rest: plank to shelf within 0.7× jump reach",
+      "ok": true,
+      "detail": "gap 0/5.8, rise 3/4.1"
+    },
+    {
+      "skill": "level-design",
+      "name": "bridge: pillars within 0.7× jump reach",
+      "ok": true,
+      "detail": "gap 3/5.8, rise 1/4.1"
+    },
+    {
+      "skill": "level-design",
+      "name": "bridge: chasm (8 tiles) needs dash and fits jump+dash reach",
+      "ok": true,
+      "detail": "1.15×(jump 5.8 + body 0.6) < gap 8 ≤ 0.8×12.7"
+    },
+    {
+      "skill": "level-design",
+      "name": "depths: stairs within 0.7× jump reach",
+      "ok": true,
+      "detail": "gap 1/5.8, rise 3/4.1"
+    },
+    {
+      "skill": "platformer",
+      "name": "wall-jump climbs the well shaft into the roots",
+      "ok": true,
+      "detail": "269 ticks"
+    },
+    {
+      "skill": "level-design",
+      "name": "without the wall ability the shaft cannot be climbed (gate holds)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "platformer",
+      "name": "jump + dash crosses the bridge chasm",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "level-design",
+      "name": "without dash the chasm cannot be crossed",
+      "ok": true,
+      "detail": "pit respawns 3"
+    },
+    {
+      "skill": "platformer",
+      "name": "3-tile rise reachable, 4.25-tile rise not",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "game-feel",
+      "name": "slashes kill a crawler, grant ash and drop shards",
+      "ok": true,
+      "detail": "ash +2, drops 2"
+    },
+    {
+      "skill": "game-feel",
+      "name": "overlapping hit-stop takes the max (3,6,2 → 6)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "game-feel",
+      "name": "screen-shake trauma decays to 0 within 1 s",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "game-feel",
+      "name": "down-slash on spikes pogos the player",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "game-feel",
+      "name": "focus heal: 0.8 s hold turns 3 ash into 1 ember",
+      "ok": true,
+      "detail": "hp 3, ash 0"
+    },
+    {
+      "skill": "game-feel",
+      "name": "damage grants invulnerability frames",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "level-design",
+      "name": "cracked wall breaks after 3 hits (secret cache)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "game-ai",
+      "name": "husk knight runs patrol → alert → chase → windup → lunge → recover",
+      "ok": true,
+      "detail": "patrol → alert → chase → windup → lunge → recover"
+    },
+    {
+      "skill": "game-ai",
+      "name": "perception staggered across enemies (10 Hz, offset by id)",
+      "ok": true,
+      "detail": "4,5,0,1"
+    },
+    {
+      "skill": "game-ai",
+      "name": "bat sleeps, notices, swoops",
+      "ok": true,
+      "detail": "sleep,notice,swoop"
+    },
+    {
+      "skill": "game-ai",
+      "name": "spitter telegraphs before every shot",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "game-ai",
+      "name": "boss uses every attack (charge, leap, slash, ash rain) and both phases",
+      "ok": true,
+      "detail": "wait,intro,idle,leap_wind,leap,recover,charge_wind,charge,roar,slash_wind,slash,rain_wind,rain,stagger,dying"
+    },
+    {
+      "skill": "game-ai",
+      "name": "boss staggers after accumulated damage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "level-design",
+      "name": "arena gates: exit closed before, entrance closed during, both open after",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "level-design",
+      "name": "boss defeat sets the flag and ends the fight",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "save-systems",
+      "name": "round-trip write/load keeps progress",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "save-systems",
+      "name": "atomic write: temp slot is cleared after verify",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "save-systems",
+      "name": "corrupt main save falls back to the backup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "save-systems",
+      "name": "garbage with no backup is rejected, not loaded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "save-systems",
+      "name": "v1 save migrates to v2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "save-systems",
+      "name": "save from a newer version is refused",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "input-systems",
+      "name": "default bindings: every action bound, no key bound twice",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "input-systems",
+      "name": "rebinding a used key swaps the conflict",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "input-systems",
+      "name": "pause can never be left unbound",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "input-systems",
+      "name": "bindings stay valid after rebinds and are persisted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "input-systems",
+      "name": "a real key press reaches the controller through the action layer",
+      "ok": true,
+      "detail": "vy -268"
+    },
+    {
+      "skill": "camera-systems",
+      "name": "camera smoothing is frame-rate independent (30 vs 144 Hz after 1 s)",
+      "ok": true,
+      "detail": "Δ 0.059 px"
+    },
+    {
+      "skill": "game-ui-ux",
+      "name": "every screen focuses its first control on open",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "game-ui-ux",
+      "name": "menus navigate with directional actions; pause pops the stack",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "game-ui-ux",
+      "name": "layout fits at 1280x720",
+      "ok": true,
+      "detail": "view 20.0 tiles wide"
+    },
+    {
+      "skill": "game-ui-ux",
+      "name": "layout fits at 2560x1080 ultrawide",
+      "ok": true,
+      "detail": "view 26.7 tiles wide"
+    },
+    {
+      "skill": "game-ui-ux",
+      "name": "layout fits at 1080x2340 phone (portrait, dpr 3)",
+      "ok": true,
+      "detail": "view 15.0 tiles wide"
+    },
+    {
+      "skill": "audio-design",
+      "name": "worst-case SFX stack stays under 0 dBFS and is audible",
+      "ok": true,
+      "detail": "peak -12.9 dBFS, rms -23.4 dBFS (running)"
+    },
+    {
+      "skill": "audio-design",
+      "name": "music theme changes land on bar lines (step % 16 = 0)",
+      "ok": true,
+      "detail": "theme 1 @ step 32, theme 3 @ step 48"
+    },
+    {
+      "skill": "performance-optimization",
+      "name": "boss fight frame (sim + render) avg under 8 ms CPU",
+      "ok": true,
+      "detail": "avg 5.38 ms, median 5.20, p95 7.10, max 9.0 ms, live particles 74"
+    },
+    {
+      "skill": "performance-optimization",
+      "name": "particle pool never grows past its cap",
+      "ok": true,
+      "detail": "700 slots"
+    },
+    {
+      "skill": "create-game-assets",
+      "name": "asset_report.py --require-alpha passes for every exported sprite",
+      "ok": true,
+      "detail": "9 assets"
+    },
+    {
+      "skill": "create-game-assets",
+      "name": "contact sheet built (docs/contact-sheet.png)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "skill": "custom-engines",
+      "name": "no page errors during the whole run",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
