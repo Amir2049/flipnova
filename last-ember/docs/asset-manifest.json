@@ -1,321 +1,587 @@
 {
-  "schema_version": 1,
-  "art_direction_brief": "docs/ART.md",
-  "assets": [
-    {
-      "id": "player-idle",
-      "role": "player base pose",
-      "path": "docs/art/player_idle.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "64x64",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    },
-    {
-      "id": "player-run",
-      "role": "player run frame",
-      "path": "docs/art/player_run.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "64x64",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    },
-    {
-      "id": "player-jump",
-      "role": "player airborne pose",
-      "path": "docs/art/player_jump.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "64x64",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    },
-    {
-      "id": "crawler",
-      "role": "enemy: ash crawler",
-      "path": "docs/art/crawler.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "64x64",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    },
-    {
-      "id": "bat",
-      "role": "enemy: spore bat",
-      "path": "docs/art/bat.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "64x64",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    },
-    {
-      "id": "husk",
-      "role": "enemy: husk knight",
-      "path": "docs/art/husk.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "64x64",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    },
-    {
-      "id": "husk-windup",
-      "role": "husk knight attack telegraph",
-      "path": "docs/art/husk_windup.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "64x64",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    },
-    {
-      "id": "spitter",
-      "role": "enemy: spitter bulb",
-      "path": "docs/art/spitter.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "64x64",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    },
-    {
-      "id": "boss",
-      "role": "boss: Ash Warden",
-      "path": "docs/art/boss.png",
-      "status": "approved",
-      "technical": {
-        "dimensions": "128x128",
-        "alpha": true,
-        "anchor": "bottom-center",
-        "frames": 1,
-        "filtering": "nearest"
-      },
-      "visual_locks": [
-        "palette",
-        "silhouette",
-        "proportions",
-        "facing",
-        "light-direction"
-      ],
-      "source": {
-        "kind": "authored",
-        "url_or_tool": "code-drawn: js/render.js G.R.art, exported by G.R.exportArt()",
-        "creator": "project",
-        "created_at": "2026-12-13",
-        "license": "same as project",
-        "attribution": "",
-        "prompt_or_source_record": "procedural canvas drawing functions"
-      },
-      "verification": {
-        "native_scale_reviewed": true,
-        "in_engine_reviewed": true,
-        "technical_checks_passed": true,
-        "approved_by": "tests/run.js (asset_report.py --require-alpha) + visual review of contact sheet"
-      }
-    }
-  ]
+ "schema_version": 2,
+ "art_direction_brief": "docs/ART.md",
+ "source_of_truth": "art/sprites.json",
+ "decisions": [
+  {
+   "date": "2026-12-13",
+   "decision": "Replace code-drawn vector actors with palette-locked pixel art (skill path: 'true pixel art' - grid, palette and clusters enforced by tooling).",
+   "why": "Image generation was unavailable in this session (Canva generate-image returned a schema error twice; the Meshy key was rejected), and the user delegated the visual choice. Vector shapes had soft, inconsistent edges at the 180 px-tall native view."
+  },
+  {
+   "date": "2026-12-13",
+   "decision": "Hero seed approved: player_idle0 (ember head, slate cloak, red scarf, blade at the hip separated by a 1 px gap). Families were built from this seed's palette, outline and light direction.",
+   "why": "Seed revisions: shortened legs, separated the blade from the cloak so it reads at 1x."
+  },
+  {
+   "date": "2026-12-13",
+   "decision": "Boss robe moved from warm brown (#3a2f2a/#5e4d40) to cool slate (#3d3550/#62577a).",
+   "why": "In-context review: the brown robe merged into the throne zone's warm background; the cool robe separates by hue and value."
+  },
+  {
+   "date": "2026-12-13",
+   "decision": "Boss rebuilt larger: robe +4 rows (36 px tall, about 1.6x the player) and a 9 px-wide, 20 px-long cleaver in idle, raise and slash.",
+   "why": "Before/after review: the first pixel boss had less presence than the vector one; its cleaver read as a small axe."
+  }
+ ],
+ "assets": [
+  {
+   "id": "player",
+   "role": "player character, 14 frames (idle x2, run x4, jump, fall, dash, wall, focus, attack fwd/up/down)",
+   "path": [
+    "docs/art/player_idle0.png",
+    "docs/art/player_idle1.png",
+    "docs/art/player_run0.png",
+    "docs/art/player_run1.png",
+    "docs/art/player_run2.png",
+    "docs/art/player_run3.png",
+    "docs/art/player_jump.png",
+    "docs/art/player_fall.png",
+    "docs/art/player_dash.png",
+    "docs/art/player_wall.png",
+    "docs/art/player_focus.png",
+    "docs/art/player_atk.png",
+    "docs/art/player_atkUp.png",
+    "docs/art/player_atkDown.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "18x25",
+     "19x25",
+     "22x25"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 14,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "crawler",
+   "role": "ground enemy, 2-frame walk",
+   "path": [
+    "docs/art/crawler0.png",
+    "docs/art/crawler1.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "18x9"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 2,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "bat",
+   "role": "flying enemy: sleep + 2-frame flap",
+   "path": [
+    "docs/art/bat0.png",
+    "docs/art/bat1.png",
+    "docs/art/batSleep.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "18x7",
+     "18x8",
+     "18x9"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 3,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "husk",
+   "role": "spear knight: walk x2, windup telegraph, lunge",
+   "path": [
+    "docs/art/husk0.png",
+    "docs/art/husk1.png",
+    "docs/art/huskWind.png",
+    "docs/art/huskLunge.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "18x19",
+     "21x18",
+     "25x18"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 4,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "spitter",
+   "role": "turret plant: idle + aim telegraph",
+   "path": [
+    "docs/art/spit0.png",
+    "docs/art/spitAim.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "18x13",
+     "18x14"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 2,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "boss",
+   "role": "Ash Warden boss: idle, raise (telegraph), slash, stagger; phase-2 palette swap at runtime",
+   "path": [
+    "docs/art/bossIdle.png",
+    "docs/art/bossRaise.png",
+    "docs/art/bossSlash.png",
+    "docs/art/bossStagger.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "30x50",
+     "31x27",
+     "31x38",
+     "40x38"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 4,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "bench",
+   "role": "save bench, lit/unlit",
+   "path": [
+    "docs/art/bench.png",
+    "docs/art/benchDark.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "28x18"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 2,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "merchant",
+   "role": "shop NPC",
+   "path": [
+    "docs/art/merchant.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "18x16"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 1,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "shrine",
+   "role": "ability shrine: wall, dash, used",
+   "path": [
+    "docs/art/shrineWall.png",
+    "docs/art/shrineDash.png",
+    "docs/art/shrineDone.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "18x17"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 3,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "lever",
+   "role": "lever off/on",
+   "path": [
+    "docs/art/leverOff.png",
+    "docs/art/leverOn.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "10x10"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 2,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "great",
+   "role": "Great Lantern (goal), unlit/lit",
+   "path": [
+    "docs/art/great.png",
+    "docs/art/greatLit.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "26x22"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 2,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "cache",
+   "role": "shard cache",
+   "path": [
+    "docs/art/cache.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "16x9"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 1,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  },
+  {
+   "id": "vessel",
+   "role": "heart vessel",
+   "path": [
+    "docs/art/vessel.png"
+   ],
+   "status": "approved",
+   "technical": {
+    "dimensions": [
+     "12x10"
+    ],
+    "alpha": true,
+    "anchor": "bottom-center (feet pivot computed from bottom 3 rows; flying sprites: body centre)",
+    "frames": 1,
+    "filtering": "nearest",
+    "outline": "1 px auto-outline baked at load",
+    "max_colors_per_frame": 24
+   },
+   "visual_locks": [
+    "palette (art/sprites.json, locked)",
+    "1px dark outline",
+    "top-left key light",
+    "faces right; mirrored at runtime"
+   ],
+   "source": {
+    "kind": "authored pixel art",
+    "url_or_tool": "hand-placed pixel grid in art/sprites.json -> art/build_sprites.py -> js/sprites.js",
+    "creator": "project",
+    "created_at": "2026-12-13",
+    "license": "same as project",
+    "attribution": "",
+    "prompt_or_source_record": "no generative model used; every pixel is a character in art/sprites.json"
+   },
+   "verification": {
+    "native_scale_reviewed": true,
+    "in_engine_reviewed": true,
+    "technical_checks_passed": true,
+    "approved_by": "tests/run.js (asset_report.py --require-alpha --max-colors 24; player body --expect-size 18x25) + contact sheet + in-engine screenshots"
+   }
+  }
+ ]
 }

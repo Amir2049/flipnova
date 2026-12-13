@@ -1,0 +1,1015 @@
+{
+ "palette": {
+  "o": [
+   "#ff6a2a",
+   "#6e1e0c"
+  ],
+  "y": [
+   "#ffb35c",
+   "#6e1e0c"
+  ],
+  "w": [
+   "#fff3c4",
+   "#6e1e0c"
+  ],
+  "k": [
+   "#2a0e08"
+  ],
+  "c": [
+   "#2d2838",
+   "#0c0a12"
+  ],
+  "C": [
+   "#4a415c",
+   "#0c0a12"
+  ],
+  "d": [
+   "#1b1822",
+   "#0c0a12"
+  ],
+  "r": [
+   "#b3402a",
+   "#2e0e06"
+  ],
+  "R": [
+   "#e86a40",
+   "#2e0e06"
+  ],
+  "s": [
+   "#e6e9f2",
+   "#22252f"
+  ],
+  "S": [
+   "#8b8fa3",
+   "#22252f"
+  ],
+  "h": [
+   "#7a5638",
+   "#1a0f08"
+  ],
+  "b": [
+   "#4e5677",
+   "#0c0a12"
+  ],
+  "B": [
+   "#9aa3c7",
+   "#0c0a12"
+  ],
+  "n": [
+   "#2a2f45",
+   "#0c0a12"
+  ],
+  "g": [
+   "#3fbfa8",
+   "#062a26"
+  ],
+  "G": [
+   "#b8fff2",
+   "#062a26"
+  ],
+  "m": [
+   "#163036",
+   "#05080c"
+  ],
+  "a": [
+   "#8a7e6c",
+   "#14100c"
+  ],
+  "A": [
+   "#c2b398",
+   "#14100c"
+  ],
+  "z": [
+   "#3a332c",
+   "#14100c"
+  ],
+  "u": [
+   "#5c5247",
+   "#14100c"
+  ],
+  "U": [
+   "#7d705f",
+   "#14100c"
+  ],
+  "f": [
+   "#4f7a3a",
+   "#0f1a0b"
+  ],
+  "F": [
+   "#9ad66b",
+   "#0f1a0b"
+  ],
+  "v": [
+   "#2f4a2a",
+   "#0f1a0b"
+  ],
+  "l": [
+   "#e2ff9a",
+   "#0f1a0b"
+  ],
+  "p": [
+   "#3d3550",
+   "#0c0a12"
+  ],
+  "P": [
+   "#62577a",
+   "#0c0a12"
+  ],
+  "M": [
+   "#d4cab8",
+   "#1e1812"
+  ],
+  "N": [
+   "#8f846f",
+   "#1e1812"
+  ],
+  "x": [
+   "#8a4a1a"
+  ],
+  "t": [
+   "#6b5a4a",
+   "#1a120c"
+  ],
+  "T": [
+   "#9c7f62",
+   "#1a120c"
+  ],
+  "q": [
+   "#2a2433",
+   "#0a080e"
+  ],
+  "Q": [
+   "#4a4258",
+   "#0a080e"
+  ],
+  "i": [
+   "#4e5677",
+   "#10121c"
+  ],
+  "I": [
+   "#8a93b8",
+   "#10121c"
+  ],
+  "j": [
+   "#5a3a5a",
+   "#160c16"
+  ],
+  "J": [
+   "#8a5a8a",
+   "#160c16"
+  ]
+ },
+ "parts": {
+  "headA": [
+   "................",
+   "......o...o.....",
+   ".....oy..oyo....",
+   ".....oyyoyyo....",
+   "....oyyyyyyyo...",
+   "...oyyywwwyyyo..",
+   "...oyywwwwkwko..",
+   "...oyywwwwkwko..",
+   "...oyyywwwwyyo..",
+   "....ooyyyyyoo...",
+   ".....ooooooo...."
+  ],
+  "headB": [
+   ".......o........",
+   ".....o.oy..o....",
+   ".....oyyo.oyo...",
+   ".....oyyyyyyo...",
+   "....oyyyyyyyo...",
+   "...oyyywwwyyyo..",
+   "...oyywwwwkwko..",
+   "...oyywwwwkwko..",
+   "...oyyywwwwyyo..",
+   "....ooyyyyyoo...",
+   ".....ooooooo...."
+  ],
+  "bodyIdle": [
+   "....rRRcccc.....",
+   "..rrRrcCCccc....",
+   ".rr..cCCccccc...",
+   ".r...cCcccccch..",
+   "....ccCccccc.s..",
+   "....cCcccccc.s..",
+   "...ccCccccccc.s.",
+   "...cCcccccccc.s.",
+   "..cccccccccccc.S",
+   "..c.cc.ccc.cc...",
+   "......d..d......",
+   ".....dd.dd......"
+  ],
+  "legsIdle": [
+   "......d..d......",
+   ".....dd.dd......"
+  ],
+  "runA": [
+   "....rRRcccc.....",
+   "rrrRRrcCCccc....",
+   "r....cCCccccc...",
+   ".....cCcccccch..",
+   "....ccCccccc.s..",
+   "...cCCcccccc.s..",
+   "..ccCcccccccc.s.",
+   ".cccCcccccccc.s.",
+   "cc.cccccccccc..S",
+   ".c..cc.ccc.c....",
+   "......d...d.....",
+   ".....d.....dd..."
+  ],
+  "runB": [
+   "....rRRcccc.....",
+   "rrrRRrcCCccc....",
+   "r....cCCccccc...",
+   ".....cCcccccch..",
+   "....ccCccccc.s..",
+   "...cCCcccccc.s..",
+   "..ccCcccccccc.s.",
+   ".cccCcccccccc.s.",
+   "cc.cccccccccc..S",
+   ".c..cc.ccc.c....",
+   "......d..d......",
+   "......d.dd......"
+  ],
+  "runC": [
+   "....rRRcccc.....",
+   "rrrRRrcCCccc....",
+   "r....cCCccccc...",
+   ".....cCcccccch..",
+   "....ccCccccc.s..",
+   "...cCCcccccc.s..",
+   "..ccCcccccccc.s.",
+   ".cccCcccccccc.s.",
+   "cc.cccccccccc..S",
+   ".c..cc.ccc.c....",
+   ".....d...d......",
+   "....dd....d....."
+  ],
+  "runD": [
+   "....rRRcccc.....",
+   "rrrRRrcCCccc....",
+   "r....cCCccccc...",
+   ".....cCcccccch..",
+   "....ccCccccc.s..",
+   "...cCCcccccc.s..",
+   "..ccCcccccccc.s.",
+   ".cccCcccccccc.s.",
+   "cc.cccccccccc..S",
+   ".c..cc.ccc.c....",
+   "......dd........",
+   "......ddd......."
+  ],
+  "jump": [
+   "....rRRcccc.....",
+   "..rrRrcCCccc....",
+   ".r...cCCcccccsh.",
+   "r....cCcccccc.s.",
+   "r...ccCccccc..s.",
+   "....cCcccccc...S",
+   "...ccCcccccc....",
+   "...cCccccccc....",
+   "...ccccccccc....",
+   "....c.cc.cc.....",
+   "......dd.d......",
+   ".......d.dd....."
+  ],
+  "fall": [
+   "r...rRRcccc.....",
+   "rr.rRrcCCccc....",
+   ".rrr.cCCccccc...",
+   ".....cCcccccch..",
+   "....ccCccccc.s..",
+   "...ccCcccccc.s..",
+   "..ccCcccccccc.s.",
+   ".ccCccccccccc.s.",
+   ".cccccccccccccc.S",
+   "c.c.cc.ccc.cc.c.",
+   ".....d....d.....",
+   ".....d....d....."
+  ],
+  "dash": [
+   "rrrrRRRcccc.....",
+   ".....RcCCccccc..",
+   ".....cCCcccccchss",
+   "....ccCcccccccc..",
+   "..cccCccccccccc..",
+   ".ccCCccccccccc...",
+   "cccccccccccc.....",
+   ".c.cc.ccc........",
+   "....dddd.dd......",
+   "...dd............",
+   "................",
+   "................"
+  ],
+  "wall": [
+   "....rRRcccc.....",
+   "..rrRrcCCcccch..",
+   "r.r..cCCcccc.s..",
+   "r....cCcccccc.s.",
+   "....ccCcccccc.s.",
+   "....cCcccccc...S",
+   "....cCccccccc...",
+   "...ccCccccccc...",
+   "..ccccccccccc...",
+   "..c.c.cc.ccc....",
+   "......d..dd.....",
+   ".....dd...d....."
+  ],
+  "focus": [
+   "....rRRcccc.....",
+   "..rrRrcCCccc....",
+   ".r..ccCCcccccc..",
+   "...ccCcccccccch.",
+   "..ccCcccccccc.s.",
+   "..cCccccccccc.s.",
+   ".cccccccccccc.s.",
+   ".c.cc.cc.ccc..s.",
+   ".....dd.dd....S.",
+   "....ddd.ddd....."
+  ],
+  "atk": [
+   "....rRRcccc.........",
+   "..rrRrcCCccc........",
+   ".rr..cCCcccccchsssss",
+   ".r...cCccccccc..SSS.",
+   "....ccCcccccc.......",
+   "....cCcccccc........",
+   "...ccCccccccc.......",
+   "...cCcccccccc.......",
+   "..cccccccccccc......",
+   "..c.cc.ccc.cc.......",
+   ".....d...d..........",
+   "....dd....dd........"
+  ],
+  "atkUp": [
+   "....rRRcccc.h...",
+   "..rrRrcCCccch...",
+   ".rr..cCCccccc...",
+   ".r...cCcccccc...",
+   "....ccCccccc....",
+   "....cCcccccc....",
+   "...ccCccccccc...",
+   "...cCcccccccc...",
+   "..cccccccccccc..",
+   "..c.cc.ccc.cc...",
+   "......d..d......",
+   ".....dd.dd......"
+  ],
+  "bladeUp": [
+   "................",
+   ".............s..",
+   ".............s..",
+   "............Ss..",
+   "............s...",
+   "............s...",
+   "............s...",
+   "............s...",
+   "................",
+   "................",
+   "................"
+  ],
+  "atkDown": [
+   "....rRRcccc.....",
+   "..rrRrcCCccc....",
+   ".rr..cCCccccc...",
+   ".r...cCccccccc..",
+   "....ccCccccccc..",
+   "....cCccccccch..",
+   "...ccCcccccc.s..",
+   "...cCcccccccc.s.",
+   "..cccccccccccc.s",
+   "..c.cc.ccc.cc..s",
+   "......d..d.....s",
+   ".....dd.dd.....S"
+  ],
+  "crawlerA": [
+   "....BBBBB.......",
+   "..BBbbbbbBB.....",
+   ".Bbbbbnbbbbb....",
+   ".bbbbbnbbbbbbx..",
+   ".nnnnnnnnnnnnn..",
+   "..d..d...d..d...",
+   ".d..d...d..d...."
+  ],
+  "crawlerB": [
+   "....BBBBB.......",
+   "..BBbbbbbBB.....",
+   ".Bbbbbnbbbbb....",
+   ".bbbbbnbbbbbbx..",
+   ".nnnnnnnnnnnnn..",
+   "...d..d...d..d..",
+   "..d..d...d..d..."
+  ],
+  "batUp": [
+   "Gg...........gG.",
+   ".ggg.......ggg..",
+   "..gggg.mm.gggg..",
+   "...ggmmmmmmgg...",
+   "....mmmmmGm.....",
+   ".....mmmmm......",
+   "......m..m......"
+  ],
+  "batDown": [
+   ".......mm.......",
+   ".....mmmmmm.....",
+   "...ggmmmmGmgg...",
+   "..gggggmmmggggg.",
+   ".Gggg..m..m.gggG",
+   ".G.............G"
+  ],
+  "batSleep": [
+   ".......mm.......",
+   "......gmmg......",
+   "......gmmg......",
+   "......gmmg......",
+   ".......gg......."
+  ],
+  "huskA": [
+   "....AAAAA.......",
+   "...AAaaaaa......",
+   "...Aaaaaaaa.....",
+   "...aaaaxxxa.....",
+   "...aaaazzza.....",
+   "....aaaaaa......",
+   "...UUUUUUU......",
+   "..UUuuuuuuU.....",
+   "..Uuuuuuuuuhhhhhhss",
+   "..uuuuuuuuu.....",
+   "..zuuuuuuuz.....",
+   "..zzzzzzzzz.....",
+   "..zzuzzzzuz.....",
+   "...dd...dd......",
+   "...dd....dd.....",
+   "..ddd....ddd...."
+  ],
+  "huskB": [
+   "....AAAAA.......",
+   "...AAaaaaa......",
+   "...Aaaaaaaa.....",
+   "...aaaaxxxa.....",
+   "...aaaazzza.....",
+   "....aaaaaa......",
+   "...UUUUUUU......",
+   "..UUuuuuuuU.....",
+   "..Uuuuuuuuuhhhhhhss",
+   "..uuuuuuuuu.....",
+   "..zuuuuuuuz.....",
+   "..zzzzzzzzz.....",
+   "..zzuzzzzuz.....",
+   "....dd.dd.......",
+   "....dd.dd.......",
+   "...ddd.ddd......"
+  ],
+  "huskWind": [
+   "......AAAAA.....",
+   "....AAaaaaa.....",
+   "...ssAaaaaaa....",
+   "..Ssh.aaawwwa...",
+   "...hhhaaazzza...",
+   "....hhhaaaaa....",
+   "...UUUhhUUU.....",
+   "..UUuuuhhuuU....",
+   "..Uuuuuuuuuu....",
+   "..uuuuuuuuu.....",
+   "..uuuuuuuuu.....",
+   "..zuuuuuuuz.....",
+   "..zzzzzzzzz.....",
+   "..zzuzzzzuz.....",
+   "..dd.....dd.....",
+   "..dd......dd....",
+   ".ddd......ddd..."
+  ],
+  "huskLunge": [
+   "......AAAAA..........",
+   ".....AAaaaaa.........",
+   "....Aaaaaaaaa........",
+   "....aaaawwwwa........",
+   "....aaaazzzza........",
+   ".....aaaaaa..........",
+   "...UUUUUUUU..........",
+   "..UUuuuuuuuU.........",
+   "..Uuuuuuuuuuhhhhhhhhsss",
+   "..uuuuuuuuuu.........",
+   "..zuuuuuuuuz.........",
+   "..zzzzzzzzzz.........",
+   "..zzuzzzzzuz.........",
+   ".dd.......dd.........",
+   "dd.........dd........",
+   "d...........dd......."
+  ],
+  "spitA": [
+   "....l..l..l.....",
+   "...FFFFFFFF.....",
+   "..FFFFfffFFf....",
+   ".FFffffffffff...",
+   ".fffflffffffkf..",
+   ".ffffffffffkkf..",
+   ".vffffflfffff...",
+   "..vvfffffffvv...",
+   "....vvvvvvv.....",
+   "......vv........",
+   ".....vvvv......."
+  ],
+  "spitAim": [
+   "...l..l..l.l....",
+   "..FFFFFFFFFF....",
+   ".FFFFfffffFFf...",
+   "FFffffffffffff..",
+   "ffffflfffffkkf..",
+   "fffffffffffkkkf.",
+   "ffffffffffffkkf.",
+   "vfffffflffffff..",
+   ".vvfffffffffvv..",
+   "...vvvvvvvvv....",
+   "......vv........",
+   ".....vvvv......."
+  ],
+  "bossIdle": [
+   ".........P...P...P",
+   ".........PP.PPP.PP",
+   "........PPPPPPPPPPP",
+   "........MMMMMMMMMMM",
+   ".......MMMMMMNMMMMMM",
+   ".......MMMMMMNMMMMMM",
+   ".......MMMMMMNMxxMxx",
+   ".......MMMMMMNMMMMMM",
+   ".......NMMMMMNMMMMMN",
+   "........NMMMMNMMMMN",
+   ".........NNMMNMMNN",
+   "..........NNNNNN",
+   ".....PPPPPPPPPPPPPP",
+   "...PPPpppppppppppPPPhh",
+   "..PPppppppppppppppPPhh",
+   "..Pppppxpppppppppppphh",
+   ".PppPppxppPpppppPpppSSSSSSSss",
+   ".ppppPpppxpPpppppPppSSSSSSSss",
+   ".ppppPpppppPpppppPppSSSSSSSss",
+   ".ppppPppppxPpppppPppSSSSSSSss",
+   "pppppPpppppPpppppPppSSSSSSSss",
+   "pppppPpppppPpxpppPppSSSSSSSss",
+   ".ppppPpppppPpppppPppSSSSSSSss",
+   ".ppppPppppxPpppppPppSSSSSSSss",
+   "pppppPpppppPpppppPppSSSSSSSss",
+   "pppppPpppppPpxpppPppSSSSSSSss",
+   "ppppxpppppPpppppPpppSSSSSSSss",
+   "ppppPpppppPpppppPpppSSSSSSSss",
+   "ppppPpppppPpppppPpppSSSSSSSss",
+   "ppppPpppppPppxppPppp.SSSSSSss",
+   "PpppPpppppPpppppPppp..SSSSSss",
+   ".ppppPppppxPpppppPpp....SSss",
+   ".ppp.Pppp.pPp.pppP.p......s",
+   "..p...pp...P...pp",
+   "......dd......dd",
+   ".....ddd.....ddd"
+  ],
+  "bossRaise": [
+   ".........................s",
+   ".......................SSss",
+   ".....................SSSSSss",
+   "....................SSSSSSss",
+   "...................SSSSSSSss",
+   "...................SSSSSSSss",
+   "...................SSSSSSSss",
+   "...................SSSSSSSss",
+   "...................SSSSSSSss",
+   "...................SSSSSSSss",
+   "...................SSSSSSSss",
+   "...................SSSSSSSss",
+   ".........P...P...P.SSSSSSSss",
+   ".........PP.PPP.PP.SSSSSSSss",
+   "........PPPPPPPPPPPSSSSSSSss",
+   "........MMMMMMMMMMMSSSSSSSss",
+   ".......MMMMMMNMMMMMSSSSSSSss",
+   ".......MMMMMMNMMMMMhh",
+   ".......MMMMMMNMxxMxhh",
+   ".......MMMMMMNMMMMMhh",
+   ".......NMMMMMNMMMMMhh",
+   "........NMMMMNMMMMNhh",
+   ".........NNMMNMMNN.hh",
+   "..........NNNNNN...hh",
+   ".....PPPPPPPPPPPPPPhh",
+   "...PPPpppppppppppPPhh",
+   "..PPppppppppppppppPP",
+   "..Pppppxpppppppppppp",
+   ".PppPppxppPpppppPppp",
+   ".ppppPpppxpPpppppPpp",
+   ".ppppPpppppPpppppPpp",
+   ".ppppPppppxPpppppPpp",
+   "pppppPpppppPpppppPpp",
+   "pppppPpppppPpxpppPpp",
+   ".ppppPpppppPpppppPpp",
+   ".ppppPppppxPpppppPpp",
+   "pppppPpppppPpppppPpp",
+   "pppppPpppppPpxpppPpp",
+   "ppppxpppppPpppppPppp",
+   "ppppPpppppPpppppPppp",
+   "ppppPpppppPpppppPppp",
+   "ppppPpppppPppxppPppp",
+   "PpppPpppppPpppppPppp",
+   ".ppppPppppxPpppppPpp",
+   ".ppp.Pppp.pPp.pppP.p",
+   "..p...pp...P...pp",
+   "......dd......dd",
+   ".....ddd.....ddd"
+  ],
+  "bossSlash": [
+   ".........P...P...P",
+   ".........PP.PPP.PP",
+   "........PPPPPPPPPPP",
+   "........MMMMMMMMMMM",
+   ".......MMMMMMNMMMMMM",
+   ".......MMMMMMNMMMMMM",
+   ".......MMMMMMNMxxMxx",
+   ".......MMMMMMNMMMMMM",
+   ".......NMMMMMNMMMMMN",
+   "........NMMMMNMMMMN",
+   ".........NNMMNMMNN",
+   "..........NNNNNN",
+   ".....PPPPPPPPPPPPPP",
+   "...PPPpppppppppppPhhhSSSSSSSSSSSSSSSS",
+   "..PPpppppppppppppphhhSSSSSSSSSSSSSSSSS",
+   "..Pppppxpppppppppppp.SSSSSSSSSSSSSSSSS",
+   ".PppPppxppPpppppPppp.SSSSSSSSSSSSSSSSs",
+   ".ppppPpppxpPpppppPpp.SSSSSSSSSSSSSSSs",
+   ".ppppPpppppPpppppPpp.ssssssssssssssss",
+   ".ppppPppppxPpppppPpp..ssssssssssssss",
+   "pppppPpppppPpppppPpp",
+   "pppppPpppppPpxpppPpp",
+   ".ppppPpppppPpppppPpp",
+   ".ppppPppppxPpppppPpp",
+   "pppppPpppppPpppppPpp",
+   "pppppPpppppPpxpppPpp",
+   "ppppxpppppPpppppPppp",
+   "ppppPpppppPpppppPppp",
+   "ppppPpppppPpppppPppp",
+   "ppppPpppppPppxppPppp",
+   "PpppPpppppPpppppPppp",
+   ".ppppPppppxPpppppPpp",
+   ".ppp.Pppp.pPp.pppP.p",
+   "..p...pp...P...pp",
+   "......dd......dd",
+   ".....ddd.....ddd"
+  ],
+  "bossStagger": [
+   ".............................",
+   ".............................",
+   ".............................",
+   ".............................",
+   ".............................",
+   ".........P...P...P.......",
+   ".........PP.PPP.PP.......",
+   "........PPPPPPPPPPP......",
+   "........MMMMMMMMMMM......",
+   ".......MMMMMMNMMMMMM.....",
+   ".......MMMMMMNMMMMMM.....",
+   ".......MMMMMMNMxxMxx.....",
+   ".......MMMMMMNMMMMMM.....",
+   ".......NMMMMMNMMMMMN.....",
+   "........NMMMMNMMMMN......",
+   ".........NNMMNMMNN.......",
+   ".....PPPPPPPPPPPPPP......",
+   "..PPPpppppppppppPPPP.....",
+   ".PPpPpppppxpppppPpPPP....",
+   ".PppPpppppPpppppPpppp.hh.",
+   "ppppPxppppPpppppPppppp.hSs",
+   "ppppPpppppPpxpppPpppppp.Ss",
+   "pppppPpppppPpppppPpppppp.Ss",
+   ".ppp.Pppp.pPp.pppP.pppp..SS",
+   "..dd..........dd........."
+  ],
+  "bench": [
+   "...........qqqq...........",
+   "...........qyyq...........",
+   "...........qwyq...........",
+   "...........qyyq...........",
+   "...........qqqq...........",
+   "............q.............",
+   "............q.............",
+   "............q.............",
+   "............q.............",
+   "............q.............",
+   "............q.............",
+   "TTTTTTTTTTTTTTTTTTTTTTTTTT",
+   "tttttttttttttttttttttttttt",
+   "..tt..................tt..",
+   "..tt..................tt..",
+   "..tt..................tt.."
+  ],
+  "benchDark": [
+   "...........qqqq...........",
+   "...........qxxq...........",
+   "...........qxxq...........",
+   "...........qxxq...........",
+   "...........qqqq...........",
+   "............q.............",
+   "............q.............",
+   "............q.............",
+   "............q.............",
+   "............q.............",
+   "............q.............",
+   "TTTTTTTTTTTTTTTTTTTTTTTTTT",
+   "tttttttttttttttttttttttttt",
+   "..tt..................tt..",
+   "..tt..................tt..",
+   "..tt..................tt.."
+  ],
+  "merchant": [
+   "......JJJJ......",
+   ".....JjjjjJ.....",
+   "....JjMMMMjJ....",
+   "....jMkMMkMj....",
+   "....jMMMMMMj....",
+   "....jjMMMMjj....",
+   "...jjjjjjjjjj...",
+   "..jjJjjjjjjjjj..",
+   "..jJjjjjjjjjjjtt",
+   "..jjjjjjjjjjjtTt",
+   "..jjjjjjjjjjjtyt",
+   "..jjjjjjjjjjjttt",
+   ".jjjjjjjjjjjjj..",
+   ".j.jj.jjj.jj.j.."
+  ],
+  "shrineWall": [
+   "......IIII......",
+   ".....IiiiiI.....",
+   "....IiyiiyiI....",
+   "....iiyiiyii....",
+   "....iiyyyyii....",
+   "....iiyiiyii....",
+   "....iiyiiyii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "..IIIIIIIIIIII..",
+   "..iiiiiiiiiiii..",
+   "IIIIIIIIIIIIIIII",
+   "iiiiiiiiiiiiiiii"
+  ],
+  "shrineDash": [
+   "......IIII......",
+   ".....IiiiiI.....",
+   "....IiyiiiiI....",
+   "....iiyyyiii....",
+   "....iiyyyyyi....",
+   "....iiyyyiii....",
+   "....iiyiiiii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "..IIIIIIIIIIII..",
+   "..iiiiiiiiiiii..",
+   "IIIIIIIIIIIIIIII",
+   "iiiiiiiiiiiiiiii"
+  ],
+  "shrineDone": [
+   "......IIII......",
+   ".....IiiiiI.....",
+   "....IiniiniI....",
+   "....iiniinii....",
+   "....iinnnnii....",
+   "....iiniinii....",
+   "....iiniinii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "....iiiiiiii....",
+   "..IIIIIIIIIIII..",
+   "..iiiiiiiiiiii..",
+   "IIIIIIIIIIIIIIII",
+   "iiiiiiiiiiiiiiii"
+  ],
+  "leverOff": [
+   "..rr....",
+   "..rr....",
+   "...t....",
+   "...t....",
+   "....t...",
+   "....t...",
+   "..iiii..",
+   "iiiiiiii"
+  ],
+  "leverOn": [
+   "....yy..",
+   "....yy..",
+   "....t...",
+   "....t...",
+   "...t....",
+   "...t....",
+   "..iiii..",
+   "iiiiiiii"
+  ],
+  "vessel": [
+   "...tttt...",
+   "....tt....",
+   "..tttttt..",
+   ".tooyyoot.",
+   ".toywwyot.",
+   ".tooyyoot.",
+   "..tooooo..",
+   "...tttt..."
+  ],
+  "cache": [
+   "..y..y..y.....",
+   ".tTTTTTTTTTTt.",
+   ".ttttttttttttt",
+   ".tttttqqtttttt",
+   ".ttttttqtttttt",
+   ".ttttttttttttt",
+   ".tttttttttttt."
+  ],
+  "great": [
+   "...........qq...........",
+   "..........qyyq..........",
+   "...qqqqqqqqqqqqqqqqqq...",
+   "....qQQQQQQQQQQQQQQq....",
+   "....qxxxxxxxxxxxxxxq....",
+   "....qxxxxxxxxxxxxxxq....",
+   "....qxxxxxxxxxxxxxxq....",
+   "....qxxxxxxxxxxxxxxq....",
+   "....qxxxxxxyyxxxxxxq....",
+   "....qxxxxxxyyxxxxxxq....",
+   "....qxxxxxxxxxxxxxxq....",
+   "....qxxxxxxxxxxxxxxq....",
+   "....qxxxxxxxxxxxxxxq....",
+   "....qxxxxxxxxxxxxxxq....",
+   "....qQQQQQQQQQQQQQQq....",
+   "...qqqqqqqqqqqqqqqqqq...",
+   "........qqqqqqqq........",
+   "........qQQQQQQq........",
+   "......qqqqqqqqqqqq......",
+   "....qqqqqqqqqqqqqqqq...."
+  ],
+  "greatLit": [
+   "...........qq...........",
+   "..........qyyq..........",
+   "...qqqqqqqqqqqqqqqqqq...",
+   "....qQQQQQQQQQQQQQQq....",
+   "....qyyyyyyyyyyyyyyq....",
+   "....qyyyyyyyyyyyyyyq....",
+   "....qyyyywwwwwwyyyyq....",
+   "....qyyyywwwwwwyyyyq....",
+   "....qyyyywwwwwwyyyyq....",
+   "....qyyyywwwwwwyyyyq....",
+   "....qyyyywwwwwwyyyyq....",
+   "....qyyyywwwwwwyyyyq....",
+   "....qyyyywwwwwwyyyyq....",
+   "....qyyyyyyyyyyyyyyq....",
+   "....qQQQQQQQQQQQQQQq....",
+   "...qqqqqqqqqqqqqqqqqq...",
+   "........qqqqqqqq........",
+   "........qQQQQQQq........",
+   "......qqqqqqqqqqqq......",
+   "....qqqqqqqqqqqqqqqq...."
+  ]
+ },
+ "frames": {
+  "player_idle0": [
+   "headA",
+   "bodyIdle"
+  ],
+  "player_idle1": [
+   "headB",
+   "bodyIdle"
+  ],
+  "player_run0": [
+   "headA",
+   "runA"
+  ],
+  "player_run1": [
+   "headB",
+   "runB"
+  ],
+  "player_run2": [
+   "headA",
+   "runC"
+  ],
+  "player_run3": [
+   "headB",
+   "runD"
+  ],
+  "player_jump": [
+   "headB",
+   "jump"
+  ],
+  "player_fall": [
+   "headA",
+   "fall"
+  ],
+  "player_dash": [
+   "headA",
+   "dash"
+  ],
+  "player_wall": [
+   "headB",
+   "wall"
+  ],
+  "player_focus": [
+   [
+    "................",
+    "................"
+   ],
+   "headB",
+   "focus"
+  ],
+  "player_atk": [
+   "headA",
+   "atk"
+  ],
+  "player_atkUp": [
+   "headA",
+   "atkUp",
+   {
+    "over": "bladeUp",
+    "y": 0
+   }
+  ],
+  "player_atkDown": [
+   "headA",
+   "atkDown"
+  ],
+  "crawler0": [
+   "crawlerA"
+  ],
+  "crawler1": [
+   "crawlerB"
+  ],
+  "bat0": [
+   "batUp"
+  ],
+  "bat1": [
+   "batDown"
+  ],
+  "batSleep": [
+   "batSleep"
+  ],
+  "husk0": [
+   "huskA"
+  ],
+  "husk1": [
+   "huskB"
+  ],
+  "huskWind": [
+   "huskWind"
+  ],
+  "huskLunge": [
+   "huskLunge"
+  ],
+  "spit0": [
+   "spitA"
+  ],
+  "spitAim": [
+   "spitAim"
+  ],
+  "bossIdle": [
+   "bossIdle"
+  ],
+  "bossRaise": [
+   "bossRaise"
+  ],
+  "bossSlash": [
+   "bossSlash"
+  ],
+  "bossStagger": [
+   "bossStagger"
+  ],
+  "bench": [
+   "bench"
+  ],
+  "benchDark": [
+   "benchDark"
+  ],
+  "merchant": [
+   "merchant"
+  ],
+  "shrineWall": [
+   "shrineWall"
+  ],
+  "shrineDash": [
+   "shrineDash"
+  ],
+  "shrineDone": [
+   "shrineDone"
+  ],
+  "leverOff": [
+   "leverOff"
+  ],
+  "leverOn": [
+   "leverOn"
+  ],
+  "vessel": [
+   "vessel"
+  ],
+  "cache": [
+   "cache"
+  ],
+  "great": [
+   "great"
+  ],
+  "greatLit": [
+   "greatLit"
+  ]
+ }
+}

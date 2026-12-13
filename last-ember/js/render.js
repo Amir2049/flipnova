@@ -123,34 +123,19 @@ function bg(c, t, zone) {
 
 // ---------- actor art (all code-drawn; same functions feed the asset export sheet)
 const A = R.art = {};
-A.player = (c, P, t) => {
-  const x = P.x + 5, y = P.y + G.C.PH, f = P.face;
-  const run = P.ground && Math.abs(P.vx) > 10, ph = Math.floor(P.anim / 6) % 4;
-  c.save(); c.translate(x, y); c.scale(f * P.sx, P.sy);
-  if (!P.ground && !P.dashT) c.rotate(Math.max(-.15, Math.min(.15, P.vx / 900)) * f);
-  // legs
-  c.fillStyle = '#1b1822';
-  const l1 = run ? [0, 2, 0, -2][ph] : 0;
-  c.fillRect(-3 + l1, -4, 2, 4); c.fillRect(1 - l1, -4, 2, 4);
-  // cloak (ragged hem flutters)
-  const fl = Math.sin(t * 10 + P.x * .1) * (run || !P.ground ? 1.4 : .5);
-  c.fillStyle = '#2d2838';
-  c.beginPath(); c.moveTo(-3, -12); c.lineTo(3, -12); c.lineTo(5, -4); c.lineTo(3 + fl * .3, -2.5); c.lineTo(1, -4); c.lineTo(-1, -2.5); c.lineTo(-3, -4); c.lineTo(-6 - fl, -3 + fl * .5); c.closePath(); c.fill();
-  c.fillStyle = '#463e57'; c.beginPath(); c.moveTo(-3, -12); c.lineTo(3, -12); c.lineTo(1, -8); c.lineTo(-2, -9); c.closePath(); c.fill();
-  // scarf
-  c.fillStyle = '#b3402a'; c.fillRect(-3, -12, 6, 1.5);
-  c.beginPath(); c.moveTo(-3, -12); c.lineTo(-7 - fl * 1.5, -11 + fl); c.lineTo(-6 - fl, -9.5 + fl); c.lineTo(-3, -10.5); c.fill();
-  // ember head
-  const fk = Math.sin(t * 18) * .3 + Math.sin(t * 7) * .2;
-  c.fillStyle = '#ff6a2a'; c.beginPath(); c.ellipse(0, -15.5, 4.2, 4 + fk * .3, 0, 0, 7); c.fill();
-  c.fillStyle = '#ffb35c'; c.beginPath(); c.ellipse(.4, -15.8, 3, 3, 0, 0, 7); c.fill();
-  c.fillStyle = '#fff3c4'; c.beginPath(); c.ellipse(.8, -16.4, 1.4, 1.6, 0, 0, 7); c.fill();
-  c.fillStyle = '#ff6a2a'; c.beginPath(); c.moveTo(-2.5, -18.5); c.lineTo(-1, -22 - fk * 2); c.lineTo(.5, -19); c.lineTo(1.8, -21 + fk); c.lineTo(3, -18); c.fill();
-  // eyes
-  c.fillStyle = '#1b1822'; c.fillRect(1, -16.5, 1, 2); c.fillRect(2.8, -16.5, 1, 2);
-  // blade at rest (hidden while swinging)
-  if (P.atkT === 0 && !P.healT) { c.fillStyle = '#d9dde8'; c.fillRect(-5, -9, 1, 7); c.fillStyle = '#6b5a4a'; c.fillRect(-5.5, -10, 2, 1.5); }
-  c.restore();
+// Pixel-art sprites (art/sprites.json -> js/sprites.js). FX (slash arc, glows, projectiles) stay code-drawn.
+A.playerFrame = (P, t) => {
+  if (P.healT > 0) return 'player_focus';
+  if (P.atkT > 0) return P.atkDir === 'up' ? 'player_atkUp' : P.atkDir === 'down' ? 'player_atkDown' : 'player_atk';
+  if (P.dashT > 0) return 'player_dash';
+  if (P.sliding) return 'player_wall';
+  if (!P.ground) return P.vy < 0 ? 'player_jump' : 'player_fall';
+  if (Math.abs(P.vx) > 10) return 'player_run' + (Math.floor(P.anim / 6) % 4);
+  return 'player_idle' + (Math.floor(t * 1.6) % 2);
+};
+A.player = (c, P, t, wh) => {
+  const fr = A.playerFrame(P, t), face = P.sliding ? -P.sliding : P.face;
+  G.drawSpr(c, fr, P.x + G.C.PW / 2, P.y + G.C.PH, face, P.sx, P.sy, wh);
 };
 A.slash = (c, P, t) => {
   const k = 1 - P.atkT / 10, b = G.attackBox(P);
@@ -167,148 +152,68 @@ A.slash = (c, P, t) => {
   c.beginPath(); c.arc(-8, 0, 22, a0 + .2, a1 - .1); c.arc(-8, 0, 20, a1 - .1, a0 + .2, true); c.fill();
   c.restore();
 };
-A.crawler = (c, e, t) => {
-  const x = e.x + e.w / 2, y = e.y + e.h, s = Math.floor(t * 8 + e.id) % 2;
-  c.save(); c.translate(x, y); c.scale(e.face, 1);
-  c.fillStyle = '#1b1822'; for (let i = -1; i <= 1; i++) c.fillRect(i * 4 - 1 + (s ? 1 : -1) * (i & 1 ? 1 : -1) * .5, -3, 1.5, 3);
-  c.fillStyle = '#4e5677'; c.beginPath(); c.ellipse(0, -5, 7, 5.5, 0, Math.PI, 0); c.fill();
-  c.fillStyle = '#9aa3c7'; c.beginPath(); c.ellipse(-1, -6.5, 5, 3, 0, Math.PI, 0); c.fill();
-  c.fillStyle = '#2d2838'; c.fillRect(-7, -5, 14, 1.5); c.fillRect(-1, -10, 1, 5);
-  c.fillStyle = '#ff8a3a'; c.fillRect(5, -4, 1.6, 1.6);
-  c.restore();
+const foot = (e) => [e.x + e.w / 2, e.y + e.h];
+A.crawler = (c, e, t, wh) => { const [x, y] = foot(e); G.drawSpr(c, 'crawler' + (Math.floor(t * 8 + e.id) % 2), x, y, e.face, 1, 1, wh); };
+A.bat = (c, e, t, wh) => {
+  const x = e.x + e.w / 2;
+  if (e.state === 'sleep') { const s = G.spr('batSleep'); G.drawSpr(c, 'batSleep', x, e.y + s.h - 1, e.face || 1, 1, 1, wh); return; }
+  const fr = 'bat' + (Math.floor(t * 14 + e.id) % 2), s = G.spr(fr);
+  G.drawSpr(c, fr, x, e.y + e.h / 2 + s.h / 2, e.face || 1, 1, 1, wh);
+  if (e.state === 'notice') { c.fillStyle = '#fff3c4'; c.fillRect(x - .5, e.y - 6, 1, 3); c.fillRect(x - .5, e.y - 2, 1, 1); }
 };
-A.bat = (c, e, t) => {
-  const x = e.x + e.w / 2, y = e.y + e.h / 2;
-  c.save(); c.translate(x, y); c.scale(e.face || 1, 1);
-  if (e.state === 'sleep') {
-    c.fillStyle = '#23434a'; c.beginPath(); c.ellipse(0, 0, 4, 5, 0, 0, 7); c.fill();
-    c.fillStyle = '#4fe0c8'; c.fillRect(-2, -1, 4, 1); c.restore(); return;
-  }
-  const w = Math.sin(t * 26 + e.id) * 4;
-  c.fillStyle = 'rgba(79,224,200,.85)';
-  c.beginPath(); c.moveTo(0, 0); c.lineTo(-8, -4 - w); c.lineTo(-6, 2); c.closePath(); c.fill();
-  c.beginPath(); c.moveTo(0, 0); c.lineTo(8, -4 - w); c.lineTo(6, 2); c.closePath(); c.fill();
-  c.fillStyle = '#163036'; c.beginPath(); c.ellipse(0, 0, 3, 4, 0, 0, 7); c.fill();
-  c.fillStyle = e.state === 'notice' ? '#fff3c4' : '#c7fff4'; c.fillRect(.5, -2, 1.5, 1.5);
-  c.restore();
+A.husk = (c, e, t, wh) => {
+  let [x, y] = foot(e); const st = e.state;
+  let fr = 'husk' + (Math.floor(t * 6 + e.id) % 2 && (st === 'chase' || st === 'patrol') ? 1 : 0);
+  if (st === 'windup') { fr = 'huskWind'; x += Math.sin(t * 50) * .6; } else if (st === 'lunge') fr = 'huskLunge';
+  G.drawSpr(c, fr, x, y, e.face, 1, 1, wh);
+  if (st === 'alert') { c.fillStyle = '#ffcf6b'; c.fillRect(x - .5, e.y - 9, 1.2, 4); c.fillRect(x - .5, e.y - 4, 1.2, 1.2); }
 };
-A.husk = (c, e, t) => {
-  const x = e.x + e.w / 2, y = e.y + e.h, wind = e.state === 'windup', lunge = e.state === 'lunge';
-  c.save(); c.translate(x, y); c.scale(e.face, 1);
-  if (wind) c.translate(-2 + Math.sin(t * 50) * .5, 0);
-  if (lunge) c.rotate(.15);
-  const s = Math.floor(t * 6 + e.id) % 2 && Math.abs(e.state === 'chase' || e.state === 'patrol') ? 1 : 0;
-  c.fillStyle = '#1b1822'; c.fillRect(-4, -5, 3, 5 - s); c.fillRect(1, -5, 3, 5 - (1 - s));
-  c.fillStyle = '#5c5247'; c.fillRect(-5, -15, 10, 11);
-  c.fillStyle = '#7d705f'; c.fillRect(-5, -15, 10, 3);
-  c.fillStyle = '#3a332c'; c.beginPath(); c.moveTo(-6, -6); c.lineTo(6, -6); c.lineTo(7, -2); c.lineTo(-7, -2); c.fill();
-  // helm with glowing visor
-  c.fillStyle = '#8a7e6c'; c.beginPath(); c.moveTo(-4, -15); c.lineTo(-4, -20); c.quadraticCurveTo(0, -23, 4, -20); c.lineTo(4, -15); c.fill();
-  c.fillStyle = wind || lunge ? '#fff3c4' : '#ff8a3a'; c.fillRect(0, -19, 4, 1.4);
-  // spear
-  c.fillStyle = '#6b5a4a'; c.fillRect(wind ? -8 : 3, -12, lunge ? 18 : 14, 1.3);
-  c.fillStyle = '#d9dde8'; c.beginPath(); const tip = (wind ? 6 : 17) + (lunge ? 4 : 0); c.moveTo(tip, -13); c.lineTo(tip + 5, -11.4); c.lineTo(tip, -10); c.fill();
-  c.restore();
-  if (e.state === 'alert') { c.fillStyle = '#ffcf6b'; c.font = '700 9px sans-serif'; c.textAlign = 'center'; c.fillText('!', x, e.y - 6); }
+A.spitter = (c, e, t, wh) => {
+  const [x, y] = foot(e), aim = e.state === 'aim';
+  const sq = aim ? 1 + (e.t0 / 36) * .2 : 1 + Math.sin(t * 3 + e.id) * .04;
+  G.drawSpr(c, aim ? 'spitAim' : 'spit0', x, y, e.face, 2 - sq, sq, wh);
 };
-A.spitter = (c, e, t) => {
-  const x = e.x + e.w / 2, y = e.y + e.h, aim = e.state === 'aim', sw = aim ? 1 + (e.t0 / 36) * .35 : 1 + Math.sin(t * 3 + e.id) * .05;
-  c.save(); c.translate(x, y); c.scale(e.face, 1);
-  c.fillStyle = '#2f4a2a'; c.fillRect(-1, -4, 2, 4);
-  c.scale(sw, sw);
-  c.fillStyle = '#4f7a3a'; c.beginPath(); c.ellipse(0, -7, 7, 6, 0, 0, 7); c.fill();
-  c.fillStyle = '#9ad66b'; c.beginPath(); c.ellipse(-1.5, -9, 4, 3, 0, 0, 7); c.fill();
-  c.fillStyle = '#1b2a17'; c.beginPath(); c.ellipse(5, -7, 2.2, aim ? 2.6 : 1.4, 0, 0, 7); c.fill();
-  c.fillStyle = '#c7ff6b'; for (let i = 0; i < 3; i++) c.fillRect(-5 + i * 3, -12.5 + (i & 1), 1.4, 1.4);
-  c.restore();
+const BOSS_P2 = { x: ['#ffd27a'], P: ['#7a5f8c', '#0c0a12'] };
+A.boss = (c, e, t, wh) => {
+  let [x, y] = foot(e); const st = e.state;
+  let fr = 'bossIdle';
+  if (st === 'slash') fr = 'bossSlash';
+  else if (st === 'stagger') fr = 'bossStagger';
+  else if (st === 'slash_wind' || st === 'rain_wind' || st === 'roar' || st === 'leap_wind' || st === 'rain') fr = 'bossRaise';
+  if (st.endsWith('_wind')) x += Math.sin(t * 60) * .8;
+  if (st === 'dying') x += Math.sin(t * 70) * 1.2;
+  const bob = st === 'idle' || st === 'recover' ? Math.round(Math.sin(t * 3)) * .5 : 0;
+  const p2 = e.phase === 2;
+  G.drawSpr(c, fr, x, y + bob, e.face, 1, 1, wh, p2 ? fr + ':p2' : fr, p2 ? BOSS_P2 : null);
 };
-A.boss = (c, e, t) => {
-  const x = e.x + e.w / 2, y = e.y + e.h, st = e.state;
-  c.save(); c.translate(x, y); c.scale(e.face, 1);
-  if (st === 'stagger') { c.translate(0, 6); c.rotate(-.12); }
-  if (st.endsWith('_wind')) c.translate(-2 + Math.sin(t * 60) * .8, 0);
-  if (st === 'dying') c.translate(Math.sin(t * 70) * 1.2, 0);
-  // legs and robe
-  c.fillStyle = '#1b1822'; c.fillRect(-8, -8, 5, 8); c.fillRect(3, -8, 5, 8);
-  c.fillStyle = '#3a2f2a'; c.beginPath(); c.moveTo(-12, -28); c.lineTo(12, -28); c.lineTo(15, -6); c.lineTo(8, -8); c.lineTo(3, -5); c.lineTo(-3, -8); c.lineTo(-9, -5); c.lineTo(-15, -7); c.closePath(); c.fill();
-  c.fillStyle = '#5a4a3e'; c.fillRect(-12, -28, 24, 5);
-  // embers in the robe cracks
-  c.fillStyle = e.phase === 2 ? '#ff6a2a' : '#a8462a';
-  c.fillRect(-6, -20, 1.5, 7); c.fillRect(4, -18, 1.5, 6); c.fillRect(-1, -14, 1.5, 5);
-  // stone mask
-  c.fillStyle = '#c9bfae'; c.beginPath(); c.moveTo(-7, -28); c.lineTo(-7, -38); c.quadraticCurveTo(0, -44, 7, -38); c.lineTo(7, -28); c.quadraticCurveTo(0, -25, -7, -28); c.fill();
-  c.fillStyle = '#8a7e6c'; c.fillRect(-1, -42, 1, 14);
-  const eye = st.endsWith('_wind') || st === 'roar' ? '#fff3c4' : '#ff6a2a';
-  c.fillStyle = eye; c.fillRect(1.5, -36, 3.5, 2); c.fillRect(-4.5, -36, 3, 2);
-  // ash crown
-  c.fillStyle = '#5a4a3e'; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 3 - 1.5, -40); c.lineTo(i * 3, -46 - (i & 1) * 3); c.lineTo(i * 3 + 1.5, -40); c.fill(); }
-  // great cleaver
-  let ang = -.5;
-  if (st === 'slash_wind') ang = -2.2; else if (st === 'slash') ang = .9 + Math.min(1, e.t0 / 4) * .3; else if (st === 'charge') ang = .2; else if (st === 'rain_wind' || st === 'roar') ang = -2.6;
-  c.save(); c.translate(9, -24); c.rotate(ang);
-  c.fillStyle = '#4a3f38'; c.fillRect(-1.5, -2, 3, 12);
-  c.fillStyle = '#9a9aa8'; c.beginPath(); c.moveTo(-4, 9); c.lineTo(5, 9); c.lineTo(6, 32); c.lineTo(-2, 30); c.closePath(); c.fill();
-  c.fillStyle = '#d9dde8'; c.fillRect(4, 10, 1.5, 21);
-  c.restore();
-  c.restore();
-  if (e.hurtT > 0) { /* flash handled by overlay */ }
-};
+const base = (o) => [o.x + o.w / 2, o.y + o.h];
 A.bench = (c, o, t) => {
-  const x = o.x, y = o.y + o.h;
-  c.fillStyle = '#3d2f25'; c.fillRect(x + 2, y - 4, 2, 4); c.fillRect(x + o.w - 4, y - 4, 2, 4);
-  c.fillStyle = '#6b5a4a'; c.fillRect(x, y - 6, o.w, 2.5); c.fillStyle = '#8c7058'; c.fillRect(x, y - 6, o.w, 1);
-  // lantern post
-  c.fillStyle = '#2a2433'; c.fillRect(x + o.w / 2 - .5, y - 22, 1, 16);
-  const lit = G.st && G.st.bench === G.room?.id;
-  c.fillStyle = '#2a2433'; c.fillRect(x + o.w / 2 - 3, y - 28, 6, 1.5); c.fillRect(x + o.w / 2 - 3, y - 21, 6, 1.5);
-  c.fillStyle = lit ? '#ffcf6b' : '#a8783a'; c.fillRect(x + o.w / 2 - 2, y - 26.5, 4, 5.5);
-  c.fillStyle = '#fff3c4'; c.fillRect(x + o.w / 2 - .7, y - 25 + Math.sin(t * 9) * .4, 1.4, 2.5);
+  const [x, y] = base(o), lit = G.st && G.st.bench === G.room?.id;
+  G.drawSpr(c, lit ? 'bench' : 'benchDark', x, y, 1);
+  if (lit) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,220,150,${.35 + .2 * Math.sin(t * 9)})`; c.fillRect(x - 1, y - 14, 2, 2); c.globalCompositeOperation = 'source-over'; }
 };
-A.merchant = (c, o, t) => {
-  const x = o.x + o.w / 2, y = o.y + o.h, b = Math.sin(t * 2) * .5;
-  c.fillStyle = '#5a3a5a'; c.beginPath(); c.moveTo(-7 + x, y); c.lineTo(x - 5, y - 14 + b); c.lineTo(x + 5, y - 14 + b); c.lineTo(x + 7, y); c.fill();
-  c.fillStyle = '#7a547a'; c.beginPath(); c.arc(x, y - 16 + b, 5, 0, 7); c.fill();
-  c.fillStyle = '#c9bfae'; c.beginPath(); c.ellipse(x, y - 15 + b, 3, 2.4, 0, 0, 7); c.fill();
-  c.fillStyle = '#2a2433'; c.fillRect(x - 1.6, y - 15.5 + b, 1, 1); c.fillRect(x + .8, y - 15.5 + b, 1, 1);
-  // pack of trinkets
-  c.fillStyle = '#6b5a4a'; c.fillRect(x - 10, y - 10, 5, 7); c.fillStyle = '#ffcf6b'; c.fillRect(x - 9, y - 12 + Math.sin(t * 3), 1.5, 1.5);
-};
+A.merchant = (c, o, t) => { const [x, y] = base(o); G.drawSpr(c, 'merchant', x, y, 1); };
 A.shrine = (c, o, t) => {
   if (o.hidden) return;
-  const x = o.x + o.w / 2, y = o.y + o.h, used = G.flag(o.ability);
-  c.fillStyle = '#4e5677'; c.fillRect(x - 8, y - 4, 16, 4); c.fillRect(x - 5, y - 22, 10, 18);
-  c.fillStyle = '#8a93b8'; c.fillRect(x - 5, y - 22, 10, 2); c.fillRect(x - 8, y - 4, 16, 1);
-  c.fillStyle = used ? '#3a3f55' : '#ffcf6b';
-  if (o.ability === 'wall') { c.fillRect(x - 3, y - 18, 1.5, 10); c.fillRect(x + 1.5, y - 18, 1.5, 10); c.fillRect(x - 1.5, y - 13, 3, 1.5); }
-  else { c.beginPath(); c.moveTo(x - 3, y - 17); c.lineTo(x + 3, y - 13); c.lineTo(x - 3, y - 9); c.fill(); c.fillRect(x - 3, y - 14, 2, 2); }
-  if (!used) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,207,107,${.25 + .15 * Math.sin(t * 3)})`; c.beginPath(); c.arc(x, y - 13, 8, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
+  const [x, y] = base(o), used = G.flag(o.ability);
+  G.drawSpr(c, used ? 'shrineDone' : o.ability === 'wall' ? 'shrineWall' : 'shrineDash', x, y, 1);
+  if (!used) { c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,207,107,${.2 + .12 * Math.sin(t * 3)})`; c.beginPath(); c.arc(x, y - 11, 9, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
 };
-A.lever = (c, o, t) => {
-  const x = o.x + o.w / 2, y = o.y + o.h, on = G.flag(o.flag);
-  c.fillStyle = '#3a3f55'; c.fillRect(x - 4, y - 3, 8, 3);
-  c.save(); c.translate(x, y - 3); c.rotate(on ? .6 : -.6); c.fillStyle = '#8c7058'; c.fillRect(-.75, -10, 1.5, 10); c.fillStyle = on ? '#ffcf6b' : '#b3402a'; c.beginPath(); c.arc(0, -10, 2, 0, 7); c.fill(); c.restore();
-};
+A.lever = (c, o, t) => { const [x, y] = base(o); G.drawSpr(c, G.flag(o.flag) ? 'leverOn' : 'leverOff', x, y, 1); };
 A.great = (c, o, t) => {
-  const x = o.x + o.w / 2, y = o.y + o.h, lit = G.ending;
-  c.fillStyle = '#2a2433'; c.fillRect(x - 12, y - 4, 24, 4); c.fillRect(x - 2, y - 44, 4, 6); c.fillRect(x - 10, y - 38, 20, 3);
-  c.fillStyle = '#3a3348'; c.fillRect(x - 9, y - 35, 2, 31); c.fillRect(x + 7, y - 35, 2, 31); c.fillRect(x - 8, y - 8, 16, 4);
-  c.fillStyle = lit ? '#ffcf6b' : 'rgba(255,207,107,.12)'; c.fillRect(x - 7, y - 35, 14, 27);
-  c.fillStyle = lit ? '#fff3c4' : '#ff8a3a'; const fk = Math.sin(t * 6) * (lit ? 2 : .6);
-  c.beginPath(); c.ellipse(x, y - 18, lit ? 4 : 1.2, (lit ? 7 : 1.6) + fk, 0, 0, 7); c.fill();
+  const [x, y] = base(o), lit = G.ending;
+  // stone plinth (code) under the pixel lantern
+  c.fillStyle = '#2a2433'; c.fillRect(x - 3, y - 24, 6, 24); c.fillStyle = '#3a3348'; c.fillRect(x - 3, y - 24, 1, 24);
+  G.drawSpr(c, lit ? 'greatLit' : 'great', x, y - 22, 1);
+  c.globalCompositeOperation = 'lighter'; const fk = Math.sin(t * 6) * (lit ? 2 : .6);
+  c.fillStyle = lit ? 'rgba(255,243,196,.6)' : 'rgba(255,138,58,.5)'; c.beginPath(); c.ellipse(x, y - 34, lit ? 4 : 1.2, (lit ? 5 : 1.6) + fk, 0, 0, 7); c.fill();
+  c.globalCompositeOperation = 'source-over';
 };
-A.cache = (c, o, t) => {
-  if (o.hidden) return;
-  const x = o.x, y = o.y;
-  c.fillStyle = '#4a3a2c'; c.fillRect(x, y + 2, o.w, o.h - 2); c.fillStyle = '#6b5440'; c.fillRect(x, y + 2, o.w, 2);
-  c.fillStyle = '#ffcf6b'; for (let i = 0; i < 4; i++) c.fillRect(x + 2 + i * 3, y + Math.sin(t * 3 + i) * .5, 2, 2);
-  c.fillStyle = '#2c2019'; c.fillRect(x + o.w / 2 - 1, y + 4, 2, 3);
-};
+A.cache = (c, o, t) => { if (o.hidden) return; const [x, y] = base(o); G.drawSpr(c, 'cache', x, y, 1); };
 A.vessel = (c, o, t) => {
   if (o.hidden) return;
-  const x = o.x + o.w / 2, y = o.y + o.h / 2 + Math.sin(t * 2.5) * 1.5;
-  c.fillStyle = '#5a3a2c'; c.beginPath(); c.ellipse(x, y + 1, 5, 4.5, 0, 0, 7); c.fill(); c.fillRect(x - 2, y - 6, 4, 3);
-  c.fillStyle = '#ff6a2a'; c.beginPath(); c.ellipse(x, y + 1.5, 3, 2.8 + Math.sin(t * 9) * .3, 0, 0, 7); c.fill();
-  c.fillStyle = '#fff3c4'; c.fillRect(x - .7, y, 1.4, 2);
+  const x = o.x + o.w / 2, y = o.y + o.h / 2 + Math.round(Math.sin(t * 2.5) * 1.5);
+  G.drawSpr(c, 'vessel', x, y + 5, 1);
 };
 A.sign = (c, o) => {
   const x = o.x + o.w / 2, y = o.y + o.h;
@@ -412,7 +317,7 @@ R.render = function (ctx, t) {
   for (const e of G.en) {
     if (e.dead) continue;
     A[e.t](ctx, e, t);
-    if (e.hurtT > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = e.hurtT / 8 * .8; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(e.x + e.w / 2, e.y + e.h / 2, e.w * .6, e.h * .6, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    if (e.hurtT > 0) { ctx.globalAlpha = Math.min(1, e.hurtT / 8); A[e.t](ctx, e, t, true); ctx.globalAlpha = 1; }   // white silhouette flash
     if (e.t === 'boss' && e.marks) for (const m of e.marks) {
       const top = G.room.y * TS, bot = (G.room.y + G.room.h - 1) * TS;
       if (e.state === 'rain_wind') { ctx.fillStyle = `rgba(255,106,42,${.25 + .25 * Math.sin(t * 20)})`; ctx.fillRect(m - 8, bot - 3, 16, 3); ctx.fillRect(m - .5, top, 1, bot - top); }
@@ -424,7 +329,7 @@ R.render = function (ctx, t) {
     else { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#ff8a3a'; ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h); ctx.lineTo(p.x + p.w / 2, p.y - 2 + Math.sin(t * 40) * 2); ctx.lineTo(p.x + p.w, p.y + p.h); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
   }
   if (!P.dead && !P.hazT) {
-    for (const g of P.ghosts) { ctx.globalAlpha = g.life / .3 * .45; A.player(ctx, { ...P, x: g.x, y: g.y, face: g.f, atkT: 1, sx: 1, sy: 1 }, t); }
+    for (const g of P.ghosts) { ctx.globalAlpha = g.life / .3 * .45; A.player(ctx, { ...P, x: g.x, y: g.y, face: g.f, atkT: 0, healT: 0, sliding: 0, dashT: 1, sx: 1, sy: 1 }, t); }
     ctx.globalAlpha = P.inv > 0 && Math.floor(P.inv / 4) % 2 ? .35 : 1;
     A.player(ctx, P, t);
     ctx.globalAlpha = 1;
@@ -441,7 +346,7 @@ R.render = function (ctx, t) {
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'lighter';
   if (!P.dead) glow(ctx, P.x + 5, P.y + 1, 26, 'rgba(255,120,40,.32)');
-  for (const o of G.props) if (o.t === 'bench') glow(ctx, o.x + o.w / 2, o.y - 14, 26, 'rgba(255,190,90,.3)');
+  for (const o of G.props) if (o.t === 'bench') glow(ctx, o.x + o.w / 2, o.y + o.h - 13, 26, 'rgba(255,190,90,.3)');
   ctx.globalCompositeOperation = 'source-over';
   lights(ctx, t, zone);
   ctx.setTransform(S, 0, 0, S, -cx * S, -cy * S); signs(ctx);
@@ -479,20 +384,10 @@ R.drawMap = function (cv) {
 };
 
 // ---------- asset export (create-game-assets: contact sheet + per-asset PNGs for asset_report.py)
-R.exportArt = function (cell = 64, scale = 2) {
+R.exportArt = function () {
+  // every pixel-art frame at native 1x (what the game actually draws), outline baked in
   const out = {};
-  const mk = (name, fn) => { const cv = document.createElement('canvas'); cv.width = cv.height = cell; const c = cv.getContext('2d'); c.setTransform(scale, 0, 0, scale, cell / 2, cell - 4); fn(c); out[name] = cv.toDataURL('image/png'); };
-  const t = 1.3, base = { x: -5, y: -G.C.PH, vx: 0, vy: 0, face: 1, sx: 1, sy: 1, anim: 0, ground: 1, atkT: 0, healT: 0, dashT: 0 };
-  mk('player_idle', c => A.player(c, base, t));
-  mk('player_run', c => A.player(c, { ...base, vx: 100, anim: 6 }, t));
-  mk('player_jump', c => A.player(c, { ...base, ground: 0, vx: 60 }, t));
-  const en = (tp, extra = {}) => { const d = G.DEFS[tp]; return { t: tp, id: 1, w: d.w, h: d.h, x: -d.w / 2, y: -d.h, face: 1, state: 'patrol', t0: 10, phase: 1, ...extra }; };
-  mk('crawler', c => A.crawler(c, en('crawler'), t));
-  mk('bat', c => A.bat(c, en('bat', { state: 'swoop', y: -14 }), t));
-  mk('husk', c => A.husk(c, en('husk'), t));
-  mk('husk_windup', c => A.husk(c, en('husk', { state: 'windup' }), t));
-  mk('spitter', c => A.spitter(c, en('spitter', { state: 'idle' }), t));
-  const big = document.createElement('canvas'); big.width = big.height = 128; const bc = big.getContext('2d'); bc.setTransform(2, 0, 0, 2, 64, 122); A.boss(bc, en('boss', { state: 'idle' }), t); out.boss = big.toDataURL('image/png');
+  for (const name of Object.keys(G.SPR_DATA.frames)) out[name] = G.spr(name).c.toDataURL('image/png');
   return out;
 };
 })();

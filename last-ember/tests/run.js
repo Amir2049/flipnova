@@ -297,6 +297,8 @@ const HELPERS = () => {
       out.overflow = document.documentElement.scrollWidth > vw + 1;
       return out;
     });
+    await p.evaluate(() => { __le.step(120); __le.G.fade = 0; });   // let the room fade-in finish so the capture shows the scene
+    await p.waitForTimeout(120);
     await p.screenshot({ path: path.join(__dirname, `shot-${name.split(' ')[0]}.png`) });
     check('game-ui-ux', `layout fits at ${name}`, r.title && r.hud && r.controls && !r.overflow && r.tiles >= 14.9 && p.errors.length === 0, `view ${r.tiles.toFixed(1)} tiles wide`);
     await p.close();
@@ -336,16 +338,21 @@ const HELPERS = () => {
 
   // ---------------- create-game-assets: export, asset_report.py, contact sheet
   const art = await page.evaluate(() => __le.G.R.exportArt());
-  const artDir = path.join(ROOT, 'docs', 'art'); fs.mkdirSync(artDir, { recursive: true });
+  const artDir = path.join(ROOT, 'docs', 'art'); fs.rmSync(artDir, { recursive: true, force: true }); fs.mkdirSync(artDir, { recursive: true });
   for (const [k, v] of Object.entries(art)) fs.writeFileSync(path.join(artDir, k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
   const files = Object.keys(art).map(k => path.join(artDir, k + '.png'));
   try {
-    const rep = execFileSync('python3', [path.join(SKILLS, 'disciplines/create-game-assets/scripts/asset_report.py'), '--require-alpha', '--json', ...files], { encoding: 'utf8' });
-    const j = JSON.parse(rep); const n = (j.assets || j.results || j).length || files.length;
-    check('create-game-assets', 'asset_report.py --require-alpha passes for every exported sprite', true, `${n} assets`);
-  } catch (e) { check('create-game-assets', 'asset_report.py --require-alpha passes for every exported sprite', false, (e.stdout || e.message).slice(0, 300)); }
+    const AR = path.join(SKILLS, 'disciplines/create-game-assets/scripts/asset_report.py');
+    const rep = execFileSync('python3', [AR, '--require-alpha', '--max-colors', '24', '--json', ...files], { encoding: 'utf8' });
+    const j = JSON.parse(rep); const list = j.assets || j.results || j; const n = list.length || files.length;
+    const maxC = Math.max(...list.map(a => a.colors || a.color_count || 0));
+    check('create-game-assets', 'asset_report.py --require-alpha --max-colors 24 passes for every pixel frame', true, `${n} frames, most colours in one frame: ${maxC}`);
+    const body = ['player_idle0', 'player_idle1', 'player_run0', 'player_run1', 'player_run2', 'player_run3', 'player_jump', 'player_wall', 'player_focus', 'player_atkUp', 'player_atkDown'].map(k => path.join(artDir, k + '.png'));
+    execFileSync('python3', [AR, '--expect-size', '18x25', '--require-alpha', '--json', ...body], { encoding: 'utf8' });
+    check('create-game-assets', 'player body frames share one 18x25 canvas (asset_report --expect-size)', true, `${body.length} frames`);
+  } catch (e) { check('create-game-assets', 'asset_report.py constraints pass for every pixel frame', false, (e.stdout || e.message).slice(0, 300)); }
   try {
-    execFileSync('python3', [path.join(SKILLS, 'disciplines/create-game-assets/scripts/build_preview_sheet.py'), '--out', path.join(ROOT, 'docs', 'contact-sheet.png'), '--columns', '5', '--cell-size', '160', ...files], { encoding: 'utf8' });
+    execFileSync('python3', [path.join(SKILLS, 'disciplines/create-game-assets/scripts/build_preview_sheet.py'), '--out', path.join(ROOT, 'docs', 'contact-sheet.png'), '--columns', '8', '--cell-size', '128', ...files], { encoding: 'utf8' });
     check('create-game-assets', 'contact sheet built (docs/contact-sheet.png)', fs.existsSync(path.join(ROOT, 'docs', 'contact-sheet.png')));
   } catch (e) { check('create-game-assets', 'contact sheet built', false, e.message.slice(0, 200)); }
 

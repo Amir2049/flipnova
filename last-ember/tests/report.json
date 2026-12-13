@@ -1,5 +1,5 @@
 {
-  "passed": 57,
+  "passed": 58,
   "failed": 0,
   "results": [
     {
@@ -180,7 +180,7 @@
       "skill": "game-ai",
       "name": "boss uses every attack (charge, leap, slash, ash rain) and both phases",
       "ok": true,
-      "detail": "wait,intro,idle,leap_wind,leap,recover,charge_wind,charge,roar,slash_wind,slash,rain_wind,rain,stagger,dying"
+      "detail": "wait,intro,idle,slash_wind,slash,recover,leap_wind,leap,charge_wind,charge,roar,rain_wind,rain,stagger,dying"
     },
     {
       "skill": "game-ai",
@@ -306,7 +306,7 @@
       "skill": "audio-design",
       "name": "worst-case SFX stack stays under 0 dBFS and is audible",
       "ok": true,
-      "detail": "peak -12.9 dBFS, rms -23.4 dBFS (running)"
+      "detail": "peak -12.5 dBFS, rms -21.9 dBFS (running)"
     },
     {
       "skill": "audio-design",
@@ -318,7 +318,7 @@
       "skill": "performance-optimization",
       "name": "boss fight frame (sim + render) avg under 8 ms CPU",
       "ok": true,
-      "detail": "avg 5.38 ms, median 5.20, p95 7.10, max 9.0 ms, live particles 74"
+      "detail": "avg 4.72 ms, median 4.60, p95 5.40, max 7.4 ms, live particles 80"
     },
     {
       "skill": "performance-optimization",
@@ -328,9 +328,15 @@
     },
     {
       "skill": "create-game-assets",
-      "name": "asset_report.py --require-alpha passes for every exported sprite",
+      "name": "asset_report.py --require-alpha --max-colors 24 passes for every pixel frame",
       "ok": true,
-      "detail": "9 assets"
+      "detail": "41 frames, most colours in one frame: 18"
+    },
+    {
+      "skill": "create-game-assets",
+      "name": "player body frames share one 18x25 canvas (asset_report --expect-size)",
+      "ok": true,
+      "detail": "11 frames"
     },
     {
       "skill": "create-game-assets",

@@ -13,7 +13,7 @@ The engine is the project's own: classic `<script>` files sharing one global `G`
 | Build and run | `index.html` loads `js/world.js → core.js → actors.js → render.js → game.js` | `tests/run.js` opens `file://…/index.html` |
 | Lifecycle | `G.setRoom(r)` rebuilds props and enemies for the room and snaps the camera. `G.respawnAtBench()` handles death and loading | Room change inside `G.step` (`game.js`) |
 | Time and input | Fixed 60 Hz `G.step()` driven by an accumulator, at most 5 steps per frame. Hit-stop is `G.fx.freeze`. Actions go through `G.input`. `latch()` makes a press visible for exactly one tick | `frame()` in `game.js`, `G.input.latch()` at the top of `G.step` |
-| State and assets | Content is `G.ROOMS`, `GRAPH`, `BEATS` and `GAPS` in `world.js`. Runtime state is `G.st` (the save data), `G.P`, `G.en`, `G.pr`, `G.dr` and `G.props`. Art is drawn in code (`G.R.art`) | `G.makeProps(room)`, `G.respawnRoomEnemies()` |
+| State and assets | Content is `G.ROOMS`, `GRAPH`, `BEATS` and `GAPS` in `world.js`. Runtime state is `G.st` (the save data), `G.P`, `G.en`, `G.pr`, `G.dr` and `G.props`. Characters and props are pixel-art frames from `art/sprites.json`, baked at load by `js/sprites.js` (`G.drawSpr`); effects are drawn in code (`G.R.art`) | `G.makeProps(room)`, `G.respawnRoomEnemies()` |
 | Physics | Tile AABB with axis-separated moves: `pMoveX/pMoveY` for the player, `G.bodyMove` for everything else. One-way planks `=`, gates driven by flags | `G.playerStep()` in `actors.js` |
 | Events / UI | `G.on/G.emit` bus. The HUD listens for `hp`, `ash`, `shards`, `room`, `bossintro` and `saved`. `G.ui` is the screen stack | `G.emit('hp')` in `G.hurtPlayer` |
 | Audio | `G.audio` buses (master → music (base + combat) → duck, sfx, ui). `G.sfx.*` for effects, `G.music.*` for music | `G.sfx.hit()` in `G.damageEnemy` |
@@ -99,18 +99,18 @@ The Ash Warden:
 | level-design | Room graph, gates, backtrack secrets, beats, measured reach versus gaps | reachability, soft-lock, pacing and gap checks, route bots |
 | platformer | Tuned jump, coyote time, buffer, corner correction, wall-jump, dash with ledge nudge | jump measurement, shaft-climb bot, chasm bot, 3-tile vs 4.25-tile rise |
 | game-feel | Tiered feedback, trauma² shake, max-not-stack hit-stop, flash toggle, squash and stretch, afterimages | hit-stop and trauma tests, combat tests |
-| game-ai | FSMs, staggered perception, LOS, telegraphs, hysteresis, stuck guard, boss phases | state-coverage tests |
+| game-ai | FSMs, staggered perception, LOS, telegraphs, hysteresis, stuck guard, boss phases, anti-starvation move picks (every boss move shows up) | state-coverage tests |
 | camera-systems | Look-ahead, vertical settle, room clamp, smoothing by `1-k^dt` | 30 Hz vs 144 Hz difference < 1.5 px |
 | input-systems | Actions, two binds per action, rebinding with conflict swap, pause always bound, gamepad radial deadzone 0.25, touch | binding audit, rebind tests, real key event |
 | audio-design | Buses, s² volume curve, pitch variation, ducking, base and combat layers, boss theme switched on bar lines | analyser peak/RMS, bar-line test |
 | save-systems | Versioned JSON with checksum, atomic write, backup fallback, v1→v2 migration, refuses newer versions | six save tests |
 | game-ui-ux | Screen stack, focus on open, D-pad/arrow navigation, settings, controls, map, shop, event-driven HUD, safe areas | focus/navigation tests, size sweep at 1280×720, 2560×1080 and a 1080×2340 phone |
 | performance-optimization | Pooled particles (700), cached gradients, one light buffer with the vignette baked in, light sprite | boss-fight frame budget, pool cap |
-| create-game-assets | Art drawn in code with fixed palettes, exported to PNG | `asset_report.py --require-alpha`, `build_preview_sheet.py` contact sheet |
+| create-game-assets | Pixel art from a locked palette, approved hero seed first, then families, auto-outline, provenance and decisions in `asset-manifest.json` | `asset_report.py --require-alpha --max-colors 24`, player `--expect-size 18x25`, `build_preview_sheet.py` contact sheet, in-engine screenshots |
 
 ## Known limits
 
 - This is a vertical slice: 12 rooms, about 15–25 minutes of play.
-- The art is drawn in code at a small scale. It is not hand-painted.
+- The sprites are hand-placed pixel art at a small scale (41 frames). Animation is limited: 2–4 frames per action. Tiles and backgrounds are still procedural.
 - The music is generative synthesis, not a composed score.
 - No accessibility remapping exists beyond key rebinding and the shake and flash toggles.

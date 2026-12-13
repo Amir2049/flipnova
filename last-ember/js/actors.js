@@ -463,7 +463,10 @@ AI.boss = function (e) {
         if (e.phase === 2) opts.push('rain');
         let pick = opts[Math.floor(Math.random() * opts.length)];
         if (pick === e.last && opts.length > 1) pick = opts.find(o => o !== e.last);
-        e.last = pick; e.state = pick + '_wind'; e.t0 = 0; G.sfx.telegraph();
+        // anti-starvation: a move left unused for 3 picks goes next, so every fight shows the whole moveset
+        e.since = e.since || {}; for (const o of new Set(opts)) e.since[o] = (e.since[o] || 0) + 1;
+        const starved = [...new Set(opts)].find(o => e.since[o] > 3 && o !== e.last); if (starved) pick = starved;
+        e.since[pick] = 0; e.last = pick; e.state = pick + '_wind'; e.t0 = 0; G.sfx.telegraph();
       }
       break;
     }
