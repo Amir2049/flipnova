@@ -1,0 +1,297 @@
+// Game orchestrator: fixed-step simulation (120 Hz), render at display rate, match/round flow.
+import * as THREE from 'three';
+import { Stage } from '../render/stage.js';
+import { clayGlobals } from '../render/clayMaterial.js';
+import { Assets } from './assets.js';
+import { PhysicsWorld, initPhysics, FIXED_DT } from './world.js';
+import { Arena } from './arena.js';
+import { Fighter, TUNE } from './fighter.js';
+import { Items } from './items.js';
+import { VFX } from './vfx.js';
+import { GroupCamera } from './camera.js';
+import { Bot } from './ai.js';
+import { Input } from '../core/input.js';
+import { RNG, clamp } from '../core/rng.js';
+import { Audio } from '../audio/audio.js';
+
+export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
+
+export class Game {
+  constructor(canvas, opts = {}) {
+    this.canvas = canvas;
+    this.opts = opts;
+    this.settings = { quality: opts.quality || 'high', stopMotion: 24, boil: true, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, preset: 'studio', ...opts.settings };
+    this.rng = new RNG(opts.seed ?? 1234);
+    this.time = 0;
+    this.timeScale = 1;
+    this.hitStopT = 0;
+    this.timers = [];
+    this.fighters = [];
+    this.bots = new Map();
+    this.devices = new Map();   // fighter -> device id
+    this.events = [];
+    this.mode = 'boot';
+    this.match = null;
+    this.manual = false;
+    this.perf = { frames: [], sim: [], render: [] };
+  }
+
+  async init(onProgress) {
+    await initPhysics();
+    this.stage = new Stage(this.canvas, { quality: this.settings.quality });
+    this.stage.applyPreset(this.settings.preset);
+    this.scene = this.stage.scene;
+    this.assets = await new Assets().load(onProgress);
+    this.audio = new Audio();
+    this.audio.rand = () => this.rng.next();
+    this.audio.time = () => this.time;
+    await this.audio.init();
+    this.input = new Input();
+    this.blobShadowMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, color: 0x2a1a10, opacity: 0.5 });
+    this._buildWorld();
+    this.camera = new GroupCamera(this.stage.camera, this.arena);
+    this.audio.listener = this.camera;
+    this.stage.setShadowBounds(13);
+    this._last = performance.now();
+    if (!this.opts.noLoop) requestAnimationFrame((t) => this._raf(t));
+    return this;
+  }
+
+  _buildWorld() {
+    if (this.phys) {
+      for (const f of this.fighters) f.dispose();
+      this.items?.clear();
+      this.scene.remove(this.arena.root);
+      this.vfx?.clear();
+    }
+    this.phys = new PhysicsWorld();
+    this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7));
+    if (!this.vfx) this.vfx = new VFX(this.scene, this.rng, { stepFps: this.settings.stopMotion });
+    this.items = new Items(this);
+    this.fighters = [];
+    this.bots.clear();
+    if (this.camera) this.camera.arena = this.arena;
+  }
+
+  later(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
+  hitStop(s) { this.hitStopT = Math.max(this.hitStopT, s); }
+  log(type, data = {}) { this.events.push({ t: +this.time.toFixed(3), type, ...data }); if (this.events.length > 4000) this.events.shift(); }
+
+  // ------------------------------------------------------------------ match setup
+  /** players: [{ name, charKey, palette, color, device | null, isBot, skill }] */
+  startMatch(players, { attract = false } = {}) {
+    this._buildWorld();
+    this.timers = [];
+    this.timeScale = 1;
+    this.attract = attract;
+    this.fighters = players.map((p, i) => {
+      const f = new Fighter(this, { id: i, slot: i, name: p.name, charKey: p.charKey, palette: p.palette, color: p.color ?? PLAYER_COLORS[i], isBot: p.isBot });
+      if (p.isBot) this.bots.set(f, new Bot(f, this, p.skill ?? this.settings.botSkill));
+      else this.devices.set(f, p.device);
+      return f;
+    });
+    this.match = { round: 0, wins: new Map(this.fighters.map((f) => [f, 0])), state: 'intro', t: 0, puT: 6, players };
+    this.mode = 'match';
+    this.startRound();
+  }
+
+  startRound() {
+    const m = this.match;
+    m.round++;
+    m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
+    this.items.clear();
+    this.vfx.clear();
+    this.audio.stopAll();
+    this.timeScale = 1; this.camera.focus = null;
+    for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot));
+    const spawns = [...this.arena.spawns];
+    this.fighters.forEach((f, i) => {
+      f.lives = this.settings.lives;
+      f.celebrate = false;
+      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0 };
+      const p = spawns[i % spawns.length];
+      f.spawn(p, Math.atan2(-p.x, -p.z));
+    });
+    this.camera.update(0, this.fighters.map((f) => f.center()), { snap: true });
+    this.log('round_start', { round: m.round });
+    this.ui?.roundIntro?.(m.round);
+    if (!this.attract) this.audio.play('round_start', { vol: 0.9 });
+  }
+
+  onEliminated(f, credit, cause) {
+    this.log('eliminated', { who: f.name, by: credit?.name, cause, lives: f.lives });
+    this.ui?.feed?.(f, credit, cause);
+    this.camera.punch(0.08);
+    const alive = this.fighters.filter((x) => x.lives > 0 || x.alive);
+    if (alive.length <= 1 && this.match.state === 'fight') {
+      // final elimination: slow-motion beat on the last fall
+      this.timeScale = 0.3;
+      this.later(0.45, () => { this.timeScale = 1; });
+    }
+  }
+
+  nearestEnemy(f) {
+    let best = null, bd = 1e9;
+    const c = f.center(new THREE.Vector3());
+    for (const o of this.fighters) { if (o === f || !o.alive) continue; const d = o.center(new THREE.Vector3()).distanceTo(c); if (d < bd) { bd = d; best = o; } }
+    return bd < 9 ? best : null;
+  }
+
+  // ------------------------------------------------------------------ simulation
+  simStep(dt) {
+    const m = this.match;
+    this.time += dt;
+    for (const t of [...this.timers]) if (t.t <= this.time) { this.timers.splice(this.timers.indexOf(t), 1); t.fn(); }
+    if (!m) return;
+    const frozen = m.state === 'intro' || m.state === 'results';
+    for (const f of this.fighters) {
+      let inp;
+      if (this.bots.has(f)) inp = this.bots.get(f).step(dt);
+      else inp = this.input.read(this.devices.get(f) || '');
+      if (frozen) inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
+      Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb });
+      f.step(dt);
+      if (f.state === 'dead' && f.lives > 0 && m.state === 'fight') {
+        f.respawnT -= dt;
+        if (f.respawnT <= 0) f.spawn(this._respawnPoint(f), 0);
+      }
+    }
+    this.items.step(dt);
+    this._bouncers();
+    this.phys.step();
+    // match flow
+    m.t += dt;
+    if (m.state === 'intro' && m.t > m.introT) { m.state = 'fight'; this.ui?.fight?.(); this.log('fight'); }
+    else if (m.state === 'fight') {
+      m.roundT += dt;
+      m.puT -= dt;
+      if (m.puT <= 0) { m.puT = this.rng.range(7, 10); this._dropPowerup(); }
+      const contenders = this.fighters.filter((f) => f.lives > 0 || f.alive);
+      const timeUp = m.roundT > this.settings.roundTime;
+      if (contenders.length <= 1 || timeUp) {
+        let w = contenders[0] || null;
+        if (timeUp && contenders.length > 1) w = [...contenders].sort((a, b) => b.lives - a.lives || b.hp - a.hp)[0];
+        this._endRound(w);
+      }
+    } else if (m.state === 'roundEnd') {
+      m.endT -= dt;
+      if (m.endT <= 0) {
+        const champ = [...m.wins].find(([, w]) => w >= this.settings.roundsToWin);
+        if (champ && !this.attract) { m.state = 'results'; m.champion = champ[0]; this.ui?.results?.(this.resultsData()); this.audio.play('match_win'); this.vfx.confetti(champ[0].center(), 120); this.log('match_end', { champion: champ[0].name }); }
+        else { if (this.attract && champ) for (const k of m.wins.keys()) m.wins.set(k, 0); this.startRound(); }
+      }
+    }
+  }
+
+  _endRound(w) {
+    const m = this.match;
+    m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : 3.6; m.winner = w;
+    if (w) { m.wins.set(w, m.wins.get(w) + 1); w.celebrate = true; this.vfx.confetti(w.center(), 70); this.camera.focus = w.center(); }
+    this.log('round_end', { winner: w?.name, round: m.round });
+    this.ui?.roundEnd?.(w, m);
+    if (!this.attract) this.audio.play('round_win', { vol: 0.9 });
+  }
+
+  resultsData() {
+    const m = this.match;
+    return { champion: m.champion, rows: this.fighters.map((f) => ({ f, wins: m.wins.get(f), ...f.stats })).sort((a, b) => b.wins - a.wins || b.kos - a.kos) };
+  }
+
+  _respawnPoint(f) {
+    let best = this.arena.spawns[0], bs = -1;
+    for (const s of this.arena.spawns) {
+      let md = 1e9;
+      for (const o of this.fighters) if (o !== f && o.alive) md = Math.min(md, o.center(new THREE.Vector3()).distanceTo(s));
+      if (md > bs) { bs = md; best = s; }
+    }
+    return best.clone().setY(3.5);
+  }
+
+  _dropPowerup() {
+    const [[x0, x1], [z0, z1]] = this.arena.layout.powerupArea;
+    for (let i = 0; i < 20; i++) {
+      const x = this.rng.range(x0, x1), z = this.rng.range(z0, z1);
+      if (!this.arena.inside(x, z, 1.2)) continue;
+      const kind = this.rng.pick(['gloves', 'bombs', 'health', 'bombs', 'gloves']);
+      this.items.spawnPowerup(kind, [x, 11, z]);
+      this.log('powerup', { kind });
+      return;
+    }
+  }
+
+  _bouncers() {
+    for (const b of this.arena.bouncers) {
+      const [bx, , bz] = b.pos;
+      const launch = (body, isRag) => {
+        const t = body.translation(), v = body.linvel();
+        const feet = isRag ? t.y - 0.2 : t.y - TUNE.centerY;
+        if (Math.hypot(t.x - bx, t.z - bz) < b.radius * 0.95 && feet > 0.55 && feet < 1.15 && v.y < 1) {
+          body.setLinvel({ x: v.x * 0.8, y: b.power, z: v.z * 0.8 }, true);
+          return true;
+        }
+        return false;
+      };
+      for (const f of this.fighters) {
+        let hit = false;
+        if (f.state === 'normal') { hit = launch(f.body, false); if (hit) { f.anim.jumped(); f.airT = 1; } }
+        else if (f.state === 'ko') { hit = launch(f.ragdoll.bodies.spine, true); if (hit) f.ragdoll.applyImpulseAll({ x: 0, y: b.power * 0.7, z: 0 }); }
+        if (hit) { this.arena.kickBouncer(b, 0.3); this.audio.play('bounce_pad', { pos: { x: bx, y: 1, z: bz } }); this.vfx.puff(bx, 1.0, bz, { count: 6, color: 0xf7f0e0, size: 0.2, speed: 2, flat: true }); this.log('bounce', { who: f.name }); }
+      }
+      for (const it of this.items.list) if (!it.heldBy && launch(it.body, true)) { this.arena.kickBouncer(b, 0.2); this.audio.play('bounce_pad', { pos: { x: bx, y: 1, z: bz }, vol: 0.6 }); }
+    }
+  }
+
+  // ------------------------------------------------------------------ frame
+  _raf(now) {
+    requestAnimationFrame((t) => this._raf(t));
+    const real = Math.min(0.1, (now - this._last) / 1000);
+    this._last = now;
+    if (this.manual) return;
+    this.frame(real);
+  }
+
+  frame(real, draw = true) {
+    const t0 = performance.now();
+    this.perf.frames.push(real * 1000); if (this.perf.frames.length > 600) this.perf.frames.shift();
+    this.ui?.update?.(real);
+    this.stage.flash = Math.max(0, (this.stage.flash || 0) - real * 6);
+    if (this.paused) { if (draw) this.render(real); return; }
+    let dt = real * this.timeScale;
+    if (this.hitStopT > 0) { this.hitStopT -= real; dt *= 0.05; }
+    this._acc = (this._acc || 0) + dt;
+    let n = 0;
+    while (this._acc >= FIXED_DT && n < 12) { this.simStep(FIXED_DT); this._acc -= FIXED_DT; n++; }
+    const t1 = performance.now();
+    this.perf.sim.push(t1 - t0); if (this.perf.sim.length > 600) this.perf.sim.shift();
+    for (const f of this.fighters) f.update(dt);
+    this.items.update();
+    this.vfx.update(dt);
+    this.arena.update(dt, this.time);
+    const pts = this.fighters.filter((f) => f.alive).map((f) => f.center(new THREE.Vector3()));
+    this.camera.update(real, pts);
+    this.stage.updateKey(this.camera.target.clone().setY(0));
+    if (draw) this.render(real);
+    this.perf.render.push(performance.now() - t1); if (this.perf.render.length > 600) this.perf.render.shift();
+  }
+
+  render(real) {
+    this.stage.finish.uniforms.uGain.value.setScalar(1 + this.stage.flash * 0.35);
+    clayGlobals.uBoilAmp.value = this.settings.boil ? 0.0012 : 0;
+    this.stage.render(real, this.time, this.settings.boil ? 12 : 0);
+  }
+
+  setStopMotion(fps) {
+    this.settings.stopMotion = fps;
+    this.vfx.stepFps = fps;
+    for (const f of this.fighters) f.anim.stepFps = fps;
+  }
+}
+
+function blobTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}

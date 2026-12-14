@@ -1,0 +1,49 @@
+// Input devices: two keyboard layouts, any number of gamepads, and a touch pad.
+// Each device produces { mx, mz, jump, punch, grab, bomb, start, any } every frame.
+export const KB_LAYOUTS = {
+  kbA: { label: 'Keyboard A', up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], jump: ['Space'], punch: ['KeyF'], grab: ['KeyG'], bomb: ['KeyR'], start: ['Escape'],
+    help: 'WASD move · SPACE jump · F punch · G grab/throw · R bomb' },
+  kbB: { label: 'Keyboard B', up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['Numpad0', 'Slash', 'KeyK'], punch: ['Numpad1', 'Period', 'KeyJ'], grab: ['Numpad2', 'Comma', 'KeyL'], bomb: ['Numpad3', 'Semicolon', 'KeyI'], start: ['Enter', 'NumpadEnter'],
+    help: 'ARROWS move · K/0 jump · J/1 punch · L/2 grab · I/3 bomb' },
+};
+
+export class Input {
+  constructor() {
+    this.keys = new Set();
+    this.touch = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, start: false, active: false };
+    this.virtual = new Map();   // MIZAN / bots can inject device states
+    addEventListener('keydown', (e) => { this.keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => this.keys.clear());
+  }
+  devices() {
+    const out = ['kbA', 'kbB'];
+    for (const gp of navigator.getGamepads?.() || []) if (gp && gp.connected) out.push('gp' + gp.index);
+    if (this.touch.active) out.push('touch');
+    for (const k of this.virtual.keys()) out.push(k);
+    return out;
+  }
+  read(dev) {
+    if (this.virtual.has(dev)) return { ...this.virtual.get(dev) };
+    if (dev.startsWith('kb')) {
+      const L = KB_LAYOUTS[dev], k = (a) => a.some((c) => this.keys.has(c));
+      const s = { mx: (k(L.left) ? -1 : 0) + (k(L.right) ? 1 : 0), mz: (k(L.up) ? -1 : 0) + (k(L.down) ? 1 : 0), jump: k(L.jump), punch: k(L.punch), grab: k(L.grab), bomb: k(L.bomb), start: k(L.start) };
+      const m = Math.hypot(s.mx, s.mz); if (m > 1) { s.mx /= m; s.mz /= m; }
+      s.any = s.jump || s.punch || s.grab || s.bomb;
+      return s;
+    }
+    if (dev.startsWith('gp')) {
+      const gp = navigator.getGamepads?.()[+dev.slice(2)];
+      if (!gp) return { mx: 0, mz: 0 };
+      const b = (i) => !!gp.buttons[i]?.pressed;
+      let mx = gp.axes[0] || 0, mz = gp.axes[1] || 0;
+      if (Math.hypot(mx, mz) < 0.18) { mx = 0; mz = 0; }
+      if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) mz = -1; if (b(13)) mz = 1;
+      const s = { mx, mz, jump: b(0), bomb: b(1), punch: b(2), grab: b(3), start: b(9) };
+      s.any = s.jump || s.punch || s.grab || s.bomb;
+      return s;
+    }
+    if (dev === 'touch') return { ...this.touch, any: this.touch.jump || this.touch.punch };
+    return { mx: 0, mz: 0 };
+  }
+}

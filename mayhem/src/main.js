@@ -1,0 +1,21 @@
+import '@fontsource/lilita-one/400.css';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
+import './ui/style.css';
+import { Game } from './game/game.js';
+import { UI } from './ui/ui.js';
+import { installMizan } from './tools/mizanApi.js';
+import { installTouch } from './ui/touch.js';
+
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById('game');
+const game = new Game(canvas, { quality: q.get('quality') || (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'), seed: +(q.get('seed') || 1234) });
+const ui = new UI(game, document.getElementById('ui'));
+installMizan(game, ui);
+installTouch(game, ui);
+addEventListener('resize', () => game.stage?.resize());
+game.init((p) => ui.progress(p)).then(() => {
+  if (q.get('mizan')) { window.MIZAN.ready = true; return; }
+  ui.title();
+}).catch((e) => { console.error(e); document.querySelector('.loading').textContent = 'Failed to load: ' + e.message; });

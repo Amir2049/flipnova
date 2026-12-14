@@ -1,0 +1,484 @@
+// Fighter = physics capsule controller + clay puppet + ragdoll + combat state machine.
+// Feel constants are tuned from Ballistica's spaz (gravity 20, run gear-up ~0.5 s, punch power from
+// speed, knockout ragdolls, pick-up & throw) and then by playtesting in MIZAN.
+import * as THREE from 'three';
+import { RAPIER, GROUPS, G, groups } from './world.js';
+import { Animator } from './animator.js';
+import { Ragdoll } from './ragdoll.js';
+import { CHARACTERS } from './assets.js';
+import { clamp, angleDiff } from '../core/rng.js';
+
+export const TUNE = {
+  hp: 1000,
+  walk: 3.9, run: 3.0,            // max speed = (walk + run*gear) * charSpeed
+  gearUp: 0.55,                    // seconds to reach full run
+  accelGround: 42, accelAir: 16, brake: 34,
+  jumpV: 8.0, coyote: 0.1, jumpBuffer: 0.13, jumpCD: 0.25,
+  turnRate: 13,
+  punchCD: 0.36, punchWindow: [0.07, 0.17], punchReach: 0.78, punchRadius: 0.62,
+  punchDmg: 110, punchDmgSpeed: 270, punchKB: 4.2, punchKBSpeed: 5.5, punchUp: 2.6,
+  koThreshold: 240, koBase: 0.9,
+  grabReach: 1.25, throwV: 9.5, throwUp: 5.2,
+  bombThrowV: 10.5, bombThrowUp: 5.0,
+  capsuleHalf: 0.33, capsuleR: 0.32, centerY: 0.65,
+  respawn: 2.2, invuln: 1.6,
+};
+
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+
+export class Fighter {
+  constructor(game, o) {
+    this.game = game;
+    this.id = o.id;
+    this.slot = o.slot ?? o.id;
+    this.name = o.name;
+    this.charKey = o.charKey;
+    this.def = CHARACTERS[o.charKey];
+    this.color = new THREE.Color(o.color ?? 0xffffff);
+    this.isBot = !!o.isBot;
+    this.palette = o.palette || {};
+    this.input = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
+    this.prev = { ...this.input };
+    this.scale = this.def.scale;
+
+    const model = (this.model = game.assets.character(this.charKey, this.palette));
+    model.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } });
+    game.scene.add(model);
+    this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion });
+    this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.charKey === 'titan' ? 1.25 : 0.95 });
+
+    // player-colour ring under the feet (readability, BombSquad-style)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 8, 40), new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.6, emissive: this.color, emissiveIntensity: 0.25 }));
+    ring.rotation.x = -Math.PI / 2;
+    this.ring = ring;
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24), game.blobShadowMat.clone());
+    blob.rotation.x = -Math.PI / 2;
+    this.blob = blob;
+    game.scene.add(ring, blob);
+
+    this.hp = TUNE.hp;
+    this.lives = 0;
+    this.state = 'out';
+    this.yaw = 0;
+    this.gear = 0;
+    this.grounded = false;
+    this.airT = 0;
+    this.jumpBuf = 0;
+    this.jumpCD = 0;
+    this.punchCD = 0;
+    this.action = null; this.actionT = 0; this.side = 1;
+    this.stun = 0;
+    this.koT = 0;
+    this.invuln = 0;
+    this.holding = null;      // { kind:'item'|'fighter', ent, joint }
+    this.heldBy = null;
+    this.mash = 0;
+    this.bombsOut = 0;
+    this.bombCap = 1;
+    this.buffs = { gloves: 0, bombs: 0 };
+    this.lastHitBy = null; this.lastHitT = -99;
+    this.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0 };
+    this.prevVy = 0;
+    this.body = null;
+    this._makeBody(new THREE.Vector3(0, -50, 0));
+    this.setVisible(false);
+  }
+
+  _makeBody(pos) {
+    const W = this.game.phys.world;
+    const d = RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).lockRotations().setCcdEnabled(true).setLinearDamping(0.05);
+    this.body = W.createRigidBody(d);
+    const cd = RAPIER.ColliderDesc.capsule(TUNE.capsuleHalf, TUNE.capsuleR).setFriction(0).setRestitution(0)
+      .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min).setDensity(260 * this.def.mass).setCollisionGroups(GROUPS.fighter);
+    this.collider = this.game.phys.own(W.createCollider(cd, this.body), { kind: 'fighter', fighter: this });
+  }
+
+  get pos() { const t = this.body.translation(); return _v.set(t.x, t.y - TUNE.centerY, t.z); }
+  get alive() { return this.state === 'normal' || this.state === 'ko'; }
+  center(out = new THREE.Vector3()) {
+    if (this.ragdoll.active) return this.ragdoll.center(out);
+    const t = this.body.translation(); return out.set(t.x, t.y, t.z);
+  }
+  forward(out = new THREE.Vector3()) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
+  setVisible(v) { this.model.visible = v; this.ring.visible = v; this.blob.visible = v; }
+
+  spawn(p, yaw = 0) {
+    this.state = 'normal';
+    this.hp = TUNE.hp;
+    this.ragdoll.deactivate();
+    this.body.setEnabled(true);
+    this.body.setTranslation({ x: p.x, y: p.y + TUNE.centerY, z: p.z }, true);
+    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.yaw = yaw; this.gear = 0; this.stun = 0; this.koT = 0; this.action = null;
+    this.invuln = TUNE.invuln;
+    this.holding = null; this.heldBy = null;
+    this.setVisible(true);
+    this.anim.squashV = 4;
+    this.game.vfx.puff(p.x, p.y + 0.3, p.z, { count: 12, color: 0xf4ecd8, size: 0.35, speed: 2.2 });
+    this.game.audio.play('powerup_spawn', { pos: p, vol: 0.6 });
+  }
+
+  // ------------------------------------------------------------------ fixed-step update
+  step(dt) {
+    const g = this.game;
+    this.punchCD -= dt; this.jumpCD -= dt; this.invuln -= dt; this.stun -= dt;
+    this.buffs.gloves -= dt; this.buffs.bombs -= dt;
+    this.bombCap = this.buffs.bombs > 0 ? 3 : 1;
+    const inp = this.input, prev = this.prev;
+    const pressed = (k) => inp[k] && !prev[k];
+    const released = (k) => !inp[k] && prev[k];
+
+    if (this.state === 'normal') this._stepNormal(dt, pressed, released);
+    else if (this.state === 'ko') this._stepKO(dt, pressed);
+    // falling off the world
+    if (this.alive) {
+      const c = this.center(_v2);
+      if (c.y < g.arena.killY) this.eliminate('fall');
+    }
+    this.prev = { ...inp };
+  }
+
+  _stepNormal(dt, pressed, released) {
+    const g = this.game, b = this.body;
+    const t = b.translation(), v = b.linvel();
+    // ground probe (exclude own capsule)
+    const hit = g.phys.world.castRay(new RAPIER.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }), TUNE.centerY + 0.12, true,
+      undefined, groups(G.SENSOR, G.WORLD | G.PROP | G.FIGHTER | G.RAGDOLL | G.BOMB), undefined, b);
+    const wasGrounded = this.grounded;
+    this.grounded = !!hit && v.y < 4.5;
+    this.airT = this.grounded ? 0 : this.airT + dt;
+    if (this.grounded && !wasGrounded && this.prevVy < -3.5) {
+      this.anim.landed(-this.prevVy);
+      g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: Math.min(14, 4 + (-this.prevVy | 0)), color: 0xd9c49a, size: 0.22, speed: 1.6, flat: true });
+      g.audio.play(this.prevVy < -9 ? 'land_heavy' : 'land', { pos: t, vol: clamp(-this.prevVy / 12, 0.3, 1) });
+    }
+    this.prevVy = v.y;
+
+    // --- locomotion
+    let mx = this.stun > 0 ? 0 : this.input.mx, mz = this.stun > 0 ? 0 : this.input.mz;
+    const mag = Math.min(1, Math.hypot(mx, mz));
+    if (mag > 0.3) this.gear = Math.min(1, this.gear + dt / TUNE.gearUp); else this.gear = Math.max(0, this.gear - dt * 3);
+    let maxSpd = (TUNE.walk + TUNE.run * this.gear) * this.def.speed * mag;
+    if (this.holding) maxSpd *= 0.78;
+    if (this.action === 'punch') maxSpd *= 0.6;
+    const dx = mag > 0.05 ? (mx / Math.max(mag, 1e-3)) * maxSpd : 0, dz = mag > 0.05 ? (mz / Math.max(mag, 1e-3)) * maxSpd : 0;
+    const acc = (this.grounded ? (mag > 0.05 ? TUNE.accelGround : TUNE.brake) : TUNE.accelAir) * dt;
+    let ex = dx - v.x, ez = dz - v.z;
+    const el = Math.hypot(ex, ez);
+    if (this.stun <= 0 && el > acc) { ex *= acc / el; ez *= acc / el; }
+    if (this.stun > 0) { ex = 0; ez = 0; }
+    let vy = v.y;
+    // --- jump (buffered + coyote time)
+    if (pressed('jump')) this.jumpBuf = TUNE.jumpBuffer;
+    this.jumpBuf -= dt;
+    if (this.jumpBuf > 0 && this.jumpCD <= 0 && this.airT < TUNE.coyote && this.stun <= 0) {
+      vy = TUNE.jumpV * (this.charKey === 'relampago' ? 1.1 : 1.0);
+      this.jumpBuf = 0; this.jumpCD = TUNE.jumpCD; this.airT = 1;
+      this.anim.jumped();
+      g.audio.play('jump', { pos: t, vol: 0.7 });
+      g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.16, speed: 1.2, flat: true });
+    }
+    b.setLinvel({ x: v.x + ex, y: vy, z: v.z + ez }, true);
+
+    // --- facing
+    if (mag > 0.2 && this.stun <= 0 && this.action !== 'punch') {
+      const target = Math.atan2(mx, mz);
+      this.yaw += clamp(angleDiff(this.yaw, target), -TUNE.turnRate * dt, TUNE.turnRate * dt);
+    }
+
+    // --- actions
+    if (this.action) {
+      this.actionT += dt;
+      if (this.action === 'punch') this._punchStep();
+      const dur = { punch: 0.34, throw: 0.36 }[this.action] ?? 0.3;
+      if (this.actionT > dur) this.action = null;
+    }
+    if (this.stun > 0) return;
+    if (pressed('punch') && this.punchCD <= 0 && !this.holding) this._startPunch();
+    if (pressed('grab')) { if (this.holding) this.throwHeld(); else this._tryGrab(); }
+    if (pressed('bomb')) {
+      if (this.holding && this.holding.kind !== 'bombNew') this.throwHeld();
+      else if (!this.holding && this.bombsOut < this.bombCap) {
+        const bomb = g.items.spawnBomb(this);
+        this.hold({ kind: 'item', ent: bomb, fresh: true });
+        this.bombHeldT = 0;
+        this.stats.bombs++;
+      }
+    }
+    if (this.holding?.fresh) { this.bombHeldT += dt; if (!this.input.bomb && this.bombHeldT > 0.06) this.throwHeld(); }
+  }
+
+  _startPunch() {
+    this.action = 'punch'; this.actionT = 0; this.side = -this.side; this.punchHit = new Set();
+    this.punchCD = TUNE.punchCD * (this.buffs.gloves > 0 ? 0.8 : 1);
+    const v = this.body.linvel();
+    this.punchSpeed = Math.hypot(v.x, v.z);
+    // lunge into the punch
+    const f = this.forward(_v2);
+    this.body.setLinvel({ x: v.x + f.x * 2.2, y: v.y, z: v.z + f.z * 2.2 }, true);
+    this.stats.punches++;
+    this.game.audio.play('punch_swing', { pos: this.body.translation(), vol: 0.55 });
+    this.game.audio.play('effort_grunt', { pos: this.body.translation(), vol: 0.45, chance: 0.35 });
+  }
+
+  _punchStep() {
+    const [a, b] = TUNE.punchWindow;
+    if (this.actionT < a || this.actionT > b) return;
+    const g = this.game, f = this.forward(_v2).clone();
+    const t = this.body.translation();
+    const fist = new THREE.Vector3(t.x, t.y + 0.28, t.z).addScaledVector(f, TUNE.punchReach * this.scale);
+    const sp = clamp(this.punchSpeed / 6.5, 0, 1.3);
+    const power = this.def.power * (this.buffs.gloves > 0 ? 1.55 : 1);
+    for (const o of g.fighters) {
+      if (o === this || !o.alive || this.punchHit.has(o) || o.heldBy === this) continue;
+      const c = o.center(_v);
+      if (c.distanceTo(fist) > TUNE.punchRadius + 0.12) continue;
+      this.punchHit.add(o);
+      const dmg = (TUNE.punchDmg + TUNE.punchDmgSpeed * sp) * power;
+      const kb = (TUNE.punchKB + TUNE.punchKBSpeed * sp) * power;
+      const dv = new THREE.Vector3(f.x * kb, TUNE.punchUp + 2.2 * sp, f.z * kb);
+      o.takeHit(dmg, dv, this, 'punch');
+      g.hitStop(0.045 + Math.min(0.08, dmg / 5000));
+      g.camera.shake(0.15 + dmg / 1600);
+      g.vfx.impact(fist.x, fist.y, fist.z, dmg);
+      g.audio.play(dmg > 330 ? 'punch_hit_heavy' : 'punch_hit', { pos: fist, vol: clamp(0.5 + dmg / 600, 0.5, 1) });
+    }
+    for (const it of g.items.list) {
+      if (this.punchHit.has(it) || it.heldBy || !it.body) continue;
+      const p = it.body.translation();
+      if (fist.distanceTo(_v.set(p.x, p.y, p.z)) > TUNE.punchRadius + it.radius) continue;
+      this.punchHit.add(it);
+      const m = it.body.mass();
+      it.body.applyImpulse({ x: f.x * 7 * m * power, y: 3 * m, z: f.z * 7 * m * power }, true);
+      it.body.applyTorqueImpulse({ x: (Math.random() - 0.5) * m, y: (Math.random() - 0.5) * m, z: (Math.random() - 0.5) * m }, true);
+      g.vfx.impact(fist.x, fist.y, fist.z, 120);
+      g.audio.play(it.kind === 'barrel' || it.kind === 'crate' ? 'crate_hit' : 'bomb_bounce', { pos: fist });
+      g.hitStop(0.03);
+    }
+  }
+
+  takeHit(dmg, dv, attacker, cause = 'hit') {
+    const g = this.game;
+    if (!this.alive || this.invuln > 0) return;
+    this.hp -= dmg;
+    if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; }
+    this.anim.hit(Math.min(1.4, dmg / 260));
+    if (this.holding) this.dropHeld();
+    g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
+    if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }
+    if (this.state === 'ko') { this.ragdoll.applyImpulseAll(dv); this.koT = Math.max(this.koT, 0.6); return; }
+    if (dmg >= TUNE.koThreshold || cause === 'blast') this.knockout(dv, TUNE.koBase + dmg / 700);
+    else {
+      const v = this.body.linvel();
+      this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.6), z: v.z + dv.z * 0.75 }, true);
+      this.stun = 0.22 + dmg / 1500;
+      this.action = null;
+    }
+  }
+
+  knockout(dv = { x: 0, y: 0, z: 0 }, time = 1.2, dying = false) {
+    if (this.state === 'ko') { this.koT = Math.max(this.koT, time); return; }
+    const v = this.body.linvel();
+    if (this.holding) this.dropHeld();
+    this.anim.update(0, this._animState(true));
+    this.ragdoll.activate({ x: v.x + dv.x, y: v.y + dv.y, z: v.z + dv.z }, { x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 });
+    this.body.setEnabled(false);
+    this.state = 'ko';
+    this.koT = time;
+    this.dying = dying;
+    this.action = null;
+    this.ring.visible = false;
+    this.game.audio.play('knockout', { pos: this.ragdoll.center(), vol: 0.8 });
+    if (dying) this.game.vfx.stars(this.ragdoll.center(), 8);
+  }
+
+  _stepKO(dt, pressed) {
+    const g = this.game;
+    if (this.heldBy) {
+      if (['punch', 'jump', 'grab', 'bomb'].some(pressed)) this.mash++;
+      this.heldT += dt;
+      if ((this.mash >= 7 || this.heldT > 3.2) && !this.dying) { this.heldBy.dropHeld(); this.koT = 0.15; }
+      return;
+    }
+    this.koT -= dt;
+    if (this.dying && this.koT < 0) { this.eliminate('ko'); return; }
+    if (this.koT <= 0 && this.ragdoll.speed() < 3.5) this.getUp();
+  }
+
+  getUp() {
+    const c = this.ragdoll.center();
+    const yaw = this.ragdoll.facing();
+    this.ragdoll.deactivate();
+    this.body.setEnabled(true);
+    // find ground beneath the pelvis
+    const hit = this.game.phys.world.castRay(new RAPIER.Ray({ x: c.x, y: c.y + 0.5, z: c.z }, { x: 0, y: -1, z: 0 }), 3, true, undefined, groups(G.SENSOR, G.WORLD | G.PROP));
+    const gy = hit ? c.y + 0.5 - (hit.timeOfImpact ?? hit.toi) : c.y - 0.3;
+    this.body.setTranslation({ x: c.x, y: gy + TUNE.centerY + 0.02, z: c.z }, true);
+    this.body.setLinvel({ x: 0, y: 1.5, z: 0 }, true);
+    this.yaw = yaw;
+    this.state = 'normal';
+    this.invuln = 0.5;
+    this.stun = 0.12;
+    this.ring.visible = true;
+    this.anim.squashV = 5;
+    this.game.vfx.puff(c.x, gy + 0.1, c.z, { count: 6, color: 0xd9c49a, size: 0.2, speed: 1.2, flat: true });
+  }
+
+  eliminate(cause) {
+    const g = this.game;
+    const c = this.center(new THREE.Vector3());
+    if (this.heldBy) this.heldBy.dropHeld();
+    if (this.holding) this.dropHeld();
+    this.ragdoll.deactivate();
+    this.body.setEnabled(false);
+    this.body.setTranslation({ x: 0, y: -50, z: 0 }, false);
+    this.state = 'dead';
+    this.setVisible(false);
+    this.lives = Math.max(0, this.lives - 1);
+    if (cause === 'fall') this.stats.falls++;
+    const credit = this.lastHitBy && g.time - this.lastHitT < 6 ? this.lastHitBy : null;
+    if (credit && credit !== this) credit.stats.kos++;
+    if (cause === 'ko') { g.vfx.poof(c.x, c.y, c.z); g.audio.play('eliminated', { pos: c }); }
+    else { g.audio.play('fall_off', { pos: c, vol: 0.9 }); }
+    g.onEliminated(this, credit, cause);
+    this.respawnT = TUNE.respawn;
+  }
+
+  // ------------------------------------------------------------------ hold / throw
+  _tryGrab() {
+    const g = this.game, f = this.forward(_v2).clone();
+    const t = this.body.translation();
+    const reach = new THREE.Vector3(t.x, t.y, t.z).addScaledVector(f, 0.6);
+    let best = null, bd = TUNE.grabReach;
+    for (const o of g.fighters) {
+      if (o === this || !o.alive || o.heldBy || o.holding?.ent === this) continue;
+      const d = o.center(_v).distanceTo(reach);
+      if (d < bd) { bd = d; best = { kind: 'fighter', ent: o }; }
+    }
+    for (const it of g.items.list) {
+      if (it.heldBy || !it.grabbable) continue;
+      const p = it.body.translation();
+      const d = _v.set(p.x, p.y, p.z).distanceTo(reach) - it.radius * 0.5;
+      if (d < bd) { bd = d; best = { kind: 'item', ent: it }; }
+    }
+    if (!best) { this.action = 'grabMiss'; this.actionT = 0; return; }
+    if (best.kind === 'fighter') {
+      const o = best.ent;
+      if (o.state === 'normal') o.knockout({ x: 0, y: 1, z: 0 }, 1.5);
+      o.heldBy = this; o.mash = 0; o.heldT = 0;
+      o.ragdoll.setGroups(GROUPS.held);
+    }
+    this.hold(best);
+    g.audio.play('grab', { pos: t });
+  }
+
+  hold(h) {
+    const W = this.game.phys.world;
+    const anchor = { x: 0, y: 0.95 * this.scale, z: 0.12 };
+    let body;
+    if (h.kind === 'fighter') body = h.ent.ragdoll.bodies.spine;
+    else { body = h.ent.body; h.ent.heldBy = this; h.ent.setHeld(true); }
+    const t = this.body.translation();
+    body.setTranslation({ x: t.x + anchor.x, y: t.y + anchor.y + 0.15, z: t.z + anchor.z }, true);
+    const jd = RAPIER.JointData.spherical(anchor, { x: 0, y: 0, z: 0 });
+    h.joint = W.createImpulseJoint(jd, this.body, body, true);
+    this.holding = h;
+  }
+
+  _release() {
+    const h = this.holding;
+    if (!h) return null;
+    this.game.phys.world.removeImpulseJoint(h.joint, true);
+    this.holding = null;
+    return h;
+  }
+
+  dropHeld() {
+    const h = this._release();
+    if (!h) return;
+    if (h.kind === 'fighter') { h.ent.heldBy = null; const e = h.ent; this.game.later(0.15, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll)); }
+    else { h.ent.heldBy = null; h.ent.setHeld(false); }
+  }
+
+  throwHeld() {
+    const h = this._release();
+    if (!h) return;
+    const g = this.game, f = this.forward(_v2).clone(), v = this.body.linvel();
+    const mag = Math.min(1, Math.hypot(this.input.mx, this.input.mz));
+    const pw = 0.65 + 0.35 * mag;
+    const isBomb = h.ent.kind === 'bomb';
+    const spd = (isBomb ? TUNE.bombThrowV : TUNE.throwV) * pw, up = isBomb ? TUNE.bombThrowUp : TUNE.throwUp;
+    const vel = { x: v.x * 0.6 + f.x * spd, y: up + Math.max(0, v.y) * 0.5, z: v.z * 0.6 + f.z * spd };
+    if (h.kind === 'fighter') {
+      const e = h.ent;
+      e.heldBy = null;
+      e.ragdoll.applyImpulseAll({ x: vel.x - e.ragdoll.velocity().x, y: vel.y - e.ragdoll.velocity().y, z: vel.z - e.ragdoll.velocity().z });
+      e.koT = Math.max(e.koT, 1.0);
+      e.lastHitBy = this; e.lastHitT = g.time;
+      g.later(0.18, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll));
+    } else {
+      const it = h.ent;
+      it.heldBy = null; it.thrownBy = this; it.thrownT = g.time;
+      it.body.setLinvel(vel, true);
+      it.body.setAngvel({ x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 8, z: (Math.random() - 0.5) * 8 }, true);
+      g.later(0.16, () => !it.dead && !it.heldBy && it.setHeld(false));
+    }
+    this.action = 'throw'; this.actionT = 0;
+    this.stats.throws++;
+    g.audio.play('throw', { pos: this.body.translation(), vol: 0.8 });
+  }
+
+  // ------------------------------------------------------------------ render-rate update
+  _animState(force = false) {
+    const v = this.body.linvel();
+    const sp = Math.hypot(v.x, v.z);
+    let lookYaw = 0;
+    const tgt = this.game.nearestEnemy?.(this);
+    if (tgt) { const c = tgt.center(_v); const t = this.body.translation(); lookYaw = angleDiff(this.yaw, Math.atan2(c.x - t.x, c.z - t.z)); }
+    return {
+      speed: sp, maxSpeed: (TUNE.walk + TUNE.run) * this.def.speed, grounded: this.grounded, vy: v.y,
+      action: this.action, actionT: this.actionT, side: this.side, holding: !!this.holding,
+      celebrate: this.celebrate, hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
+      accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),
+    };
+  }
+
+  update(dt) {
+    if (this.state === 'dead' || this.state === 'out') return;
+    if (this.state === 'ko') {
+      this.ragdoll.drive();
+      this.anim.compose(this._animState());   // face keeps acting while ragdolled
+      this.anim.apply();
+      const c = this.ragdoll.center(_v);
+      this._placeDecals(c.x, c.z, c.y);
+      return;
+    }
+    const t = this.body.translation();
+    this.model.position.set(t.x, t.y - TUNE.centerY, t.z);
+    this.model.quaternion.setFromAxisAngle(UP, this.yaw);
+    this.anim.update(dt, this._animState());
+    this.model.visible = this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 ? Math.floor(this.invuln * 12) % 2 === 0 : true;
+    this._placeDecals(t.x, t.z, t.y - TUNE.centerY);
+  }
+
+  _placeDecals(x, z, y) {
+    // ground height under the fighter (decals sit on the island top or props)
+    const hit = this.game.phys.world.castRay(new RAPIER.Ray({ x, y: y + 0.6, z }, { x: 0, y: -1, z: 0 }), 12, true, undefined, groups(G.SENSOR, G.WORLD | G.PROP));
+    if (!hit) { this.blob.visible = false; this.ring.visible = false; return; }
+    const gy = y + 0.6 - (hit.timeOfImpact ?? hit.toi) + 0.012;
+    const h = clamp(y - gy, 0, 6);
+    this.blob.visible = true;
+    this.blob.position.set(x, gy, z);
+    const s = clamp(1 - h * 0.12, 0.4, 1);
+    this.blob.scale.setScalar(s);
+    this.blob.material.opacity = 0.5 * s;
+    this.ring.position.set(x, gy + 0.005, z);
+    this.ring.visible = this.state === 'normal';
+  }
+
+  dispose() {
+    this.ragdoll.deactivate();
+    this.game.phys.removeBody(this.body);
+    this.game.scene.remove(this.model, this.ring, this.blob);
+  }
+}

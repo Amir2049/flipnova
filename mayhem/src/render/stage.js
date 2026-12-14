@@ -1,0 +1,150 @@
+// Renderer, lighting and post-processing for the claymation look.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { clayGlobals } from './clayMaterial.js';
+
+// "Miniature set" final pass: tilt-shift focus band, colour grade, vignette, film grain.
+const FinishShader = {
+  uniforms: {
+    tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 },
+    uFocusY: { value: 0.5 }, uFocusW: { value: 0.28 }, uBlur: { value: 2.2 },
+    uLift: { value: new THREE.Vector3(0.02, 0.012, 0.03) }, uGain: { value: new THREE.Vector3(1.02, 1.0, 0.96) },
+    uSat: { value: 1.08 }, uContrast: { value: 1.04 }, uVignette: { value: 0.32 }, uGrain: { value: 0.035 },
+    uWarm: { value: 0.04 },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uFocusY, uFocusW, uBlur, uSat, uContrast, uVignette, uGrain, uWarm;
+    uniform vec3 uLift, uGain; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    void main(){
+      float d = max(0.0, abs(vUv.y - uFocusY) - uFocusW) / (1.0 - uFocusW);
+      float r = uBlur * smoothstep(0.0, 1.0, d) * 3.0;
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      if (r > 0.05) {
+        vec3 acc = c; float wsum = 1.0;
+        for (int i = 0; i < 12; i++) {
+          float a = float(i) * 2.39996; float rr = sqrt(float(i) + 0.5) / sqrt(12.0) * r;
+          vec2 o = vec2(cos(a), sin(a)) * rr / uRes;
+          acc += texture2D(tDiffuse, vUv + o).rgb; wsum += 1.0;
+        }
+        c = acc / wsum;
+      }
+      // grade (display space): lift/gain, warm shadows, saturation, contrast
+      c = c * uGain + uLift * (1.0 - c);
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c += vec3(uWarm, uWarm * 0.4, -uWarm * 0.6) * (1.0 - l) * 0.6;
+      c = mix(vec3(l), c, uSat);
+      c = (c - 0.5) * uContrast + 0.5;
+      vec2 q = vUv - 0.5; q.x *= uRes.x / uRes.y;
+      c *= 1.0 - uVignette * smoothstep(0.35, 1.05, length(q));
+      c += (h(vUv * uRes + fract(uTime * 7.13) * 100.0) - 0.5) * uGrain;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+};
+
+export const LIGHT_PRESETS = {
+  // warm late-morning studio sun on the set, cool sky bounce
+  studio: { key: [0xfff0d8, 3.1], keyDir: [-5, 11, 6], fill: [0x9fc4ff, 0.55], fillDir: [6, 4, -5], hemi: [0xd9e8ff, 0xc9a77e, 0.75], env: 0.32, exposure: 1.0, bg: 0x9fd3f2, fog: 0xbfe0f2 },
+  golden: { key: [0xffc98f, 3.4], keyDir: [-8, 6, 3], fill: [0x8fa8ff, 0.7], fillDir: [7, 3, -6], hemi: [0xffd9b8, 0x8c6a5a, 0.6], env: 0.28, exposure: 0.95, bg: 0xf4b98a, fog: 0xf1c7a0 },
+  overcast: { key: [0xf2f4ff, 1.6], keyDir: [-2, 12, 3], fill: [0xdfe8ff, 0.5], fillDir: [4, 6, -4], hemi: [0xe6eeff, 0xb5a690, 1.25], env: 0.45, exposure: 1.05, bg: 0xc9d6e2, fog: 0xd3dde6 },
+  dusk: { key: [0xff9e7a, 2.2], keyDir: [-9, 4, -2], fill: [0x6f7dff, 1.1], fillDir: [8, 5, 4], hemi: [0x8e8fd8, 0x5a4a55, 0.7], env: 0.25, exposure: 1.0, bg: 0x6e6aa8, fog: 0x8c84b4 },
+};
+
+export class Stage {
+  constructor(canvas, { quality = 'high', width, height } = {}) {
+    this.canvas = canvas;
+    this.quality = quality;
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }));
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : 1));
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.3, 300);
+    const pm = new THREE.PMREMGenerator(r);
+    this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = this.envTex;
+
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x886644, 0.7);
+    this.key = new THREE.DirectionalLight(0xffffff, 3);
+    this.key.castShadow = true;
+    const sm = quality === 'low' ? 1024 : 2048;
+    this.key.shadow.mapSize.set(sm, sm);
+    this.key.shadow.bias = -0.0004;
+    this.key.shadow.normalBias = 0.02;
+    this.key.shadow.radius = 4;
+    this.fill = new THREE.DirectionalLight(0xffffff, 0.5);
+    this.scene.add(this.hemi, this.key, this.key.target, this.fill);
+    this.setShadowBounds(14);
+
+    this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 }));
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.composer.addPass(this.renderPass);
+    if (quality !== 'low') {
+      this.gtao = new GTAOPass(this.scene, this.camera, 1, 1);
+      this.gtao.blendIntensity = 0.85;
+      this.gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: quality === 'high' ? 16 : 8 });
+      this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+      this.composer.addPass(this.gtao);
+    }
+    this.composer.addPass(new OutputPass());
+    this.finish = new ShaderPass(FinishShader);
+    this.composer.addPass(this.finish);
+    this.post = true;
+    this.applyPreset('studio');
+    this.resize(width, height);
+  }
+
+  setShadowBounds(half, center = new THREE.Vector3()) {
+    const c = this.key.shadow.camera;
+    c.left = -half; c.right = half; c.top = half; c.bottom = -half; c.near = 1; c.far = 80;
+    c.updateProjectionMatrix();
+    this._shadowCenter = center.clone();
+  }
+
+  applyPreset(name) {
+    const p = LIGHT_PRESETS[name] || LIGHT_PRESETS.studio;
+    this.presetName = name;
+    this.key.color.set(p.key[0]); this.key.intensity = p.key[1];
+    this._keyDir = new THREE.Vector3(...p.keyDir).normalize();
+    this.fill.color.set(p.fill[0]); this.fill.intensity = p.fill[1];
+    this.fill.position.set(...p.fillDir);
+    this.hemi.color.set(p.hemi[0]); this.hemi.groundColor.set(p.hemi[1]); this.hemi.intensity = p.hemi[2];
+    this.scene.environmentIntensity = p.env;
+    this.renderer.toneMappingExposure = p.exposure;
+    this.scene.background = new THREE.Color(p.bg);
+    this.scene.fog = new THREE.Fog(p.fog, 40, 120);
+    this.updateKey();
+  }
+
+  updateKey(center = this._shadowCenter) {
+    this.key.target.position.copy(center);
+    this.key.position.copy(center).addScaledVector(this._keyDir, 30);
+  }
+
+  resize(w, h) {
+    w = w || this.canvas.clientWidth || window.innerWidth;
+    h = h || this.canvas.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    const pr = this.renderer.getPixelRatio();
+    this.finish.uniforms.uRes.value.set(w * pr, h * pr);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.w = w; this.h = h;
+  }
+
+  render(dt = 0, time = 0, boilFps = 12) {
+    clayGlobals.uClayTime.value = boilFps > 0 ? Math.floor(time * boilFps) : 0;
+    this.finish.uniforms.uTime.value = time;
+    if (this.post) this.composer.render(dt);
+    else this.renderer.render(this.scene, this.camera);
+  }
+}

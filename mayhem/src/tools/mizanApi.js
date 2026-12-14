@@ -1,0 +1,60 @@
+// MIZAN in-game API (window.MIZAN): lets automated tools drive, observe and measure the real game.
+import * as THREE from 'three';
+import { CHARACTERS } from '../game/assets.js';
+import { BOMB } from '../game/items.js';
+
+export function installMizan(game, ui) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const M = {
+    ready: false, game, ui,
+    manual(on = true) { game.manual = on; },
+    /** advance n render frames of dt seconds each (sim + render), deterministic */
+    step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) game.frame(dt, i === n - 1); return M.state(); },
+    renderMs() { const t = performance.now(); game.render(1 / 60); game.stage.renderer.getContext().finish(); return performance.now() - t; },
+    input(dev, s) { game.input.virtual.set(dev, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, ...s }); },
+    start(players) {
+      game.startMatch(players.map((p, i) => ({ name: p.name || 'P' + (i + 1), charKey: p.char || 'titan', palette: CHARACTERS[p.char || 'titan'].palettes[p.pal || 0], pal: p.pal || 0, isBot: !!p.bot, skill: p.skill, device: p.dev || 'v' + i })));
+      ui.buildHUD(game.match.players); ui.show('hud'); ui.mode = 'match';
+    },
+    place(i, x, z, yaw = 0) { const f = game.fighters[i]; f.body.setTranslation({ x, y: 0.7, z }, true); f.body.setLinvel({ x: 0, y: 0, z: 0 }, true); f.yaw = yaw; },
+    skipIntro() { if (game.match) { game.match.t = game.match.introT + 0.01; } },
+    state() {
+      const m = game.match;
+      return {
+        t: +game.time.toFixed(3), mode: game.mode, match: m && { state: m.state, round: m.round, wins: [...m.wins.values()], winner: m.winner?.name ?? null, champion: m.champion?.name ?? null },
+        fighters: game.fighters.map((f) => { const c = f.center(V()); return { name: f.name, char: f.charKey, state: f.state, hp: Math.round(f.hp), lives: f.lives, pos: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), holding: f.holding?.kind || null, ragdoll: f.ragdoll.active, stats: f.stats }; }),
+        items: game.items.list.map((it) => ({ kind: it.kind, fuse: it.fuse != null ? +it.fuse.toFixed(2) : undefined })),
+      };
+    },
+    events: () => game.events.slice(), audioLog: () => game.audio.log.slice(),
+    clearLogs() { game.events.length = 0; game.audio.log.length = 0; },
+    perf() {
+      const st = (a) => { const s = [...a].sort((x, y) => x - y); const avg = a.reduce((x, y) => x + y, 0) / (a.length || 1); return { avg: +avg.toFixed(2), p50: +(s[s.length >> 1] || 0).toFixed(2), p95: +(s[Math.floor(s.length * 0.95)] || 0).toFixed(2), max: +(s[s.length - 1] || 0).toFixed(2), n: a.length }; };
+      const r = game.stage.renderer.info.render;
+      return { frameMs: st(game.perf.frames), simMs: st(game.perf.sim), renderMs: st(game.perf.render), calls: r.calls, triangles: r.triangles, gl: game.stage.renderer.getContext().getParameter(0x1F01) };
+    },
+    resetPerf() { game.perf = { frames: [], sim: [], render: [] }; },
+    setPreset: (p) => game.stage.applyPreset(p), setStopMotion: (f) => game.setStopMotion(f), setPost: (on) => (game.stage.post = on),
+    /** pin the camera: {pos:[x,y,z], look:[x,y,z], fov} or null to release */
+    cam(c) {
+      if (!c) { game.camera.pinned = null; return; }
+      game.camera.pinned = c;
+    },
+    bomb(x, z, fuse = 1.0) {
+      const owner = game.fighters[0];
+      const b = game.items.spawnBomb(owner); b.body.setTranslation({ x, y: 0.4, z }, true); b.fuse = fuse; return b.fuse;
+    },
+    constants: () => ({ BOMB }),
+  };
+  // camera pin hook
+  const orig = game.frame.bind(game);
+  game.frame = (dt, draw = true) => {
+    orig(dt, draw);
+    if (draw && game.camera?.pinned) {
+      const c = game.camera.pinned, cam = game.stage.camera;
+      cam.position.set(...c.pos); cam.lookAt(...c.look); if (c.fov) { cam.fov = c.fov; cam.updateProjectionMatrix(); }
+      game.render(0);
+    }
+  };
+  window.MIZAN = M;
+}

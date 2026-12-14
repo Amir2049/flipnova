@@ -1,0 +1,32 @@
+{
+  "name": "Pebblepeak Fairground",
+  "notes": "Game coords: metres, Y up, camera looks from +Z. Shared by tools/blender/build_arena.py and the game.",
+  "island": { "a": 9.2, "b": 6.6, "n": 4.0, "top": 0.0, "rim": 0.35, "depth": 5.5 },
+  "killY": -7.0,
+  "spawns": [[-4.5, 0, 2.6], [4.5, 0, 2.6], [-3.5, 0, -2.2], [3.8, 0, -2.0]],
+  "static": [
+    { "type": "cottage", "pos": [-6.3, 0, -4.1], "rot": 0.35, "col": { "box": [1.25, 1.2, 1.05] } },
+    { "type": "cottage2", "pos": [6.5, 0, -3.9], "rot": -0.3, "col": { "box": [1.15, 1.2, 1.0] } },
+    { "type": "pine", "pos": [-8.0, 0, -1.0], "rot": 0.2, "scale": 1.1, "col": { "cyl": [0.28, 1.4] } },
+    { "type": "pine", "pos": [-2.6, 0, -5.7], "rot": 1.1, "scale": 0.95, "col": { "cyl": [0.25, 1.4] } },
+    { "type": "pine", "pos": [8.1, 0, 0.6], "rot": 2.0, "scale": 1.2, "col": { "cyl": [0.28, 1.4] } },
+    { "type": "oak", "pos": [2.9, 0, -5.8], "rot": 0.6, "scale": 1.0, "col": { "cyl": [0.3, 1.4] } },
+    { "type": "well", "pos": [0.0, 0, -2.9], "rot": 0.0, "col": { "cyl": [0.78, 0.9] } },
+    { "type": "fence", "pos": [-1.0, 0, -6.35], "rot": 0.0, "len": 3.0, "col": { "box": [1.5, 0.45, 0.08] } },
+    { "type": "rock", "pos": [-8.6, 0, 3.0], "rot": 0.4, "scale": 1.0, "col": { "sphere": 0.55 } },
+    { "type": "rock", "pos": [8.4, 0, -2.6], "rot": 1.4, "scale": 0.8, "col": { "sphere": 0.45 } },
+    { "type": "stall", "pos": [-5.2, 0, 0.2], "rot": 0.9, "col": { "box": [0.85, 0.9, 0.6] } }
+  ],
+  "dynamic": [
+    { "type": "crate", "pos": [-2.8, 0.45, 1.4], "rot": 0.3 },
+    { "type": "crate", "pos": [3.4, 0.45, 2.1], "rot": -0.4 },
+    { "type": "crate", "pos": [-4.2, 0.45, -1.8], "rot": 0.8 },
+    { "type": "crate", "pos": [2.1, 0.45, -1.6], "rot": 0.1 },
+    { "type": "barrel", "pos": [5.4, 0.5, -1.3], "rot": 0 },
+    { "type": "barrel", "pos": [-1.2, 0.5, 3.8], "rot": 0 }
+  ],
+  "bouncers": [{ "type": "mushroom", "pos": [6.0, 0, 3.4], "radius": 0.95, "power": 15.5 }],
+  "seesaws": [{ "pos": [-6.4, 0, 3.6], "rot": 0.25, "len": 3.2 }],
+  "path": [[0, 6.4], [0.4, 4.6], [-0.3, 2.8], [0.2, 1.0], [0, -1.6]],
+  "powerupArea": [[-6, 6], [-4.5, 4.5]]
+}

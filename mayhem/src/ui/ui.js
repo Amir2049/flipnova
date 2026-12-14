@@ -1,0 +1,345 @@
+// HTML/CSS UI driven by the game: title (attract mode), lobby/join, HUD, banners, pause, settings, results.
+import * as THREE from 'three';
+import { CHARACTERS } from '../game/assets.js';
+import { PLAYER_COLORS } from '../game/game.js';
+import { KB_LAYOUTS } from '../core/input.js';
+import { LIGHT_PRESETS } from '../render/stage.js';
+
+const CHAR_KEYS = Object.keys(CHARACTERS);
+const hex = (c) => '#' + new THREE.Color(c).getHexString();
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+export class UI {
+  constructor(game, root) {
+    this.g = game; this.root = root;
+    game.ui = this;
+    this.layers = {};
+    for (const n of ['loading', 'title', 'lobby', 'hud', 'pause', 'settings', 'help', 'results', 'touch']) {
+      const l = el('div', 'layer ' + n); root.appendChild(l); this.layers[n] = l;
+    }
+    this.prevDev = new Map();
+    this.portraits = new Map();
+    this.nav = null;
+    this.slots = [null, null, null, null];
+    this.lobbyOpts = { fill: true, lives: 2, rounds: 2 };
+    this.layers.loading.innerHTML = `<div class="loading">SCULPTING THE CLAY…<div class="pb"><i></i></div></div>`;
+    this.show('loading');
+  }
+  progress(p) { const i = this.layers.loading.querySelector('.pb i'); if (i) i.style.width = (p * 100).toFixed(0) + '%'; }
+  show(...names) { for (const [k, l] of Object.entries(this.layers)) l.classList.toggle('on', names.includes(k)); this.current = names[0]; }
+
+  // ------------------------------------------------------------------ portraits (rendered from the real clay models)
+  portrait(charKey, pal = 0) {
+    const key = charKey + ':' + pal;
+    if (this.portraits.has(key)) return this.portraits.get(key);
+    const g = this.g, R = g.stage.renderer;
+    const scene = new THREE.Scene();
+    scene.environment = g.stage.envTex; scene.environmentIntensity = 0.4;
+    const key1 = new THREE.DirectionalLight(0xfff0d8, 3.2); key1.position.set(-1.5, 2.5, 3); scene.add(key1, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1.0));
+    const rim = new THREE.DirectionalLight(0xbfd8ff, 1.6); rim.position.set(2, 1, -2); scene.add(rim);
+    const m = g.assets.character(charKey, CHARACTERS[charKey].palettes[pal]);
+    m.scale.setScalar(CHARACTERS[charKey].scale);
+    scene.add(m);
+    const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
+    cam.position.set(0.55, 1.18, 1.7); cam.lookAt(0, 0.98, 0);
+    const rt = new THREE.WebGLRenderTarget(256, 256, { samples: 4 });
+    const prev = R.getRenderTarget(), ptm = R.toneMapping;
+    R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam); R.setRenderTarget(prev);
+    const px = new Uint8Array(256 * 256 * 4);
+    R.readRenderTargetPixels(rt, 0, 0, 256, 256, px);
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) img.data.set(px.subarray((255 - y) * 1024, (256 - y) * 1024), y * 1024);
+    // to sRGB (render target is linear)
+    for (let i = 0; i < img.data.length; i += 4) for (let k = 0; k < 3; k++) { const v = img.data[i + k] / 255; img.data[i + k] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); }
+    ctx.putImageData(img, 0, 0);
+    const url = c.toDataURL();
+    rt.dispose(); R.toneMapping = ptm;
+    this.portraits.set(key, url);
+    return url;
+  }
+
+  // ------------------------------------------------------------------ input edges for menus
+  edges() {
+    const out = [];
+    for (const d of this.g.input.devices()) {
+      const s = this.g.input.read(d), p = this.prevDev.get(d) || {};
+      const e = { dev: d, s,
+        up: s.mz < -0.5 && !(p.mz < -0.5), down: s.mz > 0.5 && !(p.mz > 0.5), left: s.mx < -0.5 && !(p.mx < -0.5), right: s.mx > 0.5 && !(p.mx > 0.5),
+        ok: (s.jump && !p.jump) || (s.punch && !p.punch), back: (s.bomb && !p.bomb), start: s.start && !p.start, any: s.any && !p.any };
+      this.prevDev.set(d, s);
+      out.push(e);
+    }
+    return out;
+  }
+  setNav(buttons) { this.nav = { buttons, i: 0 }; this._focus(); }
+  _focus() { if (!this.nav) return; this.nav.buttons.forEach((b, i) => b.classList.toggle('focus', i === this.nav.i)); }
+  _navStep(E) {
+    if (!this.nav) return;
+    for (const e of E) {
+      if (e.up) { this.nav.i = (this.nav.i + this.nav.buttons.length - 1) % this.nav.buttons.length; this._focus(); this.g.audio.play('ui_hover'); }
+      if (e.down) { this.nav.i = (this.nav.i + 1) % this.nav.buttons.length; this._focus(); this.g.audio.play('ui_hover'); }
+      if (e.ok) { this.nav.buttons[this.nav.i].click(); return true; }
+    }
+  }
+  button(label, fn, cls = '') {
+    const b = el('button', 'btn ' + cls, label);
+    b.onclick = () => { this.g.audio.resume(); this.g.audio.play('ui_click'); fn(); };
+    b.onmouseenter = () => { if (this.nav) { this.nav.i = this.nav.buttons.indexOf(b); this._focus(); } };
+    return b;
+  }
+
+  // ------------------------------------------------------------------ title
+  title() {
+    const g = this.g;
+    if (!g.match || !g.attract) g.startMatch([0, 1, 2, 3].map((i) => ({ name: 'BOT', charKey: CHAR_KEYS[i % 2], palette: CHARACTERS[CHAR_KEYS[i % 2]].palettes[i >> 1], isBot: true, skill: 0.75 })), { attract: true });
+    const L = this.layers.title;
+    L.innerHTML = '';
+    const logo = el('div', 'logo');
+    const word = (txt, cols) => { const w = el('div', 'word'); [...txt].forEach((ch, i) => { const s = el('span', 'ch', ch === ' ' ? '&nbsp;' : ch); s.style.setProperty('--c', cols[i % cols.length]); s.style.setProperty('--r', ((i * 37) % 9 - 4) + 'deg'); s.style.setProperty('--y', ((i * 53) % 7 - 3) + 'px'); s.style.animationDelay = (-i * 0.07) + 's'; w.appendChild(s); }); return w; };
+    logo.append(word('PROJECT', ['#ffc22e', '#ff7a3d', '#ffc22e']), el('br'), word('MAYHEM', ['#e8473a', '#3d8bff', '#4ad15a', '#ffc22e', '#e8473a', '#3d8bff']), el('br'), el('div', 'sub', 'CLAY WORLD · ARENA BRAWL'));
+    const menu = el('div', 'menu');
+    const bs = [this.button('PLAY', () => this.lobby()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
+    menu.append(...bs);
+    L.append(logo, menu, el('div', 'hint', 'Up to 4 players · keyboards &amp; gamepads · local party brawler'));
+    this.setNav(bs);
+    this.show('title');
+    this.mode = 'title';
+  }
+
+  help() {
+    const L = this.layers.help;
+    L.innerHTML = '';
+    const p = el('div', 'panel');
+    p.innerHTML = `<h2>HOW TO BRAWL</h2><div class="help">
+      Knock everyone off the floating island — or wallop them until they go <b>poof</b>. Last wrestler standing takes the round.<br>
+      <b>Run</b> builds speed: <b>running punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>.<br>
+      <b>Bombs</b>: hold to light, release to throw (3-second fuse). Crates and barrels can be thrown too. Bounce on the giant mushroom!<br><br>
+      <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
+      <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · Start pause</div>`;
+    const row = el('div', 'row-btns'); const b = this.button('BACK', () => this.title()); row.append(b); p.append(row);
+    L.append(p); this.setNav([b]); this.show('help', 'title'); this.layers.title.classList.remove('on'); this.mode = 'help';
+  }
+
+  settingsPanel(from) {
+    const g = this.g, L = this.layers.settings;
+    L.innerHTML = '';
+    const p = el('div', 'panel');
+    p.innerHTML = '<h2>SETTINGS</h2>';
+    const rows = [];
+    const cyc = (label, get, opts, set) => {
+      const r = el('div', 'setrow', `<span>${label}</span>`);
+      const b = this.button(String(get()), () => { const i = (opts.indexOf(get()) + 1) % opts.length; set(opts[i]); b.textContent = String(get()); }, 'small');
+      r.append(b); p.append(r); rows.push(b);
+    };
+    cyc('Stop-motion poses', () => (g.settings.stopMotion ? g.settings.stopMotion + ' fps' : 'smooth'), ['24 fps', '12 fps', 'smooth'], (v) => g.setStopMotion(v === 'smooth' ? 0 : parseInt(v)));
+    cyc('Clay boil', () => (g.settings.boil ? 'on' : 'off'), ['on', 'off'], (v) => (g.settings.boil = v === 'on'));
+    cyc('Lighting', () => g.stage.presetName, Object.keys(LIGHT_PRESETS), (v) => { g.stage.applyPreset(v); g.settings.preset = v; });
+    cyc('Post-processing', () => (g.stage.post ? 'on' : 'off'), ['on', 'off'], (v) => (g.stage.post = v === 'on'));
+    cyc('Volume', () => Math.round(g.audio.volume * 100) + '%', ['100%', '70%', '40%', '0%'], (v) => g.audio.setVolume(parseInt(v) / 100));
+    const row = el('div', 'row-btns'); const back = this.button('BACK', () => (from === 'pause' ? this.pause(true) : this.title())); row.append(back); p.append(row); rows.push(back);
+    L.append(p); this.setNav(rows); this.show('settings', from === 'pause' ? 'hud' : 'title'); this.layers.title.classList.remove('on'); this.mode = 'settings';
+  }
+
+  // ------------------------------------------------------------------ lobby
+  lobby() {
+    this.mode = 'lobby';
+    this.slots = this.slots.map((s) => (s ? { ...s, ready: false } : null));
+    this.renderLobby();
+    this.show('lobby');
+  }
+  renderLobby() {
+    const L = this.layers.lobby;
+    L.innerHTML = '';
+    const grid = el('div', 'slots');
+    this.slots.forEach((s, i) => {
+      const d = el('div', 'slot' + (s ? ' joined' : ''));
+      d.style.setProperty('--pcol', hex(PLAYER_COLORS[i]));
+      d.append(el('div', 'pc', 'P' + (i + 1)));
+      if (s) {
+        const ck = CHAR_KEYS[s.char], C = CHARACTERS[ck];
+        const img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img);
+        d.append(el('div', 'cname', C.name), el('div', 'tag', C.tagline), el('div', 'arrows', '◀ fighter ▶ · ▲ colour ▼'),
+          el('div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : 'press JUMP/PUNCH'), el('div', 'dev', s.dev.startsWith('kb') ? KB_LAYOUTS[s.dev].label : s.dev.startsWith('gp') ? 'Gamepad ' + (+s.dev.slice(2) + 1) : s.dev));
+        d.classList.add('interactive');
+        d.onclick = () => { s.char = (s.char + 1) % CHAR_KEYS.length; this.renderLobby(); };
+      } else {
+        d.append(el('div', 'join', this.lobbyOpts.fill ? 'press any button to join<br><small>(else: BOT)</small>' : 'press any button to join'));
+      }
+      grid.append(d);
+    });
+    const bar = el('div', 'lobby-bar');
+    const bs = [
+      this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); }, 'small'),
+      this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
+      this.button(`LIVES: ${this.lobbyOpts.lives}`, () => { this.lobbyOpts.lives = this.lobbyOpts.lives % 4 + 1; this.renderLobby(); }, 'small'),
+      this.button(`ROUNDS TO WIN: ${this.lobbyOpts.rounds}`, () => { this.lobbyOpts.rounds = this.lobbyOpts.rounds % 3 + 1; this.renderLobby(); }, 'small'),
+      this.button('FIGHT! ▶', () => this.startFromLobby(), 'small'),
+    ];
+    bs[4].style.setProperty('--bg', '#4ad15a'); bs[4].style.setProperty('--fg', '#fff');
+    bar.append(...bs);
+    L.append(el('div', 'hint', 'Join with any button · everyone READY starts the brawl · mouse: click a card to change fighter').cloneNode(true), grid, bar);
+    L.querySelector('.hint').style.bottom = 'auto'; L.querySelector('.hint').style.top = '6%';
+    L.querySelector('.hint').style.fontSize = '20px';
+  }
+  _lobbyInput(E) {
+    let dirty = false;
+    for (const e of E) {
+      const si = this.slots.findIndex((s) => s && s.dev === e.dev);
+      if (si < 0) {
+        if (e.any && !(e.dev.startsWith('kb') && this.slots.some((s) => s?.dev === e.dev))) {
+          const free = this.slots.indexOf(null);
+          if (free >= 0) { this.slots[free] = { dev: e.dev, char: free % 2, pal: 0, ready: false }; dirty = true; this.g.audio.play('ui_click'); }
+        }
+        if (e.start && e.dev.startsWith('kb')) { this.startFromLobby(); return; }
+        continue;
+      }
+      const s = this.slots[si];
+      if (e.left || e.right) { if (!s.ready) { s.char = (s.char + (e.right ? 1 : CHAR_KEYS.length - 1)) % CHAR_KEYS.length; dirty = true; this.g.audio.play('ui_hover'); } }
+      if (e.up || e.down) { if (!s.ready) { s.pal = (s.pal + (e.down ? 1 : 3)) % 4; dirty = true; this.g.audio.play('ui_hover'); } }
+      if (e.ok) { s.ready = true; dirty = true; this.g.audio.play('ui_click'); }
+      if (e.back) { if (s.ready) s.ready = false; else this.slots[si] = null; dirty = true; this.g.audio.play('ui_back'); }
+      if (e.start) { this.startFromLobby(); return; }
+    }
+    if (dirty) this.renderLobby();
+    const joined = this.slots.filter(Boolean);
+    if (joined.length && joined.every((s) => s.ready)) this.startFromLobby();
+  }
+  startFromLobby() {
+    const joined = this.slots.map((s, i) => [s, i]).filter(([s]) => s);
+    if (!joined.length) return;
+    const players = [];
+    this.slots.forEach((s, i) => {
+      if (s) { const ck = CHAR_KEYS[s.char]; players.push({ name: 'P' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false }); }
+      else if (this.lobbyOpts.fill || (joined.length === 1 && players.length + (3 - i) < 2)) {
+        const ck = CHAR_KEYS[(i + 1) % 2], pal = (i + 1) % 4; players.push({ name: 'BOT ' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[pal], pal, color: PLAYER_COLORS[i], isBot: true });
+      }
+    });
+    if (players.length < 2) { const ck = CHAR_KEYS[1]; players.push({ name: 'BOT', charKey: ck, palette: CHARACTERS[ck].palettes[1], pal: 1, color: PLAYER_COLORS[1], isBot: true }); }
+    this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.lobbyOpts.rounds;
+    this.g.startMatch(players);
+    this.buildHUD(players);
+    this.mode = 'match';
+    this.nav = null;
+    this.show('hud', ...(this.g.input.touch.active ? ['touch'] : []));
+  }
+
+  // ------------------------------------------------------------------ HUD
+  buildHUD(players) {
+    const L = this.layers.hud;
+    L.innerHTML = '';
+    const top = el('div', 'hud-top');
+    this.cards = this.g.fighters.map((f, i) => {
+      const c = el('div', 'card');
+      c.style.setProperty('--pcol', hex(f.color)); c.style.setProperty('--r', (i % 2 ? 0.8 : -0.8) + 'deg');
+      const img = el('img'); img.src = this.portrait(f.charKey, players[i].pal ?? 0);
+      c.append(img, el('div', 'nm', `<span>${f.name} · ${f.def.name}</span><span class="wins"></span>`), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'));
+      top.append(c);
+      return c;
+    });
+    this.timerEl = el('div', 'timer', '2:00');
+    this.bannerEl = el('div', 'banner');
+    this.feedEl = el('div', 'feed');
+    L.append(top, this.timerEl, this.bannerEl, this.feedEl);
+  }
+  banner(text, color = '#ffc22e', sub = '', dur = 1.2) {
+    if (!this.bannerEl) return;
+    this.bannerEl.style.setProperty('--c', color);
+    this.bannerEl.innerHTML = text + (sub ? `<span class="small">${sub}</span>` : '');
+    this.bannerEl.style.display = 'block';
+    this.bannerT = dur; this.bannerAge = 0;
+  }
+  roundIntro(r) { if (this.g.attract) return; this.banner('ROUND ' + r, '#ffc22e', 'get ready…', 1.5); this.countdown = 2.6; }
+  fight() { if (this.g.attract) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
+  roundEnd(w, m) {
+    if (this.g.attract) return;
+    if (w) this.banner(`${w.name} WINS`, hex(w.color), `${w.def.name} takes round ${m.round}`, 3);
+    else this.banner('DRAW!', '#ffffff', '', 3);
+  }
+  feed(f, by, cause) {
+    if (this.g.attract || !this.feedEl) return;
+    const d = el('div');
+    const name = (x) => `<b style="--pc:${hex(x.color)}">${x.name}</b>`;
+    d.innerHTML = by ? (cause === 'fall' ? `${name(by)} sent ${name(f)} flying off the island!` : `${name(by)} flattened ${name(f)}!`) : cause === 'fall' ? `${name(f)} took a tumble!` : `${name(f)} went poof!`;
+    this.feedEl.append(d);
+    setTimeout(() => d.remove(), 4000);
+  }
+  toast(f, text) {
+    if (this.g.attract || !text) return;
+    const p = f.center(new THREE.Vector3()).add(new THREE.Vector3(0, 1.3, 0)).project(this.g.stage.camera);
+    const t = el('div', 'toast', text);
+    t.style.left = ((p.x * 0.5 + 0.5) * 100) + '%'; t.style.top = ((-p.y * 0.5 + 0.5) * 100) + '%';
+    this.layers.hud.append(t); setTimeout(() => t.remove(), 1200);
+  }
+  results(data) {
+    const L = this.layers.results;
+    L.innerHTML = '';
+    const p = el('div', 'panel results');
+    const c = data.champion;
+    p.innerHTML = `<h2 style="color:${hex(c.color)};text-shadow:0 3px 0 #3a2418">${c.name} IS CHAMPION!</h2><div class="champ">${c.def.name}</div>`;
+    const t = el('table');
+    t.innerHTML = '<tr><th></th><th>Rounds</th><th>KOs</th><th>Falls</th><th>Damage</th><th>Throws</th></tr>' +
+      data.rows.map((r) => `<tr class="row"><td><b style="color:${hex(r.f.color)}">●</b> ${r.f.name} · ${r.f.def.name}</td><td>${r.wins}</td><td>${r.kos}</td><td>${r.falls}</td><td>${Math.round(r.damage)}</td><td>${r.throws}</td></tr>`).join('');
+    p.append(t);
+    const row = el('div', 'row-btns');
+    const bs = [this.button('REMATCH', () => { this.g.startMatch(this.g.match.players); this.buildHUD(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
+      this.button('CHANGE FIGHTERS', () => this.lobby()), this.button('TITLE', () => { this.slots = [null, null, null, null]; this.g.match = null; this.title(); })];
+    row.append(...bs); p.append(row); L.append(p);
+    this.setNav(bs);
+    setTimeout(() => this.show('results', 'hud'), 1400);
+    this.mode = 'results';
+  }
+  pause(on) {
+    const g = this.g;
+    g.paused = on;
+    if (!on) { this.show('hud'); this.mode = 'match'; this.nav = null; return; }
+    const L = this.layers.pause;
+    L.innerHTML = '';
+    const p = el('div', 'panel'); p.innerHTML = '<h2>PAUSED</h2>';
+    const col = el('div', 'menu'); col.style.position = 'static'; col.style.transform = 'none';
+    const bs = [this.button('RESUME', () => this.pause(false)), this.button('SETTINGS', () => this.settingsPanel('pause')), this.button('QUIT TO TITLE', () => { g.paused = false; this.slots = [null, null, null, null]; g.match = null; this.title(); })];
+    col.append(...bs); p.append(col); L.append(p);
+    this.setNav(bs); this.show('pause', 'hud'); this.mode = 'pause';
+  }
+
+  // ------------------------------------------------------------------ per frame
+  update(dt) {
+    const E = this.edges();
+    if (E.some((e) => e.any || e.ok)) this.g.audio.resume();
+    if (this.mode === 'lobby') this._lobbyInput(E);
+    else if (this.mode === 'match') {
+      if (E.some((e) => e.start)) this.pause(true);
+      else this._hud(dt);
+    } else if (this.mode === 'pause' && E.some((e) => e.start || e.back)) this.pause(false);
+    else if (this.mode === 'title' && E.some((e) => e.start)) this.lobby();
+    else this._navStep(E);
+    if (this.bannerT > 0) {
+      this.bannerAge += dt; this.bannerT -= dt;
+      const a = this.bannerAge;
+      this.bannerEl.style.setProperty('--s', (a < 0.12 ? 0.4 + a / 0.12 * 0.8 : a < 0.24 ? 1.2 - (a - 0.12) / 0.12 * 0.2 : 1).toFixed(2));
+      if (this.bannerT <= 0) this.bannerEl.style.display = 'none';
+    }
+  }
+  _hud(dt) {
+    const g = this.g, m = g.match;
+    if (!m || !this.cards) return;
+    g.fighters.forEach((f, i) => {
+      const c = this.cards[i];
+      const hp = Math.max(0, f.state === 'dead' ? 0 : f.hp / 1000);
+      const bar = c.querySelector('.bar i');
+      bar.style.width = (hp * 100).toFixed(0) + '%';
+      bar.className = hp < 0.3 ? 'low' : hp < 0.6 ? 'mid' : '';
+      c.querySelector('.lives').innerHTML = Array.from({ length: g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
+      c.querySelector('.wins').textContent = '★'.repeat(m.wins.get(f) || 0);
+      c.querySelector('.buffs').textContent = (f.buffs.gloves > 0 ? '🥊' : '') + (f.buffs.bombs > 0 ? '💣×3' : '');
+      c.classList.toggle('out', f.lives <= 0 && !f.alive);
+    });
+    const left = Math.max(0, g.settings.roundTime - m.roundT);
+    this.timerEl.textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    this.timerEl.classList.toggle('hurry', left < 15);
+    if (m.state === 'intro' && !g.attract) {
+      const n = Math.ceil(m.introT - m.t);
+      if (n !== this._lastCount && n > 0 && n <= 3) { this._lastCount = n; this.banner(String(n), '#ffffff', '', 0.8); g.audio.play('countdown_tick'); }
+    } else this._lastCount = null;
+  }
+}
