@@ -23,15 +23,18 @@ const SCENARIOS = {
     const p = S.pos(0), st = S.f(0).state;
     return { ok: p[0] < -11.5 && p[1] > 0.3 && st === 'normal', detail: 'reached ' + p.join(',') + ' state ' + st };`,
   edge_punch: `
-    S.fresh(); S.place(1, -2, 5.3, Math.PI); S.place(0, -2, 1.0, 0);
+    // Ballistica punches get their force from momentum: run at them, then punch
+    // (a clear lane along the back of the island; the victim stands near the right edge)
+    S.fresh(); S.place(1, 6.4, -4.6, -Math.PI / 2); S.place(0, -5.5, -4.6, Math.PI / 2);
     let elim = null;
-    for (let k = 0; k < 10 && !elim; k++) {
-      S.hold(0, { mz: 1 }, 0.25); S.hold(0, { mz: 1, punch: true }, 0.05); S.hold(0, { mz: 1 }, 0.3);
+    S.hold(0, { mx: 1 }, 1.8);
+    for (let k = 0; k < 16 && !elim; k++) {
+      S.hold(0, { mx: 1 }, 0.15); S.hold(0, { mx: 1, punch: true }, 0.05);
       elim = S.events().find((e) => e.type === 'eliminated' && e.who === 'P2');
     }
     S.run(2.5);
     elim = elim || S.events().find((e) => e.type === 'eliminated' && e.who === 'P2');
-    return { ok: !!elim && elim.cause === 'fall' && elim.by === 'P1', detail: JSON.stringify(elim || S.f(1).state) };`,
+    return { ok: !!elim && elim.cause === 'fall' && elim.by === 'P1', detail: JSON.stringify(elim || { state: S.f(1).state, hp: Math.round(S.f(1).hp), p2: S.pos(1), p1: S.pos(0), lastPunch: S.f(0).lastPunch }) };`,
   bomb_blast: `
     S.fresh(); S.place(0, -5, -3); S.place(1, 2, 3.6);
     const hp0 = S.f(1).hp;
@@ -212,6 +215,44 @@ const SCENARIOS = {
     const tr = []; let low = 0;
     for (let k = 0; k < 12; k++) { S.run(0.15); const d = S.pos(1)[1] - S.pos(0)[1]; tr.push(d.toFixed(2)); if (k >= 2 && S.f(0).holding && d < 0.5) low++; }
     return { ok: !!S.f(0).holding && low === 0, detail: 'victim centre above holder every 0.15 s [' + tr.join(' ') + '] holding ' + !!S.f(0).holding + ' victim ' + S.f(1).state + ' koT ' + S.f(1).koT.toFixed(2) };`,
+  punch_timing_hand: `
+    S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI);
+    const f = S.f(0); f.anim.stepFps = 0;            // continuous pose so the drawn hand can be compared every frame
+    const hp0 = S.f(1).hp; let maxGap = 0, gapAtHit = null, t = 0;
+    MIZAN.input('v0', { punch: true });
+    for (let i = 0; i < 20; i++) {
+      S.run(1 / 60); t += 1 / 60; if (i === 1) MIZAN.input('v0', {});
+      if (f.punchMs * 1000 >= 88 && f.punchSteps > 0) {
+        const h = f.anim.bones[f.punchRight ? 'handR' : 'handL'].getWorldPosition(new MIZAN.THREE.Vector3());
+        const gap = h.distanceTo(f.fist); maxGap = Math.max(maxGap, gap);
+        if (f.lastPunch && gapAtHit === null) gapAtHit = gap;
+      }
+    }
+    const lp = f.lastPunch || {};
+    return { ok: lp.ms >= 80 && lp.ms <= 200 && maxGap < 0.06 && S.f(1).hp < hp0, detail: 'hit at ' + lp.ms + ' ms ' + JSON.stringify(lp) + ', drawn hand to fist/hitbox: max ' + maxGap.toFixed(3) + ' m, at the hit ' + (gapAtHit ?? NaN).toFixed(3) + ' m; victim hp ' + hp0 + '->' + Math.round(S.f(1).hp) };`,
+  punch_stand_vs_run: `
+    S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI);
+    S.run(1.0); S.hold(0, { punch: true }, 0.05); S.run(0.4);
+    const stand = S.f(0).lastPunch || {}, standHp = 1000 - S.f(1).hp;
+    S.fresh(); S.place(0, -7.0, -4.6, Math.PI / 2); S.place(1, 7, 4);
+    S.hold(0, { mx: 1 }, 2.4);
+    const p = S.pos(0); S.place(1, p[0] + 1.5, p[2], -Math.PI / 2);
+    S.hold(0, { mx: 1, punch: true }, 0.05); S.hold(0, { mx: 1 }, 0.3);
+    const run = S.f(0).lastPunch || {}, runHp = 1000 - S.f(1).hp, st = S.f(1).state;
+    return { ok: standHp > 0 && runHp > standHp * 3, detail: 'standing punch ' + Math.round(standHp) + ' HP ' + JSON.stringify(stand) + ' | running punch ' + Math.round(runHp) + ' HP, victim ' + st + ' ' + JSON.stringify(run) };`,
+  hand_steady_run: `
+    S.fresh(); S.place(0, -7.0, -4.6, Math.PI / 2); S.place(1, 7, 4);
+    const f = S.f(0); f.anim.stepFps = 0;
+    const V = MIZAN.THREE.Vector3, loc = (w) => { const t = f.body.translation(), c = Math.cos(f.yaw), s = Math.sin(f.yaw), dx = w.x - t.x, dz = w.z - t.z; return new V(dx * c - dz * s, w.y - t.y, dx * s + dz * c); };
+    const path = [];
+    for (let i = 0; i < 150; i++) { MIZAN.input('v0', { mx: 1 }); S.run(1 / 60); path.push(loc(f.anim.bones.handL.getWorldPosition(new V()))); }
+    MIZAN.input('v0', {});
+    let maxStep = 0, jerk = 0; const tail = path.slice(60);
+    for (let i = 1; i < tail.length; i++) maxStep = Math.max(maxStep, tail[i].distanceTo(tail[i - 1]));
+    for (let i = 2; i < tail.length; i++) jerk += tail[i].clone().sub(tail[i - 1]).sub(tail[i - 1].clone().sub(tail[i - 2])).lengthSq();
+    jerk = Math.sqrt(jerk / (tail.length - 2));
+    const ys = tail.map((p) => p.y), zs = tail.map((p) => p.z);
+    return { ok: maxStep < 0.12, detail: 'left hand in the body frame while running 1-2.5 s: max move per frame ' + maxStep.toFixed(3) + ' m, rms frame-to-frame change of motion ' + jerk.toFixed(4) + ' m, swing y ' + (Math.max(...ys) - Math.min(...ys)).toFixed(2) + ' z ' + (Math.max(...zs) - Math.min(...zs)).toFixed(2) + ' m' };`,
   no_nans_4bots: `
     S.fresh({ bots: true, four: true });
     let bad = null;

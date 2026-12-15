@@ -80,3 +80,32 @@ Measured with the MIZAN scenarios (28/28 pass):
 - punching out works and costs the carrier 40 HP.
 
 Bots over 90 s (seed 3): jumps 31.5/min, punches 30.8 (27.2 hits), self-falls 0.7/min, knocked off 9.3/min.
+
+## Update: walk cycle, arm targets and the punch
+
+| Ballistica source (MIT) | Ported to | What |
+|---|---|---|
+| `spaz_pose.cc` "Update legs" | `Animator.limbs` (feet) | Each foot follows a circle around the body: lift 0.14 × sin, stride 0.22 × cos (×1.4 / ×1.3 when running). Feet sit 0.8 × the hip width apart. The circle's phase follows the ball's spin: 0.021 × (speed/0.3 − 0.1) per 8 ms step, ×0.8 when running. Solved with two-bone IK (`src/game/limbIK.js`). The footstep sounds follow the same phase. |
+| `spaz_pose.cc` "Arms" | `Animator.limbs` (hands) | Each hand is pulled toward a target point in the torso frame by a spring (gain = 0.16 × stiffness/100 per 8 ms, damping 0.3). Targets: hands on the carried object; the other hand pulled back while punching; a forward toss gesture for 100 ms after a throw; a reach-and-swipe for 160 ms after grab; waving arms when cursed; arms up when celebrating; a gentle sway when walking and a strong one when running (arm_swing 0.6). When standing still the arms hang (our guard pose). |
+| `spaz_pose.cc` synthetic fist, `spaz_node.cc` punch | `Fighter._bsStep`, `_punchRegion`, `src/game/punch.js` | 400 ms cooldown (300 with gloves). The punch lasts 35 steps. The fist pulls back for 88 ms, then extends 0.53 from the shoulder, lifted 0.09 and pulled 0.025 inward. The punch region is a sphere of r 0.25, 0.1 below the fist, live from 80 ms. Power is a sine bump from 0.7 to 1.0 over the first 200 ms. Left or right is picked by your spin. You can turn mid-punch. |
+| `spaz.py` PunchHitMessage, `RigidBody::ApplyImpulse` | `punchHit()` | magnitude = power × 1.2 × (0.2 + spin momentum) × 1.2 × 110, plus running momentum × power × 1.2 × 40. Damage = 0.22 × 5 × that. The push is along the fist's motion, with y doubled and ×1.8, for one 8 ms step. The knockout lasts min(26, dmg×0.02 − 24) × 40 ms. The puncher gets a −400 kick-back on the first hit. Gloves give power scale 1.7. Spin and running momentum build per step exactly as in `spaz_node.cc`. |
+
+`spaz_rig.h` is missing from our copy of the source. So the rig distances were mapped as follows:
+- the fitted full reach (0.53) is set equal to our arm length (+10 % for the fist);
+- the Ballistica shoulder is assumed to be at (±0.2, 0.2, 0) in the torso frame;
+- the legs are scaled so that 0.4 equals our hip-to-ankle height.
+
+The feet are measured from the ground, not pushed below it, because our hips can crouch.
+
+Measured in the real game (MIZAN):
+- The punch region becomes active at 128 ms.
+- The drawn hand stays within 6–9 mm of the punch region the whole time. The hand you see is where the hit lands.
+- Damage: a standing punch does 41 HP. A running punch does 293 HP and knocks out.
+- Hand steadiness, left hand in the body frame while running, measured with the same test on the old and new code:
+
+  | | Old FK arms | New |
+  |---|---|---|
+  | Max movement per frame | 0.195 m | 0.038 m |
+  | rms change of motion | 0.085 | 0.013 |
+
+Bots over 90 s (seed 3): punches 62/min, knocked off 8.8/min, self-falls 0.7/min. 31/31 scenarios pass.

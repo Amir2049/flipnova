@@ -9,6 +9,16 @@ const out = path.resolve(ROOT, arg('out', 'out/poses')); fs.mkdirSync(out, { rec
 const W = 1280, H = 720, CROP = 240;
 // each: players, staging (runs at fight start), seconds to wait, which fighter to frame
 const POSES = {
+  punch_windup: { players: ['titan', 'relampago'], who: 0, wait: 0.05,
+    stage: `MIZAN.place(0, 0, 4.0, 0); MIZAN.place(1, 0, 4.85, Math.PI); MIZAN.input('v0', { punch: true }); MIZAN.game.later(0.03, () => MIZAN.input('v0', {}));` },
+  punch_extend: { players: ['titan', 'relampago'], who: 0, wait: 0.125,
+    stage: `MIZAN.place(0, 0, 4.0, 0); MIZAN.place(1, 3, 4.85, Math.PI); MIZAN.input('v0', { punch: true }); MIZAN.game.later(0.03, () => MIZAN.input('v0', {}));` },
+  punch_extend_relampago: { players: ['relampago', 'titan'], who: 0, wait: 0.125,
+    stage: `MIZAN.place(0, 0, 4.0, 0); MIZAN.place(1, 3, 4.85, Math.PI); MIZAN.input('v0', { punch: true }); MIZAN.game.later(0.03, () => MIZAN.input('v0', {}));` },
+  walk: { players: ['titan', 'relampago'], who: 0, wait: 1.0,
+    stage: `MIZAN.place(0, -6, -4.6, Math.PI / 2); MIZAN.place(1, 5, 4); MIZAN.input('v0', { mx: 1, walk: true });` },
+  run: { players: ['relampago', 'titan'], who: 0, wait: 1.6,
+    stage: `MIZAN.place(0, -7, -4.6, Math.PI / 2); MIZAN.place(1, 5, 4); MIZAN.input('v0', { mx: 1 });` },
   sprint: { players: ['titan', 'relampago'], who: 0, wait: 2.6,
     stage: `MIZAN.place(0, -7.0, -4.4, Math.PI / 2); MIZAN.place(1, 5, 4); MIZAN.input('v0', { mx: 1 });` },
   skid: { players: ['relampago', 'titan'], who: 0, wait: 2.45,

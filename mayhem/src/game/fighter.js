@@ -7,6 +7,8 @@ import { Animator } from './animator.js';
 import { Ragdoll } from './ragdoll.js';
 import { CHARACTERS } from './assets.js';
 import { clamp, angleDiff } from '../core/rng.js';
+import { PUNCH, punchPower, punchHit } from './punch.js';
+export { punchPower, punchHit };
 import { shieldAbsorb } from './powerups.js';
 
 export const TUNE = {
@@ -29,8 +31,6 @@ export const TUNE = {
   // The original walks by spinning the leg ball, which does nothing in the air: almost no air control.
   accelAir: 2,
   turnRate: 13,
-  punchCD: 0.36, punchWindow: [0.07, 0.17], punchReach: 0.78, punchRadius: 0.62,
-  punchDmg: 110, punchDmgSpeed: 270, punchKB: 4.2, punchKBSpeed: 5.5, punchUp: 2.6,
   koThreshold: 240, koBase: 0.9,
   grabReach: 1.25,
   capsuleHalf: 0.33, capsuleR: 0.32, centerY: 0.65,
@@ -38,6 +38,7 @@ export const TUNE = {
 };
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+const _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _fistT = new THREE.Vector3(), _fistW = new THREE.Vector3();
 // Ballistica body masses (rigid_body.cc: density 5 x mult; prop_node.cc shapes; spaz tuning "1.392 in all")
 const BS_MASS = { bomb: 0.5655, land_mine: 0.882, crate: 1.2005, barrel: 1.2005, fighter: 1.392 };
 const THROW_T = 7 * 0.008;   // force applied while scene time - throw_start < 50 ms, at 8 ms steps
@@ -62,6 +63,8 @@ export class Fighter {
     game.scene.add(model);
     this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion });
     this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.charKey === 'titan' ? 1.25 : 0.95 });
+    this._measureRig();
+    this._resetPunch();
 
     // player-colour ring under the feet (readability, BombSquad-style)
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 8, 40), new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.6, emissive: this.color, emissiveIntensity: 0.25 }));
@@ -158,7 +161,7 @@ export class Fighter {
     this.body.setEnabled(true);
     this.body.setTranslation({ x: p.x, y: p.y + TUNE.centerY, z: p.z }, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    this.yaw = yaw; this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
+    this.yaw = yaw; this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
     this.holding = null; this.heldBy = null;
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
@@ -236,7 +239,6 @@ export class Fighter {
     if (!this.grounded) this.runGas = Math.max(0, this.runGas - 0.05 * k8);
     this.gear = Math.min(1, this.speedSm / TUNE.gearUpSpeed);
     let maxSpd = TUNE.ballR * (walkScale * TUNE.walkSpeed + this.gear * this.runGas * TUNE.runSpeedAdd) * this.def.speed * mag;
-    if (this.action === 'punch') maxSpd *= 0.6;
     const dx = mag > 0.05 ? (mx / Math.max(mag, 1e-3)) * maxSpd : 0, dz = mag > 0.05 ? (mz / Math.max(mag, 1e-3)) * maxSpd : 0;
     // motor (ground only); idle brakes add (1 - min(1, 5|stick|)^3) * (1 - runGas) of brake force
     const idle = 1 - Math.pow(Math.min(1, mag * 5), 3);
@@ -266,16 +268,19 @@ export class Fighter {
     b.setLinvel({ x: v.x + ex, y: vy, z: v.z + ez }, true);
 
     // --- facing
-    if (mag > 0.2 && this.stun <= 0 && this.action !== 'punch') {
+    if (mag > 0.2 && this.stun <= 0) {   // Ballistica lets you turn mid-punch (spin punches)
       const target = Math.atan2(mx, mz);
       this.yaw += clamp(angleDiff(this.yaw, target), -TUNE.turnRate * dt, TUNE.turnRate * dt);
     }
 
+    // --- Ballistica 8 ms steps (punch momentum, fist, punch region)
+    this.yawRate = dt > 0 ? angleDiff(this.prevYaw, this.yaw) / dt : 0; this.prevYaw = this.yaw;
+    this._bsAcc += dt;
+    while (this._bsAcc >= PUNCH.step) { this._bsAcc -= PUNCH.step; this._bsStep(); }
     // --- actions
     if (this.action) {
       this.actionT += dt;
-      if (this.action === 'punch') this._punchStep();
-      const dur = { punch: 0.34, throw: 0.36 }[this.action] ?? 0.3;
+      const dur = { punch: PUNCH.steps * PUNCH.step, throw: 0.36 }[this.action] ?? 0.3;
       if (this.actionT > dur) this.action = null;
     }
     if (this.stun > 0) return;
@@ -285,7 +290,7 @@ export class Fighter {
     // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
     // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
     this.grabCD -= dt;
-    if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.grabCD <= 0) { this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
+    if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.grabCD <= 0) { this.grabPressT = g.time; this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
     if (this.grabT >= 0) { this.grabT -= dt; if (this.grabT < 0 && !this.holding) this._tryGrab(); }
     if (pressed('bomb')) {
       if (this.holding) this.throwHeld(true);
@@ -300,56 +305,146 @@ export class Fighter {
     }
   }
 
+  _resetPunch() {
+    this.aVelSm = 0; this.yawRate = 0; this.prevYaw = this.yaw ?? 0; this._bsAcc = 0;
+    this.pmAng = 0; this.pmAngD = 0; this.pmLin = 0; this.pmLinD = 0;
+    this.punchDir = { x: Math.sin(this.yaw ?? 0), z: Math.cos(this.yaw ?? 0) };
+    this.punchSteps = 0; this.punchMs = 0; this.punchRight = false;
+    this.fist = this.fist || new THREE.Vector3(); this.fistL = this.fistL || new THREE.Vector3();
+    this.fistV = this.fistV || new THREE.Vector3(); this.fistVel = this.fistVel || new THREE.Vector3(); this.fistValid = false;
+  }
+
   _startPunch() {
-    this.action = 'punch'; this.actionT = 0; this.side = -this.side; this.punchHit = new Set();
-    this.punchCD = TUNE.punchCD * (this.buffs.gloves > 0 ? 0.8 : 1);
-    const v = this.body.linvel();
-    this.punchSpeed = Math.hypot(v.x, v.z);
-    // lunge into the punch
-    const f = this.forward(_v2);
-    this.body.setLinvel({ x: v.x + f.x * 2.2, y: v.y, z: v.z + f.z * 2.2 }, true);
+    // SpazNode::SetPunchPressed: left or right is picked by the spin, random when barely turning
+    this.action = 'punch'; this.actionT = 0; this.punchHit = new Set();
+    this.punchSteps = PUNCH.steps; this.punchMs = 0; this.punchStartT = this.game.time;
+    this.punchRight = Math.abs(this.aVelSm) < 0.3 ? Math.random() > 0.5 : this.aVelSm > 0;
+    this.side = this.punchRight ? -1 : 1;
+    this.punchCD = this.buffs.gloves > 0 ? PUNCH.cooldownGloves : PUNCH.cooldown;
     this.stats.punches++;
     this.game.audio.play('punch_swing', { pos: this.body.translation(), vol: 0.55 });
     this.game.audio.play('effort_grunt', { pos: this.body.translation(), vol: 0.45, chance: 0.35 });
   }
 
-  _punchStep() {
-    const [a, b] = TUNE.punchWindow;
-    if (this.actionT < a || this.actionT > b) return;
-    const g = this.game, f = this.forward(_v2).clone();
+  /** map Ballistica torso-space units onto this rig (yaw frame, origin between the feet) */
+  _measureRig() {
+    const R = this.anim.rest, s = this.anim.baseScale;
+    const sh = R.upperarmL.wp, el = R.forearmL.wp, wr = R.handL.wp;
+    // the fitted full reach (0.53 from the shoulder) = our arm, wrist to fist included (+10 %)
+    const k = (sh.distanceTo(el) + el.distanceTo(wr)) * 1.1 * s / PUNCH.reach;
+    const kx = Math.abs(sh.x) * s / PUNCH.shoulder[0];
+    this.rig = { k, kx, sh: new THREE.Vector3(Math.abs(sh.x) * s, sh.y * s, sh.z * s), torsoY: sh.y * s - PUNCH.shoulder[1] * k, shZ: sh.z * s };
+  }
+  /** Ballistica torso-space point -> our yaw-frame local point (metres) */
+  _bsLocal(x, y, z, out) { const r = this.rig; return out.set(x * r.kx, r.torsoY + y * r.k, r.shZ + z * r.k); }
+  /** yaw-frame local -> world */
+  _toWorld(l, out) {
+    const t = this.body.translation(), c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
+    return out.set(t.x + l.x * c + l.z * sn, t.y - TUNE.centerY + l.y, t.z - l.x * sn + l.z * c);
+  }
+  _toLocal(w, out) {
+    const t = this.body.translation(), c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
+    const dx = w.x - t.x, dz = w.z - t.z;
+    return out.set(dx * c - dz * sn, w.y - (t.y - TUNE.centerY), dx * sn + dz * c);
+  }
+
+  /** one 8 ms Ballistica step: punch momentum, punch direction, synthetic fist, punch region */
+  _bsStep() {
+    const P = PUNCH, v = this.body.linvel();
+    const avel = this.yawRate;
+    this.aVelSm = 0.7 * this.aVelSm + 0.3 * avel;
+    const aa = Math.min(25, Math.abs(avel));
+    this.pmAngD += aa * 0.0004; this.pmAngD *= 0.965; this.pmAng += this.pmAngD; this.pmAng *= 0.92;
+    if (aa < 5) this.pmAng *= 0.8 + 0.2 * (aa / 5);
+    const vl = Math.hypot(v.x, v.y, v.z);
+    this.pmLinD += vl * 0.004; this.pmLinD *= 0.95; this.pmLin += this.pmLinD; this.pmLin *= 0.96;
+    if (vl < 5) this.pmLin *= 0.9 + 0.1 * (vl / 5);
+    // punch direction: half-way toward the torso's facing every step
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    this.punchDir.x = 0.5 * fx + 0.5 * this.punchDir.x; this.punchDir.z = 0.5 * fz + 0.5 * this.punchDir.z;
+    const pl = Math.hypot(this.punchDir.x, this.punchDir.z) || 1; this.punchDir.x /= pl; this.punchDir.z /= pl;
+    // synthetic fist (spaz_pose.cc UpdateSyntheticFist_): torso-space target, per-step spring-damper
+    const punching = this.punchSteps > 0, ms = this.punchMs * 1000;
+    const m = this.punchRight ? -1 : 1, tgt = _fistT;
+    if (punching && ms < 88) this._bsLocal(P.anticipate[0] * m, P.anticipate[1], P.anticipate[2], tgt);
+    else if (punching) {
+      // from the punching shoulder, pulled inward, lifted, then out along the punch direction
+      this._bsLocal((P.shoulder[0] - P.inward) * m, P.shoulder[1] + P.lift, 0.05, tgt);
+      this._toWorld(tgt, _fistW);
+      _fistW.x += this.punchDir.x * P.reach * this.rig.k; _fistW.z += this.punchDir.z * P.reach * this.rig.k;
+      this._toLocal(_fistW, tgt);
+    } else this._bsLocal(P.rest[0] * m, P.rest[1], P.rest[2], tgt);
+    if (!this.fistValid) { this.fistL.copy(tgt); this.fistV.set(0, 0, 0); this.fistValid = true; }
+    else { this.fistV.addScaledVector(_fistW.copy(tgt).sub(this.fistL), P.fistSpring).multiplyScalar(1 - P.fistDamp); this.fistL.add(this.fistV); }
+    this._toWorld(this.fistL, this.fist);
+    // fist velocity: the body's motion (incl. spin) plus the swing, in world space
+    const c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
     const t = this.body.translation();
-    const fist = new THREE.Vector3(t.x, t.y + 0.28, t.z).addScaledVector(f, TUNE.punchReach * this.scale);
-    const sp = clamp(this.punchSpeed / 6.5, 0, 1.3);
-    const power = this.def.power * (this.buffs.gloves > 0 ? 1.55 : 1);
+    this.fistVel.set(v.x + this.fistV.x * c / P.step + this.fistV.z * sn / P.step - avel * (this.fist.z - t.z),
+      v.y + this.fistV.y / P.step,
+      v.z - this.fistV.x * sn / P.step + this.fistV.z * c / P.step + avel * (this.fist.x - t.x));
+    if (!punching) return;
+    this.punchSteps--; this.punchMs += P.step;
+    if (ms > P.regionDelay * 1000) this._punchRegion(ms);
+  }
+
+  _punchRegion(ms) {
+    const P = PUNCH, g = this.game, k = this.rig.k;
+    const power = punchPower(ms);
+    if (power <= 0) return;   // after 200 ms the region still exists but carries no force
+    const c = _v3.copy(this.fist); c.y -= P.regionDrop * k;
+    const r = P.regionR * k;
+    const fdir = _v4.copy(this.fistVel); if (fdir.lengthSq() < 1e-6) fdir.set(this.punchDir.x, 0, this.punchDir.z); fdir.normalize();
+    const torsoSpeed = this.body.linvel();
+    const linear = Math.hypot(torsoSpeed.x, torsoSpeed.y, torsoSpeed.z) < 0.01 ? 0 : this.pmLin;
+    const hit = (extra) => punchHit({ power, angular: this.pmAng, linear, gloves: this.buffs.gloves > 0, mult: this.def.power, ...extra });
+    let first = this.punchHit.size === 0;
     for (const o of g.fighters) {
       if (o === this || !o.alive || this.punchHit.has(o) || o.heldBy === this) continue;
-      const c = o.center(_v);
-      if (c.distanceTo(fist) > TUNE.punchRadius + 0.12) continue;
+      if (o.bodyDistance(c) > r) continue;
       this.punchHit.add(o);
-      const dmg = (TUNE.punchDmg + TUNE.punchDmgSpeed * sp) * power;
-      const kb = (TUNE.punchKB + TUNE.punchKBSpeed * sp) * power;
-      const dv = new THREE.Vector3(f.x * kb, TUNE.punchUp + 2.2 * sp, f.z * kb);
-      o.takeHit(dmg, dv, this, 'punch');
-      g.hitStop(0.045 + Math.min(0.08, dmg / 5000));
-      g.camera.shake(0.15 + dmg / 1600);
-      g.vfx.impact(fist.x, fist.y, fist.z, dmg);
-      g.audio.play(dmg > 330 ? 'punch_hit_heavy' : 'punch_hit', { pos: fist, vol: clamp(0.5 + dmg / 600, 0.5, 1) });
+      const h = hit();
+      // RigidBody::ApplyImpulse: force along the fist's motion, y doubled, x1.8, for one step, on the
+      // Ballistica body mass (1.392 kg for a whole spaz)
+      const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter);
+      o.takeHit(h.hp, dv, this, 'punch', { ko: h.koTime });
+      this.lastPunch = { ms: Math.round(ms), power: +power.toFixed(3), angular: +this.pmAng.toFixed(3), linear: +linear.toFixed(2), hp: Math.round(h.hp), ko: +h.koTime.toFixed(2), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)) };
+      g.hitStop(0.045 + Math.min(0.08, h.hp / 5000));
+      g.camera.shake(0.15 + h.hp / 1600);
+      g.vfx.impact(c.x, c.y, c.z, h.hp);
+      g.audio.play(h.hp >= 500 ? 'punch_hit_heavy' : 'punch_hit', { pos: c, vol: clamp(0.5 + h.hp / 600, 0.5, 1) });
+      if (first) {   // kick back on ourself for the first hit only: -400 along the punch, one step
+        const kb = P.kickback * P.step / BS_MASS.fighter, bv = this.body.linvel();
+        this.body.setLinvel({ x: bv.x + fdir.x * kb, y: bv.y, z: bv.z + fdir.z * kb }, true);
+        first = false;
+      }
     }
     for (const it of g.items.list) {
       if (this.punchHit.has(it) || it.heldBy || !it.body) continue;
       const p = it.body.translation();
-      if (fist.distanceTo(_v.set(p.x, p.y, p.z)) > TUNE.punchRadius + it.radius) continue;
+      if (c.distanceTo(_v.set(p.x, p.y, p.z)) > r + it.radius) continue;
       this.punchHit.add(it);
-      const m = it.body.mass();
-      it.body.applyImpulse({ x: f.x * 7 * m * power, y: 3 * m, z: f.z * 7 * m * power }, true);
-      it.body.applyTorqueImpulse({ x: (Math.random() - 0.5) * m, y: (Math.random() - 0.5) * m, z: (Math.random() - 0.5) * m }, true);
-      g.vfx.impact(fist.x, fist.y, fist.z, 120);
-      g.audio.play(it.kind === 'barrel' || it.kind === 'crate' ? 'crate_hit' : 'bomb_bounce', { pos: fist });
+      const h = hit(), m = it.body.mass(), bm = BS_MASS[it.T?.mine ? 'land_mine' : it.kind] ?? 1.2;
+      const s = h.force * P.step / bm * m;
+      it.body.applyImpulse({ x: fdir.x * s, y: fdir.y * s * 2, z: fdir.z * s }, true);
+      g.vfx.impact(c.x, c.y, c.z, 120);
+      g.audio.play(it.kind === 'barrel' || it.kind === 'crate' ? 'crate_hit' : 'bomb_bounce', { pos: c });
       g.hitStop(0.03);
     }
   }
 
-  takeHit(dmg, dv, attacker, cause = 'hit') {
+  /** distance from a point to this fighter's body (capsule spine, or nearest ragdoll part) minus its radius */
+  bodyDistance(p) {
+    if (this.ragdoll.active) {
+      let d = Infinity;
+      for (const b of Object.values(this.ragdoll.bodies)) { const q = b.translation(); d = Math.min(d, Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)); }
+      return d - 0.14 * this.scale;
+    }
+    const t = this.body.translation(), dy = Math.max(0, Math.abs(p.y - t.y) - TUNE.capsuleHalf);
+    return Math.hypot(p.x - t.x, dy, p.z - t.z) - TUNE.capsuleR;
+  }
+
+  takeHit(dmg, dv, attacker, cause = 'hit', opts = {}) {
     const g = this.game;
     if (!this.alive || this.invuln > 0) return;
     // shield takes the hit first (spaz.py HitMessage); a fully absorbed hit has no knock-back either
@@ -372,7 +467,8 @@ export class Fighter {
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
     if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }
     if (this.state === 'ko') { this.ragdoll.applyImpulseAll(dv); this.koT = Math.max(this.koT, 0.6); return; }
-    if (dmg >= TUNE.koThreshold || cause === 'blast') this.knockout(dv, TUNE.koBase + dmg / 700);
+    const koTime = opts.ko !== undefined ? opts.ko : (dmg >= TUNE.koThreshold || cause === 'blast' ? TUNE.koBase + dmg / 700 : 0);
+    if (koTime > 0) this.knockout(dv, koTime);
     else {
       const v = this.body.linvel();
       this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.6), z: v.z + dv.z * 0.75 }, true);
@@ -592,6 +688,12 @@ export class Fighter {
   }
 
   // ------------------------------------------------------------------ render-rate update
+  _holdPos() {
+    const h = this.holding; if (!h) return null;
+    const b = h.kind === 'fighter' ? h.ent.ragdoll.bodies.spine : h.ent.body;
+    if (!b) return null; const p = b.translation(); return new THREE.Vector3(p.x, p.y, p.z);
+  }
+
   _animState(force = false) {
     const v = this.body.linvel();
     const sp = Math.hypot(v.x, v.z);
@@ -603,6 +705,11 @@ export class Fighter {
       action: this.action, actionT: this.actionT, side: this.side, holding: !!this.holding,
       celebrate: this.celebrate, hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
       accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),
+      // for the Ballistica limb targets (spaz_pose.cc)
+      yaw: this.yaw, rig: this.rig, runGas: this.runGas, stick: Math.min(1, Math.hypot(this.input.mx, this.input.mz)),
+      fist: this.fist, punchRight: this.punchRight, punchMs: (this.game.time - (this.punchStartT ?? -9)) * 1000,
+      holdPos: this._holdPos(), grabMs: (this.game.time - (this.grabPressT ?? -9)) * 1000,
+      throwMs: (this.game.time - (this.lastThrow?.t ?? -9)) * 1000, cursed: this.buffs.curseT > 0,
     };
   }
 

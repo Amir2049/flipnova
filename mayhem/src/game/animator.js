@@ -8,6 +8,8 @@
 // elbow bend = -X, arm outward = +Z for .L / -Z for .R, spine lean forward = +X, yaw +Y.
 import * as THREE from 'three';
 import { clamp, damp } from '../core/rng.js';
+import { solveTwoBone } from './limbIK.js';
+import { PUNCH } from './punch.js';
 
 const NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw',
   'upperarmL', 'forearmL', 'handL', 'thighL', 'shinL', 'footL', 'eyeL', 'lidL', 'browL',
@@ -51,6 +53,13 @@ export class Animator {
     this.enabled = true;
     this.frozenBones = null;   // set by ragdoll: bones it drives
     this.baseScale = opts.scale ?? 1;
+    // Ballistica limb targets (spaz_pose.cc): hand springs in the torso frame, the feet's run circle
+    this.hands = { L: { p: new THREE.Vector3(), v: new THREE.Vector3(), w: 0 }, R: { p: new THREE.Vector3(), v: new THREE.Vector3(), w: 0 } };
+    this.roll = 0; this.legW = 0; this._ikAcc = 0; this._ikDt = 0;
+    const R = this.rest;
+    this.legRig = R.thighL && R.footL ? { hipX: Math.abs(R.thighL.wp.x), hipY: R.thighL.wp.y, hipZ: R.thighL.wp.z, ankleY: R.footL.wp.y } : null;
+    this.armSwing = opts.style === 'flyer' ? 0.45 : 0.6;   // arm_swing_: 0.6 male, 0.3 female
+    this.stepSep = 0.8;                                      // step_separation 0.08 vs hip anchor 0.1
   }
 
   set(name, x = 0, y = 0, z = 0) {
@@ -97,11 +106,18 @@ export class Animator {
     // continuous state integration
     const runTarget = clamp(s.speed / (s.maxSpeed || 6.5), 0, 1);
     this.runAmt = damp(this.runAmt, s.grounded ? runTarget : this.runAmt * 0.5, 12, dt);
-    this.phase += (s.grounded ? s.speed : 0) * dt / 0.78 * Math.PI;
+    // the feet's run circle (spaz_pose.cc): roll_amt -= rollScale * 0.021 * max(ballAngVel - 0.1, 0) per
+    // 8 ms step, ball angular speed = speed / 0.3 m. Divided by our leg scale so the stride matches the ground.
+    {
+      const rg = s.runGas || 0, rollScale = rg * 0.8 + (1 - rg);
+      const kLeg = this.legRig ? (this.legRig.hipY - this.legRig.ankleY) * this.baseScale / 0.4 : 1;
+      this.roll -= rollScale * 0.021 * Math.max((s.grounded ? s.speed : 0) / 0.3 - 0.1, 0) * (dt / PUNCH.step) / kLeg;
+      this.phase = -this.roll;
+    }
     this.airBlend = damp(this.airBlend, s.grounded ? 0 : 1, 14, dt);
     this.lean = damp(this.lean, s.accel || 0, 6, dt);
     this.flinch = Math.max(0, this.flinch - dt * 3.2);
-    this.gearAmt = damp(this.gearAmt, s.grounded ? clamp(((s.gear || 0) - 0.4) / 0.3, 0, 1) : this.gearAmt, 6, dt);
+    this.gearAmt = damp(this.gearAmt, s.grounded ? clamp(((s.gear || 0) - 0.75) / 0.2, 0, 1) : this.gearAmt, 6, dt);
     this.skidAmt = damp(this.skidAmt, s.skid > 0 ? 1 : 0, 18, dt);
     this.strain = damp(this.strain, s.holdingFighter ? 1 : 0, 6, dt);
     this.idleAmt = damp(this.idleAmt, (s.idleT || 0) > 2.5 ? 1 : 0, 4, dt);
@@ -112,15 +128,111 @@ export class Animator {
     for (const k in this.mood) this.mood[k] = damp(this.mood[k], this.moodTarget[k] || 0, 14, dt);
 
     // stop-motion: hold poses for 1/stepFps, but never delay an action's first frame
-    this._acc += dt;
+    this._acc += dt; this._ikDt += dt;
     const step = this.stepFps > 0 ? 1 / this.stepFps : 0;
     if (step && this._acc < step && !s.forcePose) return;
     this._acc = step ? this._acc % step : 0;
     this.compose(s);
     this.apply();
+    this.limbs(s, this._ikDt); this._ikDt = 0;
     if (this.mouth) {
       const d = this.mouth.morphTargetDictionary, inf = this.mouth.morphTargetInfluences;
       for (const k in this.mood) if (k in d) inf[d[k]] = clamp(this.mood[k], 0, 1);
+    }
+  }
+
+  // ------------------------------------------------------------------ Ballistica limb targets
+  /** yaw frame at the feet -> world */
+  _w(l, s, out) {
+    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), o = this.model.position;
+    return out.set(o.x + l.x * c + l.z * sn, o.y + l.y, o.z - l.x * sn + l.z * c);
+  }
+  _l(w, s, out) {
+    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), o = this.model.position, dx = w.x - o.x, dz = w.z - o.z;
+    return out.set(dx * c - dz * sn, w.y - o.y, dx * sn + dz * c);
+  }
+
+  /** hand and foot targets from spaz_pose.cc, solved with two-bone IK on top of the FK pose */
+  limbs(s, dt) {
+    const r = s.rig, B = this.bones;
+    if (!r || this.frozenBones || !B.handL || !B.handR) return;
+    const bs = (x, y, z) => new THREE.Vector3(x * r.kx, r.torsoY + y * r.k, r.shZ + z * r.k);
+    const ms = this.t * 1000, ground = 1 - this.airBlend;
+    const want = { L: null, R: null };   // { tgt (local), gain (per 8 ms step), w, exact }
+    const gainOf = (stiff) => Math.max(0.03, PUNCH.fistSpring * stiff / 100);
+    if (s.holding && s.holdPos) {
+      const h = this._l(s.holdPos, s, new THREE.Vector3());
+      want.L = { tgt: h.clone().add(new THREE.Vector3(0.14 * r.k, 0, 0)), gain: gainOf(40), w: 1 };
+      want.R = { tgt: h.clone().add(new THREE.Vector3(-0.14 * r.k, 0, 0)), gain: gainOf(40), w: 1 };
+    } else if (s.punchMs < 300) {
+      const m = s.punchRight ? -1 : 1, P = s.punchRight ? 'R' : 'L', O = s.punchRight ? 'L' : 'R';
+      want[P] = { tgt: this._l(s.fist, s, new THREE.Vector3()), w: 1, exact: true };   // the hand IS the fist
+      want[O] = { tgt: bs(-0.2 * m, 0.1, 0), gain: gainOf(30), w: 1 };                   // pull the other hand back
+    } else if (s.throwMs < 100) {
+      want.L = { tgt: bs(0, 0.2, 0.8), gain: gainOf(10), w: 1 }; want.R = { tgt: bs(0, 0.2, 0.8), gain: gainOf(10), w: 1 };
+    } else if (s.grabMs < 160 && ground > 0.5) {
+      // pickup: wave the arms in front, swiping across in the second half
+      const sw = s.grabMs >= 80;
+      want.L = { tgt: bs(sw ? -0.1 : 0.4, 0.5, 0.7), gain: gainOf(6), w: 1 };
+      want.R = { tgt: bs(sw ? 0.1 : -0.4, 0.2, 0.7), gain: gainOf(6), w: 1 };
+    } else if (s.cursed) {
+      const v1 = Math.sin(ms * 0.05) * 0.12, v2 = Math.cos(ms * 0.04) * 0.12;
+      want.L = { tgt: bs(0.4 + v2, 0.4, 0.3 + v1), gain: gainOf(30), w: 1 };
+      want.R = { tgt: bs(-0.4 - v2, 0.4, 0.3 + v1), gain: gainOf(30), w: 1 };
+    } else if (s.celebrate) {
+      const v1 = Math.sin(ms * 0.04) * 0.1, v2 = Math.cos(ms * 0.03) * 0.1;
+      want.L = { tgt: bs(0.4 + v2, 0.5, 0.2 + v1), gain: gainOf(30), w: 1 };
+      want.R = { tgt: bs(-0.4 - v2, 0.5, 0.2 + v1), gain: gainOf(30), w: 1 };
+    } else if (s.stick > 0 && ground > 0.5) {
+      // sway gently when walking, vigorously when running (walking arms hang loose: stiffness 0.5)
+      const rg = s.runGas || 0, blend = rg * rg, inv = 1 - rg, wa = this.roll;
+      const v1run = Math.sin(wa + Math.PI * 0.5) * 0.2, v2run = Math.cos(wa) * 0.3;
+      const v1 = Math.sin(wa) * 0.05, v2 = Math.cos(wa) * this.armSwing;
+      const g = gainOf(14 * blend + 0.5 * inv);
+      want.L = { tgt: bs(0.2, (-v1run - 0.15) * blend + (-v1 - 0.1) * inv, (-v2run + 0.15) * blend + (-v2 + 0.1) * inv), gain: g, w: blend };
+      want.R = { tgt: bs(-0.2, (v1run - 0.15) * blend + (v1 - 0.1) * inv, (v2run + 0.15) * blend + (v2 + 0.1) * inv), gain: g, w: blend };
+    }
+    // our comedy poses win over the Ballistica arm targets while they play
+    const comedy = Math.max(this.gearAmt, this.skidAmt, this.idleAmt, s.action === 'grabMiss' ? 1 : 0, s.holding ? 0 : this.airBlend * (1 - (s.punchMs < 300 ? 1 : 0)));
+    const steps = Math.max(1, Math.round(dt / PUNCH.step));
+    for (const [S, sg] of SIDES) {
+      const H = this.hands[S], W = want[S];
+      const wt = W ? W.w * (1 - comedy) : 0;
+      if (H.w < 0.02 && wt > 0) { B['hand' + S].updateMatrixWorld(true); this._l(B['hand' + S].getWorldPosition(new THREE.Vector3()), s, H.p); H.v.set(0, 0, 0); }
+      H.w = W?.exact ? wt : damp(H.w, wt, 16, dt);
+      if (W) {
+        if (W.exact) { H.p.copy(W.tgt); H.v.set(0, 0, 0); }
+        else for (let i = 0; i < steps; i++) { H.v.addScaledVector(W.tgt.clone().sub(H.p), W.gain).multiplyScalar(1 - PUNCH.fistDamp); H.p.add(H.v); }
+      }
+      if (H.w > 0.01) {
+        const pole = this._w(new THREE.Vector3(sg * 0.6, -0.5, -1), s, new THREE.Vector3()).sub(this.model.position);
+        solveTwoBone(B['upperarm' + S], B['forearm' + S], B['hand' + S], this._w(H.p, s, new THREE.Vector3()), pole, H.w);
+      }
+    }
+    // feet: a circle relative to the stand body (spaz_pose.cc "Update legs"), here measured from the ground
+    const L = this.legRig;
+    if (!L || !B.thighL || !B.footL) return;
+    const lw = ground * (1 - this.skidAmt) * (s.stick > 0 ? 1 : 1 - this.strain);
+    this.legW = damp(this.legW, lw, 14, dt);
+    if (this.legW < 0.01) return;
+    const kLeg = (L.hipY - L.ankleY) * this.baseScale / 0.4, rg = s.runGas || 0;
+    const ss = Math.min(1, (s.stick || 0) * 2);
+    const sy = this.model.scale.y / this.baseScale;
+    for (const [S, sg] of SIDES) {
+      const sn = S === 'L' ? Math.sin(this.roll) : -Math.sin(this.roll), cs = S === 'L' ? Math.cos(this.roll) : -Math.cos(this.roll);
+      const lift = ss * 0.14 * sn + (S === 'L' ? 0.06 : 0.05) * rg;
+      const z = 0.22 * cs * ((S === 'L' ? 1.4 : 1.3) * rg + (1 - rg));
+      const foot = new THREE.Vector3(sg * this.stepSep * L.hipX * this.baseScale, (L.ankleY * this.baseScale) * sy + Math.max(0, lift) * kLeg, L.hipZ * this.baseScale + z * kLeg);
+      const pole = this._w(new THREE.Vector3(sg * 0.15, 0, 1), s, new THREE.Vector3()).sub(this.model.position);
+      solveTwoBone(B['thigh' + S], B['shin' + S], B['foot' + S], this._w(foot, s, new THREE.Vector3()), pole, this.legW);
+      // keep the foot flat (its rest orientation, turned with the body)
+      const f = B['foot' + S], pq = new THREE.Quaternion();
+      f.parent.getWorldQuaternion(pq);
+      const goal = this.model.quaternion.clone().multiply(this.rest['foot' + S].B);
+      const q0 = f.quaternion.clone();
+      f.quaternion.copy(pq.invert().multiply(goal));
+      f.quaternion.copy(q0.slerp(f.quaternion, this.legW));
+      f.updateMatrixWorld(true);
     }
   }
 
@@ -226,12 +338,6 @@ export class Animator {
           for (const [S, sg] of L) { this.blendTo('thigh' + S, -1.6, 0, sg * 0.15, j); this.blendTo('shin' + S, 2.0, 0, 0, j); this.blendTo('upperarm' + S, -0.9, 0, -sg * 0.3, j); this.blendTo('forearm' + S, -2.0, 0, 0, j); }
           this.set('spine', 0.4 * j); mt.ooh = Math.max(mt.ooh, j);
         }
-      }
-      // reaching for a grab: lunge with both arms out
-      if (s.action === 'grabReach') {
-        const g2 = Math.sin(clamp((s.actionT || 0) / 0.2, 0, 1) * Math.PI);
-        for (const [S, sg] of L) { this.blendTo('upperarm' + S, -1.45, sg * -0.2, sg * 0.25, g2); this.blendTo('forearm' + S, -0.15, 0, 0, g2); }
-        this.set('spine', 0.3 * g2); mt.open = Math.max(mt.open, 0.5 * g2);
       }
       // grabbed thin air: stumble forward and windmill
       if (s.action === 'grabMiss') {
