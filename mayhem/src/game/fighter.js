@@ -157,7 +157,7 @@ export class Fighter {
     // --- locomotion
     let mx = this.stun > 0 ? 0 : this.input.mx, mz = this.stun > 0 ? 0 : this.input.mz;
     const mag = Math.min(1, Math.hypot(mx, mz));
-    if (mag > 0.3) this.gear = Math.min(1, this.gear + dt / TUNE.gearUp); else this.gear = Math.max(0, this.gear - dt * 3);
+    if (mag > 0.3 && !this.input.walk) this.gear = Math.min(1, this.gear + dt / TUNE.gearUp); else this.gear = Math.max(0, this.gear - dt * 3);
     let maxSpd = (TUNE.walk + TUNE.run * this.gear) * this.def.speed * mag;
     if (this.holding) maxSpd *= 0.78;
     if (this.action === 'punch') maxSpd *= 0.6;

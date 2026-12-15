@@ -21,3 +21,9 @@ See `research/ballistica-study.md` for the full study.
 ## Known trade-offs
 - WebGL2 limits shadow quality and post effects compared with a native engine. The quality setting drops GTAO and lowers the pixel ratio on weak hardware.
 - This build machine has no GPU. Render timings from headless SwiftShader are CPU-only and can't be used as performance claims, so GPU frame-time still has to be measured on real hardware.
+
+## Update: ported code
+`src/game/ai.js` is now a line-by-line JavaScript port of Ballistica's `SpazBot.update_ai()`, which is MIT-licensed. It brings across Ballistica's decision cadence, its wait/charge/flee/throw modes, target leading, and its "don't follow targets off cliffs" rule. The MIT notice is kept in `third_party/BALLISTICA_LICENSE.txt`, and the game credits it on the How to play screen. Measured with `npm run mizan:bots` over about 85 s of 4-bot play:
+- random jumps fell from 207/min to 38/min
+- bots falling off on their own fell from 1.4/min to 0
+- knock-offs by opponents rose from 5.6/min to 12.8/min

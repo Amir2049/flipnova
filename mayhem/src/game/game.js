@@ -87,7 +87,7 @@ export class Game {
     this.attract = attract;
     this.fighters = players.map((p, i) => {
       const f = new Fighter(this, { id: i, slot: i, name: p.name, charKey: p.charKey, palette: p.palette, color: p.color ?? PLAYER_COLORS[i], isBot: p.isBot });
-      if (p.isBot) this.bots.set(f, new Bot(f, this, p.skill ?? this.settings.botSkill));
+      if (p.isBot) this.bots.set(f, new Bot(f, this, p.skill ?? this.settings.botSkill, this.bots.size));
       else this.devices.set(f, p.device);
       return f;
     });
@@ -153,7 +153,7 @@ export class Game {
       if (this.bots.has(f)) inp = this.bots.get(f).step(dt);
       else inp = this.input.read(this.devices.get(f) || '');
       if (frozen) inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
-      Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb });
+      Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb, walk: !!inp.walk });
       f.step(dt);
       if (f.state === 'dead' && f.lives > 0 && m.state === 'fight') {
         f.respawnT -= dt;
