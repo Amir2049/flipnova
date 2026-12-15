@@ -212,8 +212,35 @@ The turning port above is a model of Ballistica's joints. This step uses the rea
   - `jump_height` expects 0.45 m on ODE.
   - `jump_late_press` moved off the ring apron. It now compares against the same drop with no press, because the ODE landing bounces.
 
+**Carrying, throwing and knock-outs on ODE (follow-up).**
+
+Carried wrestlers used to spin because our hold was a linear spring only. Nothing held the rotation, so the victim swung freely around the anchor. The hold is now Ballistica's own, ported from `SetHoldNode`, `Throw` and `DropHeldObject`:
+- **The joint:** an ODE fixed joint in spring mode from the holder's torso. Linear 180 / 10, angular 4 / 0.3, anchor 1.08 up and 0.05 back. Its rest rotation is the holder's, so the held body turns with the carrier.
+- **The pickup:** the picked-up spaz loses all balance but stays awake (`spaz.py` → `picked_up`).
+- **The throw:** power comes from the smoothed stick. Force goes onto the held body for 50 ms after the drop, with kick-back on the thrower and the pro trick.
+- **Knock-out:** the `knockout` node message, `min(40, max(k, amt·0.07))`, on the same ODE body. It goes limp, and gets up by itself when the count runs out.
+- **Frozen:** locks and stiffens the pelvis joint (`ApplyRestPose`). Balance is zero, so the statue topples, as the comment in `spaz_node.cc` says.
+
+**Spin while carried**, measured in the real game (4 bot matches × 45 s):
+
+| Measure | Value |
+|---|---|
+| Mean yaw rate of the held wrestler | 3.4–6.4 rad/s |
+| Mean yaw rate of the carrier | about 2.1 rad/s |
+| Seconds containing a full turn | 0–1 per match |
+
+The remaining turning has three causes, all from the original's rules:
+- one half-turn at pickup when the two faced each other;
+- following the carrier's turns, with overshoot from the soft angular spring;
+- a held wrestler whose feet touch a ring post gets footing back, so their own stand joint turns them toward their stick.
+
+**Our rule, kept:** a wrestler held awake who punches hurts the holder, and the holder drops them. In the original, any damage makes a spaz drop what it holds; here the held punch itself does not reach the holder.
+
+**Results on ODE:**
+- Bots, 4 seeds × 45 s: 15 wrestler throws, 11 of them into the void.
+- MIZAN scenarios: 31/31.
+
 **Not done yet:**
-- Knock-outs still hand over to the Rapier ragdoll; Ballistica's knocked-out spaz is the same ODE body going limp.
 - Crates, barrels and seesaws are Rapier bodies, so they do not block the ODE spaz.
 - Impact and jolt damage are not ported.
 - Titan still has Ballistica's default 0.15 torso ball; Ballistica's heavier styles use 0.2–0.25.
