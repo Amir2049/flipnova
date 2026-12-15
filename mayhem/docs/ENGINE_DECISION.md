@@ -109,3 +109,26 @@ Measured in the real game (MIZAN):
   | rms change of motion | 0.085 | 0.013 |
 
 Bots over 90 s (seed 3): punches 62/min, knocked off 8.8/min, self-falls 0.7/min. 31/31 scenarios pass.
+
+## Update: bots grab each other and throw each other into the void
+
+I checked Ballistica's bot code (`spazbot.py`): its bots never pick up a player to throw them. They only pick things up to drop them, or to carry a flag. Grabbing and throwing players is something human players do, with the pickup/throw mechanics already ported (64 ms grab, spring hold, Ballistica throw force, a weak throw within 0.5 s of the pickup). So the bot behaviour below is our own, built on those ported mechanics:
+
+- A dazed opponent within 1.4 m gets grabbed. A standing one within 1.05 m gets grabbed 22 % of the time; they can punch free.
+- The carrier heads for the nearest drop that has nothing to land on for 3 m beyond the edge (no bridges or islets). It searches 24 directions.
+- It stands at the edge until the hold is 0.5 s old, so the throw has full power, then throws outward. Before this fix, the edge-avoidance steering turned the stick back inland just before the throw, and bots threw at 2 m from the edge, often right after the pickup.
+- A grabbed bot waits 0.5–1.4 s before punching free; it used to escape instantly.
+
+Measured with `node mizan/duel_scan.mjs --seeds 1-6 --seconds 60` (1v1, Titan vs El Relámpago):
+
+| | Before | After |
+|---|---|---|
+| Wrestler throws that end in the void | 3 of 22 | 10 of 25 |
+
+**Fists-only rule** (`?fists=1`, `settings.fistsOnly`): no bombs and no power-ups. With bombs available, two Ballistica-ported bots mostly lob bombs at each other from a distance. Without them, the same AI charges, punches and flees, and grabs and throws.
+
+Scan over 6 seeds × 45 s (`--fists 1`):
+- 14 thrown into the void;
+- every fall in those matches was a throw.
+
+Video `media/gameplay_v5_duel_fists.mp4` (seed 2, recorded with `--fists 1`): 7 punches land, 6 grabs, 5 throws. El Relámpago throws Titan into the void at 8.9 s, and El Relámpago is knocked out by punches at 22.7 s.

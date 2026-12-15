@@ -178,7 +178,7 @@ export class Fighter {
     const B = this.buffs;
     B.gloves -= dt; B.bombs -= dt;
     if (B.typeT > 0 && (B.typeT -= dt) <= 0) B.type = 'normal';
-    this.bombCap = B.bombs > 0 ? 3 : 1;
+    this.bombCap = this.game.settings.fistsOnly ? 0 : B.bombs > 0 ? 3 : 1;   // fists-only rule: no bombs
     if (B.frozen > 0) { B.frozen -= dt; Object.assign(this.input, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false }); }
     if (B.curseT > 0 && this.alive) {
       B.curseT -= dt;

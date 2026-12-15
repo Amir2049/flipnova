@@ -38,7 +38,7 @@ export class Bot {
     this.mode = 'wait';
     this.chargeSpeed = 0.5 * (this.P.chargeSpeedMin + this.P.chargeSpeedMax);
     this.lead = 0.5; this.closingIn = false; this.lastChargeDist = 0;
-    this.running = false; this.lastJump = -9; this.throwAt = 0; this.droppedBomb = false;
+    this.running = false; this.heldSince = null; this.lastJump = -9; this.throwAt = 0; this.droppedBomb = false;
     this.stick = { x: 0, z: 0 };
     this.carryT = 0;
     this.out = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, walk: false };
@@ -65,6 +65,9 @@ export class Bot {
     if (f.state !== 'normal') {                                   // held / KO: mash to escape
       o.mx = o.mz = 0; o.bomb = false;
       this.thinkT -= dt;
+      // held: a human-like moment to react before punching free (0.5-1.4 s)
+      if (f.heldBy) { if (this.heldSince === null) this.heldSince = g.time + 0.5 + 0.9 * rng.next(); if (g.time < this.heldSince) return o; }
+      else this.heldSince = null;
       if (this.thinkT <= 0) { this.thinkT = THINK * 0.5; o.punch = true; }
       return o;
     }
@@ -84,11 +87,14 @@ export class Bot {
     // --- our rule: carrying a wrestler (or crate) -> walk to the nearest edge and throw them off
     if (f.holding && f.holding.ent?.kind !== 'bomb') {
       this.carryT += THINK;
-      const [hx, hz] = g.arena.homeFor(me.x, me.z);
-      const out = _b.set(me.x - hx, 0, me.z - hz); if (out.lengthSq() < 0.01) out.set(0, 0, 1);
-      out.normalize();
-      this.setStick(out.x, out.z, 1);
-      if (g.arena.edgeDistance(me.x, me.z) < 2.0 || this.carryT > 2.0) { o.grab = true; this.carryT = 0; }
+      const out = this.voidDir(me);
+      this.carryOut = { x: out.x, z: out.z };
+      // Ballistica weakens a throw made within 0.5 s of the pick-up, and a whole wrestler only flies ~2 m:
+      // get within a metre of the drop, and only throw at full power
+      const full = g.time - (f.pickupT ?? 0) >= 0.5;
+      const atEdge = g.arena.edgeDistance(me.x, me.z) < 1.0;
+      this.setStick(out.x, out.z, atEdge && !full ? 0 : 1);
+      if ((atEdge && full) || this.carryT > 3.5) { this.setStick(out.x, out.z, 1); o.grab = true; this.carryT = 0; }
       return;
     }
     this.carryT = 0;
@@ -128,6 +134,8 @@ export class Bot {
 
     // our rule: a dazed target right in front of us gets grabbed instead of punched
     if (tgt.state === 'ko' && distRaw < 1.4 && !f.holding) { o.grab = true; this.setStick(to.x, to.z, 0.2); return; }
+    // our rule: sometimes grab an opponent who is still standing, right up close (they can punch free)
+    if (tgt.state === 'normal' && distRaw < 1.05 && !f.holding && f.grabCD <= 0 && rng.chance(0.22)) { o.grab = true; this.setStick(to.x, to.z, 0.3); return; }
 
     if (this.mode === 'throw') { this._throwSteer(to, dist); }
     else if (this.mode === 'charge') {
@@ -197,6 +205,25 @@ export class Bot {
     this.setStick(to.x, to.z, left < 0.7 ? 1.0 : 0.0125);          // charge forward right before the throw
   }
 
+  /** our rule: the direction from here whose drop is closest, skipping bridges and islets (the throw must land in the void) */
+  voidDir(me) {
+    const g = this.g; let best = null, bestD = Infinity;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
+      let d = 0; while (d < 9 && g.arena.inside(me.x + dx * d, me.z + dz * d, 0)) d += 0.25;
+      // beyond the edge there must be nothing to land on for another 3 m
+      let clear = true; for (let e = d + 0.25; e < d + 3; e += 0.25) if (g.arena.inside(me.x + dx * e, me.z + dz * e, 0)) { clear = false; break; }
+      // and no tree or rock in the way of the carry and the throw (a trunk bounces the victim back)
+      if (clear) for (const o of g.arena.layout.static) {
+        const r = (o.col?.cyl?.[0] ?? o.col?.sphere ?? 0.2) + 0.75, ox = o.pos[0] - me.x, oz = o.pos[2] - me.z;
+        const along = ox * dx + oz * dz;
+        if (along > -0.3 && along < d + 2.5 && Math.abs(ox * dz - oz * dx) < r) { clear = false; break; }
+      }
+      if (clear && d < bestD) { bestD = d; best = _b.set(dx, 0, dz).clone(); }
+    }
+    return best || _b.set(0, 0, 1).clone();
+  }
+
   setStick(x, z, speed) { this.stick.x = x * speed; this.stick.z = z * speed; }
   moveTo(me, x, z, speed) { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz) || 1; this.setStick(dx / d, dz / d, speed); }
 
@@ -210,6 +237,14 @@ export class Bot {
       const carrying = f.holding && f.holding.ent?.kind !== 'bomb';
       const ahead = 0.9 + Math.hypot(lv.x, lv.z) * 0.3;
       const nx = me.x + (x / mag) * ahead, nz = me.z + (z / mag) * ahead;
+      if (carrying && !g.arena.inside(nx, nz, -0.2)) {
+        // at the edge with a victim: throw them out over the drop (keep the stick pointing outward),
+        // once the throw has full power; until then stand still at the edge
+        const c = this.carryOut || { x, z };
+        if (g.time - (f.pickupT ?? 0) >= 0.5) { o.mx = c.x; o.mz = c.z; o.grab = true; } else { o.mx = c.x * 0.05; o.mz = c.z * 0.05; }
+        o.walk = true;
+        return;
+      }
       if (!g.arena.inside(nx, nz, carrying ? -0.2 : 0.35)) {
         // slide along the edge if possible, else stop and turn for home
         let ok = false;

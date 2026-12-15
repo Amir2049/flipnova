@@ -21,7 +21,7 @@ export class Game {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
-    this.settings = { quality: opts.quality || 'high', stopMotion: 24, boil: true, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, preset: 'studio', ...opts.settings };
+    this.settings = { quality: opts.quality || 'high', stopMotion: 24, boil: true, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', ...opts.settings };
     this.rng = new RNG(opts.seed ?? 1234);
     this.time = 0;
     this.timeScale = 1;
@@ -170,7 +170,7 @@ export class Game {
     else if (m.state === 'fight') {
       m.roundT += dt;
       m.puT -= dt;
-      if (m.puT <= 0) { m.puT = 8.0; this._dropPowerup(); }   // DEFAULT_POWERUP_INTERVAL = 8 s
+      if (m.puT <= 0) { m.puT = 8.0; if (!this.settings.fistsOnly) this._dropPowerup(); }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
       const contenders = this.fighters.filter((f) => f.lives > 0 || f.alive);
       const timeUp = m.roundT > this.settings.roundTime;
       if (contenders.length <= 1 || timeUp) {

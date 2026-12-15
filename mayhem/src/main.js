@@ -10,7 +10,7 @@ import { installTouch } from './ui/touch.js';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('game');
-const game = new Game(canvas, { quality: q.get('quality') || (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'), seed: +(q.get('seed') || 1234) });
+const game = new Game(canvas, { quality: q.get('quality') || (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'), seed: +(q.get('seed') || 1234), settings: { fistsOnly: q.get('fists') === '1' } });
 const ui = new UI(game, document.getElementById('ui'));
 installMizan(game, ui);
 installTouch(game, ui);
