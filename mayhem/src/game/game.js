@@ -5,6 +5,8 @@ import { Stage } from '../render/stage.js';
 import { clayGlobals } from '../render/clayMaterial.js';
 import { Assets } from './assets.js';
 import { PhysicsWorld, initPhysics, FIXED_DT } from './world.js';
+import { loadOdeSpaz } from './odeSpaz.js';
+import { buildOdeArena } from './odeArena.js';
 import { Arena } from './arena.js';
 import { Fighter, TUNE } from './fighter.js';
 import { Items } from './items.js';
@@ -39,6 +41,10 @@ export class Game {
 
   async init(onProgress) {
     await initPhysics();
+    if (this.settings.ode) {      // ?ode=1: fighters on Ballistica's spaz body in ODE (public/ode/ode.wasm)
+      const res = await fetch(`${import.meta.env?.BASE_URL ?? '/'}ode/ode.wasm`);
+      this._odeWorld = await loadOdeSpaz(await res.arrayBuffer());
+    }
     this.stage = new Stage(this.canvas, { quality: this.settings.quality });
     this.stage.applyPreset(this.settings.preset);
     this.scene = this.stage.scene;
@@ -68,6 +74,12 @@ export class Game {
     }
     this.phys = new PhysicsWorld();
     this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7));
+    if (this._odeWorld) {
+      this.ode = this._odeWorld;
+      this.ode.reset();
+      buildOdeArena(this.ode, this.arena.layout, this.arena.shape);
+      this._odeAcc = 0;
+    }
     if (!this.vfx) this.vfx = new VFX(this.scene, this.rng, { stepFps: this.settings.stopMotion });
     this.items = new Items(this);
     this.fighters = [];
@@ -163,6 +175,7 @@ export class Game {
     }
     this.items.step(dt);
     this._bouncers();
+    if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
     m.t += dt;
@@ -226,6 +239,18 @@ export class Game {
       this.log('powerup', { kind });
       return;
     }
+  }
+
+  /** ODE spaz world at Ballistica's 8 ms step: stick in, Step(), collide, QuickStep, state out */
+  _odeStep(dt) {
+    this._odeAcc += dt;
+    while (this._odeAcc >= 0.008) {
+      this._odeAcc -= 0.008;
+      for (const f of this.fighters) if (f.odeOn) f._odeIn();
+      this.ode.step();
+      for (const f of this.fighters) if (f.odeOn) f._odeOut();
+    }
+    for (const f of this.fighters) f._odeSync();
   }
 
   _bouncers() {

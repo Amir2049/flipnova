@@ -131,22 +131,30 @@ const SCENARIOS = {
     S.hold(0, { jump: true }, 1 / 60);
     for (let i = 0; i < 90; i++) { S.run(1 / 60); const y = S.pos(0)[1]; top = Math.max(top, y); if (y > y0 + 0.02) air++; }
     const rise = top - y0;
-    return { ok: rise > 0.55 && rise < 0.8, detail: 'centre rise ' + rise.toFixed(3) + ' m (Ballistica sim: 0.60-0.72), airtime ' + (air / 60).toFixed(2) + ' s' };`,
+    // Rapier capsule: the 1-D spring estimate (tools/port/sim_jump.py) 0.60-0.72. ODE spaz: the real
+    // multi-body port gives 0.45 m on a flat plane (head and pelvis hang on soft joints, so less
+    // than the rigid 1-D estimate); here we check the game reproduces it.
+    const [lo, hi, src] = MIZAN.game.ode ? [0.4, 0.6, 'ODE spaz on a plane: 0.45'] : [0.55, 0.8, 'Ballistica 1-D sim: 0.60-0.72'];
+    return { ok: rise > lo && rise < hi, detail: 'centre rise ' + rise.toFixed(3) + ' m (' + src + '), airtime ' + (air / 60).toFixed(2) + ' s' };`,
   jump_late_press: `
-    S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5);
-    S.f(0).body.setTranslation({ x: -3, y: 2.6, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    S.fresh(); S.place(1, 6, -4); S.place(0, -4.5, 2.5);
+    S.f(0).body.setTranslation({ x: -4.5, y: 2.6, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     let landed = -1; for (let i = 0; i < 80 && landed < 0; i++) { S.run(1 / 60); if (S.f(0).grounded) landed = i; }
-    S.run(0.2);                                   // standing for a while: press now must jump
-    const y0 = S.pos(0)[1]; S.hold(0, { jump: true }, 1 / 60); S.run(0.15); const ok1 = S.pos(0)[1] > y0 + 0.2;
-    // press 0.2 s before touching down: too early for the 56 ms leg push, must NOT jump on landing
-    const drop = () => { S.f(0).body.setTranslation({ x: -3, y: 3.2, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true); S.run(3 / 60); };
+    S.run(0.6);                                   // standing (landing bounce settled): press now must jump
+    const y0 = S.pos(0)[1]; S.hold(0, { jump: true }, 1 / 60); S.run(0.15); const y1 = S.pos(0)[1], ok1 = y1 > y0 + 0.2;
+    // press 0.2 s before touching down: too early for the 56 ms leg push, must NOT jump on landing.
+    // Compared with the same drop and no press (the landing itself can bounce).
+    const drop = () => { S.f(0).body.setTranslation({ x: -4.5, y: 3.2, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true); S.run(3 / 60); };
+    const afterLanding = () => { let top = 0; S.run(0.25); for (let i = 0; i < 30; i++) { S.run(1 / 60); top = Math.max(top, S.pos(0)[1]); } return top; };
     S.run(1.0); drop();
     let t = 0; while (!S.f(0).grounded && t < 2) { S.run(1 / 60); t += 1 / 60; }
     const tLand = t; S.run(1.0); drop();
+    S.run(Math.max(1 / 60, tLand - 0.2)); const topNo = afterLanding();
+    S.run(1.0); drop();
     S.run(Math.max(1 / 60, tLand - 0.2)); MIZAN.input('v0', { jump: true }); S.run(1 / 60); MIZAN.input('v0', {});
-    let top = 0; S.run(0.25); for (let i = 0; i < 30; i++) { S.run(1 / 60); top = Math.max(top, S.pos(0)[1]); }
-    const ok2 = top < 0.85;
-    return { ok: ok1 && ok2, detail: 'ground press jumps ' + ok1 + '; early press (0.2 s before landing) ignored ' + ok2 + ' (max y after landing ' + top.toFixed(2) + ')' };`,
+    const top = afterLanding();
+    const ok2 = top < topNo + 0.1;
+    return { ok: ok1 && ok2, detail: 'ground press jumps ' + ok1 + ' (' + y0 + '->' + y1 + '); early press (0.2 s before landing) ignored ' + ok2 + ' (max y after landing ' + top.toFixed(2) + ', same drop without a press ' + topNo.toFixed(2) + ')' };`,
   bomb_two_press: `
     S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5);
     S.hold(0, { bomb: true }, 0.1); S.run(0.4);
@@ -289,7 +297,7 @@ const setup = () => {
 
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: 960, height: 540 });
-await page.goto(`${srv.url}?mizan=1&quality=low&seed=7`);
+await page.goto(`${srv.url}?mizan=1&quality=low&seed=7${arg("ode", "") ? "&ode=1" : ""}`);
 await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
 await page.evaluate(setup);
 const results = [];

@@ -26,7 +26,16 @@ export class OdeSpazWorld {
   }
   addCylinder(x, y, z, r, len, flags = FLAG.TERRAIN | FLAG.FOOTING, friction = 1) { return this.e.bsAddCylinder(x, y, z, r, len, flags, friction); }
   addSphere(x, y, z, r, flags = FLAG.TERRAIN | FLAG.FOOTING, friction = 1) { return this.e.bsAddSphere(x, y, z, r, flags, friction); }
-  /** Ballistica Stand(): position is where the feet go (bodies at y - 0.7 + rig heights). */
+  addTriMesh(verts, idx, flags = FLAG.TERRAIN | FLAG.FOOTING, friction = 1) {
+    // ODE keeps pointers to the arrays: they live in wasm memory for the world's lifetime
+    const e = this.e, vp = e.ode_malloc(verts.length * 4), ip = e.ode_malloc(idx.length * 4);
+    new Float32Array(e.memory.buffer, vp, verts.length).set(verts);
+    new Int32Array(e.memory.buffer, ip, idx.length).set(idx);
+    return e.bsAddTriMesh(vp, verts.length / 3, ip, idx.length, flags, friction);
+  }
+  addVel(i, dx, dy, dz) { this.e.bsSpazAddVel(i, dx, dy, dz); }
+  setEnabled(i, on) { this.e.bsSpazSetEnabled(i, on ? 1 : 0); }
+  /** Ballistica Stand(): bodies at y - 0.7 + rig heights, so the roller ball's bottom is at y + 0.6. */
   addSpaz(x, y, z, angleDeg = 0) { return this.e.bsSpazCreate(x, y, z, angleDeg); }
   stand(i, x, y, z, angleDeg = 0) { this.e.bsSpazStand(i, x, y, z, angleDeg); }
   /** Ballistica stick: lr right +, ud up + (up is world -z). run 0..1. */
@@ -40,6 +49,13 @@ export class OdeSpazWorld {
   /** One 8 ms Ballistica step: spaz Step(), collide, QuickStep. */
   step() { this.e.bsWorldStep(); }
   get timeMs() { return this.e.bsWorldTimeMs(); }
+  /** this step's contacts: a/b = spaz*10+body or -(1+static index), pos, normal (from b to a), depth, mu */
+  debugContacts() {
+    const p = this.e.ode_malloc(64 * 10 * 4), n = this.e.bsDebugContacts(p), f = new Float32Array(this.e.memory.buffer, p, n * 10), out = [];
+    for (let i = 0; i < n; i++) { const d = f.subarray(i * 10, i * 10 + 10); out.push({ a: d[0], b: d[1], pos: [d[2], d[3], d[4]], n: [d[5], d[6], d[7]], depth: d[8], mu: d[9] }); }
+    this.e.ode_free(p);
+    return out;
+  }
   get contacts() { return this.e.bsWorldContactCount(); }
   read(i, out = {}) {
     const n = this.e.bsSpazRead(i, this.buf);

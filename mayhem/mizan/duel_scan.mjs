@@ -7,7 +7,7 @@ const srv = await ensureServer(+arg('port', 5173));
 const { browser, page } = await launch({ width: 320, height: 200 });
 const rows = [];
 for (let seed = s0; seed <= s1; seed++) {
-  await page.goto(`${srv.url}?mizan=1&quality=low&seed=${seed}${arg('fists', '') ? '&fists=1' : ''}`);
+  await page.goto(`${srv.url}?mizan=1&quality=low&seed=${seed}${arg('fists', '') ? '&fists=1' : ''}${arg('ode', '') ? '&ode=1' : ''}`);
   await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
   rows.push(await page.evaluate(([secs, seed]) => {
     MIZAN.manual(true);

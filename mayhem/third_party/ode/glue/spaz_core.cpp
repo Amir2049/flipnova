@@ -132,7 +132,7 @@ struct Spaz {
   signed char lr_ = 0, ud_ = 0;
   float run_ = 0;
   bool hold_position_pressed_ = false, jump_pressed_ = false, frozen_ = false, dead_ = false;
-  bool holding_something_ = false, have_thrown_ = false;
+  bool holding_something_ = false, have_thrown_ = false, enabled_ = true;
   float throw_start_ = -1e9f;
   // state (spaz_node.h members)
   float ud_smooth_ = 0, lr_smooth_ = 0, ud_norm_ = 0, lr_norm_ = 0, raw_ud_norm_ = 0, raw_lr_norm_ = 0;
@@ -173,6 +173,9 @@ struct World {
   long stepnum = 0;
   float time_ms = 0;
   int contact_count = 0;
+  // debug: this step's contacts (who, what, where)
+  float dbg[64 * 10];
+  int dbg_count = 0;
 };
 static World g_world;
 
@@ -679,6 +682,7 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
 
 // ---------------------------------------------------------------- SpazNode::PreFilterCollision
 bool Spaz::PreFilterCollision(const GeomInfo* ours, const GeomInfo* theirs) const {
+  if (!enabled_ || (theirs->spaz && !theirs->spaz->enabled_)) return false;  // game-side: parked spaz
   if (theirs->spaz == this) {
     // Head and torso collide with anyone who wants to; the pelvis and roller with no part of us.
     // (Head/torso/pelvis share one Part, which never collides with itself.)
@@ -743,6 +747,9 @@ bool Spaz::CollideCallback(dContact* c, int count, const GeomInfo* ours, const G
 // ---------------------------------------------------------------- Dynamics::ProcessCollision_ (pairs)
 static void NearCallback(void*, dGeomID o1, dGeomID o2) {
   World* w = &g_world;
+  // Ballistica tests terrain in its own TerrainCollider, always as (body geom, terrain geom), so
+  // contact normals point out of the terrain into the body (the roller's wall kick relies on it).
+  if (!dGeomGetBody(o1) && dGeomGetBody(o2)) { dGeomID t = o1; o1 = o2; o2 = t; }
   auto* r1 = static_cast<GeomInfo*>(dGeomGetData(o1));
   auto* r2 = static_cast<GeomInfo*>(dGeomGetData(o2));
   if (!r1 || !r2) return;
@@ -780,6 +787,17 @@ static void NearCallback(void*, dGeomID o1, dGeomID o2) {
   if (r2->spaz && !r2->spaz->CollideCallback(contact, numc, r2, r1)) return;
   if (b1) dBodyEnable(b1);  // DEPARTURE: geom_wake_on_collide is per-material; wake always
   if (b2) dBodyEnable(b2);
+  for (int i = 0; i < numc && w->dbg_count < 64; i++) {
+    float* d = &w->dbg[10 * w->dbg_count++];
+    auto who = [w](const GeomInfo* r) -> float {
+      if (r->spaz) { for (int k = 0; k < w->spaz_count; k++) if (w->spazzes[k] == r->spaz) return (float)(k * 10 + r->body_id); }
+      return (float)(-1 - (r - w->statics));
+    };
+    d[0] = who(r1); d[1] = who(r2);
+    d[2] = contact[i].geom.pos[0]; d[3] = contact[i].geom.pos[1]; d[4] = contact[i].geom.pos[2];
+    d[5] = contact[i].geom.normal[0]; d[6] = contact[i].geom.normal[1]; d[7] = contact[i].geom.normal[2];
+    d[8] = contact[i].geom.depth; d[9] = contact[i].surface.mu;
+  }
   for (int i = 0; i < numc; i += 1) {
     dJointID constraint = dJointCreateContact(w->world, w->contacts, contact + i);
     dJointAttach(constraint, b1, b2);
@@ -864,6 +882,17 @@ int bsAddCylinder(float x, float y, float z, float radius, float length, unsigne
   return g_world.static_count - 1;
 }
 
+// triangle mesh terrain: verts (x,y,z floats) and indices (3 ints a triangle) must stay allocated
+int bsAddTriMesh(const float* verts, int nverts, const int* idx, int nidx, unsigned flags, float friction) {
+  GeomInfo* g = NewStatic(flags, friction);
+  if (!g) return -1;
+  dTriMeshDataID data = dGeomTriMeshDataCreate();
+  dGeomTriMeshDataBuildSingle(data, verts, 3 * sizeof(float), nverts, idx, nidx, 3 * sizeof(int));
+  dGeomID geom = dCreateTriMesh(g_world.space, data, nullptr, nullptr, nullptr);
+  dGeomSetData(geom, g);
+  return g_world.static_count - 1;
+}
+
 int bsSpazCreate(float x, float y, float z, float angle_deg) {
   World* w = &g_world;
   if (w->spaz_count >= 16) return -1;
@@ -899,9 +928,10 @@ void bsSpazSetDead(int i, int dead) { g_world.spazzes[i]->dead_ = dead != 0; }
 // Scene::Step: nodes step, then Dynamics::Process (collide, QuickStep, empty contacts)
 void bsWorldStep() {
   World* w = &g_world;
-  for (int i = 0; i < w->spaz_count; i++) w->spazzes[i]->Step(w->time_ms, w->stepnum);
+  for (int i = 0; i < w->spaz_count; i++) if (w->spazzes[i]->enabled_) w->spazzes[i]->Step(w->time_ms, w->stepnum);
   for (int i = 0; i < w->spaz_count; i++) w->spazzes[i]->footing_next_ = 0;
   w->contact_count = 0;
+  w->dbg_count = 0;
   dSpaceCollide(w->space, nullptr, NearCallback);
   dWorldQuickStep(w->world, kGameStepSeconds);
   dJointGroupEmpty(w->contacts);
@@ -954,6 +984,27 @@ void* bsSpazBody(int i, int which) {
   dBodyID bodies[5] = {s->head.body, s->torso.body, s->pelvis.body, s->roller.body, s->stand.body};
   return bodies[which];
 }
+// add a velocity change to every simulated body of the spaz (knock-back, throws, bouncers)
+void bsSpazAddVel(int i, float dx, float dy, float dz) {
+  Spaz* s = g_world.spazzes[i];
+  dBodyID bodies[4] = {s->head.body, s->torso.body, s->pelvis.body, s->roller.body};
+  for (dBodyID b : bodies) {
+    const dReal* v = dBodyGetLinearVel(b);
+    dBodyEnable(b);
+    dBodySetLinearVel(b, v[0] + dx, v[1] + dy, v[2] + dz);
+  }
+}
+// game-side parking (knocked out into the ragdoll, dead): no stepping, no collisions
+void bsSpazSetEnabled(int i, int on) {
+  Spaz* s = g_world.spazzes[i];
+  s->enabled_ = on != 0;
+  dBodyID bodies[5] = {s->head.body, s->torso.body, s->pelvis.body, s->roller.body, s->stand.body};
+  for (dBodyID b : bodies) {
+    if (on) dBodyEnable(b); else dBodyDisable(b);
+  }
+  if (on) { s->knockout_ = 0; s->balance_ = 0; s->ball_size_ = 1.0f; }
+}
+int bsDebugContacts(float* out) { memcpy(out, g_world.dbg, sizeof(float) * 10 * g_world.dbg_count); return g_world.dbg_count; }
 int bsWorldContactCount() { return g_world.contact_count; }
 float bsWorldTimeMs() { return g_world.time_ms; }
 }

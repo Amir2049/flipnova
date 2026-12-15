@@ -137,12 +137,66 @@ export class Fighter {
   }
 
   _makeBody(pos) {
+    if (this.game.ode) return this._makeOdeBody(pos);
     const W = this.game.phys.world;
     const d = RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).lockRotations().setCcdEnabled(true).setLinearDamping(0.05);
     this.body = W.createRigidBody(d);
     const cd = RAPIER.ColliderDesc.capsule(TUNE.capsuleHalf, TUNE.capsuleR).setFriction(0).setRestitution(0)
       .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min).setDensity(260 * this.def.mass).setCollisionGroups(GROUPS.fighter);
     this.collider = this.game.phys.own(W.createCollider(cd, this.body), { kind: 'fighter', fighter: this });
+  }
+
+  // ---- ODE mode (?ode=1): the body is Ballistica's spaz (head, torso, pelvis, roller ball, stand
+  // body) in ODE (third_party/ode/glue/spaz_core.cpp). this.body is a proxy with the Rapier calls
+  // the rest of the game uses; a kinematic Rapier capsule follows the spaz so props, bombs, rays and
+  // the ragdoll still meet it. Knock-outs still hand over to the Rapier ragdoll for now.
+  _makeOdeBody(pos) {
+    const g = this.game, W = g.phys.world;
+    this.kin = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos.x, pos.y, pos.z));
+    const cd = RAPIER.ColliderDesc.capsule(TUNE.capsuleHalf, TUNE.capsuleR).setFriction(0).setRestitution(0).setCollisionGroups(GROUPS.fighter);
+    this.collider = g.phys.own(W.createCollider(cd, this.kin), { kind: 'fighter', fighter: this });
+    this.odeI = g.ode.addSpaz(pos.x, pos.y - TUNE.centerY - 0.6, pos.z, 0);
+    this.odeOn = true;
+    this.os = g.ode.read(this.odeI);
+    this.body = new OdeBody(this);
+    this.body.setEnabled(false);
+  }
+
+  /** put the spaz upright at its current spot, facing this.yaw (Stand(); angle turns local +z) */
+  _odeStand() {
+    if (!this.odeI && this.odeI !== 0) return;
+    const t = this.body.translation();
+    this.game.ode.stand(this.odeI, t.x, t.y - TUNE.centerY - 0.58, t.z, this.yaw * 180 / Math.PI);
+    if (!this.odeOn) this.game.ode.setEnabled(this.odeI, false);
+    this.os = this.game.ode.read(this.odeI, this.os);
+  }
+
+  /** before an ODE step: hand the stick and state to the spaz */
+  _odeIn() {
+    const o = this.game.ode, i = this.odeI, inp = this.input, stun = this.stun > 0 || this.state !== 'normal';
+    o.input(i, stun ? 0 : inp.mx, stun ? 0 : -inp.mz, inp.walk ? 0 : 1, this.buffs.frozen > 0);
+    o.holding(i, !!this.holding);
+  }
+
+  /** after an ODE step: read the spaz back, then this fighter's own 8 ms Ballistica step */
+  _odeOut() {
+    const s = (this.os = this.game.ode.read(this.odeI, this.os));
+    const yawOf = (q) => { const [w, x, y, z] = q; return Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)); };
+    const T = this.turn;
+    T.torso = yawOf(s.torso.q); T.head = yawOf(s.head.q); T.pelvis = yawOf(s.pelvis.q);
+    T.runGas = s.runGas; T.balance = s.balance; T.nx = s.lrNorm; T.nz = -s.udNorm;
+    T.punchX = s.punchDir[0]; T.punchZ = s.punchDir[1]; T.wT = s.avel[1];
+    this.yaw = T.torso; this.yawRate = s.avel[1];
+    if (this.state === 'normal') this._bsStep();
+  }
+
+  /** the kinematic capsule follows the spaz (called before the Rapier step) */
+  _odeSync() {
+    if (!this.odeOn || this.state !== 'normal') return;     // capsule is disabled with the spaz
+    const t = this.body.translation(), k = this.kin.translation();
+    // a teleport (spawn, get-up, MIZAN place) jumps; only real motion sweeps (and pushes props)
+    if (Math.hypot(t.x - k.x, t.y - k.y, t.z - k.z) > 1) this.kin.setTranslation({ x: t.x, y: t.y, z: t.z }, true);
+    else this.kin.setNextKinematicTranslation({ x: t.x, y: t.y, z: t.z });
   }
 
   get pos() { const t = this.body.translation(); return _v.set(t.x, t.y - TUNE.centerY, t.z); }
@@ -161,7 +215,7 @@ export class Fighter {
     this.body.setEnabled(true);
     this.body.setTranslation({ x: p.x, y: p.y + TUNE.centerY, z: p.z }, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0; this.turn.runGas = 0; this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
+    this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0; this.turn.runGas = 0; this._odeStand(); this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
     this.holding = null; this.heldBy = null;
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
@@ -208,7 +262,7 @@ export class Fighter {
     const hit = g.phys.world.castRay(new RAPIER.Ray({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }), TUNE.centerY + 0.12, true,
       undefined, groups(G.SENSOR, G.WORLD | G.PROP | G.FIGHTER | G.RAGDOLL | G.BOMB), undefined, b);
     const wasGrounded = this.grounded;
-    this.grounded = !!hit && v.y < 4.5;
+    this.grounded = this.odeI !== undefined ? this.os.footing > 0 : !!hit && v.y < 4.5;
     this.airT = this.grounded ? 0 : this.airT + dt;
     if (this.grounded && !wasGrounded && this.prevVy < -3.5) {
       this.anim.landed(-this.prevVy);
@@ -217,6 +271,39 @@ export class Fighter {
     }
     this.prevVy = v.y;
 
+    if (this.odeI !== undefined) this._odeLocomotion(dt, pressed, t, v);
+    else this._rapierLocomotion(dt, pressed, t, v);
+
+    // --- actions
+    if (this.action) {
+      this.actionT += dt;
+      const dur = { punch: PUNCH.steps * PUNCH.step, throw: 0.36 }[this.action] ?? 0.3;
+      if (this.actionT > dur) this.action = null;
+    }
+    if (this.stun > 0) return;
+    // Ballistica: with something in hand, punch, pick-up and bomb ALL throw it (SetPunchPressed /
+    // SetPickupPressed / SetBombPressed -> Throw)
+    if (pressed('punch')) { if (this.holding) this.throwHeld(false); else if (this.punchCD <= 0) this._startPunch(); }
+    // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
+    // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
+    this.grabCD -= dt;
+    if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.grabCD <= 0) { this.grabPressT = g.time; this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
+    if (this.grabT >= 0) { this.grabT -= dt; if (this.grabT < 0 && !this.holding) this._tryGrab(); }
+    if (pressed('bomb')) {
+      if (this.holding) this.throwHeld(true);
+      else if (!this.holding && (this.buffs.mines > 0 || this.bombsOut < this.bombCap)) {
+        // drop_bomb: land mines are used first and don't take a bomb slot
+        const type = this.buffs.mines > 0 ? 'land_mine' : this.buffs.type;
+        if (type === 'land_mine') this.buffs.mines--;
+        const bomb = g.items.spawnBomb(this, type);
+        this.hold({ kind: 'item', ent: bomb });   // in hand; press again (or punch/grab) to throw
+        this.stats.bombs++;
+      }
+    }
+  }
+
+  _rapierLocomotion(dt, pressed, t, v) {
+    const g = this.game, b = this.body;
     // --- locomotion (Ballistica roller-ball run, see TUNE)
     let mx = this.stun > 0 ? 0 : this.input.mx, mz = this.stun > 0 ? 0 : this.input.mz;
     const mag = Math.min(1, Math.hypot(mx, mz));
@@ -271,31 +358,29 @@ export class Fighter {
       g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.16, speed: 1.2, flat: true });
     }
     b.setLinvel({ x: v.x + ex, y: vy, z: v.z + ez }, true);
+  }
 
-    // --- actions
-    if (this.action) {
-      this.actionT += dt;
-      const dur = { punch: PUNCH.steps * PUNCH.step, throw: 0.36 }[this.action] ?? 0.3;
-      if (this.actionT > dur) this.action = null;
-    }
-    if (this.stun > 0) return;
-    // Ballistica: with something in hand, punch, pick-up and bomb ALL throw it (SetPunchPressed /
-    // SetPickupPressed / SetBombPressed -> Throw)
-    if (pressed('punch')) { if (this.holding) this.throwHeld(false); else if (this.punchCD <= 0) this._startPunch(); }
-    // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
-    // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
-    this.grabCD -= dt;
-    if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.grabCD <= 0) { this.grabPressT = g.time; this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
-    if (this.grabT >= 0) { this.grabT -= dt; if (this.grabT < 0 && !this.holding) this._tryGrab(); }
-    if (pressed('bomb')) {
-      if (this.holding) this.throwHeld(true);
-      else if (!this.holding && (this.buffs.mines > 0 || this.bombsOut < this.bombCap)) {
-        // drop_bomb: land mines are used first and don't take a bomb slot
-        const type = this.buffs.mines > 0 ? 'land_mine' : this.buffs.type;
-        if (type === 'land_mine') this.buffs.mines--;
-        const bomb = g.items.spawnBomb(this, type);
-        this.hold({ kind: 'item', ent: bomb });   // in hand; press again (or punch/grab) to throw
-        this.stats.bombs++;
+  /** ODE mode: the spaz moves itself (roller motor, brakes, stand body); here only the game side */
+  _odeLocomotion(dt, pressed, t, v) {
+    const g = this.game;
+    const mx = this.stun > 0 ? 0 : this.input.mx, mz = this.stun > 0 ? 0 : this.input.mz, mag = Math.min(1, Math.hypot(mx, mz));
+    this.runGas = this.os.runGas;
+    this.speedSm = this.os.speedSmoothed;
+    this.gear = Math.min(1, this.speedSm / TUNE.gearUpSpeed);
+    this.idleT = mag < 0.05 && !this.action && !this.holding && this.grounded && this.stun <= 0 ? this.idleT + dt : 0;
+    const along = (v.x * mx + v.z * mz) / (Math.hypot(v.x, v.z) * mag || 1);
+    this.skid = this.grounded && mag > 0.5 && Math.hypot(v.x, v.z) > 4 && along < -0.3 ? 0.25 : Math.max(0, (this.skid || 0) - dt);
+    if (this.skid > 0.2 && Math.random() < dt * 30) g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 2, color: 0xd9c49a, size: 0.18, speed: 1.0, flat: true });
+    if (!this.velSm) this.velSm = { x: v.x, y: v.y, z: v.z };
+    { const a = 1 - Math.exp(-dt / 0.12); this.velSm.x += (v.x - this.velSm.x) * a; this.velSm.y += (v.y - this.velSm.y) * a; this.velSm.z += (v.z - this.velSm.z) * a; }
+    // jump: SetJumpPressed pushes the roller ball down for jump_steps; spaz.py cools down 250 ms
+    if (pressed('jump') && this.jumpCD <= 0 && this.stun <= 0) {
+      g.ode.jump(this.odeI);
+      this.jumpCD = TUNE.jumpCD;
+      if (this.grounded) {
+        this.anim.jumped();
+        g.audio.play('jump', { pos: t, vol: 0.7 });
+        g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.16, speed: 1.2, flat: true });
       }
     }
   }
@@ -529,6 +614,7 @@ export class Fighter {
     this.body.setTranslation({ x: c.x, y: gy + TUNE.centerY + 0.02, z: c.z }, true);
     this.body.setLinvel({ x: 0, y: 1.5, z: 0 }, true);
     this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0;
+    if (this.odeI !== undefined) { this._odeStand(); this.body.setLinvel({ x: 0, y: 1.5, z: 0 }); }
     this.state = 'normal';
     this.invuln = 0.5;
     this.stun = 0.12;
@@ -720,6 +806,14 @@ export class Fighter {
     const t = this.body.translation();
     this.model.position.set(t.x, t.y - TUNE.centerY, t.z);
     this.model.quaternion.setFromAxisAngle(UP, this.yaw);
+    if (this.odeI !== undefined) {
+      // the whole puppet leans with the ODE torso (stand-body tilt, sway), pivoting at torso height
+      const q = this.os.torso.q;
+      this.model.quaternion.set(q[1], q[2], q[3], q[0]);
+      const h = this.rig.torsoY;
+      _v.set(0, h, 0).applyQuaternion(this.model.quaternion);
+      this.model.position.set(t.x, t.y - TUNE.centerY + h, t.z).sub(_v);
+    }
     this.anim.update(dt, this._animState());
     // footsteps: one per half gait cycle while running on the ground
     const stepIx = Math.floor(this.anim.phase / Math.PI);
@@ -760,7 +854,36 @@ export class Fighter {
 
   dispose() {
     this.ragdoll.deactivate();
-    this.game.phys.removeBody(this.body);
+    if (this.kin) { this.game.phys.removeBody(this.kin); } else this.game.phys.removeBody(this.body);
     this.game.scene.remove(this.model, this.ring, this.blob, this.fx);
   }
+}
+
+const ODE_TORSO_UP = 0.476;   // spaz_core: torso height over flat ground, standing idle (tests/odeSpaz)
+
+/** Rapier-shaped handle on an ODE spaz: what the game reads and writes (positions, velocities). */
+class OdeBody {
+  constructor(f) { this.f = f; }
+  get handle() { return this.f.kin.handle; }
+  /** capsule-centre equivalent from the torso (it stands 0.476 over the ground at rest) */
+  translation() { const s = this.f.os; return { x: s.torso.p[0], y: s.torso.p[1] - ODE_TORSO_UP + TUNE.centerY, z: s.torso.p[2] }; }
+  linvel() { const v = this.f.os.vel; return { x: v[0], y: v[1], z: v[2] }; }
+  setLinvel(v) {
+    const f = this.f, c = f.os.vel;
+    f.game.ode.addVel(f.odeI, v.x - c[0], v.y - c[1], v.z - c[2]);
+    f.os = f.game.ode.read(f.odeI, f.os);
+  }
+  setTranslation(p) {
+    const f = this.f;
+    f.game.ode.stand(f.odeI, p.x, p.y - TUNE.centerY - 0.58, p.z, (f.yaw || 0) * 180 / Math.PI);
+    if (!f.odeOn) f.game.ode.setEnabled(f.odeI, false);
+    f.os = f.game.ode.read(f.odeI, f.os);
+  }
+  setEnabled(on) {
+    const f = this.f;
+    f.odeOn = !!on; f.game.ode.setEnabled(f.odeI, on);
+    if (on) { const t = this.translation(); f.kin.setTranslation({ x: t.x, y: t.y, z: t.z }, true); }
+    f.kin.setEnabled(!!on);
+  }
+  mass() { return 1.392; }
 }
