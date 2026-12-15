@@ -1,0 +1,31 @@
+{
+  "_doc": "Regex rewrites applied to py2js output: Ballistica engine calls -> Project Mayhem equivalents. Order matters.",
+  "replace": [
+    ["random\\.random\\(\\)", "rng.next()"],
+    ["random\\.uniform\\(", "rng.range("],
+    ["random\\.choice\\(", "rng.pick("],
+    ["random\\.randint\\(", "rng.int("],
+    ["bs\\.time\\(\\)", "g.time"],
+    ["bs\\.Vec3\\(", "new THREE.Vector3("],
+    ["\\.normalized\\(\\)", ".clone().normalize()"],
+    ["bs\\.timer\\(", "g.later("],
+    ["bs\\.(?:CallStrict|WeakCallStrict|Call|WeakCall)\\(([^()]*)\\)", "$1"],
+    ["this\\.on_punch_press\\(\\);", "o.punch = true;"],
+    ["this\\.on_jump_press\\(\\);", "o.jump = true;"],
+    ["this\\.on_pickup_press\\(\\);", "o.grab = true;"],
+    ["this\\.on_bomb_press\\(\\);", "o.bomb = true;"],
+    ["this\\.on_bomb_release\\(\\);", "o.bomb = false;"],
+    ["this\\.on_(?:punch|jump|pickup)_release\\(\\);", ""],
+    ["this\\.on_move_left_right\\(([^;]+)\\);", "o.mx = $1;"],
+    ["this\\.on_move_up_down\\(([^;]+)\\);", "o.mz = -($1);"],
+    ["this\\.on_run\\(([^;]+)\\);", "o.walk = !($1);"],
+    ["this\\.map\\.is_point_near_edge\\(", "this.nearEdge("],
+    ["this\\.drop_bomb\\(\\)", "(o.bomb = true)"],
+    ["this\\.node\\.position", "this.f.center()"],
+    ["this\\.node\\.knockout", "(this.f.state === 'ko')"],
+    ["this\\.node\\.hold_node", "this.f.holding"],
+    ["this\\._dead\\b", "!this.f.alive"],
+    ["\\bif \\(!this\\.node\\)", "if (!this.f.alive)"]
+  ],
+  "engine_prefixes": ["bs", "ba", "babase", "bascenev1", "bui", "this.node", "this.activity", "this._map"]
+}

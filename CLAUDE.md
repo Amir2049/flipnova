@@ -17,6 +17,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - `npm run mizan:smoke`, `mizan:scenarios`, `mizan:inspect`: headless Playwright checks. Output goes to `out/` (git-ignored).
 - `npm run build:arena`, `build:characters`: Blender 5.3 headless. Each takes about 2 minutes and writes `public/models/*.glb` plus the `.blend` sources.
 - `npm run build:audio`: ffmpeg recipes in `tools/audio/build_audio.py` → `public/audio/`.
+- `python3 -I tools/port/py2js.py file.py --map tools/port/ballistica_map.json -o out.js`: Python→JS porter (ast-based). Engine calls it cannot map are marked `TODO-PORT`; review those by hand.
 
 ## Layout
 - `src/game/arenaLayout.json` is the single source of truth for the arena. Blender, the colliders and the AI all read it.
