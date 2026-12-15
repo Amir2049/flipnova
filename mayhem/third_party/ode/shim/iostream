@@ -1,0 +1,2 @@
+// Empty <iostream> for the wasm build: ODE includes it but uses only printf.
+#pragma once

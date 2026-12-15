@@ -1,0 +1,8 @@
+// Minimal <cmath> for the wasm build (wasi-libc has no C++ library): just what ODE uses.
+#pragma once
+#include <math.h>
+namespace std {
+inline float abs(float x) { return fabsf(x); }
+inline double abs(double x) { return fabs(x); }
+using ::sqrt; using ::sin; using ::cos; using ::fabs; using ::floor; using ::ceil; using ::atan2; using ::pow;
+}
