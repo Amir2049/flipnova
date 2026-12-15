@@ -267,7 +267,8 @@ export class Game {
       };
       for (const f of this.fighters) {
         let hit = false;
-        if (f.state === 'normal') { hit = launch(f.body, false); if (hit) { f.anim.jumped(); f.airT = 1; } }
+        if (f.odeI !== undefined && f.alive) { hit = launch(f.body, false); if (hit && f.state === 'normal') { f.anim.jumped(); f.airT = 1; } }
+        else if (f.state === 'normal') { hit = launch(f.body, false); if (hit) { f.anim.jumped(); f.airT = 1; } }
         else if (f.state === 'ko') { hit = launch(f.ragdoll.bodies.spine, true); if (hit) f.ragdoll.applyImpulseAll({ x: 0, y: b.power * 0.7, z: 0 }); }
         if (hit) { this.arena.kickBouncer(b, 0.3); this.audio.play('bounce_pad', { pos: { x: bx, y: 1, z: bz } }); this.vfx.puff(bx, 1.0, bz, { count: 6, color: 0xf7f0e0, size: 0.2, speed: 2, flat: true }); this.log('bounce', { who: f.name }); }
       }

@@ -42,9 +42,16 @@ export class OdeSpazWorld {
   input(i, lr, ud, run = 0, holdPosition = false) { this.e.bsSpazInput(i, lr, ud, run, holdPosition ? 1 : 0); }
   jump(i) { this.e.bsSpazJump(i); }
   knockout(i, steps) { this.e.bsSpazSetKnockout(i, steps); }
+  /** Ballistica 'knockout' node message, amt in ms (spaz.py) */
+  knockoutMsg(i, amt) { this.e.bsSpazKnockoutMsg(i, amt); }
+  /** SetHoldNode: i picks up spaz j by body (0 head, 1 torso, 2 pelvis); j < 0 drops */
+  hold(i, j, body = 1) { this.e.bsSpazHold(i, j, body); }
+  throwHeld(i, withBomb = false, bombPressed = false) { this.e.bsSpazThrow(i, withBomb ? 1 : 0, bombPressed ? 1 : 0); }
+  isHolding(i) { return !!this.e.bsSpazHolding(i); }
   holding(i, on) { this.e.bsSpazSetHolding(i, on ? 1 : 0); }
   thrown(i) { this.e.bsSpazSetThrown(i); }
   rollAmt(i, r) { this.e.bsSpazSetRollAmt(i, r); }
+  frozen(i, on) { this.e.bsSpazSetFrozen(i, on ? 1 : 0); }
   dead(i, on) { this.e.bsSpazSetDead(i, on ? 1 : 0); }
   /** One 8 ms Ballistica step: spaz Step(), collide, QuickStep. */
   step() { this.e.bsWorldStep(); }

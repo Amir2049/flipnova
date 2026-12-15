@@ -175,7 +175,8 @@ export class Fighter {
   _odeIn() {
     const o = this.game.ode, i = this.odeI, inp = this.input, stun = this.stun > 0 || this.state !== 'normal';
     o.input(i, stun ? 0 : inp.mx, stun ? 0 : -inp.mz, inp.walk ? 0 : 1, this.buffs.frozen > 0);
-    o.holding(i, !!this.holding);
+    if (this.holding?.kind !== 'fighter') o.holding(i, !!this.holding);
+    o.frozen(i, this.buffs.frozen > 0);
   }
 
   /** after an ODE step: read the spaz back, then this fighter's own 8 ms Ballistica step */
@@ -215,6 +216,7 @@ export class Fighter {
     this.body.setEnabled(true);
     this.body.setTranslation({ x: p.x, y: p.y + TUNE.centerY, z: p.z }, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    if (this.odeI !== undefined) this.game.ode.dead(this.odeI, false);
     this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0; this.turn.runGas = 0; this._odeStand(); this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
     this.holding = null; this.heldBy = null;
@@ -246,7 +248,7 @@ export class Fighter {
     const released = (k) => !inp[k] && prev[k];
 
     if (this.state === 'normal') this._stepNormal(dt, pressed, released);
-    else if (this.state === 'ko') this._stepKO(dt, pressed);
+    else if (this.state === 'ko') { if (this.odeI !== undefined) this._stepKOOde(dt); else this._stepKO(dt, pressed); }
     // falling off the world
     if (this.alive) {
       const c = this.center(_v2);
@@ -281,6 +283,16 @@ export class Fighter {
       if (this.actionT > dur) this.action = null;
     }
     if (this.stun > 0) return;
+    // our rule (as in the ragdoll hold): picked up awake, a punch hurts the holder, who drops you
+    // (spaz.py: any damage makes a spaz drop what it holds)
+    if (this.heldBy && pressed('punch')) {
+      const h = this.heldBy, hc = h.body.translation();
+      g.audio.play('punch_hit', { pos: hc, vol: 0.7 });
+      g.vfx.impact(hc.x, hc.y + 0.9, hc.z, 60);
+      h.takeHit(40, { x: 0, y: 0.5, z: 0 }, this, 'punch');
+      if (h.holding?.ent === this) h.dropHeld();
+      return;
+    }
     // Ballistica: with something in hand, punch, pick-up and bomb ALL throw it (SetPunchPressed /
     // SetPickupPressed / SetBombPressed -> Throw)
     if (pressed('punch')) { if (this.holding) this.throwHeld(false); else if (this.punchCD <= 0) this._startPunch(); }
@@ -513,6 +525,10 @@ export class Fighter {
 
   /** distance from a point to this fighter's body (capsule spine, or nearest ragdoll part) minus its radius */
   bodyDistance(p) {
+    if (this.odeI !== undefined) {   // nearest core body (head 0.23, torso 0.15, pelvis box ~0.13)
+      const s = this.os, d = (b, r) => Math.hypot(p.x - b.p[0], p.y - b.p[1], p.z - b.p[2]) - r;
+      return Math.min(d(s.head, 0.23), d(s.torso, 0.15), d(s.pelvis, 0.13), d(s.roller, 0.3 * (0.1 + 0.9 * s.ballSize)));
+    }
     if (this.ragdoll.active) {
       let d = Infinity;
       for (const b of Object.values(this.ragdoll.bodies)) { const q = b.translation(); d = Math.min(d, Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z)); }
@@ -544,7 +560,11 @@ export class Fighter {
     if (this.holding) this.dropHeld();
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
     if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }
-    if (this.state === 'ko') { this.ragdoll.applyImpulseAll(dv); this.koT = Math.max(this.koT, 0.6); return; }
+    if (this.state === 'ko') {
+      if (this.odeI !== undefined) { this.game.ode.addVel(this.odeI, dv.x, dv.y, dv.z); this.game.ode.knockoutMsg(this.odeI, 0.6 / 0.04 / 0.07); }
+      else this.ragdoll.applyImpulseAll(dv);
+      this.koT = Math.max(this.koT, 0.6); return;
+    }
     const koTime = opts.ko !== undefined ? opts.ko : (dmg >= TUNE.koThreshold || cause === 'blast' ? TUNE.koBase + dmg / 700 : 0);
     if (koTime > 0) this.knockout(dv, koTime);
     else {
@@ -556,6 +576,7 @@ export class Fighter {
   }
 
   knockout(dv = { x: 0, y: 0, z: 0 }, time = 1.2, dying = false) {
+    if (this.odeI !== undefined) return this._knockoutOde(dv, time, dying);
     if (this.state === 'ko') { this.koT = Math.max(this.koT, time); return; }
     const v = this.body.linvel();
     if (this.holding) this.dropHeld();
@@ -569,6 +590,40 @@ export class Fighter {
     this.ring.visible = false;
     this.game.audio.play('knockout', { pos: this.ragdoll.center(), vol: 0.8 });
     if (dying) this.game.vfx.stars(this.ragdoll.center(), 8);
+  }
+
+  /** ODE: Ballistica's knock-out is the same body going limp (balance 0, ball shrinks, brakes);
+   * the spaz counts knockout_ down itself and stands back up on its own. */
+  _knockoutOde(dv, time, dying) {
+    const g = this.game, o = g.ode;
+    if (this.holding) this.dropHeld();
+    o.knockoutMsg(this.odeI, Math.max(0, time) / 0.04 / 0.07);   // seconds -> knockout_ units of 40 ms (amt * 0.07)
+    if (dv.x || dv.y || dv.z) o.addVel(this.odeI, dv.x, dv.y, dv.z);
+    if (dying) o.dead(this.odeI, true);
+    this.os = o.read(this.odeI, this.os);
+    if (this.state === 'ko') { this.koT = Math.max(this.koT, time); return; }
+    this.state = 'ko';
+    this.koT = time;
+    this.dying = dying;
+    this.action = null;
+    this.ring.visible = false;
+    this.kin.setEnabled(false);
+    const c = this.center(_v2);
+    g.audio.play('knockout', { pos: c, vol: 0.8 });
+    if (dying) g.vfx.stars(c, 8);
+  }
+
+  _stepKOOde(dt) {
+    this.koT -= dt;
+    if (this.dying) { if (this.koT < 0 && !this.heldBy) this.eliminate('ko'); return; }
+    if (this.os.knockout <= 0 && this.koT < 0) {
+      this.state = 'normal';
+      this.ring.visible = true;
+      this.invuln = 0.3;
+      const t = this.body.translation();
+      this.kin.setTranslation({ x: t.x, y: t.y, z: t.z }, true);
+      this.kin.setEnabled(true);
+    }
   }
 
   _stepKO(dt, pressed) {
@@ -661,6 +716,21 @@ export class Fighter {
       if (d < bd) { bd = d; best = { kind: 'item', ent: it }; }
     }
     if (!best) { this.action = 'grabMiss'; this.actionT = 0; return; }
+    if (best.kind === 'fighter' && this.odeI !== undefined) {
+      // spaz.py PickupMessage -> hold_body = the touched body, hold_node = them; the node makes the
+      // spring joint and the picked-up spaz loses all balance (it stays awake)
+      // The pickup sphere (r 0.7) overlaps head, torso and pelvis of anyone in front; which of
+      // its contacts lands last is ODE hash-space order. spaz.py turns a roller grab into a torso
+      // grab, so we take the torso.
+      const o = best.ent;
+      g.ode.hold(this.odeI, o.odeI, 1);
+      o.heldBy = this; o.heldT = 0; o.escapeT = -1; o.grabAwake = o.state === 'normal';
+      this.holding = { kind: 'fighter', ent: o, ode: true };
+      this.pickupT = g.time;
+      g.audio.play('hurt_vocal', { pos: t, chance: 0.7 });
+      g.audio.play('grab', { pos: t });
+      return;
+    }
     if (best.kind === 'fighter') {
       const o = best.ent;
       // picked up while awake: in Ballistica they just lose all balance (go floppy) and can still
@@ -696,6 +766,7 @@ export class Fighter {
   _release() {
     const h = this.holding;
     if (!h) return null;
+    if (h.ode) { this.holding = null; return h; }
     this.game.phys.world.removeImpulseJoint(h.joint, true);
     this.holding = null;
     return h;
@@ -704,6 +775,7 @@ export class Fighter {
   dropHeld() {
     const h = this._release();
     if (!h) return;
+    if (h.ode) { this.game.ode.hold(this.odeI, -1); h.ent.heldBy = null; return; }
     if (h.kind === 'fighter') { h.ent.heldBy = null; const e = h.ent; if (e.grabAwake) e.koT = Math.min(e.koT, 0.3); this.game.later(0.15, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll)); }
     else { h.ent.heldBy = null; h.ent.setHeld(false); }
   }
@@ -721,6 +793,16 @@ export class Fighter {
   throwHeld(withBomb = false) {
     const h = this._release();
     if (!h) return;
+    if (h.ode) {   // SpazNode::Throw: power from the smoothed stick, force on them for 50 ms after the drop
+      const g = this.game, e = h.ent;
+      g.ode.throwHeld(this.odeI, withBomb, !!this.input.bomb);
+      e.heldBy = null; e.lastHitBy = this; e.lastHitT = g.time;
+      this.lastThrow = { t: g.time, ode: true };
+      this.action = 'throw'; this.actionT = 0;
+      this.stats.throws++;
+      g.audio.play('throw', { pos: this.body.translation(), vol: 0.8 });
+      return;
+    }
     // inherit the thrower's smoothed velocity: the spring holding a wriggling victim jerks the
     // thrower's body frame to frame, and one bad frame would otherwise cancel the whole throw
     const g = this.game, bv = this.body.linvel(), v = this.velSm || bv;
@@ -769,6 +851,7 @@ export class Fighter {
   // ------------------------------------------------------------------ render-rate update
   _holdPos() {
     const h = this.holding; if (!h) return null;
+    if (h.ode) { const p = h.ent.os.torso.p; return new THREE.Vector3(p[0], p[1], p[2]); }
     const b = h.kind === 'fighter' ? h.ent.ragdoll.bodies.spine : h.ent.body;
     if (!b) return null; const p = b.translation(); return new THREE.Vector3(p.x, p.y, p.z);
   }
@@ -794,7 +877,7 @@ export class Fighter {
 
   update(dt) {
     if (this.state === 'dead' || this.state === 'out') return;
-    if (this.state === 'ko') {
+    if (this.state === 'ko' && this.odeI === undefined) {
       this.ragdoll.drive();
       this.anim.compose(this._animState());   // face keeps acting while ragdolled
       this.anim.apply();

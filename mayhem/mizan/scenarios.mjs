@@ -85,7 +85,11 @@ const SCENARIOS = {
     MIZAN.bomb(2.6, 3.6, 0.3, 'ice'); S.run(0.5);
     const fr = S.f(1).buffs.frozen;
     MIZAN.input('v1', { mx: 1 }); S.run(1.0); const p1 = S.pos(1); S.run(0.5); const p2 = S.pos(1); MIZAN.input('v1', {});
-    const still = Math.hypot(p2[0] - p1[0], p2[2] - p1[2]) < 0.15 || S.f(1).state === 'ko';
+    // ODE spaz: freezing zeroes balance, so the statue topples (spaz_node.cc); what must hold is
+    // that the stick cannot drive it (the roller motor gets no force and no direction)
+    const os = S.f(1).os;
+    const still = MIZAN.game.ode ? os.balance === 0 && Math.abs(os.lrNorm) < 0.01 && Math.abs(os.udNorm) < 0.01
+      : Math.hypot(p2[0] - p1[0], p2[2] - p1[2]) < 0.15 || S.f(1).state === 'ko';
     return { ok: fr > 3.5 && still, detail: 'frozen for ' + fr.toFixed(2) + ' s; moved while frozen ' + Math.hypot(p2[0] - p1[0], p2[2] - p1[2]).toFixed(2) };`,
   sticky_sticks: `
     S.fresh(); S.place(0, -5, -3); S.place(1, 2, 3.0);

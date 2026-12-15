@@ -152,6 +152,19 @@ struct Spaz {
   int behavior_version_ = 2;
   bool head_back_ = false;
   float roll_amt_ = 0;  // spaz_pose roll_amt(): fed from JS (the leg circle), for the sway
+  // holding (SetHoldNode / Throw / DropHeldObject)
+  dJointID pickup_joint_ = nullptr;
+  Spaz* hold_node_ = nullptr;
+  int hold_body_ = 0;
+  bool throwing_ = false, throwing_with_bomb_button_ = false, bomb_pressed_ = false;
+  float throw_power_ = 0, throw_lr_ = 0, throw_ud_ = 0, last_pickup_time_ = -1e9f;
+  dBodyID BodyByID(int id) {
+    switch (id) { case kHeadBodyID: return head.body; case kPelvisBodyID: return pelvis.body;
+      case kRollerBodyID: return roller.body; default: return torso.body; }
+  }
+  void SetHoldNode(Spaz* a, int body_id, float scene_time_ms);
+  void DropHeldObject();
+  void Throw(bool with_bomb_button, float scene_time_ms);
 
   void MakeBody(Body* b, int id, int shape, float d1, float d2, float d3, float m1, float m2, float m3,
                 float density_mult, bool collides);
@@ -482,6 +495,12 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
     wake_slide_--;
   }
 
+  // if we're wanting to throw something...
+  if (throwing_) {
+    throwing_ = false;
+    DropHeldObject();
+  }
+
   // torso
   {
     dBodyID b = stand.body;
@@ -677,7 +696,150 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
   dJointSetAMotorParam(a_motor_brakes_, dParamVel2, 0.0f);
   dJointSetAMotorParam(a_motor_brakes_, dParamVel3, 0.0f);
 
+  // If we're in the process of throwing something
+  // ( we need to check have_thrown_ because otherwise we'll always think
+  //   we're throwing at game-time 0 since throw_start_ inits to that.)
+  if (have_thrown_ && scene_time_ms - throw_start_ < 50) {
+    Spaz* a = hold_node_;
+    if (a) {
+      dBodyID hb = a->BodyByID(hold_body_);
+      {
+        dVector3 f;
+        float power;
+        if (throw_power_ < 0.1f) {
+          power = -0.2f - 1 * (0.1f - throw_power_);
+        } else {
+          power = (throw_power_ - 0.1f) * 1.0f;
+        }
+        power *= 1.15f;  // change for 120hz
+        dBodyVectorToWorld(torso.body, 0, 60, 60, f);
+        // If we're pressing a direction, factor that in.
+        float lrf = throw_lr_;
+        float udf = throw_ud_;
+        BoxClampToCircle(&lrf, &udf);
+        // Blend based on magnitude of our locked in throw speed.
+        float d_len = sqrtf(lrf * lrf + udf * udf);
+        if (d_len > 0.0f) {
+          float dist = sqrtf(throw_lr_ * throw_lr_ + throw_ud_ * throw_ud_);
+          float sc = 1.0f / dist;
+          lrf *= sc;
+          udf *= sc;
+          float f2[3];
+          f2[0] = lrf * 50.0f;
+          f2[1] = 80.0f;
+          f2[2] = -udf * 50.0f;
+          if (d_len > 0.1f) {
+            f[0] = f2[0]; f[1] = f2[1]; f[2] = f2[2];
+          } else {
+            float blend = d_len / 0.1f;
+            f[0] = blend * f2[0] + (1.0f - blend) * f[0];
+            f[1] = blend * f2[1] + (1.0f - blend) * f[1];
+            f[2] = blend * f2[2] + (1.0f - blend) * f[2];
+          }
+        }
+        dBodyEnable(torso.body);  // wake it up
+        dBodyEnable(hb);          // wake it up
+        const dReal* p = dBodyGetPosition(hb);
+        float kick_back = -0.25f;
+        // Pro trick: if we throw while still holding bomb down, we throw backwards lightly.
+        if (bomb_pressed_ && !throwing_with_bomb_button_) {
+          float neg = -0.2f;
+          dBodyAddForceAtPos(hb, neg * power * f[0], fabsf(neg * power * f[1]), neg * power * f[2], p[0],
+                             p[1] - 0.1f, p[2]);
+          dBodyAddForceAtPos(torso.body, -neg * power * f[0], fabsf(-neg * power * f[1]), -neg * power * f[2],
+                             p[0], p[1] - 0.1f, p[2]);
+        } else {
+          dBodyAddForceAtPos(hb, power * f[0], fabsf(power * f[1]), power * f[2], p[0], p[1] - 0.1f, p[2]);
+          dBodyAddForceAtPos(torso.body, kick_back * power * f[0], kick_back * (fabsf(power * f[1])),
+                             kick_back * power * f[2], p[0], p[1] - 0.1f, p[2]);
+        }
+      }
+    }
+  } else {
+    // If we're no longer holding something and our throw is over, clear any ref we might have.
+    if (!holding_something_ && hold_node_) hold_node_ = nullptr;
+  }
+
   if (jump_ > 0) jump_ -= 1;
+}
+
+// ---------------------------------------------------------------- SpazNode::SetHoldNode (a spaz)
+void Spaz::SetHoldNode(Spaz* a, int body_id, float scene_time_ms) {
+  if (holding_something_) DropHeldObject();
+  hold_body_ = body_id;
+  hold_node_ = a;
+  holding_something_ = true;
+  last_pickup_time_ = scene_time_ms;
+  float hold_height = 1.08f;
+  float hold_forward = -0.05f;
+  // SpazNode::GetRigidBodyPickupLocations: obj (0,0,0), character (0,-0.15,0.05)
+  float hold_handle[3] = {0, 0, 0};
+  float hold_handle2[3] = {0.0f, -0.15f, 0.05f};
+  dBodyID b1 = torso.body;
+  dBodyID b2 = a->BodyByID(body_id);
+  const dReal* p1 = dBodyGetPosition(b1);
+  const dReal* p2 = dBodyGetPosition(b2);
+  const dReal* q1 = dBodyGetQuaternion(b1);
+  const dReal* q2 = dBodyGetQuaternion(b2);
+  dReal p1_old[3], p2_old[3], q1_old[4], q2_old[4];
+  for (int i = 0; i < 3; i++) { p1_old[i] = p1[i]; p2_old[i] = p2[i]; }
+  for (int i = 0; i < 4; i++) { q1_old[i] = q1[i]; q2_old[i] = q2[i]; }
+  dBodySetPosition(b1, -hold_handle2[0], -hold_handle2[1], -hold_handle2[2]);
+  dBodySetPosition(b2, -hold_handle[0], hold_height - hold_handle[1], hold_forward - hold_handle[2]);
+  dQuaternion q;
+  dQSetIdentity(q);
+  dBodySetQuaternion(b1, q);
+  dBodySetQuaternion(b2, q);
+  dJointID j = dJointCreateFixed(world->world, nullptr);
+  pickup_joint_ = j;
+  dJointAttach(j, b1, b2);
+  dJointSetFixed(j);
+  dJointSetFixedSpringMode(j, 1, 1, true);
+  dJointSetFixedAnchor(j, 0, hold_height, hold_forward, false);
+  dJointSetFixedParam(j, dParamLinearStiffness, 180);
+  dJointSetFixedParam(j, dParamLinearDamping, 10);
+  dJointSetFixedParam(j, dParamAngularStiffness, 4.0f);
+  dJointSetFixedParam(j, dParamAngularDamping, 0.3f);
+  dBodySetPosition(b1, p1_old[0], p1_old[1], p1_old[2]);
+  dBodySetPosition(b2, p2_old[0], p2_old[1], p2_old[2]);
+  dBodySetQuaternion(b1, q1_old);
+  dBodySetQuaternion(b2, q2_old);
+  // PickedUpMessage -> spaz.py: node 'picked_up' -> "Let's instantly lose our balance in this case."
+  a->balance_ = 0;
+}
+
+// ---------------------------------------------------------------- SpazNode::DropHeldObject
+void Spaz::DropHeldObject() {
+  if (holding_something_) {
+    if (pickup_joint_) {
+      dJointDestroy(pickup_joint_);
+      pickup_joint_ = nullptr;
+    }
+    holding_something_ = false;
+    hold_body_ = 0;
+  }
+}
+
+// ---------------------------------------------------------------- SpazNode::Throw
+void Spaz::Throw(bool with_bomb_button, float scene_time_ms) {
+  throwing_with_bomb_button_ = with_bomb_button;
+  if (holding_something_ && !throwing_) {
+    throw_start_ = scene_time_ms;
+    have_thrown_ = true;
+    float lrf = lr_smooth_;
+    float udf = ud_smooth_;
+    BoxClampToCircle(&lrf, &udf);
+    float scale = fabsf(sqrtf(lrf * lrf + udf * udf));
+    throw_power_ = 0.8f * (0.6f + 0.4f * scale);
+    // If we *just* picked it up, scale down our throw power slightly
+    float since_pick_up = scene_time_ms - last_pickup_time_;
+    if (since_pick_up < 500.0f) throw_power_ *= 0.4f + 0.6f * (since_pick_up / 500.0f);
+    // Lock in our throw direction.
+    throw_lr_ = lr_smooth_;
+    throw_ud_ = ud_smooth_;
+    // Make ourself a note to drop the item as soon as possible with this power.
+    throwing_ = true;
+  }
 }
 
 // ---------------------------------------------------------------- SpazNode::PreFilterCollision
@@ -920,9 +1082,42 @@ void bsSpazJump(int i) {
   s->jump_ = kTuning.jump_steps;
 }
 void bsSpazSetKnockout(int i, int steps) { g_world.spazzes[i]->knockout_ = steps; }
-void bsSpazSetHolding(int i, int holding) { g_world.spazzes[i]->holding_something_ = holding != 0; }
+// game-side holds (items in Rapier); a spaz held through bsSpazHold keeps its own flag
+// NodeMessageType::kKnockout: knockout_ = min(40, max(knockout_, amt * 0.07)); one unit lasts 5 steps
+// on the ground (10 in the air)
+void bsSpazKnockoutMsg(int i, float amt) {
+  Spaz* s = g_world.spazzes[i];
+  int k = (int)(amt * 0.07f);
+  if (k < 0) k = 0;
+  if (k < s->knockout_) k = s->knockout_;
+  s->knockout_ = k > 40 ? 40 : k;
+}
+void bsSpazSetHolding(int i, int holding) { Spaz* s = g_world.spazzes[i]; if (!s->pickup_joint_ && !s->throwing_) s->holding_something_ = holding != 0; }
 void bsSpazSetThrown(int i) { g_world.spazzes[i]->have_thrown_ = true; g_world.spazzes[i]->throw_start_ = g_world.time_ms; }
 void bsSpazSetRollAmt(int i, float roll) { g_world.spazzes[i]->roll_amt_ = roll; }
+// SpazNode::SetFrozen -> UpdateJoints -> SpazPose::ApplyRestPose (the pelvis is the only core joint
+// in it): frozen locks the joint at its current angle and stiffens it into a statue
+void bsSpazSetFrozen(int i, int on) {
+  Spaz* s = g_world.spazzes[i];
+  bool val = on != 0;
+  if (val == s->frozen_) return;
+  s->frozen_ = val;
+  if (!s->frozen_) dBodyEnable(s->head.body);
+  float l_still_scale = 1.0f, l_damp_scale = 1.0f, a_stiff_scale = 1.0f, a_damp_scale = 1.0f;
+  if (val) {
+    l_still_scale *= 5.0f;
+    l_damp_scale *= 0.2f;
+    a_stiff_scale *= 1000.0f;
+    a_damp_scale *= 0.2f;
+  } else {
+    dQFromAxisAndAngle(s->pelvis_joint_->qrel, 1, 0.0f, 0.0f, -0.4f);
+  }
+  s->pelvis_joint_->linearStiffness = kTuning.pelvis_linear_stiffness * l_still_scale;
+  s->pelvis_joint_->linearDamping = kTuning.pelvis_linear_damping * l_damp_scale;
+  s->pelvis_joint_->angularStiffness = kTuning.pelvis_angular_stiffness * a_stiff_scale;
+  s->pelvis_joint_->angularDamping = kTuning.pelvis_angular_damping * a_damp_scale;
+  if (val) ballistica::base::JointFixedEFFreezeAngle(s->pelvis_joint_);
+}
 void bsSpazSetDead(int i, int dead) { g_world.spazzes[i]->dead_ = dead != 0; }
 
 // Scene::Step: nodes step, then Dynamics::Process (collide, QuickStep, empty contacts)
@@ -1004,6 +1199,18 @@ void bsSpazSetEnabled(int i, int on) {
   }
   if (on) { s->knockout_ = 0; s->balance_ = 0; s->ball_size_ = 1.0f; }
 }
+// pick up another spaz by one of its bodies (0 head, 1 torso, 2 pelvis); -1 holder drops
+void bsSpazHold(int i, int other, int body_id) {
+  Spaz* s = g_world.spazzes[i];
+  if (other < 0) { s->DropHeldObject(); s->hold_node_ = nullptr; return; }
+  s->SetHoldNode(g_world.spazzes[other], body_id, g_world.time_ms);
+}
+void bsSpazThrow(int i, int with_bomb_button, int bomb_pressed) {
+  Spaz* s = g_world.spazzes[i];
+  s->bomb_pressed_ = bomb_pressed != 0;
+  s->Throw(with_bomb_button != 0, g_world.time_ms);
+}
+int bsSpazHolding(int i) { return g_world.spazzes[i]->holding_something_ ? 1 : 0; }
 int bsDebugContacts(float* out) { memcpy(out, g_world.dbg, sizeof(float) * 10 * g_world.dbg_count); return g_world.dbg_count; }
 int bsWorldContactCount() { return g_world.contact_count; }
 float bsWorldTimeMs() { return g_world.time_ms; }
