@@ -14,12 +14,12 @@ const SCENARIOS = {
     S.fresh(); S.place(0, 0, 4.6, Math.PI); S.place(1, -7, -4);
     let maxY = 0, onRing = 0;
     MIZAN.input('v0', { mz: -1 });
-    for (let i = 0; i < 70; i++) { S.run(1 / 60); const p = S.pos(0); maxY = Math.max(maxY, p[1]); if (p[1] > 0.85 && Math.abs(p[2] + 0.3) < 2.0) onRing++; }
+    for (let i = 0; i < 110; i++) { S.run(1 / 60); const p = S.pos(0); maxY = Math.max(maxY, p[1]); if (p[1] > 0.85 && Math.abs(p[2] + 0.3) < 2.0) onRing++; }
     MIZAN.input('v0', {});
     return { ok: onRing > 8, detail: 'walked up the apron: frames standing on the mat ' + onRing + ', max centre height ' + maxY.toFixed(2) + ' (ground 0.65, mat 0.97)' };`,
   bridge_cross: `
     S.fresh(); S.place(0, -6.5, 0, -Math.PI / 2); S.place(1, 6, -4);
-    S.hold(0, { mx: -1 }, 1.15); S.run(0.6);
+    S.hold(0, { mx: -1 }, 1.7); S.run(0.6);
     const p = S.pos(0), st = S.f(0).state;
     return { ok: p[0] < -11.5 && p[1] > 0.3 && st === 'normal', detail: 'reached ' + p.join(',') + ' state ' + st };`,
   edge_punch: `
@@ -45,9 +45,9 @@ const SCENARIOS = {
     S.run(0.4);
     S.hold(0, { grab: true }, 0.05); S.run(0.25);
     const held = !!S.f(0).holding;
-    S.hold(0, { mz: 1 }, 0.3); S.hold(0, { mz: 1, grab: true }, 0.05); S.run(1.5);
+    S.hold(0, { mz: 1 }, 0.7); const pb = S.pos(1); S.hold(0, { mz: 1, grab: true }, 0.05); const lt = S.f(0).lastThrow, pa = S.pos(1); S.run(0.3); const pc = S.pos(1); S.run(1.2);
     const p = S.pos(1), elim = S.events().find((e) => e.type === 'eliminated' && e.who === 'P2');
-    return { ok: held && (p[2] > 5.5 || !!elim), detail: 'held ' + held + ' victim at ' + p.join(',') + (elim ? ' eliminated:' + elim.cause : '') };`,
+    return { ok: held && (p[2] > 5.5 || !!elim), detail: 'held ' + held + ' before ' + pb + ' at throw ' + pa + ' +0.3 ' + pc + ' throw ' + JSON.stringify(lt) + ' victim at ' + p.join(',') + (elim ? ' eliminated:' + elim.cause : '') };`,
   bounce_pad: `
     S.fresh(); S.place(1, -6, -3);
     const b = MIZAN.game.arena.bouncers[0];
@@ -86,12 +86,13 @@ const SCENARIOS = {
     return { ok: fr > 3.5 && still, detail: 'frozen for ' + fr.toFixed(2) + ' s; moved while frozen ' + Math.hypot(p2[0] - p1[0], p2[2] - p1[2]).toFixed(2) };`,
   sticky_sticks: `
     S.fresh(); S.place(0, -5, -3); S.place(1, 2, 3.0);
+    const pv = S.pos(1);
     MIZAN.throwBomb('sticky', [0.6, 1.0, 3.0], [6, 1.5, 0], 0); S.run(0.5);
-    const b = MIZAN.bombs()[0] || {};
+    const b = MIZAN.bombs()[0] || {}; b.victimAtThrow = pv;
     const p0 = S.pos(1); S.hold(1, { mx: 1 }, 0.6); const p1 = S.pos(1); const b1 = MIZAN.bombs()[0] || {};
     const rode = b1.pos && Math.hypot(b1.pos[0] - p1[0], b1.pos[2] - p1[2]) < 0.8;
     S.run(3);
-    return { ok: b.stuck === 'P2' && rode && S.audio().some((e) => e.event === 'explosion'), detail: 'stuck to ' + b.stuck + ', rode along ' + rode + ', bomb ' + JSON.stringify(b1.pos) + ' victim ' + p1.join(',') };`,
+    return { ok: b.stuck === 'P2' && rode && S.audio().some((e) => e.event === 'explosion'), detail: 'victim at throw ' + b.victimAtThrow + ' stuck to ' + b.stuck + ', rode along ' + rode + ', bomb ' + JSON.stringify(b1.pos) + ' victim ' + p1.join(',') };`,
   impact_on_contact: `
     S.fresh(); S.place(0, -5, -3); S.place(1, 4, -3);
     MIZAN.throwBomb('impact', [-1, 2.5, 2], [2, 2, 0], 0);
@@ -176,6 +177,41 @@ const SCENARIOS = {
     MIZAN.input('v0', { mz: 1, bomb: true, grab: true }); S.run(1 / 60);   // ...then throw with grab
     MIZAN.input('v0', {}); const lt = S.f(0).lastThrow;
     return { ok: lt && lt.pro && lt.dv[2] < 0, detail: JSON.stringify(lt) };`,
+  run_buildup: `
+    S.fresh(); S.place(0, -7.0, -4.6, Math.PI / 2); S.place(1, 7, 4);
+    const sp = (i) => { const v = S.f(i).body.linvel(); return Math.hypot(v.x, v.z); };
+    const curve = [];
+    for (let k = 0; k < 11; k++) { S.hold(0, { mx: 1 }, 0.25); curve.push(sp(0).toFixed(2)); }
+    const top = 6.45 * S.f(0).def.speed, early = +curve[0], late = +curve[10], xEnd = S.pos(0)[0];
+    S.fresh(); S.place(0, -6, -4.6, Math.PI / 2); S.place(1, 7, 4);
+    S.hold(0, { mx: 1, walk: true }, 1.2); const walk = sp(0);
+    return { ok: early < 3.6 && late > top * 0.8 && late < top * 1.1 && walk < 2.8, detail: 'speed every 0.25 s [' + curve.join(' ') + '] top ' + top.toFixed(2) + ' (end x ' + xEnd.toFixed(1) + '), walk button ' + walk.toFixed(2) };`,
+  grab_delay_cooldown: `
+    S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.75, Math.PI);
+    MIZAN.input('v0', { grab: true }); S.run(1 / 60); MIZAN.input('v0', {});
+    const instant = !!S.f(0).holding; S.run(0.1); const after = !!S.f(0).holding;
+    return { ok: !instant && after && S.f(0).holding.kind === 'fighter', detail: 'held on press frame ' + instant + ', held 0.1 s later ' + after };`,
+  carry_walks: `
+    S.fresh(); S.place(0, -6, -5, Math.PI / 2); S.place(1, -5.3, -5, -Math.PI / 2);
+    S.f(1).knockout({ x: 0, y: 0, z: 0 }, 6); S.run(0.4);
+    S.hold(0, { grab: true }, 0.05); S.run(0.2);
+    const held = !!S.f(0).holding;
+    S.hold(0, { mx: 1 }, 1.5); const v = S.f(0).body.linvel(), sp = Math.hypot(v.x, v.z);
+    return { ok: held && sp < 2.9, detail: 'holding ' + held + ', speed while carrying ' + sp.toFixed(2) + ' m/s (walk pace ' + (0.3 * 7.68 * S.f(0).def.speed).toFixed(2) + ')' };`,
+  held_punch_escape: `
+    S.fresh(); S.place(0, 2, -5, 0); S.place(1, 2, -4.3, Math.PI);
+    S.hold(0, { grab: true }, 0.05); S.run(0.2);
+    const held = S.f(0).holding?.kind === 'fighter';
+    const hp0 = S.f(0).hp;
+    S.hold(1, { punch: true }, 0.05); S.run(0.3);
+    const free = !S.f(0).holding;
+    return { ok: held && free && S.f(0).hp < hp0, detail: 'grabbed awake ' + held + ', escaped by punching ' + free + ', holder hp ' + hp0 + '->' + S.f(0).hp };`,
+  held_overhead: `
+    S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.75, Math.PI);
+    S.hold(0, { grab: true }, 0.05);
+    const tr = []; let low = 0;
+    for (let k = 0; k < 12; k++) { S.run(0.15); const d = S.pos(1)[1] - S.pos(0)[1]; tr.push(d.toFixed(2)); if (k >= 2 && S.f(0).holding && d < 0.5) low++; }
+    return { ok: !!S.f(0).holding && low === 0, detail: 'victim centre above holder every 0.15 s [' + tr.join(' ') + '] holding ' + !!S.f(0).holding + ' victim ' + S.f(1).state + ' koT ' + S.f(1).koT.toFixed(2) };`,
   no_nans_4bots: `
     S.fresh({ bots: true, four: true });
     let bad = null;

@@ -15,7 +15,8 @@ npm run build      # static build in dist/
 - Keyboard B: arrow keys to move, K/J/L/I for the same actions.
 - Gamepad: A jump, X punch, Y grab, B bomb.
 - Running punches hit much harder.
-- Grab a dazed opponent, carry them to the edge and throw.
+- You start at a walk and build up to a sprint (Ballistica's gear-up). Reverse at full speed to skid.
+- Grab (it lands a beat after the press) to lift an opponent overhead, carry them to the edge and throw. If you are the one being carried, punch to break free.
 - Press bomb to pull one out, press again (or punch/grab) to throw. Push the stick to aim; running throws go furthest. These rules are ported from Ballistica.
 
 ## What's inside

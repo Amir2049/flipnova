@@ -50,3 +50,33 @@ The camera port is covered by `tests/camera.test.mjs`; each mechanic has a MIZAN
 
 Measured in the real game (MIZAN scenarios): a standing bomb throw lands 1.3 m ahead and a running one 7.3 m ahead.
 Bot stats over 90 s (4 bots, seed 3) after the change: jumps 36/min, bombs 15.6/min, self-falls 1.4/min.
+
+## Update: running, grabbing and funny animation
+
+| Ballistica source (MIT) | Ported to | What |
+|---|---|---|
+| `SpazNode` run/gear-up and `kSpazPhysicsTuningBgLimbs` | `Fighter.update` locomotion, `TUNE.walkSpeed` and related | Roller-ball run: target speed = 0.3 m × (7.68 × walk scale + gear × run gas × 15). Gear = smoothed speed / 7 (0.985 up, 0.94 down per 8 ms). Run gas eases in (0.95 per step) and drops while carrying or airborne. Uphill 0.2 slower, downhill 0.1 faster. Motor 36 m/s² plus an idle brake. You start at a walk (about 2.3 m/s) and build up to about 6.45 m/s. |
+| `SpazNode` pickup and `pickup_joint` | `Fighter._tryGrab`, `hold`, `_stepKO` | The grab lands 64 ms after the press and has a 352 ms cooldown. What you hold hangs on a spring joint (stiffness 180, damping 10 for 1.392 kg, scaled to our masses), so it bobs and wobbles. A held wrestler is floppy, struggles, and can punch the carrier to escape (in Ballistica any damage makes the carrier drop what it holds). Carrying forces a walk. |
+
+Our own additions (not in Ballistica): a comedy animation layer in `src/game/animator.js`:
+- arms pinwheel at full sprint;
+- a skid when you reverse at speed (leaning back, arms flailing, dust);
+- knees shake and the face strains while lifting a wrestler;
+- a star jump for El Relámpago and a cannonball tuck for Titan;
+- lunging arms on a grab and a stumble on a miss;
+- idle taunts after 2.5 s (Titan bounces his pecs, El Relámpago waves you over).
+
+`node mizan/poses.mjs` stages each of these in the real game and saves close-up crops to `out/poses/`.
+
+The throw now inherits the carrier's velocity smoothed over 0.12 s. Without that, the spring of a struggling victim could jerk the carrier on the throw frame and cancel the throw.
+
+An old render bug was fixed along the way. The animator reset the hips bone every frame, including while the ragdoll owned it. Knocked-out wrestlers were therefore drawn where they fell, while their bodies flew elsewhere.
+
+Measured with the MIZAN scenarios (28/28 pass):
+- speed every 0.25 s from a standstill: 2.56, 3.08, 3.50 … 5.01 m/s after 2.75 s (top 6.06 for Titan);
+- the walk button holds it at 2.16;
+- carrying: 1.5 m/s;
+- a held victim stays 0.7–1.8 m above the carrier's centre;
+- punching out works and costs the carrier 40 HP.
+
+Bots over 90 s (seed 3): jumps 31.5/min, punches 30.8 (27.2 hits), self-falls 0.7/min, knocked off 9.3/min.

@@ -8,6 +8,7 @@ export function installMizan(game, ui) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const M = {
     ready: false, game, ui,
+    THREE,
     manual(on = true) { game.manual = on; },
     /** advance n render frames of dt seconds each (sim + render), deterministic */
     step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) game.frame(dt, i === n - 1); return M.state(); },

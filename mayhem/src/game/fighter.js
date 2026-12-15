@@ -11,9 +11,14 @@ import { shieldAbsorb } from './powerups.js';
 
 export const TUNE = {
   hp: 1000,
-  walk: 3.9, run: 3.0,            // max speed = (walk + run*gear) * charSpeed
-  gearUp: 0.55,                    // seconds to reach full run
-  accelGround: 42, brake: 34,
+  // Running, ported from Ballistica's roller-ball motor (spaz_node.cc + kSpazPhysicsTuningBgLimbs):
+  // target speed = r * (walk_speed * walkScale + gear * runGas * run_speed_add) with r = 0.3 m ball,
+  // gear = smoothedSpeed / gear_up_speed (so speed feeds back into gear: the run builds up), speed
+  // smoothing 0.985 up / 0.94 down per 8 ms step, run gas 0.95 up / 0.5 down, lost while holding
+  // something or airborne. Motor force 15 / 0.3 m on 1.392 kg = 36 m/s^2. Top speed ~6.45 m/s.
+  ballR: 0.3, walkSpeed: 7.68, runSpeedAdd: 15.0, gearUpSpeed: 7.0, smoothUp: 0.985, smoothDown: 0.94,
+  uphillSlow: 0.2, downhillBoost: 0.1, motorAccel: 36, brakeIdle: 9.6,
+  topSpeed: 6.45,
   // Jump, ported from Ballistica's spaz (spaz_physics_tuning.h + SpazNode::SetJumpPressed): the leg
   // spring pushes for jump_steps = 7 sim steps of 8 ms, so a press counts only within ~56 ms of
   // touching ground (no coyote time beyond that), there is no variable height, and the cooldown is
@@ -82,7 +87,7 @@ export class Fighter {
     this.lives = 0;
     this.state = 'out';
     this.yaw = 0;
-    this.gear = 0;
+    this.gear = 0; this.runGas = 0; this.speedSm = 0; this.skid = 0; this.idleT = 0; this.grabT = -1; this.grabCD = 0;
     this.grounded = false;
     this.airT = 0;
     this.jumpBuf = 0;
@@ -153,7 +158,7 @@ export class Fighter {
     this.body.setEnabled(true);
     this.body.setTranslation({ x: p.x, y: p.y + TUNE.centerY, z: p.z }, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    this.yaw = yaw; this.gear = 0; this.stun = 0; this.koT = 0; this.action = null;
+    this.yaw = yaw; this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
     this.holding = null; this.heldBy = null;
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
@@ -209,19 +214,44 @@ export class Fighter {
     }
     this.prevVy = v.y;
 
-    // --- locomotion
+    // --- locomotion (Ballistica roller-ball run, see TUNE)
     let mx = this.stun > 0 ? 0 : this.input.mx, mz = this.stun > 0 ? 0 : this.input.mz;
     const mag = Math.min(1, Math.hypot(mx, mz));
-    if (mag > 0.3 && !this.input.walk) this.gear = Math.min(1, this.gear + dt / TUNE.gearUp); else this.gear = Math.max(0, this.gear - dt * 3);
-    let maxSpd = (TUNE.walk + TUNE.run * this.gear) * this.def.speed * mag;
-    if (this.holding) maxSpd *= 0.78;
+    const k8 = dt / 0.008;                                     // per-8ms-step rates -> this step
+    let walkScale = 1, speedScale = 1, vyB = v.y;
+    if (this.grounded) {
+      if (vyB < 0) { vyB *= 2; walkScale = 1 - vyB * TUNE.downhillBoost; }
+      else { speedScale = walkScale = Math.max(0, 1 - vyB * TUNE.uphillSlow); vyB = 0; }
+    }
+    const spd = Math.hypot(v.x, vyB, v.z) * speedScale;
+    const sm = Math.pow(spd > this.speedSm ? TUNE.smoothUp : TUNE.smoothDown, k8);
+    this.speedSm = sm * this.speedSm + (1 - sm) * spd;
+    const running = !this.input.walk && !this.holding && mag > 0 && !(this.lastThrow && g.time - this.lastThrow.t < 0.2);
+    if (running) {
+      const tgt = mag * mag < 0.3 ? (mag * mag) / 0.3 : 1;
+      const s2 = Math.pow(tgt > this.runGas ? 0.95 : 0.5, k8);
+      this.runGas = s2 * this.runGas + (1 - s2) * tgt;
+    } else this.runGas = Math.max(0, this.runGas - 0.02 * k8);
+    if (this.holding) this.runGas = Math.max(0, this.runGas - 0.05 * k8);
+    if (!this.grounded) this.runGas = Math.max(0, this.runGas - 0.05 * k8);
+    this.gear = Math.min(1, this.speedSm / TUNE.gearUpSpeed);
+    let maxSpd = TUNE.ballR * (walkScale * TUNE.walkSpeed + this.gear * this.runGas * TUNE.runSpeedAdd) * this.def.speed * mag;
     if (this.action === 'punch') maxSpd *= 0.6;
     const dx = mag > 0.05 ? (mx / Math.max(mag, 1e-3)) * maxSpd : 0, dz = mag > 0.05 ? (mz / Math.max(mag, 1e-3)) * maxSpd : 0;
-    const acc = (this.grounded ? (mag > 0.05 ? TUNE.accelGround : TUNE.brake) : TUNE.accelAir) * dt;
+    // motor (ground only); idle brakes add (1 - min(1, 5|stick|)^3) * (1 - runGas) of brake force
+    const idle = 1 - Math.pow(Math.min(1, mag * 5), 3);
+    const acc = (this.grounded ? TUNE.motorAccel + TUNE.brakeIdle * idle * (1 - this.runGas) : TUNE.accelAir) * dt;
     let ex = dx - v.x, ez = dz - v.z;
     const el = Math.hypot(ex, ez);
     if (this.stun <= 0 && el > acc) { ex *= acc / el; ez *= acc / el; }
     if (this.stun > 0) { ex = 0; ez = 0; }
+    this.idleT = mag < 0.05 && !this.action && !this.holding && this.grounded && this.stun <= 0 ? this.idleT + dt : 0;
+    // skid: stick pushed hard against a fast run -> a comedy skid (animation + dust)
+    const along = (v.x * mx + v.z * mz) / (Math.hypot(v.x, v.z) * mag || 1);
+    this.skid = this.grounded && mag > 0.5 && Math.hypot(v.x, v.z) > 4 && along < -0.3 ? 0.25 : Math.max(0, (this.skid || 0) - dt);
+    if (this.skid > 0.2 && Math.random() < dt * 30) g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 2, color: 0xd9c49a, size: 0.18, speed: 1.0, flat: true });
+    if (!this.velSm) this.velSm = { x: v.x, y: v.y, z: v.z };
+    { const a = 1 - Math.exp(-dt / 0.12); this.velSm.x += (v.x - this.velSm.x) * a; this.velSm.y += (v.y - this.velSm.y) * a; this.velSm.z += (v.z - this.velSm.z) * a; }
     let vy = v.y;
     // --- jump (buffered + coyote time)
     if (pressed('jump')) this.jumpBuf = TUNE.jumpBuffer;
@@ -252,7 +282,11 @@ export class Fighter {
     // Ballistica: with something in hand, punch, pick-up and bomb ALL throw it (SetPunchPressed /
     // SetPickupPressed / SetBombPressed -> Throw)
     if (pressed('punch')) { if (this.holding) this.throwHeld(false); else if (this.punchCD <= 0) this._startPunch(); }
-    if (pressed('grab')) { if (this.holding) this.throwHeld(false); else this._tryGrab(); }
+    // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
+    // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
+    this.grabCD -= dt;
+    if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.grabCD <= 0) { this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
+    if (this.grabT >= 0) { this.grabT -= dt; if (this.grabT < 0 && !this.holding) this._tryGrab(); }
     if (pressed('bomb')) {
       if (this.holding) this.throwHeld(true);
       else if (!this.holding && (this.buffs.mines > 0 || this.bombsOut < this.bombCap)) {
@@ -373,12 +407,24 @@ export class Fighter {
     }
     this._ragVy = rv.y;
     if (this.heldBy) {
-      if (['punch', 'jump', 'grab', 'bomb'].some(pressed)) this.mash++;
       this.heldT += dt;
-      if ((this.mash >= 7 || this.heldT > 3.2) && !this.dying) { this.heldBy.dropHeld(); this.koT = 0.15; }
+      this.koT -= dt * 0.5;            // knockout wears off at half speed off the ground (spaz_node.cc)
+      // struggle: kick and wriggle on the holder's spring (pure comedy, small impulses)
+      if (Math.random() < dt * 9) this.ragdoll.wiggle?.(1.2);
+      // punch the holder to escape: in Ballistica ANY damage makes a spaz drop what it holds
+      const awake = !this.dying && (this.grabAwake || this.koT <= 0);
+      if (awake && pressed('punch') && this.escapeT < 0) { this.escapeT = 0.1; this.anim.hit(0.2); }
+      if (this.escapeT >= 0 && (this.escapeT -= dt) < 0) {
+        const h = this.heldBy, hc = h.body.translation();
+        g.audio.play('punch_hit', { pos: hc, vol: 0.7 });
+        g.vfx.impact(hc.x, hc.y + 0.9, hc.z, 60);
+        h.takeHit(40, { x: 0, y: 0.5, z: 0 }, this, 'punch');
+        if (h.holding?.ent === this) h.dropHeld();
+        this.koT = Math.min(this.koT, 0.3);
+      }
       return;
     }
-    this.koT -= dt;
+    this.koT -= dt * (this.ragdoll.speed() > 2.5 ? 0.5 : 1);
     if (this.dying && this.koT < 0) { this.eliminate('ko'); return; }
     if (this.koT <= 0 && this.ragdoll.speed() < 3.5) this.getUp();
   }
@@ -442,9 +488,13 @@ export class Fighter {
     if (!best) { this.action = 'grabMiss'; this.actionT = 0; return; }
     if (best.kind === 'fighter') {
       const o = best.ent;
-      if (o.state === 'normal') o.knockout({ x: 0, y: 1, z: 0 }, 1.5);
-      o.heldBy = this; o.mash = 0; o.heldT = 0;
+      // picked up while awake: in Ballistica they just lose all balance (go floppy) and can still
+      // punch; here that is a ragdoll flagged 'grabAwake' so the punch-to-escape works at once
+      o.grabAwake = o.state === 'normal';
+      if (o.state === 'normal') o.knockout({ x: 0, y: 1, z: 0 }, 0.6);
+      o.heldBy = this; o.heldT = 0; o.escapeT = -1;
       o.ragdoll.setGroups(GROUPS.held);
+      g.audio.play('hurt_vocal', { pos: t, chance: 0.7 });
     }
     this.hold(best);
     g.audio.play('grab', { pos: t });
@@ -452,13 +502,17 @@ export class Fighter {
 
   hold(h) {
     const W = this.game.phys.world;
-    const anchor = { x: 0, y: 0.95 * this.scale, z: 0.12 };
+    // Held overhead on a SPRING, like Ballistica's pickup joint (fixed joint in spring mode, hold
+    // height 1.08 over the torso, linear stiffness 180 / damping 10 for a 1.392 kg spaz): same
+    // frequency and damping ratio on our masses, so what you carry bobs and wobbles.
+    const anchor = { x: 0, y: (h.kind === 'fighter' ? 1.3 : 1.05) * this.scale, z: -0.05 };
     let body;
     if (h.kind === 'fighter') body = h.ent.ragdoll.bodies.spine;
     else { body = h.ent.body; h.ent.heldBy = this; h.ent.setHeld(true); }
     const t = this.body.translation();
-    body.setTranslation({ x: t.x + anchor.x, y: t.y + anchor.y + 0.15, z: t.z + anchor.z }, true);
-    const jd = RAPIER.JointData.spherical(anchor, { x: 0, y: 0, z: 0 });
+    body.setTranslation({ x: t.x + anchor.x, y: t.y + anchor.y, z: t.z + anchor.z }, true);
+    const m = h.kind === 'fighter' ? h.ent.ragdoll.mass() : body.mass();
+    const jd = RAPIER.JointData.spring(0, 180 / 1.392 * m, 10 / 1.392 * m, anchor, { x: 0, y: 0, z: 0 });
     h.joint = W.createImpulseJoint(jd, this.body, body, true);
     this.holding = h;
     this.pickupT = this.game.time;
@@ -475,7 +529,7 @@ export class Fighter {
   dropHeld() {
     const h = this._release();
     if (!h) return;
-    if (h.kind === 'fighter') { h.ent.heldBy = null; const e = h.ent; this.game.later(0.15, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll)); }
+    if (h.kind === 'fighter') { h.ent.heldBy = null; const e = h.ent; if (e.grabAwake) e.koT = Math.min(e.koT, 0.3); this.game.later(0.15, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll)); }
     else { h.ent.heldBy = null; h.ent.setHeld(false); }
   }
 
@@ -492,7 +546,9 @@ export class Fighter {
   throwHeld(withBomb = false) {
     const h = this._release();
     if (!h) return;
-    const g = this.game, v = this.body.linvel();
+    // inherit the thrower's smoothed velocity: the spring holding a wriggling victim jerks the
+    // thrower's body frame to frame, and one bad frame would otherwise cancel the whole throw
+    const g = this.game, bv = this.body.linvel(), v = this.velSm || bv;
     let lr = this.input.mx, ud = this.input.mz;
     const dLen = Math.min(1, Math.hypot(lr, ud));
     let tp = 0.8 * (0.6 + 0.4 * dLen);
@@ -519,7 +575,7 @@ export class Fighter {
       e.heldBy = null;
       const rv = e.ragdoll.velocity();
       e.ragdoll.applyImpulseAll({ x: vel.x - rv.x, y: vel.y - rv.y, z: vel.z - rv.z });
-      e.koT = Math.max(e.koT, 1.0);
+      e.koT = e.grabAwake ? Math.min(e.koT, 0.35) : e.koT;   // thrown: floppy until they land and stop
       e.lastHitBy = this; e.lastHitT = g.time;
       g.later(0.18, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll));
     } else {
@@ -543,7 +599,7 @@ export class Fighter {
     const tgt = this.game.nearestEnemy?.(this);
     if (tgt) { const c = tgt.center(_v); const t = this.body.translation(); lookYaw = angleDiff(this.yaw, Math.atan2(c.x - t.x, c.z - t.z)); }
     return {
-      speed: sp, maxSpeed: (TUNE.walk + TUNE.run) * this.def.speed, grounded: this.grounded, vy: v.y,
+      speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,
       action: this.action, actionT: this.actionT, side: this.side, holding: !!this.holding,
       celebrate: this.celebrate, hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
       accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),

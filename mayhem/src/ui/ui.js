@@ -113,7 +113,7 @@ export class UI {
     const p = el('div', 'panel');
     p.innerHTML = `<h2>HOW TO BRAWL</h2><div class="help">
       Knock everyone off the mesa — or wallop them until they go <b>poof</b>. Last wrestler standing takes the round.<br>
-      <b>Run</b> builds speed: <b>running punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>.<br>
+      <b>Run</b> builds speed: <b>running punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>. Being carried? <b>Punch</b> to break free.<br>
       <b>Bombs</b>: press to pull one out, press again to throw (3-second fuse). Punch or grab also throws whatever you hold; push the stick to aim, run for distance. Crates and barrels can be thrown too. Bounce on the giant mushroom! Cross the plank bridges to the side islets for power-ups.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · Start pause

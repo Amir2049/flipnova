@@ -41,7 +41,7 @@ export class Animator {
     this.squash = 0; this.squashV = 0;
     this.flinch = 0;
     this.lean = 0;
-    this.runAmt = 0;
+    this.runAmt = 0; this.gearAmt = 0; this.skidAmt = 0; this.strain = 0; this.idleAmt = 0;
     this.airBlend = 0;
     this.guard = 1;
     this.stepFps = opts.stepFps ?? 24;   // stop-motion pose stepping (0 = continuous)
@@ -56,6 +56,12 @@ export class Animator {
   set(name, x = 0, y = 0, z = 0) {
     const p = this.pose[name] || (this.pose[name] = [0, 0, 0]);
     p[0] += x; p[1] += y; p[2] += z;
+  }
+
+  /** override a joint toward a target pose by weight w (0 keeps what's there, 1 replaces it) */
+  blendTo(name, x = 0, y = 0, z = 0, w = 1) {
+    const p = this.pose[name] || (this.pose[name] = [0, 0, 0]);
+    p[0] += (x - p[0]) * w; p[1] += (y - p[1]) * w; p[2] += (z - p[2]) * w;
   }
 
   apply() {
@@ -95,6 +101,10 @@ export class Animator {
     this.airBlend = damp(this.airBlend, s.grounded ? 0 : 1, 14, dt);
     this.lean = damp(this.lean, s.accel || 0, 6, dt);
     this.flinch = Math.max(0, this.flinch - dt * 3.2);
+    this.gearAmt = damp(this.gearAmt, s.grounded ? clamp(((s.gear || 0) - 0.4) / 0.3, 0, 1) : this.gearAmt, 6, dt);
+    this.skidAmt = damp(this.skidAmt, s.skid > 0 ? 1 : 0, 18, dt);
+    this.strain = damp(this.strain, s.holdingFighter ? 1 : 0, 6, dt);
+    this.idleAmt = damp(this.idleAmt, (s.idleT || 0) > 2.5 ? 1 : 0, 4, dt);
     this.guard = damp(this.guard, s.holding || s.celebrate ? 0 : 1, 8, dt);
     this.blinkT -= dt;
     if (this.blinkT < 0) { this.blink = 0.14; this.blinkT = 1.8 + Math.random() * 3.2; }
@@ -139,8 +149,11 @@ export class Animator {
       this.set('shin' + S, air * (up ? 1.2 : 0.7));
     }
     const bob = Math.abs(Math.cos(ph)) * 0.035 * ra * ground;
-    this.bones.hips.position.copy(this.rest.hips.lp);
-    this.bones.hips.position.y += (bob - crouch * 0.22) / this.baseScale * 1;
+    // the ragdoll owns the hips while it is active (it places them in the world): never reset them here
+    if (!(this.frozenBones && this.frozenBones.has('hips'))) {
+      this.bones.hips.position.copy(this.rest.hips.lp);
+      this.bones.hips.position.y += (bob - crouch * 0.22) / this.baseScale * 1;
+    }
     this.set('hips', 0, Math.sin(ph) * 0.2 * ra * ground);
     this.set('spine', 0.08 * ra + this.lean * 0.12 + crouch * 0.5 + breathe * 0.3, -Math.sin(ph) * 0.12 * ra);
     this.set('chest', 0.06 * ra + breathe, -Math.sin(ph) * 0.14 * ra);
@@ -166,6 +179,81 @@ export class Animator {
     }
     if (!s.grounded && s.vy < -3) mt.ooh = 0.8;
     if (!s.grounded && s.vy > 2) mt.open = 0.6;
+
+    // ---------------------------------------------------------------- comedy layer (our own)
+    {
+      const L = [['L', 1], ['R', -1]];
+      // full-gear "panic sprint": arms pinwheel in huge circles, body pitched way forward, mouth open
+      const w = this.gearAmt * ground * (s.holding ? 0 : 1);
+      if (w > 0.01) {
+        for (const [S, sg] of L) {
+          const a = -(ph * 1.6 + (S === 'L' ? 0 : Math.PI));
+          this.blendTo('upperarm' + S, a, 0, sg * 0.55, w);
+          this.blendTo('forearm' + S, -0.5 + Math.sin(ph * 3.2) * 0.3, 0, 0, w);
+        }
+        this.set('spine', 0.35 * w); this.set('head', -0.3 * w);
+        mt.open = Math.max(mt.open, 0.7 * w); mt.ooh = Math.max(mt.ooh, 0.4 * w);
+      }
+      // skid: heels dug in, leaning way back, arms windmilling for balance
+      const k = this.skidAmt * ground;
+      if (k > 0.01) {
+        for (const [S, sg] of L) {
+          this.blendTo('thigh' + S, -0.9, 0, sg * 0.1, k); this.blendTo('shin' + S, 0.2, 0, 0, k); this.blendTo('foot' + S, 0.6, 0, 0, k);
+          this.blendTo('upperarm' + S, -1.6 + Math.sin(t * 22 + (S === 'L' ? 0 : 2)) * 0.9, 0, sg * 0.9, k);
+          this.blendTo('forearm' + S, -0.3, 0, 0, k);
+        }
+        this.blendTo('spine', -0.45, 0, 0, k); this.blendTo('head', 0.25, 0, 0, k);
+        mt.ooh = Math.max(mt.ooh, k); mt.open = Math.max(mt.open, 0.5 * k);
+      }
+      // carrying a whole wrestler overhead: knees knocking, body trembling, face straining
+      const st = this.strain;
+      if (st > 0.01) {
+        const shake = Math.sin(t * 41) * 0.06 * st;
+        for (const [S, sg] of L) {
+          this.set('thigh' + S, -0.25 * st, 0, -sg * 0.12 * st + shake);
+          this.set('shin' + S, 0.45 * st + Math.abs(Math.sin(t * 9 + (S === 'L' ? 0 : 1.5))) * 0.25 * st);
+        }
+        this.set('spine', -0.1 * st + shake); this.set('chest', shake * 1.5); this.set('head', 0.1 * st, 0, shake * 2);
+        mt.frown = Math.max(mt.frown, 0.9 * st); mt.open = Math.max(mt.open, 0.3 * st);
+      }
+      // jump style: the high-flyer does a star jump at the top, the big man tucks into a cannonball
+      if (air > 0.3 && !s.holding && Math.abs(s.vy) < 3.5) {
+        const j = (air - 0.3) / 0.7 * (1 - Math.abs(s.vy) / 3.5);
+        if (lux) {
+          for (const [S, sg] of L) { this.blendTo('thigh' + S, -0.1, 0, sg * 0.7, j); this.blendTo('shin' + S, 0.1, 0, 0, j); this.blendTo('upperarm' + S, -0.6, 0, sg * 1.9, j); this.blendTo('forearm' + S, 0, 0, 0, j); }
+          mt.smile = Math.max(mt.smile, j);
+        } else {
+          for (const [S, sg] of L) { this.blendTo('thigh' + S, -1.6, 0, sg * 0.15, j); this.blendTo('shin' + S, 2.0, 0, 0, j); this.blendTo('upperarm' + S, -0.9, 0, -sg * 0.3, j); this.blendTo('forearm' + S, -2.0, 0, 0, j); }
+          this.set('spine', 0.4 * j); mt.ooh = Math.max(mt.ooh, j);
+        }
+      }
+      // reaching for a grab: lunge with both arms out
+      if (s.action === 'grabReach') {
+        const g2 = Math.sin(clamp((s.actionT || 0) / 0.2, 0, 1) * Math.PI);
+        for (const [S, sg] of L) { this.blendTo('upperarm' + S, -1.45, sg * -0.2, sg * 0.25, g2); this.blendTo('forearm' + S, -0.15, 0, 0, g2); }
+        this.set('spine', 0.3 * g2); mt.open = Math.max(mt.open, 0.5 * g2);
+      }
+      // grabbed thin air: stumble forward and windmill
+      if (s.action === 'grabMiss') {
+        const m2 = Math.sin(clamp((s.actionT || 0) / 0.3, 0, 1) * Math.PI);
+        for (const [S, sg] of L) this.blendTo('upperarm' + S, -1.2 + Math.sin(t * 25 + (S === 'L' ? 0 : 2)) * 0.8, 0, sg * 0.6, m2);
+        this.set('spine', 0.4 * m2); this.set('head', 0.2 * m2); mt.ooh = Math.max(mt.ooh, m2);
+      }
+      // bored: the big man bounces his pecs, the luchador waves the camera over ("come on!")
+      const id = this.idleAmt * ground * this.guard;
+      if (id > 0.01) {
+        if (lux) {
+          this.blendTo('upperarmR', -1.5, 0, -0.5, id); this.blendTo('forearmR', -1.2 + Math.sin(t * 9) * 0.7, 0, 0, id);
+          this.set('hips', 0, Math.sin(t * 4) * 0.15 * id); mt.smile = Math.max(mt.smile, id);
+        } else {
+          const pec = Math.max(0, Math.sin(t * 8)) * id;
+          this.blendTo('upperarmL', -0.3, 0, 0.9, id); this.blendTo('upperarmR', -0.3, 0, -0.9, id);
+          this.blendTo('forearmL', 0, 0, 1.6, id); this.blendTo('forearmR', 0, 0, -1.6, id);
+          this.set('chest', -0.12 * pec, Math.sin(t * 4) * 0.1 * id); this.set('head', -0.15 * id);
+          mt.smile = Math.max(mt.smile, 0.8 * id);
+        }
+      }
+    }
 
     // ---------------------------------------------------------------- actions
     const a = s.action, at = s.actionT || 0;

@@ -188,7 +188,13 @@ export class Items {
       if (it.fuse <= 0) { this.explode(it); return; }
     }
     if (it.heldBy) return;
-    const near = (r, skipOwner) => g.fighters.find((f) => f.alive && !(skipOwner && f === it.owner) && f.center(_v2).distanceTo(_v.set(p.x, p.y, p.z)) < r);
+    // distance to the fighter's body as a vertical segment (the capsule's spine), not its centre point:
+    // a bomb hitting the chest or shins is touching even though it is far from the centre
+    const near = (r, skipOwner) => g.fighters.find((f) => {
+      if (!f.alive || (skipOwner && f === it.owner)) return false;
+      const c = f.center(_v2), dy = Math.max(0, Math.abs(p.y - c.y) - 0.33);
+      return Math.hypot(p.x - c.x, dy, p.z - c.z) < r;
+    });
     if (T.impact) {
       // arms 0.2 s after it is made; then any solid contact sets it off (not its own thrower)
       if (!it.armed && it.age > 0.2 && it.freeT > 0.05) { it.armed = true; if (it.lamp) it.lamp.visible = true; }
@@ -206,7 +212,7 @@ export class Items {
     }
     if (T.sticky && !it.stuckTo && !it.stuckGround && it.freeT > 0.03) {
       // sticks to the first fighter it touches (its owner only after 0.25 s), or to the ground on landing
-      const f = near(0.6, it.freeT < 0.25);
+      const f = near(0.66, it.freeT < 0.25);
       if (f) {
         const c = f.center(_v2);
         it.stuckTo = f; it.stuckOff = new THREE.Vector3(p.x - c.x, p.y - c.y, p.z - c.z).clampLength(0, 0.42);

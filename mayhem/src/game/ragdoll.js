@@ -76,6 +76,15 @@ export class Ragdoll {
       b.setLinvel({ x: v.x + dv.x, y: v.y + dv.y, z: v.z + dv.z }, true);
     }
   }
+  mass() { let m = 0; for (const b of Object.values(this.bodies)) m += b.mass(); return m || 1; }
+  /** comedy struggle: small random kicks to the limbs (held or flailing) */
+  wiggle(amt = 1) {
+    for (const [name, b] of Object.entries(this.bodies)) {
+      if (!/shin|forearm|thigh|upperarm/.test(name)) continue;
+      const m = b.mass() * amt;
+      b.applyImpulse({ x: (Math.random() - 0.5) * 3 * m, y: (Math.random() - 0.2) * 2.5 * m, z: (Math.random() - 0.5) * 3 * m }, true);
+    }
+  }
   setGroups(g) { for (const b of Object.values(this.bodies)) for (let i = 0; i < b.numColliders(); i++) b.collider(i).setCollisionGroups(g); }
 
   /** write body transforms into the skeleton (call every render frame while active) */
