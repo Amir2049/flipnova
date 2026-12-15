@@ -45,6 +45,13 @@ export function installMizan(game, ui) {
       const b = game.items.spawnBomb(owner); b.body.setTranslation({ x, y: 0.4, z }, true); b.fuse = fuse; return b.fuse;
     },
     constants: () => ({ BOMB }),
+    clock: () => game.clock || 0,
+    /** offline re-render of the audio heard between real-clock t0..t1 -> base64 WAV */
+    async renderAudio(t0, t1) {
+      const { bytes, voices } = await game.audio.renderLog(t0, t1);
+      let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return { b64: btoa(bin), voices };
+    },
     audioInfo: () => ({ buffers: game.audio.buffers.size, events: Object.keys(game.audio.manifest).length, ctx: game.audio.ctx?.state }),
   };
   // camera pin hook

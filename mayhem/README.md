@@ -1,0 +1,39 @@
+# Project Mayhem: Clay World
+
+A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamepads, bots) in the browser.
+Knock the other wrestlers off the **Luchador Mesa**, or wallop them until they go *poof*.
+
+```bash
+cd mayhem
+npm install
+npm run dev        # http://127.0.0.1:5173
+npm run build      # static build in dist/
+```
+
+**Controls**
+- Keyboard A: WASD to move, Space jump, F punch, G grab/throw, R bomb.
+- Keyboard B: arrow keys to move, K/J/L/I for the same actions.
+- Gamepad: A jump, X punch, Y grab, B bomb.
+- Running punches hit much harder.
+- Grab a dazed opponent, carry them to the edge and throw.
+- Hold the bomb button to light a bomb, release to throw it.
+
+## What's inside
+- **Two original clay wrestlers.** El Relámpago is a masked luchador; Titan has a huge upper body. Both are scripted Blender sculpts with skeletal rigs, face bones and mouth shape keys.
+- **Clay shader**: fingerprints, mottling, wrap light with a subsurface tint, and stop-motion "boil". Post-processing adds GTAO ambient occlusion and a tilt-shift miniature grade.
+- **The map (Luchador Mesa)**:
+  - a floating mesa with a walk-up clay wrestling ring in the middle
+  - two side islets reached by plank bridges, where power-ups land
+  - a seesaw, a bounce mushroom, and throwable crates and barrels
+  - no ropes anywhere, so the edge is always the danger
+- **Physics** (Rapier at 120 Hz): ragdoll knock-outs, carrying and throwing, bomb blasts, hit-stop, and slow motion on the final knock-out.
+- **Sound**: 33 licensed SFX events with variants, built from CC0/CC-BY recordings by `tools/audio/build_audio.py`. **There is no music.** Sources are listed in `docs/AUDIO_LICENSES.md`.
+- **MIZAN** (`mizan/`): automated play and inspection: smoke matches, 10 gameplay scenarios, the Clay Visual Inspector, and video recording with the game's real audio.
+
+## Docs
+- `docs/ENGINE_DECISION.md`: why Three.js + Rapier and not Ballistica.
+- `docs/research/ballistica-study.md`: what was studied in Ballistica, and the licence boundaries.
+- `docs/AUDIO_LICENSES.md`: every sound source with its licence and required attribution.
+- `docs/SKILLS_LOG.md`: the Claude Code skills used, with their origin, purpose and contribution.
+
+Editable sources live in `assets_src/` (Blender `.blend` files and the original audio) and `tools/` (the scripts that rebuild every asset).

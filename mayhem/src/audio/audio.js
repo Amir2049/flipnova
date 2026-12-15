@@ -3,7 +3,7 @@
 // looping sounds bound to entities, master bus compressor, and an event log for MIZAN.
 export class Audio {
   constructor() {
-    this.ctx = null; this.buffers = new Map(); this.manifest = {}; this.log = []; this.time = () => 0;
+    this.ctx = null; this.buffers = new Map(); this.manifest = {}; this.log = []; this.time = () => 0; this.clock = () => 0;
     this.voices = new Map(); this.loops = new Map(); this.enabled = true; this.listener = null; this.volume = 0.9;
     this.rand = Math.random;
   }
@@ -33,16 +33,18 @@ export class Audio {
   }
   play(event, o = {}) {
     if (o.chance !== undefined && this.rand() > o.chance) return null;
-    this.log.push({ t: +this.time().toFixed(3), event, vol: o.vol ?? 1 });
+    const entry = { t: +this.time().toFixed(3), rt: +this.clock().toFixed(4), event, vol: o.vol ?? 1 };
+    this.log.push(entry);
     if (this.log.length > 5000) this.log.shift();
     const e = this.manifest[event];
     if (!e || !this.ctx || !this.enabled) return null;
     const max = e.maxVoices ?? 4;
     const live = (this.voices.get(event) || []).filter((v) => v.alive);
-    if (live.length >= max) { try { live[0].src.stop(); } catch {} }
+    if (live.length >= max) { try { live[0].src.stop(); } catch {} this._ended(live[0]); live[0].alive = false; }
     const avail = (e.files || []).filter((f) => this.buffers.has(f));
     if (!avail.length) return null;
-    const buf = this.buffers.get(avail[Math.floor(this.rand() * avail.length)]);
+    const file = avail[Math.floor(this.rand() * avail.length)];
+    const buf = this.buffers.get(file);
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const pv = e.pitchVar ?? 0.06;
@@ -52,13 +54,56 @@ export class Audio {
     g.gain.value = (e.volume ?? 0.8) * (o.vol ?? 1) * sp.gain;
     const p = this.ctx.createStereoPanner(); p.pan.value = sp.pan;
     src.connect(g).connect(p).connect(this.master);
-    const v = { src, alive: true, gain: g };
+    // full playback description, so MIZAN can re-render exactly what was heard (recordings with real audio)
+    Object.assign(entry, { file, rate: +src.playbackRate.value.toFixed(4), gain: +g.gain.value.toFixed(4), pan: +sp.pan.toFixed(3), loop: !!(o.loopFor || e.loop) });
+    const v = { src, alive: true, gain: g, entry };
     src.onended = () => { v.alive = false; };
     if (o.loopFor || e.loop) { src.loop = true; if (o.loopFor) this.loops.set(o.loopFor, v); }
     src.start();
     this.voices.set(event, [...live, v]);
     return v;
   }
-  stopLoop(owner) { const v = this.loops.get(owner); if (v) { try { v.src.stop(); } catch {} this.loops.delete(owner); } }
-  stopAll() { for (const v of this.loops.values()) try { v.src.stop(); } catch {} this.loops.clear(); for (const l of this.voices.values()) for (const v of l) try { v.src.stop(); } catch {} }
+  _ended(v) { if (v?.entry && v.entry.end === undefined) v.entry.end = +this.clock().toFixed(4); }
+  stopLoop(owner) { const v = this.loops.get(owner); if (v) { try { v.src.stop(); } catch {} this._ended(v); this.loops.delete(owner); } }
+  stopAll() {
+    for (const v of this.loops.values()) { try { v.src.stop(); } catch {} this._ended(v); }
+    this.loops.clear();
+    for (const l of this.voices.values()) for (const v of l) { try { v.src.stop(); } catch {} if (v.alive) this._ended(v); }
+  }
+  /** Re-render a slice of the event log offline (same buffers, rates, gains, pans, bus compressor) -> 16-bit WAV bytes. */
+  async renderLog(t0, t1, sampleRate = 44100) {
+    const len = Math.ceil((t1 - t0) * sampleRate);
+    const oc = new OfflineAudioContext(2, len, sampleRate);
+    const comp = oc.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.15;
+    const master = oc.createGain(); master.gain.value = this.volume;
+    master.connect(comp).connect(oc.destination);
+    let n = 0;
+    for (const e of this.log) {
+      if (!e.file || e.rt > t1) continue;
+      const buf = this.buffers.get(e.file); if (!buf) continue;
+      const end = e.end ?? (e.loop ? t1 : e.rt + buf.duration / e.rate);
+      if (end < t0) continue;
+      const src = oc.createBufferSource(); src.buffer = buf; src.playbackRate.value = e.rate; src.loop = e.loop;
+      const g = oc.createGain(); g.gain.value = e.gain;
+      const p = oc.createStereoPanner(); p.pan.value = e.pan;
+      src.connect(g).connect(p).connect(master);
+      const startAt = Math.max(0, e.rt - t0), offset = Math.max(0, t0 - e.rt) * e.rate;
+      src.start(startAt, e.loop ? offset % buf.duration : offset);
+      if (end < t1) src.stop(end - t0);
+      n++;
+    }
+    const out = await oc.startRendering();
+    const L = out.getChannelData(0), R = out.getChannelData(1);
+    const wav = new DataView(new ArrayBuffer(44 + len * 4));
+    const w = (o, s) => [...s].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); wav.setUint32(4, 36 + len * 4, true); w(8, 'WAVE'); w(12, 'fmt '); wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true); wav.setUint16(22, 2, true); wav.setUint32(24, sampleRate, true); wav.setUint32(28, sampleRate * 4, true);
+    wav.setUint16(32, 4, true); wav.setUint16(34, 16, true); w(36, 'data'); wav.setUint32(40, len * 4, true);
+    for (let i = 0; i < len; i++) {
+      wav.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true);
+      wav.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true);
+    }
+    return { bytes: new Uint8Array(wav.buffer), voices: n };
+  }
 }

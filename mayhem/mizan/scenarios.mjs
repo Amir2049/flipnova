@@ -111,7 +111,7 @@ const setup = () => {
   };
 };
 
-const srv = await ensureServer();
+const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: 960, height: 540 });
 await page.goto(`${srv.url}?mizan=1&quality=low&seed=7`);
 await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });

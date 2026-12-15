@@ -4,7 +4,7 @@ import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 const asset = arg('asset', 'pip'), views = arg('views', 'close,face,game').split(','), presets = arg('presets', 'studio').split(',');
 const out = path.resolve(ROOT, arg('out', 'out/lookdev')); fs.mkdirSync(out, { recursive: true });
 const extra = arg('extra', '');
-const srv = await ensureServer();
+const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: +arg('w', 960), height: +arg('h', 720) });
 await page.goto(`${srv.url}lookdev.html?asset=${asset}&loop=0&quality=${arg('quality', 'high')}${extra}`);
 await page.waitForFunction(() => window.MIZAN_LOOKDEV?.ready, null, { timeout: 120000 });

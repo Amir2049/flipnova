@@ -5,7 +5,7 @@ import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 const out = path.resolve(ROOT, arg('out', 'out/smoke')); fs.mkdirSync(out, { recursive: true });
 const players = arg('players', 'bot:titan,bot:relampago,bot:titan,bot:relampago').split(',').map((s, i) => { const [k, c, pal] = s.split(':'); return { bot: k === 'bot', char: c, pal: +(pal || (i >> 1)), skill: 0.8 }; });
 const frames = +arg('frames', 600), every = +arg('every', 120), tag = arg('tag', 'smoke');
-const srv = await ensureServer();
+const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: +arg('w', 1280), height: +arg('h', 720) });
 const t0 = Date.now();
 await page.goto(`${srv.url}?mizan=1&quality=${arg('quality', 'high')}&seed=${arg('seed', 1234)}`);

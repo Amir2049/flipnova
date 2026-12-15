@@ -34,7 +34,18 @@ export class Bot {
         if (b.kind !== 'bomb' || b.heldBy === f) continue;
         const p = b.body.translation();
         const d = Math.hypot(p.x - me.x, p.z - me.z);
-        if (d < 3.3 && b.fuse < 2.2) { this.mode = 'flee'; this.goal = me.clone().add(new THREE.Vector3(me.x - p.x, 0, me.z - p.z).normalize().multiplyScalar(3.5)); break; }
+        if (d < 3.3 && b.fuse < 2.2) {
+          this.mode = 'flee';
+          // run away from the bomb, but never towards the void: try rotated escape directions, else head home
+          const away = Math.atan2(me.x - p.x, me.z - p.z);
+          this.goal = null;
+          for (const da of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) {
+            const gx = me.x + Math.sin(away + da) * 3.5, gz = me.z + Math.cos(away + da) * 3.5;
+            if (g.arena.inside(gx, gz, 1.0)) { this.goal = new THREE.Vector3(gx, 0, gz); break; }
+          }
+          if (!this.goal) { const [hx, hz] = g.arena.homeFor(me.x, me.z); this.goal = new THREE.Vector3(hx, 0, hz); }
+          break;
+        }
       }
       // lob a bomb from mid range
       if (tgt && this.mode === 'hunt' && td > 3.5 && td < 8 && f.bombsOut < f.bombCap && !f.holding && rng.chance(0.25 + this.skill * 0.25)) { this.wantBomb = true; this.bombHold = 0.25 + rng.range(0, 0.4); }

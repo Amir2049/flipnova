@@ -1,0 +1,17 @@
+# Skills log
+
+Every skill in `.claude/skills/` is listed here: where it came from, what it does, and what it actually contributed. Third-party skills were read in full before install and none of their scripts were run. Each vendored copy carries a provenance comment at the top of its `SKILL.md`.
+
+| Skill | Origin (commit) | Licence | Why it's here | Real contribution |
+|---|---|---|---|---|
+| `game-detail-bar` | github.com/Xyloforge/claude-game-skills @ 5bbdcce | MIT | A quality bar for games: feedback on every action, camera, seeded randomness, sim timing, UI that never spills out of its frames. | It drove several concrete choices: a fixed 1/120 s sim step plus hit-stop, a seeded RNG with deterministic MIZAN replays, buffered and coyote jumps, layered impact feedback (sound + squash + particles + camera kick), and the "done means it looks, sounds and reads right" review loop. |
+| `game-asset-pipeline` | same repo @ 5bbdcce, **SFX subset only** | MIT | Methods for processing SFX: trim, normalise, variants, layering. | Shaped the recipe design in `tools/audio/build_audio.py`. Its music, image-generation and scraper parts (`free_sfx.mjs`) were **excluded**: the project bans music and AI images, and the scraper would hit sites with no licence check. |
+| `blender-image-to-3d` | github.com/majidmanzarpour/blender-game-skills @ f5a1a73, **docs only** | MIT | Blender 5.x API notes, gated "render evidence from the game camera" workflow. | `blender-5-notes.md` saved time on 5.x API breaks: voxel remesh, glTF exporter flags, colour attributes. Its gate rule ("judge at gameplay pixel size") is why every asset is checked in `smoke`/`lookdev` from the real camera. Its bpy scripts were left out because they weren't fully reviewed. |
+| `webapp-testing` | github.com/anthropics/skills @ c82f95b | Apache-2.0 | Playwright patterns for driving local web apps. | The basis of MIZAN: headless Chromium, console capture, screenshots, and waiting on in-page readiness flags. |
+| `clay-asset-pipeline` | written for this project | — | How to sculpt, colour, bake and verify assets with the scripted Blender clay pipeline. | Documents `clay_lib.py` (metaball → remesh → lumps → thumb presses), `clay_finish()` for exact lofts, layout-first arena edits, and the checks to run afterwards. |
+| `mizan-testing` | written for this project | — | How to run the MIZAN tools: smoke, scenarios, Clay Visual Inspector, recorder. | The day-to-day verification procedure, including the SwiftShader caveat for perf numbers. |
+
+## Evaluated and rejected
+- **claude-plugins-official** (b0128d0): surveyed. Nothing game-specific beyond what's above.
+- **setcodes** (096c224): rejected. Its Blender socket bridge runs arbitrary code sent over a socket.
+- **Skyrant** (7eb1b53): rejected. Beginner-level material, aimed at Godot and Unity.

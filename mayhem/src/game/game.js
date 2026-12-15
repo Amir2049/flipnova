@@ -45,6 +45,7 @@ export class Game {
     this.audio = new Audio();
     this.audio.rand = () => this.rng.next();
     this.audio.time = () => this.time;
+    this.audio.clock = () => this.clock || 0;
     await this.audio.init();
     this.input = new Input();
     this.blobShadowMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, color: 0x2a1a10, opacity: 0.5 });
@@ -259,6 +260,7 @@ export class Game {
 
   frame(real, draw = true) {
     const t0 = performance.now();
+    this.clock = (this.clock || 0) + real;      // wall/real time (audio scheduling + recordings), unaffected by slow-mo
     this.perf.frames.push(real * 1000); if (this.perf.frames.length > 600) this.perf.frames.shift();
     this.ui?.update?.(real);
     this.stage.flash = Math.max(0, (this.stage.flash || 0) - real * 6);
