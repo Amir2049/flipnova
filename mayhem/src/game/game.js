@@ -251,6 +251,7 @@ export class Game {
       for (const f of this.fighters) if (f.odeOn) f._odeOut();
     }
     for (const f of this.fighters) f._odeSync();
+    this.items.odeSync();
   }
 
   _bouncers() {

@@ -1,5 +1,6 @@
 // JS side of the ODE spaz core (third_party/ode/glue/spaz_core.cpp in public/ode/ode.wasm).
 // Works in the browser and in node: pass the wasm bytes or a Response.
+export const PROP = { BOX: 0, BARREL: 1 };
 export const FLAG = { TERRAIN: 1, FOOTING: 2, BUMPER: 4 };
 export const BODY = { HEAD: 0, TORSO: 1, PELVIS: 2, ROLLER: 3, STAND: 4 };
 const READ_LEN = 63;
@@ -48,6 +49,25 @@ export class OdeSpazWorld {
   hold(i, j, body = 1) { this.e.bsSpazHold(i, j, body); }
   throwHeld(i, withBomb = false, bombPressed = false) { this.e.bsSpazThrow(i, withBomb ? 1 : 0, bombPressed ? 1 : 0); }
   isHolding(i) { return !!this.e.bsSpazHolding(i); }
+  holdProp(i, prop) { this.e.bsSpazHoldProp(i, prop); }
+
+  // props (prop_node.cc): shape PROP.BOX (lx ly lz) or PROP.BARREL (radius lx, length ly)
+  addProp(shape, lx, ly, lz, densityMult, x, y, z, yaw = 0, flags = FLAG.FOOTING, friction = 0.3, bounce = 0) {
+    return this.e.bsPropCreate(shape, lx, ly, lz, densityMult, x, y, z, yaw, flags, friction, bounce);
+  }
+  removeProp(k) { this.e.bsPropDestroy(k); }
+  propMass(k) { return this.e.bsPropMass(k); }
+  propSetVel(k, x, y, z) { this.e.bsPropSetVel(k, x, y, z); }
+  propSetAVel(k, x, y, z) { this.e.bsPropSetAVel(k, x, y, z); }
+  propSetPos(k, x, y, z) { this.e.bsPropSetPos(k, x, y, z); }
+  /** { p:[x,y,z], q:[w,x,y,z], v, av, awake } */
+  readProp(k, out = {}) {
+    this.e.bsPropRead(k, this.buf);
+    const f = new Float32Array(this.e.memory.buffer, this.buf, 14);
+    out.p = [f[0], f[1], f[2]]; out.q = [f[3], f[4], f[5], f[6]];
+    out.v = [f[7], f[8], f[9]]; out.av = [f[10], f[11], f[12]]; out.awake = f[13] > 0;
+    return out;
+  }
   holding(i, on) { this.e.bsSpazSetHolding(i, on ? 1 : 0); }
   thrown(i) { this.e.bsSpazSetThrown(i); }
   rollAmt(i, r) { this.e.bsSpazSetRollAmt(i, r); }

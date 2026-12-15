@@ -13,16 +13,27 @@ for (let seed = s0; seed <= s1; seed++) {
     MIZAN.manual(true);
     MIZAN.start([{ bot: true, char: 'titan', skill: 0.8 }, { bot: true, char: 'relampago', skill: 0.8, pal: 1 }]);
     const g = MIZAN.game, st = { seed, punches: 0, grabs: 0, holdsFighter: 0, fighterThrows: 0, thrownOffVoid: 0, falls: 0, firstThrowOff: null };
-    const pending = [];
+    const pending = [], props = { grabs: 0, throws: 0, impactHits: 0, shattered: 0, sunk: 0, nan: 0, maxSpeed: 0 };
+    st.props = props;
+    const idmg = g.items._impactDamage.bind(g.items), shat = g.items.shatter.bind(g.items);
+    g.items._impactDamage = (it, j) => { const hp = g.fighters.map((f) => f.hp); idmg(it, j); if (g.fighters.some((f, k) => f.hp < hp[k])) props.impactHits++; };
+    g.items.shatter = (it) => { props.shattered++; shat(it); };
     for (const f of g.fighters) {
       const th = f.throwHeld.bind(f), tg = f._tryGrab.bind(f), sp = f._startPunch.bind(f);
       f._startPunch = () => { st.punches++; sp(); };
-      f._tryGrab = () => { st.grabs++; tg(); if (f.holding?.kind === 'fighter') { st.holdsFighter++; const v = f.holding.ent; (st.holds = st.holds || []).push(v.grabAwake ? 'awake' : 'ko'); } };
-      f.throwHeld = (b) => { const v = f.holding?.kind === 'fighter' ? f.holding.ent : null; th(b); if (v) { st.fighterThrows++; const c = f.center(); pending.push({ v, t: g.time, by: f.name }); (st.throws = st.throws || []).push({ t: +g.time.toFixed(1), edge: +g.arena.edgeDistance(c.x, c.z).toFixed(2), carry: +(g.time - f.pickupT).toFixed(2), stick: [f.input.mx, f.input.mz].map((x) => +x.toFixed(2)), out: [c.x, c.z].map((x) => +x.toFixed(1)) }); } };
+       f._tryGrab = () => { st.grabs++; tg(); if (f.holding?.kind === 'item' && f.holding.ent.kind !== 'bomb') props.grabs++; if (f.holding?.kind === 'fighter') { st.holdsFighter++; const v = f.holding.ent; (st.holds = st.holds || []).push(v.grabAwake ? 'awake' : 'ko'); } };
+       f.throwHeld = (b) => { if (f.holding?.kind === 'item' && f.holding.ent.kind !== 'bomb') props.throws++; const v = f.holding?.kind === 'fighter' ? f.holding.ent : null; th(b); if (v) { st.fighterThrows++; const c = f.center(); pending.push({ v, t: g.time, by: f.name }); (st.throws = st.throws || []).push({ t: +g.time.toFixed(1), edge: +g.arena.edgeDistance(c.x, c.z).toFixed(2), carry: +(g.time - f.pickupT).toFixed(2), stick: [f.input.mx, f.input.mz].map((x) => +x.toFixed(2)), out: [c.x, c.z].map((x) => +x.toFixed(1)) }); } };
     }
     let seen = 0;
     for (let i = 0; i < secs * 60; i++) {
       g.frame(1 / 60, false);
+      for (const it of g.items.list) {
+        if (it.kind !== 'crate' && it.kind !== 'barrel') continue;
+        const p = it.body.translation(), v = it.body.linvel();
+        if (!Number.isFinite(p.x + p.y + p.z)) props.nan++;
+        else if (p.y < 0.2 && p.y > -1 && g.arena.edgeDistance(p.x, p.z) > 0.6) props.sunk++;
+        props.maxSpeed = Math.max(props.maxSpeed, +Math.hypot(v.x, v.y, v.z).toFixed(1));
+      }
       const ev = g.events || []; 
       for (; seen < ev.length; seen++) {
         const e = ev[seen];

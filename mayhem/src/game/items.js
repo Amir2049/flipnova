@@ -5,9 +5,43 @@ import * as THREE from 'three';
 import { RAPIER, GROUPS } from './world.js';
 import { clamp } from '../core/rng.js';
 import { BOMB_TYPES, POWERUP_LABEL, POWERUP_COLOR, applyPowerup } from './powerups.js';
+import { PROP } from './odeSpaz.js';
 
 export const BOMB = { fuse: 3.0, radius: 2.7, dv: 15.5, up: 6.5, dmg: 720, chain: 0.12 };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
+// ?ode=1: crates and barrels are Ballistica prop bodies in ODE. Their mass is the TNT crate's
+// (prop_node.cc: crate box 0.7 m, density 0.7 x 5 -> 1.2 kg) at our mesh's 0.84 m size.
+const ODE_PROP_MASS = 1.2;
+
+/**
+ * A crate/barrel body in ODE, with the Rapier body calls the game makes on items. A kinematic
+ * Rapier copy follows it so Rapier-side things (bombs, powerup boxes) still bump into it; that
+ * contact is one-way (DEPARTURE: the ODE prop does not feel Rapier bombs).
+ */
+class OdePropBody {
+  constructor(game, k, kin) {
+    this.ode = game.ode; this.k = k; this.kin = kin; this.st = {}; this.m = this.ode.propMass(k);
+    this.handle = kin.handle;
+    this.refresh();
+  }
+  refresh() {
+    this.ode.readProp(this.k, this.st);
+    const p = this.st.p, q = this.st.q;
+    this.kin.setNextKinematicTranslation({ x: p[0], y: p[1], z: p[2] });
+    this.kin.setNextKinematicRotation({ w: q[0], x: q[1], y: q[2], z: q[3] });
+  }
+  translation() { const p = this.st.p; return { x: p[0], y: p[1], z: p[2] }; }
+  rotation() { const q = this.st.q; return { w: q[0], x: q[1], y: q[2], z: q[3] }; }
+  linvel() { const v = this.st.v; return { x: v[0], y: v[1], z: v[2] }; }
+  angvel() { const v = this.st.av; return { x: v[0], y: v[1], z: v[2] }; }
+  mass() { return this.m; }
+  setLinvel(v) { this.ode.propSetVel(this.k, v.x, v.y, v.z); this.st.v = [v.x, v.y, v.z]; }
+  setAngvel(v) { this.ode.propSetAVel(this.k, v.x, v.y, v.z); this.st.av = [v.x, v.y, v.z]; }
+  applyImpulse(j) { const v = this.st.v, m = this.m; this.setLinvel({ x: v[0] + j.x / m, y: v[1] + j.y / m, z: v[2] + j.z / m }); }
+  setTranslation(p) { this.ode.propSetPos(this.k, p.x, p.y, p.z); this.st.p = [p.x, p.y, p.z]; }
+  numColliders() { return this.kin.numColliders(); }
+  collider(i) { return this.kin.collider(i); }
+}
 
 class Item {
   constructor(items, kind, mesh, body, { radius = 0.4, offsetY = 0, grabbable = true } = {}) {
@@ -47,7 +81,26 @@ export class Items {
     return g;
   }
 
+  _odeProp(kind, pos, rot, home) {
+    const g = this.game, crate = kind === 'crate';
+    const vol = crate ? 0.84 ** 3 : Math.PI * 0.4 * 0.4 * 0.9;
+    const k = crate ? g.ode.addProp(PROP.BOX, 0.84, 0.84, 0.84, ODE_PROP_MASS / (5 * vol), pos[0], pos[1], pos[2], rot)
+      : g.ode.addProp(PROP.BARREL, 0.4, 0.9, 0, ODE_PROP_MASS / (5 * vol), pos[0], pos[1], pos[2], rot);
+    const kin = g.phys.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1], pos[2]));
+    g.phys.world.createCollider((crate ? RAPIER.ColliderDesc.cuboid(0.42, 0.42, 0.42) : RAPIER.ColliderDesc.cylinder(0.45, 0.4)).setCollisionGroups(GROUPS.prop), kin);
+    const it = new Item(this, kind, this._wrap(kind, crate ? -0.42 : -0.5), new OdePropBody(g, k, kin), { radius: crate ? 0.5 : 0.48 });
+    it.odeK = k;
+    it.home = home || { pos: [...pos], rot };
+    it.hp = 1;
+    g.phys.handles.set(kin.collider(0).handle, { kind: 'item', item: it });
+    this.list.push(it);
+    return it;
+  }
+  /** after each ODE step batch: read the prop bodies, move their kinematic Rapier copies */
+  odeSync() { for (const it of this.list) if (it.odeK !== undefined && !it.dead) it.body.refresh(); }
+
   spawnCrate(pos, rot = 0, home = null) {
+    if (this.game.ode) return this._odeProp('crate', pos, rot, home);
     const body = this._body(pos, rot);
     this.game.phys.own(this.game.phys.world.createCollider(RAPIER.ColliderDesc.cuboid(0.42, 0.42, 0.42).setDensity(30).setFriction(0.7).setCollisionGroups(GROUPS.prop), body), null);
     const it = new Item(this, 'crate', this._wrap('crate', -0.42), body, { radius: 0.5 });
@@ -58,6 +111,7 @@ export class Items {
     return it;
   }
   spawnBarrel(pos, rot = 0, home = null) {
+    if (this.game.ode) return this._odeProp('barrel', pos, rot, home);
     const body = this._body(pos, rot);
     this.game.phys.own(this.game.phys.world.createCollider(RAPIER.ColliderDesc.cylinder(0.45, 0.4).setDensity(34).setFriction(0.6).setRestitution(0.1).setCollisionGroups(GROUPS.prop), body), null);
     const it = new Item(this, 'barrel', this._wrap('barrel', -0.5), body, { radius: 0.48 });
@@ -111,8 +165,9 @@ export class Items {
   remove(it) {
     if (it.dead) return;
     it.dead = true;
-    if (it.heldBy) { const h = it.heldBy; if (h.holding?.ent === it) { this.game.phys.world.removeImpulseJoint(h.holding.joint, true); h.holding = null; } }
-    this.game.phys.removeBody(it.body);
+    if (it.heldBy) { const h = it.heldBy; if (h.holding?.ent === it) { if (!h.holding.ode) this.game.phys.world.removeImpulseJoint(h.holding.joint, true); h.holding = null; } }
+    if (it.odeK !== undefined) { this.game.ode.removeProp(it.odeK); this.game.phys.removeBody(it.body.kin); }   // removeProp drops it from any hand
+    else this.game.phys.removeBody(it.body);
     this.game.scene.remove(it.mesh);
     this.list.splice(this.list.indexOf(it), 1);
     if (it.kind === 'bomb' && it.owner && !it.T?.mine) it.owner.bombsOut = Math.max(0, it.owner.bombsOut - 1);

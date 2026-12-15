@@ -731,6 +731,17 @@ export class Fighter {
       g.audio.play('grab', { pos: t });
       return;
     }
+    if (best.kind === 'item' && best.ent.odeK !== undefined && this.odeI !== undefined) {
+      // PickupMessage on a prop node: SetHoldNode makes the same spring joint, with the prop's
+      // pickup locations (prop_node.cc GetRigidBodyPickupLocations)
+      const it = best.ent;
+      g.ode.holdProp(this.odeI, it.odeK);
+      it.heldBy = this; it.setHeld(true);
+      this.holding = { kind: 'item', ent: it, ode: true };
+      this.pickupT = g.time;
+      g.audio.play('grab', { pos: t });
+      return;
+    }
     if (best.kind === 'fighter') {
       const o = best.ent;
       // picked up while awake: in Ballistica they just lose all balance (go floppy) and can still
@@ -775,7 +786,7 @@ export class Fighter {
   dropHeld() {
     const h = this._release();
     if (!h) return;
-    if (h.ode) { this.game.ode.hold(this.odeI, -1); h.ent.heldBy = null; return; }
+    if (h.ode) { this.game.ode.hold(this.odeI, -1); h.ent.heldBy = null; if (h.kind === 'item') h.ent.setHeld(false); return; }
     if (h.kind === 'fighter') { h.ent.heldBy = null; const e = h.ent; if (e.grabAwake) e.koT = Math.min(e.koT, 0.3); this.game.later(0.15, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll)); }
     else { h.ent.heldBy = null; h.ent.setHeld(false); }
   }
@@ -796,7 +807,9 @@ export class Fighter {
     if (h.ode) {   // SpazNode::Throw: power from the smoothed stick, force on them for 50 ms after the drop
       const g = this.game, e = h.ent;
       g.ode.throwHeld(this.odeI, withBomb, !!this.input.bomb);
-      e.heldBy = null; e.lastHitBy = this; e.lastHitT = g.time;
+      e.heldBy = null;
+      if (h.kind === 'item') { e.thrownBy = this; e.thrownT = g.time; g.later(0.16, () => !e.dead && !e.heldBy && e.setHeld(false)); }
+      else { e.lastHitBy = this; e.lastHitT = g.time; }
       this.lastThrow = { t: g.time, ode: true };
       this.action = 'throw'; this.actionT = 0;
       this.stats.throws++;
@@ -851,7 +864,7 @@ export class Fighter {
   // ------------------------------------------------------------------ render-rate update
   _holdPos() {
     const h = this.holding; if (!h) return null;
-    if (h.ode) { const p = h.ent.os.torso.p; return new THREE.Vector3(p[0], p[1], p[2]); }
+    if (h.ode && h.kind === 'fighter') { const p = h.ent.os.torso.p; return new THREE.Vector3(p[0], p[1], p[2]); }
     const b = h.kind === 'fighter' ? h.ent.ragdoll.bodies.spine : h.ent.body;
     if (!b) return null; const p = b.translation(); return new THREE.Vector3(p.x, p.y, p.z);
   }

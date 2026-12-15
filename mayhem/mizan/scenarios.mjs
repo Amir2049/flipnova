@@ -227,6 +227,36 @@ const SCENARIOS = {
     const tr = []; let low = 0;
     for (let k = 0; k < 12; k++) { S.run(0.15); const d = S.pos(1)[1] - S.pos(0)[1]; tr.push(d.toFixed(2)); if (k >= 2 && S.f(0).holding && d < 0.5) low++; }
     return { ok: !!S.f(0).holding && low === 0, detail: 'victim centre above holder every 0.15 s [' + tr.join(' ') + '] holding ' + !!S.f(0).holding + ' victim ' + S.f(1).state + ' koT ' + S.f(1).koT.toFixed(2) };`,
+  crate_carry_throw: `
+    S.fresh(); S.place(1, -7, -4); S.place(0, 0, 3.6, 0);
+    const G = MIZAN.game, it = G.items.spawnCrate([0, 0.45, 4.45], 0); S.run(0.5);
+    S.hold(0, { grab: true }, 0.05); S.run(0.1);
+    const held = !!S.f(0).holding && S.f(0).holding.ent === it, tr = []; let low = 0;
+    for (let k = 0; k < 8; k++) { S.run(0.15); const p = it.body.translation(), d = p.y - S.pos(0)[1]; tr.push(d.toFixed(2)); if (k >= 2 && d < 0.6) low++; }
+    S.hold(0, { mx: 1 }, 0.5);                                  // carry it a few steps
+    const c0 = it.body.translation(), carried = !!S.f(0).holding;
+    S.hold(0, { mx: 1, punch: true }, 0.05); S.run(1.5);
+    const c1 = it.body.translation(), dx = c1.x - c0.x, v = it.body.linvel();
+    return { ok: held && carried && low === 0 && dx > 0.8 && Math.hypot(v.x, v.y, v.z) < 1, detail: 'held ' + held + ', crate centre above carrier every 0.15 s [' + tr.join(' ') + '], still carried after walking ' + carried + ', thrown ' + dx.toFixed(2) + ' m along the stick, rests at y ' + c1.y.toFixed(2) + ' (mass ' + it.body.mass().toFixed(2) + ')' };`,
+  barrel_punch_roll: `
+    // punches take their force from momentum: run at the barrel and punch when close; the
+    // control run stops the same way without the punch (bumping it with the body)
+    const G = MIZAN.game, go = (punch) => {
+      S.fresh(); S.place(1, 7, 4); S.place(0, -7.0, -4.6, Math.PI / 2);
+      const it = G.items.spawnBarrel([-3.0, 0.5, -4.6], 0); S.run(0.4);
+      const b0 = it.body.translation(); let k = 0;
+      while (k++ < 200 && it.body.translation().x - S.pos(0)[0] > 1.1) S.hold(0, { mx: 1 }, 1 / 60);
+      S.hold(0, { mx: 1, punch }, 0.05); S.hold(0, {}, 0.05); S.run(1.2);
+      return { d: it.body.translation().x - b0.x, y: it.body.translation().y, hit: S.f(0).punchHit?.has(it) };
+    };
+    const a = go(true), b = go(false);
+    return { ok: a.hit && a.d > 1.0 && a.d > b.d + 0.5, detail: 'barrel knocked ' + a.d.toFixed(2) + ' m by a running punch (fist hit it: ' + a.hit + '), ' + b.d.toFixed(2) + ' m by the same run without punching; rests at y ' + a.y.toFixed(2) };`,
+  crate_footing: `
+    S.fresh(); S.place(1, -7, -4); S.place(0, 0, 3.0, 0);
+    const G = MIZAN.game, it = G.items.spawnCrate([0, 0.45, 4.2], 0); S.run(0.4);
+    S.f(0).body.setTranslation({ x: 0, y: 2.4, z: 4.2 }, true); S.run(1.5);   // dropped onto it
+    const p = S.pos(0), c = it.body.translation();
+    return { ok: p[1] > 1.2 && Math.hypot(p[0] - c.x, p[2] - c.z) < 0.6 && S.f(0).grounded, detail: 'dropped onto the crate: wrestler centre y ' + p[1] + ' over crate at ' + [c.x, c.y, c.z].map((v) => v.toFixed(2)).join(',') + ' grounded ' + S.f(0).grounded };`,
   punch_timing_hand: `
     S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI);
     const f = S.f(0); f.anim.stepFps = 0;            // continuous pose so the drawn hand can be compared every frame

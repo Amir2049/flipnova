@@ -81,7 +81,8 @@ enum { kHeadBodyID = 0, kTorsoBodyID = 1, kPelvisBodyID = 2, kRollerBodyID = 3, 
 // friction 1, stiffness 1, damping 1, bounce 0)
 enum : unsigned { kFlagTerrain = 1u, kFlagFooting = 2u, kFlagBumper = 4u };
 struct GeomInfo {
-  Spaz* spaz = nullptr;  // null: world geometry
+  Spaz* spaz = nullptr;  // null: world geometry or a prop
+  int prop = -1;         // >= 0: index of a prop (PropNode) body
   int body_id = -1;
   unsigned flags = 0;
   float friction = 1.0f, stiffness = 1.0f, damping = 1.0f, bounce = 0.0f;
@@ -155,6 +156,7 @@ struct Spaz {
   // holding (SetHoldNode / Throw / DropHeldObject)
   dJointID pickup_joint_ = nullptr;
   Spaz* hold_node_ = nullptr;
+  int hold_prop_ = -1;  // or a prop node (crate, barrel) by index
   int hold_body_ = 0;
   bool throwing_ = false, throwing_with_bomb_button_ = false, bomb_pressed_ = false;
   float throw_power_ = 0, throw_lr_ = 0, throw_ud_ = 0, last_pickup_time_ = -1e9f;
@@ -162,7 +164,10 @@ struct Spaz {
     switch (id) { case kHeadBodyID: return head.body; case kPelvisBodyID: return pelvis.body;
       case kRollerBodyID: return roller.body; default: return torso.body; }
   }
+  dBodyID HeldBody();
   void SetHoldNode(Spaz* a, int body_id, float scene_time_ms);
+  void SetHoldProp(int prop, float scene_time_ms);
+  void AttachHold(dBodyID b2, const float* hold_handle, const float* hold_handle2, float scene_time_ms);
   void DropHeldObject();
   void Throw(bool with_bomb_button, float scene_time_ms);
 
@@ -175,6 +180,16 @@ struct Spaz {
   bool CollideCallback(dContact* c, int count, const GeomInfo* ours, const GeomInfo* theirs);
 };
 
+// scene_v1/node/prop_node.cc: a prop's one rigid body (crate = box, here also the barrel)
+struct Prop {
+  bool used = false;
+  dBodyID body = nullptr;
+  dGeomID geom = nullptr, geom2 = nullptr;  // geom2: the barrel's second, 45-degree-turned box
+  GeomInfo info;
+  float max_speed = 20.0f;  // prop_node.h max_speed_
+  void Step();
+};
+
 struct World {
   dWorldID world = nullptr;
   dSpaceID space = nullptr;
@@ -182,6 +197,7 @@ struct World {
   Spaz* spazzes[16] = {};
   int spaz_count = 0;
   GeomInfo statics[512];
+  Prop props[64];
   int static_count = 0;
   long stepnum = 0;
   float time_ms = 0;
@@ -700,9 +716,8 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
   // ( we need to check have_thrown_ because otherwise we'll always think
   //   we're throwing at game-time 0 since throw_start_ inits to that.)
   if (have_thrown_ && scene_time_ms - throw_start_ < 50) {
-    Spaz* a = hold_node_;
-    if (a) {
-      dBodyID hb = a->BodyByID(hold_body_);
+    dBodyID hb = HeldBody();
+    if (hb) {
       {
         dVector3 f;
         float power;
@@ -757,26 +772,45 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
     }
   } else {
     // If we're no longer holding something and our throw is over, clear any ref we might have.
-    if (!holding_something_ && hold_node_) hold_node_ = nullptr;
+    if (!holding_something_ && (hold_node_ || hold_prop_ >= 0)) { hold_node_ = nullptr; hold_prop_ = -1; }
   }
 
   if (jump_ > 0) jump_ -= 1;
 }
 
-// ---------------------------------------------------------------- SpazNode::SetHoldNode (a spaz)
+// ---------------------------------------------------------------- SpazNode::SetHoldNode
+dBodyID Spaz::HeldBody() {
+  if (hold_prop_ >= 0) return world->props[hold_prop_].body;
+  return hold_node_ ? hold_node_->BodyByID(hold_body_) : nullptr;
+}
+// a spaz: SpazNode::GetRigidBodyPickupLocations obj (0,0,0), character (0,-0.15,0.05)
 void Spaz::SetHoldNode(Spaz* a, int body_id, float scene_time_ms) {
   if (holding_something_) DropHeldObject();
   hold_body_ = body_id;
   hold_node_ = a;
+  hold_prop_ = -1;
+  const float hold_handle[3] = {0, 0, 0};
+  const float hold_handle2[3] = {0.0f, -0.15f, 0.05f};
+  AttachHold(a->BodyByID(body_id), hold_handle, hold_handle2, scene_time_ms);
+  // PickedUpMessage -> spaz.py: node 'picked_up' -> "Let's instantly lose our balance in this case."
+  a->balance_ = 0;
+}
+// a prop: PropNode::GetRigidBodyPickupLocations (not a landmine) obj (0,-0.17,0), character (0,-0.27,0)
+void Spaz::SetHoldProp(int prop, float scene_time_ms) {
+  if (holding_something_) DropHeldObject();
+  hold_body_ = 0;
+  hold_node_ = nullptr;
+  hold_prop_ = prop;
+  const float hold_handle[3] = {0, -0.17f, 0};
+  const float hold_handle2[3] = {0, -0.27f, 0};
+  AttachHold(world->props[prop].body, hold_handle, hold_handle2, scene_time_ms);
+}
+void Spaz::AttachHold(dBodyID b2, const float* hold_handle, const float* hold_handle2, float scene_time_ms) {
   holding_something_ = true;
   last_pickup_time_ = scene_time_ms;
   float hold_height = 1.08f;
   float hold_forward = -0.05f;
-  // SpazNode::GetRigidBodyPickupLocations: obj (0,0,0), character (0,-0.15,0.05)
-  float hold_handle[3] = {0, 0, 0};
-  float hold_handle2[3] = {0.0f, -0.15f, 0.05f};
   dBodyID b1 = torso.body;
-  dBodyID b2 = a->BodyByID(body_id);
   const dReal* p1 = dBodyGetPosition(b1);
   const dReal* p2 = dBodyGetPosition(b2);
   const dReal* q1 = dBodyGetQuaternion(b1);
@@ -804,8 +838,44 @@ void Spaz::SetHoldNode(Spaz* a, int body_id, float scene_time_ms) {
   dBodySetPosition(b2, p2_old[0], p2_old[1], p2_old[2]);
   dBodySetQuaternion(b1, q1_old);
   dBodySetQuaternion(b2, q2_old);
-  // PickedUpMessage -> spaz.py: node 'picked_up' -> "Let's instantly lose our balance in this case."
-  a->balance_ = 0;
+  dBodyEnable(b2);
+}
+
+// ---------------------------------------------------------------- PropNode::Step (physics part)
+void Prop::Step() {
+  dBodyID b = body;
+  // clamp our max linear and angular velocities
+  {
+    float max_mag_squared = 400.f;
+    float max_mag_squared_lin = max_speed * max_speed;
+    const dReal* aVel = dBodyGetAngularVel(b);
+    float mag_squared = aVel[0] * aVel[0] + aVel[1] * aVel[1] + aVel[2] * aVel[2];
+    if (mag_squared > max_mag_squared) {
+      float scale = max_mag_squared / mag_squared;
+      dBodySetAngularVel(b, aVel[0] * scale, aVel[1] * scale, aVel[2] * scale);
+    }
+    const dReal* lVel = dBodyGetLinearVel(b);
+    mag_squared = lVel[0] * lVel[0] + lVel[1] * lVel[1] + lVel[2] * lVel[2];
+    if (mag_squared > max_mag_squared_lin) {
+      float scale = max_mag_squared_lin / mag_squared;
+      dBodySetLinearVel(b, lVel[0] * scale, lVel[1] * scale, lVel[2] * scale);
+    }
+  }
+  // apply damping force
+  float rotationalDampingX = 0.02f;
+  float rotationalDampingY = 0.02f;
+  float rotationalDampingZ = 0.02f;
+  // don't add forces if we're asleep otherwise we'll explode when we wake up
+  if (dBodyIsEnabled(b)) {
+    dMass mass;
+    dBodyGetMass(b, &mass);
+    const dReal* vel = dBodyGetAngularVel(b);
+    dReal force[3];
+    force[0] = -1 * mass.mass * vel[0] * rotationalDampingX;
+    force[1] = -1 * mass.mass * vel[1] * rotationalDampingY;
+    force[2] = -1 * mass.mass * vel[2] * rotationalDampingZ;
+    dBodyAddTorque(b, force[0], force[1], force[2]);
+  }
 }
 
 // ---------------------------------------------------------------- SpazNode::DropHeldObject
@@ -816,7 +886,7 @@ void Spaz::DropHeldObject() {
       pickup_joint_ = nullptr;
     }
     holding_something_ = false;
-    hold_body_ = 0;
+    hold_body_ = 0;  // (hold_node_/hold_prop_ stay for the 50 ms throw force; cleared in Step)
   }
 }
 
@@ -953,6 +1023,7 @@ static void NearCallback(void*, dGeomID o1, dGeomID o2) {
     float* d = &w->dbg[10 * w->dbg_count++];
     auto who = [w](const GeomInfo* r) -> float {
       if (r->spaz) { for (int k = 0; k < w->spaz_count; k++) if (w->spazzes[k] == r->spaz) return (float)(k * 10 + r->body_id); }
+      if (r->prop >= 0) return (float)(1000 + r->prop);
       return (float)(-1 - (r - w->statics));
     };
     d[0] = who(r1); d[1] = who(r2);
@@ -977,6 +1048,7 @@ void bsWorldReset() {
     dWorldDestroy(w->world);
     for (int i = 0; i < w->spaz_count; i++) delete w->spazzes[i];
   }
+  for (Prop& p : w->props) p = Prop();
   w->spaz_count = 0;
   w->static_count = 0;
   w->stepnum = 0;
@@ -1124,6 +1196,7 @@ void bsSpazSetDead(int i, int dead) { g_world.spazzes[i]->dead_ = dead != 0; }
 void bsWorldStep() {
   World* w = &g_world;
   for (int i = 0; i < w->spaz_count; i++) if (w->spazzes[i]->enabled_) w->spazzes[i]->Step(w->time_ms, w->stepnum);
+  for (Prop& p : w->props) if (p.used) p.Step();
   for (int i = 0; i < w->spaz_count; i++) w->spazzes[i]->footing_next_ = 0;
   w->contact_count = 0;
   w->dbg_count = 0;
@@ -1202,7 +1275,7 @@ void bsSpazSetEnabled(int i, int on) {
 // pick up another spaz by one of its bodies (0 head, 1 torso, 2 pelvis); -1 holder drops
 void bsSpazHold(int i, int other, int body_id) {
   Spaz* s = g_world.spazzes[i];
-  if (other < 0) { s->DropHeldObject(); s->hold_node_ = nullptr; return; }
+  if (other < 0) { s->DropHeldObject(); s->hold_node_ = nullptr; s->hold_prop_ = -1; return; }
   s->SetHoldNode(g_world.spazzes[other], body_id, g_world.time_ms);
 }
 void bsSpazThrow(int i, int with_bomb_button, int bomb_pressed) {
@@ -1211,6 +1284,95 @@ void bsSpazThrow(int i, int with_bomb_button, int bomb_pressed) {
   s->Throw(with_bomb_button != 0, g_world.time_ms);
 }
 int bsSpazHolding(int i) { return g_world.spazzes[i]->holding_something_ ? 1 : 0; }
+
+// ---- props (PropNode): shape 0 = box (crate: lx ly lz), 1 = barrel (radius lx, length ly);
+// mass is RigidBody::SetDimensions' density 5 x density_mult over the shape
+int bsPropCreate(int shape, float lx, float ly, float lz, float density_mult, float x, float y, float z,
+                 float yaw, unsigned flags, float friction, float bounce) {
+  World* w = &g_world;
+  int idx = -1;
+  for (int i = 0; i < 64; i++) if (!w->props[i].used) { idx = i; break; }
+  if (idx < 0) return -1;
+  Prop* p = &w->props[idx];
+  *p = Prop();
+  p->used = true;
+  p->info.prop = idx;
+  p->info.flags = flags;
+  p->info.friction = friction;
+  p->info.bounce = bounce;
+  p->body = dBodyCreate(w->world);
+  float density = 5.0f * density_mult;
+  dMass m;
+  if (shape == 0) {
+    p->geom = dCreateBox(w->space, lx, ly, lz);
+    dMassSetBox(&m, density, lx, ly, lz);
+  } else {
+    // DEPARTURE: Ballistica has no barrel. ODE has no cylinder-cylinder test (the mushroom drums
+    // and other barrels), so the barrel collides as an octagonal prism: a box and the same box
+    // turned 45 degrees (in a geom transform, as RigidBody builds its composite cylinder), with
+    // a cylinder's mass.
+    float side = 2.0f * lx * cosf(kPi / 8.0f);  // octagon across the flats = 2 r cos(22.5)
+    p->geom = dCreateBox(w->space, side, ly, side);
+    p->geom2 = dCreateGeomTransform(w->space);
+    dGeomTransformSetCleanup(p->geom2, 1);
+    dGeomTransformSetInfo(p->geom2, 1);
+    dGeomID inner = dCreateBox(nullptr, side, ly, side);
+    dMatrix3 r;
+    dRFromAxisAndAngle(r, 0, 1, 0, kPi * 0.25f);
+    dGeomSetRotation(inner, r);
+    dGeomTransformSetGeom(p->geom2, inner);
+    dMassSetCylinder(&m, density, 2, lx, ly);
+  }
+  dBodySetMass(p->body, &m);
+  dGeomSetBody(p->geom, p->body);
+  dGeomSetData(p->geom, &p->info);
+  if (p->geom2) { dGeomSetBody(p->geom2, p->body); dGeomSetData(p->geom2, &p->info); }
+  dBodySetPosition(p->body, x, y, z);
+  dQuaternion q;
+  dQFromAxisAndAngle(q, 0, 1, 0, yaw);
+  dBodySetQuaternion(p->body, q);
+  return idx;
+}
+void bsPropDestroy(int idx) {
+  World* w = &g_world;
+  Prop* p = &w->props[idx];
+  if (!p->used) return;
+  for (int i = 0; i < w->spaz_count; i++) {
+    Spaz* s = w->spazzes[i];
+    if (s->hold_prop_ == idx) { s->DropHeldObject(); s->hold_prop_ = -1; s->have_thrown_ = false; }
+  }
+  dGeomDestroy(p->geom);
+  if (p->geom2) dGeomDestroy(p->geom2);
+  dBodyDestroy(p->body);
+  *p = Prop();
+}
+// out: pos 3, quat 4 (w x y z), vel 3, avel 3, enabled  (= 14 floats)
+int bsPropRead(int idx, float* out) {
+  dBodyID b = g_world.props[idx].body;
+  const dReal* p = dBodyGetPosition(b);
+  const dReal* q = dBodyGetQuaternion(b);
+  const dReal* v = dBodyGetLinearVel(b);
+  const dReal* a = dBodyGetAngularVel(b);
+  int k = 0;
+  for (int i = 0; i < 3; i++) out[k++] = p[i];
+  for (int i = 0; i < 4; i++) out[k++] = q[i];
+  for (int i = 0; i < 3; i++) out[k++] = v[i];
+  for (int i = 0; i < 3; i++) out[k++] = a[i];
+  out[k++] = dBodyIsEnabled(b) ? 1.0f : 0.0f;
+  return k;
+}
+float bsPropMass(int idx) { dMass m; dBodyGetMass(g_world.props[idx].body, &m); return m.mass; }
+void bsPropSetVel(int idx, float vx, float vy, float vz) {
+  dBodyID b = g_world.props[idx].body; dBodyEnable(b); dBodySetLinearVel(b, vx, vy, vz);
+}
+void bsPropSetAVel(int idx, float vx, float vy, float vz) {
+  dBodyID b = g_world.props[idx].body; dBodyEnable(b); dBodySetAngularVel(b, vx, vy, vz);
+}
+void bsPropSetPos(int idx, float x, float y, float z) {
+  dBodyID b = g_world.props[idx].body; dBodyEnable(b); dBodySetPosition(b, x, y, z);
+}
+// SpazNode::SetHoldNode with a prop node
+void bsSpazHoldProp(int i, int prop) { g_world.spazzes[i]->SetHoldProp(prop, g_world.time_ms); }
 int bsDebugContacts(float* out) { memcpy(out, g_world.dbg, sizeof(float) * 10 * g_world.dbg_count); return g_world.dbg_count; }
 int bsWorldContactCount() { return g_world.contact_count; }
 float bsWorldTimeMs() { return g_world.time_ms; }

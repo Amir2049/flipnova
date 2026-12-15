@@ -240,8 +240,36 @@ The remaining turning has three causes, all from the original's rules:
 - Bots, 4 seeds × 45 s: 15 wrestler throws, 11 of them into the void.
 - MIZAN scenarios: 31/31.
 
+### Crates and barrels on ODE (`prop_node.cc`)
+
+With `?ode=1`, crates and barrels are ODE bodies stepped with the spaz (`third_party/ode/glue/spaz_core.cpp`, `bsProp*`):
+- **Ported literally:**
+  - `PropNode::Step`: angular speed clamped to 20 rad/s, linear speed to `max_speed_` 20 m/s, and a rotational damping torque of −0.02 × mass × angular velocity.
+  - `RigidBody::SetDimensions` mass, as density 5 × multiplier over the shape.
+  - The TNT crate's materials from `bomb.py`: friction 0.3, and the footing material, so you can stand on a crate.
+  - `SpazNode::SetHoldNode` with the prop pickup locations from `PropNode::GetRigidBodyPickupLocations`: object (0, −0.17, 0), character (0, −0.27, 0). It is the same spring joint as for a held wrestler.
+  - `Throw` uses the same 50 ms force as for wrestlers.
+- **Mass:** our crate mesh is 0.84 m, and Ballistica's TNT crate is 0.7 m and 1.2 kg. The ODE crate keeps the mesh's size and the TNT crate's 1.2 kg. On a flat plane, the TNT-size crate (0.7 m, 1.2 kg) lands 1.7–1.8 m in front of the thrower. The 0.84 m box at the same density (2.07 kg) lands only 0.5–0.8 m away. The 0.84 m box at 1.2 kg lands 1.1–2.1 m away (Node probe).
+- **Barrel (DEPARTURE):** Ballistica has no barrel, and this ODE build has no cylinder-cylinder collider, so a cylinder barrel would pass through the mushroom drums and other barrels. The barrel collides as an octagonal prism: a box plus the same box turned 45° inside a geom transform, the way `RigidBody` builds its composite cylinder. It has a cylinder's mass, also 1.2 kg.
+- **Rapier side:** a kinematic Rapier copy follows each ODE prop, so Rapier bombs and power-up boxes bump into it. That contact is one-way (DEPARTURE): the ODE prop does not feel a Rapier bomb. Explosions, punches and bouncers act through `applyImpulse`/`setLinvel` on a proxy body (`OdePropBody` in `items.js`). Removing a prop drops it from the hand that held it.
+
+**Measured:**
+- `npm test`: 33/33, including two new ODE prop tests (rest height, carry height, throw distance, barrel roll, removal while held).
+- **MIZAN scenarios** (three new ones: `crate_carry_throw`, `barrel_punch_roll`, `crate_footing`):
+  - ODE: 34/34.
+  - Rapier: 33/34. In `crate_footing`, a wrestler dropped onto a Rapier crate pushes it into the floor (crate centre y −0.14). That is an existing Rapier problem; ODE holds the wrestler on top (centre y 1.47, grounded).
+- **ODE scenario figures:**
+  - carried crate 0.69–0.84 above the carrier's centre;
+  - thrown 3.36 m along the stick after a short walk;
+  - a running punch knocks a barrel 2.18 m, against 0.54 m for the same run without the punch.
+- **Duel scan on ODE** (4 seeds × 45 s, bombs allowed):
+  - 3 crate carries and 3 crate throws by bots;
+  - 4 crates or barrels shattered by blasts;
+  - no crate or barrel sank into the floor, and no NaN values;
+  - top prop speed 20.1 m/s, the max-speed cap, reached by props falling into the void.
+
 **Not done yet:**
-- Crates, barrels and seesaws are Rapier bodies, so they do not block the ODE spaz.
+- Seesaws are Rapier bodies, so they do not carry the ODE spaz. Bombs and power-up boxes are Rapier bodies too, so ODE props do not feel them.
 - Impact and jolt damage are not ported.
 - Titan still has Ballistica's default 0.15 torso ball; Ballistica's heavier styles use 0.2–0.25.
 - A mushroom can now only be bounced on by falling onto it: a 0.45 m hop does not reach its 0.78 m top.
