@@ -260,7 +260,7 @@ export class Fighter {
   takeHit(dmg, dv, attacker, cause = 'hit') {
     const g = this.game;
     if (!this.alive || this.invuln > 0) return;
-    this.hp -= dmg;
+    this.hp = Math.max(0, this.hp - dmg);
     if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; }
     this.anim.hit(Math.min(1.4, dmg / 260));
     if (this.holding) this.dropHeld();
@@ -294,6 +294,13 @@ export class Fighter {
 
   _stepKO(dt, pressed) {
     const g = this.game;
+    // ragdoll thumps: a sharp upward change in velocity means the body just hit something
+    const rv = this.ragdoll.velocity(_v2);
+    if (this._ragVy !== undefined && this._ragVy < -3.5 && rv.y - this._ragVy > 3 && g.time - (this._thumpT || 0) > 0.18) {
+      this._thumpT = g.time;
+      g.audio.play('body_impact', { pos: this.ragdoll.center(), vol: clamp(-this._ragVy / 10, 0.35, 1) });
+    }
+    this._ragVy = rv.y;
     if (this.heldBy) {
       if (['punch', 'jump', 'grab', 'bomb'].some(pressed)) this.mash++;
       this.heldT += dt;
@@ -457,6 +464,13 @@ export class Fighter {
     this.model.position.set(t.x, t.y - TUNE.centerY, t.z);
     this.model.quaternion.setFromAxisAngle(UP, this.yaw);
     this.anim.update(dt, this._animState());
+    // footsteps: one per half gait cycle while running on the ground
+    const stepIx = Math.floor(this.anim.phase / Math.PI);
+    if (stepIx !== this._stepIx) {
+      this._stepIx = stepIx;
+      const lv = this.body.linvel(), sp = Math.hypot(lv.x, lv.z);
+      if (this.grounded && sp > 1.2) this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9), pitch: this.def.mass > 1 ? 0.85 : 1.1 });
+    }
     this.model.visible = this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 ? Math.floor(this.invuln * 12) % 2 === 0 : true;
     this._placeDecals(t.x, t.z, t.y - TUNE.centerY);
   }

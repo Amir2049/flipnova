@@ -1,14 +1,22 @@
 {
   "name": "mayhem",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Project Mayhem: Clay World - claymation arena-brawl party game (browser, Three.js + Rapier)",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "mizan:smoke": "node mizan/smoke.mjs",
+    "mizan:scenarios": "node mizan/scenarios.mjs",
+    "mizan:inspect": "node mizan/clay-inspector.mjs",
+    "build:audio": "python3 -I tools/audio/build_audio.py",
+    "build:arena": "/opt/tools/blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_arena.py -- public/models assets_src/blender",
+    "build:characters": "/opt/tools/blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_character.py -- titan public/models assets_src/blender && /opt/tools/blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_character.py -- relampago public/models assets_src/blender"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@fontsource/lilita-one": "^5.3.1",
@@ -17,5 +25,7 @@
   },
   "devDependencies": {
     "vite": "^8.4.3"
-  }
+  },
+  "private": true,
+  "type": "module"
 }

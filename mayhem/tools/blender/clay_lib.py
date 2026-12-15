@@ -173,7 +173,12 @@ def sculpt_region(name, lumps, material, voxel=0.009, res=0.012, lumpiness=1.0,
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     ob.data.materials.append(material)
+    return clay_finish(ob, voxel, lumpiness, target_faces, seed, smooth, thumbs)
 
+
+def clay_finish(ob, voxel=0.02, lumpiness=1.0, target_faces=None, seed=0, smooth=0.0, thumbs=0):
+    """Turn any closed mesh object into hand-made clay: voxel remesh, pressure lumps, thumb prints."""
+    name = ob.name
     rnd = random.Random(seed)
     # voxel remesh = one continuous sculpted surface, even topology
     m = ob.modifiers.new("remesh", 'REMESH')

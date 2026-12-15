@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/audio/manifest.json')));
+const srcFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? srcFiles(path.join(dir, d.name)) : d.name.endsWith('.js') ? [path.join(dir, d.name)] : []));
+const code = srcFiles(path.join(ROOT, 'src')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+
+test('every manifest file exists and is non-trivial', () => {
+  for (const [ev, e] of Object.entries(manifest)) {
+    assert.ok(e.files.length > 0, ev);
+    for (const f of e.files) assert.ok(fs.statSync(path.join(ROOT, 'public', f)).size > 500, f);
+  }
+});
+
+test('every event the game plays has sounds (except the documented vocal gap)', () => {
+  const used = new Set();
+  for (const m of code.matchAll(/audio\.play\(([^,)\n]+)/g)) for (const q of m[1].matchAll(/'([a-z_]+)'/g)) used.add(q[1]);
+  const allowedMissing = new Set(['effort_grunt', 'hurt_vocal']);
+  const missing = [...used].filter((e) => !manifest[e] && !allowedMissing.has(e) && !['crate', 'barrel', 'bomb'].includes(e));
+  assert.ok(used.size > 20, 'parser found the calls');
+  assert.deepEqual(missing, []);
+});
+
+test('no music: no event or file is named like music', () => {
+  for (const [ev, e] of Object.entries(manifest)) {
+    assert.ok(!/music|theme|song|bgm|melody/i.test(ev), ev);
+    for (const f of e.files) assert.ok(!/music|theme|song|bgm|melody/i.test(f), f);
+  }
+});
+
+test('every audio source pack is listed in AUDIO_LICENSES.md', () => {
+  const doc = fs.readFileSync(path.join(ROOT, 'docs/AUDIO_LICENSES.md'), 'utf8');
+  for (const d of fs.readdirSync(path.join(ROOT, 'assets_src/audio/src'))) assert.ok(doc.includes('`' + d + '`'), d);
+});

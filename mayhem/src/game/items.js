@@ -114,7 +114,8 @@ export class Items {
       const v = it.body.linvel();
       const nv = _v.set(v.x, v.y, v.z);
       const jolt = nv.distanceTo(it.prevV);
-      if (jolt > 4 && !it.heldBy) {
+      if (jolt > 4 && !it.heldBy && g.time - (it.soundT || -1) > 0.15) {
+        it.soundT = g.time;
         const p = it.body.translation();
         if (it.kind === 'bomb') g.audio.play('bomb_bounce', { pos: p, vol: clamp(jolt / 12, 0.2, 0.9) });
         else if (it.kind !== 'powerup') g.audio.play('crate_hit', { pos: p, vol: clamp(jolt / 14, 0.2, 0.9) });
@@ -167,7 +168,7 @@ export class Items {
       const c = f.center(_v);
       if (c.distanceTo(new THREE.Vector3(p.x, p.y, p.z)) < it.radius + 0.55) {
         const v = it.body.linvel();
-        f.takeHit(jolt * 28, { x: v.x * 0.5, y: 3, z: v.z * 0.5 }, it.thrownBy, 'impact');
+        f.takeHit(Math.min(jolt * 28, 320), { x: v.x * 0.5, y: 3, z: v.z * 0.5 }, it.thrownBy, 'impact');
         g.vfx.impact(p.x, p.y, p.z, jolt * 25);
       }
     }

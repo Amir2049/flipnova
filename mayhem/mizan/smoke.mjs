@@ -19,6 +19,8 @@ for (let f = 0; f <= frames; f += every) {
   console.log(f, st.match?.state, st.fighters.map((x) => `${x.name}:${x.state}/${x.hp}/${x.lives}`).join(' '), 'items', st.items.length);
 }
 console.log('events', JSON.stringify((await page.evaluate(() => MIZAN.events())).slice(-12)));
+const al = await page.evaluate(() => { const L = MIZAN.audioLog(); const c = {}; L.forEach((e) => { c[e.event] = (c[e.event] || 0) + 1; }); return { info: MIZAN.audioInfo(), counts: c }; });
+console.log('audio', JSON.stringify(al));
 console.log('perf', JSON.stringify(await page.evaluate(() => MIZAN.perf())));
 const errs = logs.filter((l) => /error|warn/i.test(l));
 console.log('console issues:', errs.length); errs.slice(0, 15).forEach((e) => console.log('  ', e.slice(0, 300)));

@@ -14,7 +14,7 @@ export class GroupCamera {
     this.trauma = 0;
     this.zoomPunch = 0;
     this.focus = null;   // optional fighter to favour (final KO)
-    this.minDist = 12.5; this.maxDist = 24;
+    this.minDist = 10.5; this.maxDist = 27;
     this.t = 0;
   }
   shake(a) { this.trauma = Math.min(1, this.trauma + a); }
@@ -26,7 +26,7 @@ export class GroupCamera {
     if (points.length) { points.forEach((p) => c.add(p)); c.divideScalar(points.length); } else c.set(0, 0, 0.5);
     if (this.focus) c.lerp(this.focus, 0.6);
     c.y = Math.max(0, c.y * 0.35);
-    c.x = clamp(c.x, -5.5, 5.5); c.z = clamp(c.z, -3.2, 3.6);
+    c.x = clamp(c.x, -11, 11); c.z = clamp(c.z, -3.2, 3.6);
     let r = 3.2;
     for (const p of points) r = Math.max(r, Math.hypot(p.x - c.x, (p.z - c.z) * 1.35) + 2.2);
     const fov = THREE.MathUtils.degToRad(this.cam.fov) * 0.5;

@@ -45,6 +45,7 @@ export function installMizan(game, ui) {
       const b = game.items.spawnBomb(owner); b.body.setTranslation({ x, y: 0.4, z }, true); b.fuse = fuse; return b.fuse;
     },
     constants: () => ({ BOMB }),
+    audioInfo: () => ({ buffers: game.audio.buffers.size, events: Object.keys(game.audio.manifest).length, ctx: game.audio.ctx?.state }),
   };
   // camera pin hook
   const orig = game.frame.bind(game);

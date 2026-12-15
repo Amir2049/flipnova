@@ -3,10 +3,8 @@ import * as THREE from 'three';
 import { RAPIER, GROUPS } from './world.js';
 import LAYOUT from './arenaLayout.json';
 
-export function superellipse(a, b, n, t) {
-  const c = Math.cos(t), s = Math.sin(t);
-  return [a * Math.sign(c) * Math.abs(c) ** (2 / n), b * Math.sign(s) * Math.abs(s) ** (2 / n)];
-}
+import { superellipse, ArenaShape } from './arenaShape.js';
+export { superellipse };
 
 export class Arena {
   constructor(assets, phys, scene, rng) {
@@ -26,6 +24,9 @@ export class Arena {
     });
     this.blades = vis.getObjectByName('windmill_blades');
     this.island = LAYOUT.island;
+    this.shape = new ArenaShape(LAYOUT);
+    this.lands = this.shape.lands;
+    this.bridges = this.shape.bridges;
     this.killY = LAYOUT.killY;
     this.spawns = LAYOUT.spawns.map((p) => new THREE.Vector3(...p));
     this._colliders();
@@ -33,32 +34,37 @@ export class Arena {
     this._scatter(assets);
   }
 
-  /** true if (x,z) is on the island top with `margin` metres to spare */
-  inside(x, z, margin = 0) {
-    const { a, b, n } = this.island;
-    const A = a - margin, B = b - margin;
-    if (A <= 0 || B <= 0) return false;
-    return Math.abs(x / A) ** n + Math.abs(z / B) ** n <= 1;
-  }
-  /** distance-ish to the edge (positive inside) */
-  edgeDistance(x, z) {
-    const { a, b, n } = this.island;
-    const v = (Math.abs(x / a) ** n + Math.abs(z / b) ** n) ** (1 / n);
-    return (1 - v) * Math.min(a, b);
-  }
+  inside(x, z, margin = 0) { return this.shape.inside(x, z, margin); }
+  edgeDistance(x, z) { return this.shape.edgeDistance(x, z); }
+  homeFor(x, z) { return this.shape.homeFor(x, z); }
 
   _colliders() {
     const W = this.phys.world;
-    const { a, b, n } = this.island;
-    const pts = [];
-    const rings = [[0, 1.0], [-0.8, 0.95], [-1.6, 0.84]];
-    for (const [y, s] of rings) for (let i = 0; i < 64; i++) {
-      const [x, z] = superellipse(a * s, b * s, n, (i / 64) * Math.PI * 2);
-      pts.push(x, y, z);
-    }
     const ground = W.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this.groundBody = ground;
-    this.phys.own(W.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setFriction(0.9).setCollisionGroups(GROUPS.world), ground), { kind: 'ground' });
+    const hull = (pts, kind = 'ground') => this.phys.own(W.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setFriction(0.9).setCollisionGroups(GROUPS.world), ground), { kind });
+    for (const L of this.lands) {        // each land piece is convex on its own
+      const pts = [];
+      for (const [y, s] of [[0, 1.0], [-0.8, 0.95], [-1.6, 0.84]]) for (let i = 0; i < 64; i++) {
+        const [x, z] = superellipse(L.a * s, L.b * s, L.n, (i / 64) * Math.PI * 2);
+        pts.push(L.cx + x, y, L.cz + z);
+      }
+      hull(pts);
+    }
+    for (const br of this.bridges) {     // plank deck, top at y=0
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(br.dz, br.dx));
+      this.phys.own(W.createCollider(RAPIER.ColliderDesc.cuboid(br.len / 2 + 0.3, 0.1, br.hw).setTranslation(br.x0 + br.dx * br.len / 2, -0.1, br.z0 + br.dz * br.len / 2)
+        .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }).setFriction(0.9).setCollisionGroups(GROUPS.world), ground), { kind: 'ground' });
+    }
+    const R = LAYOUT.ring;
+    if (R) {                              // ring: frustum hull so you can walk up the apron
+      const pts = [];
+      for (const [y, s] of [[0, R.skirt], [R.h, 1.0]]) for (let i = 0; i < 48; i++) {
+        const [x, z] = superellipse(R.half * s, R.half * s, R.n, (i / 48) * Math.PI * 2);
+        pts.push(R.pos[0] + x, y, R.pos[2] + z);
+      }
+      hull(pts);
+    }
     for (const e of LAYOUT.static) {
       const [x, y, z] = e.pos, c = e.col, s = e.scale || 1;
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.rot || 0);
@@ -108,6 +114,9 @@ export class Arena {
       for (const e of LAYOUT.static) { const dx = x - e.pos[0], dz = z - e.pos[2]; if (dx * dx + dz * dz < 2.2 * 2.2) return true; }
       for (const b of LAYOUT.bouncers) if (Math.hypot(x - b.pos[0], z - b.pos[2]) < 1.3) return true;
       for (const s of LAYOUT.seesaws) if (Math.hypot(x - s.pos[0], z - s.pos[2]) < 1.8) return true;
+      const R = LAYOUT.ring;
+      if (R && Math.abs(x - R.pos[0]) < R.half * R.skirt + 0.3 && Math.abs(z - R.pos[2]) < R.half * R.skirt + 0.3) return true;
+      for (const br of this.bridges) { const px = x - br.x0, pz = z - br.z0, t = px * br.dx + pz * br.dz; if (t > -0.6 && t < br.len + 0.6 && Math.abs(-px * br.dz + pz * br.dx) < br.hw + 0.4) return true; }
       return false;
     };
     const place = (name, count, opts) => {
@@ -134,7 +143,7 @@ export class Arena {
     };
     const { a, b } = this.island;
     const anywhere = () => [rng.range(-a, a), rng.range(-b, b)];
-    const rim = () => { const t = rng.range(0, Math.PI * 2); const s = rng.range(0.86, 0.97); const [x, z] = superellipse(a * s, b * s, this.island.n, t); return [x, z]; };
+    const rim = () => { const L = rng.chance(0.75) ? this.lands[0] : rng.pick(this.lands); const t = rng.range(0, Math.PI * 2); const s = rng.range(0.82, 0.97); const [x, z] = superellipse(L.a * s, L.b * s, L.n, t); return [L.cx + x, L.cz + z]; };
     const clump = (() => { const cs = Array.from({ length: 9 }, anywhere); return () => { const c = rng.pick(cs); return [c[0] + rng.range(-0.9, 0.9), c[1] + rng.range(-0.9, 0.9)]; }; })();
     place('tuft', 160, { point: () => (rng.chance(0.55) ? rim() : clump()), margin: 0.15, scale: [0.8, 1.6], sy: [0.8, 1.4] });
     for (let i = 0; i < 3; i++) place(`flower${i}`, 22, { point: () => (rng.chance(0.6) ? rim() : clump()), margin: 0.2, scale: [0.9, 1.5] });

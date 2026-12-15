@@ -49,7 +49,8 @@ export class Bot {
     // holding a fighter or crate: carry towards nearest edge and throw outward
     if (f.holding && f.holding.ent?.kind !== 'bomb') {
       this.holdT += dt;
-      const out = new THREE.Vector3(me.x, 0, me.z * 1.4).normalize();
+      const [hx, hz] = g.arena.homeFor(me.x, me.z);
+      const out = new THREE.Vector3(me.x - hx, 0, (me.z - hz) * 1.4).normalize();
       this.goal = me.clone().addScaledVector(out, 3);
       if (g.arena.edgeDistance(me.x, me.z) < 2.2 || this.holdT > 1.6) { o.grab = true; this.holdT = 0; }
     }
@@ -63,7 +64,8 @@ export class Bot {
     // edge avoidance: probe ahead; if off-island, steer back to the centre
     const lv = f.body.linvel(); const ahead = 1.6 + Math.hypot(lv.x, lv.z) * 0.25;
     if (!g.arena.inside(me.x + dx * ahead, me.z + dz * ahead, 0.4) && !(f.holding && f.holding.ent?.kind !== 'bomb')) {
-      const cx = -me.x, cz = -me.z, cl = Math.hypot(cx, cz) || 1;
+      const [hx, hz] = g.arena.homeFor(me.x, me.z);
+      const cx = hx - me.x, cz = hz - me.z, cl = Math.hypot(cx, cz) || 1;
       dx = dx * 0.2 + (cx / cl) * 0.8; dz = dz * 0.2 + (cz / cl) * 0.8;
     }
     o.mx = dx * speed; o.mz = dz * speed;

@@ -34,6 +34,7 @@ COL = dict(grass="#79b04a", grass2="#5f9a3c", dirt="#a5683c", rock="#ffffff", pa
            fence="#a8784a", mountain="#8f93a8", snow="#f3f5fa", cloud="#fbfbff", crate="#c98c4a", crate2="#8a5a30",
            barrel="#9c5b32", band="#4b4b58", mush="#e2443a", dots="#f7f0e0", stem="#eee1c4", bomb="#2a2e46",
            fuse="#d8c8a0", cap="#7d8295", canopy="#e04a3c", canopy2="#f7efe0", fruit="#f08a24", apple="#d8323a",
+           pad_red="#d8473a", pad_teal="#2a9c9a", canvas="#3f86c8", gold="#e8b430", steel="#8d93a6",
            flower1="#f5d33a", flower2="#e86aa0", flower3="#f7f3ea", pu_red="#e2443a", pu_blue="#3d7fe0",
            pu_green="#53b84a", pu_box="#f4e9d2", water="#6fc6e8")
 
@@ -69,28 +70,6 @@ def prop(name, parts, ground=True, ao_dist=0.25):
 
 
 # ----------------------------------------------------------------------------- prop sculpts (blender coords, z up)
-def cottage(variant=0):
-    w, d, h = (1.05, 0.9, 0.95) if variant == 0 else (0.95, 0.85, 1.05)
-    roof = "roof" if variant == 0 else "roof2"
-    parts = [
-        ("wall", [box((0, 0, h * 0.5 + 0.02), (w - 0.06, d - 0.06, h * 0.5 - 0.04), 0.06)], dict(voxel=0.03, thumbs=10)),
-        ("timber", [box((sx * (w + 0.0), sy * (d + 0.0), h * 0.5), (0.035, 0.035, h * 0.5), 0.03) for sx in (1, -1) for sy in (1, -1)] +
-                   [box((0, -d - 0.01, h * 0.98), (w, 0.03, 0.04), 0.025), box((0, d + 0.01, h * 0.98), (w, 0.03, 0.04), 0.025),
-                    box((0, -d - 0.01, 0.08), (w, 0.03, 0.05), 0.025)], dict(voxel=0.02, thumbs=6)),
-        (roof, [box((0, sy * d * 0.52, h + 0.42), (w + 0.18, d * 0.62, 0.07), 0.07, rot=Quaternion((1, 0, 0), -sy * 0.62)) for sy in (1, -1)] +
-               [ball((sx * (w + 0.12), 0, h + 0.62), 0.07) for sx in (1, -1)], dict(voxel=0.03, thumbs=14)),
-        ("door", [box((0.3 if variant == 0 else -0.25, -d - 0.02, 0.34), (0.17, 0.03, 0.3), 0.04)], dict(voxel=0.015)),
-        ("window", [box((-0.42 if variant == 0 else 0.42, -d - 0.02, 0.58), (0.15, 0.02, 0.14), 0.03),
-                    box((w + 0.02, 0.0, 0.6), (0.02, 0.16, 0.14), 0.03)], dict(voxel=0.015, kind="gloss", rough=0.3)),
-        ("timber", [box((-0.42 if variant == 0 else 0.42, -d - 0.045, 0.58), (0.17, 0.012, 0.012), 0.012),
-                    box((-0.42 if variant == 0 else 0.42, -d - 0.045, 0.58), (0.012, 0.012, 0.16), 0.012),
-                    box(((-0.42 if variant == 0 else 0.42), -d - 0.04, 0.4), (0.19, 0.06, 0.03), 0.02)], dict(voxel=0.012)),
-        ("stone", [ball((0.55 * (1 if variant == 0 else -1), 0.35, h + 0.55 + k * 0.15), 0.12 - k * 0.01) for k in range(4)] +
-                  [ball((RND.uniform(-w, w), -d - 0.05, RND.uniform(0.03, 0.12)), RND.uniform(0.05, 0.09)) for _ in range(6)], dict(voxel=0.02, thumbs=4)),
-    ]
-    return prop(f"cottage{variant if variant else ''}", parts)
-
-
 def pine():
     parts = [("trunk", [cap((0, 0, 0), (0, 0, 0.8), 0.13), ball((0, 0, 0.05), 0.17)], dict(voxel=0.025, thumbs=4))]
     tiers = []
@@ -104,60 +83,109 @@ def pine():
     return prop("pine", parts)
 
 
-def oak():
-    parts = [("trunk", [cap((0, 0, 0), (0, 0, 1.0), 0.16), cap((0, 0, 0.8), (0.35, 0.1, 1.3), 0.08), ball((0, 0, 0.05), 0.22)], dict(voxel=0.025, thumbs=4))]
-    leaves = []
-    for i in range(14):
-        th, ph = RND.uniform(0, 2 * math.pi), RND.uniform(0, 1.3)
-        leaves.append(ball((math.sin(ph) * math.cos(th) * 0.75, math.sin(ph) * math.sin(th) * 0.75, 1.75 + math.cos(ph) * 0.55), RND.uniform(0.38, 0.5)))
-    parts.append(("oak", leaves, dict(voxel=0.04, thumbs=14, faces=4000)))
-    parts.append(("apple", [ball((math.cos(a) * 0.95, math.sin(a) * 0.95, 1.55 + 0.3 * math.sin(a * 3)), 0.07) for a in [i * 0.9 for i in range(7)]], dict(voxel=0.015)))
-    return prop("oak", parts)
-
-
-def well():
-    stones = []
-    for k in range(3):
-        for i in range(16):
-            a = i / 16 * 2 * math.pi + k * 0.2
-            stones.append(ball((math.cos(a) * 0.68, math.sin(a) * 0.68, 0.12 + k * 0.17), 0.13 + RND.uniform(-0.015, 0.015)))
-    parts = [("stone", stones, dict(voxel=0.025, thumbs=10)),
-             ("water", [ell((0, 0, 0.38), (0.55, 0.55, 0.03))], dict(voxel=0.02, kind="gloss", rough=0.2)),
-             ("timber", [cap((sx * 0.62, 0, 0.3), (sx * 0.62, 0, 1.35), 0.05) for sx in (1, -1)] +
-                        [cap((-0.68, 0, 1.2), (0.68, 0, 1.2), 0.035)], dict(voxel=0.015, thumbs=3)),
-             ("roof", [box((0, sy * 0.3, 1.45), (0.85, 0.36, 0.05), 0.05, rot=Quaternion((1, 0, 0), -sy * 0.55)) for sy in (1, -1)], dict(voxel=0.025, thumbs=6)),
-             ("crate2", [cap((0, 0, 1.2), (0, 0, 0.75), 0.008), ell((0, 0, 0.7), (0.1, 0.1, 0.09))], dict(voxel=0.01))]
-    return prop("well", parts)
-
-
-def fence(length=3.0):
-    n = int(length / 0.75) + 1
-    posts = [cap((-length / 2 + i * length / (n - 1), 0, 0), (-length / 2 + i * length / (n - 1), 0, 0.85), 0.06) for i in range(n)]
-    posts += [ball((-length / 2 + i * length / (n - 1), 0, 0.88), 0.07) for i in range(n)]
-    rails = [box((0, 0, z), (length / 2, 0.025, 0.05), 0.025, rot=Quaternion((1, 0, 0), 0.0)) for z in (0.35, 0.65)]
-    return prop("fence", [("fence", posts + rails, dict(voxel=0.018, thumbs=8))])
-
-
 def rock():
     lumps = [ell((0, 0, 0.25), (0.6, 0.5, 0.4))] + [ball((RND.uniform(-0.4, 0.4), RND.uniform(-0.3, 0.3), RND.uniform(0.2, 0.5)), RND.uniform(0.2, 0.32)) for _ in range(5)]
     return prop("rock", [("stone", lumps, dict(voxel=0.03, thumbs=10, lump=1.6))])
 
 
-def stall():
-    w, d = 0.8, 0.55
-    parts = [("timber", [cap((sx * w, sy * d, 0), (sx * w, sy * d, 1.55 if sy > 0 else 1.3), 0.04) for sx in (1, -1) for sy in (1, -1)] +
-                        [box((0, 0, 0.62), (w, d * 0.9, 0.05), 0.03)], dict(voxel=0.016, thumbs=6)),
-             ("crate", [box((0, 0, 0.35), (w * 0.9, d * 0.8, 0.22), 0.05)], dict(voxel=0.02, thumbs=6))]
-    stripes = []
-    for i in range(6):
-        x0 = -w - 0.1 + i * (2 * w + 0.2) / 6 + (2 * w + 0.2) / 12
-        stripes.append((i % 2, box((x0, 0, 1.45), ((2 * w + 0.2) / 12, d + 0.15, 0.03), 0.03, rot=Quaternion((1, 0, 0), 0.2))))
-    parts.append(("canopy", [b for k, b in stripes if k == 0], dict(voxel=0.018)))
-    parts.append(("canopy2", [b for k, b in stripes if k == 1], dict(voxel=0.018)))
-    fruit = [ball((RND.uniform(-w * 0.8, w * 0.8), RND.uniform(-d * 0.6, d * 0.6), 0.72 + RND.uniform(0, 0.05)), 0.075) for _ in range(9)]
-    parts.append(("fruit", fruit[:5], dict(voxel=0.014)))
-    parts.append(("apple", fruit[5:], dict(voxel=0.014)))
-    return prop("stall", parts)
+def ring_post(pad):
+    """wrestling-ring corner post: clay pole, padded turnbuckle cushion, gold cap"""
+    pc = "pad_red" if pad == 0 else "pad_teal"
+    parts = [("steel", [cap((0, 0, -0.05), (0, 0, 0.8), 0.085), ball((0, 0, 0.0), 0.15)], dict(voxel=0.014, thumbs=4)),
+             (pc, [ell((0, 0, z), (0.15, 0.15, 0.085)) for z in (0.28, 0.5, 0.72)], dict(voxel=0.012, thumbs=6)),
+             ("gold", [ball((0, 0, 0.84), 0.1)], dict(voxel=0.01, kind="gloss", rough=0.35))]
+    return prop(f"post{pad}", parts, ao_dist=0.12)
+
+
+def loft(name, levels, cx, cy, hx, n, N=96, cap_top=True, cap_bottom=True):
+    """closed solid through superellipse rings: levels = [(scale, z), ...] bottom -> top"""
+    bm = bmesh.new()
+    rows = []
+    for sc, z in levels:
+        row = []
+        for i in range(N):
+            x, y = superellipse(hx * sc, hx * sc, n, i / N * 2 * math.pi)
+            row.append(bm.verts.new((cx + x, cy - y, z)))
+        rows.append(row)
+    for k in range(len(rows) - 1):
+        for i in range(N):
+            j = (i + 1) % N
+            bm.faces.new((rows[k][i], rows[k][j], rows[k + 1][j], rows[k + 1][i]))
+    if cap_top:
+        c = bm.verts.new((cx, cy, levels[-1][1]))
+        for i in range(N):
+            bm.faces.new((rows[-1][i], rows[-1][(i + 1) % N], c))
+    if cap_bottom:
+        c = bm.verts.new((cx, cy, levels[0][1]))
+        for i in range(N):
+            bm.faces.new((rows[0][(i + 1) % N], rows[0][i], c))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def ring():
+    """rounded-square clay wrestling ring (no ropes - the island edge is the danger).
+    Built from exact lofts so the visual matches the frustum collider in arena.js."""
+    R = LAYOUT["ring"]
+    cx, cy, cz = G(*R["pos"])
+    hx, n, h, sk = R["half"], R["n"], R["h"], R["skirt"]
+    # apron: sloped red plinth, ground (skirt) -> mat edge (1.0), with a rolled lip
+    apron = loft("ring_apron", [(sk + 0.02, cz - 0.15), (sk, cz + 0.02), (1.0 + (sk - 1) * 0.35, cz + h * 0.72), (1.02, cz + h - 0.02), (0.995, cz + h)], cx, cy, hx, n)
+    apron.data.materials.append(mat("pad_red"))
+    clay_finish(apron, voxel=0.03, lumpiness=1.4, target_faces=7000, seed=11, thumbs=22)
+    # canvas mat: slightly proud slab inside the lip
+    canvas = loft("ring_mat", [(0.95, cz + h - 0.06), (0.95, cz + h + 0.012), (0.93, cz + h + 0.024)], cx, cy, hx, n)
+    canvas.data.materials.append(mat("canvas"))
+    clay_finish(canvas, voxel=0.025, lumpiness=0.8, target_faces=5000, seed=12, thumbs=14)
+    border, star = [], []
+    N = 80
+    for i in range(N):
+        t0, t1 = i / N * 2 * math.pi, (i + 1) / N * 2 * math.pi
+        x0, y0 = superellipse(hx * 0.965, hx * 0.965, n, t0)
+        x1, y1 = superellipse(hx * 0.965, hx * 0.965, n, t1)
+        border.append(cap((cx + x0, cy - y0, cz + h + 0.02), (cx + x1, cy - y1, cz + h + 0.02), 0.055))
+    for k in range(5):     # five-point clay star in the middle of the mat
+        a = math.pi / 2 + k * 2 * math.pi / 5
+        star.append(cap((cx, cy, cz + h + 0.03), (cx + math.cos(a) * 0.62, cy + math.sin(a) * 0.62, cz + h + 0.03), 0.1))
+    star.append(ball((cx, cy, cz + h + 0.03), 0.22))
+    bd = region("ring_border", border, clay_material("gold", COL["gold"], 0.4, "gloss"), voxel=0.02, faces=4000, thumbs=10)
+    st = region("ring_star", star, clay_material("gold", COL["gold"], 0.35, "gloss"), voxel=0.014, faces=1500)
+    for o, top in ((bd, cz + h + 0.05), (st, cz + h + 0.045)):   # press flat so nothing sticks up to trip on
+        for v in o.data.vertices:
+            if v.co.z > top:
+                v.co.z = top + (v.co.z - top) * 0.15
+    return [apron, canvas, bd, st]
+
+
+def bridge(br):
+    """plank bridge; top surface at y=0, no rails (you CAN fall off)"""
+    (x0, z0), (x1, z1), hw = br["from"], br["to"], br["hw"]
+    a, b = G(x0, 0, z0), G(x1, 0, z1)
+    d = (b - a); L = d.length; d.normalize()
+    side = Vector((-d.y, d.x, 0))
+    planks, ropes, posts = [], [], []
+    n = int(L / 0.26)
+    for i in range(n + 1):
+        p = a + d * (i * L / n)
+        sag = -0.06 * math.sin(math.pi * i / n)
+        planks.append(box(tuple(p + Vector((RND.uniform(-0.02, 0.02), 0, -0.06 + sag))), (0.11, hw + RND.uniform(-0.04, 0.04), 0.055), 0.03,
+                          rot=Quaternion((0, 0, 1), math.atan2(d.y, d.x) + RND.uniform(-0.06, 0.06))))
+    for s in (1, -1):
+        ropes.append(cap(tuple(a + side * s * (hw - 0.1) + Vector((0, 0, -0.13))), tuple(b + side * s * (hw - 0.1) + Vector((0, 0, -0.13))), 0.035))
+        for e in (a - d * 0.15, b + d * 0.15):
+            posts.append(cap(tuple(e + side * s * (hw + 0.12) + Vector((0, 0, -0.3))), tuple(e + side * s * (hw + 0.12) + Vector((0, 0, 0.45))), 0.07))
+            posts.append(ball(tuple(e + side * s * (hw + 0.12) + Vector((0, 0, 0.47))), 0.085))
+    pl = region(f"bridge_planks{int(x0)}", planks, mat("fence"), voxel=0.018, faces=5000, thumbs=16)
+    for v in pl.data.vertices:
+        if v.co.z > 0:
+            v.co.z *= 0.2
+    return [pl, region(f"bridge_rope{int(x0)}", ropes, mat("fuse"), voxel=0.014, faces=1500, lump=0.5),
+            region(f"bridge_posts{int(x0)}", posts, mat("timber"), voxel=0.02, faces=2000, thumbs=6)]
 
 
 def crate():
@@ -173,12 +201,19 @@ def crate():
 
 
 def barrel():
-    body = [cap((0, 0, 0.12), (0, 0, 0.88), 0.36), ball((0, 0, 0.5), 0.41)]
+    body = []
+    for k in range(9):
+        z = 0.1 + k * 0.1
+        r = 0.31 + 0.06 * math.sin(math.pi * (z - 0.06) / 0.88)
+        body.append(ell((0, 0, z), (r, r, 0.085)))
+    lid = [ell((0, 0, 0.9), (0.28, 0.28, 0.035)), ell((0, 0, 0.1), (0.28, 0.28, 0.035))]
     bands = []
-    for z in (0.12, 0.38, 0.62, 0.88):
-        r = 0.39 if z in (0.38, 0.62) else 0.35
-        bands += [ball((math.cos(a) * r, math.sin(a) * r, z), 0.025) for a in [i / 32 * 2 * math.pi for i in range(32)]]
-    return prop("barrel", [("barrel", body, dict(voxel=0.016, thumbs=8)), ("band", bands, dict(voxel=0.012, kind="gloss", rough=0.45))], ao_dist=0.15)
+    for z in (0.16, 0.36, 0.64, 0.84):
+        r = 0.32 + 0.06 * math.sin(math.pi * (z - 0.06) / 0.88)
+        bands += [cap((math.cos(a0) * r, math.sin(a0) * r, z), (math.cos(a1) * r, math.sin(a1) * r, z), 0.035)
+                  for a0, a1 in [(i / 24 * 2 * math.pi, (i + 1) / 24 * 2 * math.pi) for i in range(24)]]
+    return prop("barrel", [("barrel", body, dict(voxel=0.016, thumbs=8, lump=0.7)), ("crate2", lid, dict(voxel=0.012)),
+                           ("band", bands, dict(voxel=0.012, kind="gloss", rough=0.45))], ao_dist=0.15)
 
 
 def bomb():
@@ -254,11 +289,13 @@ def superellipse(a, b, n, t):
     return a * math.copysign(abs(c) ** (2 / n), c), b * math.copysign(abs(s) ** (2 / n), s)
 
 
-def island():
-    I = LAYOUT["island"]
+def island(I=None, name="island", cx=0.0, cy=0.0):
+    I = I or LAYOUT["island"]
     a, b, n = I["a"], I["b"], I["n"]
+    ds = I.get("depth", 5.5) / 5.5
     rings = [(0.0, 1.0), (-0.12, 1.012), (-0.35, 1.0), (-0.8, 0.95), (-1.5, 0.86), (-2.4, 0.7), (-3.4, 0.5), (-4.4, 0.28), (-5.2, 0.1), (-5.6, 0.02)]
-    N = 128
+    rings = [(z * ds if k > 2 else z, sc) for k, (z, sc) in enumerate(rings)]
+    N = 128 if a > 5 else 64
     bm = bmesh.new()
     rows = []
     noise = [RND.uniform(-1, 1) for _ in range(N)]
@@ -268,20 +305,20 @@ def island():
             t = i / N * 2 * math.pi
             x, y = superellipse(a, b, n, t)
             wob = 1.0 + (0.06 * (noise[i] + noise[(i + 3) % N] * 0.5) * min(1, k / 3) if k > 1 else 0)
-            row.append(bm.verts.new((x * sc * wob, -y * sc * wob, z)))
+            row.append(bm.verts.new((cx + x * sc * wob, cy - y * sc * wob, z)))
         rows.append(row)
-    top_c = bm.verts.new((0, 0, 0))
-    bot_c = bm.verts.new((0, 0, -5.8))
+    top_c = bm.verts.new((cx, cy, 0))
+    bot_c = bm.verts.new((cx, cy, -5.8 * ds))
     for i in range(N):
         j = (i + 1) % N
         bm.faces.new((top_c, rows[0][i], rows[0][j]))
         for k in range(len(rows) - 1):
             bm.faces.new((rows[k][j], rows[k][i], rows[k + 1][i], rows[k + 1][j]))
         bm.faces.new((rows[-1][j], rows[-1][i], bot_c))
-    me = bpy.data.meshes.new("island")
+    me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
-    ob = bpy.data.objects.new("island", me)
+    ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     # subdivide top so remesh keeps it flat, then voxel remesh + rock lumps on the underside only
     m = ob.modifiers.new("rm", 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = 0.09; m.adaptivity = 0
@@ -292,7 +329,7 @@ def island():
         elif v.co.z < -0.4:
             nz = math.sin(v.co.x * 1.7 + v.co.y * 0.9) * math.cos(v.co.y * 2.1 - v.co.z * 1.3)
             k = min(1.0, (-0.4 - v.co.z) / 0.6)
-            r = Vector((v.co.x, v.co.y, 0)).normalized() if abs(v.co.x) + abs(v.co.y) > 0.01 else Vector()
+            r = Vector((v.co.x - cx, v.co.y - cy, 0)).normalized() if abs(v.co.x - cx) + abs(v.co.y - cy) > 0.01 else Vector()
             v.co += r * nz * 0.18 * k
     sm = ob.modifiers.new("sm", 'SMOOTH'); sm.factor = 0.4; sm.iterations = 2
     sm.vertex_group = ""
@@ -300,7 +337,7 @@ def island():
     for v in ob.data.vertices:
         if v.co.z > -0.05:
             v.co.z = 0.0
-    dm = ob.modifiers.new("dec", 'DECIMATE'); dm.ratio = min(1.0, 26000 / max(1, len(ob.data.polygons)))
+    dm = ob.modifiers.new("dec", 'DECIMATE'); dm.ratio = min(1.0, (26000 if a > 5 else 6000) / max(1, len(ob.data.polygons)))
     clay_lib._apply_all(ob)
     grass = clay_material("grass", COL["grass"], 0.82, "ground")
     earth = clay_material("earth", COL["rock"], 0.85, "ground")
@@ -333,22 +370,24 @@ def strata_colors(ob):
         attr.data[v.index].color = (a[0] * c.x, a[1] * c.y, a[2] * c.z, 1)
 
 
-def grass_lip():
+def grass_lip(I=None, name="grass_lip", cx=0.0, cy=0.0, skip=None):
     """rolled clay band hugging the top edge, with drips running down the cliff"""
-    I = LAYOUT["island"]
+    I = I or LAYOUT["island"]
     lumps = []
-    N = 150
+    N = 150 if I["a"] > 5 else 60
     for i in range(N):
         t0, t1 = i / N * 2 * math.pi, (i + 1) / N * 2 * math.pi
         x0, y0 = superellipse(I["a"] * 1.006, I["b"] * 1.006, I["n"], t0)
         x1, y1 = superellipse(I["a"] * 1.006, I["b"] * 1.006, I["n"], t1)
-        lumps.append(cap((x0, -y0, -0.05), (x1, -y1, -0.05), 0.11))
+        if skip and skip(cx + x0, y0):
+            continue
+        lumps.append(cap((cx + x0, cy - y0, -0.05), (cx + x1, cy - y1, -0.05), 0.11))
         if RND.random() < 0.22:
             L = RND.uniform(0.15, 0.45)
             ox, oy = Vector((x0, -y0, 0)).normalized().x * 0.08, Vector((x0, -y0, 0)).normalized().y * 0.08
-            lumps.append(cap((x0 + ox, -y0 + oy, -0.08), (x0 + ox * 1.1, -y0 + oy * 1.1, -0.08 - L), 0.06))
-            lumps.append(ball((x0 + ox * 1.1, -y0 + oy * 1.1, -0.08 - L), 0.075))
-    return region("grass_lip", lumps, clay_material("grass", COL["grass"], 0.82, "ground"), voxel=0.03, faces=14000, thumbs=0, lump=0.8)
+            lumps.append(cap((cx + x0 + ox, cy - y0 + oy, -0.08), (cx + x0 + ox * 1.1, cy - y0 + oy * 1.1, -0.08 - L), 0.06))
+            lumps.append(ball((cx + x0 + ox * 1.1, cy - y0 + oy * 1.1, -0.08 - L), 0.075))
+    return region(name, lumps, clay_material("grass", COL["grass"], 0.82, "ground"), voxel=0.03, faces=14000, thumbs=0, lump=0.8)
 
 
 # ----------------------------------------------------------------------------- background diorama
@@ -447,8 +486,7 @@ def main():
     # -------- arena.glb
     reset_scene()
     sc = bpy.context.scene
-    statics = {"cottage": cottage(0), "cottage2": cottage(1), "pine": pine(), "oak": oak(), "well": well(),
-               "fence": fence(3.0), "rock": rock(), "stall": stall()}
+    statics = {"pine": pine(), "rock": rock(), "post0": ring_post(0), "post1": ring_post(1)}
     hidden = bpy.data.collections.new("protos")
     for o in statics.values():
         for c in o.users_collection:
@@ -456,11 +494,22 @@ def main():
         hidden.objects.link(o)
     placed = []
     for e in LAYOUT["static"]:
-        placed.append(place(statics[e["type"]], e, sc.collection))
-    isl = island()
-    lip = grass_lip()
-    bake_vertex_ao([isl, lip], rays=12, dist=0.6, strength=0.7)
-    strata_colors(isl)
+        key = e["type"] + (str(e.get("pad", 0)) if e["type"] == "post" else "")
+        placed.append(place(statics[key], e, sc.collection))
+    on_bridge = lambda x, gz: any(abs(gz - br["from"][1]) < br["hw"] + 0.15 and min(br["from"][0], br["to"][0]) - 0.3 < x < max(br["from"][0], br["to"][0]) + 0.3
+                                  for br in LAYOUT["bridges"])
+    lands = [island()]
+    lips = [grass_lip(skip=lambda x, gz: on_bridge(x, gz))]
+    for k, it in enumerate(LAYOUT["islets"]):
+        gx, gz = it["c"]
+        lands.append(island(it, f"islet{k}", gx, -gz))
+        lips.append(grass_lip(it, f"islet_lip{k}", gx, -gz, skip=lambda x, y_, gz0=gz: on_bridge(x, gz0 + y_)))
+    set_pieces = ring()
+    for br in LAYOUT["bridges"]:
+        set_pieces += bridge(br)
+    bake_vertex_ao(lands + lips + set_pieces, rays=12, dist=0.6, strength=0.7)
+    for isl in lands:
+        strata_colors(isl)
     bg = mountains()
     for i, (c, s) in enumerate((((-24, 30, 9), 1.8), ((18, 34, 12), 2.2), ((32, 12, 6), 1.5), ((-36, 8, 14), 2.0), ((4, 44, 16), 2.4))):
         bg.append(cloud(f"cloud{i}", c, s))

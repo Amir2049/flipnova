@@ -116,12 +116,15 @@ export class Game {
     this.log('round_start', { round: m.round });
     this.ui?.roundIntro?.(m.round);
     if (!this.attract) this.audio.play('round_start', { vol: 0.9 });
+    this.audio.play('ambience_crowd', { loopFor: 'amb_crowd', vol: this.attract ? 0.6 : 1 });
+    this.audio.play('ambience_wind', { loopFor: 'amb_wind' });
   }
 
   onEliminated(f, credit, cause) {
     this.log('eliminated', { who: f.name, by: credit?.name, cause, lives: f.lives });
     this.ui?.feed?.(f, credit, cause);
     this.camera.punch(0.08);
+    if (!this.attract) this.audio.play('crowd_cheer', { vol: credit ? 0.9 : 0.6 });
     const alive = this.fighters.filter((x) => x.lives > 0 || x.alive);
     if (alive.length <= 1 && this.match.state === 'fight') {
       // final elimination: slow-motion beat on the last fall
@@ -208,8 +211,12 @@ export class Game {
   }
 
   _dropPowerup() {
-    const [[x0, x1], [z0, z1]] = this.arena.layout.powerupArea;
+    const zones = this.arena.layout.powerupZones;
+    const total = zones.reduce((s, z) => s + z.w, 0);
     for (let i = 0; i < 20; i++) {
+      let r = this.rng.range(0, total), zone = zones[0];
+      for (const zz of zones) { if ((r -= zz.w) <= 0) { zone = zz; break; } }
+      const [[x0, x1], [z0, z1]] = zone.rect;
       const x = this.rng.range(x0, x1), z = this.rng.range(z0, z1);
       if (!this.arena.inside(x, z, 1.2)) continue;
       const kind = this.rng.pick(['gloves', 'bombs', 'health', 'bombs', 'gloves']);

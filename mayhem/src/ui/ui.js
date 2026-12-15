@@ -112,11 +112,14 @@ export class UI {
     L.innerHTML = '';
     const p = el('div', 'panel');
     p.innerHTML = `<h2>HOW TO BRAWL</h2><div class="help">
-      Knock everyone off the floating island — or wallop them until they go <b>poof</b>. Last wrestler standing takes the round.<br>
+      Knock everyone off the mesa — or wallop them until they go <b>poof</b>. Last wrestler standing takes the round.<br>
       <b>Run</b> builds speed: <b>running punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>.<br>
-      <b>Bombs</b>: hold to light, release to throw (3-second fuse). Crates and barrels can be thrown too. Bounce on the giant mushroom!<br><br>
+      <b>Bombs</b>: hold to light, release to throw (3-second fuse). Crates and barrels can be thrown too. Bounce on the giant mushroom! Cross the plank bridges to the side islets for power-ups.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
-      <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · Start pause</div>`;
+      <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · Start pause
+      <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
+      "Cartoony jump and bounce" YoFrankie! © 2008 Blender Foundation (CC-BY 3.0); "2 High Quality Explosions" Michel Baradari (CC-BY 3.0);
+      "Free Crowd Cheering Sounds" Gregor Quendel (CC-BY 4.0); "Breeze" Sharm (CC-BY 3.0) — all modified. No music.</div></div>`;
     const row = el('div', 'row-btns'); const b = this.button('BACK', () => this.title()); row.append(b); p.append(row);
     L.append(p); this.setNav([b]); this.show('help', 'title'); this.layers.title.classList.remove('on'); this.mode = 'help';
   }
