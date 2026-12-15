@@ -36,7 +36,9 @@ COL = dict(grass="#79b04a", grass2="#5f9a3c", dirt="#a5683c", rock="#ffffff", pa
            fuse="#d8c8a0", cap="#7d8295", canopy="#e04a3c", canopy2="#f7efe0", fruit="#f08a24", apple="#d8323a",
            pad_red="#d8473a", pad_teal="#2a9c9a", canvas="#3f86c8", gold="#e8b430", steel="#8d93a6",
            flower1="#f5d33a", flower2="#e86aa0", flower3="#f7f3ea", pu_red="#e2443a", pu_blue="#3d7fe0",
-           pu_green="#53b84a", pu_box="#f4e9d2", water="#6fc6e8")
+           pu_green="#53b84a", pu_box="#f4e9d2", water="#6fc6e8",
+           ice="#a9dcf2", ice2="#e8f7ff", sticky="#6fbf3a", impact="#3a3640", stud="#e8533f", mine="#59604a", mine_btn="#e8433a",
+           shield="#62b6ee", curse="#8b52c4", curse2="#2a1d3a")
 
 
 def mat(name, kind="clay", rough=0.74):
@@ -223,6 +225,30 @@ def bomb():
                 ground=False, ao_dist=0.1)
 
 
+def bomb_variants():
+    """Ballistica's bomb types (ice / sticky / impact / land mine), sculpted in our clay style."""
+    fuse = [cap((0, 0, 0.3), (0.04, 0, 0.4), 0.018), cap((0.04, 0, 0.4), (0.1, 0, 0.44), 0.016)]
+    out = {}
+    # ice: pale glassy ball with frosty facets
+    shards = [ball((0.26 * math.cos(a) * math.cos(e), 0.26 * math.sin(a) * math.cos(e), 0.26 * math.sin(e)), 0.075)
+              for e in (-0.5, 0.15, 0.75) for a in [i / 6 * 2 * math.pi + e for i in range(6)]]
+    out["bomb_ice"] = prop("bomb_ice", [("ice", [ball((0, 0, 0), 0.25)], dict(voxel=0.01, thumbs=6)), ("ice2", shards, dict(voxel=0.009, lump=0.5)),
+                                        ("cap", [cap((0, 0, 0.22), (0, 0, 0.3), 0.07)], dict(voxel=0.008)), ("fuse", fuse, dict(voxel=0.006, lump=0.4))], ground=False, ao_dist=0.1)
+    # sticky: green goo ball with drips
+    goo = [ball((0, 0, 0), 0.26)] + [ell((0.2 * math.cos(a), 0.2 * math.sin(a), -0.08), (0.08, 0.08, 0.16)) for a in [i / 5 * 2 * math.pi for i in range(5)]]
+    out["bomb_sticky"] = prop("bomb_sticky", [("sticky", goo, dict(voxel=0.01, thumbs=4, lump=1.4)),
+                                              ("cap", [cap((0, 0, 0.22), (0, 0, 0.3), 0.07)], dict(voxel=0.008)), ("fuse", fuse, dict(voxel=0.006, lump=0.4))], ground=False, ao_dist=0.1)
+    # impact: dark ball covered in red studs (explodes on contact once armed)
+    studs = [ball((0.25 * math.cos(a) * math.cos(e), 0.25 * math.sin(a) * math.cos(e), 0.25 * math.sin(e)), 0.06)
+             for e in (-0.9, -0.3, 0.3, 0.9) for a in [i / 5 * 2 * math.pi + e for i in range(5)]]
+    out["bomb_impact"] = prop("bomb_impact", [("impact", [ball((0, 0, 0), 0.24)], dict(voxel=0.01, thumbs=6)), ("stud", studs, dict(voxel=0.008))],
+                              ground=False, ao_dist=0.1)
+    # land mine: flat clay puck with a red push-button
+    out["land_mine"] = prop("land_mine", [("mine", [ell((0, 0, 0.06), (0.32, 0.32, 0.07)), ell((0, 0, 0.1), (0.22, 0.22, 0.05))], dict(voxel=0.01, thumbs=8)),
+                                          ("mine_btn", [ell((0, 0, 0.15), (0.08, 0.08, 0.05))], dict(voxel=0.008))], ground=False, ao_dist=0.1)
+    return out
+
+
 def mushroom(r=0.95):
     capl = [ell((0, 0, 0.62), (r, r, 0.32)), ell((0, 0, 0.5), (r * 0.9, r * 0.9, 0.2))]
     dots = [ball((math.cos(a) * r * rr, math.sin(a) * r * rr, 0.62 + 0.32 * math.sqrt(max(0, 1 - rr * rr)) - 0.01), 0.07 + 0.03 * (1 - rr))
@@ -247,6 +273,25 @@ def powerup(kind):
     elif kind == "bombs":
         icon = [ball((x, -0.31, z), 0.075) for x, z in ((-0.08, -0.05), (0.08, -0.05), (0, 0.08))]
         col = "bomb"
+    elif kind in ("ice", "sticky", "impact"):
+        col = kind
+        if kind == "ice":   # snowflake: three crossed bars
+            icon = [cap((math.cos(a) * 0.13, -0.31, math.sin(a) * 0.13), (-math.cos(a) * 0.13, -0.31, -math.sin(a) * 0.13), 0.028) for a in (0, math.pi / 3, 2 * math.pi / 3)]
+        elif kind == "sticky":
+            icon = [ball((0, -0.31, 0.03), 0.09), ell((0.05, -0.31, -0.08), (0.03, 0.03, 0.07)), ell((-0.05, -0.31, -0.06), (0.03, 0.03, 0.05))]
+        else:
+            icon = [ball((0, -0.31, 0), 0.08)] + [ball((math.cos(a) * 0.1, -0.31, math.sin(a) * 0.1), 0.03) for a in [i / 6 * 2 * math.pi for i in range(6)]]
+    elif kind == "mines":
+        icon = [ell((0, -0.31, -0.02), (0.13, 0.04, 0.05)), ell((0, -0.31, 0.04), (0.05, 0.04, 0.03))]
+        col = "mine_btn"
+    elif kind == "shield":   # dome bubble outline
+        icon = [cap((math.cos(a0) * 0.13, -0.31, math.sin(a0) * 0.13 - 0.05), (math.cos(a1) * 0.13, -0.31, math.sin(a1) * 0.13 - 0.05), 0.025)
+                for a0, a1 in [(i / 8 * math.pi, (i + 1) / 8 * math.pi) for i in range(8)]] + [cap((-0.14, -0.31, -0.06), (0.14, -0.31, -0.06), 0.025)]
+        col = "shield"
+    elif kind == "curse":    # frowning face
+        icon = [ball((sx * 0.06, -0.31, 0.05), 0.03) for sx in (1, -1)] + [cap((math.cos(a0) * 0.08, -0.31, math.sin(a0) * 0.08 - 0.1), (math.cos(a1) * 0.08, -0.31, math.sin(a1) * 0.08 - 0.1), 0.02)
+                                                                            for a0, a1 in [(i / 5 * math.pi, (i + 1) / 5 * math.pi) for i in range(5)]]
+        col = "curse"
     else:
         icon = [ball((sx * 0.065, -0.31, 0.05), 0.085) for sx in (1, -1)] + [box((0, -0.31, -0.06), (0.06, 0.04, 0.06), 0.03, rot=Quaternion((0, 1, 0), math.pi / 4))]
         col = "pu_green" if kind == "health" else "pu_blue"
@@ -260,7 +305,8 @@ def powerup(kind):
             if L.shape == "box":
                 c.rot = q @ (L.rot or Quaternion())
             icons.append(c)
-    return prop(f"pu_{kind}", [("pu_box", boxl, dict(voxel=0.012, thumbs=6)), (col, icons, dict(voxel=0.01))], ground=False, ao_dist=0.08)
+    boxcol = "curse2" if kind == "curse" else "pu_box"
+    return prop(f"pu_{kind}", [(boxcol, boxl, dict(voxel=0.012, thumbs=6)), (col, icons, dict(voxel=0.01))], ground=False, ao_dist=0.08)
 
 
 def scatter_protos():
@@ -471,7 +517,8 @@ def main():
     protos["mushroom"] = mushroom(LAYOUT["bouncers"][0]["radius"])
     a, b = seesaw(LAYOUT["seesaws"][0]["len"])
     protos["seesaw_plank"], protos["seesaw_base"] = a, b
-    for k in ("gloves", "bombs", "health"):
+    protos.update(bomb_variants())
+    for k in ("gloves", "bombs", "health", "ice", "sticky", "impact", "mines", "shield", "curse"):
         protos[f"pu_{k}"] = powerup(k)
     for p in scatter_protos():
         protos[p.name] = p

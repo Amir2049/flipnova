@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { RAPIER, GROUPS } from './world.js';
 import { clamp } from '../core/rng.js';
+import { BOMB_TYPES, POWERUP_LABEL, POWERUP_COLOR, applyPowerup } from './powerups.js';
 
 export const BOMB = { fuse: 3.0, radius: 2.7, dv: 15.5, up: 6.5, dmg: 720, chain: 0.12 };
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
 
 class Item {
   constructor(items, kind, mesh, body, { radius = 0.4, offsetY = 0, grabbable = true } = {}) {
@@ -67,22 +68,33 @@ export class Items {
     return it;
   }
 
-  spawnBomb(owner) {
+  spawnBomb(owner, type = 'normal') {
+    const T = BOMB_TYPES[type] || BOMB_TYPES.normal;
     const t = owner.body.translation();
     const body = this._body([t.x, t.y + 1.2, t.z]);
-    body.setAngularDamping(1.2);
-    this.game.phys.world.createCollider(RAPIER.ColliderDesc.ball(0.27).setDensity(180).setFriction(0.35).setRestitution(0.38).setCollisionGroups(GROUPS.bomb), body);
-    const it = new Item(this, 'bomb', this._wrap('bomb', 0), body, { radius: 0.3 });
-    it.owner = owner;
-    it.fuse = BOMB.fuse;
-    owner.bombsOut++;
-    // fuse spark: a tiny emissive clay bead at the fuse tip
-    const spark = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
-    spark.position.set(0.1, 0.44, 0);
-    it.mesh.children[0].add(spark);
-    it.spark = spark;
+    body.setAngularDamping(T.mine ? 3 : 1.2);
+    const cd = T.mine ? RAPIER.ColliderDesc.cylinder(0.08, 0.32).setFriction(0.9).setRestitution(0.05)
+      : RAPIER.ColliderDesc.ball(0.27).setFriction(type === 'sticky' ? 0.9 : 0.35).setRestitution(type === 'sticky' ? 0.05 : 0.38);
+    this.game.phys.world.createCollider(cd.setDensity(T.mine ? 120 : 180).setCollisionGroups(GROUPS.bomb), body);
+    const it = new Item(this, 'bomb', this._wrap(T.proto, T.mine ? -0.08 : 0), body, { radius: T.mine ? 0.34 : 0.3 });
+    it.owner = owner; it.type = type; it.T = T;
+    it.fuse = T.fuse ?? Infinity; it.age = 0; it.freeT = 0; it.armed = false;
+    if (!T.mine) owner.bombsOut++;   // mines don't use up a bomb slot (drop_bomb)
+    if (T.fuse && !T.impact) {
+      // fuse spark: a tiny emissive clay bead at the fuse tip
+      const spark = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+      spark.position.set(0.1, 0.44, 0);
+      it.mesh.children[0].add(spark);
+      it.spark = spark;
+      this.game.audio.play('bomb_fuse', { pos: t, vol: 0.4, loopFor: it });
+    }
+    if (T.impact || T.mine) {
+      // armed light: a bead that blinks once armed (the original swaps to a "lit" texture)
+      const lamp = new THREE.Mesh(new THREE.IcosahedronGeometry(T.mine ? 0.06 : 0.07, 1), new THREE.MeshBasicMaterial({ color: 0xff3b2a }));
+      lamp.position.set(0, T.mine ? 0.2 : 0.27, 0); lamp.visible = false;
+      it.mesh.children[0].add(lamp); it.lamp = lamp;
+    }
     this.list.push(it);
-    this.game.audio.play('bomb_fuse', { pos: t, vol: 0.4, loopFor: it });
     return it;
   }
 
@@ -103,7 +115,7 @@ export class Items {
     this.game.phys.removeBody(it.body);
     this.game.scene.remove(it.mesh);
     this.list.splice(this.list.indexOf(it), 1);
-    if (it.kind === 'bomb' && it.owner) it.owner.bombsOut = Math.max(0, it.owner.bombsOut - 1);
+    if (it.kind === 'bomb' && it.owner && !it.T?.mine) it.owner.bombsOut = Math.max(0, it.owner.bombsOut - 1);
     this.game.audio.stopLoop(it);
   }
 
@@ -124,15 +136,7 @@ export class Items {
         if ((it.kind === 'crate' || it.kind === 'barrel') && jolt > 7) this._impactDamage(it, jolt);
       }
       it.prevV.copy(nv);
-      if (it.kind === 'bomb') {
-        it.fuse -= dt;
-        const k = it.fuse < 1 ? 1 : 0;
-        const throb = 1 + k * 0.12 * Math.max(0, Math.sin(g.time * 30));
-        it.mesh.children[0].scale.setScalar(throb);
-        it.spark.scale.setScalar(0.7 + Math.random() * 0.8);
-        if (Math.random() < dt * 40) { const s = it.spark.getWorldPosition(new THREE.Vector3()); g.vfx.spark(s.x, s.y, s.z); }
-        if (it.fuse <= 0) this.explode(it);
-      }
+      if (it.kind === 'bomb') { this._stepBomb(it, dt, jolt); if (it.dead) continue; }
       if (it.kind === 'powerup') {
         it.life -= dt;
         if (it.life < 3) it.mesh.visible = Math.floor(it.life * 8) % 2 === 0;
@@ -161,6 +165,67 @@ export class Items {
     }
   }
 
+  // per-type bomb behaviour (bomb.py): fuse, impact arming, land-mine arming, sticky
+  _stepBomb(it, dt, jolt) {
+    const g = this.game, T = it.T;
+    it.age += dt;
+    it.freeT = it.heldBy ? 0 : it.freeT + dt;
+    const p = it.body.translation();
+    // stuck to a fighter: ride along
+    if (it.stuckTo) {
+      const f = it.stuckTo, c = f.center(_v);
+      it.body.setNextKinematicTranslation({ x: c.x + it.stuckOff.x, y: c.y + it.stuckOff.y, z: c.z + it.stuckOff.z });
+    }
+    if (T.fuse != null) {
+      it.fuse -= dt;
+      if (it.spark) {
+        const k = it.fuse < 1 ? 1 : 0;
+        it.mesh.children[0].scale.setScalar(1 + k * 0.12 * Math.max(0, Math.sin(g.time * 30)));
+        it.spark.scale.setScalar(0.7 + Math.random() * 0.8);
+        if (Math.random() < dt * 40) { const s = it.spark.getWorldPosition(new THREE.Vector3()); g.vfx.spark(s.x, s.y, s.z); }
+      }
+      if (T.impact && it.fuse < T.warn && it.lamp) it.lamp.visible = Math.floor(g.time * 16) % 2 === 0;
+      if (it.fuse <= 0) { this.explode(it); return; }
+    }
+    if (it.heldBy) return;
+    const near = (r, skipOwner) => g.fighters.find((f) => f.alive && !(skipOwner && f === it.owner) && f.center(_v2).distanceTo(_v.set(p.x, p.y, p.z)) < r);
+    if (T.impact) {
+      // arms 0.2 s after it is made; then any solid contact sets it off (not its own thrower)
+      if (!it.armed && it.age > 0.2 && it.freeT > 0.05) { it.armed = true; if (it.lamp) it.lamp.visible = true; }
+      if (it.armed && it.freeT > 0.08 && (jolt > 3 || near(0.62, true))) { this.explode(it); return; }
+    }
+    if (T.mine) {
+      if (!it.armed && it.freeT > T.armAfter) { it.armed = true; it.armT = 0; g.audio.play('ui_click', { pos: p, vol: 0.5 }); }
+      if (it.armed) {
+        it.armT += dt;
+        if (it.lamp) it.lamp.visible = it.armT < 0.5 ? Math.floor(it.armT * 30) % 2 === 0 : Math.floor(g.time * 2) % 2 === 0;
+        const touchItem = this.list.some((o) => o !== it && !o.dead && (o.kind === 'crate' || o.kind === 'barrel' || o.kind === 'bomb') && (() => { const q = o.body.translation(); return Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) < 0.75; })());
+        const stepOn = g.fighters.some((f) => f.alive && (() => { const c = f.center(_v2); return Math.hypot(c.x - p.x, c.z - p.z) < 0.62 && c.y - p.y < 1.4; })());
+        if (it.armT > 0.25 && (stepOn || touchItem)) { this.explode(it); return; }
+      }
+    }
+    if (T.sticky && !it.stuckTo && !it.stuckGround && it.freeT > 0.03) {
+      // sticks to the first fighter it touches (its owner only after 0.25 s), or to the ground on landing
+      const f = near(0.6, it.freeT < 0.25);
+      if (f) {
+        const c = f.center(_v2);
+        it.stuckTo = f; it.stuckOff = new THREE.Vector3(p.x - c.x, p.y - c.y, p.z - c.z).clampLength(0, 0.42);
+        it.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+        it.body.collider(0).setSensor(true);
+        g.audio.play('bomb_bounce', { pos: p, vol: 0.7 });
+        g.vfx.puff(p.x, p.y, p.z, { count: 6, color: 0x6fbf3a, size: 0.16, speed: 1.4 });
+      } else if (jolt > 3 && p.y < 0.6) {
+        it.stuckGround = true;
+        it.body.setLinvel({ x: 0, y: 0, z: 0 }, true); it.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        it.body.setBodyType(RAPIER.RigidBodyType.Fixed, true);
+        g.vfx.puff(p.x, p.y - 0.2, p.z, { count: 6, color: 0x6fbf3a, size: 0.16, speed: 1.2, flat: true });
+      }
+    }
+    if (it.stuckTo && !it.stuckTo.alive) {   // carrier gone (fell off): drop it where it is
+      it.stuckTo = null; it.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); it.body.collider(0).setSensor(false);
+    }
+  }
+
   _impactDamage(it, jolt) {
     const g = this.game, p = it.body.translation();
     for (const f of g.fighters) {
@@ -176,27 +241,31 @@ export class Items {
 
   _pickup(f, it) {
     const g = this.game, p = it.body.translation();
-    if (it.pu === 'gloves') { f.buffs.gloves = 18; }
-    else if (it.pu === 'bombs') { f.buffs.bombs = 20; }
-    else if (it.pu === 'health') { f.hp = Math.min(1000, f.hp + 600); g.audio.play('heal', { pos: p }); }
-    g.vfx.burst(p.x, p.y, p.z, it.pu === 'health' ? 0x6fdc6a : it.pu === 'gloves' ? 0xff5a4a : 0x5a6aff);
+    applyPowerup(f, it.pu);
+    if (it.pu === 'health') g.audio.play('heal', { pos: p });
+    g.vfx.burst(p.x, p.y, p.z, POWERUP_COLOR[it.pu] ?? 0xffffff);
     g.audio.play('powerup_pickup', { pos: p });
-    g.ui?.toast(f, { gloves: 'BOXING GLOVES!', bombs: 'TRIPLE BOMBS!', health: 'PATCHED UP!' }[it.pu]);
+    g.ui?.toast(f, POWERUP_LABEL[it.pu]);
+    g.events?.push({ t: g.time, type: 'powerup', who: f.name, kind: it.pu });
     this.remove(it);
   }
 
   explode(bomb) {
     const g = this.game;
+    if (bomb.dead) return;
+    const T = bomb.T || { rMul: 1, magMul: 1 };
     const p0 = bomb.body.translation();
     const c = new THREE.Vector3(p0.x, p0.y, p0.z);
     const owner = bomb.owner;
     this.remove(bomb);
     g.vfx.explosion(c.x, c.y, c.z);
+    if (T.freeze) g.vfx.burst(c.x, c.y, c.z, 0xbfe8ff);
+    if (T.sticky) g.vfx.burst(c.x, c.y, c.z, 0x6fbf3a);
     g.audio.play('explosion', { pos: c, vol: 1 });
     g.camera.shake(0.85);
     g.hitStop(0.06);
     g.stage.flash = 1;
-    const R = BOMB.radius;
+    const R = BOMB.radius * T.rMul, mag = T.magMul, dvMul = Math.min(mag, 1.6);
     for (const f of g.fighters) {
       if (!f.alive) continue;
       const fc = f.center(_v);
@@ -204,8 +273,9 @@ export class Items {
       if (d > R + 0.3) continue;
       const k = clamp(1 - d / (R + 0.3), 0, 1);
       const dir = fc.clone().sub(c); dir.y = Math.max(dir.y, 0) + 0.25; dir.normalize();
-      const dv = { x: dir.x * BOMB.dv * k, y: BOMB.up * (0.4 + k) , z: dir.z * BOMB.dv * k };
-      f.takeHit(BOMB.dmg * k + 60, dv, owner, k > 0.35 ? 'blast' : 'hit');
+      const dv = { x: dir.x * BOMB.dv * k * dvMul, y: BOMB.up * (0.4 + k) * dvMul, z: dir.z * BOMB.dv * k * dvMul };
+      f.takeHit((BOMB.dmg * k + 60) * mag, dv, owner, k > 0.35 ? 'blast' : 'hit');
+      if (T.freeze && f.alive) f.freeze(T.freeze);
     }
     for (const it of [...this.list]) {
       if (it.dead) continue;
@@ -213,7 +283,7 @@ export class Items {
       const d = _v.set(t.x, t.y, t.z).distanceTo(c);
       if (d > R + 0.5) continue;
       const k = clamp(1 - d / (R + 0.5), 0, 1);
-      if (it.kind === 'bomb') { it.fuse = Math.min(it.fuse, BOMB.chain + Math.random() * 0.1); continue; }
+      if (it.kind === 'bomb') { if (it.T?.mine || it.T?.impact) { it.fuse = Math.min(it.fuse, BOMB.chain); if (it.T.mine) it.T = { ...it.T, fuse: 0 }; } else it.fuse = Math.min(it.fuse, BOMB.chain + Math.random() * 0.1); continue; }
       if ((it.kind === 'crate' || it.kind === 'barrel') && k > 0.45) { this.shatter(it); continue; }
       const m = it.body.mass();
       const dir = _v.clone().sub(c).normalize();

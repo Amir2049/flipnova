@@ -145,13 +145,9 @@ export class Arena {
     const anywhere = () => [rng.range(-a, a), rng.range(-b, b)];
     const rim = () => { const L = rng.chance(0.75) ? this.lands[0] : rng.pick(this.lands); const t = rng.range(0, Math.PI * 2); const s = rng.range(0.82, 0.97); const [x, z] = superellipse(L.a * s, L.b * s, L.n, t); return [L.cx + x, L.cz + z]; };
     const clump = (() => { const cs = Array.from({ length: 9 }, anywhere); return () => { const c = rng.pick(cs); return [c[0] + rng.range(-0.9, 0.9), c[1] + rng.range(-0.9, 0.9)]; }; })();
-    place('tuft', 160, { point: () => (rng.chance(0.55) ? rim() : clump()), margin: 0.15, scale: [0.8, 1.6], sy: [0.8, 1.4] });
-    for (let i = 0; i < 3; i++) place(`flower${i}`, 22, { point: () => (rng.chance(0.6) ? rim() : clump()), margin: 0.2, scale: [0.9, 1.5] });
-    // pebble path along a spline
-    const path = new THREE.CatmullRomCurve3(LAYOUT.path.map(([x, z]) => new THREE.Vector3(x, 0, z)));
-    let pi = 0;
-    for (let i = 0; i < 3; i++) place(`pebble${i}`, 18, { avoid: false, margin: 0.3, y: 0.004, scale: [0.9, 1.3], sy: [0.6, 1.0],
-      point: () => { const t = ((pi++ * 0.618 + i * 0.21) % 1); const pt = path.getPoint(t); return [pt.x + rng.range(-0.45, 0.45), pt.z + rng.range(-0.2, 0.2)]; } });
+    place('tuft', 70, { point: () => (rng.chance(0.8) ? rim() : clump()), margin: 0.15, scale: [0.8, 1.6], sy: [0.8, 1.4] });
+    for (let i = 0; i < 3; i++) place(`flower${i}`, 8, { point: () => (rng.chance(0.8) ? rim() : clump()), margin: 0.2, scale: [0.9, 1.5] });
+    // (the pebble path was removed: from the game camera it read as white mould on the grass)
   }
 
   update(dt, t) {

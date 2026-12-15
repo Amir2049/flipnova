@@ -14,7 +14,7 @@ const FinishShader = {
     tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 },
     uFocusY: { value: 0.5 }, uFocusW: { value: 0.28 }, uBlur: { value: 2.2 },
     uLift: { value: new THREE.Vector3(0.02, 0.012, 0.03) }, uGain: { value: new THREE.Vector3(1.02, 1.0, 0.96) },
-    uSat: { value: 1.08 }, uContrast: { value: 1.04 }, uVignette: { value: 0.32 }, uGrain: { value: 0.035 },
+    uSat: { value: 1.16 }, uContrast: { value: 1.09 }, uVignette: { value: 0.32 }, uGrain: { value: 0.035 },
     uWarm: { value: 0.04 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
@@ -48,12 +48,25 @@ const FinishShader = {
     }`,
 };
 
+// Painted-backdrop sky dome: colour by view direction. Below the horizon it falls off to a deep
+// "abyss" tone so the floating island reads clearly against it (a pale backdrop made everything mush).
+const SkyShader = {
+  uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uAbyss: { value: new THREE.Color() } },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
+  fragmentShader: `uniform vec3 uTop, uHor, uAbyss; varying vec3 vDir;
+    void main(){ float y = normalize(vDir).y;
+      vec3 c = y > 0.0 ? mix(uHor, uTop, pow(clamp(y, 0.0, 1.0), 0.6)) : mix(uHor, uAbyss, pow(clamp(-y / 0.75, 0.0, 1.0), 0.55));
+      gl_FragColor = vec4(c, 1.0);
+      #include <colorspace_fragment>
+    }`,
+};
+
 export const LIGHT_PRESETS = {
   // warm late-morning studio sun on the set, cool sky bounce
-  studio: { key: [0xfff0d8, 3.1], keyDir: [-5, 11, 6], fill: [0x9fc4ff, 0.55], fillDir: [6, 4, -5], hemi: [0xd9e8ff, 0xc9a77e, 0.75], env: 0.32, exposure: 1.0, bg: 0x9fd3f2, fog: 0xbfe0f2 },
-  golden: { key: [0xffc98f, 3.4], keyDir: [-8, 6, 3], fill: [0x8fa8ff, 0.7], fillDir: [7, 3, -6], hemi: [0xffd9b8, 0x8c6a5a, 0.6], env: 0.28, exposure: 0.95, bg: 0xf4b98a, fog: 0xf1c7a0 },
-  overcast: { key: [0xf2f4ff, 1.6], keyDir: [-2, 12, 3], fill: [0xdfe8ff, 0.5], fillDir: [4, 6, -4], hemi: [0xe6eeff, 0xb5a690, 1.25], env: 0.45, exposure: 1.05, bg: 0xc9d6e2, fog: 0xd3dde6 },
-  dusk: { key: [0xff9e7a, 2.2], keyDir: [-9, 4, -2], fill: [0x6f7dff, 1.1], fillDir: [8, 5, 4], hemi: [0x8e8fd8, 0x5a4a55, 0.7], env: 0.25, exposure: 1.0, bg: 0x6e6aa8, fog: 0x8c84b4 },
+  studio: { key: [0xfff0d8, 3.1], keyDir: [-5, 11, 6], fill: [0x9fc4ff, 0.55], fillDir: [6, 4, -5], hemi: [0xd9e8ff, 0xc9a77e, 0.58], env: 0.3, exposure: 1.0, bg: 0x9fd3f2, fog: 0xa9d4ee, sky: [0x5fa8e0, 0xcfe8f6, 0x1d5f93] },
+  golden: { key: [0xffc98f, 3.4], keyDir: [-8, 6, 3], fill: [0x8fa8ff, 0.7], fillDir: [7, 3, -6], hemi: [0xffd9b8, 0x8c6a5a, 0.6], env: 0.28, exposure: 0.95, bg: 0xf4b98a, fog: 0xf1c7a0, sky: [0x8a9ad8, 0xffd2a8, 0x6a4a78] },
+  overcast: { key: [0xf2f4ff, 1.6], keyDir: [-2, 12, 3], fill: [0xdfe8ff, 0.5], fillDir: [4, 6, -4], hemi: [0xe6eeff, 0xb5a690, 1.25], env: 0.45, exposure: 1.05, bg: 0xc9d6e2, fog: 0xd3dde6, sky: [0xa9b8c8, 0xdfe6ec, 0x56687a] },
+  dusk: { key: [0xff9e7a, 2.2], keyDir: [-9, 4, -2], fill: [0x6f7dff, 1.1], fillDir: [8, 5, 4], hemi: [0x8e8fd8, 0x5a4a55, 0.7], env: 0.25, exposure: 1.0, bg: 0x6e6aa8, fog: 0x8c84b4, sky: [0x3d3a78, 0xe59a8a, 0x272545] },
 };
 
 export class Stage {
@@ -82,6 +95,9 @@ export class Stage {
     this.key.shadow.radius = 4;
     this.fill = new THREE.DirectionalLight(0xffffff, 0.5);
     this.scene.add(this.hemi, this.key, this.key.target, this.fill);
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(250, 32, 16), new THREE.ShaderMaterial({ ...SkyShader, uniforms: THREE.UniformsUtils.clone(SkyShader.uniforms), side: THREE.BackSide, depthWrite: false, fog: false }));
+    this.sky.renderOrder = -1; this.sky.frustumCulled = false;
+    this.scene.add(this.sky);
     this.setShadowBounds(14);
 
     this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 }));
@@ -120,6 +136,8 @@ export class Stage {
     this.scene.environmentIntensity = p.env;
     this.renderer.toneMappingExposure = p.exposure;
     this.scene.background = new THREE.Color(p.bg);
+    const [st, sh, sa] = p.sky || [p.bg, p.fog, p.bg];
+    const U = this.sky.material.uniforms; U.uTop.value.set(st); U.uHor.value.set(sh); U.uAbyss.value.set(sa);
     this.scene.fog = new THREE.Fog(p.fog, 40, 120);
     this.updateKey();
   }
@@ -142,6 +160,7 @@ export class Stage {
   }
 
   render(dt = 0, time = 0, boilFps = 12) {
+    this.sky.position.copy(this.camera.position);
     clayGlobals.uClayTime.value = boilFps > 0 ? Math.floor(time * boilFps) : 0;
     this.finish.uniforms.uTime.value = time;
     if (this.post) this.composer.render(dt);

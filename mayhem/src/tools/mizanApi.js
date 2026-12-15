@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CHARACTERS } from '../game/assets.js';
 import { BOMB } from '../game/items.js';
+import { applyPowerup, pickPowerup } from '../game/powerups.js';
 
 export function installMizan(game, ui) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -40,10 +41,22 @@ export function installMizan(game, ui) {
       if (!c) { game.camera.pinned = null; return; }
       game.camera.pinned = c;
     },
-    bomb(x, z, fuse = 1.0) {
-      const owner = game.fighters[0];
-      const b = game.items.spawnBomb(owner); b.body.setTranslation({ x, y: 0.4, z }, true); b.fuse = fuse; return b.fuse;
+    bomb(x, z, fuse = 1.0, type = 'normal', y = 0.4, owner = 0) {
+      const b = game.items.spawnBomb(game.fighters[owner], type); b.body.setTranslation({ x, y, z }, true);
+      if (fuse != null && isFinite(b.fuse)) b.fuse = fuse;
+      return { type: b.type, fuse: b.fuse };
     },
+    /** throw a typed bomb from (x,y,z) with velocity v, as if fighter `owner` threw it */
+    throwBomb(type, pos, v, owner = 0) {
+      const b = game.items.spawnBomb(game.fighters[owner], type);
+      b.body.setTranslation({ x: pos[0], y: pos[1], z: pos[2] }, true); b.body.setLinvel({ x: v[0], y: v[1], z: v[2] }, true);
+      b.thrownBy = game.fighters[owner]; b.thrownT = game.time;
+      return b.type;
+    },
+    pick: (last) => pickPowerup(game.rng, last),
+    give(i, kind) { applyPowerup(game.fighters[i], kind); return { ...game.fighters[i].buffs }; },
+    buffs: (i) => ({ ...game.fighters[i].buffs }),
+    bombs: () => game.items.list.filter((it) => it.kind === 'bomb').map((b) => { const p = b.body.translation(); return { type: b.type, armed: !!b.armed, stuck: b.stuckTo ? b.stuckTo.name : b.stuckGround ? 'ground' : null, pos: [p.x, p.y, p.z].map((v) => +v.toFixed(2)) }; }),
     constants: () => ({ BOMB }),
     clock: () => game.clock || 0,
     /** offline re-render of the audio heard between real-clock t0..t1 -> base64 WAV */

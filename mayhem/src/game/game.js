@@ -1,4 +1,5 @@
 // Game orchestrator: fixed-step simulation (120 Hz), render at display rate, match/round flow.
+import { pickPowerup } from './powerups.js';
 import * as THREE from 'three';
 import { Stage } from '../render/stage.js';
 import { clayGlobals } from '../render/clayMaterial.js';
@@ -169,7 +170,7 @@ export class Game {
     else if (m.state === 'fight') {
       m.roundT += dt;
       m.puT -= dt;
-      if (m.puT <= 0) { m.puT = this.rng.range(7, 10); this._dropPowerup(); }
+      if (m.puT <= 0) { m.puT = 8.0; this._dropPowerup(); }   // DEFAULT_POWERUP_INTERVAL = 8 s
       const contenders = this.fighters.filter((f) => f.lives > 0 || f.alive);
       const timeUp = m.roundT > this.settings.roundTime;
       if (contenders.length <= 1 || timeUp) {
@@ -220,7 +221,7 @@ export class Game {
       const [[x0, x1], [z0, z1]] = zone.rect;
       const x = this.rng.range(x0, x1), z = this.rng.range(z0, z1);
       if (!this.arena.inside(x, z, 1.2)) continue;
-      const kind = this.rng.pick(['gloves', 'bombs', 'health', 'bombs', 'gloves']);
+      const kind = pickPowerup(this.rng, this._lastPu); this._lastPu = kind;   // Ballistica's distribution
       this.items.spawnPowerup(kind, [x, 11, z]);
       this.log('powerup', { kind });
       return;

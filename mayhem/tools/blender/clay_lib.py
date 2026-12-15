@@ -152,7 +152,11 @@ _noise_cache = {}
 def _noise_tex(kind, size, seed):
     key = (kind, size, seed)
     if key in _noise_cache:
-        return _noise_cache[key]
+        try:
+            _noise_cache[key].name   # still alive? (a scene reset between props and arena frees it)
+            return _noise_cache[key]
+        except ReferenceError:
+            del _noise_cache[key]
     t = bpy.data.textures.new(f"n_{kind}_{size}_{seed}", type='CLOUDS')
     t.noise_scale = size
     t.noise_depth = 2

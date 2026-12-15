@@ -27,3 +27,16 @@ See `research/ballistica-study.md` for the full study.
 - random jumps fell from 207/min to 38/min
 - bots falling off on their own fell from 1.4/min to 0
 - knock-offs by opponents rose from 5.6/min to 12.8/min
+
+## Update: camera, bomb types and power-ups ported
+
+| Ballistica source (MIT) | Ported to | What |
+|---|---|---|
+| `base/graphics/support/game_camera.cc` (follow mode) | `src/game/camera.js` | Nearly fixed camera body that pans slowly; aims at, and sets FOV to, the angular extent of each fighter's area-of-interest sphere; per-ms springs and FOV widen/narrow rates; damped-spring shake. |
+| `bascenev1lib/actor/bomb.py` | `src/game/powerups.js`, `src/game/items.js` | Bomb types normal / ice / sticky / impact / land mine with their radius and magnitude multipliers, impact arming (0.2 s), land-mine arming (1.25 s after release), sticky (sticks to fighters or ground), ice freeze 5 s. |
+| `bascenev1lib/actor/spaz.py` | `src/game/fighter.js`, `src/game/powerups.js` | 20 s wear-off, triple bombs, boxing gloves, land mines first (max 3), shield 650 hp with 500 spillover, health also lifts a curse, curse 5 s or on touching another fighter, frozen fighters shatter when finished off. |
+| `bascenev1/_powerup.py` | `src/game/powerups.js` | Default power-up weights; drop every 8 s. |
+
+The camera port is covered by `tests/camera.test.mjs`; each mechanic has a MIZAN scenario
+(`ice_freezes`, `sticky_sticks`, `impact_on_contact`, `land_mine_trigger`, `shield_absorbs`,
+`curse_explodes`, `powerup_dist`). All models for the new bombs and boxes are our own Blender clay.

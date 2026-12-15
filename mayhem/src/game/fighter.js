@@ -7,6 +7,7 @@ import { Animator } from './animator.js';
 import { Ragdoll } from './ragdoll.js';
 import { CHARACTERS } from './assets.js';
 import { clamp, angleDiff } from '../core/rng.js';
+import { shieldAbsorb } from './powerups.js';
 
 export const TUNE = {
   hp: 1000,
@@ -55,6 +56,17 @@ export class Fighter {
     blob.rotation.x = -Math.PI / 2;
     this.blob = blob;
     game.scene.add(ring, blob);
+    // power-up state visuals (procedural, clay-lit): shield bubble, ice shell, curse orb
+    const fx = (this.fx = new THREE.Group());
+    this.shieldMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95 * this.scale, 3), new THREE.MeshStandardMaterial({ color: 0x8fd2ff, roughness: 0.25, transparent: true, opacity: 0.28, emissive: 0x2f7fc0, emissiveIntensity: 0.35, depthWrite: false }));
+    this.shieldMesh.position.y = 0.95;
+    this.iceMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85 * this.scale, 1), new THREE.MeshStandardMaterial({ color: 0xcdeeff, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.55, flatShading: true, depthWrite: false }));
+    this.iceMesh.scale.set(0.85, 1.25, 0.85); this.iceMesh.position.y = 0.9;
+    this.curseMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 2), new THREE.MeshStandardMaterial({ color: 0x8b52c4, roughness: 0.6, emissive: 0x5a1f9a, emissiveIntensity: 0.6 }));
+    this.curseMesh.position.y = 2.25;
+    fx.add(this.shieldMesh, this.iceMesh, this.curseMesh);
+    fx.children.forEach((m) => { m.visible = false; });
+    game.scene.add(fx);
 
     this.hp = TUNE.hp;
     this.lives = 0;
@@ -75,13 +87,35 @@ export class Fighter {
     this.mash = 0;
     this.bombsOut = 0;
     this.bombCap = 1;
-    this.buffs = { gloves: 0, bombs: 0 };
+    this.buffs = Fighter.freshBuffs();
     this.lastHitBy = null; this.lastHitT = -99;
     this.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0 };
     this.prevVy = 0;
     this.body = null;
     this._makeBody(new THREE.Vector3(0, -50, 0));
     this.setVisible(false);
+  }
+
+  static freshBuffs() { return { gloves: 0, bombs: 0, type: 'normal', typeT: 0, mines: 0, shield: 0, curseT: 0, frozen: 0 }; }
+
+  /** FreezeMessage: frozen solid for t seconds unless shielded (spaz.py). */
+  freeze(t = 5) {
+    if (!this.alive || this.buffs.shield > 0 || this.invuln > 0) return;
+    if (this.buffs.frozen <= 0) this.game.audio.play('crate_hit', { pos: this.body.translation(), vol: 0.8, pitch: 1.6 });
+    this.buffs.frozen = Math.max(this.buffs.frozen, t);
+    this.action = null; if (this.holding) this.dropHeld();
+  }
+
+  /** curse_explode: blow up where we stand. */
+  curseExplode() {
+    const g = this.game;
+    this.buffs.curseT = 0;
+    if (!this.alive) return;
+    const b = g.items.spawnBomb(this, 'normal');
+    const c = this.center(_v2);
+    b.body.setTranslation({ x: c.x, y: c.y, z: c.z }, true);
+    b.owner = this;
+    g.items.explode(b);
   }
 
   _makeBody(pos) {
@@ -100,7 +134,7 @@ export class Fighter {
     const t = this.body.translation(); return out.set(t.x, t.y, t.z);
   }
   forward(out = new THREE.Vector3()) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
-  setVisible(v) { this.model.visible = v; this.ring.visible = v; this.blob.visible = v; }
+  setVisible(v) { this.model.visible = v; this.ring.visible = v; this.blob.visible = v; this.fx.visible = v; }
 
   spawn(p, yaw = 0) {
     this.state = 'normal';
@@ -112,6 +146,7 @@ export class Fighter {
     this.yaw = yaw; this.gear = 0; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
     this.holding = null; this.heldBy = null;
+    this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
     this.setVisible(true);
     this.anim.squashV = 4;
     this.game.vfx.puff(p.x, p.y + 0.3, p.z, { count: 12, color: 0xf4ecd8, size: 0.35, speed: 2.2 });
@@ -122,8 +157,18 @@ export class Fighter {
   step(dt) {
     const g = this.game;
     this.punchCD -= dt; this.jumpCD -= dt; this.invuln -= dt; this.stun -= dt;
-    this.buffs.gloves -= dt; this.buffs.bombs -= dt;
-    this.bombCap = this.buffs.bombs > 0 ? 3 : 1;
+    const B = this.buffs;
+    B.gloves -= dt; B.bombs -= dt;
+    if (B.typeT > 0 && (B.typeT -= dt) <= 0) B.type = 'normal';
+    this.bombCap = B.bombs > 0 ? 3 : 1;
+    if (B.frozen > 0) { B.frozen -= dt; Object.assign(this.input, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false }); }
+    if (B.curseT > 0 && this.alive) {
+      B.curseT -= dt;
+      // cursed: touching another fighter sets it off early (curse_material)
+      const me = this.center(_v2);
+      const touch = g.fighters.some((o) => o !== this && o.alive && o.center(_v).distanceTo(me) < 0.95);
+      if (B.curseT <= 0 || touch) this.curseExplode();
+    }
     const inp = this.input, prev = this.prev;
     const pressed = (k) => inp[k] && !prev[k];
     const released = (k) => !inp[k] && prev[k];
@@ -198,8 +243,11 @@ export class Fighter {
     if (pressed('grab')) { if (this.holding) this.throwHeld(); else this._tryGrab(); }
     if (pressed('bomb')) {
       if (this.holding && this.holding.kind !== 'bombNew') this.throwHeld();
-      else if (!this.holding && this.bombsOut < this.bombCap) {
-        const bomb = g.items.spawnBomb(this);
+      else if (!this.holding && (this.buffs.mines > 0 || this.bombsOut < this.bombCap)) {
+        // drop_bomb: land mines are used first and don't take a bomb slot
+        const type = this.buffs.mines > 0 ? 'land_mine' : this.buffs.type;
+        if (type === 'land_mine') this.buffs.mines--;
+        const bomb = g.items.spawnBomb(this, type);
         this.hold({ kind: 'item', ent: bomb, fresh: true });
         this.bombHeldT = 0;
         this.stats.bombs++;
@@ -260,7 +308,20 @@ export class Fighter {
   takeHit(dmg, dv, attacker, cause = 'hit') {
     const g = this.game;
     if (!this.alive || this.invuln > 0) return;
+    // shield takes the hit first (spaz.py HitMessage); a fully absorbed hit has no knock-back either
+    if (this.buffs.shield > 0) {
+      const had = this.buffs.shield;
+      const pass = shieldAbsorb(this, dmg);
+      const p = this.body.translation();
+      g.vfx.burst(p.x, p.y + 0.4, p.z, 0x8fd2ff);
+      if (this.buffs.shield <= 0 && had > 0) g.audio.play('crate_break', { pos: p, vol: 0.7, pitch: 1.5 });
+      else g.audio.play('bomb_bounce', { pos: p, vol: 0.6, pitch: 1.4 });
+      if (pass <= 0) return;
+      dmg *= pass; dv = { x: dv.x * pass, y: dv.y * pass, z: dv.z * pass };
+    }
     this.hp = Math.max(0, this.hp - dmg);
+    // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
+    if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
     if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; }
     this.anim.hit(Math.min(1.4, dmg / 260));
     if (this.holding) this.dropHeld();
@@ -458,6 +519,7 @@ export class Fighter {
       this.anim.apply();
       const c = this.ragdoll.center(_v);
       this._placeDecals(c.x, c.z, c.y);
+      this._fx(c.x, c.y - 0.9, c.z);
       return;
     }
     const t = this.body.translation();
@@ -472,7 +534,18 @@ export class Fighter {
       if (this.grounded && sp > 1.2) this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9), pitch: this.def.mass > 1 ? 0.85 : 1.1 });
     }
     this.model.visible = this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 ? Math.floor(this.invuln * 12) % 2 === 0 : true;
+    this._fx(t.x, t.y - TUNE.centerY, t.z);
     this._placeDecals(t.x, t.z, t.y - TUNE.centerY);
+  }
+
+  _fx(x, y, z) {
+    const B = this.buffs, T = this.game.time;
+    this.fx.position.set(x, y, z);
+    this.shieldMesh.visible = B.shield > 0;
+    if (B.shield > 0) { this.shieldMesh.material.opacity = 0.16 + 0.16 * (B.shield / 650); this.shieldMesh.rotation.y = T * 0.6; }
+    this.iceMesh.visible = B.frozen > 0;
+    this.curseMesh.visible = B.curseT > 0;
+    if (B.curseT > 0) { const s = 1 + 0.25 * Math.sin(T * (6 + (5 - B.curseT) * 4)); this.curseMesh.scale.setScalar(s); }
   }
 
   _placeDecals(x, z, y) {
@@ -493,6 +566,6 @@ export class Fighter {
   dispose() {
     this.ragdoll.deactivate();
     this.game.phys.removeBody(this.body);
-    this.game.scene.remove(this.model, this.ring, this.blob);
+    this.game.scene.remove(this.model, this.ring, this.blob, this.fx);
   }
 }

@@ -95,9 +95,11 @@ export class Bot {
 
     // --- our rule: get out of the way of a lit bomb that is about to go off
     for (const b of g.items.list) {
-      if (b.kind !== 'bomb' || b.heldBy === f || b.fuse > 1.8) continue;
+      if (b.kind !== 'bomb' || b.heldBy === f) continue;
+      const mine = b.T?.mine && b.armed;          // armed land mines: just don't step on them
+      if (!mine && b.fuse > 1.8 && !(b.stuckTo === f)) continue;
       const p = b.body.translation(), d = Math.hypot(p.x - me.x, p.z - me.z);
-      if (d < 3.2) {
+      if (d < (mine ? 1.3 : 3.2)) {
         const away = Math.atan2(me.x - p.x, me.z - p.z);
         for (const da of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) {
           const gx = me.x + Math.sin(away + da) * 3, gz = me.z + Math.cos(away + da) * 3;
@@ -106,8 +108,11 @@ export class Bot {
       }
     }
 
+    // --- our rule: cursed? hug the nearest enemy so the blast takes them too
+    if (f.buffs.curseT > 0) { const e = this.target(me); if (e) { const c = e.center(); this.moveTo(me, c.x, c.z, 1); return; } }
+
     // --- our rule: grab a nearby power-up
-    const pu = g.items.list.find((i) => i.kind === 'powerup' && i.landed && (i.pu !== 'health' || f.hp < 700) &&
+    const pu = g.items.list.find((i) => i.kind === 'powerup' && i.landed && i.pu !== 'curse' && (i.pu !== 'health' || f.hp < 700 || f.buffs.curseT > 0) &&
       Math.hypot(i.body.translation().x - me.x, i.body.translation().z - me.z) < 4);
     if (pu && this.mode !== 'throw') { const p = pu.body.translation(); this.moveTo(me, p.x, p.z, 0.8); return; }
 

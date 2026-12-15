@@ -77,6 +77,50 @@ const SCENARIOS = {
     for (let k = 0; k < 150 && !st; k++) { S.run(1.0); const m = MIZAN.game.match.state; if (m === 'roundEnd' || m === 'results' || MIZAN.game.match.round > 1) st = m; }
     const ev = S.events().find((e) => e.type === 'round_end');
     return { ok: !!ev, detail: 'round_end ' + JSON.stringify(ev) + ' after ' + MIZAN.game.time.toFixed(1) + 's sim' };`,
+  ice_freezes: `
+    S.fresh(); S.place(0, -5, -3); S.place(1, 2, 3.6);
+    MIZAN.bomb(2.6, 3.6, 0.3, 'ice'); S.run(0.5);
+    const fr = S.f(1).buffs.frozen;
+    MIZAN.input('v1', { mx: 1 }); S.run(1.0); const p1 = S.pos(1); S.run(0.5); const p2 = S.pos(1); MIZAN.input('v1', {});
+    const still = Math.hypot(p2[0] - p1[0], p2[2] - p1[2]) < 0.15 || S.f(1).state === 'ko';
+    return { ok: fr > 3.5 && still, detail: 'frozen for ' + fr.toFixed(2) + ' s; moved while frozen ' + Math.hypot(p2[0] - p1[0], p2[2] - p1[2]).toFixed(2) };`,
+  sticky_sticks: `
+    S.fresh(); S.place(0, -5, -3); S.place(1, 2, 3.0);
+    MIZAN.throwBomb('sticky', [0.6, 1.0, 3.0], [6, 1.5, 0], 0); S.run(0.5);
+    const b = MIZAN.bombs()[0] || {};
+    const p0 = S.pos(1); S.hold(1, { mx: 1 }, 0.6); const p1 = S.pos(1); const b1 = MIZAN.bombs()[0] || {};
+    const rode = b1.pos && Math.hypot(b1.pos[0] - p1[0], b1.pos[2] - p1[2]) < 0.8;
+    S.run(3);
+    return { ok: b.stuck === 'P2' && rode && S.audio().some((e) => e.event === 'explosion'), detail: 'stuck to ' + b.stuck + ', rode along ' + rode + ', bomb ' + JSON.stringify(b1.pos) + ' victim ' + p1.join(',') };`,
+  impact_on_contact: `
+    S.fresh(); S.place(0, -5, -3); S.place(1, 4, -3);
+    MIZAN.throwBomb('impact', [-1, 2.5, 2], [2, 2, 0], 0);
+    let t = 0; while (t < 2 && !S.audio().some((e) => e.event === 'explosion')) { S.run(1 / 60); t += 1 / 60; }
+    return { ok: t < 1.5, detail: 'exploded ' + t.toFixed(2) + ' s after the throw (fuse would be 20 s)' };`,
+  land_mine_trigger: `
+    S.fresh(); S.place(0, -5, -3); S.place(1, -1, 3.8, Math.PI / 2);
+    MIZAN.bomb(1.5, 3.8, null, 'land_mine', 0.2); S.run(1.0);
+    const early = MIZAN.bombs()[0]?.armed; S.run(1.0); const armed = MIZAN.bombs()[0]?.armed;
+    const hp0 = S.f(1).hp; S.hold(1, { mx: 1 }, 1.0); S.run(0.5);
+    const boom = S.audio().some((e) => e.event === 'explosion');
+    return { ok: !early && armed && boom && (S.f(1).hp < hp0 || S.f(1).state !== 'normal'), detail: 'armed@1s ' + early + ' armed@2s ' + armed + ' boom ' + boom + ' hp ' + hp0 + '->' + Math.round(S.f(1).hp) + ' ' + S.f(1).state };`,
+  shield_absorbs: `
+    S.fresh(); S.place(0, -5, -3); S.place(1, 2, 3.6);
+    MIZAN.give(1, 'shield');
+    MIZAN.bomb(2.7, 3.6, 0.3); S.run(0.6);
+    const f = S.f(1);
+    return { ok: f.hp === 1000 && f.state === 'normal' && f.buffs.shield < 650, detail: 'hp ' + Math.round(f.hp) + ' shield left ' + Math.round(f.buffs.shield) + ' state ' + f.state };`,
+  curse_explodes: `
+    S.fresh(); S.place(0, -5, -3); S.place(1, 3, 3);
+    MIZAN.give(1, 'curse'); S.run(4.5);
+    const before = S.audio().some((e) => e.event === 'explosion'); S.run(1.0);
+    const after = S.audio().some((e) => e.event === 'explosion');
+    return { ok: !before && after && S.f(1).state !== 'normal', detail: 'boom before 5 s ' + before + ', after ' + after + ', victim ' + S.f(1).state + ' hp ' + Math.round(S.f(1).hp) };`,
+  powerup_dist: `
+    const R = MIZAN.game.rng, c = {}; let last = null;
+    for (let i = 0; i < 2100; i++) { const k = MIZAN.pick(last); last = k; c[k] = (c[k] || 0) + 1; }
+    const ok = Object.keys(c).length === 9 && c.health < c.ice && c.mines < c.ice;
+    return { ok, detail: JSON.stringify(c) };`,
   no_nans_4bots: `
     S.fresh({ bots: true, four: true });
     let bad = null;
