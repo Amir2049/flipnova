@@ -90,9 +90,10 @@ export class Bot {
       const out = this.voidDir(me);
       this.carryOut = { x: out.x, z: out.z };
       // Ballistica weakens a throw made within 0.5 s of the pick-up, and a whole wrestler only flies ~2 m:
-      // get within a metre of the drop, and only throw at full power
+      // a standing throw carries a wrestler only ~0.7 m: get right up to the drop (~0.5 m), keep walking
+      // out while throwing, and only throw at full power
       const full = g.time - (f.pickupT ?? 0) >= 0.5;
-      const atEdge = g.arena.edgeDistance(me.x, me.z) < 1.0;
+      const atEdge = g.arena.edgeDistance(me.x, me.z) < 0.55;
       this.setStick(out.x, out.z, atEdge && !full ? 0 : 1);
       if ((atEdge && full) || this.carryT > 3.5) { this.setStick(out.x, out.z, 1); o.grab = true; this.carryT = 0; }
       return;
@@ -227,7 +228,8 @@ export class Bot {
   setStick(x, z, speed) { this.stick.x = x * speed; this.stick.z = z * speed; }
   moveTo(me, x, z, speed) { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz) || 1; this.setStick(dx / d, dz / d, speed); }
 
-  // every physics step: hold the decided stick, but never walk off solid ground
+  // every physics step: hold the decided stick, but never walk off solid ground (a correction is kept
+  // until the next decision)
   _steer(o) {
     const f = this.f, g = this.g;
     let { x, z } = this.stick;
@@ -235,7 +237,7 @@ export class Bot {
     if (mag > 0.01) {
       const me = f.center(_a), lv = f.body.linvel();
       const carrying = f.holding && f.holding.ent?.kind !== 'bomb';
-      const ahead = 0.9 + Math.hypot(lv.x, lv.z) * 0.3;
+      const ahead = carrying ? 0.3 + Math.hypot(lv.x, lv.z) * 0.12 : 0.9 + Math.hypot(lv.x, lv.z) * 0.3;
       const nx = me.x + (x / mag) * ahead, nz = me.z + (z / mag) * ahead;
       if (carrying && !g.arena.inside(nx, nz, -0.2)) {
         // at the edge with a victim: throw them out over the drop (keep the stick pointing outward),
@@ -254,6 +256,9 @@ export class Bot {
           if (g.arena.inside(me.x + rx * ahead, me.z + rz * ahead, 0.35)) { x = rx * mag; z = rz * mag; ok = true; break; }
         }
         if (!ok) { const [hx, hz] = g.arena.homeFor(me.x, me.z); const dx = hx - me.x, dz = hz - me.z, d = Math.hypot(dx, dz) || 1; x = dx / d * 0.6; z = dz / d * 0.6; }
+        // keep the corrected direction until the next decision: re-testing every physics step made the
+        // stick swap between the slide directions frame by frame and the wrestler spun on the spot
+        this.stick.x = x; this.stick.z = z;
         if (carrying) o.grab = true;                               // at the edge with a victim: throw now
         o.walk = true;
       }

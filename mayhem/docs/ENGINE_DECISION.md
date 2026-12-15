@@ -132,3 +132,39 @@ Scan over 6 seeds × 45 s (`--fists 1`):
 - every fall in those matches was a throw.
 
 Video `media/gameplay_v5_duel_fists.mp4` (seed 2, recorded with `--fists 1`): 7 punches land, 6 grabs, 5 throws. El Relámpago throws Titan into the void at 8.9 s, and El Relámpago is knocked out by punches at 22.7 s.
+
+## Update: turning ported from Ballistica (`src/game/spazTurn.js`)
+
+Problem: wrestlers looked like they were spinning on the spot. Two causes, both measured with
+`mizan/spin_scan.mjs` and a probe that tags each second the bot turns more than a full circle.
+
+**1. Our turning was not Ballistica's.** We turned the body toward the raw stick at a fixed 13 rad/s.
+Ballistica (`spaz_node.cc`) does three things instead, now ported step by step at 8 ms steps:
+- **Stick filtering ("normalized values").**
+  - The stick is clamped to the circle.
+  - While the run button is held: the part pointing more than 90° back is stripped (× run_gas), the length is pushed toward 1, and the direction is blended at 0.975 × (0.9 + 0.1·run_gas), less below 2 m/s.
+  - The roller motor and the facing both use this filtered direction, never the raw stick.
+- **Stand body + soft fixed joint.**
+  - The torso follows the stand body with stiffness 270 / damping 3.5 × balance × 0.6 (0.9 when holding something), reduced with a short stick.
+  - With the stick let go, the stand body keeps the torso's own heading (refreshed only after it moves more than 0.05).
+  - The head (neck 13 / 0.8) and the pelvis (1.5 / 0.06) lag behind on their own joints. The animator shows that lag.
+  - The joints are solved as ODE soft constraints (`CalcERPCFM`) with projected Gauss-Seidel on the yaw axis.
+  - Inertias come from the mass shapes.
+  - The angular speed cap is 20 rad/s.
+- **Balance**, and the punch direction updated from the same filtered stick.
+
+This is a three-body yaw model of those joints. It is not ODE's whole ragdoll.
+
+**2. Our own edge avoidance swapped directions every frame.** It re-tested the slide directions on every physics step, so near the edge the stick flipped between them. The correction is now kept until the next decision. Before this fix, most full-circle seconds came from it (16 of 20 and 18 of 24 in two seeds); after it, none did.
+
+**Carrying.** A standing Ballistica throw sends a wrestler only about 0.7 m. Our carry rule now walks to about 0.5 m from the drop and throws while still moving out.
+
+**Results: 1v1 fists-only bots, 6 seeds × 45 s.**
+
+| Version | Wrestler throws ending in the void | All falls |
+|---|---|---|
+| Before this update | 14 of 55 | |
+| Turning ported, old carry rule | 13 of 75 | |
+| New carry rule | 17 of 27 | 20 |
+
+**Checks:** 28/28 unit tests, 31/31 MIZAN scenarios.

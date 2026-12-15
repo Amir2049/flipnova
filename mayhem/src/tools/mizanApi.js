@@ -1,6 +1,7 @@
 // MIZAN in-game API (window.MIZAN): lets automated tools drive, observe and measure the real game.
 import * as THREE from 'three';
 import { CHARACTERS } from '../game/assets.js';
+import { resetTurn } from '../game/spazTurn.js';
 import { BOMB } from '../game/items.js';
 import { applyPowerup, pickPowerup } from '../game/powerups.js';
 
@@ -18,7 +19,7 @@ export function installMizan(game, ui) {
       game.startMatch(players.map((p, i) => ({ name: p.name || 'P' + (i + 1), charKey: p.char || 'titan', palette: CHARACTERS[p.char || 'titan'].palettes[p.pal || 0], pal: p.pal || 0, isBot: !!p.bot, skill: p.skill, device: p.dev || 'v' + i })));
       ui.buildHUD(game.match.players); ui.show('hud'); ui.mode = 'match';
     },
-    place(i, x, z, yaw = 0) { const f = game.fighters[i]; f.body.setTranslation({ x, y: 0.7, z }, true); f.body.setLinvel({ x: 0, y: 0, z: 0 }, true); f.yaw = yaw; },
+    place(i, x, z, yaw = 0) { const f = game.fighters[i]; f.body.setTranslation({ x, y: 0.7, z }, true); f.body.setLinvel({ x: 0, y: 0, z: 0 }, true); f.yaw = yaw; resetTurn(f.turn, yaw); },
     skipIntro() { if (game.match) { game.match.t = game.match.introT + 0.01; } },
     state() {
       const m = game.match;

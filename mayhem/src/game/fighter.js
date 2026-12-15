@@ -10,6 +10,7 @@ import { clamp, angleDiff } from '../core/rng.js';
 import { PUNCH, punchPower, punchHit } from './punch.js';
 export { punchPower, punchHit };
 import { shieldAbsorb } from './powerups.js';
+import { newTurnState, turnStep, resetTurn } from './spazTurn.js';
 
 export const TUNE = {
   hp: 1000,
@@ -30,7 +31,6 @@ export const TUNE = {
   jumpV: 5.1, coyote: 0.056, jumpBuffer: 0.056, jumpCD: 0.25,
   // The original walks by spinning the leg ball, which does nothing in the air: almost no air control.
   accelAir: 2,
-  turnRate: 13,
   koThreshold: 240, koBase: 0.9,
   grabReach: 1.25,
   capsuleHalf: 0.33, capsuleR: 0.32, centerY: 0.65,
@@ -89,7 +89,7 @@ export class Fighter {
     this.hp = TUNE.hp;
     this.lives = 0;
     this.state = 'out';
-    this.yaw = 0;
+    this.yaw = 0; this.turn = newTurnState(0);
     this.gear = 0; this.runGas = 0; this.speedSm = 0; this.skid = 0; this.idleT = 0; this.grabT = -1; this.grabCD = 0;
     this.grounded = false;
     this.airT = 0;
@@ -161,7 +161,7 @@ export class Fighter {
     this.body.setEnabled(true);
     this.body.setTranslation({ x: p.x, y: p.y + TUNE.centerY, z: p.z }, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    this.yaw = yaw; this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
+    this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0; this.turn.runGas = 0; this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
     this.holding = null; this.heldBy = null;
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
@@ -229,17 +229,22 @@ export class Fighter {
     const spd = Math.hypot(v.x, vyB, v.z) * speedScale;
     const sm = Math.pow(spd > this.speedSm ? TUNE.smoothUp : TUNE.smoothDown, k8);
     this.speedSm = sm * this.speedSm + (1 - sm) * spd;
-    const running = !this.input.walk && !this.holding && mag > 0 && !(this.lastThrow && g.time - this.lastThrow.t < 0.2);
-    if (running) {
-      const tgt = mag * mag < 0.3 ? (mag * mag) / 0.3 : 1;
-      const s2 = Math.pow(tgt > this.runGas ? 0.95 : 0.5, k8);
-      this.runGas = s2 * this.runGas + (1 - s2) * tgt;
-    } else this.runGas = Math.max(0, this.runGas - 0.02 * k8);
-    if (this.holding) this.runGas = Math.max(0, this.runGas - 0.05 * k8);
-    if (!this.grounded) this.runGas = Math.max(0, this.runGas - 0.05 * k8);
+    // --- Ballistica 8 ms steps: filtered stick + run gas + balance + body turning (spazTurn.js),
+    // then punch momentum, synthetic fist and punch region (_bsStep)
+    this._bsAcc += dt;
+    while (this._bsAcc >= PUNCH.step) {
+      this._bsAcc -= PUNCH.step;
+      const tv = b.linvel();
+      turnStep(this.turn, { mx, mz, run: this.input.walk ? 0 : 1, holding: !!this.holding, footing: this.grounded,
+        knockout: false, recentThrow: !!(this.lastThrow && g.time - this.lastThrow.t < 0.2), speed: Math.hypot(tv.x, tv.y, tv.z) });
+      this.yaw = this.turn.torso; this.yawRate = this.turn.wT;
+      this._bsStep();
+    }
+    this.runGas = this.turn.runGas;
     this.gear = Math.min(1, this.speedSm / TUNE.gearUpSpeed);
-    let maxSpd = TUNE.ballR * (walkScale * TUNE.walkSpeed + this.gear * this.runGas * TUNE.runSpeedAdd) * this.def.speed * mag;
-    const dx = mag > 0.05 ? (mx / Math.max(mag, 1e-3)) * maxSpd : 0, dz = mag > 0.05 ? (mz / Math.max(mag, 1e-3)) * maxSpd : 0;
+    // the motor drives along the filtered direction (ud_norm_ / lr_norm_), not the raw stick
+    let maxSpd = TUNE.ballR * (walkScale * TUNE.walkSpeed + this.gear * this.runGas * TUNE.runSpeedAdd) * this.def.speed;
+    const dx = this.turn.nx * maxSpd, dz = this.turn.nz * maxSpd;
     // motor (ground only); idle brakes add (1 - min(1, 5|stick|)^3) * (1 - runGas) of brake force
     const idle = 1 - Math.pow(Math.min(1, mag * 5), 3);
     const acc = (this.grounded ? TUNE.motorAccel + TUNE.brakeIdle * idle * (1 - this.runGas) : TUNE.accelAir) * dt;
@@ -267,16 +272,6 @@ export class Fighter {
     }
     b.setLinvel({ x: v.x + ex, y: vy, z: v.z + ez }, true);
 
-    // --- facing
-    if (mag > 0.2 && this.stun <= 0) {   // Ballistica lets you turn mid-punch (spin punches)
-      const target = Math.atan2(mx, mz);
-      this.yaw += clamp(angleDiff(this.yaw, target), -TUNE.turnRate * dt, TUNE.turnRate * dt);
-    }
-
-    // --- Ballistica 8 ms steps (punch momentum, fist, punch region)
-    this.yawRate = dt > 0 ? angleDiff(this.prevYaw, this.yaw) / dt : 0; this.prevYaw = this.yaw;
-    this._bsAcc += dt;
-    while (this._bsAcc >= PUNCH.step) { this._bsAcc -= PUNCH.step; this._bsStep(); }
     // --- actions
     if (this.action) {
       this.actionT += dt;
@@ -359,10 +354,8 @@ export class Fighter {
     const vl = Math.hypot(v.x, v.y, v.z);
     this.pmLinD += vl * 0.004; this.pmLinD *= 0.95; this.pmLin += this.pmLinD; this.pmLin *= 0.96;
     if (vl < 5) this.pmLin *= 0.9 + 0.1 * (vl / 5);
-    // punch direction: half-way toward the torso's facing every step
-    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
-    this.punchDir.x = 0.5 * fx + 0.5 * this.punchDir.x; this.punchDir.z = 0.5 * fz + 0.5 * this.punchDir.z;
-    const pl = Math.hypot(this.punchDir.x, this.punchDir.z) || 1; this.punchDir.x /= pl; this.punchDir.z /= pl;
+    // punch direction: updated by turnStep (half-way toward the filtered stick, or the torso's facing)
+    this.punchDir.x = this.turn.punchX; this.punchDir.z = this.turn.punchZ;
     // synthetic fist (spaz_pose.cc UpdateSyntheticFist_): torso-space target, per-step spring-damper
     const punching = this.punchSteps > 0, ms = this.punchMs * 1000;
     const m = this.punchRight ? -1 : 1, tgt = _fistT;
@@ -535,7 +528,7 @@ export class Fighter {
     const gy = hit ? c.y + 0.5 - (hit.timeOfImpact ?? hit.toi) : c.y - 0.3;
     this.body.setTranslation({ x: c.x, y: gy + TUNE.centerY + 0.02, z: c.z }, true);
     this.body.setLinvel({ x: 0, y: 1.5, z: 0 }, true);
-    this.yaw = yaw;
+    this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0;
     this.state = 'normal';
     this.invuln = 0.5;
     this.stun = 0.12;
@@ -706,7 +699,7 @@ export class Fighter {
       celebrate: this.celebrate, hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
       accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),
       // for the Ballistica limb targets (spaz_pose.cc)
-      yaw: this.yaw, rig: this.rig, runGas: this.runGas, stick: Math.min(1, Math.hypot(this.input.mx, this.input.mz)),
+      yaw: this.yaw, headTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.head) : 0, hipTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.pelvis) : 0, rig: this.rig, runGas: this.runGas, stick: Math.min(1, Math.hypot(this.input.mx, this.input.mz)),
       fist: this.fist, punchRight: this.punchRight, punchMs: (this.game.time - (this.punchStartT ?? -9)) * 1000,
       holdPos: this._holdPos(), grabMs: (this.game.time - (this.grabPressT ?? -9)) * 1000,
       throwMs: (this.game.time - (this.lastThrow?.t ?? -9)) * 1000, cursed: this.buffs.curseT > 0,

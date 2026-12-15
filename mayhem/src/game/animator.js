@@ -266,10 +266,11 @@ export class Animator {
       this.bones.hips.position.copy(this.rest.hips.lp);
       this.bones.hips.position.y += (bob - crouch * 0.22) / this.baseScale * 1;
     }
-    this.set('hips', 0, Math.sin(ph) * 0.2 * ra * ground);
+    // head and pelvis lag the torso on their own joints (spazTurn.js: neck 13/0.8, pelvis 1.5/0.06)
+    this.set('hips', 0, Math.sin(ph) * 0.2 * ra * ground + clamp(s.hipTwist || 0, -0.8, 0.8));
     this.set('spine', 0.08 * ra + this.lean * 0.12 + crouch * 0.5 + breathe * 0.3, -Math.sin(ph) * 0.12 * ra);
     this.set('chest', 0.06 * ra + breathe, -Math.sin(ph) * 0.14 * ra);
-    this.set('head', -0.05 * ra - crouch * 0.6 - breathe * 0.4, s.lookYaw ? clamp(s.lookYaw, -0.6, 0.6) * 0.5 : 0);
+    this.set('head', -0.05 * ra - crouch * 0.6 - breathe * 0.4, (s.lookYaw ? clamp(s.lookYaw, -0.6, 0.6) * 0.5 : 0) + clamp(s.headTwist || 0, -0.9, 0.9));
 
     // ---------------------------------------------------------------- arms
     for (const [S, sg] of SIDES) {
