@@ -26,14 +26,17 @@ npm run build      # static build in dist/
   - two side islets reached by plank bridges, where power-ups land
   - a seesaw, a bounce mushroom, and throwable crates and barrels
   - no ropes anywhere, so the edge is always the danger
+- **Ported from Ballistica (MIT code only, no assets)**: the bot AI, the group camera, the five bomb types (normal, ice, sticky, impact, land mine) and all nine power-ups (triple bombs, ice/sticky/impact bombs, land mines, boxing gloves, shield, health, curse) with their original numbers. Details in `docs/ENGINE_DECISION.md`.
 - **Physics** (Rapier at 120 Hz): ragdoll knock-outs, carrying and throwing, bomb blasts, hit-stop, and slow motion on the final knock-out.
 - **Sound**: 33 licensed SFX events with variants, built from CC0/CC-BY recordings by `tools/audio/build_audio.py`. **There is no music.** Sources are listed in `docs/AUDIO_LICENSES.md`.
-- **MIZAN** (`mizan/`): automated play and inspection: smoke matches, 10 gameplay scenarios, the Clay Visual Inspector, and video recording with the game's real audio.
+- **MIZAN** (`mizan/`): automated play and inspection: smoke matches, 17 gameplay scenarios, the Clay Visual Inspector, and video recording with the game's real audio.
 
 ## Docs
 - `docs/ENGINE_DECISION.md`: why Three.js + Rapier and not Ballistica.
 - `docs/research/ballistica-study.md`: what was studied in Ballistica, and the licence boundaries.
 - `docs/AUDIO_LICENSES.md`: every sound source with its licence and required attribution.
 - `docs/SKILLS_LOG.md`: the Claude Code skills used, with their origin, purpose and contribution.
+
+`tools/port/py2js.py` is our Python→JavaScript porter used for that work.
 
 Editable sources live in `assets_src/` (Blender `.blend` files and the original audio) and `tools/` (the scripts that rebuild every asset).
