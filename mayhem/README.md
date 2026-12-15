@@ -16,7 +16,7 @@ npm run build      # static build in dist/
 - Gamepad: A jump, X punch, Y grab, B bomb.
 - Running punches hit much harder.
 - Grab a dazed opponent, carry them to the edge and throw.
-- Hold the bomb button to light a bomb, release to throw it.
+- Press bomb to pull one out, press again (or punch/grab) to throw. Push the stick to aim; running throws go furthest. These rules are ported from Ballistica.
 
 ## What's inside
 - **Two original clay wrestlers.** El Relámpago is a masked luchador; Titan has a huge upper body. Both are scripted Blender sculpts with skeletal rigs, face bones and mouth shape keys.

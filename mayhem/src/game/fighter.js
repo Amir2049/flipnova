@@ -13,19 +13,29 @@ export const TUNE = {
   hp: 1000,
   walk: 3.9, run: 3.0,            // max speed = (walk + run*gear) * charSpeed
   gearUp: 0.55,                    // seconds to reach full run
-  accelGround: 42, accelAir: 16, brake: 34,
-  jumpV: 8.0, coyote: 0.1, jumpBuffer: 0.13, jumpCD: 0.25,
+  accelGround: 42, brake: 34,
+  // Jump, ported from Ballistica's spaz (spaz_physics_tuning.h + SpazNode::SetJumpPressed): the leg
+  // spring pushes for jump_steps = 7 sim steps of 8 ms, so a press counts only within ~56 ms of
+  // touching ground (no coyote time beyond that), there is no variable height, and the cooldown is
+  // _jump_cooldown = 250 ms. tools/port/sim_jump.py integrates their spring/mass numbers: take-off
+  // 4.1-4.7 m/s, centre-of-mass rise 0.60-0.72 m. Our capsule has no leg spring, so jumpV gives the
+  // same rise directly: sqrt(2 * 20 * 0.66) = 5.1 m/s.
+  jumpV: 5.1, coyote: 0.056, jumpBuffer: 0.056, jumpCD: 0.25,
+  // The original walks by spinning the leg ball, which does nothing in the air: almost no air control.
+  accelAir: 2,
   turnRate: 13,
   punchCD: 0.36, punchWindow: [0.07, 0.17], punchReach: 0.78, punchRadius: 0.62,
   punchDmg: 110, punchDmgSpeed: 270, punchKB: 4.2, punchKBSpeed: 5.5, punchUp: 2.6,
   koThreshold: 240, koBase: 0.9,
-  grabReach: 1.25, throwV: 9.5, throwUp: 5.2,
-  bombThrowV: 10.5, bombThrowUp: 5.0,
+  grabReach: 1.25,
   capsuleHalf: 0.33, capsuleR: 0.32, centerY: 0.65,
   respawn: 2.2, invuln: 1.6,
 };
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+// Ballistica body masses (rigid_body.cc: density 5 x mult; prop_node.cc shapes; spaz tuning "1.392 in all")
+const BS_MASS = { bomb: 0.5655, land_mine: 0.882, crate: 1.2005, barrel: 1.2005, fighter: 1.392 };
+const THROW_T = 7 * 0.008;   // force applied while scene time - throw_start < 50 ms, at 8 ms steps
 
 export class Fighter {
   constructor(game, o) {
@@ -239,21 +249,21 @@ export class Fighter {
       if (this.actionT > dur) this.action = null;
     }
     if (this.stun > 0) return;
-    if (pressed('punch') && this.punchCD <= 0 && !this.holding) this._startPunch();
-    if (pressed('grab')) { if (this.holding) this.throwHeld(); else this._tryGrab(); }
+    // Ballistica: with something in hand, punch, pick-up and bomb ALL throw it (SetPunchPressed /
+    // SetPickupPressed / SetBombPressed -> Throw)
+    if (pressed('punch')) { if (this.holding) this.throwHeld(false); else if (this.punchCD <= 0) this._startPunch(); }
+    if (pressed('grab')) { if (this.holding) this.throwHeld(false); else this._tryGrab(); }
     if (pressed('bomb')) {
-      if (this.holding && this.holding.kind !== 'bombNew') this.throwHeld();
+      if (this.holding) this.throwHeld(true);
       else if (!this.holding && (this.buffs.mines > 0 || this.bombsOut < this.bombCap)) {
         // drop_bomb: land mines are used first and don't take a bomb slot
         const type = this.buffs.mines > 0 ? 'land_mine' : this.buffs.type;
         if (type === 'land_mine') this.buffs.mines--;
         const bomb = g.items.spawnBomb(this, type);
-        this.hold({ kind: 'item', ent: bomb, fresh: true });
-        this.bombHeldT = 0;
+        this.hold({ kind: 'item', ent: bomb });   // in hand; press again (or punch/grab) to throw
         this.stats.bombs++;
       }
     }
-    if (this.holding?.fresh) { this.bombHeldT += dt; if (!this.input.bomb && this.bombHeldT > 0.06) this.throwHeld(); }
   }
 
   _startPunch() {
@@ -451,6 +461,7 @@ export class Fighter {
     const jd = RAPIER.JointData.spherical(anchor, { x: 0, y: 0, z: 0 });
     h.joint = W.createImpulseJoint(jd, this.body, body, true);
     this.holding = h;
+    this.pickupT = this.game.time;
   }
 
   _release() {
@@ -468,19 +479,46 @@ export class Fighter {
     else { h.ent.heldBy = null; h.ent.setHeld(false); }
   }
 
-  throwHeld() {
+  /**
+   * Throw, ported from Ballistica's SpazNode::Throw and its 50 ms force window (spaz_node.cc, MIT):
+   *  - aim is the stick direction locked at the press; with the stick released it is a forward lob
+   *  - throw_power = 0.8 * (0.6 + 0.4 * |stick|), cut to 40..100 % if picked up < 0.5 s ago
+   *  - force = power' * (stick.x*50, 80, stick.z*50), or torso-local (0, 60 up, 60 forward) idle,
+   *    blended over the first 10 % of stick travel; power' = (throw_power - 0.1) * 1.15
+   *  - applied for 7 steps x 8 ms to the item's Ballistica mass, on top of the carrier's velocity
+   *  - the thrower gets 25 % back; "pro trick": throwing with punch/grab while the bomb button is
+   *    held tosses it lightly backwards
+   */
+  throwHeld(withBomb = false) {
     const h = this._release();
     if (!h) return;
-    const g = this.game, f = this.forward(_v2).clone(), v = this.body.linvel();
-    const mag = Math.min(1, Math.hypot(this.input.mx, this.input.mz));
-    const pw = 0.65 + 0.35 * mag;
-    const isBomb = h.ent.kind === 'bomb';
-    const spd = (isBomb ? TUNE.bombThrowV : TUNE.throwV) * pw, up = isBomb ? TUNE.bombThrowUp : TUNE.throwUp;
-    const vel = { x: v.x * 0.6 + f.x * spd, y: up + Math.max(0, v.y) * 0.5, z: v.z * 0.6 + f.z * spd };
+    const g = this.game, v = this.body.linvel();
+    let lr = this.input.mx, ud = this.input.mz;
+    const dLen = Math.min(1, Math.hypot(lr, ud));
+    let tp = 0.8 * (0.6 + 0.4 * dLen);
+    const since = g.time - (this.pickupT ?? -9);
+    if (since < 0.5) tp *= 0.4 + 0.6 * (since / 0.5);
+    const power = (tp < 0.1 ? -0.2 - (0.1 - tp) : tp - 0.1) * 1.15;
+    const fw = this.forward(_v2);
+    const f = { x: fw.x * 60, y: 60, z: fw.z * 60 };
+    if (dLen > 0) {
+      const n = Math.hypot(lr, ud); const f2 = { x: (lr / n) * 50, y: 80, z: (ud / n) * 50 };
+      const b = dLen > 0.1 ? 1 : dLen / 0.1;
+      f.x = b * f2.x + (1 - b) * f.x; f.y = b * f2.y + (1 - b) * f.y; f.z = b * f2.z + (1 - b) * f.z;
+    }
+    const sign = this.input.bomb && !withBomb ? -0.2 : 1;    // pro trick
+    const mass = BS_MASS[h.kind === 'fighter' ? 'fighter' : (h.ent.T?.mine ? 'land_mine' : h.ent.kind)] ?? 1.2;
+    const J = power * THROW_T;                               // N*s per unit force
+    const dv = { x: sign * J * f.x / mass, y: Math.abs(sign * J * f.y) / mass, z: sign * J * f.z / mass };
+    const vel = { x: v.x + dv.x, y: v.y + dv.y, z: v.z + dv.z };
+    // reaction on the thrower (kick_back = -0.25, or the opposite push for the pro trick)
+    const kb = sign < 0 ? 0.2 : -0.25;
+    this.body.setLinvel({ x: v.x + kb * J * f.x / BS_MASS.fighter, y: v.y - 0.25 * Math.abs(J * f.y) / BS_MASS.fighter * (sign < 0 ? 0 : 1), z: v.z + kb * J * f.z / BS_MASS.fighter }, true);
     if (h.kind === 'fighter') {
       const e = h.ent;
       e.heldBy = null;
-      e.ragdoll.applyImpulseAll({ x: vel.x - e.ragdoll.velocity().x, y: vel.y - e.ragdoll.velocity().y, z: vel.z - e.ragdoll.velocity().z });
+      const rv = e.ragdoll.velocity();
+      e.ragdoll.applyImpulseAll({ x: vel.x - rv.x, y: vel.y - rv.y, z: vel.z - rv.z });
       e.koT = Math.max(e.koT, 1.0);
       e.lastHitBy = this; e.lastHitT = g.time;
       g.later(0.18, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll));
@@ -491,6 +529,7 @@ export class Fighter {
       it.body.setAngvel({ x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 8, z: (Math.random() - 0.5) * 8 }, true);
       g.later(0.16, () => !it.dead && !it.heldBy && it.setHeld(false));
     }
+    this.lastThrow = { t: g.time, power: +power.toFixed(3), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)), vel: [vel.x, vel.y, vel.z].map((x) => +x.toFixed(2)), mass, withBomb, pro: sign < 0 };
     this.action = 'throw'; this.actionT = 0;
     this.stats.throws++;
     g.audio.play('throw', { pos: this.body.translation(), vol: 0.8 });

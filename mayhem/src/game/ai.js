@@ -157,7 +157,7 @@ export class Bot {
       if (P.throwDistMin <= dist && dist < P.throwDistMax && rng.chance(P.throwiness) && f.bombsOut < f.bombCap && !f.holding) {
         this.mode = 'throw';
         this.lead = distRaw > 4 ? 0.4 + rng.next() * 0.6 : 0.1 + rng.next() * 0.4;
-        this.droppedBomb = false;
+        this.droppedBomb = false; this.bombReleased = false;
         this.throwAt = g.time + (1 / P.throwRate) * (0.8 + 1.3 * rng.next());
       } else if (dist < P.chargeDistMin && !this.closingIn) {
         if (edge) { if (this.mode !== 'charge') { this.mode = 'charge'; this.lead = 0.2; this.closingIn = true; this.lastChargeDist = dist; } }
@@ -185,11 +185,11 @@ export class Bot {
       else { o.bomb = false; this.mode = 'flee'; }                   // thrown (or no bomb available): retreat
       return;
     }
-    if (g.time >= this.throwAt && o.bomb) {
-      const t = this.target(f.center(_a));
-      if (t && t.center(_b).distanceTo(f.center(_a)) > 5) o.jump = true;
-      o.bomb = false;                                              // release = throw
-    }
+    // Ballistica controls: the first press pulled the bomb out; let go, then press again to throw
+    if (g.time < this.throwAt || !this.bombReleased) { o.bomb = false; this.bombReleased = true; return; }
+    const t = this.target(f.center(_a));
+    if (t && t.center(_b).distanceTo(f.center(_a)) > 5) o.jump = true;
+    o.bomb = true;
   }
   _throwSteer(to, dist) {
     const left = this.throwAt - this.g.time;

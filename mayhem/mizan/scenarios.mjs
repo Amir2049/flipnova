@@ -62,9 +62,9 @@ const SCENARIOS = {
     const lay = MIZAN.game.arena.layout.seesaws[0];
     const ex = lay.pos[0] + Math.cos(lay.rot) * 1.3, ez = lay.pos[2] - Math.sin(lay.rot) * 1.3;
     S.f(0).body.setTranslation({ x: ex, y: 2.5, z: ez }, true);
-    S.run(1.2);
-    const r1 = sw.body.rotation(), d = Math.abs(r1.x - r0.x) + Math.abs(r1.z - r0.z) + Math.abs(r1.y - r0.y);
-    return { ok: d > 0.05, detail: 'plank rotation change ' + d.toFixed(3) };`,
+    let d = 0, trace = [];
+    for (let i = 0; i < 72; i++) { S.run(1 / 60); const r1 = sw.body.rotation(); const di = Math.abs(r1.x - r0.x) + Math.abs(r1.z - r0.z) + Math.abs(r1.y - r0.y); d = Math.max(d, di); if (i % 12 === 0) trace.push(di.toFixed(3) + '@y' + S.pos(0)[1]); }
+    return { ok: d > 0.05, detail: 'max plank rotation change ' + d.toFixed(3) + ' trace ' + trace.join(' ') };`,
   fall_eliminates: `
     S.fresh(); S.place(0, 0, 9.5); S.place(1, -5, -3);
     S.run(3.0);
@@ -121,6 +121,61 @@ const SCENARIOS = {
     for (let i = 0; i < 2100; i++) { const k = MIZAN.pick(last); last = k; c[k] = (c[k] || 0) + 1; }
     const ok = Object.keys(c).length === 9 && c.health < c.ice && c.mines < c.ice;
     return { ok, detail: JSON.stringify(c) };`,
+  jump_height: `
+    S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5);
+    S.run(0.3); const y0 = S.pos(0)[1]; let top = y0, air = 0;
+    S.hold(0, { jump: true }, 1 / 60);
+    for (let i = 0; i < 90; i++) { S.run(1 / 60); const y = S.pos(0)[1]; top = Math.max(top, y); if (y > y0 + 0.02) air++; }
+    const rise = top - y0;
+    return { ok: rise > 0.55 && rise < 0.8, detail: 'centre rise ' + rise.toFixed(3) + ' m (Ballistica sim: 0.60-0.72), airtime ' + (air / 60).toFixed(2) + ' s' };`,
+  jump_late_press: `
+    S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5);
+    S.f(0).body.setTranslation({ x: -3, y: 2.6, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    let landed = -1; for (let i = 0; i < 80 && landed < 0; i++) { S.run(1 / 60); if (S.f(0).grounded) landed = i; }
+    S.run(0.2);                                   // standing for a while: press now must jump
+    const y0 = S.pos(0)[1]; S.hold(0, { jump: true }, 1 / 60); S.run(0.15); const ok1 = S.pos(0)[1] > y0 + 0.2;
+    // press 0.2 s before touching down: too early for the 56 ms leg push, must NOT jump on landing
+    const drop = () => { S.f(0).body.setTranslation({ x: -3, y: 3.2, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true); S.run(3 / 60); };
+    S.run(1.0); drop();
+    let t = 0; while (!S.f(0).grounded && t < 2) { S.run(1 / 60); t += 1 / 60; }
+    const tLand = t; S.run(1.0); drop();
+    S.run(Math.max(1 / 60, tLand - 0.2)); MIZAN.input('v0', { jump: true }); S.run(1 / 60); MIZAN.input('v0', {});
+    let top = 0; S.run(0.25); for (let i = 0; i < 30; i++) { S.run(1 / 60); top = Math.max(top, S.pos(0)[1]); }
+    const ok2 = top < 0.85;
+    return { ok: ok1 && ok2, detail: 'ground press jumps ' + ok1 + '; early press (0.2 s before landing) ignored ' + ok2 + ' (max y after landing ' + top.toFixed(2) + ')' };`,
+  bomb_two_press: `
+    S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5);
+    S.hold(0, { bomb: true }, 0.1); S.run(0.4);
+    const stillHolding = !!S.f(0).holding;
+    S.hold(0, { bomb: true }, 0.05); S.run(0.1);
+    const thrown = !S.f(0).holding && !!S.f(0).lastThrow;
+    return { ok: stillHolding && thrown, detail: 'after first press+release holding=' + stillHolding + ', second press threw=' + thrown + ' ' + JSON.stringify(S.f(0).lastThrow) };`,
+  throw_aim: `
+    S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5, 0);           // facing +z (towards camera)
+    S.hold(0, { bomb: true }, 0.05); S.run(0.7);
+    MIZAN.input('v0', { mx: 1, punch: true }); S.run(1 / 60); MIZAN.input('v0', {});
+    const lt = S.f(0).lastThrow; S.run(0.05); const b = MIZAN.bombs()[0];
+    const v = lt.vel;
+    return { ok: v[0] > 3 && Math.abs(v[2]) < Math.abs(v[0]) && lt.dv[1] > 0, detail: 'aimed right while facing +z: launch ' + JSON.stringify(v) + ' power ' + lt.power };`,
+  throw_run_vs_stand: `
+    const land = (run) => {
+      S.fresh(); S.place(1, 6, -4); S.place(0, -4.5, -1.5, Math.PI / 2);
+      S.hold(0, { bomb: true }, 0.05); S.run(0.7);
+      if (run) S.hold(0, { mx: 1 }, 0.9);
+      const x0 = S.pos(0)[0];
+      MIZAN.input('v0', { mx: run ? 1 : 0, bomb: true }); S.run(1 / 60); MIZAN.input('v0', {});
+      for (let i = 0; i < 120; i++) { S.run(1 / 60); const b = MIZAN.bombs()[0]; if (b && b.pos[1] < 0.35) return +(b.pos[0] - x0).toFixed(2); }
+      const b = MIZAN.bombs()[0]; return b ? +(b.pos[0] - x0).toFixed(2) : null;
+    };
+    const stand = land(false), run = land(true);
+    return { ok: stand != null && run != null && run > stand + 2 && stand < 2, detail: 'bomb landed ' + stand + ' m ahead standing still, ' + run + ' m ahead when running' };`,
+  pro_trick_back: `
+    S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5, 0);
+    MIZAN.input('v0', { bomb: true }); S.run(0.7);                         // pull a bomb out and keep the button down...
+    MIZAN.input('v0', { mz: 1, bomb: true }); S.run(0.05);
+    MIZAN.input('v0', { mz: 1, bomb: true, grab: true }); S.run(1 / 60);   // ...then throw with grab
+    MIZAN.input('v0', {}); const lt = S.f(0).lastThrow;
+    return { ok: lt && lt.pro && lt.dv[2] < 0, detail: JSON.stringify(lt) };`,
   no_nans_4bots: `
     S.fresh({ bots: true, four: true });
     let bad = null;

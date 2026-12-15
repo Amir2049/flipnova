@@ -40,3 +40,13 @@ See `research/ballistica-study.md` for the full study.
 The camera port is covered by `tests/camera.test.mjs`; each mechanic has a MIZAN scenario
 (`ice_freezes`, `sticky_sticks`, `impact_on_contact`, `land_mine_trigger`, `shield_absorbs`,
 `curse_explodes`, `powerup_dist`). All models for the new bombs and boxes are our own Blender clay.
+
+## Update: jump and throw ported
+
+| Ballistica source (MIT) | Ported to | What |
+|---|---|---|
+| `scene_v1/node/spaz_physics_tuning.h`, `SpazNode::SetJumpPressed` | `src/game/fighter.js` (`TUNE.jumpV`, `coyote`, `jumpBuffer`, `accelAir`) | Jump strength from their leg-spring numbers via `tools/port/sim_jump.py` (take-off 4.1-4.7 m/s, rise 0.60-0.72 m; in game we measure 0.64 m). A press only counts within the 7-step (56 ms) leg push, no variable height, 250 ms cooldown, almost no air control. |
+| `SpazNode::Throw`, throw force window, `SetPunch/Pickup/BombPressed` | `Fighter.throwHeld` | Aim from the stick locked at the press; power 0.8*(0.6+0.4*stick), reduced within 0.5 s of a pick-up; force (50, 80, 50) along the stick or (0, 60, 60) forward when idle; 7 x 8 ms on each item's Ballistica mass, on top of the carrier's velocity; 25 % kick-back; backward "pro trick". Punch, grab and bomb all throw what you hold; bomb is press to pull out, press again to throw. |
+
+Measured in the real game (MIZAN scenarios): a standing bomb throw lands 1.3 m ahead and a running one 7.3 m ahead.
+Bot stats over 90 s (4 bots, seed 3) after the change: jumps 36/min, bombs 15.6/min, self-falls 1.4/min.
