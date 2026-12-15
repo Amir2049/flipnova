@@ -39,14 +39,19 @@ for (let seed = s0; seed <= s1; seed++) {
         const e = ev[seen];
         if (e.type === 'land') (st.lands = st.lands || []).push((e.ko ? 'K' : e.spawn ? 'S' : 'N') + e.speed);
         if (e.type === 'flatten') { st.flattens = (st.flattens || 0) + 1; (st.flatSpeeds = st.flatSpeeds || []).push(e.speed); }
+        if (e.type === 'lump') { const c = st.clay = st.clay || { lumps: 0, lumpMass: 0, absorbs: { own: 0, other: 0 }, absorbMass: 0, crumbles: 0, peak: {}, low: {} }; c.lumps++; c.lumpMass += e.m; }
+        if (e.type === 'absorb') { const c = st.clay; c.absorbs[e.who === e.from ? 'own' : 'other']++; c.absorbMass += e.m; }
+        if (e.type === 'crumble') st.clay.crumbles++;
         if (e.type !== 'eliminated') continue;
         if (e.cause === 'fall') st.falls++;
         const p = pending.find((q) => q.v.name === e.who && e.t - q.t < 4);
         if (p && e.cause === 'fall') { st.thrownOffVoid++; if (st.firstThrowOff === null) st.firstThrowOff = +p.t.toFixed(1); }
       }
+      if (st.clay) for (const f of g.fighters) if (f.alive) { st.clay.peak[f.name] = Math.max(st.clay.peak[f.name] || 0, +f.mass.toFixed(2)); st.clay.low[f.name] = Math.min(st.clay.low[f.name] ?? 9, +f.mass.toFixed(2)); }
       if (g.match?.state === 'over') break;
     }
     st.simT = +g.time.toFixed(1);
+    if (st.clay) { st.clay.lumpMass = +st.clay.lumpMass.toFixed(2); st.clay.absorbMass = +st.clay.absorbMass.toFixed(2); st.clay.lumpsLeft = g.items.list.filter((i) => i.kind === 'lump' && !i.dead).length; }
     st.dentsAtEnd = g.fighters.map((f) => f.clay.dents.length);
     return st;
   }, [secs, seed]));

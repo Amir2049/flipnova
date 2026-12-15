@@ -50,6 +50,8 @@ export class OdeSpazWorld {
   throwHeld(i, withBomb = false, bombPressed = false) { this.e.bsSpazThrow(i, withBomb ? 1 : 0, bombPressed ? 1 : 0); }
   isHolding(i) { return !!this.e.bsSpazHolding(i); }
   holdProp(i, prop) { this.e.bsSpazHoldProp(i, prop); }
+  /** scale the spaz's body masses (the wrestler's clay amount; 1 = as built) */
+  massScale(i, k) { this.e.bsSpazSetMassScale(i, k); }
 
   // props (prop_node.cc): shape PROP.BOX (lx ly lz) or PROP.BARREL (radius lx, length ly)
   addProp(shape, lx, ly, lz, densityMult, x, y, z, yaw = 0, flags = FLAG.FOOTING, friction = 0.3, bounce = 0) {

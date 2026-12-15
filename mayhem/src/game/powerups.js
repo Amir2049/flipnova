@@ -60,7 +60,7 @@ export function applyPowerup(f, kind) {
     case 'ice': case 'sticky': case 'impact': b.type = kind; b.typeT = WEAR_OFF; break;
     case 'mines': b.mines = Math.min(b.mines + 3, MINES_MAX); break;
     case 'shield': b.shield = SHIELD_HP; break;
-    case 'health': f.hp = 1000; b.curseT = 0; f.clay?.heal(); break;   // health also lifts a curse; the clay smooths out
+    case 'health': if (f.setMass) f.setMass(Math.max(f.mass, 1)); else f.hp = 1000; b.curseT = 0; f.clay?.heal(); break;   // health also lifts a curse; the clay smooths out
     case 'curse': if (b.curseT <= 0) b.curseT = CURSE_TIME; break;
   }
 }

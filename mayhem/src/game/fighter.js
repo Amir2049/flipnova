@@ -11,7 +11,7 @@ import { PUNCH, punchPower, punchHit } from './punch.js';
 export { punchPower, punchHit };
 import { shieldAbsorb } from './powerups.js';
 import { newTurnState, turnStep, resetTurn } from './spazTurn.js';
-import { ClayDamage, FLAT } from './clayDamage.js';
+import { ClayDamage, FLAT, MASS, massToHp } from './clayDamage.js';
 
 export const TUNE = {
   hp: 1000,
@@ -63,6 +63,7 @@ export class Fighter {
     model.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } });
     game.scene.add(model);
     this.clay = new ClayDamage(model, model.userData.clayFx);
+    this.mass = MASS.start; this.lumpDebt = 0;
     this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion });
     this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.charKey === 'titan' ? 1.25 : 0.95 });
     this._measureRig();
@@ -176,7 +177,8 @@ export class Fighter {
   /** before an ODE step: hand the stick and state to the spaz */
   _odeIn() {
     const o = this.game.ode, i = this.odeI, inp = this.input, stun = this.stun > 0 || this.state !== 'normal';
-    o.input(i, stun ? 0 : inp.mx, stun ? 0 : -inp.mz, inp.walk ? 0 : 1, this.buffs.frozen > 0);
+    const slow = Math.min(1, Math.pow(Math.max(this.mass, 0.3), -0.4));   // big clay lumbers
+    o.input(i, stun ? 0 : inp.mx * slow, stun ? 0 : -inp.mz * slow, inp.walk ? 0 : 1, this.buffs.frozen > 0);
     if (this.holding?.kind !== 'fighter') o.holding(i, !!this.holding);
     o.frozen(i, this.buffs.frozen > 0);
   }
@@ -222,6 +224,7 @@ export class Fighter {
     this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0; this.turn.runGas = 0; this._odeStand(); this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
     this.clay.clear();
+    this.lumpDebt = 0; this.setMass(MASS.start);   // a fresh lump of clay
     this.holding = null; this.heldBy = null;
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
     this.setVisible(true);
@@ -502,7 +505,8 @@ export class Fighter {
       // RigidBody::ApplyImpulse: force along the fist's motion, y doubled, x1.8, for one step, on the
       // Ballistica body mass (1.392 kg for a whole spaz)
       const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter);
-      o.takeHit(h.hp, dv, this, 'punch', { ko: h.koTime, at: c });
+      const cl = this.clout;   // bigger clay, heavier fists
+      o.takeHit(h.hp * cl, { x: dv.x * cl, y: dv.y * cl, z: dv.z * cl }, this, 'punch', { ko: h.koTime, at: c });
       this.lastPunch = { ms: Math.round(ms), power: +power.toFixed(3), angular: +this.pmAng.toFixed(3), linear: +linear.toFixed(2), hp: Math.round(h.hp), ko: +h.koTime.toFixed(2), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)) };
       g.hitStop(0.045 + Math.min(0.08, h.hp / 5000));
       g.camera.shake(0.15 + h.hp / 1600);
@@ -515,7 +519,7 @@ export class Fighter {
       }
     }
     for (const it of g.items.list) {
-      if (this.punchHit.has(it) || it.heldBy || !it.body) continue;
+      if (this.punchHit.has(it) || it.heldBy || !it.body || it.kind === 'lump') continue;
       const p = it.body.translation();
       if (c.distanceTo(_v.set(p.x, p.y, p.z)) > r + it.radius) continue;
       this.punchHit.add(it);
@@ -557,7 +561,8 @@ export class Fighter {
       if (pass <= 0) return;
       dmg *= pass; dv = { x: dv.x * pass, y: dv.y * pass, z: dv.z * pass };
     }
-    this.hp = Math.max(0, this.hp - dmg);
+    // the hit knocks clay off: lumps fly out from where it landed, anyone can absorb them
+    this._loseClay(dmg * MASS.perHp, opts.at, dv);
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
     // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
     if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
@@ -565,12 +570,13 @@ export class Fighter {
     this.anim.hit(Math.min(1.4, dmg / 260));
     if (this.holding) this.dropHeld();
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
-    if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }
+    if (this.hp <= 0) { this._crumble(); this.knockout(dv, 1.6, true); return; }
     if (this.state === 'ko') {
       if (this.odeI !== undefined) { this.game.ode.addVel(this.odeI, dv.x, dv.y, dv.z); this.game.ode.knockoutMsg(this.odeI, 0.6 / 0.04 / 0.07); }
       else this.ragdoll.applyImpulseAll(dv);
       this.koT = Math.max(this.koT, 0.6); return;
     }
+    { const k = 1 / Math.pow(Math.max(this.mass, 0.3), 0.7); dv = { x: dv.x * k, y: dv.y * k, z: dv.z * k }; }   // heavier clay moves less
     const koTime = opts.ko !== undefined ? opts.ko : (dmg >= TUNE.koThreshold || cause === 'blast' ? TUNE.koBase + dmg / 700 : 0);
     if (koTime > 0) this.knockout(dv, koTime);
     else {
@@ -688,6 +694,51 @@ export class Fighter {
     this.ring.visible = true;
     this.anim.squashV = 5;
     this.game.vfx.puff(c.x, gy + 0.1, c.z, { count: 6, color: 0xd9c49a, size: 0.2, speed: 1.2, flat: true });
+  }
+
+  /** clay amount -> HP reading, puppet size, ODE body masses */
+  setMass(m) {
+    this.mass = clamp(m, 0, MASS.max);
+    this.hp = Math.max(0, massToHp(this.mass));
+    const k = Math.cbrt(Math.max(this.mass, 0.3));   // size follows volume
+    this.anim.baseScale = this.scale * k;
+    this.ring.scale.setScalar(k); this.blob.scale.setScalar(k);
+    if (this.odeI !== undefined) this.game.ode.massScale(this.odeI, Math.max(this.mass, 0.3));
+  }
+  /** how hard this wrestler hits: bigger clay, heavier fists */
+  get clout() { return Math.sqrt(Math.max(this.mass, 0.3)); }
+
+  _loseClay(amount, at, dv) {
+    const g = this.game;
+    const lost = Math.min(amount, Math.max(0, this.mass - MASS.min + 0.0001));
+    this.setMass(this.mass - amount);
+    this.lumpDebt += lost;
+    if (this.lumpDebt < MASS.lumpMin) return;
+    const c = this.center(_v2), p = at ? { x: at.x, y: at.y, z: at.z } : { x: c.x, y: c.y + 0.3, z: c.z };
+    const n = this.lumpDebt > 0.16 ? 3 : this.lumpDebt > 0.07 ? 2 : 1, each = this.lumpDebt / n;
+    const d = Math.hypot(dv?.x || 0, dv?.z || 0) || 1;
+    for (let i = 0; i < n; i++) {
+      const a = Math.atan2(dv?.x || 0, dv?.z || 1) + (Math.random() - 0.5) * 1.6;
+      const sp = 3.5 + Math.random() * 2;
+      g.items.spawnLump([p.x, Math.max(p.y, 0.5), p.z], { x: Math.sin(a) * sp, y: 3 + Math.random() * 2, z: Math.cos(a) * sp }, each, this);
+    }
+    this.lumpDebt = 0;
+  }
+  /** absorb a lump: grow, and the clay fills in the dents a bit */
+  addClay(m) {
+    this.setMass(this.mass + m);
+    this.clay.heal(m / 0.1);
+    this.anim.squashV += 2.5;
+  }
+  /** crumbled (out of clay): what is left breaks into lumps */
+  _crumble() {
+    const c = this.center(_v2), left = Math.max(0, this.mass - 0.1), n = 4;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+      this.game.items.spawnLump([c.x, c.y + 0.2, c.z], { x: Math.sin(a) * 3, y: 4, z: Math.cos(a) * 3 }, left / n, this);
+    }
+    this.setMass(0.1);
+    this.game.log('crumble', { who: this.name });
   }
 
   /** squashed flat by a hard landing: lies there quivering, then springs back into shape */
@@ -905,7 +956,7 @@ export class Fighter {
     return {
       speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,
       action: this.action, actionT: this.actionT, side: this.side, holding: !!this.holding,
-      celebrate: this.celebrate, hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
+      celebrate: this.celebrate, hurt: clamp(1 - this.hp / TUNE.hp, 0, 1), dizzy: this.stun > 0.3, lookYaw,
       accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),
       // for the Ballistica limb targets (spaz_pose.cc)
       yaw: this.yaw, headTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.head) : 0, hipTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.pelvis) : 0, rig: this.rig, runGas: this.runGas, stick: Math.min(1, Math.hypot(this.input.mx, this.input.mz)),

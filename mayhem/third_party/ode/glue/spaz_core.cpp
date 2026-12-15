@@ -152,7 +152,8 @@ struct Spaz {
   int knockout_ = 0, wake_slide_ = 0, jump_ = 0, balance_ = 0, dizzy_ = 0;
   int behavior_version_ = 2;
   bool head_back_ = false;
-  float roll_amt_ = 0;  // spaz_pose roll_amt(): fed from JS (the leg circle), for the sway
+  float roll_amt_ = 0;
+  float base_mass_[4] = {0, 0, 0, 0};  // head, torso, pelvis, roller before bsSpazSetMassScale  // spaz_pose roll_amt(): fed from JS (the leg circle), for the sway
   // holding (SetHoldNode / Throw / DropHeldObject)
   dJointID pickup_joint_ = nullptr;
   Spaz* hold_node_ = nullptr;
@@ -1282,6 +1283,20 @@ void bsSpazThrow(int i, int with_bomb_button, int bomb_pressed) {
   Spaz* s = g_world.spazzes[i];
   s->bomb_pressed_ = bomb_pressed != 0;
   s->Throw(with_bomb_button != 0, g_world.time_ms);
+}
+// game-side (DEPARTURE, not in Ballistica): the wrestler's clay amount scales the mass of every
+// simulated body; joints, motors and forces stay as tuned, so a heavier spaz is slower to speed up,
+// jumps lower, is harder to throw and sags on whoever carries it
+void bsSpazSetMassScale(int i, float k) {
+  Spaz* s = g_world.spazzes[i];
+  Body* bodies[4] = {&s->head, &s->torso, &s->pelvis, &s->roller};
+  if (s->base_mass_[0] <= 0) for (int b = 0; b < 4; b++) { dMass m; dBodyGetMass(bodies[b]->body, &m); s->base_mass_[b] = m.mass; }
+  for (int b = 0; b < 4; b++) {
+    dMass m; dBodyGetMass(bodies[b]->body, &m);
+    dMassAdjust(&m, s->base_mass_[b] * k);
+    dBodySetMass(bodies[b]->body, &m);
+    dBodyEnable(bodies[b]->body);
+  }
 }
 int bsSpazHolding(int i) { return g_world.spazzes[i]->holding_something_ ? 1 : 0; }
 
