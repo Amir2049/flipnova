@@ -4,6 +4,8 @@
 //  * pigment mottle, lint specks, polish-dependent roughness
 //  * wrap diffuse with a warm sub-surface terminator (light bleeding through plasticine)
 //  * optional stop-motion "boil": vertices shimmer at 12 fps like re-handled clay between frames
+//  * optional `fx` (characters, game/clayDamage.js): dents pressed into the bind-pose clay, and a
+//    world-space squash matrix (flattened on hard landings)
 import * as THREE from 'three';
 import { sharedClayDetail } from './clayTextures.js';
 
@@ -12,6 +14,17 @@ export const clayGlobals = {
   uBoilAmp: { value: 0.0012 },   // metres
   uDetailMul: { value: 1.0 },    // global bump multiplier (inspector / quality)
 };
+
+// Blast craters pressed into the ground clay (world x, z, radius, depth). Shading only: a bowl,
+// a pushed-up rim and a darker hollow through the bump normal; the colliders stay as they are.
+export const MAX_CRATERS = 16;
+export const clayCraters = { uCraters: { value: Array.from({ length: MAX_CRATERS }, () => new THREE.Vector4(0, 0, 0, 0)) } };
+let craterNext = 0;
+export function addCrater(x, z, r, depth) {
+  clayCraters.uCraters.value[craterNext].set(x, z, r, depth);
+  craterNext = (craterNext + 1) % MAX_CRATERS;
+}
+export function clearCraters() { for (const v of clayCraters.uCraters.value) v.set(0, 0, 0, 0); craterNext = 0; }
 
 const LIGHT_CHUNK = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
@@ -67,13 +80,20 @@ export function makeClayMaterial(o = {}) {
   };
   m.userData.clay = u;
   m.userData.kind = o.kind || 'clay';
-  m.customProgramCacheKey = () => 'clay-v3-' + (o.worldSpace ? 'w' : 'o') + (o.boil === false ? 'nb' : 'b');
+  const fx = o.fx || null, craters = !!o.craters && !!o.worldSpace;
+  m.customProgramCacheKey = () => 'clay-v3-' + (o.worldSpace ? 'w' : 'o') + (o.boil === false ? 'nb' : 'b') + (fx ? 'fx' : '') + (craters ? 'cr' : '');
   const boil = o.boil !== false;
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, u, clayGlobals);
+    Object.assign(sh.uniforms, u, clayGlobals, fx || {});
+    m.userData.shader = sh;   // for tools (lookdev / MIZAN inspection)
+    if (fx) sh.defines = { ...(sh.defines || {}), CLAY_FX: '', CLAY_DENTS: fx.uDents.value.length };
+    if (craters) { Object.assign(sh.uniforms, clayCraters); sh.defines = { ...(sh.defines || {}), CLAY_CRATERS: MAX_CRATERS }; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vClayPos; varying vec3 vClayNrm;
+        varying vec3 vClayPos; varying vec3 vClayNrm; varying float vClayDent;
+        #ifdef CLAY_FX
+          uniform vec4 uDents[CLAY_DENTS]; uniform float uDentR[CLAY_DENTS]; uniform mat4 uSquashW; uniform float uDentTop;
+        #endif
         uniform float uClayTime; uniform float uBoilAmp; uniform float uWorldSpace;
         float clayHash(vec3 p){ p = fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
         float clayVN(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
@@ -89,12 +109,60 @@ export function makeClayMaterial(o = {}) {
             vClayPos = (modelMatrix * vec4(position,1.0)).xyz; vClayNrm = normalize(mat3(modelMatrix) * normal);
           #endif
         }
-        ${boil ? 'transformed += objectNormal * (clayVN(position*38.0 + vec3(uClayTime*1.37)) - 0.5) * 2.0 * uBoilAmp;' : ''}`);
+        ${boil ? 'transformed += objectNormal * (clayVN(position*38.0 + vec3(uClayTime*1.37)) - 0.5) * 2.0 * uBoilAmp;' : ''}
+        vClayDent = 0.0;
+        #ifdef CLAY_FX
+        {
+          #ifdef USE_SKINNING
+            vec3 clayBP = (bindMatrix * vec4(position, 1.0)).xyz;
+          #else
+            vec3 clayBP = position;
+          #endif
+          for (int i = 0; i < CLAY_DENTS; i++) {
+            vec3 dd = clayBP - uDents[i].xyz; float rr = uDentR[i];
+            float q = clamp(1.0 - dot(dd, dd) / (rr * rr), 0.0, 1.0);
+            vClayDent += uDents[i].w * q * q;
+          }
+          vClayDent *= 1.0 - smoothstep(uDentTop - 0.05, uDentTop + 0.01, clayBP.y);   // none on the head
+          transformed -= objectNormal * vClayDent;
+        }
+        #endif`)
+      .replace('#include <project_vertex>', THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;',
+        `#ifdef CLAY_FX
+          mvPosition = viewMatrix * (uSquashW * (modelMatrix * mvPosition));
+        #else
+          mvPosition = modelViewMatrix * mvPosition;
+        #endif`))
+      .replace('#include <worldpos_vertex>', THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;',
+        `worldPosition = modelMatrix * worldPosition;
+        #ifdef CLAY_FX
+          worldPosition = uSquashW * worldPosition;
+        #endif`));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vClayPos; varying vec3 vClayNrm;
+        varying vec3 vClayPos; varying vec3 vClayNrm; varying float vClayDent;
         uniform sampler2D uClayTex; uniform float uClayScale, uClayBump, uClayMicro, uClayMottle, uClayWrap, uClaySpecks, uDetailMul;
         uniform vec3 uClaySSS;
+        #ifdef CLAY_CRATERS
+          uniform vec4 uCraters[CLAY_CRATERS];
+          // height (m) of the crater field at a world xz; hollow = how far inside a bowl (0..1)
+          // returns the height slope (dh/dx, dh/dz); hollow = how far inside a bowl, lip = on the rim
+          vec2 clayCraterG(vec2 p, out float hollow, out float lip) {
+            vec2 g = vec2(0.0); hollow = 0.0; lip = 0.0;
+            for (int i = 0; i < CLAY_CRATERS; i++) {
+              vec4 c = uCraters[i];
+              if (c.z <= 0.0) continue;
+              vec2 dp = p - c.xy; float len = max(length(dp), 1e-4), d = len / c.z;
+              float b = clamp(1.0 - d * d, 0.0, 1.0);
+              float l = exp(-pow((d - 1.05) / 0.16, 2.0));
+              // h = -w b^2 (bowl) + 0.6 w l (pushed-up lip); dh/dd, then along the radius
+              float dhdd = 4.0 * c.w * b * d - 0.6 * c.w * l * 2.0 * (d - 1.05) / (0.16 * 0.16);
+              g += dhdd * dp / (len * c.z);
+              hollow = max(hollow, b); lip = max(lip, l);
+            }
+            return g;
+          }
+        #endif
         vec4 clayTri(vec3 p, vec3 w){ return texture2D(uClayTex,p.zy)*w.x + texture2D(uClayTex,p.xz)*w.y + texture2D(uClayTex,p.xy)*w.z; }
         vec3 clayPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection) {
           vec3 vSigmaX = normalize(dFdx(surf_pos)); vec3 vSigmaY = normalize(dFdy(surf_pos)); vec3 vN = surf_norm;
@@ -109,22 +177,38 @@ export function makeClayMaterial(o = {}) {
         vec4 clayB = clayTri(vClayPos * uClayScale * 4.7 + 0.37, clayW);
         diffuseColor.rgb *= 1.0 + (clayA.g - 0.5) * 2.0 * uClayMottle + (clayB.g - 0.5) * uClayMottle;
         float claySpeck = (clayB.b - 0.5) * uClaySpecks;
-        diffuseColor.rgb = mix(diffuseColor.rgb, claySpeck < 0.0 ? diffuseColor.rgb * 0.35 : diffuseColor.rgb * 1.5 + 0.1, min(1.0, abs(claySpeck) * 2.2));`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, claySpeck < 0.0 ? diffuseColor.rgb * 0.35 : diffuseColor.rgb * 1.5 + 0.1, min(1.0, abs(claySpeck) * 2.2));
+        diffuseColor.rgb *= 1.0 - min(vClayDent * 9.0, 0.3);
+        #ifdef CLAY_CRATERS
+          float clayHollow, clayLip; vec2 clayCrG = clayCraterG(vClayPos.xz, clayHollow, clayLip);
+          float clayUp = smoothstep(0.5, 0.8, normalize(vClayNrm).y);
+          clayCrG *= clayUp; clayHollow *= clayUp; clayLip *= clayUp;
+          diffuseColor.rgb *= 1.0 - 0.38 * clayHollow * clayHollow - 0.1 * clayHollow;   // the pressed-in clay is darker, smudged
+          diffuseColor.rgb *= 1.0 + 0.2 * clayLip;       // the squeezed-up lip catches light
+        #endif   // pressed-in clay: a darker, smudged hollow`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor - clayA.a * 0.14 + (clayB.r - 0.5) * 0.08, 0.05, 1.0);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           float clayH = clayA.r * uClayBump + clayB.r * uClayMicro;
           clayH *= uDetailMul * 60.0;
+          clayH -= vClayDent * 5.0;
+   // dent walls catch the light (the vertex normals don't know about the dent)
           vec2 clayD = vec2(dFdx(clayH), dFdy(clayH));
           normal = clayPerturb(-vViewPosition, normal, clayD, faceDirection);
+          #ifdef CLAY_CRATERS   // tilt by the crater's slope (world heightfield normal (-gx, 1, -gz))
+            vec2 clayTilt = clayCrG * 2.5; clayTilt *= min(1.0, 0.85 / max(length(clayTilt), 1e-4));   // capped: never tips past the view
+            normal = normalize(normal + mat3(viewMatrix) * vec3(-clayTilt.x, 0.0, -clayTilt.y));
+            { vec3 clayV = normalize(vViewPosition); float clayNV = dot(normal, clayV);   // keep it facing the camera
+              if (clayNV < 0.15) normal = normalize(normal + clayV * (0.15 - clayNV)); }
+          #endif
         }`);
   };
   return m;
 }
 
 /** Replace every material of a loaded glTF scene with clay materials (by Blender material name). */
-export function clayify(root, overrides = {}) {
+export function clayify(root, overrides = {}, extra = {}) {
   const cache = new Map();
   root.traverse((ob) => {
     if (!ob.isMesh) return;
@@ -134,7 +218,7 @@ export function clayify(root, overrides = {}) {
       if (cache.has(key)) return cache.get(key);
       const kind = src.userData?.kind || (key.includes('eye_white') || key.includes('pupil') ? 'gloss' : 'clay');
       const ov = overrides[key.replace(/^clay_/, '')] || {};
-      const m = makeClayMaterial({ color: ov.color ?? src.color, kind, vertexColors: !!ob.geometry.attributes.color, ...ov });
+      const m = makeClayMaterial({ color: ov.color ?? src.color, kind, vertexColors: !!ob.geometry.attributes.color, ...extra, ...ov });
       m.name = key;
       cache.set(key, m);
       return m;

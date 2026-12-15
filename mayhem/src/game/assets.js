@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { clayify } from '../render/clayMaterial.js';
+import { makeClayFxUniforms } from './clayDamage.js';
 
 export const CHARACTERS = {
   titan: { name: 'TITAN', file: 'models/titan.glb', tagline: 'Colossal upper body. Questionable legs.', speed: 0.94, power: 1.25, mass: 1.25, scale: 1.0,
@@ -24,7 +25,7 @@ export class Assets {
     let n = 0;
     const res = await Promise.all(files.map(async (f) => { const g = await loadGLB(f); onProgress(++n / files.length, f); return g; }));
     this.arena = res[0];
-    clayify(this.arena.scene, { grass: { kind: 'ground', worldSpace: true, scale: 1.2 }, earth: { kind: 'ground', worldSpace: true, scale: 0.9 },
+    clayify(this.arena.scene, { grass: { kind: 'ground', worldSpace: true, scale: 1.2, craters: true }, earth: { kind: 'ground', worldSpace: true, scale: 0.9, craters: true },
       mountain: { kind: 'ground', scale: 0.25, boil: false }, snow: { scale: 0.4, boil: false }, cloud: { scale: 0.35 } });
     this.props = {};
     clayify(res[1].scene);
@@ -39,7 +40,9 @@ export class Assets {
     const root = SkeletonUtils.clone(src);
     const overrides = {};
     for (const [k, v] of Object.entries(palette)) overrides[`${key}_${k}`] = { color: v };
-    clayify(root, overrides);
+    const fx = makeClayFxUniforms();   // per character: dents + squash (game/clayDamage.js)
+    clayify(root, overrides, { fx });
+    root.userData.clayFx = fx;
     return root;
   }
   prop(name) {

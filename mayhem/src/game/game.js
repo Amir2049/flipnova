@@ -2,7 +2,7 @@
 import { pickPowerup } from './powerups.js';
 import * as THREE from 'three';
 import { Stage } from '../render/stage.js';
-import { clayGlobals } from '../render/clayMaterial.js';
+import { clayGlobals, clearCraters } from '../render/clayMaterial.js';
 import { Assets } from './assets.js';
 import { PhysicsWorld, initPhysics, FIXED_DT } from './world.js';
 import { loadOdeSpaz } from './odeSpaz.js';
@@ -72,6 +72,7 @@ export class Game {
       this.scene.remove(this.arena.root);
       this.vfx?.clear();
     }
+    clearCraters();   // a fresh lump of arena clay
     this.phys = new PhysicsWorld();
     this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7));
     if (this._odeWorld) {

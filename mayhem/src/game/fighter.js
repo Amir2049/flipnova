@@ -11,6 +11,7 @@ import { PUNCH, punchPower, punchHit } from './punch.js';
 export { punchPower, punchHit };
 import { shieldAbsorb } from './powerups.js';
 import { newTurnState, turnStep, resetTurn } from './spazTurn.js';
+import { ClayDamage, FLAT } from './clayDamage.js';
 
 export const TUNE = {
   hp: 1000,
@@ -61,6 +62,7 @@ export class Fighter {
     const model = (this.model = game.assets.character(this.charKey, this.palette));
     model.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } });
     game.scene.add(model);
+    this.clay = new ClayDamage(model, model.userData.clayFx);
     this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion });
     this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.charKey === 'titan' ? 1.25 : 0.95 });
     this._measureRig();
@@ -219,6 +221,7 @@ export class Fighter {
     if (this.odeI !== undefined) this.game.ode.dead(this.odeI, false);
     this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0; this.turn.runGas = 0; this._odeStand(); this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
+    this.clay.clear();
     this.holding = null; this.heldBy = null;
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
     this.setVisible(true);
@@ -270,6 +273,8 @@ export class Fighter {
       this.anim.landed(-this.prevVy);
       g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: Math.min(14, 4 + (-this.prevVy | 0)), color: 0xd9c49a, size: 0.22, speed: 1.6, flat: true });
       g.audio.play(this.prevVy < -9 ? 'land_heavy' : 'land', { pos: t, vol: clamp(-this.prevVy / 12, 0.3, 1) });
+      g.log('land', { who: this.name, speed: +(-this.prevVy).toFixed(1), ko: false, spawn: this.invuln > 0 });
+      if (-this.prevVy >= FLAT.minSpeed) this._flatten(-this.prevVy);
     }
     this.prevVy = v.y;
 
@@ -497,7 +502,7 @@ export class Fighter {
       // RigidBody::ApplyImpulse: force along the fist's motion, y doubled, x1.8, for one step, on the
       // Ballistica body mass (1.392 kg for a whole spaz)
       const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter);
-      o.takeHit(h.hp, dv, this, 'punch', { ko: h.koTime });
+      o.takeHit(h.hp, dv, this, 'punch', { ko: h.koTime, at: c });
       this.lastPunch = { ms: Math.round(ms), power: +power.toFixed(3), angular: +this.pmAng.toFixed(3), linear: +linear.toFixed(2), hp: Math.round(h.hp), ko: +h.koTime.toFixed(2), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)) };
       g.hitStop(0.045 + Math.min(0.08, h.hp / 5000));
       g.camera.shake(0.15 + h.hp / 1600);
@@ -553,6 +558,7 @@ export class Fighter {
       dmg *= pass; dv = { x: dv.x * pass, y: dv.y * pass, z: dv.z * pass };
     }
     this.hp = Math.max(0, this.hp - dmg);
+    if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
     // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
     if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
     if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; }
@@ -615,6 +621,12 @@ export class Fighter {
 
   _stepKOOde(dt) {
     this.koT -= dt;
+    {   // thrown or blown up and coming down hard: splat
+      const foot = this.os.footing > 0, vy = this.os.vel[1];
+      if (foot && !this._koFoot && -this._koVy > 3.5) this.game.log('land', { who: this.name, speed: +(-this._koVy).toFixed(1), ko: true, thrown: !!this.lastHitT && this.game.time - this.lastHitT < 3 });
+      if (foot && !this._koFoot && -this._koVy >= FLAT.minSpeed) this._flatten(-this._koVy);
+      this._koFoot = foot; this._koVy = vy;
+    }
     if (this.dying) { if (this.koT < 0 && !this.heldBy) this.eliminate('ko'); return; }
     if (this.os.knockout <= 0 && this.koT < 0) {
       this.state = 'normal';
@@ -676,6 +688,21 @@ export class Fighter {
     this.ring.visible = true;
     this.anim.squashV = 5;
     this.game.vfx.puff(c.x, gy + 0.1, c.z, { count: 6, color: 0xd9c49a, size: 0.2, speed: 1.2, flat: true });
+  }
+
+  /** squashed flat by a hard landing: lies there quivering, then springs back into shape */
+  _flatten(speed) {
+    const g = this.game, a = clamp((speed - FLAT.minSpeed) / (FLAT.fullSpeed - FLAT.minSpeed), 0, 1);
+    const spawning = this.invuln > 0 && this.state === 'normal';   // the respawn drop: splat, no stun
+    const stun = !spawning && speed >= FLAT.stunSpeed;
+    const hold = spawning ? 0.12 : FLAT.holdMin + (FLAT.holdMax - FLAT.holdMin) * a;
+    this.clay.flatten(0.55 + 0.45 * a, hold);
+    if (stun && this.state === 'normal') { this.stun = Math.max(this.stun, hold + 0.15); this.action = null; if (this.holding) this.dropHeld(); }
+    const c = this.center(_v2);
+    g.vfx.puff(c.x, c.y - 0.5, c.z, { count: 10 + Math.round(8 * a), color: 0xd9c49a, size: 0.3, speed: 2.6, flat: true });
+    g.audio.play('body_impact', { pos: c, vol: 0.6 + 0.3 * a, pitch: 0.8 });
+    if (stun) g.camera.shake(0.25 + 0.3 * a);
+    g.log('flatten', { who: this.name, speed: +speed.toFixed(1), hold: +hold.toFixed(2), stun });
   }
 
   eliminate(cause) {
@@ -897,6 +924,7 @@ export class Fighter {
       const c = this.ragdoll.center(_v);
       this._placeDecals(c.x, c.z, c.y);
       this._fx(c.x, c.y - 0.9, c.z);
+      this.clay.update(dt, _v2.set(c.x, c.y - 0.35, c.z));
       return;
     }
     const t = this.body.translation();
@@ -921,6 +949,10 @@ export class Fighter {
     this.model.visible = this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 ? Math.floor(this.invuln * 12) % 2 === 0 : true;
     this._fx(t.x, t.y - TUNE.centerY, t.z);
     this._placeDecals(t.x, t.z, t.y - TUNE.centerY);
+    if (this.odeI !== undefined) {   // squash about the lowest point of the spaz (feet standing, back lying)
+      const s = this.os, low = Math.min(s.roller.p[1] - 0.3 * (0.1 + 0.9 * s.ballSize), s.torso.p[1] - 0.15, s.pelvis.p[1] - 0.13, s.head.p[1] - 0.23);
+      this.clay.update(dt, _v2.set(s.torso.p[0], low, s.torso.p[2]));
+    } else this.clay.update(dt, _v2.set(t.x, t.y - TUNE.centerY, t.z));
   }
 
   _fx(x, y, z) {

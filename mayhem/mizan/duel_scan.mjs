@@ -37,6 +37,8 @@ for (let seed = s0; seed <= s1; seed++) {
       const ev = g.events || []; 
       for (; seen < ev.length; seen++) {
         const e = ev[seen];
+        if (e.type === 'land') (st.lands = st.lands || []).push((e.ko ? 'K' : e.spawn ? 'S' : 'N') + e.speed);
+        if (e.type === 'flatten') { st.flattens = (st.flattens || 0) + 1; (st.flatSpeeds = st.flatSpeeds || []).push(e.speed); }
         if (e.type !== 'eliminated') continue;
         if (e.cause === 'fall') st.falls++;
         const p = pending.find((q) => q.v.name === e.who && e.t - q.t < 4);
@@ -45,6 +47,7 @@ for (let seed = s0; seed <= s1; seed++) {
       if (g.match?.state === 'over') break;
     }
     st.simT = +g.time.toFixed(1);
+    st.dentsAtEnd = g.fighters.map((f) => f.clay.dents.length);
     return st;
   }, [secs, seed]));
   console.log(JSON.stringify(rows.at(-1)));

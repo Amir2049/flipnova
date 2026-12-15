@@ -4,6 +4,7 @@ import { CHARACTERS } from '../game/assets.js';
 import { resetTurn } from '../game/spazTurn.js';
 import { BOMB } from '../game/items.js';
 import { applyPowerup, pickPowerup } from '../game/powerups.js';
+import { clayCraters, addCrater } from '../render/clayMaterial.js';
 
 export function installMizan(game, ui) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -60,6 +61,9 @@ export function installMizan(game, ui) {
     buffs: (i) => ({ ...game.fighters[i].buffs }),
     bombs: () => game.items.list.filter((it) => it.kind === 'bomb').map((b) => { const p = b.body.translation(); return { type: b.type, armed: !!b.armed, stuck: b.stuckTo ? b.stuckTo.name : b.stuckGround ? 'ground' : null, pos: [p.x, p.y, p.z].map((v) => +v.toFixed(2)) }; }),
     constants: () => ({ BOMB }),
+    craters: () => clayCraters.uCraters.value.filter((v) => v.z > 0).map((v) => v.toArray().map((x) => +x.toFixed(2))),
+    addCrater: (x, z, r = 0.8, depth = 0.12) => addCrater(x, z, r, depth),
+    clay: (i) => game.fighters[i].clay.info(),
     clock: () => game.clock || 0,
     /** offline re-render of the audio heard between real-clock t0..t1 -> base64 WAV */
     async renderAudio(t0, t1) {

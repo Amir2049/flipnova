@@ -6,6 +6,7 @@ import { RAPIER, GROUPS } from './world.js';
 import { clamp } from '../core/rng.js';
 import { BOMB_TYPES, POWERUP_LABEL, POWERUP_COLOR, applyPowerup } from './powerups.js';
 import { PROP } from './odeSpaz.js';
+import { addCrater } from '../render/clayMaterial.js';
 
 export const BOMB = { fuse: 3.0, radius: 2.7, dv: 15.5, up: 6.5, dmg: 720, chain: 0.12 };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -294,7 +295,7 @@ export class Items {
       const c = f.center(_v);
       if (c.distanceTo(new THREE.Vector3(p.x, p.y, p.z)) < it.radius + 0.55) {
         const v = it.body.linvel();
-        f.takeHit(Math.min(jolt * 28, 320), { x: v.x * 0.5, y: 3, z: v.z * 0.5 }, it.thrownBy, 'impact');
+        f.takeHit(Math.min(jolt * 28, 320), { x: v.x * 0.5, y: 3, z: v.z * 0.5 }, it.thrownBy, 'impact', { at: p });
         g.vfx.impact(p.x, p.y, p.z, jolt * 25);
       }
     }
@@ -320,6 +321,8 @@ export class Items {
     const owner = bomb.owner;
     this.remove(bomb);
     g.vfx.explosion(c.x, c.y, c.z);
+    // a blast at ground level presses a crater into the clay (shading only, render/clayMaterial.js; the island top is y 0)
+    if (c.y < 1.0 && g.arena.edgeDistance(c.x, c.z) > 0.3) addCrater(c.x, c.z, 0.75 * T.rMul, 0.16 * Math.min(T.magMul, 1.5));
     if (T.freeze) g.vfx.burst(c.x, c.y, c.z, 0xbfe8ff);
     if (T.sticky) g.vfx.burst(c.x, c.y, c.z, 0x6fbf3a);
     g.audio.play('explosion', { pos: c, vol: 1 });
@@ -335,7 +338,7 @@ export class Items {
       const k = clamp(1 - d / (R + 0.3), 0, 1);
       const dir = fc.clone().sub(c); dir.y = Math.max(dir.y, 0) + 0.25; dir.normalize();
       const dv = { x: dir.x * BOMB.dv * k * dvMul, y: BOMB.up * (0.4 + k) * dvMul, z: dir.z * BOMB.dv * k * dvMul };
-      f.takeHit((BOMB.dmg * k + 60) * mag, dv, owner, k > 0.35 ? 'blast' : 'hit');
+      f.takeHit((BOMB.dmg * k + 60) * mag, dv, owner, k > 0.35 ? 'blast' : 'hit', { at: c });
       if (T.freeze && f.alive) f.freeze(T.freeze);
     }
     for (const it of [...this.list]) {

@@ -257,6 +257,35 @@ const SCENARIOS = {
     S.f(0).body.setTranslation({ x: 0, y: 2.4, z: 4.2 }, true); S.run(1.5);   // dropped onto it
     const p = S.pos(0), c = it.body.translation();
     return { ok: p[1] > 1.2 && Math.hypot(p[0] - c.x, p[2] - c.z) < 0.6 && S.f(0).grounded, detail: 'dropped onto the crate: wrestler centre y ' + p[1] + ' over crate at ' + [c.x, c.y, c.z].map((v) => v.toFixed(2)).join(',') + ' grounded ' + S.f(0).grounded };`,
+  clay_dent_punch: `
+    // a landed punch presses a dent into the victim's clay where the fist hit; a health pack smooths it out
+    S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI);
+    const v = S.f(1), hp0 = v.hp;
+    S.hold(0, { punch: true }, 0.05); S.run(0.5);
+    const c1 = MIZAN.clay(1), hp1 = v.hp, d0 = c1.dents[0] || {};
+    MIZAN.give(1, 'health'); S.run(1.5);
+    const c2 = MIZAN.clay(1);
+    return { ok: hp1 < hp0 && c1.dents.length >= 1 && d0.depth > 0.012 && d0.p[1] < v.clay.neckY && c2.dents.length === 0, detail: 'hp ' + Math.round(hp0) + '->' + Math.round(hp1) + ', dents after the punch ' + JSON.stringify(c1.dents) + ' (neck at ' + v.clay.neckY.toFixed(2) + '), after healing ' + c2.dents.length };`,
+  flatten_drop: `
+    // a hard landing squashes the wrestler flat: stunned while flat, then springs back and walks again
+    S.fresh(); S.place(1, 7, 4); S.place(0, -3, 3.5, 0);
+    const f = S.f(0); MIZAN.clearLogs();
+    f.body.setTranslation({ x: -3, y: 4.6, z: 3.5 }, true); f.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    let flatAt = null, minFlat = 1;
+    for (let i = 0; i < 90 && !flatAt; i++) { S.run(1 / 60); const e = S.events().find((x) => x.type === 'flatten'); if (e) flatAt = e; }
+    const during = MIZAN.clay(0), x0 = S.pos(0)[0];
+    S.hold(0, { mx: 1 }, 0.25); const movedWhileFlat = S.pos(0)[0] - x0;
+    S.run(1.6); const after = MIZAN.clay(0), x1 = S.pos(0)[0];   // control is back after the hold; the wobble lasts ~1.3 s
+    S.hold(0, { mx: 1 }, 0.6); const movedAfter = S.pos(0)[0] - x1;
+    return { ok: !!flatAt && during.flat > 0.5 && movedWhileFlat < 0.15 && Math.abs(after.flat) < 0.05 && movedAfter > 0.6 && f.state === 'normal', detail: 'event ' + JSON.stringify(flatAt) + ', squash while flat ' + during.flat + ' (hold ' + during.hold + ' s), moved ' + movedWhileFlat.toFixed(2) + ' m while flat, ' + movedAfter.toFixed(2) + ' m after springing back (squash ' + after.flat + ')' };`,
+  blast_crater: `
+    // a bomb going off on the grass leaves a crater in the ground clay; a new match starts clean
+    S.fresh(); S.place(0, -8, -4); S.place(1, 8, -4);
+    const before = MIZAN.craters().length;
+    MIZAN.bomb(-3, 3.2, 0.05, 'normal', 0.3, 0); S.run(0.4);
+    const cr = MIZAN.craters();
+    S.fresh();
+    return { ok: before === 0 && cr.length === 1 && Math.hypot(cr[0][0] + 3, cr[0][1] - 3.2) < 0.6 && MIZAN.craters().length === 0, detail: 'craters before ' + before + ', after the blast ' + JSON.stringify(cr) + ', after a new match ' + MIZAN.craters().length };`,
   punch_timing_hand: `
     S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI);
     const f = S.f(0); f.anim.stepFps = 0;            // continuous pose so the drawn hand can be compared every frame
