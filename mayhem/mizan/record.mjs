@@ -13,7 +13,7 @@ const W = +arg('w', 1280), H = +arg('h', 720);
 
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page } = await launch({ width: W, height: H });
-await page.goto(`${srv.url}?mizan=1&quality=${arg('quality', 'high')}&seed=${arg('seed', 2024)}${arg('fists', '') ? '&fists=1' : ''}`);
+await page.goto(`${srv.url}?mizan=1&quality=${arg('quality', 'high')}&seed=${arg('seed', 2024)}${arg('fists', '') ? '&fists=1' : ''}${arg('ode', '') ? '&ode=1' : ''}`);
 await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
 await page.evaluate(([p, ev]) => { MIZAN.manual(true); MIZAN.start(p); if (ev) (0, eval)(ev); }, [players, arg('eval', '')]);   // --eval: optional staging (say so when showing the video)
 const t0 = await page.evaluate(() => MIZAN.clock());

@@ -168,3 +168,53 @@ This is a three-body yaw model of those joints. It is not ODE's whole ragdoll.
 | New carry rule | 17 of 27 | 20 |
 
 **Checks:** 28/28 unit tests, 31/31 MIZAN scenarios.
+
+## Update: the spaz body on ODE (`?ode=1`)
+
+The turning port above is a model of Ballistica's joints. This step uses the real thing: Ballistica's own copy of ODE, compiled to WebAssembly, with the spaz body built in it exactly as `spaz_node.cc` builds it.
+
+**What is in `public/ode/ode.wasm`:**
+- **ODE**, Ballistica's copy, unmodified (BSD option of ODE's licence), plus Ballistica's `JointFixedEF` (MIT). Native and wasm builds give bit-identical results on a self-test (`tests/odeWasm.test.mjs`).
+- **`third_party/ode/glue/spaz_core.cpp`**, copied from Ballistica (MIT):
+  - the bodies, masses, joints and motors of the `SpazNode` constructor (bg-limbs mode: head, torso, pelvis, roller ball, stand body);
+  - the physics parts of `SpazNode::Step()`: stick filtering, run gas, balance, knockout, stand-body tilt and turning, roller motor, brakes, ball size, jump push;
+  - `PreFilterCollision`, `CollideCallback`, and the contact set-up of `Dynamics::ProcessCollision_`.
+  - Departures are marked `DEPARTURE` in the file. Footing is counted from this step's contacts instead of connect/disconnect messages.
+
+**In the game** (`?ode=1`; the default is still Rapier):
+- The arena is rebuilt as ODE geoms from `arenaLayout.json` (`src/game/odeArena.js`). The land pieces and ring are triangle meshes.
+- `fighter.js` drives the ODE spaz with the stick. A proxy keeps the Rapier-style calls the rest of the game uses. A kinematic Rapier capsule follows the spaz so props, bombs, rays and ragdolls still meet it.
+- The puppet is drawn leaning with the ODE torso.
+
+**Bugs found on the way:**
+- **Wall kick pulled into walls.** Ballistica collides terrain in its own `TerrainCollider`, always as (body, terrain), so contact normals point out of the wall. Our pairs came in either order, so the wall kick (100) pulled the roller into a ring post harder than the motor (15) could push. Fixed by ordering pairs like Ballistica.
+- **Ragdolls launched.** A knocked-out fighter's capsule was moved away with a kinematic sweep, which flung its own ragdoll. Fixed by disabling the capsule with the spaz and teleporting on large moves.
+- **Mushroom overhang.** The roller ball could wedge under the mushroom's cap (a downward normal counts as floor there). The ODE mushroom is now one solid drum.
+
+**Numbers measured (spaz on a flat plane, `tests/odeSpaz.test.mjs`):**
+
+| Measure | Value |
+|---|---|
+| Standing heights | roller ball 0.30, torso 0.48, head 0.88–0.91 |
+| Walk | 2.30 m/s |
+| Run | 5.6 m/s after 2 s, still rising slowly |
+| Jump | centre-of-mass rise 0.45 m |
+| Body mass | 1.472 kg from the code's mass shapes (the tuning comment says 1.392) |
+
+- The 1-D spring estimate in `tools/port/sim_jump.py` said 0.60–0.72 m for the jump. It treated the upper body as one rigid mass; in ODE the head and pelvis hang on soft joints.
+- After a 2.6 m drop the body rebounds about 0.5 m on the roller spring.
+- These are numbers from our port. We have not run the real BombSquad to compare them.
+
+**Results:**
+- Bots, 1v1 fists-only, 4 seeds × 45 s on ODE: 7 wrestler throws into the void, 15 falls in all.
+- MIZAN scenarios: 31/31 on ODE and 31/31 on Rapier.
+- Two scenarios were changed:
+  - `jump_height` expects 0.45 m on ODE.
+  - `jump_late_press` moved off the ring apron. It now compares against the same drop with no press, because the ODE landing bounces.
+
+**Not done yet:**
+- Knock-outs still hand over to the Rapier ragdoll; Ballistica's knocked-out spaz is the same ODE body going limp.
+- Crates, barrels and seesaws are Rapier bodies, so they do not block the ODE spaz.
+- Impact and jolt damage are not ported.
+- Titan still has Ballistica's default 0.15 torso ball; Ballistica's heavier styles use 0.2–0.25.
+- A mushroom can now only be bounced on by falling onto it: a 0.45 m hop does not reach its 0.78 m top.
