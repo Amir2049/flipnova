@@ -213,6 +213,13 @@ const SCENARIOS = {
     const held = !!S.f(0).holding;
     S.hold(0, { mx: 1 }, 1.5); const v = S.f(0).body.linvel(), sp = Math.hypot(v.x, v.z);
     return { ok: held && sp < 2.9, detail: 'holding ' + held + ', speed while carrying ' + sp.toFixed(2) + ' m/s (walk pace ' + (0.3 * 7.68 * S.f(0).def.speed).toFixed(2) + ')' };`,
+  clay_sizes: `
+    // how far apart the sizes read: clay 1.9 next to clay 0.45 (a posed shot, for the eye)
+    S.fresh(); S.place(0, -1.0, 3.2, 0.5); S.place(1, 1.0, 3.2, -0.5);
+    S.f(0).setMass(1.9); S.f(1).setMass(0.45); S.run(0.6);
+    MIZAN.cam({ pos: [0, 2.0, 7.6], look: [0, 0.9, 3.2], fov: 34 });
+    const a = S.f(0).anim.baseScale / S.f(0).scale, b = S.f(1).anim.baseScale / S.f(1).scale;
+    return { ok: a / b > 2, detail: 'size x' + a.toFixed(2) + ' vs x' + b.toFixed(2) + ' (' + (a / b).toFixed(2) + ' times as big)' };`,
   carry_limp: `
     // picked up while standing: the victim goes limp, arms and legs dangle and swing (ODE: Ballistica's
     // split, core bodies in ODE and the limbs on a display ragdoll); set down and up again: animated
@@ -320,7 +327,7 @@ const SCENARIOS = {
     // out of clay: the next hit crumbles the wrestler into lumps and knocks them out for good
     const G = MIZAN.game;
     S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI); MIZAN.clearLogs();
-    const v = S.f(1); v.setMass(0.43);
+    const v = S.f(1); v.setMass(0.28);
     for (let i = 0; i < 3 && v.state === 'normal'; i++) { S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI); S.hold(0, { punch: true }, 0.05); S.run(0.7); }
     const cr = S.events().find((e) => e.type === 'crumble');
     const lumps = S.events().filter((e) => e.type === 'lump').length;

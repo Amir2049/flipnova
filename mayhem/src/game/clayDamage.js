@@ -12,7 +12,9 @@ export const MAX_DENTS = 12;
 // Your clay IS your health. Hits knock lumps off you (anyone can pick them up and absorb them);
 // at MASS.min you crumble. HP is kept for the rest of the code as a reading of mass:
 // hp = (mass - min) / (start - min) * 1000, so 1.0 = 1000 HP, 0.4 = 0 HP, 1.8 = 2333 HP.
-export const MASS = { min: 0.4, start: 1.0, max: 1.8, perHp: 0.0006, lumpMin: 0.03 };
+// wider range than the first cut (0.4-1.8, size by cube root), which players could not see in play.
+// perHp keeps 1 HP of damage = 1 HP off the clay meter: (start - min) / 1000.
+export const MASS = { min: 0.25, start: 1.0, max: 2.2, perHp: 0.00075, lumpMin: 0.03, sizeExp: 0.75 };
 export const massToHp = (m) => ((m - MASS.min) / (MASS.start - MASS.min)) * 1000;
 const DENT_BONES = new Set(['hips', 'spine', 'chest', 'upperarmL', 'upperarmR', 'thighL', 'thighR']);
 // landing speeds measured in bot fights (ODE): walking off the ring 5-7 m/s, thrown or blown-up

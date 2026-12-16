@@ -156,7 +156,7 @@ export class Items {
 
   /** a lump of clay knocked off a wrestler (m = clay amount); anyone who touches it absorbs it */
   spawnLump(pos, vel, m, from) {
-    const g = this.game, r = clamp(0.11 * Math.cbrt(m / 0.05), 0.08, 0.24);
+    const g = this.game, r = clamp(0.15 * Math.cbrt(m / 0.05), 0.11, 0.3);
     const body = g.phys.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos[0], pos[1], pos[2]).setLinvel(vel.x, vel.y, vel.z)
       .setCcdEnabled(true).setAngularDamping(2).setLinearDamping(0.3));
     g.phys.world.createCollider(RAPIER.ColliderDesc.ball(r).setDensity(60).setFriction(1).setRestitution(0.05).setCollisionGroups(GROUPS.prop), body);
@@ -231,7 +231,8 @@ export class Items {
           const p = it.body.translation();
           for (const f of g.fighters) {
             if (f.state !== 'normal' || f.mass >= MASS.max) continue;
-            const c = f.center(_v), reach = 0.55 + 0.25 * Math.cbrt(f.mass);
+            if (f === it.from && it.age < 2.5) continue;   // knocked-off clay is up for grabs first: the hitter can steal it
+            const c = f.center(_v), reach = 0.55 + 0.3 * Math.pow(f.mass, MASS.sizeExp);
             if (Math.hypot(c.x - p.x, c.z - p.z) < reach && Math.abs(c.y - p.y) < 1.1) { this._absorb(f, it); break; }
           }
           if (it.dead) continue;

@@ -123,7 +123,7 @@ export class Bot {
       Math.hypot(i.body.translation().x - me.x, i.body.translation().z - me.z) < 4);
     if (pu && this.mode !== 'throw') { const p = pu.body.translation(); this.moveTo(me, p.x, p.z, 0.8); return; }
     // --- our rule: scoop up loose clay (lumps knocked off anyone); keener the smaller we are
-    if (!f.holding && f.mass < 1.75) {
+    if (!f.holding && f.mass < 2.1) {
       const want = f.mass < 0.8 ? 5 : 2.8;
       let best = null, bd = want;
       for (const it of g.items.list) {

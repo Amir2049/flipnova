@@ -177,7 +177,7 @@ export class Fighter {
   /** before an ODE step: hand the stick and state to the spaz */
   _odeIn() {
     const o = this.game.ode, i = this.odeI, inp = this.input, stun = this.stun > 0 || this.state !== 'normal';
-    const slow = Math.min(1, Math.pow(Math.max(this.mass, 0.3), -0.4));   // big clay lumbers
+    const slow = Math.min(1, Math.pow(Math.max(this.mass, 0.3), -0.5));   // big clay lumbers
     o.input(i, stun ? 0 : inp.mx * slow, stun ? 0 : -inp.mz * slow, inp.walk ? 0 : 1, this.buffs.frozen > 0);
     if (this.holding?.kind !== 'fighter') o.holding(i, !!this.holding);
     o.frozen(i, this.buffs.frozen > 0);
@@ -591,7 +591,7 @@ export class Fighter {
       else this.ragdoll.applyImpulseAll(dv);
       this.koT = Math.max(this.koT, 0.6); return;
     }
-    { const k = 1 / Math.pow(Math.max(this.mass, 0.3), 0.7); dv = { x: dv.x * k, y: dv.y * k, z: dv.z * k }; }   // heavier clay moves less
+    { const k = 1 / Math.max(this.mass, 0.3); dv = { x: dv.x * k, y: dv.y * k, z: dv.z * k }; }   // heavier clay moves less
     const koTime = opts.ko !== undefined ? opts.ko : (dmg >= TUNE.koThreshold || cause === 'blast' ? TUNE.koBase + dmg / 700 : 0);
     if (koTime > 0) this.knockout(dv, koTime);
     else {
@@ -715,13 +715,13 @@ export class Fighter {
   setMass(m) {
     this.mass = clamp(m, 0, MASS.max);
     this.hp = Math.max(0, massToHp(this.mass));
-    const k = Math.cbrt(Math.max(this.mass, 0.3));   // size follows volume
+    const k = Math.pow(Math.max(this.mass, 0.3), MASS.sizeExp);   // size: exaggerated past volume so it reads in play
     this.anim.baseScale = this.scale * k;
     this.ring.scale.setScalar(k); this.blob.scale.setScalar(k);
-    if (this.odeI !== undefined) this.game.ode.massScale(this.odeI, Math.max(this.mass, 0.3));
+    if (this.odeI !== undefined) this.game.ode.massScale(this.odeI, clamp(this.mass, 0.4, 1.8));   // the range probed stable
   }
   /** how hard this wrestler hits: bigger clay, heavier fists */
-  get clout() { return Math.sqrt(Math.max(this.mass, 0.3)); }
+  get clout() { return Math.pow(Math.max(this.mass, 0.3), 0.8); }
 
   _loseClay(amount, at, dv) {
     const g = this.game;

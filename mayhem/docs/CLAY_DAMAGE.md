@@ -75,3 +75,22 @@ A wrestler's health is how much clay they are made of. A HUD bar shows it, with 
 - **Scenario readings:**
   - a standing punch for 41–52 HP leaves a dent 0.018–0.019 deep, below the neck line (0.92), and a health pack removes it;
   - dropped from 4.6 m, the wrestler lands at 12.1–12.6 m/s, flattens to 0.78–0.86, cannot move while flat (0.00–0.01 m), and walks 1.54–1.56 m afterwards.
+
+## Second tuning: making the clay readable in play
+- **Why:** players reported that the clay had "no noticeable effect". In bot matches the mass only moved between 0.57 and 1.35, and with size going by the cube root, that difference couldn't be seen.
+- **New numbers:**
+  - mass: min 0.25, start 1.0, max 2.2, `perHp` 0.00075 (1 HP of damage still takes 1 HP off the meter);
+  - size = mass^0.75, which exaggerates past true volume so it reads on screen;
+  - punch = mass^0.8;
+  - knock-back taken = 1/mass;
+  - stick speed capped at mass^−0.5;
+  - lumps are bigger;
+  - the owner can't take back their own lump for its first 2.5 s, so the hitter can steal it.
+  - ODE body mass is clamped to the probed-stable range 0.4–1.8.
+- **Measured (ODE, MIZAN):**
+  - `clay_sizes`: at 1.9 against 0.45, size ×1.62 against ×0.55, so 2.95 times as big;
+  - `clay_heavy_light`: punch damage 84 from a 1.7 puncher, 33 from a 0.6 puncher;
+  - duel scan, 4 seeds:
+    - per-match mass ran from 0.37 to 1.21;
+    - lumps stolen by the other wrestler: 4–7 per match;
+    - lumps taken back by their owner: 0–2.
