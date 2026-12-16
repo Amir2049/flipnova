@@ -1,5 +1,6 @@
 // Arena runtime: visuals from arena.glb, colliders from arenaLayout.json, interactive set pieces.
 import * as THREE from 'three';
+import { Ropes } from './ropes.js';
 import { RAPIER, GROUPS } from './world.js';
 import LAYOUT from './arenaLayout.json';
 
@@ -23,6 +24,7 @@ export class Arena {
       o.castShadow = !bg; o.receiveShadow = true;
     });
     this.blades = vis.getObjectByName('windmill_blades');
+    this.ropes = LAYOUT.ring?.ropes ? new Ropes(LAYOUT, this.root) : null;
     this.island = LAYOUT.island;
     this.shape = new ArenaShape(LAYOUT);
     this.lands = this.shape.lands;

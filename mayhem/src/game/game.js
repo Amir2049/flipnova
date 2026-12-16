@@ -176,6 +176,7 @@ export class Game {
     }
     this.items.step(dt);
     this._bouncers();
+    this.arena.ropes?.step(dt, this);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow

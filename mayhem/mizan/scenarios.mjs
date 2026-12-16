@@ -24,8 +24,8 @@ const SCENARIOS = {
     return { ok: p[0] < -11.5 && p[1] > 0.3 && st === 'normal', detail: 'reached ' + p.join(',') + ' state ' + st };`,
   edge_punch: `
     // Ballistica punches get their force from momentum: run at them, then punch
-    // (a clear lane along the back of the island; the victim stands near the right edge)
-    S.fresh(); S.place(1, 6.4, -4.6, -Math.PI / 2); S.place(0, -5.5, -4.6, Math.PI / 2);
+    // (a clear lane along the front of the island; the victim stands near the right edge)
+    S.fresh(); S.place(1, 10.0, 6.4, -Math.PI / 2); S.place(0, -1.9, 6.4, Math.PI / 2);
     let elim = null;
     S.hold(0, { mx: 1 }, 1.8);
     for (let k = 0; k < 16 && !elim; k++) {
@@ -92,9 +92,9 @@ const SCENARIOS = {
       : Math.hypot(p2[0] - p1[0], p2[2] - p1[2]) < 0.15 || S.f(1).state === 'ko';
     return { ok: fr > 3.5 && still, detail: 'frozen for ' + fr.toFixed(2) + ' s; moved while frozen ' + Math.hypot(p2[0] - p1[0], p2[2] - p1[2]).toFixed(2) };`,
   sticky_sticks: `
-    S.fresh(); S.place(0, -5, -3); S.place(1, 2, 3.0);
+    S.fresh(); S.place(0, -5, -6.5); S.place(1, 2, 6.4);
     const pv = S.pos(1);
-    MIZAN.throwBomb('sticky', [0.6, 1.0, 3.0], [6, 1.5, 0], 0); S.run(0.5);
+    MIZAN.throwBomb('sticky', [0.6, 1.0, 6.4], [6, 1.5, 0], 0); S.run(0.5);
     const b = MIZAN.bombs()[0] || {}; b.victimAtThrow = pv;
     const p0 = S.pos(1); S.hold(1, { mx: 1 }, 0.6); const p1 = S.pos(1); const b1 = MIZAN.bombs()[0] || {};
     const rode = b1.pos && Math.hypot(b1.pos[0] - p1[0], b1.pos[2] - p1[2]) < 0.8;
@@ -130,7 +130,7 @@ const SCENARIOS = {
     const ok = Object.keys(c).length === 9 && c.health < c.ice && c.mines < c.ice;
     return { ok, detail: JSON.stringify(c) };`,
   jump_height: `
-    S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5);
+    S.fresh(); S.place(1, 6, -6.5); S.place(0, -6.5, -2);
     S.run(0.3); const y0 = S.pos(0)[1]; let top = y0, air = 0;
     S.hold(0, { jump: true }, 1 / 60);
     for (let i = 0; i < 90; i++) { S.run(1 / 60); const y = S.pos(0)[1]; top = Math.max(top, y); if (y > y0 + 0.02) air++; }
@@ -175,7 +175,7 @@ const SCENARIOS = {
     return { ok: v[0] > 3 && Math.abs(v[2]) < Math.abs(v[0]) && lt.dv[1] > 0, detail: 'aimed right while facing +z: launch ' + JSON.stringify(v) + ' power ' + lt.power };`,
   throw_run_vs_stand: `
     const land = (run) => {
-      S.fresh(); S.place(1, 6, -4); S.place(0, -4.5, -1.5, Math.PI / 2);
+      S.fresh(); S.place(1, 6, -6.5); S.place(0, -6, 6.4, Math.PI / 2);
       S.hold(0, { bomb: true }, 0.05); S.run(0.7);
       if (run) S.hold(0, { mx: 1 }, 0.9);
       const x0 = S.pos(0)[0];
@@ -261,8 +261,8 @@ const SCENARIOS = {
     // punches take their force from momentum: run at the barrel and punch when close; the
     // control run stops the same way without the punch (bumping it with the body)
     const G = MIZAN.game, go = (punch) => {
-      S.fresh(); S.place(1, 7, 4); S.place(0, -7.0, -4.6, Math.PI / 2);
-      const it = G.items.spawnBarrel([-3.0, 0.5, -4.6], 0); S.run(0.4);
+      S.fresh(); S.place(1, 7, -6.5); S.place(0, -4.0, 6.6, Math.PI / 2);
+      const it = G.items.spawnBarrel([0, 0.5, 6.6], 0); S.run(0.4);
       const b0 = it.body.translation(); let k = 0;
       while (k++ < 200 && it.body.translation().x - S.pos(0)[0] > 1.1) S.hold(0, { mx: 1 }, 1 / 60);
       S.hold(0, { mx: 1, punch }, 0.05); S.hold(0, {}, 0.05); S.run(1.2);
@@ -271,9 +271,9 @@ const SCENARIOS = {
     const a = go(true), b = go(false);
     return { ok: a.hit && a.d > 1.0 && a.d > b.d + 0.5, detail: 'barrel knocked ' + a.d.toFixed(2) + ' m by a running punch (fist hit it: ' + a.hit + '), ' + b.d.toFixed(2) + ' m by the same run without punching; rests at y ' + a.y.toFixed(2) };`,
   crate_footing: `
-    S.fresh(); S.place(1, -7, -4); S.place(0, 0, 3.0, 0);
-    const G = MIZAN.game, it = G.items.spawnCrate([0, 0.45, 4.2], 0); S.run(0.4);
-    S.f(0).body.setTranslation({ x: 0, y: 2.4, z: 4.2 }, true); S.run(1.5);   // dropped onto it
+    S.fresh(); S.place(1, -7, -4); S.place(0, 0, 5.4, 0);
+    const G = MIZAN.game, it = G.items.spawnCrate([0, 0.45, 6.6], 0); S.run(0.4);
+    S.f(0).body.setTranslation({ x: 0, y: 2.4, z: 6.6 }, true); S.run(1.5);   // dropped onto it
     const p = S.pos(0), c = it.body.translation();
     return { ok: p[1] > 1.2 && Math.hypot(p[0] - c.x, p[2] - c.z) < 0.6 && S.f(0).grounded, detail: 'dropped onto the crate: wrestler centre y ' + p[1] + ' over crate at ' + [c.x, c.y, c.z].map((v) => v.toFixed(2)).join(',') + ' grounded ' + S.f(0).grounded };`,
   clay_dent_punch: `
@@ -352,6 +352,27 @@ const SCENARIOS = {
       for (const it of MIZAN.game.items.list) { const t = it.body.translation(); if (![t.x, t.y, t.z].every(Number.isFinite)) bad = it.kind; }
     }
     return { ok: !bad, detail: bad || '30s of 4-bot chaos, every body finite' };`,
+  rope_run: `
+    // running at the ropes: they stretch and fling you back into the ring
+    S.fresh(); S.place(1, -8, 5); S.place(0, -1.2, -0.4, Math.PI / 2);
+    S.f(0).body.setTranslation({ x: -1.2, y: 1.3, z: -0.4 }, true); S.run(0.4);
+    S.hold(0, { mx: 1 }, 1.4); S.run(0.8);
+    const r = S.events().filter((e) => e.type === 'rope'), p = S.pos(0);
+    return { ok: r.length > 0 && p[0] < 2.7 && p[1] > 0.8, detail: 'rope hits ' + JSON.stringify(r) + ', ended at ' + p.join(',') + ' (posts at x 2.7)' };`,
+  rope_walk: `
+    // walking slowly you slip between the ropes and climb out of the ring
+    S.fresh(); S.place(1, -8, 5); S.place(0, 0, -0.4, Math.PI / 2);
+    S.f(0).body.setTranslation({ x: 0, y: 1.3, z: -0.4 }, true); S.run(0.4);
+    S.hold(0, { mx: 1, walk: true }, 3.5);
+    const r = S.events().filter((e) => e.type === 'rope'), p = S.pos(0);
+    return { ok: r.length === 0 && p[0] > 3.3, detail: 'rope hits ' + r.length + ', ended at ' + p.join(',') };`,
+  rope_fling: `
+    // knocked flying at the ropes: the limp body bounces back in instead of leaving the ring
+    S.fresh(); S.place(0, -8, 5); S.place(1, 0.5, -0.4, Math.PI / 2);
+    S.f(1).body.setTranslation({ x: 0.5, y: 1.3, z: -0.4 }, true); S.run(0.4);
+    S.f(1).knockout({ x: 9, y: 2.5, z: 0 }, 2.5); S.run(1.6);
+    const r = S.events().filter((e) => e.type === 'rope'), p = S.pos(1);
+    return { ok: r.length > 0 && p[0] < 2.9, detail: 'rope hits ' + JSON.stringify(r) + ', ended at ' + p.join(',') };`,
 };
 
 const setup = () => {
