@@ -43,7 +43,13 @@ export class Input {
       s.any = s.jump || s.punch || s.grab || s.bomb;
       return s;
     }
-    if (dev === 'touch') return { ...this.touch, any: this.touch.jump || this.touch.punch };
+    if (dev === 'touch') {   // a touch-screen laptop: keyboard A drives the same player
+      const t = this.touch, k = this.read('kbA'), s = { ...t };
+      if (!t.mx && !t.mz) { s.mx = k.mx; s.mz = k.mz; }
+      for (const b of ['jump', 'punch', 'grab', 'bomb', 'start']) s[b] = t[b] || k[b];
+      s.any = s.jump || s.punch;
+      return s;
+    }
     return { mx: 0, mz: 0 };
   }
 }

@@ -273,3 +273,14 @@ With `?ode=1`, crates and barrels are ODE bodies stepped with the spaz (`third_p
 - Impact and jolt damage are not ported.
 - Titan still has Ballistica's default 0.15 torso ball; Ballistica's heavier styles use 0.2–0.25.
 - A mushroom can now only be bounced on by falling onto it: a 0.45 m hop does not reach its 0.78 m top.
+
+## Limp limbs on ODE fighters (held or knocked out)
+- **Ballistica's split:** `spaz_node.cc` runs "bg limbs": head, torso, pelvis and roller are simulated in the main simulation, while the arms and legs live on a separate display-only rig that hangs off them.
+- **Our version:** when an ODE fighter goes limp (knocked out, or held by anyone), `Ragdoll.pinCore()` builds the Rapier ragdoll from the current pose.
+  - Its hips, spine and head become kinematic bodies that follow the ODE pelvis, torso and head every frame.
+  - The arms and legs are left free on spherical joints, and they touch only the arena.
+  - When the fighter is standing again, the ragdoll is removed and the animator takes the limbs back.
+- **Checks:**
+  - `carry_limp`: the hand swings about 1.05 m relative to the chest while the fighter is carried.
+  - `carry_limp_recover`: the ragdoll is gone and the fighter is standing 4 s after the drop.
+- **Default:** the playable build now starts on ODE. Use `#rapier` or `?ode=0` for the Rapier path. MIZAN runs stay on Rapier unless `--ode 1` is passed.

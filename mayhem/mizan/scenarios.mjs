@@ -213,6 +213,25 @@ const SCENARIOS = {
     const held = !!S.f(0).holding;
     S.hold(0, { mx: 1 }, 1.5); const v = S.f(0).body.linvel(), sp = Math.hypot(v.x, v.z);
     return { ok: held && sp < 2.9, detail: 'holding ' + held + ', speed while carrying ' + sp.toFixed(2) + ' m/s (walk pace ' + (0.3 * 7.68 * S.f(0).def.speed).toFixed(2) + ')' };`,
+  carry_limp: `
+    // picked up while standing: the victim goes limp, arms and legs dangle and swing (ODE: Ballistica's
+    // split, core bodies in ODE and the limbs on a display ragdoll); set down and up again: animated
+    S.fresh(); S.place(0, -6, -5, Math.PI / 2); S.place(1, -5.3, -5, -Math.PI / 2); S.run(0.3);
+    const v = S.f(1), B = v.anim.bones, W = () => B.handL.getWorldPosition(new MIZAN.THREE.Vector3()).sub(B.spine.getWorldPosition(new MIZAN.THREE.Vector3()));
+    S.hold(0, { grab: true }, 0.05); S.run(0.25);
+    const held = !!S.f(0).holding, limp = v.ragdoll.active;
+    let swing = 0; const h0 = W();
+    for (let i = 0; i < 40; i++) { S.hold(0, { mx: i % 20 < 10 ? 1 : -1 }, 1 / 30); swing = Math.max(swing, W().distanceTo(h0)); }
+    const c = v.center(); MIZAN.cam({ pos: [c.x + 1.6, c.y + 1.2, c.z + 3.2], look: [c.x, c.y, c.z], fov: 40 });
+    return { ok: held && limp && swing > 0.08, detail: 'holding ' + held + ', victim limbs on ragdoll ' + limp + (v.ragdoll.pinned ? ' (pinned to ODE core)' : '') + ', hand swung ' + swing.toFixed(2) + ' m relative to the chest while carried' };`,
+  carry_limp_recover: `
+    // dropped: once standing again the ragdoll limbs are gone and the animator has them back
+    S.fresh(); S.place(0, -6, -5, Math.PI / 2); S.place(1, -5.3, -5, -Math.PI / 2); S.run(0.3);
+    const v = S.f(1);
+    S.hold(0, { grab: true }, 0.05); S.run(0.5);
+    const was = v.ragdoll.active;
+    S.f(0).dropHeld(); S.run(4);
+    return { ok: was && !v.ragdoll.active && v.state === 'normal', detail: 'limp while held ' + was + ', 4 s after the drop: ragdoll ' + v.ragdoll.active + ', state ' + v.state };`,
   held_punch_escape: `
     S.fresh(); S.place(0, 2, -5, 0); S.place(1, 2, -4.3, Math.PI);
     S.hold(0, { grab: true }, 0.05); S.run(0.2);

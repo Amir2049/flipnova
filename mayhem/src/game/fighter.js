@@ -197,6 +197,7 @@ export class Fighter {
 
   /** the kinematic capsule follows the spaz (called before the Rapier step) */
   _odeSync() {
+    if (this.odeI !== undefined) this._odeLimbs();
     if (!this.odeOn || this.state !== 'normal') return;     // capsule is disabled with the spaz
     const t = this.body.translation(), k = this.kin.translation();
     // a teleport (spawn, get-up, MIZAN place) jumps; only real motion sweeps (and pushes props)
@@ -204,10 +205,24 @@ export class Fighter {
     else this.kin.setNextKinematicTranslation({ x: t.x, y: t.y, z: t.z });
   }
 
+  /** ODE: limp (knocked out, or held by someone) -> the arms and legs hang on a ragdoll that
+   * follows the ODE core; standing again -> the animator has them back */
+  _odeLimbs() {
+    const limp = this.alive && (this.state === 'ko' || !!this.heldBy);
+    const R = this.ragdoll;
+    if (limp && !R.active) {
+      this.model.updateMatrixWorld(true);
+      const v = this.os.vel;
+      R.activate({ x: v[0], y: v[1], z: v[2] });
+      R.pinCore((name) => this.os[name]);
+    } else if (!limp && R.active && R.pinned) R.deactivate();
+    if (R.pinned) R.follow();
+  }
+
   get pos() { const t = this.body.translation(); return _v.set(t.x, t.y - TUNE.centerY, t.z); }
   get alive() { return this.state === 'normal' || this.state === 'ko'; }
   center(out = new THREE.Vector3()) {
-    if (this.ragdoll.active) return this.ragdoll.center(out);
+    if (this.ragdoll.active && !this.ragdoll.pinned) return this.ragdoll.center(out);
     const t = this.body.translation(); return out.set(t.x, t.y, t.z);
   }
   forward(out = new THREE.Vector3()) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
@@ -968,7 +983,7 @@ export class Fighter {
 
   update(dt) {
     if (this.state === 'dead' || this.state === 'out') return;
-    if (this.state === 'ko' && this.odeI === undefined) {
+    if ((this.state === 'ko' && this.odeI === undefined) || this.ragdoll.pinned) {
       this.ragdoll.drive();
       this.anim.compose(this._animState());   // face keeps acting while ragdolled
       this.anim.apply();

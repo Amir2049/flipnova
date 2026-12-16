@@ -14,6 +14,8 @@ const PARTS = [
   ['thighL', 'hips', 'shinL', 0.08, 1.2], ['shinL', 'thighL', 'footL', 0.065, 1.2],
   ['thighR', 'hips', 'shinR', 0.08, 1.2], ['shinR', 'thighR', 'footR', 0.065, 1.2],
 ];
+const CORE = [['hips', 'pelvis'], ['spine', 'torso'], ['head', 'head']];
+const LIMB_GROUPS = ((32 << 16) | 1);   // member SENSOR, touches WORLD only (world.js G): rays and fighters never see them
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 
 export class Ragdoll {
@@ -70,6 +72,44 @@ export class Ragdoll {
     this.active = true;
   }
 
+  /**
+   * ODE fighters: the core (hips, spine, head) follows the ODE pelvis, torso and head, and only the
+   * arms and legs swing free, display-only, touching nothing but the arena. This is Ballistica's
+   * "bg limbs" split (spaz_node.cc: the limbs live on a background rig; the main sim has the core).
+   * core(name) -> { p: [x,y,z], q: [w,x,y,z] } for 'pelvis' | 'torso' | 'head'.
+   */
+  pinCore(core) {
+    this.core = core; this.rel = {};
+    for (const [bn, on] of CORE) {
+      const b = this.bodies[bn], c = core(on);
+      b.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+      const t = b.translation(), r = b.rotation();
+      const qo = new THREE.Quaternion(c.q[1], c.q[2], c.q[3], c.q[0]), qoi = qo.clone().invert();
+      this.rel[bn] = {   // ragdoll body pose in the ODE body's frame, kept from the hand-off
+        p: new THREE.Vector3(t.x - c.p[0], t.y - c.p[1], t.z - c.p[2]).applyQuaternion(qoi),
+        q: qoi.multiply(new THREE.Quaternion(r.x, r.y, r.z, r.w)),
+      };
+    }
+    for (const [bn, b] of Object.entries(this.bodies)) {
+      const g = this.rel[bn] ? 0 : LIMB_GROUPS;
+      for (let i = 0; i < b.numColliders(); i++) { const c = b.collider(i); c.setCollisionGroups(g); c.setActiveEvents(RAPIER.ActiveEvents.NONE); }
+    }
+    for (const j of this.joints) j.setContactsEnabled?.(false);
+    this.pinned = true;
+  }
+  /** move the pinned core to where the ODE bodies are now (call after each ODE step) */
+  follow() {
+    if (!this.pinned) return;
+    for (const [bn, on] of CORE) {
+      const c = this.core(on), R = this.rel[bn], b = this.bodies[bn];
+      const qo = _q.set(c.q[1], c.q[2], c.q[3], c.q[0]);
+      const p = _v.copy(R.p).applyQuaternion(qo).add(_v2.set(c.p[0], c.p[1], c.p[2]));
+      b.setNextKinematicTranslation({ x: p.x, y: p.y, z: p.z });
+      const q = _q2.copy(qo).multiply(R.q);
+      b.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
+    }
+  }
+
   applyImpulseAll(dv) {
     for (const b of Object.values(this.bodies)) {
       const v = b.linvel();
@@ -120,6 +160,6 @@ export class Ragdoll {
     for (const b of Object.values(this.bodies)) this.phys.removeBody(b);
     this.bodies = {}; this.joints = [];
     this.anim.frozenBones = null;
-    this.active = false;
+    this.active = false; this.pinned = false;
   }
 }
