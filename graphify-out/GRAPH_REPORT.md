@@ -1,25 +1,25 @@
-# Graph Report - flipnova  (2026-12-11)
+# Graph Report - flipnova  (2026-12-16)
 
 ## Corpus Check
-- 236 files · ~276,358 words
+- 237 files · ~276,769 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 431 file(s) not represented in the graph (top: .gd 170, .uid 113, .import 93)
-- WARNING: 431 of 778 files seen (55%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- WARNING: 431 of 779 files seen (55%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 3213 nodes · 4918 edges · 185 communities (144 shown, 41 thin omitted)
+- 3221 nodes · 4925 edges · 180 communities (138 shown, 42 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 62 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `55836942`
+- Built from commit: `07140245`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - zf_sdl.cpp
 - sdl_stub.cpp
-- TiZero
+- tizero.cpp
 - build
 - GFEngine
 - circular_buffer
@@ -68,7 +68,7 @@
 - convert.py
 - Godot Physics (4.x, 2D + 3D)
 - Godot UI / Control nodes (4.x)
-- radar_synth.py
+- test_mizan_openmetrics.py
 - TTF_Font
 - 3D Materials
 - Godot Animation (4.x)
@@ -94,6 +94,7 @@
 - Advanced Features
 - Migration notes: godot-genre-sports
 - Migration notes: godot-platform-mobile
+- SDL.h
 - خلّي كل ضغطة تتحس، وكل جون يتشرح
 - كمّل على AFC وصلّح اللي تحت، متهدّهاش
 - mh_body.py
@@ -107,7 +108,7 @@
 - metrics.py
 - Transparency Modes
 - جودة عالية بأداء ثابت: خطة AFC
-- GfJoint
+- beat.py
 - crt_so.c
 - Expert Techniques & Optimizations
 - Edge Cases
@@ -128,8 +129,8 @@
 - CLAUDE.md
 - .claude/CLAUDE.md
 - release.sh
-- Uint32
-- SDL_JoystickInstanceID
+- model.py
+- تسليم المشروع (16 ديسمبر 2026)
 - SDL_Window
 - struct
 - gdc_decode.py
@@ -147,8 +148,8 @@
 - make_controls.py
 - Design
 - os
-- Spot
-- TzObs
+- symbolize_crash.py
+- csv
 - stats.py
 - Catalogue: what each item provides, its licence, and how it plugs into a C++ engine or Python tooling
 - math
@@ -158,7 +159,7 @@
 - json
 - turing_proof.py
 - copy_look.py
-- Review Focus
+- SDL_GetKeyName
 - original_league.py
 - crosscheck.py
 - هاريكس يبلغ إحساس بيس 21 بالأرقام لا بالحدس
@@ -173,15 +174,11 @@
 - make_ad.py
 - random
 - variate_generator
-- tizero.cpp
 - sys
 - test_mpfb_to_mhdata.py
 - test_copy_camera.py
-- build_dex
 - check_apk.py
 - build_original_data.sh
-- Reader
-- mutex
 
 ## God Nodes (most connected - your core abstractions)
 1. `Communities (423 total, 37 thin omitted)` - 387 edges
@@ -198,7 +195,7 @@
 ## Surprising Connections (you probably didn't know these)
 - `Match engine (native/)` --references--> `GFEngine`  [INFERRED]
   README.md → native/src/gf_engine.h
-- `PES 2017 feel — Phase 0 (MIZAN) and Phase 1 (AQL) Implementation Plan` --references--> `Match`  [INFERRED]
+- `Task 4: Metric panels with written definitions` --references--> `Match`  [INFERRED]
   docs/superpowers/plans/2026-12-09-pes2017-feel.md → harix/tools/analysis/scout.py
 - `Task 4: Metric panels with written definitions` --references--> `fit_choice()`  [INFERRED]
   docs/superpowers/plans/2026-12-09-pes2017-feel.md → harix/tools/analysis/scout.py
@@ -210,23 +207,23 @@
 ## Import Cycles
 - None detected.
 
-## Communities (185 total, 41 thin omitted)
+## Communities (180 total, 42 thin omitted)
 
 ### Community 0 - "zf_sdl.cpp"
 Cohesion: 0.10
-Nodes (19): IMG_Load(), RequestScreenshot(), SDL_ConvertSurface(), SDL_CreateRGBSurface(), SDL_FillRect(), SDL_FreeSurface(), SDL_GetDisplayMode(), SDL_GetKeyName() (+11 more)
+Nodes (25): IMG_Load(), RequestScreenshot(), SDL_ConvertSurface(), SDL_CreateRGBSurface(), SDL_FillRect(), SDL_FreeSurface(), SDL_GetDisplayMode(), SDL_GetRelativeMouseState() (+17 more)
 
 ### Community 1 - "sdl_stub.cpp"
 Cohesion: 0.13
 Nodes (21): IMG_Load(), IMG_LoadBmp(), make_format(), make_surface(), SDL_BlitSurface(), SDL_ConvertSurface(), SDL_ConvertSurfaceFormat(), SDL_CreateRGBSurface() (+13 more)
 
-### Community 2 - "TiZero"
-Cohesion: 0.09
-Nodes (25): matvec(), TiZero, after_rnn_, b_hh_, b_ih_, before_act_, Block, lin (+17 more)
+### Community 2 - "tizero.cpp"
+Cohesion: 0.06
+Nodes (41): best_direction(), direction_action(), dist_y(), half_to_float(), has(), layer_norm(), matvec(), Reader (+33 more)
 
 ### Community 3 - "build"
-Cohesion: 0.15
-Nodes (18): build(), ang_front(), dpos(), drape(), eyeball(), kit_uv(), offset(), prim() (+10 more)
+Cohesion: 0.13
+Nodes (20): build(), ang_front(), dpos(), drape(), eyeball(), kit_uv(), offset(), prim() (+12 more)
 
 ### Community 4 - "GFEngine"
 Cohesion: 0.06
@@ -245,8 +242,8 @@ Cohesion: 0.05
 Nodes (38): 2. Vibration-Intensity Haptic Profiles, 3. Mobile-Shader-Precompiler (Prevent Frame-Hitches), Mobile touch and expert patterns, Performance Settings, Touch input, Virtual Joystick, [adaptive_safe_area_inset.gd](scripts/adaptive_safe_area_inset.gd), [android_runtime_permissions.gd](scripts/android_runtime_permissions.gd) (+30 more)
 
 ### Community 8 - "TzAction"
-Cohesion: 0.10
-Nodes (21): TzAction, TZ_ACTIONS, TZ_BOTTOM, TZ_BOTTOM_LEFT, TZ_BOTTOM_RIGHT, TZ_DRIBBLE, TZ_HIGH_PASS, TZ_IDLE (+13 more)
+Cohesion: 0.05
+Nodes (40): TzAction, TZ_ACTIONS, TZ_BOTTOM, TZ_BOTTOM_LEFT, TZ_BOTTOM_RIGHT, TZ_DRIBBLE, TZ_HIGH_PASS, TZ_IDLE (+32 more)
 
 ### Community 9 - "Dream League Soccer (DLS) and Rivals: Market Position, Design and Weaknesses (for positioning "AFC", an offline Godot football game for Android by a solo Egyptian developer)"
 Cohesion: 0.05
@@ -273,12 +270,12 @@ Cohesion: 0.07
 Nodes (28): Common Optimizations, Object Pooling, Profiler budgets and pre-warm, Shader-Preloading (Zero-Hitch Strategy), Visibility Notifier, VRAM Compression Guide, Available Scripts, Complements (+20 more)
 
 ### Community 16 - "gf_api.cpp"
-Cohesion: 0.09
-Nodes (9): crash_stage(), apply_input(), gf_brain_obs(), gf_frame(), gf_start(), gf_state(), put_quat(), tz_apply() (+1 more)
+Cohesion: 0.07
+Nodes (13): crash_stage(), apply_input(), gf_brain_obs(), gf_frame(), gf_start(), gf_state(), put_quat(), Spot (+5 more)
 
 ### Community 17 - "zf_api.cpp"
-Cohesion: 0.09
-Nodes (6): gf_brain_obs(), gf_running(), gf_start(), gf_state(), live_match(), put_quat()
+Cohesion: 0.07
+Nodes (7): gf_brain_obs(), gf_running(), gf_start(), gf_state(), live_match(), put_quat(), condition
 
 ### Community 18 - "make_stadium.py"
 Cohesion: 0.11
@@ -289,8 +286,8 @@ Cohesion: 0.07
 Nodes (28): 1. How FIFA/EA FC, PES/eFootball and Football Manager structure team AI (positioning, runs, personalities, set pieces, GK), 2. Difficulty: what changes across levels, DDA, perceived fairness, and what players hate, 3. Google Research Football engine: what `difficulty` scales, built-in AI behaviour, weaknesses, Kaggle and TiZero, 4. Teammate AI for the human's team (support runs, auto-switching, avoiding static teammates), 5. Making AI teams feel distinct (possession, counter, long ball, high press) across a career, Cited Findings, Cited Findings, Cited Findings (+20 more)
 
 ### Community 20 - "scout.py"
-Cohesion: 0.09
-Nodes (22): analyse(), angdiff(), attack_dirs(), _avg(), facing(), fit_choice(), nll(), frame_state() (+14 more)
+Cohesion: 0.07
+Nodes (27): Global Constraints, Later phases (outline; each gets its own plan when reached), PES 2017 feel — Phase 0 (MIZAN) and Phase 1 (AQL) Implementation Plan, decisions(), analyse(), angdiff(), attack_dirs(), _avg() (+19 more)
 
 ### Community 21 - "Open-source building blocks for a 3D mobile football game (animation, mocap, models, AI, ball physics)"
 Cohesion: 0.07
@@ -317,7 +314,7 @@ Cohesion: 0.11
 Nodes (17): main(), qmul(), bvh_positions(), fbx_positions(), fk(), fk_cache(), frame_from(), frame_zx() (+9 more)
 
 ### Community 27 - "KeeperStats"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (20): dump(), KeeperStats, depth_n, depth_sum, dived, dives, dives_off, goals (+12 more)
 
 ### Community 28 - "Communities (423 total, 37 thin omitted)"
@@ -325,7 +322,7 @@ Cohesion: 0.01
 Nodes (387): Communities (423 total, 37 thin omitted), Community 0 - "Community 0", Community 100 - "Community 100", Community 101 - "Community 101", Community 102 - "Community 102", Community 103 - "Community 103", Community 104 - "Community 104", Community 105 - "Community 105" (+379 more)
 
 ### Community 29 - "crash_guard.cpp"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (14): crash_guard_install(), on_signal(), on_terminate(), put(), put_frame(), put_hex(), put_int(), sigaction (+6 more)
 
 ### Community 30 - "1. Google Research Football (gfootball) and GameplayFootball: licenses of code and data, maintenance, forks, ARM"
@@ -349,11 +346,11 @@ Cohesion: 0.10
 Nodes (18): GfSetup, brain_every, brain_path, brain_temperature, data_dir, dribble_lead, formation, human_players (+10 more)
 
 ### Community 36 - "String"
-Cohesion: 0.18
-Nodes (4): to_lower_copy(), to_upper_copy(), main(), smooth()
+Cohesion: 0.13
+Nodes (5): to_lower_copy(), to_upper_copy(), TzObs, main(), smooth()
 
 ### Community 37 - "harix_main.cpp"
-Cohesion: 0.19
+Cohesion: 0.18
 Nodes (5): copy_asset(), make_dirs(), read_asset(), SDL_main(), tail_lines()
 
 ### Community 38 - "brand_data.py"
@@ -361,8 +358,8 @@ Cohesion: 0.31
 Nodes (6): afc_names(), crest(), kit(), main(), parse_colour(), pitch()
 
 ### Community 39 - "build_apk.py"
-Cohesion: 0.14
-Nodes (6): align_zip(), main(), make_icon_afc(), make_key(), set_package(), v2_sign()
+Cohesion: 0.10
+Nodes (11): align_zip(), build_dex(), align4(), here(), main(), make_icon_afc(), make_key(), set_package() (+3 more)
 
 ### Community 40 - "Q1. How do top football games handle outfield locomotion (turning, accel/decel, foot planting, dribble touches, duels): motion matching vs blend trees vs procedural?"
 Cohesion: 0.12
@@ -385,8 +382,8 @@ Cohesion: 0.12
 Nodes (14): Best Practices, Do's, Don'ts, Godot GDScript: Advanced Patterns, Pattern 6: Scene Management, Pattern 7: Save System, Performance Tips, godot-gdscript-patterns — detailed patterns and worked examples (+6 more)
 
 ### Community 45 - "GfButton"
-Cohesion: 0.12
-Nodes (16): GfButton, GF_CHIP, GF_DRIBBLE, GF_FINESSE, GF_HIGH_PASS, GF_KEEPER_RUSH, GF_LONG_PASS, GF_LOW (+8 more)
+Cohesion: 0.06
+Nodes (32): GfButton, GF_CHIP, GF_DRIBBLE, GF_FINESSE, GF_HIGH_PASS, GF_KEEPER_RUSH, GF_LONG_PASS, GF_LOW (+24 more)
 
 ### Community 46 - "math"
 Cohesion: 0.11
@@ -412,9 +409,9 @@ Nodes (12): 1. RigidBody: impulse, force, and a safe teleport, 2. One-shot ray t
 Cohesion: 0.15
 Nodes (12): 1. Full Rect from code (anchors *and* offsets), 2. A menu from containers, with initial focus, 3. One child takes the leftover space, 4. Headless layout test at several sizes, Core workflow, Godot UI / Control nodes (4.x), Gotchas, Patterns (+4 more)
 
-### Community 53 - "radar_synth.py"
-Cohesion: 0.18
-Nodes (8): background(), draw(), main(), to_px(), write(), draw(), main(), markings()
+### Community 53 - "test_mizan_openmetrics.py"
+Cohesion: 0.31
+Nodes (9): _met(), _space(), test_constant_run_costs_the_published_power(), test_dead_ball_frames_are_skipped(), test_mirrored_teams_split_the_pitch(), test_missing_players_own_nothing_and_thin_frames_are_skipped(), test_pushing_up_wins_space_in_the_attacking_third(), test_stop_start_costs_more_than_steady_at_the_same_distance() (+1 more)
 
 ### Community 54 - "TTF_Font"
 Cohesion: 0.13
@@ -485,8 +482,8 @@ Cohesion: 0.20
 Nodes (9): 3.x → 4.0, 4.0 → 4.1, 4.1 → 4.2, 4.2 → 4.3, 4.3 → 4.4, 4.4 → 4.5, 4.5 → 4.6, 4.6 → 4.7 (+1 more)
 
 ### Community 72 - "GfPlayer"
-Cohesion: 0.17
-Nodes (11): GfPlayer, active, card, has_ball, joints, pos, role, root (+3 more)
+Cohesion: 0.20
+Nodes (10): GfPlayer, active, card, has_ball, joints, pos, role, root (+2 more)
 
 ### Community 73 - "copy_camera.py"
 Cohesion: 0.08
@@ -516,6 +513,10 @@ Nodes (8): 4.0 → 4.1, 4.1 → 4.2, 4.2 → 4.3, 4.3 → 4.4, 4.4 → 4.5, 4.5 
 Cohesion: 0.22
 Nodes (8): 4.0 → 4.1, 4.1 → 4.2, 4.2 → 4.3, 4.3 → 4.4, 4.4 → 4.5, 4.5 → 4.6, 4.6 → 4.7, Migration notes: godot-platform-mobile
 
+### Community 80 - "SDL.h"
+Cohesion: 0.12
+Nodes (4): SDL_JoystickClose(), SDL_JoystickGetDeviceInstanceID(), SDL_JoystickInstanceID(), SDL_JoystickOpen()
+
 ### Community 81 - "خلّي كل ضغطة تتحس، وكل جون يتشرح"
 Cohesion: 0.22
 Nodes (8): الإحساس في الملعب: سرعة الاستجابة الأول، وبعدها أخطاء ليها سبب باين, التحكم: AFC عاملة الأساس صح، والـ 80ms والتبديل هما اللي باقيين, الجلسة والبداية: ماتش 8 دقايق في سوق جلسته 4 دقايق ونص, الحركة والحارس: GRF عنده motion matching بدائي، والزحلقة والارتماء الزيادة ليهم إصلاح معروف, الخلاصة, الصعوبة العادلة: الـ AI يبقى أذكى في القرار، مش أقوى في الأرقام, خطة الجيمبلاي: إيه يدخل في أنهي مرحلة من خطة الـ 12 أسبوع, خلّي كل ضغطة تتحس، وكل جون يتشرح
@@ -525,8 +526,8 @@ Cohesion: 0.25
 Nodes (7): DLS قوية في التملّك وضعيفة في الإعلانات، ومصر بتكافئ اللعبة الخفيفة الأوفلاين, Godot 4.7 يشيل 22 لاعب، ونقل اللعبة لـ Unity هيكلفك شهور من غير ما تكسب حاجة, GRF هو الأساس المفتوح الوحيد اللي ينفع، بشرط تنضّف الـ assets بتاعته, الخطة: أسبوع benchmark يحسم القرار، وبعده تنضّف ومتعيدش البناء, الخلاصة, "صعبة ومليانة باجات" غالباً جاية من الأنيميشن ومن إن عندك محركين، مش من الأساس, كمّل على AFC وصلّح اللي تحت، متهدّهاش
 
 ### Community 84 - "mh_body.py"
-Cohesion: 0.20
-Nodes (6): gf_bone(), seg_t(), load_body(), _load_obj(), _load_target(), _pair()
+Cohesion: 0.36
+Nodes (4): load_body(), _load_obj(), _load_target(), _pair()
 
 ### Community 85 - "Frontend Design"
 Cohesion: 0.29
@@ -558,7 +559,7 @@ Nodes (6): After posting, How it is made, Sources, The game's first ad videos: r
 
 ### Community 93 - "metrics.py"
 Cohesion: 0.08
-Nodes (26): compute(), decisions(), Decisions (SCOUT), _dirs(), distributions(), events(), Events (per 90 unless a share), _first_change() (+18 more)
+Nodes (25): compute(), Decisions (SCOUT), _dirs(), distributions(), events(), Events (per 90 unless a share), _first_change(), Grades (time scale) (+17 more)
 
 ### Community 94 - "Transparency Modes"
 Cohesion: 0.40
@@ -568,9 +569,9 @@ Nodes (5): Alpha Blend (Full Transparency), Alpha Hash (Dithered), Alpha Scissor
 Cohesion: 0.40
 Nodes (4): الخطة، مترتبة على أساس "قد إيه تحسّن الشكل مقابل قد إيه بتكلّف الموبايل", اللي قسناه (FC 27 قصاد AFC), جودة عالية بأداء ثابت: خطة AFC, حاجات لسه مش معروفة
 
-### Community 96 - "GfJoint"
-Cohesion: 0.12
-Nodes (16): GfJoint, J_BODY, J_COUNT, J_LEFT_ANKLE, J_LEFT_ELBOW, J_LEFT_KNEE, J_LEFT_SHOULDER, J_LEFT_THIGH (+8 more)
+### Community 96 - "beat.py"
+Cohesion: 0.42
+Nodes (7): doum(), env(), hat(), kick(), main(), put(), tek()
 
 ### Community 98 - "Expert Techniques & Optimizations"
 Cohesion: 0.50
@@ -596,13 +597,13 @@ Nodes (3): Material Batching, Performance Optimization, Texture Atlasing
 Cohesion: 0.18
 Nodes (10): Community Hubs (Navigation), Corpus Check, God Nodes (most connected - your core abstractions), Graph Freshness, Graph Report - src  (2026-12-04), Import Cycles, Knowledge Gaps, Suggested Questions (+2 more)
 
-### Community 130 - "Uint32"
-Cohesion: 0.38
-Nodes (7): SDL_GetRelativeMouseState(), SDL_GetRGB(), SDL_GetRGBA(), SDL_Init(), SDL_MapRGB(), SDL_MapRGBA(), SDL_SetSurfaceAlphaMod()
+### Community 130 - "model.py"
+Cohesion: 0.25
+Nodes (3): new_match(), _reacting_match(), test_reaction_latency_is_the_answer_not_the_background()
 
-### Community 131 - "SDL_JoystickInstanceID"
-Cohesion: 0.33
-Nodes (4): SDL_JoystickClose(), SDL_JoystickGetDeviceInstanceID(), SDL_JoystickInstanceID(), SDL_JoystickOpen()
+### Community 131 - "تسليم المشروع (16 ديسمبر 2026)"
+Cohesion: 0.25
+Nodes (7): آخر شغل اتعمل (كله متسجّل في git), الاتجاه الجديد: لعبة "الحريف", البناء, الحاجات اللي كانت لسه مفتوحة, المشروع فيه لعبتين, تسليم المشروع (16 ديسمبر 2026), مراجع مفيدة
 
 ### Community 132 - "SDL_Window"
 Cohesion: 0.40
@@ -637,7 +638,7 @@ Cohesion: 0.06
 Nodes (27): 1. Record, 2. Read the radar (one command per video), 3. Compare, Measuring PES 2017 from your own recordings, What a radar can and cannot give, backdrop(), main(), void_mask() (+19 more)
 
 ### Community 141 - "skillcorner_loader.py"
-Cohesion: 0.27
+Cohesion: 0.33
 Nodes (8): Task 2: SkillCorner loader, load(), _to_grid(), test_events_parsed(), test_minutes_skip_break(), test_nulls_become_nan(), test_period_direction(), _write()
 
 ### Community 142 - "Industry methods for football-game movement feel and team AI (patents, developer talks, papers)"
@@ -668,14 +669,6 @@ Nodes (20): Anti-goals (a failure even if the numbers match), Approaches conside
 Cohesion: 0.11
 Nodes (17): cached(), _child(), _code_version(), _job(), _key(), measure(), run_jobs(), by_metric() (+9 more)
 
-### Community 149 - "Spot"
-Cohesion: 0.40
-Nodes (4): Spot, role, x, y
-
-### Community 150 - "TzObs"
-Cohesion: 0.11
-Nodes (19): TzObs, ball, ball_dir, ball_owned_player, ball_owned_team, ball_rot, game_mode, left (+11 more)
-
 ### Community 151 - "stats.py"
 Cohesion: 0.18
 Nodes (13): before_after(), bootstrap_ci(), _clean(), closeness(), holm(), noise_floor(), _w(), test_before_after_detects_shift() (+5 more)
@@ -685,43 +678,39 @@ Cohesion: 0.12
 Nodes (16): Catalogue: what each item provides, its licence, and how it plugs into a C++ engine or Python tooling, Cited Findings, Cited Findings, Cited Findings, Gaps, Gaps, Gaps, Inferences (+8 more)
 
 ### Community 153 - "math"
-Cohesion: 0.16
-Nodes (18): Task 5: MIZAN report and HARIX batch runner, _clean(), compare(), _f(), _order(), render(), _stats(), table() (+10 more)
+Cohesion: 0.19
+Nodes (16): Task 5: MIZAN report and HARIX batch runner, _clean(), compare(), _f(), _order(), render(), _stats(), table() (+8 more)
 
 ### Community 154 - "_match"
-Cohesion: 0.08
-Nodes (35): Task 4: Metric panels with written definitions, attach(), Event, new_match(), best_grade(), compare_metrics(), grade(), load() (+27 more)
+Cohesion: 0.26
+Nodes (16): Task 4: Metric panels with written definitions, Event, _match(), _run(), test_distributions(), test_events_per90(), test_hiacc_zero_for_constant_speed(), test_missing_events_nan() (+8 more)
 
 ### Community 155 - "test_radar.py"
-Cohesion: 0.15
-Nodes (6): graded(), _match(), _sprint_and_cut(), test_kalman_smoother_bridges_a_short_hide_and_stops_at_a_long_one(), test_kalman_smoother_reads_a_sprint_better_than_any_moving_average(), test_team_colours_found_after_an_empty_start()
+Cohesion: 0.08
+Nodes (17): attach(), best_grade(), compare_metrics(), grade(), load(), main(), background(), draw() (+9 more)
 
 ### Community 156 - "ayn_check.py"
 Cohesion: 0.10
 Nodes (26): calibrate(), camera_pos(), _circ(), evaluate(), _feet(), head_deg(), head_off_torso(), _head_summary() (+18 more)
 
 ### Community 157 - "json"
-Cohesion: 0.36
-Nodes (8): Task 1: MIZAN core — common match model and HARIX loader, load(), _track_minutes(), _frame(), test_load_minimal_track(), test_stats_totals(), test_truncated_track_minutes(), _write()
+Cohesion: 0.19
+Nodes (14): Review Focus, Task 10: Phase 1 exit check, Task 1: MIZAN core — common match model and HARIX loader, Task 6: Save the uncommitted engine changes into the patch, Task 7: AQL — human-scale perception delay for CPU players, Task 8: AQL — pass value prices risk, Task 9: AQL — scanning, load() (+6 more)
 
 ### Community 158 - "turing_proof.py"
-Cohesion: 0.39
-Nodes (5): main(), keep(), _row(), stretch(), twitch()
+Cohesion: 0.21
+Nodes (8): main(), keep(), _row(), stretch(), twitch(), draw(), main(), markings()
 
 ### Community 159 - "copy_look.py"
 Cohesion: 0.10
 Nodes (21): apply_affine(), apply_lut(), build_lut(), compose(), display_to_linear(), engine_grade(), grade_frame(), grass_weight() (+13 more)
 
-### Community 160 - "Review Focus"
-Cohesion: 0.20
-Nodes (9): Global Constraints, Later phases (outline; each gets its own plan when reached), PES 2017 feel — Phase 0 (MIZAN) and Phase 1 (AQL) Implementation Plan, Review Focus, Task 10: Phase 1 exit check, Task 6: Save the uncommitted engine changes into the patch, Task 7: AQL — human-scale perception delay for CPU players, Task 8: AQL — pass value prices risk (+1 more)
-
 ### Community 161 - "original_league.py"
-Cohesion: 0.23
-Nodes (11): crest(), main(), rewrite(), rgb(), slug(), squad_names(), db(), rows() (+3 more)
+Cohesion: 0.24
+Nodes (10): crest(), main(), rewrite(), rgb(), slug(), squad_names(), rows(), test_every_team_has_its_crest_file() (+2 more)
 
 ### Community 162 - "crosscheck.py"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (12): Task 3: IDSSE loader, check(), check_idsse(), floodlight_distance_km(), kloppy_positions(), main(), mizan_distance_km(), _row() (+4 more)
 
 ### Community 163 - "هاريكس يبلغ إحساس بيس 21 بالأرقام لا بالحدس"
@@ -733,19 +722,19 @@ Cohesion: 0.25
 Nodes (7): Check a new writer, HARIX track format (ZF_TRACK), Match stats (optional), One line per frame, Pitch coordinates, Recorded video frames (optional), Sample
 
 ### Community 165 - "numpy"
-Cohesion: 0.09
-Nodes (28): doum(), env(), hat(), kick(), main(), put(), tek(), metabolic() (+20 more)
+Cohesion: 0.08
+Nodes (27): metabolic(), space(), _team_xy(), test_compose_applies_before_then_after(), test_engine_grade_matches_measured_flat_table(), test_grass_and_rest_transforms_are_kept_apart(), test_grass_transfer_does_not_reach_pale_line_colours(), test_grass_transfer_leaves_red_and_cream_alone() (+19 more)
 
 ### Community 166 - "معمل الميزان: أدوات القياس بشرح مبسّط"
 Cohesion: 0.33
 Nodes (5): الملفات اللي بتربط ده كله, معمل الميزان: أدوات القياس بشرح مبسّط, ١. العين: أداة الرادار (`radar_box.py` و`radar_track.py`), ٢. الميزان: أداة المقارنة (`mizan`), ٣. تورينج (TURING): اختبار "تقدر تفرّق؟" (`turing.py` و`turing_proof.py`)
 
 ### Community 169 - "mh_to_fullbody.py"
-Cohesion: 0.06
-Nodes (31): accessor(), _axis_point(), closest_on_triangles(), convert(), corrections(), engine_bind(), engine_weights(), fmt() (+23 more)
+Cohesion: 0.07
+Nodes (29): accessor(), _axis_point(), closest_on_triangles(), convert(), corrections(), engine_bind(), engine_weights(), fmt() (+21 more)
 
 ### Community 170 - "json"
-Cohesion: 0.21
+Cohesion: 0.27
 Nodes (11): load(), main(), stats(), _wrap(), test_back_of_head_matches_back_of_torso(), test_head_checks_counted_once_per_glance(), test_short_tracks_and_gaps_dropped(), test_steady_turn_speed() (+3 more)
 
 ### Community 171 - "make_kits.py"
@@ -764,49 +753,33 @@ Nodes (6): app_icon(), ball(), brick(), chalk_line(), dribble(), mark()
 Cohesion: 0.18
 Nodes (5): uniform_real, d, variate_generator, d_, g_
 
-### Community 175 - "tizero.cpp"
-Cohesion: 0.19
-Nodes (12): best_direction(), direction_action(), dist_y(), has(), layer_norm(), release_all(), sigmoid(), start_sprinting() (+4 more)
-
-### Community 176 - "sys"
-Cohesion: 0.11
-Nodes (7): frame(), test_clean_bands_are_coherent_and_noise_is_grain(), alpha_at(), test_lines_are_white_not_lavender(), test_lines_where_the_laws_put_them_and_nothing_else(), test_penalty_arc_only_outside_the_area(), main()
-
 ### Community 177 - "test_mpfb_to_mhdata.py"
-Cohesion: 0.19
-Nodes (5): test_convert_writes_the_makehuman_layout(), test_unknown_strategy_is_refused(), convert(), end_joint(), obj_groups()
+Cohesion: 0.15
+Nodes (6): test_convert_writes_the_makehuman_layout(), test_unknown_strategy_is_refused(), db(), convert(), end_joint(), obj_groups()
 
 ### Community 178 - "test_copy_camera.py"
 Cohesion: 0.27
 Nodes (6): draw(), test_hud_boxes_are_not_read(), test_refine_tracks_a_small_move(), test_search_recovers_a_known_camera(), test_truth_rows_read_an_engine_camera(), test_white_off_the_grass_is_not_read()
 
-### Community 179 - "build_dex"
-Cohesion: 0.22
-Nodes (5): build_dex(), align4(), here(), shorty_char(), uleb()
-
-### Community 182 - "Reader"
-Cohesion: 0.29
-Nodes (4): half_to_float(), Reader, f, ok
-
 ## Knowledge Gaps
 - **161 isolated node(s):** `role`, `x`, `y`, `ball`, `ball_dir` (+156 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1934 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1941 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **42 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `segment()` connect `zf_ad.py` to `numpy`, `random`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
 - **What connects `role`, `x`, `y` to the rest of the system?**
   _161 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `zf_sdl.cpp` be split into smaller, more focused modules?**
-  _Cohesion score 0.09841269841269841 - nodes in this community are weakly interconnected._
-- **Why does `GfState` connect `GfState` to `GFEngine`, `GfPlayer`, `gf_api.cpp`, `zf_api.cpp`, `KeeperStats`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+  _Cohesion score 0.09830866807610994 - nodes in this community are weakly interconnected._
+- **Why does `GfSetup` connect `GfSetup` to `gf_api.cpp`, `zf_api.cpp`, `String`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Should `sdl_stub.cpp` be split into smaller, more focused modules?**
   _Cohesion score 0.12605042016806722 - nodes in this community are weakly interconnected._
-- **Why does `TzObs` connect `TzObs` to `harix_main.cpp`?**
-  _High betweenness centrality (0.013) - this node is a cross-community bridge._
-- **Should `TiZero` be split into smaller, more focused modules?**
-  _Cohesion score 0.08547008547008547 - nodes in this community are weakly interconnected._
+- **Why does `Communities (423 total, 37 thin omitted)` connect `Communities (423 total, 37 thin omitted)` to `Graph Report - src  (2026-12-04)`?**
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+- **Should `tizero.cpp` be split into smaller, more focused modules?**
+  _Cohesion score 0.058001397624039136 - nodes in this community are weakly interconnected._

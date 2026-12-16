@@ -210,7 +210,7 @@ index e4b4763..0179071 100644
      CPU_ZERO(&cpus);
      CPU_SET(affinity, &cpus);
 diff --git a/src/gamedefines.hpp b/src/gamedefines.hpp
-index 1b6d211..63356ca 100644
+index 1b6d211..e037b57 100644
 --- a/src/gamedefines.hpp
 +++ b/src/gamedefines.hpp
 @@ -31,7 +31,7 @@ const float analogStickDeadzone = 0.75f;
@@ -222,6 +222,18 @@ index 1b6d211..63356ca 100644
  const float _default_CameraHeight = 0.0f;   // 18 m up: 18 degrees, not 28
  const float _default_CameraFOV = 0.9f;      // 28 degrees vertical / 48 across
  const float _default_CameraAngleFactor = 0.4f;  // pans with play, as PES does
+@@ -67,7 +67,10 @@ const int playerNum = 11;
+ // how far into an animation the ball is usually touched
+ const unsigned int defaultTouchOffset_ms = 80;
+ 
+-const float defaultPlayerHeight = 1.92f;
++// the body is drawn playerHeight / defaultPlayerHeight times its model size. 1.69 is measured, not guessed:
++// player silhouettes in PES 2017 broadcast frames, read in metres through the fitted camera
++// (tools/look/copy_camera.py), stand 1.78 m tall at the 90th percentile, ours stood 1.57 m at 1.92
++const float defaultPlayerHeight = 1.69f;
+ 
+ const int temporalSmoother_history_ms = 20;
+ 
 diff --git a/src/gametask.hpp b/src/gametask.hpp
 index 4e7ff0c..ffc58bb 100644
 --- a/src/gametask.hpp
@@ -550,7 +562,7 @@ index eec993e..b4c1f5c 100644
  // (the engine's 0.6 default) reproduces the behaviour the engine shipped with.
  
 diff --git a/src/onthepitch/match.cpp b/src/onthepitch/match.cpp
-index 863c8c6..ee1fe0e 100644
+index 863c8c6..d505856 100644
 --- a/src/onthepitch/match.cpp
 +++ b/src/onthepitch/match.cpp
 @@ -4,6 +4,7 @@
@@ -607,7 +619,19 @@ index 863c8c6..ee1fe0e 100644
    Vector3 ballPos = ball->Predict(0) * (1.0f - playerBias) +
                      GetDesignatedPossessionPlayer()->GetPosition() * playerBias;
    // look in possession player's direction
-@@ -4809,36 +4826,51 @@ void Match::UpdateIngameCamera() {
+@@ -4779,7 +4796,10 @@ void Match::UpdateIngameCamera() {
+   float maxH = pitchHalfH * 0.60f * (1.0 / (zoom + 0.01f)) * (height * 0.75f + 0.25f);  // 0.52f
+   if (fabs(ballPos.coords[0]) > maxW)
+     ballPos.coords[0] = maxW * signSide(ballPos.coords[0]);
+-  if (fabs(ballPos.coords[1]) > maxH)
++  // the wide camera keeps its own limits across the pitch (its aim between -19.6 and 10.3 m, see
++  // below); clamping the play to +-10 m here kept it from ever reaching the near touchline's end
++  static const bool wideBroadcastCam = GetConfiguration()->GetInt("broadcast_camera", 1) == 1;
++  if (!wideBroadcastCam && fabs(ballPos.coords[1]) > maxH)
+     ballPos.coords[1] = maxH * signSide(ballPos.coords[1]);
+ 
+   Vector3 shudder = Vector3(random(-0.1f, 0.1f), random(-0.1f, 0.1f), 0) *
+@@ -4809,36 +4829,60 @@ void Match::UpdateIngameCamera() {
    }
  
    average /= count;
@@ -641,7 +665,37 @@ index 863c8c6..ee1fe0e 100644
 -      cameraNodeOrientation.SetAngleAxis(
 -          (-average.coords[0] / pitchHalfW) * (1.0f - angleFac) * 0.25f * pi * 1.24f,
 -          Vector3(0, 0, 1));
--      cameraNodePosition =
++      // wide cam, measured off PES 2017 broadcast footage with harix/tools/look/copy_camera.py (three
++      // clips, 325 main-camera frames, fit error ~2 px) and the ball carrier read off PES's radar.
++      // Along the pitch the camera slides with play one metre for one metre, turning slightly toward the
++      // far goal (0.093 degrees per metre), and stops when its aim is 41 m from the centre. Across the
++      // pitch its aim follows the ball but stays between 19.6 m on the near side and 10.3 m on the far
++      // side; the rig changes with it so the players keep their size on screen: with the aim near it
++      // stands 14.9 m up, 24.8 m behind the near touchline, tilted 20.9 degrees with a 27.7 degree
++      // (vertical) field of view; with the aim far it moves in to 3 m behind the line, 19.4 m up,
++      // tilted 22.3 degrees, 23.3 degree field of view. In between it is linear (residuals: 1 m in
++      // height, 0.2 degrees of tilt, 0.7 degrees of field of view).
++      // The old camera stood 7.5 m behind the line 16.2 m up with a 28 degree field and slid only
++      // 0.78 m per m along it. The user's zoom still scales the distance (1 at its default) and their
++      // height setting the height.
++      static const float kAimNearY_m = -19.6f, kAimFarY_m = 10.3f, kWideMaxAimX_m = 41.0f,
++                         kWidePanPerM_deg = 0.093f;
++      static const float kNearHeight_m = 14.9f, kNearTilt_deg = 20.9f, kNearFov_deg = 27.7f;
++      static const float kFarHeight_m = 19.4f, kFarTilt_deg = 22.3f, kFarFov_deg = 23.3f;
++      const float distScale = (0.6f + cameraUserZoom) / 1.1f;
++      const float aimX = clamp(average.coords[0], -kWideMaxAimX_m, kWideMaxAimX_m);
++      const float aimY = clamp(average.coords[1], kAimNearY_m, kAimFarY_m);
++      const float across = (aimY - kAimNearY_m) / (kAimFarY_m - kAimNearY_m);
++      const float camHeight = (kNearHeight_m + (kFarHeight_m - kNearHeight_m) * across) * distScale *
++                              (1.0f + cameraUserHeight * 0.5f);
++      const float tilt = (kNearTilt_deg + (kFarTilt_deg - kNearTilt_deg) * across) * pi / 180.0f;
++      const float pan = kWidePanPerM_deg * aimX * pi / 180.0f;
++      // the camera stands where its turned line of sight comes down on the aim
++      const float reach = camHeight / std::tan(tilt);  // horizontal distance to the aim
++
++      cameraOrientation.SetAngleAxis((0.5f * pi) - tilt, Vector3(1, 0, 0));
++      cameraNodeOrientation.SetAngleAxis(-pan, Vector3(0, 0, 1));
+       cameraNodePosition =
 -          average *
 -              Vector3(1.0f * (1.0f - cameraUserAngleFactor * 0.2f) * (1.0f - cameraUserZoom * 0.3f),
 -                      0.9f - cameraUserZoom * 0.3f, 0.2f) +
@@ -650,37 +704,15 @@ index 863c8c6..ee1fe0e 100644
 -      cameraFOV = (fov * 28.0f) - (cameraNodePosition.coords[1] / 30.0f);
 -      cameraNearCap = cameraNodePosition.coords[2];
 -      cameraFarCap = 200;
-+      // wide cam, measured off PES 2017 broadcast footage with harix/tools/look/copy_camera.py (two
-+      // matches, 160 main-camera frames, fit error ~2 px): the camera stands still across the pitch and
-+      // in height, 14.9 m up and 24.8 m behind the near touchline, tilted 20.9 degrees down with a 27.7
-+      // degree (vertical) field of view - none of which changes with play. It only slides along the
-+      // touchline with the play, one metre for one metre, turning slightly toward the far goal
-+      // (0.093 degrees per metre) and stopping when its aim is 41 m from the centre. The aim across the
-+      // pitch therefore stays put, 14.4 m in from the near touchline; the whole width is in the picture.
-+      // The old camera followed the ball across the pitch (0.75 m per m), stood 7.5 m behind the line
-+      // 16.2 m up, and slid only 0.78 m per m. The user's zoom still scales the distance (1 at its
-+      // default) and their height setting the height.
-+      static const float kWideHeight_m = 14.9f, kWideBack_m = 24.8f, kWideTilt_deg = 20.9f,
-+                         kWideFov_deg = 27.7f, kWidePanPerM_deg = 0.093f, kWideMaxAimX_m = 41.0f;
-+      const float distScale = (0.6f + cameraUserZoom) / 1.1f;
-+      const float camHeight = kWideHeight_m * distScale * (1.0f + cameraUserHeight * 0.5f);
-+      const float camY = -pitchHalfH - kWideBack_m * distScale;
-+      const float tilt = kWideTilt_deg * pi / 180.0f;
-+      const float aimX = clamp(average.coords[0], -kWideMaxAimX_m, kWideMaxAimX_m);
-+      const float pan = kWidePanPerM_deg * aimX * pi / 180.0f;
-+      // keep the aim on aimX: the camera sits where its turned line of sight comes down on that x
-+      const float reach = camHeight / std::tan(tilt);  // horizontal distance to the aim
-+
-+      cameraOrientation.SetAngleAxis((0.5f * pi) - tilt, Vector3(1, 0, 0));
-+      cameraNodeOrientation.SetAngleAxis(-pan, Vector3(0, 0, 1));
-+      cameraNodePosition = Vector3(aimX - reach * std::sin(pan), camY, camHeight);
-+      cameraFOV = kWideFov_deg * (0.5f + cameraUserFOV * 0.5f) / 0.95f;
++          Vector3(aimX - reach * std::sin(pan), aimY - reach * std::cos(pan), camHeight);
++      cameraFOV = (kNearFov_deg + (kFarFov_deg - kNearFov_deg) * across) * (0.5f + cameraUserFOV * 0.5f) /
++                  0.95f;
 +      cameraNearCap = std::max(1.0f, camHeight - 6.0f);
 +      cameraFarCap = 260;
  
      } else if (camMethod == 2) {
        // birds-eye cam
-@@ -4868,7 +4900,11 @@ void Match::UpdateIngameCamera() {
+@@ -4868,7 +4912,11 @@ void Match::UpdateIngameCamera() {
      // The broadcast camera is computed, not authored: when its next step would
      // pass through a stand it holds its ground instead of flying through the
      // ring (dbgink, 958 s). Authored tracks are never touched.
@@ -693,7 +725,7 @@ index 863c8c6..ee1fe0e 100644
        cameraNodePosition = cameraLastGood;
      } else {
        cameraLastGood = cameraNodePosition;
-@@ -5352,6 +5388,181 @@ void Match::EndEntrance() {
+@@ -5352,6 +5400,181 @@ void Match::EndEntrance() {
    }
  }
  
@@ -875,7 +907,7 @@ index 863c8c6..ee1fe0e 100644
  void Match::Process() {
    // The player indicators follow whoever is being watched and whatever the
    // manager has set, so they are refreshed with the rest of the match state.
-@@ -5376,6 +5587,86 @@ void Match::Process() {
+@@ -5376,6 +5599,86 @@ void Match::Process() {
    // the tick they steer.
    if (remoteControl) ProcessRemoteControl();
  
@@ -962,7 +994,7 @@ index 863c8c6..ee1fe0e 100644
    // The cutscene's clock runs on the match's own delta, so pausing holds it where it
    // is. Space skips it, as PES lets you skip a cutscene.
    //
-@@ -5511,7 +5802,7 @@ void Match::Process() {
+@@ -5511,7 +5814,7 @@ void Match::Process() {
      auto mentalImage = std::make_shared<MentalImage>(this);
      mentalImage->TakeSnapshot();
      mentalImages.insert(mentalImages.begin(), mentalImage);
@@ -971,7 +1003,7 @@ index 863c8c6..ee1fe0e 100644
        mentalImages.pop_back();
      }
  
-@@ -6029,6 +6320,7 @@ void Match::Put() {
+@@ -6029,6 +6332,7 @@ void Match::Put() {
      * gameSequenceInfo.sequenceTime_ms);
    */
  
@@ -1684,10 +1716,23 @@ index 4b5ced0..80375d5 100644
  
      int transitionSharpness = 5;
 diff --git a/src/onthepitch/teamAIcontroller.cpp b/src/onthepitch/teamAIcontroller.cpp
-index f8b0ad1..14cd141 100644
+index f8b0ad1..944a927 100644
 --- a/src/onthepitch/teamAIcontroller.cpp
 +++ b/src/onthepitch/teamAIcontroller.cpp
-@@ -87,7 +87,7 @@ TeamAIController::TeamAIController(Team* team) : team(team) {
+@@ -45,8 +45,10 @@ TeamAIController::TeamAIController(Team* team) : team(team) {
+   // play had begun - no use at all for a side nobody is shouting at.
+   instructions = TeamInstructions::Load(team->GetTeamData()->GetTactics().userProperties);
+ 
+-  depth = 0.45f;
+-  width = 0.95f;
++  // the block's size, as fractions of the half pitch. Measured on PES 2017's radar (outfield players per
++  // team, median of 116 frames): 40 m long, 34 m wide. At 0.45 / 0.95 ours stood 37 m long and 41 m wide
++  depth = 0.47f;
++  width = 0.79f;
+ 
+   setPieceType = e_SetPiece_None;
+ 
+@@ -87,7 +89,7 @@ TeamAIController::TeamAIController(Team* team) : team(team) {
    baseTeamTactics.Set("team_pressure", 0.5f);
    baseTeamTactics.Set("counter_attack", 0.5f);
    baseTeamTactics.Set("support_distance", 0.5f);

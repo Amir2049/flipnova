@@ -2080,5 +2080,11 @@
     "seen": 1796992653.0264723,
     "ast_hash": "99f45d1b41940000ab4290ebbcdfe063",
     "semantic_hash": ""
+  },
+  "docs/HANDOFF_ar.md": {
+    "mtime": 1797425845.495254,
+    "seen": 1797425854.9011297,
+    "ast_hash": "a01f4d3519703cac0075d2f3e631cb12",
+    "semantic_hash": ""
   }
 }
