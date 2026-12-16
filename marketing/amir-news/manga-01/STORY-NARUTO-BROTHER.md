@@ -33,7 +33,7 @@ traps, barriers, bridges, and decoy paths. It's not magic: it's precise drawing 
 His weakness: his body is weaker than Naruto's, and in a close-range fight he depends on his plan, not his strength.
 
 ## His story through the anime
-- **The Naruto era**: AMIR graduates from the Academy at **9**, three years before his class, because of his mind.
+- **The Naruto era**: AMIR graduates with Naruto's class as top of the year, and Kakashi asks for him by name: **Team 7** has four members (Naruto, Sasuke, Sakura, AMIR).
   While Naruto shouts «هبقى هوكاجي!», AMIR quietly says: «وأنا هبقى اللي يخليك توصل.»
 - **Sasuke's departure**: AMIR is on another mission that night, but he draws the map of the escape route
   in ink that night, and the team uses it.

@@ -16,8 +16,7 @@ and understands before anyone else that the Third won't come down alive. After t
 a small box the Third left for him: **a single shōgi king piece**. AMIR keeps it in his pocket all his life.
 
 ## 3. Kakashi — the teacher who saw his father in his eyes
-Kakashi notices that AMIR's ink seals are drawn with the same precision as his own teacher's, and starts
-training him in secret. He never says what he suspects. After the truth comes out he tells AMIR only:
+Kakashi asks for AMIR by name for **Team 7**. He notices that AMIR's ink seals are drawn with the same precision as his own teacher's, and teaches him lightning himself. He never says what he suspects. After the truth comes out he tells AMIR only:
 «كان المفروض أعرف… إنت بتبص للخريطة بالظبط زي ما كان بيبص.»
 
 ## 4. Shikamaru — the rival on the other side of the board
