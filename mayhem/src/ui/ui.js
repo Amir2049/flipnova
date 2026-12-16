@@ -4,7 +4,6 @@ import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
-import { MASS } from '../game/clayDamage.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS);
 const hex = (c) => '#' + new THREE.Color(c).getHexString();
@@ -244,7 +243,7 @@ export class UI {
       const c = el('div', 'card');
       c.style.setProperty('--pcol', hex(f.color)); c.style.setProperty('--r', (i % 2 ? 0.8 : -0.8) + 'deg');
       const img = el('img'); img.src = this.portrait(f.charKey, players[i].pal ?? 0);
-      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar clay', '<i></i><u></u><s></s>'), el('div', 'lives'), el('div', 'buffs'));
+      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'));
       top.append(c);
       return c;
     });
@@ -336,13 +335,10 @@ export class UI {
     if (!m || !this.cards) return;
     g.fighters.forEach((f, i) => {
       const c = this.cards[i];
-      // the clay meter: how much clay you are made of (crumble line, starting amount, max)
-      const cm = f.state === 'dead' ? 0 : f.mass, hp = Math.max(0, f.hp / 1000);
+      const hp = Math.max(0, f.state === 'dead' ? 0 : f.hp / 1000);
       const bar = c.querySelector('.bar i');
-      bar.style.width = (Math.min(1, cm / MASS.max) * 100).toFixed(0) + '%';
-      bar.className = hp < 0.3 ? 'low' : hp < 0.6 ? 'mid' : cm > MASS.start + 0.05 ? 'big' : '';
-      c.querySelector('.bar u').style.left = (MASS.min / MASS.max * 100).toFixed(1) + '%';
-      c.querySelector('.bar s').style.left = (MASS.start / MASS.max * 100).toFixed(1) + '%';
+      bar.style.width = (hp * 100).toFixed(0) + '%';
+      bar.className = hp < 0.3 ? 'low' : hp < 0.6 ? 'mid' : '';
       c.querySelector('.lives').innerHTML = Array.from({ length: g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
       c.querySelector('.wins').textContent = '★'.repeat(m.wins.get(f) || 0);
       c.querySelector('.buffs').textContent = (f.buffs.gloves > 0 ? '🥊' : '') + (f.buffs.bombs > 0 ? '💣×3' : '');

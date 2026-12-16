@@ -213,13 +213,6 @@ const SCENARIOS = {
     const held = !!S.f(0).holding;
     S.hold(0, { mx: 1 }, 1.5); const v = S.f(0).body.linvel(), sp = Math.hypot(v.x, v.z);
     return { ok: held && sp < 2.9, detail: 'holding ' + held + ', speed while carrying ' + sp.toFixed(2) + ' m/s (walk pace ' + (0.3 * 7.68 * S.f(0).def.speed).toFixed(2) + ')' };`,
-  clay_sizes: `
-    // how far apart the sizes read: clay 1.9 next to clay 0.45 (a posed shot, for the eye)
-    S.fresh(); S.place(0, -1.0, 3.2, 0.5); S.place(1, 1.0, 3.2, -0.5);
-    S.f(0).setMass(1.9); S.f(1).setMass(0.45); S.run(0.6);
-    MIZAN.cam({ pos: [0, 2.0, 7.6], look: [0, 0.9, 3.2], fov: 34 });
-    const a = S.f(0).anim.baseScale / S.f(0).scale, b = S.f(1).anim.baseScale / S.f(1).scale;
-    return { ok: a / b > 2, detail: 'size x' + a.toFixed(2) + ' vs x' + b.toFixed(2) + ' (' + (a / b).toFixed(2) + ' times as big)' };`,
   carry_limp: `
     // picked up while standing: the victim goes limp, arms and legs dangle and swing (ODE: Ballistica's
     // split, core bodies in ODE and the limbs on a display ragdoll); set down and up again: animated
@@ -304,48 +297,6 @@ const SCENARIOS = {
     S.run(1.6); const after = MIZAN.clay(0), x1 = S.pos(0)[0];   // control is back after the hold; the wobble lasts ~1.3 s
     S.hold(0, { mx: 1 }, 0.6); const movedAfter = S.pos(0)[0] - x1;
     return { ok: !!flatAt && during.flat > 0.5 && movedWhileFlat < 0.15 && Math.abs(after.flat) < 0.05 && movedAfter > 0.6 && f.state === 'normal', detail: 'event ' + JSON.stringify(flatAt) + ', squash while flat ' + during.flat + ' (hold ' + during.hold + ' s), moved ' + movedWhileFlat.toFixed(2) + ' m while flat, ' + movedAfter.toFixed(2) + ' m after springing back (squash ' + after.flat + ')' };`,
-  clay_lumps_absorb: `
-    // health is clay: punches knock lumps off the victim; whoever walks over a lump absorbs it and grows
-    const G = MIZAN.game;
-    S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI); MIZAN.clearLogs();
-    const a = S.f(0), v = S.f(1), m0 = v.mass, am0 = a.mass;
-    for (let i = 0; i < 4; i++) { S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI); S.hold(0, { punch: true }, 0.05); S.run(0.9); }
-    const lumps = S.events().filter((e) => e.type === 'lump'), m1 = v.mass;
-    const live = G.items.list.filter((it) => it.kind === 'lump' && !it.dead).reduce((s, it) => s + it.m, 0);
-    const total = a.mass + v.mass + live;   // clay is conserved: two wrestlers + loose lumps
-    S.run(0.6);
-    const l = G.items.list.find((it) => it.kind === 'lump' && !it.dead && it.body.translation().y > -0.3);
-    let absorbed = null;
-    if (l) {
-      const p = l.body.translation(); S.place(1, 7, -4); S.place(0, p.x, p.z - 0.6, 0);
-      for (let i = 0; i < 25 && !l.dead; i++) { const q = l.body.translation(), c = a.center(); const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz) || 1; S.hold(0, { mx: dx / d, mz: dz / d }, 0.1); }
-    }
-    absorbed = S.events().find((e) => e.type === 'absorb' && e.who === a.name) || null;
-    return { ok: m1 < m0 - 0.05 && lumps.length >= 2 && Math.abs(total - m0 - am0) < 0.01 && !!absorbed && absorbed.who === a.name && a.mass > am0 + 0.01,
-      detail: 'victim clay ' + m0.toFixed(2) + '->' + m1.toFixed(2) + ', ' + lumps.length + ' lumps knocked off, clay in play ' + total.toFixed(3) + ', absorb ' + JSON.stringify(absorbed) + ', attacker clay ' + am0.toFixed(2) + '->' + a.mass.toFixed(3) + ' (scale ' + a.anim.baseScale.toFixed(3) + ')' };`,
-  clay_crumble: `
-    // out of clay: the next hit crumbles the wrestler into lumps and knocks them out for good
-    const G = MIZAN.game;
-    S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI); MIZAN.clearLogs();
-    const v = S.f(1); v.setMass(0.28);
-    for (let i = 0; i < 3 && v.state === 'normal'; i++) { S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI); S.hold(0, { punch: true }, 0.05); S.run(0.7); }
-    const cr = S.events().find((e) => e.type === 'crumble');
-    const lumps = S.events().filter((e) => e.type === 'lump').length;
-    return { ok: !!cr && lumps >= 4 && v.mass <= 0.11 && v.state !== 'normal', detail: 'crumble ' + JSON.stringify(cr) + ', lumps ' + lumps + ', clay left ' + v.mass.toFixed(2) + ', state ' + v.state };`,
-  clay_heavy_light: `
-    // bigger clay is harder to knock back and hits harder; small clay flies
-    const shove = (vm, am) => { let r; for (let k = 0; k < 3; k++) { r = shove1(vm, am); if (r.dmg > 0) break; } return r; };   // an ODE punch can whiff; retry
-    const shove1 = (vm, am) => {
-      S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI);
-      S.f(1).setMass(vm); S.f(0).setMass(am); S.run(0.3);
-      S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI);
-      const hp0 = S.f(1).hp; let peak = 0;
-      S.hold(0, { punch: true }, 0.05);
-      for (let i = 0; i < 48; i++) { S.run(1 / 60); const v = S.f(1).body.linvel(); peak = Math.max(peak, Math.hypot(v.x, v.z)); }
-      return { peakSpeed: +peak.toFixed(2), dmg: Math.round(hp0 - S.f(1).hp) };
-    };
-    const light = shove(0.6, 1), heavy = shove(1.7, 1), bigFist = shove(1, 1.7), smallFist = shove(1, 0.6);
-    return { ok: light.peakSpeed > heavy.peakSpeed && bigFist.dmg > smallFist.dmg, detail: 'victim 0.6: ' + JSON.stringify(light) + ', victim 1.7: ' + JSON.stringify(heavy) + ', puncher 1.7: ' + JSON.stringify(bigFist) + ', puncher 0.6: ' + JSON.stringify(smallFist) };`,
   blast_crater: `
     // a bomb going off on the grass leaves a crater in the ground clay; a new match starts clean
     S.fresh(); S.place(0, -8, -4); S.place(1, 8, -4);
@@ -436,7 +387,7 @@ for (const [name, body] of Object.entries(SCENARIOS)) {
   if (only && !only.includes(name)) continue;
   const t0 = Date.now();
   let r;
-  try { r = await page.evaluate(`(() => { ${body} })()`); } catch (e) { r = { ok: false, detail: "threw: " + String(e.stack || e).slice(0, 700) }; }
+  try { r = await page.evaluate(`(() => { ${body} })()`); } catch (e) { r = { ok: false, detail: 'threw: ' + String(e).slice(0, 300) }; }
   if (shots) { await page.evaluate(() => MIZAN.step(1)); await page.screenshot({ path: path.join(out, `${name}.png`) }); }
   results.push({ name, ...r, ms: Date.now() - t0 });
   console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${name.padEnd(16)} ${r.detail}`);

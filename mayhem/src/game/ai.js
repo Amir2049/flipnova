@@ -122,19 +122,6 @@ export class Bot {
     const pu = g.items.list.find((i) => i.kind === 'powerup' && i.landed && i.pu !== 'curse' && (i.pu !== 'health' || f.hp < 700 || f.buffs.curseT > 0) &&
       Math.hypot(i.body.translation().x - me.x, i.body.translation().z - me.z) < 4);
     if (pu && this.mode !== 'throw') { const p = pu.body.translation(); this.moveTo(me, p.x, p.z, 0.8); return; }
-    // --- our rule: scoop up loose clay (lumps knocked off anyone); keener the smaller we are
-    if (!f.holding && f.mass < 2.1) {
-      const want = f.mass < 0.8 ? 5 : 2.8;
-      let best = null, bd = want;
-      for (const it of g.items.list) {
-        if (it.kind !== 'lump' || it.dead || it.age < 0.6) continue;
-        const p = it.body.translation();
-        if (p.y < -0.5 || !g.arena.inside(p.x, p.z, 0.4)) continue;
-        const d = Math.hypot(p.x - me.x, p.z - me.z) - it.m * 8;   // bigger lumps are worth a longer walk
-        if (d < bd) { bd = d; best = p; }
-      }
-      if (best) { this.moveTo(me, best.x, best.z, 0.9); return; }
-    }
 
     const tgt = this.target(f.center(new THREE.Vector3()));
     if (!tgt) { this.setStick(0, 0, 0); if (f.holding) o.bomb = false; return; }   // nothing to do: stand still

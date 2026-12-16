@@ -6,8 +6,7 @@ import { RAPIER, GROUPS } from './world.js';
 import { clamp } from '../core/rng.js';
 import { BOMB_TYPES, POWERUP_LABEL, POWERUP_COLOR, applyPowerup } from './powerups.js';
 import { PROP } from './odeSpaz.js';
-import { addCrater, makeClayMaterial } from '../render/clayMaterial.js';
-import { MASS } from './clayDamage.js';
+import { addCrater } from '../render/clayMaterial.js';
 
 export const BOMB = { fuse: 3.0, radius: 2.7, dv: 15.5, up: 6.5, dmg: 720, chain: 0.12 };
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -154,34 +153,6 @@ export class Items {
     return it;
   }
 
-  /** a lump of clay knocked off a wrestler (m = clay amount); anyone who touches it absorbs it */
-  spawnLump(pos, vel, m, from) {
-    const g = this.game, r = clamp(0.15 * Math.cbrt(m / 0.05), 0.11, 0.3);
-    const body = g.phys.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos[0], pos[1], pos[2]).setLinvel(vel.x, vel.y, vel.z)
-      .setCcdEnabled(true).setAngularDamping(2).setLinearDamping(0.3));
-    g.phys.world.createCollider(RAPIER.ColliderDesc.ball(r).setDensity(60).setFriction(1).setRestitution(0.05).setCollisionGroups(GROUPS.prop), body);
-    if (!this._lumpGeo) this._lumpGeo = new THREE.IcosahedronGeometry(1, 2);
-    const mat = from?._lumpMat || (from && (from._lumpMat = makeClayMaterial({ color: from.color, scale: 6 })));
-    const mesh = new THREE.Mesh(this._lumpGeo, mat || makeClayMaterial({ color: 0xcc8866, scale: 6 }));
-    mesh.scale.set(r * (1 + Math.random() * 0.3), r * (0.75 + Math.random() * 0.2), r * (1 + Math.random() * 0.3));   // a squashed blob
-    mesh.castShadow = true;
-    const grp = new THREE.Group(); grp.add(mesh); g.scene.add(grp);
-    const it = new Item(this, 'lump', grp, body, { radius: r, grabbable: false });
-    it.m = m; it.from = from; it.age = 0; it.life = 16;
-    this.list.push(it);
-    g.log('lump', { from: from?.name, m: +m.toFixed(3) });
-    return it;
-  }
-  /** absorb: the lump flies into whoever touched it */
-  _absorb(f, it) {
-    const g = this.game, p = it.body.translation();
-    f.addClay(it.m);
-    g.vfx.puff(p.x, p.y, p.z, { count: 5, color: 0xd9c49a, size: 0.16, speed: 1.2 });
-    g.audio.play('grab', { pos: p, vol: 0.45, pitch: 1.5 });
-    g.log('absorb', { who: f.name, from: it.from?.name, m: +it.m.toFixed(3), mass: +f.mass.toFixed(2) });
-    this.remove(it);
-  }
-
   spawnPowerup(kind, pos) {
     const body = this._body(pos, Math.random() * 6);
     this.game.phys.world.createCollider(RAPIER.ColliderDesc.cuboid(0.3, 0.3, 0.3).setDensity(20).setFriction(0.8).setCollisionGroups(GROUPS.prop), body);
@@ -222,22 +193,6 @@ export class Items {
       }
       it.prevV.copy(nv);
       if (it.kind === 'bomb') { this._stepBomb(it, dt, jolt); if (it.dead) continue; }
-      if (it.kind === 'lump') {
-        it.age += dt; it.life -= dt;
-        if (it.life < 3) it.mesh.visible = Math.floor(it.life * 8) % 2 === 0;
-        if (it.life <= 0) { this.remove(it); continue; }
-        const lv = it.body.linvel();
-        if (it.age > 0.6 && Math.abs(lv.y) < 1.5) {   // landed first: no catching it in the air off the punch
-          const p = it.body.translation();
-          for (const f of g.fighters) {
-            if (f.state !== 'normal' || f.mass >= MASS.max) continue;
-            if (f === it.from && it.age < 2.5) continue;   // knocked-off clay is up for grabs first: the hitter can steal it
-            const c = f.center(_v), reach = 0.55 + 0.3 * Math.pow(f.mass, MASS.sizeExp);
-            if (Math.hypot(c.x - p.x, c.z - p.z) < reach && Math.abs(c.y - p.y) < 1.1) { this._absorb(f, it); break; }
-          }
-          if (it.dead) continue;
-        }
-      }
       if (it.kind === 'powerup') {
         it.life -= dt;
         if (it.life < 3) it.mesh.visible = Math.floor(it.life * 8) % 2 === 0;
