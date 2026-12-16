@@ -27,7 +27,10 @@ export class UI {
     this.show('loading');
   }
   progress(p) { const i = this.layers.loading.querySelector('.pb i'); if (i) i.style.width = (p * 100).toFixed(0) + '%'; }
-  show(...names) { for (const [k, l] of Object.entries(this.layers)) l.classList.toggle('on', names.includes(k)); this.current = names[0]; }
+  show(...names) {
+    if (names[0] === 'hud' && this.g.input.touch.active && !names.includes('touch')) names.push('touch');   // phone controls ride along with the HUD
+    for (const [k, l] of Object.entries(this.layers)) l.classList.toggle('on', names.includes(k)); this.current = names[0];
+  }
 
   // ------------------------------------------------------------------ portraits (rendered from the real clay models)
   portrait(charKey, pal = 0) {
@@ -182,7 +185,8 @@ export class UI {
     ];
     bs[4].style.setProperty('--bg', '#4ad15a'); bs[4].style.setProperty('--fg', '#fff');
     bar.append(...bs);
-    L.append(el('div', 'hint', 'Join with any button · everyone READY starts the brawl · mouse: click a card to change fighter').cloneNode(true), grid, bar);
+    const touch = this.g.input.touch.active || document.documentElement.classList.contains('touchdev');
+    L.append(el('div', 'hint', touch ? 'Tap a card to change fighter · FIGHT! plays against bots' : 'Join with any button · everyone READY starts the brawl · mouse: click a card to change fighter (or just press FIGHT!)'), grid, bar);
     L.querySelector('.hint').style.bottom = 'auto'; L.querySelector('.hint').style.top = '6%';
     L.querySelector('.hint').style.fontSize = '20px';
   }
@@ -210,8 +214,11 @@ export class UI {
     if (joined.length && joined.every((s) => s.ready)) this.startFromLobby();
   }
   startFromLobby() {
-    const joined = this.slots.map((s, i) => [s, i]).filter(([s]) => s);
-    if (!joined.length) return;
+    let joined = this.slots.map((s, i) => [s, i]).filter(([s]) => s);
+    if (!joined.length) {   // FIGHT with nobody joined (a phone, or a mouse): the touch pad or keyboard A is P1
+      this.slots[0] = { dev: this.g.input.touch.active ? 'touch' : 'kbA', char: 0, pal: 0, ready: true };
+      joined = [[this.slots[0], 0]];
+    }
     const players = [];
     this.slots.forEach((s, i) => {
       if (s) { const ck = CHAR_KEYS[s.char]; players.push({ name: 'P' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false }); }
@@ -225,7 +232,7 @@ export class UI {
     this.buildHUD(players);
     this.mode = 'match';
     this.nav = null;
-    this.show('hud', ...(this.g.input.touch.active ? ['touch'] : []));
+    this.show('hud');
   }
 
   // ------------------------------------------------------------------ HUD
@@ -237,7 +244,7 @@ export class UI {
       const c = el('div', 'card');
       c.style.setProperty('--pcol', hex(f.color)); c.style.setProperty('--r', (i % 2 ? 0.8 : -0.8) + 'deg');
       const img = el('img'); img.src = this.portrait(f.charKey, players[i].pal ?? 0);
-      c.append(img, el('div', 'nm', `<span>${f.name} · ${f.def.name}</span><span class="wins"></span>`), el('div', 'bar clay', '<i></i><u></u><s></s>'), el('div', 'lives'), el('div', 'buffs'));
+      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar clay', '<i></i><u></u><s></s>'), el('div', 'lives'), el('div', 'buffs'));
       top.append(c);
       return c;
     });

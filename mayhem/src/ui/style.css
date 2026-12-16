@@ -54,12 +54,12 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 
 /* --------------------------------------------------------------- HUD */
 .hud-top { position: absolute; top: 12px; left: 0; right: 0; display: flex; justify-content: center; gap: 14px; padding: 0 12px; }
-.card { width: 230px; background: var(--cream); border-radius: 22px 26px 20px 24px; box-shadow: var(--clay-shadow); padding: 8px 12px 10px 66px; position: relative; transform: rotate(var(--r)); }
+.card { width: 150px; background: rgba(255,244,223,.82); border-radius: 18px; box-shadow: var(--clay-shadow); padding: 6px 10px 6px 52px; position: relative; transform: rotate(var(--r)); }
 .card.out { filter: grayscale(.9) brightness(.85); }
-.card img { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 54px; height: 54px; border-radius: 50%; border: 4px solid var(--pcol); background: #f3dfbd; }
-.card .nm { font-family: 'Lilita One'; font-size: 17px; line-height: 1.1; display: flex; justify-content: space-between; }
+.card img { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--pcol); background: #f3dfbd; }
+.card .nm { position: absolute; right: 8px; bottom: 3px; font-family: 'Lilita One'; font-size: 13px; line-height: 1; }
 .card .nm .wins { color: var(--gold); text-shadow: 0 2px 0 var(--ink); letter-spacing: 2px; }
-.bar { height: 16px; border-radius: 10px; background: #5a3b2a; margin-top: 5px; overflow: hidden; box-shadow: inset 0 3px 0 rgba(0,0,0,.25); }
+.bar { height: 12px; border-radius: 8px; background: #5a3b2a; margin-top: 2px; overflow: hidden; box-shadow: inset 0 3px 0 rgba(0,0,0,.25); }
 .bar i { display: block; height: 100%; width: 100%; border-radius: 10px; background: linear-gradient(#8ff07c, #45b83a); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.35); transition: width .12s steps(3); }
 .bar i.mid { background: linear-gradient(#ffe07a, #f0a92a); } .bar i.low { background: linear-gradient(#ff8a7a, #d8382c); }
 .bar i.big { background: linear-gradient(#c9a2ff, #8a55e0); }
@@ -67,7 +67,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .bar.clay u, .bar.clay s { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; text-decoration: none; }
 .bar.clay u { background: rgba(60, 20, 10, .75); }          /* crumble line */
 .bar.clay s { background: rgba(255, 255, 255, .7); }        /* the clay you start with */
-.lives { margin-top: 5px; display: flex; gap: 5px; align-items: center; height: 14px; }
+.lives { margin-top: 4px; display: flex; gap: 4px; align-items: center; height: 10px; }
 .lives b { width: 13px; height: 13px; border-radius: 50%; background: var(--pcol); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.4); }
 .lives b.gone { background: #c9b8a0; opacity: .5; }
 .buffs { position: absolute; right: 8px; bottom: 6px; font-size: 13px; font-weight: 900; }
@@ -100,10 +100,30 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .loading .pb { width: 320px; height: 26px; border-radius: 14px; background: var(--cream); box-shadow: var(--clay-shadow); margin-top: 18px; overflow: hidden; }
 .loading .pb i { display: block; height: 100%; width: 0; background: var(--red); border-radius: 14px; }
 
-/* touch controls (mobile / Android) */
+/* touch controls (phones / tablets): floating stick on the left half, big buttons on the right */
 .touch { position: absolute; inset: 0; pointer-events: none; display: none; }
 .touch.on { display: block; }
-.touch .stick { position: absolute; left: 6%; bottom: 10%; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,244,223,.35); pointer-events: auto; }
-.touch .stick i { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: var(--cream); box-shadow: var(--clay-shadow); }
-.touch .tb { position: absolute; width: 74px; height: 74px; border-radius: 50%; pointer-events: auto; font-family: 'Lilita One'; font-size: 15px; display: flex; align-items: center; justify-content: center; box-shadow: var(--clay-shadow); color: #fff; }
+.touch .pad { position: absolute; left: 0; top: 18%; bottom: 0; width: 48%; pointer-events: auto; touch-action: none; }
+.touch .stick { position: absolute; left: 15%; top: 72%; width: 136px; height: 136px; margin: -68px; border-radius: 50%; background: rgba(255,244,223,.22); border: 3px solid rgba(255,244,223,.55); pointer-events: none; opacity: .55; transition: opacity .15s; }
+.touch .stick.live { opacity: 1; transition: none; }
+.touch .stick i { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: var(--cream); box-shadow: var(--clay-shadow); }
+.touch .tb { position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none; font-family: 'Lilita One'; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; box-shadow: var(--clay-shadow); border: 3px solid rgba(255,255,255,.7); text-shadow: 0 2px 0 rgba(0,0,0,.25); transition: transform .06s; }
+.touch .tb.down { transform: scale(.9); filter: brightness(1.15); }
+.touch .tb b { font-weight: 400; font-size: 15px; } .touch .tb small { font-family: 'Nunito'; font-weight: 800; font-size: 11px; opacity: .9; }
+/* the four action buttons in a diamond, like a gamepad's face buttons:
+   grab on top, punch on the left, bomb on the right, jump at the bottom */
+.touch .tb.act { --d: 82px; --g: 70px; width: var(--d); height: var(--d); margin: calc(var(--d) / -2); }
+.touch .dia { position: absolute; right: calc(5% + 100px + env(safe-area-inset-right)); bottom: calc(7% + 96px); width: 0; height: 0; }
+.touch .grab { left: 0; top: calc(var(--g) * -1); background: #3d8bff; }
+.touch .punch { left: calc(var(--g) * -1); top: 0; background: #f2b21c; }
+.touch .bomb { left: var(--g); top: 0; background: #e8473a; }
+.touch .jump { left: 0; top: var(--g); background: #4ad15a; }
+.touch .tb.act b { font-size: 14px; }
+.touch .pause { left: calc(14px + env(safe-area-inset-left)); top: 12px; width: 46px; height: 46px; background: rgba(58,36,24,.7); } .touch .pause b { font-size: 18px; }
+@media (max-height: 420px) { .touch .tb.act { --d: 70px; --g: 60px; } .touch .dia { right: calc(5% + 84px); bottom: calc(6% + 80px); } }
+html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: fixed; inset: 0; z-index: 99; display: none; align-items: center; justify-content: center; background: #9fd3f2; color: #3a2418; font: 28px 'Lilita One', sans-serif; text-align: center; padding: 20px; }
+@media (orientation: portrait) { html.touchdev body::after { display: flex; } }
 @media (max-width: 900px) { .slots { grid-template-columns: repeat(2, 200px); } .slot { height: 250px; } .slot img { width: 90px; height: 90px; } .card { width: 170px; } }
+
+/* phones in landscape: smaller HUD cards so the arena shows */
+@media (max-height: 500px) { .hud-top { top: 6px; gap: 8px; padding-left: 64px; } .card { width: 120px; padding: 4px 8px 4px 44px; } .card img { width: 34px; height: 34px; } }
