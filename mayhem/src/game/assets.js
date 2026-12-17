@@ -5,11 +5,20 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { clayify } from '../render/clayMaterial.js';
 import { makeClayFxUniforms } from './clayDamage.js';
 
+// The cast: toy clay wrestlers built by tools/blender/build_cast_proto.py (… rig), all on the one shared
+// skeleton that the Ballistica-ported movement, punch, grab/throw and knockout code drives.
+// `mat` = material prefix in the glb (clay_<mat>_<part>), used by palette swaps.
 export const CHARACTERS = {
-  titan: { name: 'TITAN', file: 'models/titan.glb', tagline: 'Colossal upper body. Questionable legs.', speed: 0.94, power: 1.25, mass: 1.25, scale: 1.0,
-    palettes: [{}, { trunks: 0x2a5bd0, belt: 0xd8d8e0 }, { trunks: 0x2d8a3e, boot: 0x5a3320 }, { trunks: 0x1d1d22, belt: 0xe24a3c }] },
-  relampago: { name: 'EL RELÁMPAGO', file: 'models/relampago.glb', tagline: 'Masked high-flyer. All speed, all style.', speed: 1.1, power: 0.9, mass: 0.85, scale: 0.97,
-    palettes: [{}, { mask: 0xd23a3a, pants: 0xd23a3a, trim: 0xf2f2f2 }, { mask: 0x2a2a30, pants: 0x2a2a30, trim: 0xe8b830 }, { mask: 0xf0e8d8, pants: 0x7a3fb0, trim: 0x2fb6c0 }] },
+  titan: { name: 'TITAN', file: 'models/cast/titan.glb', mat: 'tit', tagline: 'Walrus moustache. Immovable.', speed: 0.94, power: 1.25, mass: 1.25, scale: 1.0,
+    palettes: [{}, { trunks: 0x2a5bd0, band: 0xd8d8e0 }, { trunks: 0x2d8a3e, boot: 0x5a3320 }, { trunks: 0x1d1d22, band: 0xe24a3c }] },
+  relampago: { name: 'EL RELÁMPAGO', file: 'models/cast/relampago.glb', mat: 'rel', tagline: 'Masked high-flyer. All speed, all style.', speed: 1.1, power: 0.9, mass: 0.85, scale: 0.97,
+    palettes: [{}, { mask: 0xd23a3a, pants: 0xd23a3a }, { mask: 0x2a2a30, pants: 0x2a2a30, bolt: 0xe8b830 }, { mask: 0xf0e8d8, pants: 0x7a3fb0 }] },
+  doble: { name: 'DOBLE', file: 'models/cast/doble.glb', mat: 'dob', tagline: 'Two faces. Never where you think.', speed: 1.04, power: 0.95, mass: 0.9, scale: 0.97,
+    palettes: [{}, { tunic: 0xc23a3a, cape: 0xc23a3a }, { tunic: 0x2f6fd0, cape: 0x2f6fd0, lining: 0xf2c14e }, { tunic: 0x2a2a30, cape: 0x2a2a30, lining: 0xe24a3c }] },
+  sonrisa: { name: 'SONRISA', file: 'models/cast/sonrisa.glb', mat: 'son', tagline: 'The mascot who jumped the rail.', speed: 1.0, power: 1.0, mass: 1.0, scale: 0.97,
+    palettes: [{}, { jersey: 0x2a5bd0, shorts: 0xefe6d2 }, { jersey: 0x2d8a3e, foam: 0xe8b830 }, { jersey: 0x1d1d22, foam: 0xe24a3c }] },
+  casco: { name: 'CASCO', file: 'models/cast/casco.glb', mat: 'cas', tagline: 'Never takes the helmet off.', speed: 1.07, power: 1.05, mass: 1.05, scale: 0.97,
+    palettes: [{}, { stripe: 0x2fb6c0, glove: 0x2fb6c0, trim: 0x2fb6c0 }, { stripe: 0xe8b830, glove: 0xe8b830, trim: 0xe8b830, leather: 0x3a2a5a }, { helmet: 0x2a2a30, pad: 0x2a2a30, shoulder: 0x2a2a30, stripe: 0xe24a3c, glove: 0xe24a3c, trim: 0xe24a3c }] },
 };
 
 const loader = new GLTFLoader();
@@ -39,7 +48,8 @@ export class Assets {
     const src = this.chars[key].scene;
     const root = SkeletonUtils.clone(src);
     const overrides = {};
-    for (const [k, v] of Object.entries(palette)) overrides[`${key}_${k}`] = { color: v };
+    const pre = CHARACTERS[key].mat || key;
+    for (const [k, v] of Object.entries(palette)) overrides[`${pre}_${k}`] = { color: v };
     const fx = makeClayFxUniforms();   // per character: dents + squash (game/clayDamage.js)
     clayify(root, overrides, { fx });
     root.userData.clayFx = fx;

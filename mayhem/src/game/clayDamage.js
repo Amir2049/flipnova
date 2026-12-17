@@ -51,6 +51,10 @@ export class ClayDamage {
       }
       this.allowed.set(m, keep);
     }
+    if (neck === Infinity) {   // one-mesh characters (the toy cast): the neck line is the neck bone's rest height
+      model.updateMatrixWorld(true);
+      model.traverse((o) => { if (o.isBone && o.name === 'neck') neck = o.getWorldPosition(_v).y - model.position.y; });
+    }
     this.neckY = neck; uniforms.uDentTop.value = neck;
     this.dents = [];          // { p: bind-space centre, depth, target, r }
     this.flat = 0; this.flatV = 0; this.hold = 0; this.t = 0;

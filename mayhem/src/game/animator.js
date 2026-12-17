@@ -15,6 +15,7 @@ const NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw',
   'upperarmL', 'forearmL', 'handL', 'thighL', 'shinL', 'footL', 'eyeL', 'lidL', 'browL',
   'upperarmR', 'forearmR', 'handR', 'thighR', 'shinR', 'footR', 'eyeR', 'lidR', 'browR'];
 const SIDES = [['L', 1], ['R', -1]];
+const MAX_STRETCH = 3.5;   // how far a clay arm may stretch (x its rest length)
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _qp = new THREE.Quaternion();
 
 export class Animator {
@@ -204,7 +205,16 @@ export class Animator {
         if (W.exact) { H.p.copy(W.tgt); H.v.set(0, 0, 0); }
         else for (let i = 0; i < steps; i++) { H.v.addScaledVector(W.tgt.clone().sub(H.p), W.gain).multiplyScalar(1 - PUNCH.fistDamp); H.p.add(H.v); }
       }
+      // short clay arms stretch to reach the target (rubber-clay punch); back to rest length otherwise
+      const fa = B['forearm' + S], hd = B['hand' + S], rf = this.rest['forearm' + S], rh = this.rest['hand' + S];
+      fa.position.copy(rf.lp); hd.position.copy(rh.lp);
       if (H.w > 0.01) {
+        const want = this._w(H.p, s, new THREE.Vector3());
+        B['upperarm' + S].updateMatrixWorld(true);
+        const shw = B['upperarm' + S].getWorldPosition(new THREE.Vector3());
+        const len = (rf.lp.length() + rh.lp.length()) * this.model.scale.x, d = shw.distanceTo(want);
+        const st = Math.min(MAX_STRETCH, Math.max(1, (d / (len * 0.97) - 1) * H.w + 1));
+        if (st > 1.001) { fa.position.multiplyScalar(st); hd.position.multiplyScalar(st); fa.updateMatrixWorld(true); }
         const pole = this._w(new THREE.Vector3(sg * 0.6, -0.5, -1), s, new THREE.Vector3()).sub(this.model.position);
         solveTwoBone(B['upperarm' + S], B['forearm' + S], B['hand' + S], this._w(H.p, s, new THREE.Vector3()), pole, H.w);
       }

@@ -25,7 +25,8 @@ export const TRAITS = {
   heavy: { label: 'HEAVY', color: 0xb5562e, mods: { slamPush: 1.5, slamRadius: 1.3, knock: 0.65, spring: 0.85, rope: 0.85 },
     blurb: 'bigger, wider slams; slams barely move you; springs and ropes give less' },
 };
-export const NATIVE = { relampago: 'rubber', titan: 'heavy' };
+// the new cast borrows the two built traits until their own (SLICK, FOAM, PADDED: docs/CHARACTER_DIRECTION.md) exist
+export const NATIVE = { relampago: 'rubber', titan: 'heavy', doble: 'rubber', sonrisa: 'rubber', casco: 'heavy' };
 /** names for the combinations, shown when someone holds both (the rules come from the channels) */
 export const COMBOS = { 'heavy+rubber': 'BOUNCE QUAKE: heavy slams that bounce you up for the next one' };
 export const comboName = (a, b) => COMBOS[[a, b].sort().join('+')] || null;

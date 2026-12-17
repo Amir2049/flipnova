@@ -6,6 +6,7 @@ import { RAPIER, GROUPS, G, groups } from './world.js';
 import { Animator } from './animator.js';
 import { Ragdoll } from './ragdoll.js';
 import { CHARACTERS } from './assets.js';
+const BODY = { k: 0.375 * 1.1 / 0.53, kx: 0.26 / 0.2, sh: [0.26, 0.86] };   // arm reach and shoulder of the first skeleton
 import { clamp, angleDiff } from '../core/rng.js';
 import { PUNCH, punchPower, punchHit } from './punch.js';
 export { punchPower, punchHit };
@@ -445,10 +446,15 @@ export class Fighter {
   _measureRig() {
     const R = this.anim.rest, s = this.anim.baseScale;
     const sh = R.upperarmL.wp, el = R.forearmL.wp, wr = R.handL.wp;
-    // the fitted full reach (0.53 from the shoulder) = our arm, wrist to fist included (+10 %)
+    // drawn arm: the fitted full reach (0.53 from the shoulder) = our arm, wrist to fist included (+10 %)
     const k = (sh.distanceTo(el) + el.distanceTo(wr)) * 1.1 * s / PUNCH.reach;
     const kx = Math.abs(sh.x) * s / PUNCH.shoulder[0];
-    this.rig = { k, kx, sh: new THREE.Vector3(Math.abs(sh.x) * s, sh.y * s, sh.z * s), torsoY: sh.y * s - PUNCH.shoulder[1] * k, shZ: sh.z * s };
+    this.visRig = { k, kx, sh: new THREE.Vector3(Math.abs(sh.x) * s, sh.y * s, sh.z * s), torsoY: sh.y * s - PUNCH.shoulder[1] * k, shZ: sh.z * s };
+    // gameplay: Ballistica gives every character the same spaz body, so the fist path, reach and hit
+    // region are the same for all of them. BODY = the first skeleton, on which every punch number was
+    // tuned. The toy cast's short clay arms follow it and stretch to the fist (animator.js).
+    const kb = BODY.k * s;
+    this.rig = { k: kb, kx: BODY.kx * s, sh: new THREE.Vector3(BODY.sh[0] * s, BODY.sh[1] * s, 0), torsoY: BODY.sh[1] * s - PUNCH.shoulder[1] * kb, shZ: 0 };
   }
   /** Ballistica torso-space point -> our yaw-frame local point (metres) */
   _bsLocal(x, y, z, out) { const r = this.rig; return out.set(x * r.kx, r.torsoY + y * r.k, r.shZ + z * r.k); }
@@ -927,7 +933,7 @@ export class Fighter {
       celebrate: this.celebrate, hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
       accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),
       // for the Ballistica limb targets (spaz_pose.cc)
-      yaw: this.yaw, headTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.head) : 0, hipTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.pelvis) : 0, rig: this.rig, runGas: this.runGas, stick: Math.min(1, Math.hypot(this.input.mx, this.input.mz)),
+      yaw: this.yaw, headTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.head) : 0, hipTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.pelvis) : 0, rig: this.visRig, runGas: this.runGas, stick: Math.min(1, Math.hypot(this.input.mx, this.input.mz)),
       fist: this.fist, punchRight: this.punchRight, punchMs: (this.game.time - (this.punchStartT ?? -9)) * 1000,
       holdPos: this._holdPos(), grabMs: (this.game.time - (this.grabPressT ?? -9)) * 1000,
       throwMs: (this.game.time - (this.lastThrow?.t ?? -9)) * 1000, cursed: this.buffs.curseT > 0,
@@ -953,7 +959,7 @@ export class Fighter {
       // the whole puppet leans with the ODE torso (stand-body tilt, sway), pivoting at torso height
       const q = this.os.torso.q;
       this.model.quaternion.set(q[1], q[2], q[3], q[0]);
-      const h = this.rig.torsoY;
+      const h = this.visRig.torsoY;
       _v.set(0, h, 0).applyQuaternion(this.model.quaternion);
       this.model.position.set(t.x, t.y - TUNE.centerY + h, t.z).sub(_v);
     }

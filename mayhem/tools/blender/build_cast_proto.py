@@ -329,8 +329,9 @@ def casco():
     P.append(region("cas_trim", C["stripe"], both(lambda s: [cap((0.07 * s, -0.135, 0.56), (0.12 * s, -0.13, 0.34), 0.02)]), thumbs=0, seed=76, lumpiness=0.3, voxel=0.005))
     P.append(region("cas_buckle", C["buckle"], [box((0, -0.15, 0.315), (0.04, 0.012, 0.025), r=0.008)], kind="gloss", rough=0.3, thumbs=0, seed=77, lumpiness=0.1, voxel=0.004))
     # armour: big layered shoulder pads (the T silhouette), elbow and knee pads
-    pads = both(lambda s: [ell((0.25 * s, 0.0, 0.6), (0.15, 0.13, 0.07)), ell((0.33 * s, 0.0, 0.55), (0.12, 0.12, 0.06)),   # oversized: wider than the helmet
-                           ell((0.39 * s, 0.0, 0.5), (0.085, 0.105, 0.05)),
+    P.append(region("cas_shoulder", C["pad"], both(lambda s: [ell((0.25 * s, 0.0, 0.6), (0.15, 0.13, 0.07)), ell((0.33 * s, 0.0, 0.55), (0.12, 0.12, 0.06)),   # oversized: wider than the helmet
+                                                            ell((0.39 * s, 0.0, 0.5), (0.085, 0.105, 0.05))]), thumbs=4, seed=82, lumpiness=0.6))
+    pads = both(lambda s: [
                            ball((0.31 * s, -0.03, 0.43), 0.042), ell((0.1 * s, -0.06, 0.2), (0.055, 0.035, 0.05))])
     P.append(region("cas_pad", C["pad"], pads, thumbs=4, seed=78, lumpiness=0.6))
     P.append(region("cas_glove", C["glove"], both(lambda s: [ball((0.345 * s, -0.045, 0.35), 0.078), ell((0.335 * s, -0.03, 0.41), (0.06, 0.06, 0.035))]), thumbs=4, seed=79))
@@ -340,15 +341,126 @@ def casco():
     return P
 
 
+# ----------------------------------------------------------------------------- game rig
+# The game drives every fighter through ONE skeleton (src/game/animator.js, ragdoll.js, the Ballistica
+# spaz port): same bone names as build_character.py. Each prototype gets that skeleton fitted to its own
+# proportions; the animator reads rest poses from the model, so short toy limbs just work.
+# Per character (L side = +X, Blender Z-up, faces -Y): shoulder, wrist, hand tip, hip, ankle, toe,
+# neck height, head top, head ellipsoids, bone radii (torso, arm, leg), parts bound rigidly to one bone.
+RIG = dict(
+    relampago=dict(sh=(0.15, 0, 0.52), wr=(0.25, -0.03, 0.38), ha=(0.275, -0.045, 0.31), hip=(0.085, 0, 0.31), an=(0.1, -0.01, 0.1), toe=(0.1, -0.15, 0.06),
+                   neck=0.58, top=1.1, heads=[((0, 0, 0.84), (0.25, 0.235, 0.255)), ((0, -0.07, 0.655), (0.15, 0.15, 0.085))], r=(0.16, 0.06, 0.08),
+                   head=["rel_mask", "rel_bolt", "rel_holes", "rel_eye", "rel_brow", "rel_nose", "rel_mouth", "rel_beard"], chest=[], hand_l=[]),
+    titan=dict(sh=(0.36, 0.0, 0.7), wr=(0.48, -0.05, 0.4), ha=(0.51, -0.09, 0.27), hip=(0.15, 0, 0.28), an=(0.155, -0.02, 0.08), toe=(0.155, -0.19, 0.04),
+               neck=0.82, top=1.2, heads=[((0, -0.13, 0.99), (0.2, 0.19, 0.2)), ((0, -0.19, 0.89), (0.15, 0.12, 0.08))], r=(0.3, 0.13, 0.11),
+               head=["tit_band", "tit_eye", "tit_nose", "tit_hair"], chest=[], hand_l=[]),
+    doble=dict(sh=(0.13, 0, 0.53), wr=(0.245, -0.04, 0.385), ha=(0.265, -0.055, 0.32), hip=(0.07, 0, 0.3), an=(0.08, 0, 0.09), toe=(0.08, -0.22, 0.08),
+               neck=0.6, top=1.2, heads=[((0, 0, 0.86), (0.215, 0.205, 0.27))], r=(0.15, 0.055, 0.065),
+               head=["dob_skin", "dob_hair", "dob_eye", "dob_nose", "dob_paint"], chest=["dob_ruff", "dob_clasp", "dob_cape", "dob_lining"], hand_l=[]),
+    sonrisa=dict(sh=(0.17, 0, 0.5), wr=(0.285, -0.03, 0.37), ha=(0.3, -0.045, 0.3), hip=(0.09, 0, 0.27), an=(0.1, -0.01, 0.09), toe=(0.1, -0.17, 0.06),
+                 sh_l=(0.17, 0, 0.5), el_l=(0.33, -0.02, 0.6), wr_l=(0.4, -0.04, 0.74), ha_l=(0.42, -0.06, 0.86),     # the raised foam-finger arm
+                 neck=0.6, top=1.25, heads=[((0, 0, 0.93), (0.31, 0.285, 0.3)), ((0, -0.02, 0.7), (0.24, 0.22, 0.1))], r=(0.19, 0.06, 0.07),
+                 head=["son_head", "son_eye", "son_shine", "son_brow", "son_cheek", "son_mouth", "son_teeth", "son_tongue", "son_tuft", "son_zip"], chest=[], hand_l=["son_foam"]),
+    casco=dict(sh=(0.17, 0, 0.53), wr=(0.33, -0.03, 0.39), ha=(0.35, -0.05, 0.31), hip=(0.09, 0, 0.26), an=(0.1, 0, 0.1), toe=(0.1, -0.18, 0.06),
+               neck=0.62, top=1.22, heads=[((0, 0, 0.9), (0.27, 0.27, 0.3)), ((0, -0.1, 0.72), (0.2, 0.17, 0.1))], r=(0.19, 0.07, 0.08),
+               head=["cas_helmet", "cas_stripe", "cas_visor", "cas_streak", "cas_glint"], chest=[], hand_l=[], upperarm=["cas_shoulder"]),
+)
+
+
+def rig_bones(R):
+    mxv = lambda p: (-p[0], p[1], p[2])
+    lerp3 = lambda a, b, t: tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+    hz, nz = R["hip"][2], R["neck"]
+    z1, z2 = hz + (nz - hz) * 0.33, hz + (nz - hz) * 0.66
+    B = [("root", (0, 0, 0), (0, 0.12, 0), None, False),
+         ("hips", (0, 0, hz), (0, 0, z1), "root", True), ("spine", (0, 0, z1), (0, 0, z2), "hips", True),
+         ("chest", (0, 0, z2), (0, 0, nz), "spine", True), ("neck", (0, 0, nz), (0, 0, nz + 0.03), "chest", True),
+         ("head", (0, 0, nz + 0.03), (0, 0, R["top"]), "neck", True), ("jaw", (0, -0.06, nz + 0.08), (0, -0.13, nz + 0.07), "head", False)]
+    hc, hs = R["heads"][0]
+    ey = hc[1] - hs[1] * 0.9
+    for s, f in (("L", lambda p: p), ("R", mxv)):
+        sh, wr, ha = R["sh"], R["wr"], R["ha"]
+        el = lerp3(sh, wr, 0.5)
+        el = (el[0], el[1] + 0.012, el[2])                    # a hint of elbow bend for the IK pole
+        if s == "L" and "sh_l" in R:
+            sh, el, wr, ha = R["sh_l"], R["el_l"], R["wr_l"], R["ha_l"]
+            f = lambda p: p
+        kn = lerp3(R["hip"], R["an"], 0.5); kn = (kn[0], kn[1] - 0.012, kn[2])
+        B += [(f"upperarm.{s}", f(sh), f(el), "chest", True), (f"forearm.{s}", f(el), f(wr), f"upperarm.{s}", True), (f"hand.{s}", f(wr), f(ha), f"forearm.{s}", True),
+              (f"thigh.{s}", f(R["hip"]), f(kn), "hips", True), (f"shin.{s}", f(kn), f(R["an"]), f"thigh.{s}", True), (f"foot.{s}", f(R["an"]), f(R["toe"]), f"shin.{s}", True),
+              (f"eye.{s}", f((0.09, ey, hc[2])), f((0.09, ey - 0.05, hc[2])), "head", False),
+              (f"lid.{s}", f((0.09, ey, hc[2])), f((0.09, ey - 0.04, hc[2])), "head", False),
+              (f"brow.{s}", f((0.09, ey, hc[2] + 0.06)), f((0.09, ey - 0.04, hc[2] + 0.06)), "head", False)]
+    return B
+
+
+def _seg_dist(p, a, b):
+    ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / max(1e-9, ab.length_squared)))
+    return (p - (a + ab * t)).length
+
+
+def skin_proto(parts, arm, R, k=14.0):
+    """weights by distance: each bone is a capsule of its radius, each head an ellipsoid; the nearest
+    (in units of radius) wins, blending only where two are nearly tied (the joints)."""
+    rt, ra, rl = R["r"]
+    radius = dict(hips=rt, spine=rt, chest=rt, upperarm=ra, forearm=ra * 0.9, hand=ra * 1.2, thigh=rl, shin=rl * 0.9, foot=rl * 0.9)
+    segs = []
+    for b in arm.data.bones:
+        if not b.use_deform or b.name in ("neck", "head"):
+            continue
+        segs.append((b.name, Vector(b.head_local), Vector(b.tail_local), radius[b.name.split(".")[0]]))
+    names = [b.name for b in arm.data.bones]
+    rigid = {n: "head" for n in R["head"]}
+    rigid.update({n: "chest" for n in R["chest"]}); rigid.update({n: "hand.L" for n in R["hand_l"]})
+    for ob in parts:
+        for n in names:
+            ob.vertex_groups.new(name=n)
+        fixed = next((bn for pre, bn in rigid.items() if ob.name.startswith(pre)), None)
+        if any(ob.name.startswith(n) for n in R.get("upperarm", [])):     # armour plates ride their own arm, each side
+            mw = ob.matrix_world
+            for v in ob.data.vertices:
+                ob.vertex_groups["upperarm.L" if (mw @ v.co).x > 0 else "upperarm.R"].add([v.index], 1.0, "REPLACE")
+        elif fixed:
+            ob.vertex_groups[fixed].add(range(len(ob.data.vertices)), 1.0, "REPLACE")
+        else:
+            mw = ob.matrix_world
+            for v in ob.data.vertices:
+                p = mw @ v.co
+                d = {}
+                for bn, a, b, r in segs:
+                    d[bn] = _seg_dist(p, a, b) / r
+                dh = min(Vector(((p.x - c[0]) / s[0], (p.y - c[1]) / s[1], (p.z - c[2]) / s[2])).length for c, s in R["heads"])
+                if dh <= 1.15 and p.z > R["neck"] - 0.03:      # inside the head volume (chin included): all head
+                    ob.vertex_groups["head"].add([v.index], 1.0, "REPLACE")
+                    continue
+                d["head"] = dh * 1.15
+                best = sorted(d.items(), key=lambda kv: kv[1])[:3]
+                w = [(bn, math.exp(-k * (x - best[0][1]))) for bn, x in best]
+                tot = sum(x for _, x in w)
+                for bn, x in w:
+                    if x / tot > 0.03:
+                        ob.vertex_groups[bn].add([v.index], x / tot, "REPLACE")
+        mod = ob.modifiers.new("Armature", "ARMATURE"); mod.object = arm
+        ob.parent = arm
+
+
 SPECS = dict(relampago=relampago, titan=titan, doble=doble, sonrisa=sonrisa, casco=casco)
+RIGGED = "rig" in argv[2:]          # ... -- <out_dir> <names> rig : skinned game models <out_dir>/<name>.glb
 os.makedirs(OUT, exist_ok=True)
 for who in WHO:
     reset_scene()
     parts = SPECS[who]()
     bake_vertex_ao(parts, rays=16, dist=0.12, strength=0.85)
-    ob = join(parts, f"proto_{who}")
+    if RIGGED:
+        arm = build_armature(f"{who}_rig", rig_bones(RIG[who]))
+        arm["clay_character"] = who
+        skin_proto(parts, arm, RIG[who])
+        ob = join(parts, f"{who}_body")
+    else:
+        ob = join(parts, f"proto_{who}")
     bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     h = max(v.z for v in bb) - min(v.z for v in bb)
     w = max(v.x for v in bb) - min(v.x for v in bb)
-    print(f"[proto] {who}: height {h:.2f} m, width {w:.2f} m, {len(ob.data.vertices)} verts")
-    export_glb(os.path.join(OUT, f"proto_{who}.glb"))
+    print(f"[proto] {who}: height {h:.2f} m, width {w:.2f} m, {len(ob.data.vertices)} verts" + (" (rigged)" if RIGGED else ""))
+    export_glb(os.path.join(OUT, f"{who}.glb" if RIGGED else f"proto_{who}.glb"))

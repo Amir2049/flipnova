@@ -180,9 +180,16 @@ How Doble vs Relámpago got there:
 - **Caveat.** The current fighters were measured mid-animation, and the prototypes in a static rest pose, so the numbers compare shapes, not final poses.
 
 ## Status
-- **Done:** five static clay blockouts (Sonrisa and Casco added) (`public/models/proto/`, built by `tools/blender/build_cast_proto.py`), close-up and back views, and the in-game readability test with metrics.
-- **Not done:**
-  - Rigging. The shared skeleton needs new proportions, since the arms are much shorter.
-  - Animation, face shape keys, in-game swap of the characters.
-  - Echo, SLICK, and the three Awakenings.
-- **Next:** pick a fix for Doble's silhouette, then rig and replace the two current characters. Both current fighters are worse at game size than their prototypes.
+- **In the game (playable):** all five (Relámpago, Titan, Doble, Sonrisa, Casco) replace the first two wrestlers. They run on the same character code as before, the Ballistica port: ODE spaz body, turning, walk and run, punch, grab, hold and throw, knockout ragdoll, and bots.
+  - **How:** `build_cast_proto.py -- public/models/cast <names> rig` gives each prototype the game's one shared skeleton (the same bone names as `build_character.py`), fitted to its own proportions. Skinning is by distance to each bone's capsule. The head volume (chin included) binds 100 % to the head; Doble's ruff and cape bind to the chest, Sonrisa's foam finger to its hand, and Casco's shoulder plates to each upper arm.
+  - **One body for gameplay:** in Ballistica every character has the same spaz body, so the fist path, reach and hit region are the same for everyone (`BODY` in `fighter.js`, taken from the first skeleton, on which all punch numbers were tuned). The drawn arm follows its own toy proportions and stretches up to 3.5× toward the fist (`animator.js`). Measured: drawn hand to hitbox 1.2 cm at the hit.
+  - **Traits:** Doble and Sonrisa borrow RUBBER, Casco borrows HEAVY, until SLICK, FOAM and PADDED are built.
+  - **Bot profiles:** our own tuning on the two Ballistica shapes, not Ballistica numbers.
+- **Checks run (real game):** `npm test` 44/44; scenarios on ODE 50/50; on Rapier 49/50 (`crate_footing`, which already failed before this change). A 5-bot match on ODE: 0 console errors, bots fight and throw each other off. Pose sheet (walk, run, punch, lift, jump) for all five. The single-file build opens from disk with 0 errors (47.9 MB, was 30.9 MB).
+- **Known weak spots:**
+  - The stretched punching arm on Relámpago and Casco reads as a thin stick, because the stretch sits at the elbow.
+  - Sonrisa's foam-finger arm is only raised at rest: walk and punch drive both hands, so he punches with the finger.
+  - Doble's cape is rigid to the chest.
+  - No face animation (blink, mouth): the prototypes have no lid or mouth bones bound.
+  - Not playtested by a person.
+- **Not done:** Echo, SLICK, FOAM, PADDED, ARRANQUE, and the Awakenings. The `models/titan.glb` and `relampago.glb` files from the first cast are kept only for lookdev and comparison.

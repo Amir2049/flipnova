@@ -7,7 +7,7 @@ const players = arg('players', 'bot:titan,bot:relampago').split(',').map((s, i) 
 const at = arg('at', '90,400').split(',').map(Number), tag = arg('tag', 'look');
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: +arg('w', 960), height: +arg('h', 540) });
-await page.goto(`${srv.url}?mizan=1&quality=${arg('quality', 'high')}&seed=${arg('seed', 1234)}`);
+await page.goto(`${srv.url}?mizan=1&quality=${arg('quality', 'high')}&seed=${arg('seed', 1234)}${arg('ode', '') ? '&ode=1' : ''}`);
 await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
 await page.evaluate(([p, post, preset, ev]) => { MIZAN.manual(true); if (preset) MIZAN.setPreset(preset); MIZAN.setPost(post !== '0'); MIZAN.start(p); if (ev) (0, eval)(ev); }, [players, arg('post', '1'), arg('preset', ''), arg('eval', '')]);
 let f = 0;

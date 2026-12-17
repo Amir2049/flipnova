@@ -19,9 +19,13 @@ html = html.replace(css_tag[0], '<style>' + css + '</style>')
 js_tag = re.search(r'<script type="module"[^>]*src="\./([^"]+)"[^>]*></script>', html)
 js = (src / js_tag[1]).read_text().replace('</script', '<\\/script')
 files = {}
+# lookdev-only models the game never fetches: the static prototypes and the first two wrestlers
+SKIP = {'models/relampago.glb', 'models/titan.glb'}
 for d in ('models', 'audio', 'ode'):
-    for p in sorted((src / d).glob('*')):
-        files[f'{d}/{p.name}'] = [MIME.get(p.suffix, 'application/octet-stream'), b64(p)]
+    for p in sorted((src / d).rglob('*')):
+        k = p.relative_to(src).as_posix()
+        if p.is_file() and k not in SKIP and not k.startswith('models/proto/'):
+            files[k] = [MIME.get(p.suffix, 'application/octet-stream'), b64(p)]
 shim = """<script>
 // every game file is inside this page: answer the game's fetch() from here, so it runs from a plain file
 (() => {

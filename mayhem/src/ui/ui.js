@@ -96,7 +96,7 @@ export class UI {
   // ------------------------------------------------------------------ title
   title() {
     const g = this.g;
-    if (!g.match || !g.attract) g.startMatch([0, 1, 2, 3].map((i) => ({ name: 'BOT', charKey: CHAR_KEYS[i % 2], palette: CHARACTERS[CHAR_KEYS[i % 2]].palettes[i >> 1], isBot: true, skill: 0.75 })), { attract: true });
+    if (!g.match || !g.attract) g.startMatch([0, 1, 2, 3].map((i) => ({ name: 'BOT', charKey: CHAR_KEYS[i % CHAR_KEYS.length], palette: CHARACTERS[CHAR_KEYS[i % CHAR_KEYS.length]].palettes[i >> 1], isBot: true, skill: 0.75 })), { attract: true });
     const L = this.layers.title;
     L.innerHTML = '';
     const logo = el('div', 'logo');
@@ -225,7 +225,7 @@ export class UI {
     this.slots.forEach((s, i) => {
       if (s) { const ck = CHAR_KEYS[s.char]; players.push({ name: 'P' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false }); }
       else if (this.lobbyOpts.fill || (joined.length === 1 && players.length + (3 - i) < 2)) {
-        const ck = CHAR_KEYS[(i + 1) % 2], pal = (i + 1) % 4; players.push({ name: 'BOT ' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[pal], pal, color: PLAYER_COLORS[i], isBot: true });
+        const ck = CHAR_KEYS[(i + 1) % CHAR_KEYS.length], pal = (i + 1) % 4; players.push({ name: 'BOT ' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[pal], pal, color: PLAYER_COLORS[i], isBot: true });
       }
     });
     if (players.length < 2) { const ck = CHAR_KEYS[1]; players.push({ name: 'BOT', charKey: ck, palette: CHARACTERS[ck].palettes[1], pal: 1, color: PLAYER_COLORS[1], isBot: true }); }

@@ -25,6 +25,14 @@ const PROFILES = {
   // El Relámpago ~ BomberBotPro: keeps distance, lobs bombs, charges in when close
   relampago: { punchiness: 0.7, throwiness: 0.7, run: true, runDistMin: 6.0, chargeDistMin: 0, chargeDistMax: 2.0,
     chargeSpeedMin: 0.4, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.3 },
+  // the new cast reuses those two shapes with our own tuning (not Ballistica numbers):
+  // Doble keeps distance and throws a lot, Sonrisa brawls, Casco charges from far away
+  doble: { punchiness: 0.6, throwiness: 0.8, run: true, runDistMin: 6.0, chargeDistMin: 0, chargeDistMax: 2.5,
+    chargeSpeedMin: 0.5, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.3 },
+  sonrisa: { punchiness: 0.8, throwiness: 0.4, run: true, runDistMin: 5.0, chargeDistMin: 0, chargeDistMax: 9999,
+    chargeSpeedMin: 0.7, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
+  casco: { punchiness: 0.8, throwiness: 0.3, run: true, runDistMin: 3.0, chargeDistMin: 0, chargeDistMax: 9999,
+    chargeSpeedMin: 1.0, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
 };
 const THINK = 0.25;          // seconds between decisions (Ballistica cadence)
 

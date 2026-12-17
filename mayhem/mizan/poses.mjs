@@ -38,15 +38,19 @@ const POSES = {
   grab_miss: { players: ['relampago', 'titan'], who: 0, wait: 0.2,
     stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3); MIZAN.input('v0', { grab: true }); MIZAN.game.later(0.05, () => MIZAN.input('v0', {}));` },
 };
-const only = arg('only', '') ? arg('only', '').split(',') : Object.keys(POSES);
+// --cast a,b,c : run the chosen poses once per character (the opponent is the next one in the list)
+const CLOSE = !!arg('close', '');
+const CAST = arg('cast', '') ? arg('cast', '').split(',') : null;
+if (CAST) for (const k of Object.keys(POSES)) for (const c of CAST) POSES[`${k}@${c}`] = { ...POSES[k], players: [c, CAST[(CAST.indexOf(c) + 1) % CAST.length]], who: 0 };
+const only = (arg('only', '') ? arg('only', '').split(',') : Object.keys(POSES).filter((k) => !k.includes('@'))).flatMap((k) => CAST ? CAST.map((c) => `${k}@${c}`) : [k]);
 
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: W, height: H });
-await page.goto(`${srv.url}?mizan=1&quality=high&seed=7`);
+await page.goto(`${srv.url}?mizan=1&quality=high&seed=7${arg('ode', '') ? '&ode=1' : ''}`);
 await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
 for (const name of only) {
   const P = POSES[name];
-  const r = await page.evaluate(async ([P]) => {
+  const r = await page.evaluate(async ([P, CLOSE]) => {
     MIZAN.manual(true); MIZAN.setPost(true);
     MIZAN.start(P.players.map((c) => ({ char: c })));
     const g = MIZAN.game;
@@ -55,6 +59,12 @@ for (const name of only) {
     (0, eval)(P.stage);
     MIZAN.step(Math.round(P.wait * 60));
     const f = g.fighters[P.who], c = f.center(new MIZAN.THREE.Vector3());
+    if (CLOSE) { const cv = g.stage.renderer.domElement; for (const e of document.body.querySelectorAll('*')) if (e !== cv && !e.contains(cv)) e.style.visibility = 'hidden'; }
+    if (CLOSE) {   // close look-dev camera on the real posed fighter (the game camera is only moved for this frame)
+      const cam = g.stage.camera, yw = f.yaw;
+      cam.position.set(c.x + Math.sin(yw + 0.6) * 3.0, c.y + 1.3, c.z + Math.cos(yw + 0.6) * 3.0); cam.fov = 30; cam.updateProjectionMatrix();
+      cam.lookAt(c.x, c.y + 0.1, c.z); g.render(1 / 60);
+    }
     g.stage.camera.updateMatrixWorld();
     const s = c.clone().add(new MIZAN.THREE.Vector3(0, 0.25, 0)).project(g.stage.camera);
     const a = f.anim, o = g.fighters[1 - P.who];
@@ -65,7 +75,7 @@ for (const name of only) {
       gear: +(f.gear * f.runGas).toFixed(2), skid: +f.skid.toFixed(2), idleT: +f.idleT.toFixed(2), vy: +f.body.linvel().y.toFixed(2),
       other: P.debugOther ? { pos: o.center(new MIZAN.THREE.Vector3()).toArray().map((v) => +v.toFixed(2)), me: f.body.translation(), bodies, bones: meshY } : undefined,
       layers: a ? { gear: +a.gearAmt.toFixed(2), skid: +a.skidAmt.toFixed(2), strain: +a.strain.toFixed(2), idle: +a.idleAmt.toFixed(2), air: +a.airBlend.toFixed(2) } : null };
-  }, [P]);
+  }, [P, CLOSE]);
   const full = path.join(out, `${name}_full.png`);
   await page.screenshot({ path: full, timeout: 180000 });
   const x = Math.round(r.sx * W - CROP / 2), y = Math.round(r.sy * H - CROP / 2);
