@@ -45,7 +45,7 @@ export class Ropes {
   }
 
   /** test one body: returns the new velocity if it hits the ropes, else null */
-  _hit(p, v, key, time) {
+  _hit(p, v, key, time, k = 1) {
     const C = this.cfg;
     if (p.y < this.mat - 0.2 || p.y > this.top + 0.75) return null;   // under the ring, or flying over the top rope
     const last = this.cool.get(key), since = time - (last?.t ?? -9);
@@ -59,7 +59,7 @@ export class Ropes {
         continue;
       }
       if (vn < C.slowPass) continue;                                    // slow: slip between the ropes
-      const out = Math.min(C.rebound[1], Math.max(C.rebound[0], vn * 1.05));
+      const out = k * Math.min(C.rebound[1], Math.max(C.rebound[0], vn * 1.05));   // k: RUBBER/HEAVY traits
       this.cool.set(key, { t: time, side: s });
       s.def = Math.min(0.5, 0.06 + vn * 0.035); s.vel = 0; s.u = Math.min(0.95, Math.max(0.05, (t + this.P) / (2 * this.P)));
       this.bounces++;
@@ -74,7 +74,7 @@ export class Ropes {
       if (!f.alive || f.heldBy) continue;
       const rag = f.ragdoll.active && !f.ragdoll.pinned;
       const p = f.center(), v = rag ? f.ragdoll.velocity() : f.body.linvel();
-      const nv = this._hit(p, v, f, time);
+      const nv = this._hit(p, v, f, time, f.effects?.mod('rope') ?? 1);
       if (!nv) continue;
       if (rag) f.ragdoll.applyImpulseAll({ x: nv.x - v.x, y: nv.y - v.y, z: nv.z - v.z });
       else f.body.setLinvel({ x: nv.x, y: nv.y, z: nv.z }, true);

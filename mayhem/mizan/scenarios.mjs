@@ -403,6 +403,53 @@ const SCENARIOS = {
     S.hold(0, { jump: true }, 0.05); S.run(0.25); S.hold(0, { jump: true }, 0.05); S.run(0.3);
     const a = C.snapshot()[0].state; S.place(0, -2, 8); S.run(9.5); const b = C.snapshot()[0].state;
     return { ok: a === 'spring' && b === 'soft', detail: 'after slam ' + a + ', 9.8 s later ' + b + '; events ' + JSON.stringify(S.events().filter((e) => e.type === 'clay')) };`,
+  theft_steal: `
+    // Titan (HEAVY) grabs and throws Relámpago (RUBBER): RUBBER pops out; Titan walks over and steals it
+    S.fresh(); S.place(0, -4, 6.2, Math.PI / 2); S.place(1, -3.3, 6.2, -Math.PI / 2);
+    S.f(1).knockout({ x: 0, y: 0, z: 0 }, 3); S.run(0.3);
+    S.hold(0, { grab: true }, 0.05); S.run(0.6);
+    const held = !!S.f(0).holding;
+    S.hold(0, { mx: 1, grab: true }, 0.05); S.run(0.5);
+    const T = MIZAN.game.traits, blob = T.snapshot().blobs[0];
+    if (blob) S.walkTo(0, blob.pos[0], blob.pos[2], 3);
+    const snap = T.snapshot(), ev = S.events().filter((e) => e.type.startsWith('trait'));
+    const p0 = snap.fighters.find((x) => x.who === 'P1'), p1 = snap.fighters.find((x) => x.who === 'P2');
+    return { ok: held && !!blob && p0.stolen === 'rubber' && p1.lost && S.f(0).effects.has('rubber') && S.f(0).effects.has('heavy'),
+      detail: 'held ' + held + '; events ' + JSON.stringify(ev) + '; P1 ' + JSON.stringify(p0) + '; P2 ' + JSON.stringify(p1) };`,
+  theft_reclaim: `
+    // the victim runs to their own blob first and takes it back
+    S.fresh(); S.place(0, -4, 6.2, Math.PI / 2); S.place(1, -3.3, 6.2, -Math.PI / 2);
+    S.f(1).knockout({ x: 0, y: 0, z: 0 }, 0.6); S.run(0.2);
+    S.hold(0, { grab: true }, 0.05); S.run(0.4);
+    S.hold(0, { mx: 1, grab: true }, 0.05); S.run(0.5);
+    S.place(0, -9, 2.5); S.run(1.2);                       // the thrower is elsewhere; the victim gets up (the blob lands meanwhile)
+    const T = MIZAN.game.traits, blob = T.snapshot().blobs[0];
+    if (blob) S.walkTo(1, blob.pos[0], blob.pos[2], 4);
+    const ev = S.events().filter((e) => e.type === 'trait_back'), me = T.snapshot().fighters.find((x) => x.who === 'P2');
+    return { ok: !!blob && ev.some((e) => e.cause === 'reclaim') && !me.lost, detail: 'blob ' + JSON.stringify(blob) + ' back ' + JSON.stringify(ev) + ' P2 ' + JSON.stringify(me) };`,
+  theft_combo_slam: `
+    // HEAVY + stolen RUBBER = BOUNCE QUAKE: a wide heavy slam that bounces you back up
+    S.fresh(); S.place(0, -2, 6.4, Math.PI / 2); S.place(1, -0.6, 6.4, -Math.PI / 2);
+    const T = MIZAN.game.traits, L = T.L;
+    const slam = () => { S.hold(0, { jump: true }, 1 / 60); S.run(0.3); S.hold(0, { jump: true }, 1 / 60);
+      let e = null, peak = 0, vmax = 0;
+      for (let i = 0; i < 80; i++) { S.run(1 / 60); if (!e) { e = S.events().filter((x) => x.type === 'slam').pop() || null; continue; }
+        peak = Math.max(peak, S.pos(0)[1]); vmax = Math.max(vmax, S.f(0).body.linvel().y); }
+      return { e, rise: +(peak - 0.65).toFixed(2), vUp: +vmax.toFixed(2) }; };
+    const plain = slam();
+    S.run(1.5); S.place(0, -2, 6.4, Math.PI / 2); S.place(1, -0.6, 6.4, -Math.PI / 2);
+    const b = L.drop(S.f(1), { x: -2, y: 0.7, z: 6.4 }); b.landed = true; L.step(0.5); L.touch(S.f(0), b); S.run(0.1);
+    MIZAN.clearLogs();
+    const combo = slam();
+    return { ok: plain.e && combo.e && combo.e.bounce && !plain.e.bounce && combo.e.push > 8 && combo.e.r > 2.4 && combo.rise > 0.5 && combo.rise > plain.rise + 0.25,
+      detail: 'heavy slam ' + JSON.stringify(plain) + ' | heavy+rubber slam ' + JSON.stringify(combo) };`,
+  theft_timeout: `
+    // a stolen trait lasts 12 s, then goes home
+    S.fresh(); S.place(0, -6, 6.4); S.place(1, 6, 6.4);
+    const L = MIZAN.game.traits.L, b = L.drop(S.f(1), { x: -6, y: 0.7, z: 6.4 }); b.landed = true; L.step(0.5); L.touch(S.f(0), b);
+    S.run(11.5); const mid = L.traitsOf(S.f(0)).join('+');
+    S.run(1); const after = L.traitsOf(S.f(0)).join('+'), back = L.traitsOf(S.f(1)).join('+');
+    return { ok: mid === 'heavy+rubber' && after === 'heavy' && back === 'rubber', detail: 'at 11.5 s ' + mid + ', at 12.5 s ' + after + ', owner ' + back };`,
 };
 
 const setup = () => {
@@ -425,6 +472,7 @@ const setup = () => {
     place(i, x, z, yaw = 0) { MIZAN.place(i, x, z, yaw); S.run(0.1); },
     run(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let k = 0; k < n; k++) G.frame(1 / 60, false); },
     hold(i, inp, sec) { MIZAN.input('v' + i, inp); S.run(sec); MIZAN.input('v' + i, {}); },
+    walkTo(i, x, z, sec) { for (let k = 0; k < sec * 60; k++) { const p = S.pos(i), dx = x - p[0], dz = z - p[2], d = Math.hypot(dx, dz); if (d < 0.3) break; MIZAN.input('v' + i, { mx: dx / d, mz: dz / d }); S.run(1 / 60); } MIZAN.input('v' + i, {}); S.run(0.1); },
   };
 };
 

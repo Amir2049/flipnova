@@ -1,5 +1,6 @@
 // HTML/CSS UI driven by the game: title (attract mode), lobby/join, HUD, banners, pause, settings, results.
 import * as THREE from 'three';
+import { TRAITS, THEFT } from '../game/traits.js';
 import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { KB_LAYOUTS } from '../core/input.js';
@@ -119,6 +120,7 @@ export class UI {
       <b>Run</b> builds speed: <b>running or spinning punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>. Being carried? <b>Punch</b> to break free.<br>
       <b>Bombs</b>: press to pull one out, press again to throw (3-second fuse). Punch or grab also throws whatever you hold; push the stick to aim, run for distance. Crates and barrels can be thrown too. Bounce on the giant mushroom! Cross the plank bridges to the side islets for power-ups. Run at the ring ropes and they fling you back in.<br>
       <b>Shape the clay</b>: <b>jump, then jump again at the top</b> to <b>SLAM</b> down and shove everyone near you. Slam a soft <b>clay bed</b> and it becomes a <b>spring</b>; a bomb on a bed splatters it into <b>mud</b> (no running, bombs stop in it). Shapes slump back after a few seconds.<br><br>
+      <b>Steal their clay</b>: every wrestler has a <b>trait</b> (Relámpago <b>RUBBER</b>: springs, ropes and your slam bounce you higher; Titan <b>HEAVY</b>: bigger, wider slams). <b>Grab someone and throw them</b> and their trait pops out as a glowing blob: <b>touch it to steal it for 12 s</b> and fight with both. Got thrown? <b>Run to your blob</b> to take it back. Knock the thief off the island and it comes home.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · Start pause
       <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Bot AI ported from Ballistica by Eric Froemling (MIT) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
@@ -244,7 +246,7 @@ export class UI {
       const c = el('div', 'card');
       c.style.setProperty('--pcol', hex(f.color)); c.style.setProperty('--r', (i % 2 ? 0.8 : -0.8) + 'deg');
       const img = el('img'); img.src = this.portrait(f.charKey, players[i].pal ?? 0);
-      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'));
+      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'), el('div', 'traits'));
       top.append(c);
       return c;
     });
@@ -343,6 +345,14 @@ export class UI {
       c.querySelector('.lives').innerHTML = Array.from({ length: g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
       c.querySelector('.wins').textContent = '★'.repeat(m.wins.get(f) || 0);
       c.querySelector('.buffs').textContent = (f.buffs.gloves > 0 ? '🥊' : '') + (f.buffs.bombs > 0 ? '💣×3' : '');
+      // power theft: your trait chip (struck through while someone has it), plus a stolen one with its timer
+      const tr = g.traits?.L, own = tr?.own.get(f), st = tr?.stolen.get(f);
+      const key = own ? own.trait + (own.lost ? '-' : '') + (st ? '|' + st.trait + Math.ceil(st.t) : '') : '';
+      if (c.dataset.tr !== key) {
+        c.dataset.tr = key;
+        const chip = (t, cls, extra = '') => `<span class="tchip ${cls}" style="--tc:#${TRAITS[t].color.toString(16).padStart(6, '0')}">${TRAITS[t].label}${extra}</span>`;
+        c.querySelector('.traits').innerHTML = own ? chip(own.trait, own.lost ? 'lost' : '') + (st ? chip(st.trait, 'stolen', ` <i style="--p:${(st.t / THEFT.stealDur * 100).toFixed(0)}%"></i>`) : '') : '';
+      }
       c.classList.toggle('out', f.lives <= 0 && !f.alive);
     });
     const left = Math.max(0, g.settings.roundTime - m.roundT);

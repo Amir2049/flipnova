@@ -849,6 +849,7 @@ export class Fighter {
   throwHeld(withBomb = false) {
     const h = this._release();
     if (!h) return;
+    if (h.kind === 'fighter') this.game.traits?.onThrow(this, h.ent, this.game);   // power theft: their trait pops out
     if (h.ode) {   // SpazNode::Throw: power from the smoothed stick, force on them for 50 ms after the drop
       const g = this.game, e = h.ent;
       g.ode.throwHeld(this.odeI, withBomb, !!this.input.bomb);

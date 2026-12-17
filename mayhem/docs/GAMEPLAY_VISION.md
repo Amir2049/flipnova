@@ -66,6 +66,79 @@ MIZAN scenarios on both engines:
 
 **Representation.** Each bed is a 9-ring × 36-segment polar mesh. Its heights morph between per-state profiles, which is localised deformation from predefined states, not soft-body simulation. The rule disc and the drawn disc share one radius, so what you see is what the rule uses.
 
+## Built in this phase: POWER THEFT
+Every wrestler is born with one clay **trait**. A trait is an effect with modifiers on channels that other systems already read (`traits.js`).
+
+| Trait | Who | Channels |
+|---|---|---|
+| **RUBBER** | El Relámpago | spring ×1.3, rope ×1.25, `slamBounce` (your slam bounces you 7.5 m/s back up) |
+| **HEAVY** | Titan | slamPush ×1.5, slamRadius ×1.3, knock ×0.65 (others' slams move you less), spring ×0.85, rope ×0.85 |
+
+**The rules.** They use existing buttons only:
+1. **Grab and throw** a wrestler, and their trait pops out as a glowing blob in the trait's colour. It springs about 2 m toward the middle of the land it was on, so a throw off the edge never carries it into the void.
+2. **Touch the blob** after it pops (0.35 s) and you **steal** it for 12 s. You fight with both traits, and they multiply by channel.
+3. The **owner** touching it takes it back at once. Knocked-out wrestlers can't pick anything up.
+4. A stolen trait **goes home** when:
+   - its 12 s end;
+   - the thief is eliminated;
+   - the thief steals another one (one stolen trait at a time, so no stacking).
+5. An untouched blob seeps home after 6 s. You can't take a trait you already have.
+
+**Combination without pair code.** HEAVY + RUBBER is a wide, hard slam that also bounces you up for the next one; the toast calls it **BOUNCE QUAKE**. It comes out of `EffectSet.mod`, and a unit test checks it (spring 1.3 × 0.85, push 1.5, bounce flag).
+
+**What you can read on screen.**
+- The blob is a bobbing, pulsing sphere in the trait colour with a ring under it. It blinks for its last 1.5 s.
+- The thief has a small orb of the stolen colour circling their head, which blinks for the last 2 s.
+- Each player card shows the native trait chip (struck through and grey while lost), plus the stolen chip (dashed, pulsing, with a timer bar).
+- Toasts: DROPPED / STOLE / BACK.
+
+**Design review.**
+- **Decision.** After a throw, do you chase the blob, or the victim, who is now weak and coming for it? As the victim, do you race back or stay safe? Blobs that land near bombs or mud become bait.
+- **Counterplay.** Don't get grabbed (break free by mashing). Run to your blob. Knock the thief off. The thief is marked for 12 s.
+- **Interactions.**
+  - Grabs and throws (the trigger).
+  - Clay slam (push, radius, bounce) and spring beds (launch).
+  - Ropes (rebound) and bots (they chase blobs).
+- **Engines.** Velocities and effects only. The bounce is applied 1/30 s after landing, because the landing kills vertical speed on the impact frame.
+
+**Measured in the real game.**
+- **Scenarios on both engines:**
+  - `theft_steal`: the throw drops RUBBER and Titan walks over and steals it.
+  - `theft_reclaim`: the victim walks to their own blob.
+  - `theft_combo_slam`, heavy slam vs heavy+rubber slam:
+
+    | | push | reach | rises (centre above standing) | upward speed |
+    |---|---|---|---|---|
+    | Rapier, heavy | 8.25 | 2.47 m | 0 m | — |
+    | Rapier, heavy+rubber | 8.25 | 2.47 m | 1.33 m | 7.16 m/s |
+    | ODE, heavy | 8.25 | 2.47 m | 0.46 m (the ODE spaz recoils on its own) | — |
+    | ODE, heavy+rubber | 8.25 | 2.47 m | 0.80 m | 7.13 m/s |
+
+  - `theft_timeout`: both traits at 11.5 s, home at 12.5 s.
+- **Full runs:** ODE 50/50, Rapier 49/50 (`crate_footing`, an older failure).
+- **Unit tests:** 44/44, including 7 for `TraitLogic`.
+- **Bots** (`mizan:bots`, 4 bots, about 114 s):
+
+  | | ODE | Rapier |
+  |---|---|---|
+  | traits dropped | 4 | 7 |
+  | stolen | 3 | 6 |
+  | lost to the void | 0 | 0 |
+  | seeped home | 1 | 1 |
+  | BOUNCE slams | 14 | 12 |
+  | self-falls | 1 | 0 |
+
+- **Before the inward pop:** blobs followed the thrown victim over the edge, and bots stole 0 of 5.
+- **Cost:** `mizan:smoke` simMs p95, measured today on the same machine:
+
+  | | run 1 | run 2 |
+  |---|---|---|
+  | last commit (before theft) | 4.1 ms | 4.8 ms |
+  | with theft | 3.5 ms | 4.0 ms |
+
+  So theft adds nothing measurable. But both are above the 1.8 ms baseline and the 2 ms target: the container is slower today. That is still open.
+- **Not done:** no human playtest yet. Only two traits exist, so the "combination" is one pair. Evolution and custom combos need more traits.
+
 ## Verdicts on the other mechanics in the directive
 Judged with `.claude/skills/gameplay-design-review`.
 
@@ -75,7 +148,7 @@ Judged with `.claude/skills/gameplay-design-review`.
 | 5 | Multi-stage arenas | **Built in spirit**, extend | Player-driven bed states are the stage changes. Next: bridges that crumble after N slams and re-form when someone slams them again. No timers. |
 | 10 | Rule breaker | **Merged into 8** | Only local rules (one bed's elasticity). Global rule flips were rejected: they take control away and confuse. |
 | 7 | Adaptation | **Framework built** (`EffectSet` `adapt`, unit-tested), not yet applied | Apply to freeze and stun-lock effects once Power Theft exists. Our simpler alternatives already in place: cooldowns (slam 0.9 s) and a reshape lock (0.8 s). |
-| 1 | Power theft | **Next phase** | Each wrestler gets one clay **trait**, as an effect: Relámpago *rubber* (springs launch higher, rope rebounds stronger); Titan *heavy* (a slam turns beds into mud-proof packed clay and shoves harder). A **thrown** victim drops their trait as a visible clay blob for 6 s, which anyone can pick up (you can deny it by grabbing it first). Effects compose by channel, so each pair needs no special code. |
+| 1 | Power theft | **Built** (see above) | Next: more traits (e.g. STICKY: you cling to ropes; SLICK: mud doesn't slow you), so that combinations become a real space. |
 | 9 | Awakening | Next phase, after theft | Earned by shaping beds and landing slams near enemies (contextual events, already logged). It **changes rules, not stats**, e.g. your slam makes springs on any ground for 10 s. Short: about 0.6 s squash-and-stretch, camera punch, no cinematic. |
 | 2 | Evolution | Later | It needs 2–3 traits per direction to choose from. It will reuse effect tags (mobility from spring launches and rope bounces; trickery from Echo). Choices only between rounds, never in a live menu. |
 | 12 | Echo | Later, promising | A recorded input and pose history (already deterministic) replays as a grey clay ghost that bots may target. No recursion: echoes cannot make echoes. |

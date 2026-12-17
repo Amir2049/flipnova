@@ -135,6 +135,11 @@ export class Bot {
     // --- our rule: cursed? hug the nearest enemy so the blast takes them too
     if (f.buffs.curseT > 0) { const e = this.target(me); if (e) { const c = e.center(); this.moveTo(me, c.x, c.z, 1); return; } }
 
+    // --- our rule: power theft. Run for a trait blob: your own (take it back) or one you don't have (steal it)
+    const TL = g.traits?.L;
+    const blob = TL && !f.holding && TL.blobs.find((b) => b.landed && g.arena.edgeDistance(b.x, b.z) > 1.0 && (b.owner === f || !TL.traitsOf(f).includes(b.trait)) && Math.hypot(b.x - me.x, b.z - me.z) < (b.owner === f ? 9 : 8));
+    if (blob) { this.moveTo(me, blob.x, blob.z, 1); return; }
+
     // --- our rule: grab a nearby power-up
     const pu = g.items.list.find((i) => i.kind === 'powerup' && i.landed && i.pu !== 'curse' && (i.pu !== 'health' || f.hp < 700 || f.buffs.curseT > 0) &&
       Math.hypot(i.body.translation().x - me.x, i.body.translation().z - me.z) < 4);

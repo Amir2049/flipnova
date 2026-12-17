@@ -14,7 +14,7 @@ import { makeClayMaterial } from '../render/clayMaterial.js';
 export const CLAY = {
   spring: { dur: 9, power: 12.5, cooldown: 0.45 },
   mud: { dur: 7, grow: 1.5, move: 0.5 },
-  slam: { minAir: 0.15, maxFall: 2.5, dive: 11, cooldown: 0.9, radius: 1.9, push: 5.5, lift: 3.2, stun: 0.35 },
+  slam: { minAir: 0.15, maxFall: 2.5, dive: 11, cooldown: 0.9, radius: 1.9, push: 5.5, lift: 3.2, stun: 0.35, bounce: 7.5 },
   reshapeAfter: 0.8,      // a bed that just changed ignores the next change for this long
   warn: 1.5,              // blink this long before reverting
 };
@@ -123,7 +123,7 @@ export class ClayBeds {
         const v = f.body.linvel();
         if (v.y < 1.5) {
           if (f.state === 'ko' && f.ragdoll?.active && !f.ragdoll.pinned) f.ragdoll.applyImpulseAll({ x: 0, y: CLAY.spring.power * 0.7, z: 0 });
-          else f.body.setLinvel({ x: v.x, y: CLAY.spring.power, z: v.z }, true);
+          else f.body.setLinvel({ x: v.x, y: CLAY.spring.power * (f.effects?.mod('spring') ?? 1), z: v.z }, true);
           if (f.state === 'normal') { f.anim?.jumped?.(); f.airT = 1; }
           this.springCD.set(f, game.time + CLAY.spring.cooldown);
           b.kick = 1;
@@ -152,15 +152,16 @@ export class ClayBeds {
   }
 
   _impact(f, c, feet, game) {
-    const S = CLAY.slam;
+    const S = CLAY.slam, E = f.effects;
+    const R = S.radius * (E?.mod('slamRadius') ?? 1), push = S.push * (E?.mod('slamPush') ?? 1);   // traits (traits.js)
     const b = this.at(c.x, c.z, feet, 0.15);
     let hits = 0;
     for (const o of game.fighters) {
       if (o === f || !o.alive || o.heldBy) continue;
       const p = o.center(), dx = p.x - c.x, dz = p.z - c.z, dist = Math.hypot(dx, dz);
-      if (dist > S.radius || Math.abs(p.y - c.y) > 1.2) continue;
-      const k = 1 - dist / S.radius, nx = dist > 1e-3 ? dx / dist : 1, nz = dist > 1e-3 ? dz / dist : 0;
-      const dv = { x: nx * S.push * (0.4 + k), y: S.lift, z: nz * S.push * (0.4 + k) };
+      if (dist > R || Math.abs(p.y - c.y) > 1.2) continue;
+      const k = 1 - dist / R, nx = dist > 1e-3 ? dx / dist : 1, nz = dist > 1e-3 ? dz / dist : 0, kn = o.effects?.mod('knock') ?? 1;
+      const dv = { x: nx * push * (0.4 + k) * kn, y: S.lift * kn, z: nz * push * (0.4 + k) * kn };
       if (o.ragdoll?.active && !o.ragdoll.pinned) o.ragdoll.applyImpulseAll(dv);
       else { const v = o.body.linvel(); o.body.setLinvel({ x: v.x + dv.x, y: Math.max(v.y, 0) + dv.y, z: v.z + dv.z }, true); }
       if (o.state === 'normal') o.stun = Math.max(o.stun || 0, S.stun);
@@ -170,14 +171,18 @@ export class ClayBeds {
     for (const it of game.items.list) {
       if (it.dead || it.heldBy) continue;
       const p = it.body.translation();
-      if (Math.hypot(p.x - c.x, p.z - c.z) < S.radius) { const v = it.body.linvel(); it.body.setLinvel({ x: v.x, y: v.y + 4, z: v.z }, true); }
+      if (Math.hypot(p.x - c.x, p.z - c.z) < R) { const v = it.body.linvel(); it.body.setLinvel({ x: v.x, y: v.y + 4, z: v.z }, true); }
+    }
+    if (E?.flag('slamBounce') && f.state === 'normal') {   // RUBBER: the slam bounces you back up, ready for the next
+      // a beat after the landing (the landing itself kills vertical speed on the impact frame)
+      game.later(1 / 30, () => { if (f.alive && f.state === 'normal' && !f.heldBy) { const v = f.body.linvel(); f.body.setLinvel({ x: v.x, y: CLAY.slam.bounce, z: v.z }, true); f.anim?.jumped?.(); f.airT = 1; } });
     }
     const shaped = b ? b.L.slam() : false;
     game.vfx.puff(c.x, feet + 0.1, c.z, { count: 12, color: shaped ? COLORS.spring : 0xe8dcc0, size: 0.32, speed: 4, flat: true });
     game.audio.play('land_heavy', { pos: c, vol: 1, pitch: 0.8 });
     game.camera?.punch?.(0.06);
     if (shaped) { b.kick = 1; game.audio.play('bounce_pad', { pos: c, pitch: 0.6 }); }
-    game.log('slam', { who: f.name, hits, bed: b ? this.beds.indexOf(b) : -1, shaped });
+    game.log('slam', { who: f.name, hits, bed: b ? this.beds.indexOf(b) : -1, shaped, r: +R.toFixed(2), push: +push.toFixed(2), bounce: !!E?.flag('slamBounce') });
   }
 
   _shape(b, dt) {
