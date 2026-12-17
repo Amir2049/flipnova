@@ -114,6 +114,25 @@ Inspired by the "Taobao Mascot" portrait in the player's reference: the *style* 
 
 Readability (same test as below, 4 prototypes): before the raised arm, his silhouette overlapped Relámpago's at **0.70 close / 0.73 wide** (two round heads on small bodies, the worst pair of the cast). With the finger raised above the head it drops to **0.54 / 0.58**, in line with the other pairs; against Titan 0.51 / 0.51, against Doble 0.46 / 0.49.
 
+### 5. CASCO: the stunt rider (new, helmet-inspired)
+Inspired by the bottom-right portrait in the player's reference: a full-face racing helmet with a dark visor over padded shoulders. Only that idea is used; the model, colours and details are our own. He is a grown man in racing leathers who never takes the helmet off: you never see his face, only two small eye glints through the smoke.
+
+| | |
+|---|---|
+| Silhouette | A tall egg helmet on **oversized, layered shoulder armour that sticks out past the helmet**: a T shape from the gameplay camera, with chunky boots |
+| Proportions | 1.22 m tall, 0.95 m wide at the shoulder armour; helmet 0.54 m wide, 0.6 m tall (about half the height) |
+| Personality | Silent daredevil. Never talks, gives a thumbs-up after every crash, his own included |
+| Palette | Pearl helmet and armour `#e6e1d6`, orange racing stripe, gloves and suit trim `#e0632a`, smoked visor `#1b2130` with a pale reflection streak, black leathers `#2a2a30`, gold belt buckle |
+| Face | None, the visor hides it. Two pale-blue glints `#cfe6f2` are his eyes; animation can move and squash them (a blink is the glints flattening) |
+| Head | Smooth glossy visor shell that wraps the helmet, lower edge dipping at the centre; a chin bar; the stripe runs from the visor over the top to a small tail fin |
+| Clothes | One-piece racing leathers with orange trim stripes, belt, elbow and knee pads, big orange gloves, chunky boots |
+| Role | Charger: straight-line speed, rams, ring-rope launches |
+| Core ability (planned) | **ARRANQUE**: hold run for 0.6 s to rev (the glints narrow), release to dash 5 m in a straight line; anyone hit is knocked down, and a rope at the end flings him back the other way. His trait: **PADDED**, the shoulder armour halves knockback from side hits. To be judged with the gameplay-design-review skill before building. |
+| Awakening (planned) | **VUELTA**: for 6 s each dash leaves a skid trail of clay on the floor that trips fighters who run across it |
+| Animation | Leans forward like he is on a bike, revs on the spot when idle, turns his whole body instead of his head |
+
+Readability (5 prototypes): in colour he is the easiest to spot (white dome with a black band). His silhouette is the weakest of the cast, though. Before the big shoulder armour it overlapped Relámpago at 0.62 close / 0.71 wide (egg head on a small body). With the armour, Relámpago drops to 0.58 / 0.67, but Doble rises to **0.71 / 0.71** (both read as "wide below, narrow on top"), the highest pair in the cast. Fixes are still open: shorter armour plus a bigger helmet fin, or a scarf.
+
 ## Measured from the real gameplay camera
 `node mizan/cast-readability.mjs` places the current fighters and the prototypes side by side on the real arena and shoots them with the real `GroupCamera`:
 - the normal two-player framing (fov 25°);
@@ -161,7 +180,7 @@ How Doble vs Relámpago got there:
 - **Caveat.** The current fighters were measured mid-animation, and the prototypes in a static rest pose, so the numbers compare shapes, not final poses.
 
 ## Status
-- **Done:** four static clay blockouts (Sonrisa added) (`public/models/proto/`, built by `tools/blender/build_cast_proto.py`), close-up and back views, and the in-game readability test with metrics.
+- **Done:** five static clay blockouts (Sonrisa and Casco added) (`public/models/proto/`, built by `tools/blender/build_cast_proto.py`), close-up and back views, and the in-game readability test with metrics.
 - **Not done:**
   - Rigging. The shared skeleton needs new proportions, since the arms are much shorter.
   - Animation, face shape keys, in-game swap of the characters.

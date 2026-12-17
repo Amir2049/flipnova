@@ -19,7 +19,7 @@ from clay_lib import *
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if argv else "/tmp"
-WHO = (argv[1] if len(argv) > 1 else "relampago,titan,doble,sonrisa").split(",")
+WHO = (argv[1] if len(argv) > 1 else "relampago,titan,doble,sonrisa,casco").split(",")
 
 
 def surf(c, s, x, z, k=1.0, back=False):
@@ -279,7 +279,68 @@ def sonrisa():
     return P
 
 
-SPECS = dict(relampago=relampago, titan=titan, doble=doble, sonrisa=sonrisa)
+def casco():
+    """CASCO, the stunt rider: a grown man in racing leathers who never takes his full-face helmet off.
+    A pearl helmet with a smoked glossy visor (two small eye glints show through), an orange racing stripe
+    ending in a little tail fin, a chin bar; wide padded shoulders give him a T silhouette."""
+    C = dict(helmet="#e6e1d6", stripe="#e0632a", visor="#1b2130", glint="#cfe6f2", leather="#2a2a30", pad="#e6e1d6",
+             glove="#e0632a", boot="#2a2a30", sole="#6b6b70", buckle="#c9a646")
+    HC, HS = (0, 0, 0.9), (0.27, 0.27, 0.3)
+    P = []
+    P.append(region("cas_helmet", C["helmet"], [ell(HC, HS), ell((0, -0.1, 0.72), (0.2, 0.17, 0.1))], thumbs=3, seed=71, voxel=0.009, lumpiness=0.35))
+    # racing stripe over the top, front to back, ending in a small tail fin
+    stripe = []
+    for k in range(34):
+        f = math.radians(-52 + k * 5)
+        for dx in (-0.028, 0.0, 0.028):
+            stripe.append(ball((dx, HS[1] * math.sin(f) * 0.97, HC[2] + HS[2] * math.cos(f) * 0.97), 0.022))
+    stripe += [cap((0, 0.2, 1.1), (0, 0.29, 1.0), 0.03), ell((0, 0.25, 1.06), (0.014, 0.06, 0.05))]
+    P.append(region("cas_stripe", C["stripe"], stripe, thumbs=0, seed=72, lumpiness=0.3, voxel=0.006))
+    # smoked visor: one smooth glossy shell that wraps the helmet, a lens shape whose lower edge dips at the centre
+    VK, VW = 1.022, 0.24
+    def top(x): return 1.0 - 0.05 * (x / VW) ** 2
+    def bot(x): return 0.775 + 0.16 * (x / VW) ** 2
+    N, M = 72, 18                       # a grid laid out in the lens itself, so its edges are clean curves
+    def lp(u, j):
+        x = u / N * 2 * VW - VW
+        return tuple(surf(HC, HS, x, bot(x) + (top(x) - bot(x)) * j / M, VK))
+    verts = [lp(u, j) for u in range(N + 1) for j in range(M + 1)]
+    faces = [(u * (M + 1) + j, (u + 1) * (M + 1) + j, (u + 1) * (M + 1) + j + 1, u * (M + 1) + j + 1) for u in range(N) for j in range(M)]
+    me = bpy.data.meshes.new("cas_visor"); me.from_pydata(verts, [], faces); me.update()
+    v = bpy.data.objects.new("cas_visor", me); bpy.context.scene.collection.objects.link(v)
+    v.data.materials.append(clay_material("cas_visor", C["visor"], 0.12, "gloss"))
+    bpy.ops.object.select_all(action="DESELECT"); v.select_set(True)
+    m = v.modifiers.new("thick", "SOLIDIFY"); m.thickness = 0.014; m.offset = -1
+    bpy.context.view_layer.objects.active = v; bpy.ops.object.modifier_apply(modifier="thick")
+    for f in v.data.polygons: f.use_smooth = True
+    P.append(v)
+    # a soft reflection streak across the upper visor, like the light of the arena on it
+    streak = clay_material("cas_streak", "#9aa6b8", 0.15, "gloss")
+    for i in range(-12, 5):
+        x = i * 0.011
+        q = uv_sphere(f"cas_streak{i}", surf(HC, HS, x, top(x) - 0.04 - 0.02 * (x / VW) ** 2, VK + 0.004), 0.0075, (1.6, 0.3, 0.5), 8, 6, streak); apply_transform(q); P.append(q)
+    glint = clay_material("cas_glint", C["glint"], 0.2, "gloss")
+    for sx in (1, -1):    # his eyes, just visible through the smoke
+        g = uv_sphere(f"cas_glint{sx}", surf(HC, HS, 0.075 * sx, 0.87, VK + 0.004), 0.02, (1, 0.35, 0.8), 12, 8, glint); apply_transform(g); P.append(g)
+    # racing leathers: barrel chest, belt with a gold buckle, black collar
+    P.append(region("cas_leather", C["leather"], [ell((0, 0, 0.45), (0.19, 0.145, 0.15)), ell((0, -0.03, 0.38), (0.17, 0.14, 0.1)), ell((0, 0, 0.6), (0.12, 0.11, 0.04)),
+                    ell((0, 0, 0.27), (0.17, 0.14, 0.07))] + both(lambda s: [cap((0.17 * s, 0, 0.53), (0.33 * s, -0.03, 0.39), 0.055),
+                    cap((0.09 * s, 0, 0.26), (0.1 * s, 0, 0.14), 0.072)]), thumbs=8, seed=75))
+    P.append(region("cas_trim", C["stripe"], both(lambda s: [cap((0.07 * s, -0.135, 0.56), (0.12 * s, -0.13, 0.34), 0.02)]), thumbs=0, seed=76, lumpiness=0.3, voxel=0.005))
+    P.append(region("cas_buckle", C["buckle"], [box((0, -0.15, 0.315), (0.04, 0.012, 0.025), r=0.008)], kind="gloss", rough=0.3, thumbs=0, seed=77, lumpiness=0.1, voxel=0.004))
+    # armour: big layered shoulder pads (the T silhouette), elbow and knee pads
+    pads = both(lambda s: [ell((0.25 * s, 0.0, 0.6), (0.15, 0.13, 0.07)), ell((0.33 * s, 0.0, 0.55), (0.12, 0.12, 0.06)),   # oversized: wider than the helmet
+                           ell((0.39 * s, 0.0, 0.5), (0.085, 0.105, 0.05)),
+                           ball((0.31 * s, -0.03, 0.43), 0.042), ell((0.1 * s, -0.06, 0.2), (0.055, 0.035, 0.05))])
+    P.append(region("cas_pad", C["pad"], pads, thumbs=4, seed=78, lumpiness=0.6))
+    P.append(region("cas_glove", C["glove"], both(lambda s: [ball((0.345 * s, -0.045, 0.35), 0.078), ell((0.335 * s, -0.03, 0.41), (0.06, 0.06, 0.035))]), thumbs=4, seed=79))
+    P.append(region("cas_boot", C["boot"], both(lambda s: [ell((0.1 * s, -0.035, 0.085), (0.09, 0.13, 0.075)), ball((0.1 * s, -0.14, 0.075), 0.06),
+                                                         cap((0.1 * s, 0, 0.1), (0.1 * s, 0, 0.16), 0.075)]), thumbs=4, seed=80))
+    P.append(region("cas_sole", C["sole"], both(lambda s: [ell((0.1 * s, -0.045, 0.022), (0.095, 0.145, 0.025))]), thumbs=0, seed=81, lumpiness=0.3))
+    return P
+
+
+SPECS = dict(relampago=relampago, titan=titan, doble=doble, sonrisa=sonrisa, casco=casco)
 os.makedirs(OUT, exist_ok=True)
 for who in WHO:
     reset_scene()
