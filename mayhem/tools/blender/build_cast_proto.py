@@ -19,7 +19,7 @@ from clay_lib import *
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if argv else "/tmp"
-WHO = (argv[1] if len(argv) > 1 else "relampago,titan,doble").split(",")
+WHO = (argv[1] if len(argv) > 1 else "relampago,titan,doble,sonrisa").split(",")
 
 
 def surf(c, s, x, z, k=1.0, back=False):
@@ -218,7 +218,60 @@ def doble():
     return P
 
 
-SPECS = dict(relampago=relampago, titan=titan, doble=doble)
+
+def sonrisa():
+    """SONRISA, the mascot who jumped the rail: a grown man in a giant round foam mascot head with a
+    painted grin. His real stubbly chin shows in the neck gap; hairy forearms and shins; a big foam
+    finger. Painted flat costume eyes (not bulging): the one cast member whose face never changes."""
+    C = dict(head="#e3b23c", cheek="#e07a5f", mouth="#7a2a22", teeth="#f2ecdc", tuft="#d0702c", skin="#c48a62",
+             stub="#3a2a22", jersey="#b8433a", stripe="#efe6d2", shorts="#2f3d5c", shoe="#efe6d2", sole="#b8433a", foam="#5aa05a", zip="#8a8a86")
+    HC, HS = (0, 0, 0.93), (0.31, 0.285, 0.3)
+    P = []
+    P.append(region("son_head", C["head"], [ell(HC, HS), ell((0, -0.02, 0.7), (0.24, 0.22, 0.1))], thumbs=8, seed=51, voxel=0.009, lumpiness=0.7))
+    # the neck gap: his own chin, stubbled, peeking out under the foam head
+    P.append(region("son_skin", C["skin"], [ell((0, -0.06, 0.6), (0.11, 0.1, 0.06)), ell((0, 0, 0.56), (0.08, 0.08, 0.05))] +
+                    [cap((-0.17, 0, 0.5), (-0.27, -0.03, 0.36), 0.05), ball((-0.285, -0.04, 0.32), 0.068),
+                     cap((0.17, 0, 0.5), (0.33, -0.02, 0.6), 0.05), cap((0.33, -0.02, 0.6), (0.4, -0.04, 0.74), 0.048)], thumbs=8, seed=52))
+    stub = [ball(tuple(Vector((x, -0.06, 0.6)) + Vector((0, -0.1 * math.sqrt(max(0, 1 - (x / 0.11) ** 2 - ((z - 0.6) / 0.06) ** 2)) - 0.004, z - 0.6))), 0.006)
+            for x in [i * 0.022 for i in range(-4, 5)] for z in (0.575, 0.592, 0.61) if (x / 0.11) ** 2 + ((z - 0.6) / 0.06) ** 2 < 0.9]
+    hairs = [cap((-0.2 - 0.012 * k, -0.035, 0.46 - 0.025 * k), (-0.215 - 0.012 * k, -0.052, 0.452 - 0.025 * k), 0.005) for k in range(4)] + \
+        [cap((0.34 + 0.014 * k, -0.06, 0.62 + 0.03 * k), (0.345 + 0.014 * k, -0.075, 0.635 + 0.03 * k), 0.005) for k in range(4)] + \
+        both(lambda s: [cap((0.09 * s + 0.015 * (k % 2) * s, -0.072, 0.16 + 0.025 * k), (0.1 * s + 0.015 * (k % 2) * s, -0.078, 0.172 + 0.025 * k), 0.005) for k in range(4)])
+    P.append(region("son_stubble", C["stub"], stub + hairs, thumbs=0, seed=53, lumpiness=0.1, voxel=0.0035))
+    # sports jersey with a round belly, white stripes; shorts; hairy shins; big sneakers
+    P.append(region("son_jersey", C["jersey"], [ell((0, 0, 0.42), (0.19, 0.155, 0.15)), ell((0, -0.04, 0.37), (0.17, 0.15, 0.11))] +
+                    both(lambda s: [ball((0.17 * s, 0, 0.5), 0.065)]), thumbs=8, seed=54))
+    P.append(region("son_stripe", C["stripe"], [ball((math.sin(a) * 0.192, -math.cos(a) * 0.165 - 0.012, 0.44), 0.018) for a in [i / 30 * 2 * math.pi for i in range(30)]] +
+                    both(lambda s: [ball((math.sin(a) * 0.066 + 0.19 * s, -math.cos(a) * 0.066, 0.47), 0.013) for a in [i / 12 * 2 * math.pi for i in range(12)]]), thumbs=0, seed=55, lumpiness=0.3, voxel=0.005))
+    P.append(region("son_shorts", C["shorts"], [ell((0, 0, 0.27), (0.18, 0.15, 0.07))] + both(lambda s: [cap((0.09 * s, 0, 0.26), (0.1 * s, 0, 0.2), 0.08)]), thumbs=6, seed=56))
+    P.append(region("son_legs", C["skin"], both(lambda s: [cap((0.095 * s, 0, 0.2), (0.1 * s, -0.01, 0.1), 0.05)]), thumbs=2, seed=57))
+    P.append(region("son_shoe", C["shoe"], both(lambda s: [ell((0.1 * s, -0.04, 0.07), (0.085, 0.13, 0.065)), ball((0.1 * s, -0.14, 0.065), 0.055)]), thumbs=3, seed=58))
+    P.append(region("son_sole", C["sole"], both(lambda s: [ell((0.1 * s, -0.045, 0.02), (0.09, 0.14, 0.022))]), thumbs=0, seed=59, lumpiness=0.3))
+    # the giant foam finger on his right hand: an asymmetric shape no one else has
+    P.append(region("son_foam", C["foam"], [ell((0.41, -0.05, 0.8), (0.1, 0.085, 0.11)), cap((0.42, -0.06, 0.86), (0.47, -0.08, 1.2), 0.054), ball((0.47, -0.08, 1.2), 0.058), ell((0.35, -0.1, 0.85), (0.035, 0.04, 0.03))], thumbs=4, seed=60, voxel=0.007))
+    # painted costume face: flat eyes looking slightly different ways, a big D grin with one tooth missing, blush
+    paint = clay_material("son_eyewhite", "#f4efe2", 0.5, "clay")
+    dots = clay_material("pupil", "#141012", 0.3, "gloss")
+    for sx, lk in ((1, 0.25), (-1, -0.05)):
+        c = surf(HC, HS, 0.11 * sx, 1.0)
+        w = uv_sphere(f"son_eye{sx}", c + Vector((0, 0.012, 0)), 0.07, (1, 0.25, 1.25), 24, 10, paint)
+        w.rotation_euler = Vector((0, -1, 0)).rotation_difference(-(c - Vector(HC)).normalized()).to_euler(); apply_transform(w)
+        d = surf(HC, HS, 0.11 * sx + lk * 0.06, 0.99, 1.02)
+        q = uv_sphere(f"son_pupil{sx}", d, 0.026, (1, 0.35, 1.2), 14, 8, dots); apply_transform(q)
+        P += [w, q]
+    P.append(region("son_cheek", C["cheek"], both(lambda s: [ell(tuple(surf(HC, HS, 0.205 * s, 0.875, 1.005)), (0.045, 0.016, 0.03))]), thumbs=0, seed=61, lumpiness=0.2, voxel=0.005))
+    mouth = [ell(tuple(surf(HC, HS, x, 0.84 - 0.6 * (0.13 ** 2 - x * x) ** 0.5 * 0.5, 1.0)), (0.026, 0.014, 0.03)) for x in [i * 0.02 for i in range(-6, 7)]] + \
+        [ell(tuple(surf(HC, HS, x, 0.865, 1.0)), (0.024, 0.014, 0.018)) for x in [i * 0.02 for i in range(-6, 7)]]
+    P.append(region("son_mouth", C["mouth"], mouth, thumbs=0, seed=62, lumpiness=0.2, voxel=0.005))
+    P.append(region("son_teeth", C["teeth"], [box(tuple(surf(HC, HS, x, 0.872, 1.012)), (0.008, 0.004, 0.012), r=0.004) for x in (-0.08, -0.05, -0.02, 0.04, 0.07)], thumbs=0, seed=63, lumpiness=0.1, voxel=0.0035))   # one missing
+    # three hair tufts on top, and the costume zipper down the back of the head
+    tuft = [[(0.0 + dx, 0.0, 1.21), (dx * 1.6, -0.03, 1.29), (dx * 2.4 - 0.02, -0.08, 1.31)] for dx in (-0.03, 0.0, 0.03)]
+    P.append(region("son_tuft", C["tuft"], strands(tuft, 0.03, 0.6), thumbs=0, seed=64, lumpiness=0.3, voxel=0.005))
+    P.append(region("son_zip", C["zip"], [box(tuple(surf(HC, HS, 0, z, 1.01, back=True)), (0.012, 0.004, 0.006), r=0.003) for z in [0.68 + i * 0.03 for i in range(14)]], thumbs=0, seed=65, lumpiness=0.1, voxel=0.0035))
+    return P
+
+
+SPECS = dict(relampago=relampago, titan=titan, doble=doble, sonrisa=sonrisa)
 os.makedirs(OUT, exist_ok=True)
 for who in WHO:
     reset_scene()

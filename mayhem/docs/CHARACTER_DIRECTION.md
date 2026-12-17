@@ -95,6 +95,25 @@ After this pass, the silhouette overlaps from the gameplay camera are still at o
 | Awakening (planned) | **ESPEJO**, earned by landing hits while an echo distracts. His back face opens its eyes; for 6 s two echoes mirror him, and hits pop them one by one. |
 | Animation | Tiptoes and sways, steps sideways, bows after every hit, freezes in a "who, me?" pose when idle |
 
+### 4. SONRISA: the crowd-pleaser (new, mascot-inspired)
+Inspired by the *kind* of character the stadium-mascot portraits in the player's reference show: a person inside a giant foam head. No existing mascot, brand or logo is copied. He is a grown man in a costume, not a kid or an animal: his own stubbly chin shows in the neck gap, and his forearms and shins are hairy.
+
+| | |
+|---|---|
+| Silhouette | A giant round foam head on a small body, **right arm always raised** with a green foam "number one" finger sticking up past the head. Lopsided on purpose: the only cast member whose outline is asymmetric |
+| Proportions | 1.33 m tall, 0.89 m wide with the finger; head 0.62 m wide (about 45 % of the height) |
+| Personality | A team mascot who jumped the rail. Loud, cheerful, never stops performing |
+| Palette | Foam head mustard `#e3b23c`, coral cheeks `#e07a5f`, mouth maroon `#7a2a22`, orange tufts `#d0702c`, jersey red `#b8433a` with cream stripes, navy shorts `#2f3d5c`, cream sneakers with red soles, foam finger green `#5aa05a` |
+| Face | **Painted, flat costume eyes** (no lids, no bulge) looking slightly different ways, a wide D grin with one tooth missing, blush cheeks. It never changes expression: the joke is that a frozen grin takes the hits |
+| Head | Three orange hair tufts on top; a costume zipper down the back of the head |
+| Clothes | Sports jersey over a round belly, navy shorts, big sneakers, a foam finger |
+| Role | Support and crowd: momentum, buffs for teammates |
+| Core ability (planned) | **HYPE**: each hit he lands, or each time he is hit and gets up, fills a crowd meter. At full, a pump of the foam finger gives teammates within 3 m +15 % punch and run for 5 s. His trait: **FOAM**, a softer head: his own knockback taken from punches is 0.85×, and his headbutt-style grabs bounce instead of stunning. To be judged with the gameplay-design-review skill before building. |
+| Awakening (planned) | **LA OLA**: the arena crowd stands and roars (SFX, no music); for 6 s every fighter he passes is pushed slightly in his run direction, like a wave |
+| Animation | Bouncy stadium hops, pumps the finger after every hit, waves at the crowd when idle, and when knocked out his head spins a quarter turn on his shoulders |
+
+Readability (same test as below, 4 prototypes): before the raised arm, his silhouette overlapped Relámpago's at **0.70 close / 0.73 wide** (two round heads on small bodies, the worst pair of the cast). With the finger raised above the head it drops to **0.54 / 0.58**, in line with the other pairs; against Titan 0.51 / 0.51, against Doble 0.46 / 0.49.
+
 ## Measured from the real gameplay camera
 `node mizan/cast-readability.mjs` places the current fighters and the prototypes side by side on the real arena and shoots them with the real `GroupCamera`:
 - the normal two-player framing (fov 25°);
@@ -142,7 +161,7 @@ How Doble vs Relámpago got there:
 - **Caveat.** The current fighters were measured mid-animation, and the prototypes in a static rest pose, so the numbers compare shapes, not final poses.
 
 ## Status
-- **Done:** three static clay blockouts (`public/models/proto/`, built by `tools/blender/build_cast_proto.py`), close-up and back views, and the in-game readability test with metrics.
+- **Done:** four static clay blockouts (Sonrisa added) (`public/models/proto/`, built by `tools/blender/build_cast_proto.py`), close-up and back views, and the in-game readability test with metrics.
 - **Not done:**
   - Rigging. The shared skeleton needs new proportions, since the arms are much shorter.
   - Animation, face shape keys, in-game swap of the characters.

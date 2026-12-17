@@ -19,7 +19,7 @@ await page.evaluate(async () => {
   for (const it of [...G.items.list]) G.items.remove(it);
   const Z = 5.6;
   MIZAN.place(0, -5.0, Z, 0); MIZAN.place(1, -3.1, Z, 0); MIZAN.step(200);   // past the FIGHT! banner
-  const protos = [['relampago', -1.0, 0.97], ['titan', 1.25, 1.0], ['doble', 3.4, 0.97]];
+  const protos = [['relampago', -1.0, 0.97], ['titan', 1.25, 1.0], ['doble', 3.4, 0.97], ['sonrisa', 5.5, 0.97]];
   window.__cast = [];
   for (const [n, x, s] of protos) {
     const g = await A.loadGLB(`models/proto/proto_${n}.glb`);
@@ -33,8 +33,8 @@ await page.evaluate(async () => {
 const shoot = async (tag, spread) => {
   const rects = await page.evaluate((spread) => {
     const G = MIZAN.game, cam = G.camera, Z = 5.6;
-    const pts = spread ? [{ x: -11, y: 0.6, z: -6 }, { x: 11, y: 0.6, z: 7.5 }, { x: -5, y: 0.6, z: Z }, { x: 3.4, y: 0.6, z: Z }]
-      : [{ x: -5, y: 0.6, z: Z }, { x: 3.4, y: 0.6, z: Z }];
+    const pts = spread ? [{ x: -11, y: 0.6, z: -6 }, { x: 11, y: 0.6, z: 7.5 }, { x: -5, y: 0.6, z: Z }, { x: 5.5, y: 0.6, z: Z }]
+      : [{ x: -5, y: 0.6, z: Z }, { x: 5.5, y: 0.6, z: Z }];
     const V = G.fighters[0].center().constructor;
     cam.update(0, pts.map((p) => new V(p.x, p.y, p.z)), { snap: true });
     G.stage.render(0, G.time);
