@@ -66,6 +66,7 @@ export const LIGHT_PRESETS = {
   studio: { key: [0xfff0d8, 3.1], keyDir: [-5, 11, 6], fill: [0x9fc4ff, 0.55], fillDir: [6, 4, -5], hemi: [0xd9e8ff, 0xc9a77e, 0.58], env: 0.3, exposure: 1.0, bg: 0x9fd3f2, fog: 0xa9d4ee, sky: [0x5fa8e0, 0xcfe8f6, 0x1d5f93] },
   golden: { key: [0xffc98f, 3.4], keyDir: [-8, 6, 3], fill: [0x8fa8ff, 0.7], fillDir: [7, 3, -6], hemi: [0xffd9b8, 0x8c6a5a, 0.6], env: 0.28, exposure: 0.95, bg: 0xf4b98a, fog: 0xf1c7a0, sky: [0x8a9ad8, 0xffd2a8, 0x6a4a78] },
   overcast: { key: [0xf2f4ff, 1.6], keyDir: [-2, 12, 3], fill: [0xdfe8ff, 0.5], fillDir: [4, 6, -4], hemi: [0xe6eeff, 0xb5a690, 1.25], env: 0.45, exposure: 1.05, bg: 0xc9d6e2, fog: 0xd3dde6, sky: [0xa9b8c8, 0xdfe6ec, 0x56687a] },
+  portrait: { key: [0xffe2c0, 3.6], keyDir: [-4, 9, 7], fill: [0x8fa0c8, 0.25], fillDir: [6, 2, 3], hemi: [0x4a4a58, 0x1a1414, 0.35], env: 0.18, exposure: 1.0, bg: 0x141214, fog: 0x141214, sky: [0x141214, 0x1c1a1e, 0x0c0b0d] },   // dark stop-motion photo set (lookdev only)
   dusk: { key: [0xff9e7a, 2.2], keyDir: [-9, 4, -2], fill: [0x6f7dff, 1.1], fillDir: [8, 5, 4], hemi: [0x8e8fd8, 0x5a4a55, 0.7], env: 0.25, exposure: 1.0, bg: 0x6e6aa8, fog: 0x8c84b4, sky: [0x3d3a78, 0xe59a8a, 0x272545] },
 };
 

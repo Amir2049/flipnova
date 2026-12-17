@@ -33,23 +33,48 @@ def both(fn):
     return fn(1) + fn(-1)
 
 
-def eyes(c, s, ex, ez, r, look=(0, 0), squash=1.0, name="eye"):
-    """big toon eyes: gloss white + pupil, sitting on the head surface"""
-    white = clay_material("eye_white", "#f6f2e8", 0.3, "gloss")
-    black = clay_material("pupil", "#161214", 0.25, "gloss")
+def eyes(c, s, ex, ez, r, look=(0, 0), squash=1.0, name="eye", lid=None, tilt=0.0, lid_cover=0.32):
+    """stop-motion eyes: round glossy eyeballs bulging well out of the head, a dark pupil, a highlight,
+    and a heavy clay upper lid over each (tilt > 0 = angry/determined, < 0 = worried/sly)"""
+    white = clay_material("eye_white", "#f2eee2", 0.28, "gloss")
+    black = clay_material("pupil", "#141012", 0.22, "gloss")
     parts = []
     for sx in (1, -1):
-        p = surf(c, s, ex * sx, ez) + Vector((0, r * 0.25, 0))
-        w = uv_sphere(f"{name}_w{sx}", p, r, (1, 0.55, 1.2 * squash), 20, 12, white); apply_transform(w)
-        q = uv_sphere(f"{name}_p{sx}", p + Vector((look[0] * r * 0.35 * sx, -r * 0.42, look[1] * r * 0.3)), r * 0.5, (1, 0.5, 1.15 * squash), 14, 8, black); apply_transform(q)
-        h = uv_sphere(f"{name}_h{sx}", p + Vector((-r * 0.18, -r * 0.62, r * 0.32)), r * 0.13, (1, 0.6, 1), 8, 6, white); apply_transform(h)
+        p = surf(c, s, ex * sx, ez) + Vector((0, r * 0.38, 0))               # about 60 % of the ball sticks out
+        w = uv_sphere(f"{name}_w{sx}", p, r, (1, 0.95, 1.08 * squash), 24, 16, white); apply_transform(w)
+        d = Vector((look[0] * 0.38 * sx, -1, look[1] * 0.3)).normalized()
+        q = uv_sphere(f"{name}_p{sx}", p + d * r * 0.86, r * 0.46, (1, 0.42, 1.05), 16, 10, black)
+        q.rotation_euler = Vector((0, -1, 0)).rotation_difference(d).to_euler(); apply_transform(q)
+        h = uv_sphere(f"{name}_h{sx}", p + d * r * 0.98 + Vector((-r * 0.2, 0, r * 0.25)), r * 0.12, (1, 0.6, 1), 8, 6, white); apply_transform(h)
         parts += [w, q, h]
+        if lid:
+            L = uv_sphere(f"{name}_lid{sx}", (0, 0, 0), r * 1.1, (1, 1, 1.05), 24, 14, clay_material(f"{name}_lid", lid), keep=lambda co: co.z > r * (1 - 2 * lid_cover))
+            L.rotation_euler = Euler((math.radians(-25), math.radians(tilt * sx), 0)); apply_transform(L)
+            sol = L.modifiers.new("sol", 'SOLIDIFY'); sol.thickness = r * 0.16; sol.offset = 1
+            clay_lib._apply_all(L)
+            L.location = p; apply_transform(L)
+            parts.append(clay_finish(L, voxel=0.0035, lumpiness=0.6, seed=int(ex * 1000) + (sx > 0)))
     return parts
 
 
-def region(name, color, lumps, kind="clay", rough=0.72, voxel=0.008, thumbs=6, lumpiness=1.0, seed=1):
+def strands(paths, r, taper=0.55):
+    """sculpted hair: each path becomes a tapering clay strand; side by side they leave grooves"""
+    L = []
+    for pts in paths:
+        n = len(pts) - 1
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            L.append(cap(a, b, r * (1 - taper * i / max(1, n))))
+    return L
+
+
+def nose(at, r, name, color):
+    return region(name, color, [ball(tuple(at), r), ball(tuple(Vector(at) + Vector((0, -r * 0.35, -r * 0.35))), r * 0.8)], thumbs=1, seed=77, lumpiness=0.8, voxel=0.005)
+
+
+def region(name, color, lumps, kind="clay", rough=0.8, voxel=0.008, thumbs=6, lumpiness=1.0, seed=1):
+    """one clay part. Stop-motion finish: pressure lumps x2.6 and three times the thumb marks of the old cast"""
     return sculpt_region(name, lumps, clay_material(name, color, rough, kind), voxel=voxel, res=voxel * 1.3,
-                         seed=seed, thumbs=thumbs, target_faces=3000, lumpiness=lumpiness)
+                         seed=seed, thumbs=thumbs * 3 + 3, target_faces=4500, lumpiness=lumpiness * 2.6)
 
 
 def zig(points, r):
@@ -84,7 +109,7 @@ def cape_shell(name, color, r_off, thick, seed, A=math.radians(112)):
 # ------------------------------------------------------------------------------------------------
 def relampago():
     """bouncy mover: round masked head wider than the body, pear torso, springy boots, two long mask ribbons"""
-    C = dict(skin="#c98a5c", mask="#2a63d8", bolt="#ffd23f", pants="#1fb5a3", boot="#ffd23f", sole="#24303a", band="#f6f2e8", beard="#3a2418")
+    C = dict(skin="#b97d55", mask="#3157a8", bolt="#e6bd4a", pants="#2b9a8a", boot="#e0b24c", sole="#2a2f36", band="#eee6d4", beard="#3a2418")   # muted, earthy stop-motion tones
     HC, HS = (0, 0.0, 0.84), (0.25, 0.235, 0.255)
     P = []
     P.append(region("rel_mask", C["mask"], [ell(HC, HS), ell((0, 0.06, 0.70), (0.2, 0.16, 0.08))], thumbs=6, seed=3))
@@ -105,18 +130,20 @@ def relampago():
     # big expressive eyes in white mask holes, eager brows, grin with a little goatee (adult cue)
     holes = both(lambda s: [ell(tuple(surf(HC, HS, 0.09 * s, 0.85) + Vector((0, 0.015, 0))), (0.075, 0.03, 0.085))])
     P.append(region("rel_holes", C["band"], holes, thumbs=0, seed=14, lumpiness=0.3, voxel=0.006))
-    P += eyes(HC, HS, 0.09, 0.85, 0.052, look=(0.2, 0.1), name="rel_eye")
-    P.append(region("rel_brow", C["bolt"], both(lambda s: [cap(tuple(surf(HC, HS, 0.04 * s, 0.95, 1.03)), tuple(surf(HC, HS, 0.15 * s, 0.985, 1.02)), 0.017)]), thumbs=0, seed=15, lumpiness=0.3, voxel=0.005))
+    P += eyes(HC, HS, 0.09, 0.85, 0.062, look=(0.15, 0), name="rel_eye", lid=C["mask"], tilt=12)
+    P.append(region("rel_brow", C["bolt"], both(lambda s: [cap(tuple(surf(HC, HS, 0.035 * s, 0.945, 1.07)), tuple(surf(HC, HS, 0.16 * s, 0.99, 1.05)), 0.022)]), thumbs=0, seed=15, lumpiness=0.3, voxel=0.005))
+    P.append(region("rel_nose", C["mask"], [ball(tuple(surf(HC, HS, 0, 0.77, 1.0)), 0.036), ball(tuple(surf(HC, HS, 0, 0.75, 1.0) + Vector((0, -0.012, 0))), 0.03)], thumbs=1, seed=18, lumpiness=0.6, voxel=0.005))   # nose bump under the mask
     JC, JS = (0, -0.07, 0.655), (0.15, 0.15, 0.085)
     P.append(region("rel_mouth", "#4a1c1a", zig([tuple(surf(JC, JS, x, 0.672 - 1.6 * (0.07 ** 2 - x * x)) + Vector((0, 0.006, 0))) for x in (-0.07, -0.04, 0, 0.04, 0.07)], 0.013),
                     thumbs=0, seed=16, lumpiness=0.2, voxel=0.005))
-    P.append(region("rel_beard", C["beard"], [ell(tuple(surf((0, -0.07, 0.655), (0.15, 0.15, 0.085), 0, 0.592) + Vector((0, 0.012, 0))), (0.03, 0.022, 0.026))], thumbs=0, seed=17, lumpiness=0.5, voxel=0.005))
+    g0 = surf((0, -0.07, 0.655), (0.15, 0.15, 0.085), 0, 0.61)
+    P.append(region("rel_beard", C["beard"], strands([[tuple(g0 + Vector((dx, 0.006, 0))), tuple(g0 + Vector((dx * 1.3, -0.004, -0.035))), tuple(g0 + Vector((dx * 0.8, 0.0, -0.06)))] for dx in (-0.022, -0.008, 0.008, 0.022)], 0.012), thumbs=0, seed=17, lumpiness=0.3, voxel=0.004))   # strand-sculpted goatee
     return P
 
 
 def titan():
     """defensive heavy: a boulder dome of shoulders, head sunk forward into it, tiny legs, huge fists"""
-    C = dict(skin="#c4744a", trunks="#4f7a3a", band="#d8432f", tape="#f1e8d6", boot="#5a3a26", hair="#3b2418")
+    C = dict(skin="#b56e48", trunks="#56703c", band="#c2463a", tape="#e8dfcc", boot="#563a28", hair="#33211a")
     HC, HS = (0, -0.13, 0.99), (0.2, 0.19, 0.2)
     P = []
     P.append(region("tit_skin", C["skin"], [
@@ -129,28 +156,38 @@ def titan():
     P.append(region("tit_trunks", C["trunks"], [ell((0, 0, 0.3), (0.31, 0.25, 0.13))] +
                     both(lambda s: [ball((0.15 * s, 0, 0.2), 0.11)]), thumbs=8, seed=23, voxel=0.01))
     P.append(region("tit_boot", C["boot"], both(lambda s: [cap((0.15 * s, 0, 0.16), (0.155 * s, -0.02, 0.07), 0.095), ell((0.155 * s, -0.06, 0.05), (0.11, 0.15, 0.055))]), thumbs=4, seed=24))
-    ring_pts = [(HC[0] + math.sin(a) * HS[0] * 1.0, HC[1] - math.cos(a) * HS[1] * 1.0, 1.08) for a in [i / 24 * 2 * math.pi for i in range(24)]]
-    P.append(region("tit_band", C["band"], [ball(p, 0.032) for p in ring_pts] + [cap((0.02, 0.06, 1.08), (0.07, 0.2, 0.96), 0.025), cap((-0.02, 0.06, 1.08), (-0.03, 0.21, 0.98), 0.025)], thumbs=0, seed=25, lumpiness=0.4, voxel=0.006))
-    P += eyes(HC, HS, 0.075, 1.0, 0.05, look=(0, -0.1), squash=0.8, name="tit_eye")
-    P.append(region("tit_hair", C["hair"], [
-        cap(tuple(surf(HC, HS, -0.13, 1.07, 1.06)), tuple(surf(HC, HS, 0.0, 1.055, 1.08)), 0.026),            # one heavy unibrow
-        cap(tuple(surf(HC, HS, 0.0, 1.055, 1.08)), tuple(surf(HC, HS, 0.13, 1.07, 1.06)), 0.026),
-        ell(tuple(surf(HC, HS, 0.06, 0.92, 1.0) + Vector((0, -0.025, 0))), (0.08, 0.035, 0.028), rot=Quaternion((0, 1, 0), -0.45)),   # walrus moustache
-        ell(tuple(surf(HC, HS, -0.06, 0.92, 1.0) + Vector((0, -0.025, 0))), (0.08, 0.035, 0.028), rot=Quaternion((0, 1, 0), 0.45))], thumbs=0, seed=26, lumpiness=0.6, voxel=0.006))
+    kb = math.sqrt(1 - ((1.135 - HC[2]) / HS[2]) ** 2) * 1.04                 # headband up on the crown, clear of the unibrow
+    ring_pts = [(HC[0] + math.sin(a) * HS[0] * kb, HC[1] - math.cos(a) * HS[1] * kb, 1.135) for a in [i / 24 * 2 * math.pi for i in range(24)]]
+    P.append(region("tit_band", C["band"], [ball(p, 0.032) for p in ring_pts] + [cap((0.02, 0.0, 1.135), (0.07, 0.14, 1.0), 0.025), cap((-0.02, 0.0, 1.135), (-0.03, 0.15, 1.02), 0.025)], thumbs=0, seed=25, lumpiness=0.4, voxel=0.006))
+    P += eyes(HC, HS, 0.078, 1.0, 0.058, look=(0, -0.05), squash=0.95, name="tit_eye", lid=C["skin"], tilt=18, lid_cover=0.38)
+    P.append(nose(surf(HC, HS, 0, 0.95, 1.02), 0.052, "tit_nose", C["skin"]))
+    # unibrow: two rows of short strands standing proud of the forehead, above the eyelids
+    brow = [[tuple(surf(HC, HS, x - 0.02, 1.062 + 0.03 * abs(x) / 0.14, 1.1)), tuple(surf(HC, HS, x + 0.024, 1.066 + 0.03 * abs(x + 0.02) / 0.14, 1.1))]
+            for x in (-0.14, -0.105, -0.07, -0.035, 0.0, 0.035, 0.07, 0.105)]
+    # walrus moustache in front of the jaw, under the nose: strands sweeping down and out
+    mou = both(lambda s: [[(0.012 * s + k * 0.005 * s, -0.375 + k * 0.004, 0.915 - k * 0.006),
+                           (0.07 * s + k * 0.01 * s, -0.36 + k * 0.004, 0.9 - k * 0.008),
+                           (0.12 * s + k * 0.008 * s, -0.315, 0.85 - k * 0.012)] for k in range(5)])
+    P.append(region("tit_hair", C["hair"], strands(brow, 0.019, 0.25) + strands(mou, 0.019, 0.45), thumbs=0, seed=26, lumpiness=0.25, voxel=0.0042))   # sculpted strands, grooves between
     return P
 
 
 def doble():
     """tricky deceiver: tall egg head with a soft-serve swirl quiff, a SECOND painted face on the back
     of the head (which way is he facing?), neck ruff, harlequin tunic, thin legs, curled pointy shoes"""
-    C = dict(skin="#e2b48c", hair="#3a1d55", tunic="#7a4bc2", diamond="#5fd3a6", ruff="#f4ecd8", glove="#f6f2e8", tights="#2c2438", shoe="#5fd3a6", paint="#2a1f33")
+    C = dict(skin="#d6a982", hair="#3a2050", tunic="#6b4a9e", diamond="#68b89a", ruff="#ece3cf", glove="#ece6d8", tights="#2c2438", shoe="#68b89a", paint="#2a1f33")
     HC, HS = (0, 0, 0.86), (0.215, 0.205, 0.27)
     P = []
     P.append(region("dob_skin", C["skin"], [ell(HC, HS)], thumbs=5, seed=31, voxel=0.007))
     # a big question-mark curl: his trademark, readable from the gameplay camera
     q = [(0, 0.03, 1.07), (0, 0.04, 1.17), (0, 0.0, 1.26), (0, -0.07, 1.29), (0, -0.13, 1.26), (0, -0.15, 1.2)]
     curl = [cap(a, b, 0.085 - i * 0.009) for i, (a, b) in enumerate(zip(q, q[1:]))] + [ball((0, -0.14, 1.19), 0.04)]
-    P.append(region("dob_hair", C["hair"], curl + [ell((0, 0.025, 1.0), (0.205, 0.2, 0.135))], thumbs=4, seed=32, voxel=0.007))   # slicked hair hugging the skull
+    comb = []                                                              # hair combed back in sculpted strands
+    for x in [i * 0.032 for i in range(-6, 7)]:
+        k = math.sqrt(max(0.05, 1 - (x / 0.215) ** 2))
+        comb.append([(x * (1 + 0.04 * j), HC[1] + math.sin(th) * HS[1] * 1.03 * k, HC[2] + math.cos(th) * HS[2] * 1.03 * k)
+                     for j, th in enumerate([math.radians(a) for a in (-48, -15, 20, 60, 100)])])
+    P.append(region("dob_hair", C["hair"], curl + strands(comb, 0.026, 0.25) + [ell((0, 0.03, 1.0), (0.19, 0.185, 0.12))], thumbs=2, seed=32, voxel=0.0045, lumpiness=0.4))
     # a BIG two-tone pleated ruff: from the high gameplay camera he reads as a head on a wide plate
     pleat = lambda k: [ball((math.sin(a) * 0.2, -math.cos(a) * 0.185, 0.6 - 0.02 * (i % 2)), 0.075) for i, a in enumerate([j / 16 * 2 * math.pi for j in range(16)]) if i % 2 == k]
     P.append(region("dob_ruff", C["ruff"], pleat(0) + [ell((0, 0, 0.6), (0.12, 0.11, 0.05))], thumbs=0, seed=33, lumpiness=0.5))
@@ -168,7 +205,8 @@ def doble():
     P.append(region("dob_tights", C["tights"], both(lambda s: [cap((0.07 * s, 0, 0.3), (0.08 * s, 0, 0.09), 0.056)]), thumbs=2, seed=37))
     P.append(region("dob_shoe", C["shoe"], both(lambda s: [ell((0.08 * s, -0.07, 0.05), (0.055, 0.14, 0.048)), cap((0.08 * s, -0.17, 0.06), (0.08 * s, -0.24, 0.11), 0.026), ball((0.08 * s, -0.235, 0.13), 0.03)]), thumbs=0, seed=38))
     # front face: big eyes, one brow cocked, sly smile, curled pencil moustache
-    P += eyes(HC, HS, 0.075, 0.88, 0.048, look=(-0.4, 0), name="dob_eye")
+    P += eyes(HC, HS, 0.078, 0.89, 0.056, look=(-0.45, 0), name="dob_eye", lid=C["skin"], tilt=-10, lid_cover=0.4)
+    P.append(nose(surf(HC, HS, 0, 0.83, 1.0) + Vector((0, -0.01, 0)), 0.034, "dob_nose", C["skin"]))
     brows = [cap(tuple(surf(HC, HS, 0.03, 0.97, 1.02)), tuple(surf(HC, HS, 0.13, 1.0, 1.01)), 0.012),      # raised
              cap(tuple(surf(HC, HS, -0.03, 0.955, 1.02)), tuple(surf(HC, HS, -0.13, 0.94, 1.01)), 0.012)]   # flat
     mous = both(lambda s: zig([tuple(surf(HC, HS, 0.0, 0.775, 1.02)), tuple(surf(HC, HS, 0.05 * s, 0.77, 1.02)), tuple(surf(HC, HS, 0.085 * s, 0.79, 1.02))], 0.009))

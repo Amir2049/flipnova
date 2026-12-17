@@ -29,6 +29,25 @@ The status of the prototype is in [Status](#status). In short, these are **stati
   - None is a real wrestler. "El Relámpago" is our own masked flyer, not a likeness.
   - A first Doble draft had a hair shape that read as a wizard's hat. That was changed because of this rule.
 
+## Stop-motion finish (player reference: hand-made claymation portraits)
+The player pointed at photographed claymation portraits as the target look. We take the **craft language**, not any character. No design, costume or face is copied.
+- **Eyes.** Round glossy eyeballs that bulge about 60 % out of the head, with a dark pupil, a highlight, and a **heavy clay upper lid** on each. The lid's tilt sets the attitude: Titan stern (18°), Relámpago determined (12°), Doble sly (−10°).
+- **A blob nose.** Relámpago has one too, as a bump under his mask.
+- **Hair made of sculpted strands** with grooves between them: Doble's combed-back hair, Titan's unibrow and walrus moustache, Relámpago's goatee.
+- **Hand-pressed surface.** Pressure lumps ×2.6 and three times the thumb marks of the old cast (`region()` in `build_cast_proto.py`).
+- **Muted, earthy colours** instead of toy-bright ones.
+- **A `portrait` lighting preset** (dark set, warm key from above) in `stage.js`, used only in lookdev, to judge faces like the reference photos.
+
+After this pass, the silhouette overlaps from the gameplay camera are still at or below 0.59:
+
+| Pair | Close | Wide |
+|---|---|---|
+| Relámpago vs Titan | 0.48 | 0.50 |
+| Relámpago vs Doble | 0.55 | 0.59 |
+| Titan vs Doble | 0.54 | 0.50 |
+
+**Still not like the photos:** the body surfaces are smoother than real fingered clay. More texture should come from the shader's detail at close range, not from geometry, which the game camera never sees.
+
 ## The cast
 
 ### 1. EL RELÁMPAGO: the bouncy mover
