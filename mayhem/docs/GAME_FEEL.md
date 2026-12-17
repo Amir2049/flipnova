@@ -87,7 +87,7 @@ How it's done:
 - **A closer camera (13.5/15, AOI 2.8):** fighters near the bottom edge went off screen (`tests/camera.test.mjs`). With 4 players spread out, the FOV fit widened anyway, so the gain was small. Reverted.
 
 **Bots** (`botstats --ode 1`, about 86 s per run):
-- Bot results vary a lot from run to run: hits per minute ranged from 7.7 to 20.4 across runs of the same build.
+- Bot results vary a lot from run to run: the final build alone gave 7.7 and 16.8 hits/min on two seeds.
 - One baseline run: 20.4 hits/min, 0 self-falls.
 - Final build, two runs: 7.7 and 16.8 hits/min, 0 and 0.7 self-falls/min.
 - Bots may hit a little less often, because targets now escape faster. That has not been shown with enough runs.
