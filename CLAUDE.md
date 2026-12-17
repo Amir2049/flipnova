@@ -16,11 +16,13 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - `npm test`: unit tests (`node --test`).
 - `npm run mizan:smoke`, `mizan:scenarios`, `mizan:inspect`: headless Playwright checks. Output goes to `out/` (git-ignored).
 - `npm run build:arena`, `build:characters`: Blender 5.3 headless. Each takes about 2 minutes and writes `public/models/*.glb` plus the `.blend` sources.
+- `npm run build:maps`: writes the 17 per-mode map layouts (`tools/maps/make_maps.mjs` → `src/game/maps/*.json`) and builds their land/bridge sets in Blender (`public/models/maps/*.glb`). Trees, rocks, ring and sky are cloned from arena.glb at runtime.
 - `npm run build:audio`: ffmpeg recipes in `tools/audio/build_audio.py` → `public/audio/`.
 - `python3 -I tools/port/py2js.py file.py --map tools/port/ballistica_map.json -o out.js`: Python→JS porter (ast-based). Engine calls it cannot map are marked `TODO-PORT`; review those by hand.
 
 ## Layout
-- `src/game/arenaLayout.json` is the single source of truth for the arena. Blender, the colliders and the AI all read it.
+- `src/game/arenaLayout.json` is the single source of truth for the main arena (Elimination); every other mode has its own map in `src/game/maps/<id>.json` (`modeCatalog.js` names it). Blender, the colliders and the AI all read the layout.
+- Modes: `modeCatalog.js` (list), `modes.js` (factory + the first four), `modesObjective.js` (flag/ball/egg/target/race modes), `modesCoop.js` (bot waves). Rules are render-free; `modeWorld.js` is their game-side `env`.
 - `src/render/clayMaterial.js` is the clay shader. `src/render/stage.js` holds lights and post-processing.
 - Coordinates: game is Y-up and the camera looks from +Z. Blender = (x, −z, y).
 

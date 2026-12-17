@@ -8,6 +8,10 @@ import { makeClayFxUniforms } from './clayDamage.js';
 // The cast: toy clay wrestlers built by tools/blender/build_cast_proto.py (… rig), all on the one shared
 // skeleton that the Ballistica-ported movement, punch, grab/throw and knockout code drives.
 // `mat` = material prefix in the glb (clay_<mat>_<part>), used by palette swaps.
+// per-mode map sets (tools/blender/build_maps.py); the ids come from src/game/maps/*.json (Vite only: node tests load no art)
+let MAP_IDS = [];
+try { MAP_IDS = Object.keys(import.meta.glob('./maps/*.json')).map((p) => p.split('/').pop().replace('.json', '')); } catch { /* node */ }
+
 export const CHARACTERS = {
   titan: { name: 'TITAN', file: 'models/cast/titan.glb', mat: 'tit', tagline: 'Walrus moustache. Immovable.', speed: 0.94, power: 1.25, mass: 1.25, scale: 1.0,
     palettes: [{}, { trunks: 0x2a5bd0, band: 0xd8d8e0 }, { trunks: 0x2d8a3e, boot: 0x5a3320 }, { trunks: 0x1d1d22, band: 0xe24a3c }] },
@@ -41,6 +45,15 @@ export class Assets {
     res[1].scene.children.forEach((o) => { o.position.set(0, 0, 0); this.props[o.name] = o; });
     this.chars = {};
     Object.keys(CHARACTERS).forEach((k, i) => { this.chars[k] = res[2 + i]; });
+    // per-mode maps (models/maps/<id>.glb): same clay ground; a map that is missing falls back to the main arena
+    this.maps = {};
+    await Promise.all(MAP_IDS.map(async (id) => {
+      try {
+        const g = await loadGLB(`models/maps/${id}.glb`);
+        clayify(g.scene, { grass: { kind: 'ground', worldSpace: true, scale: 1.2, craters: true }, earth: { kind: 'ground', worldSpace: true, scale: 0.9, craters: true } });
+        this.maps[id] = g;
+      } catch (e) { console.warn('map ' + id + ' missing: ' + e.message); }
+    }));
     return this;
   }
   /** Clone a character with its own clay materials (so palette swaps don't leak). */

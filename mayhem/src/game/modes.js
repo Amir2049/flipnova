@@ -2,13 +2,16 @@
 // kingofthehill.py, meteorshower.py. Render-free rules only: the Game asks the mode what to do and
 // draws the result. Free-for-all session rules (each player is their own team).
 
-export const MODE_KEYS = ['elimination', 'deathmatch', 'koth', 'meteor'];
-export const MODES = {
-  elimination: { label: 'ELIMINATION', short: 'Last one standing wins the round' },
-  deathmatch: { label: 'DEATHMATCH', short: 'First to 5 KOs · instant respawn' },
-  koth: { label: 'KING OF THE RING', short: 'Hold the ring alone for 30 s' },
-  meteor: { label: 'METEOR SHOWER', short: 'Bombs rain down · dodge only · last one alive' },
-};
+import { MODES, MODE_KEYS } from './modeCatalog.js';
+import { KeepAway, ChosenOne, CTF, Assault, Conquest, Hockey, Football, EggHunt, Race, Targets } from './modesObjective.js';
+import { Onslaught, LastStand, NinjaFight, Runaround } from './modesCoop.js';
+export { MODES, MODE_KEYS };
+export { TEAM_COLORS, TEAM_NAMES } from './modesObjective.js';
+
+const PORTED = { keepaway: KeepAway, chosenone: ChosenOne, ctf: CTF, assault: Assault, conquest: Conquest, hockey: Hockey, football: Football,
+  egghunt: EggHunt, race: Race, targets: Targets, onslaught: Onslaught, laststand: LastStand, ninjafight: NinjaFight, runaround: Runaround };
+/** the rules object for a mode key (unknown keys fall back to Elimination) */
+export function makeRules(key, fighters, rng) { const C = PORTED[key]; return C ? new C(key, fighters, rng) : new ModeRules(key, fighters, rng); }
 
 // deathmatch.py: 'Kills to Win Per Player' default 5, times the largest team (1 in free-for-all)
 export const DM = { killsPerPlayer: 5, respawn: 3.0 };            // _gameactivity.respawn_player: team of 1 -> 3.0 s
@@ -21,7 +24,7 @@ export const METEOR = { start: 2.0, decay: 0.9, decayEvery: [5.0, 2.5], firstDel
 export class ModeRules {
   /** @param key mode key, @param fighters fighter list (only identity, .alive, .state, .lives are read) */
   constructor(key, fighters, rng) {
-    this.key = MODES[key] ? key : 'elimination';
+    this.key = ['elimination', 'deathmatch', 'koth', 'meteor'].includes(key) ? key : 'elimination';
     this.fighters = fighters;
     this.rng = rng || { next: Math.random };
     this.score = new Map(fighters.map((f) => [f, 0]));
@@ -35,6 +38,12 @@ export class ModeRules {
   get respawnTime() { return this.key === 'deathmatch' ? DM.respawn : this.key === 'koth' ? KOTH.respawn : null; }
   get lives() { return this.respawns ? 99 : this.key === 'meteor' ? 1 : null; }   // null: the lobby's lives setting
   get powerups() { return this.key !== 'meteor'; }
+  get teams() { return false; }
+  get coop() { return false; }
+  setup(env) { this.env = env; }
+  canRespawn() { return true; }
+  spawnFor() { return null; }
+  botGoal() { return null; }
   /** meteorshower.spawn_player: connect_controls_to_player(enable_punch=False, enable_bomb=False, enable_pickup=False) */
   mask(inp) { if (this.key === 'meteor') { inp.punch = false; inp.bomb = false; inp.grab = false; } return inp; }
 

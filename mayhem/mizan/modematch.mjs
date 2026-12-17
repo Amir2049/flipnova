@@ -2,7 +2,8 @@
 //   node mizan/modematch.mjs [--ode 1] [--seed 3] [--modes deathmatch,koth,meteor,elimination] [--cap 150]
 import fs from 'fs'; import path from 'path';
 import { ensureServer, launch, arg, ROOT } from './lib.mjs';
-const modes = arg('modes', 'elimination,deathmatch,koth,meteor').split(',');
+const ALL = 'elimination,deathmatch,koth,meteor,keepaway,chosenone,ctf,assault,conquest,hockey,football,egghunt,race,targets,onslaught,laststand,ninjafight,runaround';
+const modes = arg('modes', ALL).split(',');
 const cap = +arg('cap', 150);
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: 960, height: 540 });
@@ -26,7 +27,10 @@ for (const mode of modes) {
     return { mode, seconds: +t.toFixed(1), ended: G.match.state !== 'fight', winner: G.match.winner?.name ?? null, score: ru.score, remaining: ru.remaining,
       eliminations: el.length, selfFalls: el.filter((e) => !e.by).length, byOthers: el.filter((e) => e.by).length, selfKills: el.filter((e) => e.self).length,
       punchHits: au.filter((e) => e.event === 'punch_hit' || e.event === 'punch_hit_heavy').length, meteors: ev.filter((e) => e.type === 'meteor').length,
-      kothHeldS: +held.toFixed(1), kothContestedS: +contested.toFixed(1) };
+      kothHeldS: +held.toFixed(1), kothContestedS: +contested.toFixed(1),
+      map: G.arena.mapId, teamScore: G.match.rules.teams ? G.match.rules.teamScore : undefined, coop: G.match.result?.coop ? { won: G.match.result.won, score: G.match.result.score } : undefined,
+      modeEvents: Object.entries(ev.filter((e) => e.type.startsWith('mode_')).reduce((a, e) => { a[e.type] = (a[e.type] || 0) + 1; return a; }, {})).map(([k, v]) => k.slice(5) + ':' + v).join(' '),
+      bots: ev.filter((e) => e.type === 'bot_spawn').length };
   }, { mode, cap });
   await page.evaluate(() => MIZAN.step(1)); await page.screenshot({ path: path.join(out, `${mode}.png`) });
   all[mode] = r; console.log(JSON.stringify(r));

@@ -1,0 +1,23 @@
+// The mode list: label, one-line rule, kind and map. No imports, so every rules file can read it.
+// every mode, its kind (free-for-all / two teams / co-op against bots) and its own map (src/game/maps/<map>.json)
+export const MODES = {
+  elimination: { label: 'ELIMINATION', short: 'Last one standing wins the round', kind: 'ffa', map: 'gran' },
+  deathmatch: { label: 'DEATHMATCH', short: 'First to 5 KOs · instant respawn', kind: 'ffa', map: 'pines' },
+  koth: { label: 'KING OF THE RING', short: 'Hold the ring alone for 30 s', kind: 'ffa', map: 'summit' },
+  meteor: { label: 'METEOR SHOWER', short: 'Bombs rain down · dodge only · last one alive', kind: 'ffa', map: 'pan' },
+  keepaway: { label: 'KEEP AWAY', short: 'Carry the flag for 30 s', kind: 'ffa', map: 'clover' },
+  chosenone: { label: 'CHOSEN ONE', short: 'Touch the flag, then survive 30 s · kill the chosen one to take over', kind: 'ffa', map: 'crown' },
+  ctf: { label: 'CAPTURE THE FLAG', short: 'Bring their flag home 3 times · yours must be home', kind: 'team', map: 'forts' },
+  assault: { label: 'ASSAULT', short: 'Touch the enemy base 3 times', kind: 'team', map: 'strip' },
+  conquest: { label: 'CONQUEST', short: 'Touch every flag · no flags, no respawns', kind: 'team', map: 'corners' },
+  hockey: { label: 'HOCKEY', short: 'Punch the puck into their goal', kind: 'team', map: 'rink' },
+  football: { label: 'FOOTBALL', short: 'Carry the ball into their end zone · 7 a touchdown', kind: 'team', map: 'gridiron' },
+  egghunt: { label: 'EGG HUNT', short: 'Grab the most eggs in 60 s', kind: 'ffa', map: 'meadow' },
+  race: { label: 'RACE', short: '3 laps round the islands · no shortcuts', kind: 'ffa', map: 'loop' },
+  targets: { label: 'TARGET PRACTICE', short: 'Bomb the targets · bullseyes in a row score more', kind: 'ffa', map: 'range' },
+  onslaught: { label: 'ONSLAUGHT', short: 'Survive the waves of bots together', kind: 'coop', map: 'bastion' },
+  laststand: { label: 'LAST STAND', short: 'Bots never stop coming · score as much as you can', kind: 'coop', map: 'hill' },
+  ninjafight: { label: 'NINJA FIGHT', short: 'Beat the ninja chargers as fast as you can', kind: 'coop', map: 'dojo' },
+  runaround: { label: 'RUNAROUND', short: 'Stop the bots reaching the end · 10 lives', kind: 'coop', map: 'road' },
+};
+export const MODE_KEYS = Object.keys(MODES);

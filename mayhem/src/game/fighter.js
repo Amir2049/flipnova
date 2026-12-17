@@ -621,6 +621,7 @@ export class Fighter {
     // spaz.py: if we're cursed, *any* damage blows us up (0.05 s later)
     if (dmg > 0 && this.buffs.curseT > 0 && !this._curseFuse) { this._curseFuse = true; g.later(0.05, () => { this._curseFuse = false; if (this.buffs.curseT > 0) this.curseExplode(); }); }
     this.hp = Math.max(0, this.hp - dmg);
+    if (this.hp > 0) this.oneHit = false;   // spazbot.get_death_points: a kill in one hit is worth double
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
     // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
     if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
@@ -772,6 +773,7 @@ export class Fighter {
   eliminate(cause) {
     const g = this.game;
     const c = this.center(new THREE.Vector3());
+    this.lastPos = c.clone();
     if (this.heldBy) this.heldBy.dropHeld();
     if (this.holding) this.dropHeld();
     this.ragdoll.deactivate();
@@ -806,7 +808,7 @@ export class Fighter {
       if (d < bd) { bd = d; best = { kind: 'fighter', ent: o }; }
     }
     for (const it of g.items.list) {
-      if (it.heldBy || !it.grabbable) continue;
+      if (it.heldBy || !it.grabbable || (it.canGrab && !it.canGrab(this))) continue;
       const p = it.body.translation();
       const d = _v.set(p.x, p.y, p.z).distanceTo(reach) - it.radius * 0.5;
       if (d < bd) { bd = d; best = { kind: 'item', ent: it }; }
@@ -940,6 +942,7 @@ export class Fighter {
     if (h.kind === 'fighter') {
       const e = h.ent;
       e.heldBy = null;
+      if (!e.ragdoll.bodies?.spine) return;     // they were removed while held (eliminated, or a co-op bot cleared away)
       const rv = e.ragdoll.velocity();
       e.ragdoll.applyImpulseAll({ x: vel.x - rv.x, y: vel.y - rv.y, z: vel.z - rv.z });
       e.koT = e.grabAwake ? Math.min(e.koT, 0.35) : e.koT;   // thrown: floppy until they land and stop

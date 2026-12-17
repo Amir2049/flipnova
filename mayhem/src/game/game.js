@@ -17,7 +17,8 @@ import { Input } from '../core/input.js';
 import { RNG, clamp } from '../core/rng.js';
 import { Audio } from '../audio/audio.js';
 import { Traits } from './traits.js';
-import { ModeRules, KOTH } from './modes.js';
+import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
+import { ModeWorld } from './modeWorld.js';
 
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
@@ -61,7 +62,7 @@ export class Game {
     this.input = new Input();
     this.blobShadowMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, color: 0x2a1a10, opacity: 0.5 });
     this._buildWorld();
-    this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake;
+    this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -70,7 +71,8 @@ export class Game {
     return this;
   }
 
-  _buildWorld() {
+  _buildWorld(mapId = 'gran') {
+    this.modeWorld?.clear(); this.modeWorld = null;
     if (this.phys) {
       for (const f of this.fighters) f.dispose();
       this.items?.clear();
@@ -79,7 +81,7 @@ export class Game {
     }
     clearCraters();   // a fresh lump of arena clay
     this.phys = new PhysicsWorld();
-    this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7));
+    this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7), mapId);
     if (this._odeWorld) {
       this.ode = this._odeWorld;
       this.ode.reset();
@@ -90,7 +92,14 @@ export class Game {
     this.items = new Items(this);
     this.fighters = [];
     this.bots.clear();
-    if (this.camera) this.camera.arena = this.arena;
+    if (this.camera) { this.camera.arena = this.arena; this._cameraBounds(); }
+  }
+  /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
+  _cameraBounds() {
+    if (this.arena.mapId === 'gran') { this.camera.bounds = { x: [-20, 20], y: [-3, 8], z: [-10, 10] }; return; }
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const L of this.arena.lands) { x0 = Math.min(x0, L.cx - L.a); x1 = Math.max(x1, L.cx + L.a); z0 = Math.min(z0, L.cz - L.b); z1 = Math.max(z1, L.cz + L.b); }
+    this.camera.bounds = { x: [x0 - 3, x1 + 3], y: [-3, 8], z: [z0 - 2.5, z1 + 2.5] };
   }
 
   later(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
@@ -110,12 +119,15 @@ export class Game {
   // ------------------------------------------------------------------ match setup
   /** players: [{ name, charKey, palette, color, device | null, isBot, skill }] */
   startMatch(players, { attract = false } = {}) {
-    this._buildWorld();
+    const mode = MODES[this.settings.mode] ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
+    this._buildWorld(MODES[mode].map);
     this.timers = [];
     this.timeScale = 1;
     this.attract = attract;
     this.fighters = players.map((p, i) => {
-      const f = new Fighter(this, { id: i, slot: i, name: p.name, charKey: p.charKey, palette: p.palette, color: p.color ?? PLAYER_COLORS[i], isBot: p.isBot });
+      const team = kind === 'team' ? i % 2 : kind === 'coop' ? 0 : undefined;   // two teams alternate by slot (blue, red)
+      const f = new Fighter(this, { id: i, slot: i, name: p.name, charKey: p.charKey, palette: p.palette, color: team !== undefined && kind === 'team' ? TEAM_COLORS[team] : p.color ?? PLAYER_COLORS[i], isBot: p.isBot });
+      f.team = team;
       if (p.isBot) this.bots.set(f, new Bot(f, this, p.skill ?? this.settings.botSkill, this.bots.size));
       else this.devices.set(f, p.device);
       return f;
@@ -134,16 +146,24 @@ export class Game {
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
-    m.rules = new ModeRules(this.settings.mode, this.fighters, this.rng);
+    // co-op bots of the last round go (their ODE spazzes stay allocated until the next match rebuilds the world)
+    for (const f of this.fighters.filter((x) => x.enemy)) { f.dispose(); this.bots.delete(f); }
+    this.fighters = this.fighters.filter((x) => !x.enemy);
+    this.modeWorld?.clear();
+    this.modeWorld = new ModeWorld(this);
+    m.rules = makeRules(this.settings.mode, this.fighters, this.rng);
+    m.rules.L = this.arena.layout.points || {};      // the map's mode points (spawnFor reads them before setup)
     this._hill(m.rules.key === 'koth');
     for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot));
+    m.rules.setup(this.modeWorld);
     const spawns = [...this.arena.spawns];
     this.fighters.forEach((f, i) => {
       f.lives = m.rules.lives ?? this.settings.lives;
       f.celebrate = false;
       f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0 };
-      const p = spawns[i % spawns.length];
+      const sp = m.rules.spawnFor(f), p = sp ? new THREE.Vector3(sp.x, 0, sp.z) : spawns[i % spawns.length];
       f.spawn(p, Math.atan2(-p.x, -p.z));
+      m.rules.onSpawned?.(f);
     });
     this.camera.update(0, this.fighters.map((f) => f.center()), { snap: true });
     this.log('round_start', { round: m.round });
@@ -175,7 +195,7 @@ export class Game {
   nearestEnemy(f) {
     let best = null, bd = 1e9;
     const c = f.center(new THREE.Vector3());
-    for (const o of this.fighters) { if (o === f || !o.alive) continue; const d = o.center(new THREE.Vector3()).distanceTo(c); if (d < bd) { bd = d; best = o; } }
+    for (const o of this.fighters) { if (o === f || !o.alive || (f.team !== undefined && o.team === f.team)) continue; const d = o.center(new THREE.Vector3()).distanceTo(c); if (d < bd) { bd = d; best = o; } }
     return bd < 9 ? best : null;
   }
 
@@ -198,9 +218,9 @@ export class Game {
       const mm = f.effects.mod('move'); f.input.mx *= mm; f.input.mz *= mm; if (f.effects.flag('noRun')) f.input.walk = true;
       f.effects.tick(dt);
       f.step(dt);
-      if (f.state === 'dead' && f.lives > 0 && m.state === 'fight') {
+      if (f.state === 'dead' && f.lives > 0 && m.state === 'fight' && !f.enemy && m.rules.canRespawn(f)) {
         f.respawnT -= dt;
-        if (f.respawnT <= 0) f.spawn(this._respawnPoint(f), 0);
+        if (f.respawnT <= 0) { const sp = m.rules.spawnFor(f); f.spawn(sp ? new THREE.Vector3(sp.x, 3.5, sp.z) : this._respawnPoint(f), sp ? Math.atan2(-sp.x, -sp.z) : 0); m.rules.onSpawned?.(f); }
       }
     }
     this.items.step(dt);
@@ -217,23 +237,32 @@ export class Game {
       m.roundT += dt;
       m.puT -= dt;
       if (m.puT <= 0) { m.puT = 8.0; if (!this.settings.fistsOnly && m.rules.powerups) this._dropPowerup(); }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
-      const res = m.rules.step(dt, { timeUp: m.roundT > this.settings.roundTime, inHill: (f) => this._inHill(f), dropBomb: (d) => this.later(d, () => this._meteor()) });
+      const res = m.rules.step(dt, { timeUp: !m.rules.coop && m.roundT > this.settings.roundTime, inHill: (f) => this._inHill(f), dropBomb: (d) => this.later(d, () => this._meteor()) });
       this._modeEvents();
-      if (res) this._endRound(res.winner);
+      if (res) this._endRound(res.winner, res);
     } else if (m.state === 'roundEnd') {
       m.endT -= dt;
       if (m.endT <= 0) {
-        const champ = [...m.wins].find(([, w]) => w >= this.settings.roundsToWin);
-        if (champ && !this.attract) { m.state = 'results'; m.champion = champ[0]; this.ui?.results?.(this.resultsData()); this.audio.play('match_win'); this.vfx.confetti(champ[0].center(), 120); this.log('match_end', { champion: champ[0].name }); }
+        let champ = [...m.wins].find(([, w]) => w >= this.settings.roundsToWin);
+        if (m.result?.coop && !this.attract) champ = [m.result.winner, 0];   // co-op: one game, then the results
+        if (m.result?.team !== undefined && champ) m.champTeam = m.result.team;
+        if (champ && !this.attract) { m.state = 'results'; m.champion = champ[0]; this.ui?.results?.(this.resultsData()); if (champ[0]) { this.audio.play('match_win'); this.vfx.confetti(champ[0].center(), 120); } this.log('match_end', { champion: champ[0]?.name ?? null, coop: m.result?.coop, won: m.result?.won, score: m.result?.score }); }
         else { if (this.attract && champ) for (const k of m.wins.keys()) m.wins.set(k, 0); this.startRound(); }
       }
     }
   }
 
-  _endRound(w) {
+  _endRound(w, res = {}) {
     const m = this.match;
-    m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : 3.6; m.winner = w;
-    if (w) {
+    m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : 3.6; m.winner = w; m.result = res;
+    if (res.team !== undefined) {
+      // a team win: every member gets the round and the hops
+      for (const f of this.fighters) if (f.team === res.team && !f.enemy) { m.wins.set(f, m.wins.get(f) + 1); f.celebrate = true; }
+      if (w) { this.vfx.confetti(w.center(), 70); this.camera.focus = w.center(); }
+    } else if (res.coop) {
+      for (const f of this.fighters) if (!f.enemy) f.celebrate = !!res.won;
+      if (res.won && w) this.vfx.confetti(w.center(), 70);
+    } else if (w) {
       m.wins.set(w, m.wins.get(w) + 1); w.celebrate = true; this.vfx.confetti(w.center(), 70); this.camera.focus = w.center();
       for (const o of this.fighters) if (o !== w && o.state === 'normal') { o.emo.grudge = 9; o.emo.grudgeOn = w; }   // the losers glare at the winner
     }
@@ -288,24 +317,53 @@ export class Game {
     const rules = this.match?.rules;
     if (!rules) return;
     for (const e of rules.drain()) {
-      this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state });
+      this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state, team: e.team, pts: e.pts, n: e.n, left: e.left, place: e.place, lap: e.lap });
+      if (this._portedEvent(e)) continue;
       if (e.type === 'kill') { this.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.3 }); this.ui?.toast?.(e.f, `${e.score}/${e.of}`, 'score'); }   // _dingsound + set_score_text
       else if (e.type === 'selfkill') this.ui?.toast?.(e.f, '-1', 'dmg');
       else if (e.type === 'tick') {
         if (e.remaining > 0) this.audio.play('countdown_tick', { vol: e.remaining <= 10 ? 0.9 : 0.5, pitch: e.remaining <= 10 ? 1.3 : 1 });
-        if (e.remaining <= 10 && e.remaining > 0) this.ui?.banner?.(String(e.remaining), hexCss(e.f.color), e.f.name + ' holds the ring', 0.7);
+        if (e.remaining <= 10 && e.remaining > 0) this.ui?.banner?.(String(e.remaining), hexCss(e.f.color.getHex ? e.f.color.getHex() : e.f.color), e.f.name + (rules.key === 'koth' ? ' holds the ring' : rules.key === 'keepaway' ? ' has the flag' : ' is the chosen one'), 0.7);
       } else if (e.type === 'swip') {
         this.audio.play('ui_hover', { vol: 0.8, pitch: 0.8 });
-        const col = e.state === 'held' ? e.f.color : e.state === 'contested' ? 0xffff66 : 0xffffff;
+        const col = e.state === 'held' ? (e.f.color.getHex ? e.f.color.getHex() : e.f.color) : e.state === 'contested' ? 0xffff66 : 0xffffff;
         if (this.hillParts) for (const k of ['disc', 'fill']) this.hillParts[k].material.color.setHex(col);
         if (this.hillParts) this.hillParts.pen.material.color.setHex(col);
       }
     }
   }
 
+  /** the ported modes' events (modesObjective.js / modesCoop.js): sounds, toasts and banners */
+  _portedEvent(e) {
+    const A = this.audio, ui = this.ui, tc = (t) => hexCss(TEAM_COLORS[t]);
+    switch (e.type) {
+      case 'teamscore':
+        A.play('crowd_cheer', { vol: 0.9 }); A.play('powerup_pickup', { vol: 0.9, pitch: 1.2 });
+        ui?.banner?.(e.conquest ? `${TEAM_NAMES[e.team]} TAKES A FLAG` : `${TEAM_NAMES[e.team]} SCORES!`, tc(e.team), `${e.score} / ${e.of}`, 1.6);
+        if (e.f) this.vfx.confetti(e.f.center(), 40);
+        return true;
+      case 'flagreturn': case 'flagreset': A.play('powerup_spawn', { vol: 0.7 }); if (e.team !== undefined) ui?.banner?.(`${TEAM_NAMES[e.team]} FLAG RETURNED`, tc(e.team), '', 1.0); return true;
+      case 'chosen':
+        if (e.f) { ui?.banner?.(`${e.f.name} IS THE CHOSEN ONE`, hexCss(e.f.color.getHex()), 'everyone get them!', 1.4); A.play('crowd_cheer', { vol: 0.7 }); }
+        return true;
+      case 'egg': A.play('powerup_pickup', { vol: 0.6, pitch: 1.4 }); ui?.toast?.(e.f, `+1`, 'score'); return true;
+      case 'lap': A.play('powerup_pickup', { vol: 0.9 }); ui?.toast?.(e.f, `LAP ${e.lap + 1 > e.of ? e.of : e.lap + 1}`, 'score'); return true;
+      case 'finish': A.play('round_win', { vol: 0.8 }); ui?.banner?.(`${e.f.name} FINISHES #${e.place}`, hexCss(e.f.color.getHex()), '', 1.4); return true;
+      case 'shortcut': ui?.toast?.(e.f, 'NO SHORTCUTS!', 'dmg'); return true;
+      case 'target': A.play('powerup_pickup', { vol: 0.9, pitch: e.bull ? 1.5 : 1.0 }); ui?.toast?.(e.f, (e.bull ? 'BULLSEYE! ' : '') + '+' + e.pts, 'score'); return true;
+      case 'botkill': A.play('powerup_pickup', { vol: 0.6, pitch: 1.3 }); if (e.f?.alive) ui?.toast?.(e.f, '+' + e.pts, 'score'); return true;
+      case 'wave': A.play('round_start', { vol: 0.8 }); ui?.banner?.(`WAVE ${e.n}`, '#ffc22e', `of ${e.of}`, 1.3); return true;
+      case 'bonus': A.play('powerup_pickup', { vol: 0.9, pitch: 0.9 }); ui?.banner?.(`BONUS +${e.pts}`, '#7ee07a', '', 1.2); return true;
+      case 'lifelost': A.play('fall_off', { vol: 0.9, pitch: 0.7 }); ui?.banner?.(`A BOT GOT THROUGH`, '#e8473a', `${e.left} lives left`, 1.2); return true;
+      case 'puck': return true;
+      case 'botspawn': return true;
+    }
+    return false;
+  }
+
   resultsData() {
     const m = this.match;
-    return { champion: m.champion, rows: this.fighters.map((f) => ({ f, wins: m.wins.get(f), ...f.stats })).sort((a, b) => b.wins - a.wins || b.kos - a.kos) };
+    return { champion: m.champion, team: m.champTeam, result: m.result, mode: this.settings.mode, rows: this.fighters.filter((f) => !f.enemy).map((f) => ({ f, wins: m.wins.get(f), score: m.rules?.score?.get(f) ?? 0, ...f.stats })).sort((a, b) => b.wins - a.wins || b.kos - a.kos) };
   }
 
   _respawnPoint(f) {
@@ -395,6 +453,7 @@ export class Game {
     this.perf.sim.push(t1 - t0); if (this.perf.sim.length > 600) this.perf.sim.shift();
     for (const f of this.fighters) f.update(dt);
     this.items.update();
+    this.modeWorld?.update(dt);
     this.traits.update();
     this.vfx.update(dt);
     this.arena.update(dt, this.time);

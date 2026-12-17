@@ -165,6 +165,67 @@ Evidence (all from the real game):
   - Deathmatch at 5 kills often hits the 120 s limit when 4 bots play. Kills to win may need to be lower for 4 players.
   - The lobby on a phone was already crowded, so the mode hint is hidden there; the round banner shows it instead.
 
+## Ported from Ballistica: every other game mode, each on its own map
+Source: `bascenev1lib/game/*.py` and `actor/spazbot.py` (MIT). The rules were read from the Python and rewritten by hand. They are render-free classes: `modesObjective.js` and `modesCoop.js`, listed in `modeCatalog.js`. The game-side `modeWorld.js` gives them flags, the puck, the ball, eggs, targets, painted regions and goals, and a pool of co-op bots.
+
+**Maps.** `tools/maps/make_maps.mjs` writes one layout per mode to `src/game/maps/<id>.json`, checking every spawn, flag and goal against the real ground shape. `tools/blender/build_maps.py` builds each map's lands and bridges with the arena's own Blender code at about a third of its face count (17 GLBs, 13 MB in total). The game clones trees, rocks, the ring and the sky from `arena.glb`, so the maps share one look. Bots now route over bridges (`ArenaShape.route`). Before this, they stopped at a bridge mouth and never reached the far islet.
+
+| Mode | Map | Rules kept from the source |
+|---|---|---|
+| Keep Away | clover (4 islets) | 30 s hold, ticks every 1 s; a loose flag goes home after 20 s |
+| Chosen One | crown | touching the flag makes you chosen and gives you gloves; your killer takes over; if you kill yourself the flag returns |
+| Capture the Flag | forts (two islet bases) | score to win 3; touch-return time 0; idle return after 30 s; you can't pick up your own flag; you score only while your own flag is home |
+| Assault | strip | touching the enemy base scores 1 and sends your whole team back to start; score to win 3 |
+| Conquest | corners | flag *i* starts as team *i*'s; a touch converts it; a team with no flags can't respawn; holding all flags wins |
+| Hockey | rink | punch the puck into their goal; score to win 1; no bombs or pick-ups; the puck dies 1 s after a goal and a new one comes 3 s later |
+| Football | gridiron | carrying the ball into their end zone scores 7; score to win 21 |
+| Egg Hunt | meadow | 60 s; an egg every 0.25 s up to max_eggs, which grows by 1, then 0.5, then 0.3 |
+| Race | loop (4 islets, long bridges) | 3 laps; regions in order; skipping more than 2 regions kills you; bombs land 3 regions ahead of the leader; land mines |
+| Target Practice | range | 60 s; 3 targets; rings r1 0.45 / r2 1.1 / r3 2.0 with fudge 0.15; points 10 + min(20, 2×streak), then 4, then 2; impact bombs; no punching |
+| Onslaught | bastion | the Training preset's 6 waves; bots placed by angle (`add_bot_at_angle`); spawn time 3.973 s in wave 1 and 2.648 s after; dead players return at a later wave; time bonus |
+| Last Stand | hill | the 12-class SpawnInfo weight table (spawnrate / increase / dincrease); the spawn point farthest from the players; the gap shrinks 2 % per spawn |
+| Ninja Fight | dojo | Charger bots at 1, 2, 3 and 4 s (plus 5 and 6 s with more players); scored on time |
+| Runaround | road (3 paths) | 10 lives; walk speed by class (Bomber 0.48 … Charger 1.0); the first five waves of the 'pro' preset; a lives bonus of 30 per life left |
+
+**Departures, said plainly:**
+- At most 8 bots stand at once. ODE holds 16 spazzes and has no remove call, so co-op bots are pooled Fighters. Last Stand has no cap in the original.
+- Ballistica's bot characters are not ours. Each class is worn by one of our wrestlers (Bomber → Doble, Brawler → Titan, Trigger → Relámpago, Charger → Casco, Sticky/Explodey → Sonrisa). The ring colour shows the class tier: lite, normal or pro.
+- Two teams always split by slot (blue, red). Friendly fire is on, as in spaz.py, which has no team filter.
+- The flag, puck and ball are Rapier bodies. On the ODE engine, wrestlers push them through their kinematic proxy, so the push is one way.
+- Target Practice bots throw from about 5 m with a full stick. They often catch themselves in their own impact blasts (9 self-kills in the ODE run).
+
+**Measured:** one round of each mode with 4 bots, `mizan/modematch.mjs` (cap 150 s).
+- `npm test` 63/63, including 13 new tests for the ported rules.
+- Scenarios:
+  - ODE 56/56.
+  - Rapier 54/56: crate_footing failed before this work too. ice_freezes is borderline: it failed once, then passed twice on rerun.
+- 0 console errors in either run.
+- `mizan:bots` (Elimination, ODE, seed 3): 0.7 self-falls per minute, unchanged.
+
+| Mode | ODE, seed 5 | Rapier, seed 3 |
+|---|---|---|
+| Keep Away | P2 won, 121 s | P3 won, 37 s |
+| Chosen One | P3 won, 32 s | P2 won, 101 s |
+| CTF | **1–1 draw at time** | **0–0 draw at time** |
+| Assault | blue 3–1, 27 s | red 3–1, 25 s |
+| Conquest | blue 4–0, 36 s | blue 4–0, 43 s |
+| Hockey | blue 1–0, 39 s | red 1–0, 56 s |
+| Football | red 21–14, 65 s | blue 21–7, 36 s |
+| Egg Hunt | P4 won, 60 s | P4 won, 60 s |
+| Race | P2 won, 75 s; 13 self-falls | P3 won, 102 s; **30 self-falls** |
+| Target Practice | P1 won, 67 s | P3 won, 67 s |
+| Onslaught | lost in wave 2, score 106 | lost, score 94 |
+| Last Stand | all down at 26 s, score 15 | all down at 24 s, score 20 |
+| Ninja Fight | won, 86 s | won, 28 s |
+| Runaround | still going at the 150 s cap | still going at the 150 s cap |
+
+**Weak points:**
+- CTF with bots ends in a draw: carriers walk at about 2.2 m/s and get knocked down on the bridges.
+- Race bots fall off the long bridges a lot, on Rapier especially.
+- Co-op with 4 bot players is hard. They throw their own teammates and die early in Onslaught and Last Stand.
+- Assault and Conquest rounds are short (25–45 s).
+- No human playtest of any of these modes yet.
+
 ## Verdicts on the other mechanics in the directive
 Judged with `.claude/skills/gameplay-design-review`.
 

@@ -5,19 +5,26 @@ import { ClayBeds } from './clayBeds.js';
 import { RAPIER, GROUPS } from './world.js';
 import LAYOUT from './arenaLayout.json';
 
+// per-mode maps (tools/maps/make_maps.mjs writes them, tools/blender/build_maps.py builds their sets)
+const MAP_FILES = import.meta.glob('./maps/*.json', { eager: true, import: 'default' });
+export const MAPS = { gran: LAYOUT };
+for (const [p, L] of Object.entries(MAP_FILES)) MAPS[p.split('/').pop().replace('.json', '')] = L;
+
 import { superellipse, ArenaShape } from './arenaShape.js';
 export { superellipse };
 
 export class Arena {
-  constructor(assets, phys, scene, rng) {
-    this.layout = LAYOUT;
+  constructor(assets, phys, scene, rng, mapId = 'gran') {
+    if (!MAPS[mapId] || (mapId !== 'gran' && !assets.maps?.[mapId])) mapId = 'gran';
+    this.mapId = mapId;
+    const LAYOUT = this.layout = MAPS[mapId];
     this.phys = phys;
     this.scene = scene;
     this.rng = rng;
     this.root = new THREE.Group();
     this.root.name = 'arena';
     scene.add(this.root);
-    const vis = assets.arena.scene.clone();
+    const vis = mapId === 'gran' ? assets.arena.scene.clone() : this._mapVisual(assets, LAYOUT, mapId);
     this.root.add(vis);
     vis.traverse((o) => {
       if (!o.isMesh) return;
@@ -25,17 +32,36 @@ export class Arena {
       o.castShadow = !bg; o.receiveShadow = true;
     });
     this.blades = vis.getObjectByName('windmill_blades');
-    this.ropes = LAYOUT.ring?.ropes ? new Ropes(LAYOUT, this.root) : null;
+    this.ropes = this.layout.ring?.ropes ? new Ropes(LAYOUT, this.root) : null;
     this.clay = new ClayBeds(LAYOUT, this.root);
-    this.island = LAYOUT.island;
+    this.island = this.layout.island || { a: 12, b: 7 };
     this.shape = new ArenaShape(LAYOUT);
     this.lands = this.shape.lands;
     this.bridges = this.shape.bridges;
-    this.killY = LAYOUT.killY;
-    this.spawns = LAYOUT.spawns.map((p) => new THREE.Vector3(...p));
+    this.killY = this.layout.killY;
+    this.spawns = this.layout.spawns.map((p) => new THREE.Vector3(...p));
     this._colliders();
     this._interactive(assets);
     this._scatter(assets);
+  }
+
+  /** a per-mode map: its own lands and bridges (maps/<id>.glb), the sky and the set pieces cloned from arena.glb */
+  _mapVisual(assets, L, id) {
+    const g = new THREE.Group(), src = assets.arena.scene;
+    for (const o of src.children) if (o.userData?.background || /^bgpine|^windmill/.test(o.name)) g.add(o.clone());
+    g.add(assets.maps[id].scene.clone());
+    const proto = (key) => src.children.find((o) => o.name.startsWith(key + '@'));
+    for (const e of L.static) {
+      const p = proto(e.type === 'post' ? 'post' + (e.pad || 0) : e.type);
+      if (!p) continue;
+      const c = p.clone();
+      c.position.set(e.pos[0], e.pos[1], e.pos[2]);
+      c.rotation.set(0, e.rot || 0, 0);
+      if (e.type !== 'post') c.scale.setScalar(e.scale || 1);
+      g.add(c);
+    }
+    if (L.ring) for (const o of src.children) if (o.name.startsWith('ring_')) g.add(o.clone());   // same ring spot as the main arena
+    return g;
   }
 
   inside(x, z, margin = 0) { return this.shape.inside(x, z, margin); }
@@ -60,7 +86,7 @@ export class Arena {
       this.phys.own(W.createCollider(RAPIER.ColliderDesc.cuboid(br.len / 2 + 0.3, 0.1, br.hw).setTranslation(br.x0 + br.dx * br.len / 2, -0.1, br.z0 + br.dz * br.len / 2)
         .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }).setFriction(0.9).setCollisionGroups(GROUPS.world), ground), { kind: 'ground' });
     }
-    const R = LAYOUT.ring;
+    const R = this.layout.ring;
     if (R) {                              // ring: frustum hull so you can walk up the apron
       const pts = [];
       for (const [y, s] of [[0, R.skirt], [R.h, 1.0]]) for (let i = 0; i < 48; i++) {
@@ -69,7 +95,7 @@ export class Arena {
       }
       hull(pts);
     }
-    for (const e of LAYOUT.static) {
+    for (const e of this.layout.static) {
       const [x, y, z] = e.pos, c = e.col, s = e.scale || 1;
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.rot || 0);
       let d;
@@ -84,7 +110,7 @@ export class Arena {
   _interactive(assets) {
     const W = this.phys.world;
     // bounce mushrooms (trampolines)
-    this.bouncers = LAYOUT.bouncers.map((bz) => {
+    this.bouncers = this.layout.bouncers.map((bz) => {
       const m = assets.prop('mushroom');
       m.position.set(...bz.pos);
       this.root.add(m);
@@ -93,7 +119,7 @@ export class Arena {
       return { ...bz, mesh: m, squash: 0, vel: 0, top: 0.8 };
     });
     // seesaw: dynamic plank on a revolute joint
-    this.seesaws = LAYOUT.seesaws.map((sw) => {
+    this.seesaws = this.layout.seesaws.map((sw) => {
       const base = assets.prop('seesaw_base');
       base.position.set(...sw.pos); base.rotation.y = sw.rot;
       this.root.add(base);
@@ -115,10 +141,10 @@ export class Arena {
   _scatter(assets) {
     const rng = this.rng;
     const blocked = (x, z) => {
-      for (const e of LAYOUT.static) { const dx = x - e.pos[0], dz = z - e.pos[2]; if (dx * dx + dz * dz < 2.2 * 2.2) return true; }
-      for (const b of LAYOUT.bouncers) if (Math.hypot(x - b.pos[0], z - b.pos[2]) < 1.3) return true;
-      for (const s of LAYOUT.seesaws) if (Math.hypot(x - s.pos[0], z - s.pos[2]) < 1.8) return true;
-      const R = LAYOUT.ring;
+      for (const e of this.layout.static) { const dx = x - e.pos[0], dz = z - e.pos[2]; if (dx * dx + dz * dz < 2.2 * 2.2) return true; }
+      for (const b of this.layout.bouncers) if (Math.hypot(x - b.pos[0], z - b.pos[2]) < 1.3) return true;
+      for (const s of this.layout.seesaws) if (Math.hypot(x - s.pos[0], z - s.pos[2]) < 1.8) return true;
+      const R = this.layout.ring;
       if (R && Math.abs(x - R.pos[0]) < R.half * R.skirt + 0.3 && Math.abs(z - R.pos[2]) < R.half * R.skirt + 0.3) return true;
       for (const br of this.bridges) { const px = x - br.x0, pz = z - br.z0, t = px * br.dx + pz * br.dz; if (t > -0.6 && t < br.len + 0.6 && Math.abs(-px * br.dz + pz * br.dx) < br.hw + 0.4) return true; }
       return false;
@@ -145,9 +171,9 @@ export class Arena {
       for (const im of insts) { im.count = k; im.instanceMatrix.needsUpdate = true; this.root.add(im); }
       return insts;
     };
-    const { a, b } = this.island;
-    const anywhere = () => [rng.range(-a, a), rng.range(-b, b)];
-    const rim = () => { const L = rng.chance(0.75) ? this.lands[0] : rng.pick(this.lands); const t = rng.range(0, Math.PI * 2); const s = rng.range(0.82, 0.97); const [x, z] = superellipse(L.a * s, L.b * s, L.n, t); return [L.cx + x, L.cz + z]; };
+    const L0 = this.lands[0], { a, b } = L0;
+    const anywhere = () => { const Lp = rng.pick(this.lands); return [Lp.cx + rng.range(-Lp.a, Lp.a), Lp.cz + rng.range(-Lp.b, Lp.b)]; };
+    const rim = () => { const L = rng.chance(0.75) ? L0 : rng.pick(this.lands); const t = rng.range(0, Math.PI * 2); const s = rng.range(0.82, 0.97); const [x, z] = superellipse(L.a * s, L.b * s, L.n, t); return [L.cx + x, L.cz + z]; };
     const clump = (() => { const cs = Array.from({ length: 9 }, anywhere); return () => { const c = rng.pick(cs); return [c[0] + rng.range(-0.9, 0.9), c[1] + rng.range(-0.9, 0.9)]; }; })();
     place('tuft', 70, { point: () => (rng.chance(0.8) ? rim() : clump()), margin: 0.15, scale: [0.8, 1.6], sy: [0.8, 1.4] });
     for (let i = 0; i < 3; i++) place(`flower${i}`, 8, { point: () => (rng.chance(0.8) ? rim() : clump()), margin: 0.2, scale: [0.9, 1.5] });

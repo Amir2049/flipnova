@@ -34,7 +34,8 @@ const PROFILES = {
   casco: { punchiness: 0.8, throwiness: 0.3, run: true, runDistMin: 3.0, chargeDistMin: 0, chargeDistMax: 9999,
     chargeSpeedMin: 1.0, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
 };
-const THINK = 0.25;          // seconds between decisions (Ballistica cadence)
+const THINK = 0.25;
+const MODE_OBJ = new Set(['flag', 'football', 'puck']);   // mode objects (modeWorld.js): carried to a goal, never thrown off the edge          // seconds between decisions (Ballistica cadence)
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export class Bot {
@@ -56,9 +57,10 @@ export class Bot {
 
   /** nearest enemy that is not falling off the world (Ballistica: ignore points 5 m below us) */
   target(me) {
+    if (this.forced?.alive) return this.forced;                    // the mode says who to go for (chase the flag carrier)
     let best = null, bd = 1e9;
     for (const e of this.g.fighters) {
-      if (e === this.f || !e.alive) continue;
+      if (e === this.f || !e.alive || (this.f.team !== undefined && e.team === this.f.team)) continue;   // teammates are not targets
       const c = e.center(_a);
       if (c.y < me.y - 5 || !this.g.arena.inside(c.x, c.z, -0.3)) continue;   // off the edge = not a target
       const d = Math.hypot(c.x - me.x, c.z - me.z);
@@ -110,7 +112,7 @@ export class Bot {
     o.walk = false;
 
     // --- our rule: carrying a wrestler (or crate) -> walk to the nearest edge and throw them off
-    if (f.holding && f.holding.ent?.kind !== 'bomb') {
+    if (f.holding && f.holding.ent?.kind !== 'bomb' && !MODE_OBJ.has(f.holding.ent?.kind)) {
       this.carryT += THINK;
       const out = this.voidDir(me);
       this.carryOut = { x: out.x, z: out.z };
@@ -137,6 +139,37 @@ export class Bot {
           const gx = me.x + Math.sin(away + da) * 3, gz = me.z + Math.cos(away + da) * 3;
           if (g.arena.inside(gx, gz, 1.0)) { this.setStick(Math.sin(away + da), Math.cos(away + da), 1); return; }
         }
+      }
+    }
+
+    // --- ported modes (modesObjective.js / modesCoop.js): the rules name a goal
+    this.forced = null;
+    const goal = g.match?.rules?.botGoal?.(f, me);
+    if (this.static) { this.setStick(0, 0, 0); }
+    else if (goal) {
+      if (goal.chase) this.forced = goal.chase;
+      else if (goal.flee) {
+        // carry it away from whoever is closest; keep to solid ground
+        const e = this.target(me);
+        if (e) { const c = e.center(); const away = Math.atan2(me.x - c.x, me.z - c.z);
+          for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1]) { const gx = me.x + Math.sin(away + da) * 3, gz = me.z + Math.cos(away + da) * 3; if (g.arena.inside(gx, gz, 1.2)) { this.moveTo(me, gx, gz, 1); return; } } }
+        this.setStick(0, 0, 0); return;
+      } else if (goal.lob) {
+        // Target Practice: stand 5 m off the target, face it, pick a bomb up and throw it
+        const t = goal.lob, dx = me.x - t.x, dz = me.z - t.z, d = Math.hypot(dx, dz) || 1;
+        let sx = t.x + (dx / d) * 5, sz = t.z + (dz / d) * 5;
+        if (!g.arena.inside(sx, sz, 1)) { sx = t.x + (dx / d) * 3.5; sz = t.z + (dz / d) * 3.5; }
+        if (Math.hypot(me.x - sx, me.z - sz) > 1.0 && !f.holding) { this.moveTo(me, sx, sz, 1); o.bomb = false; return; }
+        this.moveTo(me, t.x, t.z, f.holding ? 1 : 0.15);          // a full stick at the throw press = a long lob
+        o.bomb = !o.bomb && rng.next() < 0.7;
+        return;
+      } else if (goal.to) {
+        const d = Math.hypot(goal.to.x - me.x, goal.to.z - me.z);
+        this.moveTo(me, goal.to.x, goal.to.z, d < 0.4 ? 0 : goal.speed ?? 1);
+        if (goal.walk) o.walk = true;
+        if (goal.grab && !f.holding && d < 1.2) o.grab = true;
+        if (goal.punch && d < 1.3 && f.punchCD <= 0) o.punch = true;
+        return;
       }
     }
 
@@ -273,7 +306,7 @@ export class Bot {
   }
 
   setStick(x, z, speed) { this.stick.x = x * speed; this.stick.z = z * speed; }
-  moveTo(me, x, z, speed) { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz) || 1; this.setStick(dx / d, dz / d, speed); }
+  moveTo(me, x, z, speed) { const w = this.g.arena.shape?.route(me.x, me.z, x, z); if (w) { x = w.x; z = w.z; } const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz) || 1; this.setStick(dx / d, dz / d, speed); }
 
   // every physics step: hold the decided stick, but never walk off solid ground (a correction is kept
   // until the next decision)
@@ -283,7 +316,7 @@ export class Bot {
     const mag = Math.hypot(x, z);
     if (mag > 0.01) {
       const me = f.center(_a), lv = f.body.linvel();
-      const carrying = f.holding && f.holding.ent?.kind !== 'bomb';
+      const carrying = f.holding && f.holding.ent?.kind !== 'bomb' && !MODE_OBJ.has(f.holding.ent?.kind);
       const ahead = carrying ? 0.3 + Math.hypot(lv.x, lv.z) * 0.12 : 0.9 + Math.hypot(lv.x, lv.z) * 0.3;
       const nx = me.x + (x / mag) * ahead, nz = me.z + (z / mag) * ahead;
       if (carrying && !g.arena.inside(nx, nz, -0.2)) {

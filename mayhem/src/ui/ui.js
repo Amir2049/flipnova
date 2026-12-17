@@ -5,7 +5,7 @@ import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
-import { MODES, MODE_KEYS } from '../game/modes.js';
+import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS);
 const hex = (c) => '#' + new THREE.Color(c).getHexString();
@@ -185,7 +185,7 @@ export class UI {
     const bs = [
       this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); }, 'small'),
       this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
-      this.button(`MODE: ${MODES[MODE_KEYS[this.lobbyOpts.mode]].label}`, () => { this.lobbyOpts.mode = (this.lobbyOpts.mode + 1) % MODE_KEYS.length; this.renderLobby(); }, 'small'),
+      this.button(`MODE: ${MODES[MODE_KEYS[this.lobbyOpts.mode]].label} ${{ ffa: '', team: '· TEAMS', coop: '· CO-OP' }[MODES[MODE_KEYS[this.lobbyOpts.mode]].kind]}`, () => { this.lobbyOpts.mode = (this.lobbyOpts.mode + 1) % MODE_KEYS.length; this.renderLobby(); }, 'small'),
       this.button(`LIVES: ${this.lobbyOpts.lives}`, () => { this.lobbyOpts.lives = this.lobbyOpts.lives % 4 + 1; this.renderLobby(); }, 'small'),
       this.button(`ROUNDS TO WIN: ${this.lobbyOpts.rounds}`, () => { this.lobbyOpts.rounds = this.lobbyOpts.rounds % 3 + 1; this.renderLobby(); }, 'small'),
       this.button('FIGHT! ▶', () => this.startFromLobby(), 'small'),
@@ -273,7 +273,10 @@ export class UI {
   fight() { if (this.g.attract) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) {
     if (this.g.attract) return;
-    if (w) this.banner(`${w.name} WINS`, hex(w.color), `${w.def.name} takes round ${m.round}`, 3);
+    const R = m.result || {};
+    if (R.team !== undefined) this.banner(`${TEAM_NAMES[R.team]} TEAM WINS`, hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
+    else if (R.coop) this.banner(R.won ? 'VICTORY!' : 'GAME OVER', R.won ? '#7ee07a' : '#e8473a', `score ${R.score}`, 3);
+    else if (w) this.banner(`${w.name} WINS`, hex(w.color), `${w.def.name} takes round ${m.round}`, 3);
     else this.banner('DRAW!', '#ffffff', '', 3);
   }
   feed(f, by, cause) {
@@ -282,6 +285,7 @@ export class UI {
     const name = (x) => `<b style="--pc:${hex(x.color)}">${x.name}</b>`;
     d.innerHTML = by ? (cause === 'fall' ? `${name(by)} sent ${name(f)} flying off the island!` : `${name(by)} flattened ${name(f)}!`) : cause === 'fall' ? `${name(f)} took a tumble!` : `${name(f)} went poof!`;
     this.feedEl.append(d);
+    while (this.feedEl.children.length > 4) this.feedEl.firstChild.remove();   // at most four lines: busy co-op waves flooded the screen
     setTimeout(() => d.remove(), 4000);
   }
   toast(f, text, cls = '') {
@@ -295,8 +299,10 @@ export class UI {
     const L = this.layers.results;
     L.innerHTML = '';
     const p = el('div', 'panel results');
-    const c = data.champion;
-    p.innerHTML = `<h2 style="color:${hex(c.color)};text-shadow:0 3px 0 #3a2418">${c.name} IS CHAMPION!</h2><div class="champ">${c.def.name}</div>`;
+    const c = data.champion, R = data.result || {};
+    if (R.coop) p.innerHTML = `<h2 style="color:${R.won ? '#7ee07a' : '#e8473a'};text-shadow:0 3px 0 #3a2418">${R.won ? 'VICTORY!' : 'GAME OVER'}</h2><div class="champ">${MODES[data.mode]?.label || ''} · score ${R.score}</div>`;
+    else if (data.team !== undefined) p.innerHTML = `<h2 style="color:${hex(TEAM_COLORS[data.team])};text-shadow:0 3px 0 #3a2418">${TEAM_NAMES[data.team]} TEAM WINS!</h2><div class="champ">${MODES[data.mode]?.label || ''}</div>`;
+    else p.innerHTML = `<h2 style="color:${hex(c.color)};text-shadow:0 3px 0 #3a2418">${c.name} IS CHAMPION!</h2><div class="champ">${c.def.name}</div>`;
     const t = el('table');
     t.innerHTML = '<tr><th></th><th>Rounds</th><th>KOs</th><th>Falls</th><th>Damage</th><th>Throws</th></tr>' +
       data.rows.map((r) => `<tr class="row"><td><b style="color:${hex(r.f.color)}">●</b> ${r.f.name} · ${r.f.def.name}</td><td>${r.wins}</td><td>${r.kos}</td><td>${r.falls}</td><td>${Math.round(r.damage)}</td><td>${r.throws}</td></tr>`).join('');
@@ -370,6 +376,7 @@ export class UI {
     if (!m || !this.cards) return;
     g.fighters.forEach((f, i) => {
       const c = this.cards[i];
+      if (!c || f.enemy) return;                 // co-op bots have no card
       const hp = Math.max(0, f.state === 'dead' ? 0 : f.hp / 1000);
       const bar = c.querySelector('.bar i');
       bar.style.width = (hp * 100).toFixed(0) + '%';
@@ -389,8 +396,8 @@ export class UI {
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive);
     });
-    const left = Math.max(0, g.settings.roundTime - m.roundT);
-    this.timerEl.textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    const left = Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
+    this.timerEl.textContent = m.rules?.coop ? m.rules.cardText() : m.rules?.teams ? `${m.rules.teamScore[0]} : ${m.rules.teamScore[1]}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     this.timerEl.classList.toggle('hurry', left < 15);
     if (m.state === 'intro' && !g.attract) {
       const n = Math.ceil(m.introT - m.t);

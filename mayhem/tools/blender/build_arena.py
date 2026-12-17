@@ -21,6 +21,7 @@ BLEND = argv[1] if len(argv) > 1 else OUT
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LAYOUT = json.load(open(os.path.join(ROOT, "src", "game", "arenaLayout.json")))
 RND = random.Random(42)
+FACE_SCALE = 1.0   # build_maps.py lowers this: the extra maps ship in the same single-file build
 
 
 def G(x, y, z):
@@ -182,12 +183,12 @@ def bridge(br):
         for e in (a - d * 0.15, b + d * 0.15):
             posts.append(cap(tuple(e + side * s * (hw + 0.12) + Vector((0, 0, -0.3))), tuple(e + side * s * (hw + 0.12) + Vector((0, 0, 0.45))), 0.07))
             posts.append(ball(tuple(e + side * s * (hw + 0.12) + Vector((0, 0, 0.47))), 0.085))
-    pl = region(f"bridge_planks{int(x0)}", planks, mat("fence"), voxel=0.018, faces=5000, thumbs=16)
+    pl = region(f"bridge_planks{int(x0)}", planks, mat("fence"), voxel=0.018, faces=int(5000 * FACE_SCALE), thumbs=16)
     for v in pl.data.vertices:
         if v.co.z > 0:
             v.co.z *= 0.2
-    return [pl, region(f"bridge_rope{int(x0)}", ropes, mat("fuse"), voxel=0.014, faces=1500, lump=0.5),
-            region(f"bridge_posts{int(x0)}", posts, mat("timber"), voxel=0.02, faces=2000, thumbs=6)]
+    return [pl, region(f"bridge_rope{int(x0)}", ropes, mat("fuse"), voxel=0.014, faces=int(1500 * FACE_SCALE), lump=0.5),
+            region(f"bridge_posts{int(x0)}", posts, mat("timber"), voxel=0.02, faces=int(2000 * FACE_SCALE), thumbs=6)]
 
 
 def crate():
@@ -383,7 +384,7 @@ def island(I=None, name="island", cx=0.0, cy=0.0):
     for v in ob.data.vertices:
         if v.co.z > -0.05:
             v.co.z = 0.0
-    dm = ob.modifiers.new("dec", 'DECIMATE'); dm.ratio = min(1.0, (26000 if a > 5 else 6000) / max(1, len(ob.data.polygons)))
+    dm = ob.modifiers.new("dec", 'DECIMATE'); dm.ratio = min(1.0, (26000 if a > 5 else 6000) * FACE_SCALE / max(1, len(ob.data.polygons)))
     clay_lib._apply_all(ob)
     grass = clay_material("grass", COL["grass"], 0.82, "ground")
     earth = clay_material("earth", COL["rock"], 0.85, "ground")
@@ -433,7 +434,7 @@ def grass_lip(I=None, name="grass_lip", cx=0.0, cy=0.0, skip=None):
             ox, oy = Vector((x0, -y0, 0)).normalized().x * 0.08, Vector((x0, -y0, 0)).normalized().y * 0.08
             lumps.append(cap((cx + x0 + ox, cy - y0 + oy, -0.08), (cx + x0 + ox * 1.1, cy - y0 + oy * 1.1, -0.08 - L), 0.06))
             lumps.append(ball((cx + x0 + ox * 1.1, cy - y0 + oy * 1.1, -0.08 - L), 0.075))
-    return region(name, lumps, clay_material("grass", COL["grass"], 0.82, "ground"), voxel=0.03, faces=14000, thumbs=0, lump=0.8)
+    return region(name, lumps, clay_material("grass", COL["grass"], 0.82, "ground"), voxel=0.03, faces=int(14000 * (FACE_SCALE if FACE_SCALE == 1.0 else FACE_SCALE * N / 150)), thumbs=0, lump=0.8)
 
 
 # ----------------------------------------------------------------------------- background diorama
@@ -574,4 +575,5 @@ def main():
     print("[clay] arena exported; island verts", len(isl.data.vertices))
 
 
-main()
+if __name__ == "__main__":
+    main()

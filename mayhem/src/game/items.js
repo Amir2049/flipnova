@@ -44,7 +44,7 @@ class OdePropBody {
   collider(i) { return this.kin.collider(i); }
 }
 
-class Item {
+export class Item {
   constructor(items, kind, mesh, body, { radius = 0.4, offsetY = 0, grabbable = true } = {}) {
     this.items = items; this.kind = kind; this.mesh = mesh; this.body = body; this.radius = radius;
     this.offsetY = offsetY; this.grabbable = grabbable; this.heldBy = null; this.thrownBy = null; this.dead = false;
@@ -165,6 +165,16 @@ export class Items {
     return it;
   }
 
+  /** a mode entity (modeWorld.js): flag, puck, ball; mesh already built, body already made */
+  spawnCustom(kind, mesh, body, opts = {}) {
+    const it = new Item(this, kind, mesh, body, opts);
+    Object.assign(it, opts.extra || {});
+    for (let i = 0; i < body.numColliders(); i++) this.game.phys.handles.set(body.collider(i).handle, { kind: 'item', item: it });
+    this.game.scene.add(mesh);
+    this.list.push(it);
+    return it;
+  }
+
   remove(it) {
     if (it.dead) return;
     it.dead = true;
@@ -207,7 +217,9 @@ export class Items {
         }
       }
       if (it.dead) continue;
+      if (it.track) it.idleT = it.heldBy ? 0 : it.idleT + dt;   // mode entities: how long it has lain loose
       const p = it.body.translation();
+      if (it.onLost && p.y < g.arena.killY) { it.onLost(); continue; }
       if (p.y < g.arena.killY - 4) {
         this.remove(it);
         if (it.home) this.respawns.push({ t: 6, home: it.home, kind: it.kind });
@@ -322,6 +334,7 @@ export class Items {
     const c = new THREE.Vector3(p0.x, p0.y, p0.z);
     const owner = bomb.owner;
     this.remove(bomb);
+    g.match?.rules?.onExplode?.(c, owner);   // Target Practice scores blasts
     g.vfx.explosion(c.x, c.y, c.z);
     // a blast at ground level presses a crater into the clay (shading only, render/clayMaterial.js; the island top is y 0)
     if (c.y < 1.0 && g.arena.edgeDistance(c.x, c.z) > 0.3) addCrater(c.x, c.z, 0.75 * T.rMul, 0.16 * Math.min(T.magMul, 1.5));

@@ -1,0 +1,243 @@
+// The game-side `env` the mode rules (modes.js, modesObjective.js, modesCoop.js) talk to: flags, the puck, the
+// football, eggs, targets, painted regions and goals, and the pool of co-op bots. Everything here is clay-lit
+// procedural geometry (no image assets); every piece is removed when the round ends (clear()).
+import * as THREE from 'three';
+import { RAPIER, GROUPS } from './world.js';
+import { makeClayMaterial } from '../render/clayMaterial.js';
+import { applyPowerup } from './powerups.js';
+import { Fighter } from './fighter.js';
+import { Bot } from './ai.js';
+import { CHARACTERS } from './assets.js';
+
+const MAX_ENEMIES = 8;       // ODE holds 16 spazzes: 4 players + 8 bots leaves room to spare
+const clay = (color, kind) => makeClayMaterial({ color, scale: 6, boil: false, ...(kind ? { kind } : {}) });
+const V = (p) => new THREE.Vector3(p.x, p.y ?? 0, p.z);
+
+/** a static ground ring (region marker) */
+function ringMesh(r, color, opacity = 0.75) {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(Math.max(0.05, r - 0.14), r, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
+  const fill = new THREE.Mesh(new THREE.CircleGeometry(Math.max(0.05, r - 0.14), 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: opacity * 0.18, depthWrite: false }));
+  ring.rotation.x = fill.rotation.x = -Math.PI / 2;
+  g.add(ring, fill); g.position.y = 0.03;
+  g.userData.mats = [ring.material, fill.material];
+  return g;
+}
+
+/** the clay flag of flag.py: a pole and a pennant on a little base */
+function flagMesh(color) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.9, 10), clay(0x8a6a4a));
+  pole.position.y = 0.95; pole.castShadow = true;
+  const pen = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.06), clay(color));
+  pen.position.set(0.36, 1.62, 0); pen.castShadow = true;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), clay(0xffd27a, 'gloss'));
+  knob.position.y = 1.93;
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.1, 16), clay(0x7a5a3a));
+  foot.position.y = 0.05;
+  g.add(pole, pen, knob, foot);
+  g.userData.pen = pen;
+  return g;
+}
+
+export class ModeWorld {
+  constructor(game) { this.g = game; this.meshes = []; this.ents = []; this.marks = new Map(); this.layout = game.arena.layout; }
+
+  _add(o) { this.g.scene.add(o); this.meshes.push(o); return o; }
+  inside(x, z, m = 0) { return this.g.arena.inside(x, z, m); }
+  count(kind) { return this.g.items.list.filter((i) => (kind === 'mine' ? i.kind === 'bomb' && i.T?.mine : i.kind === kind)).length; }
+
+  // ------------------------------------------------------------------ static pieces
+  region(p, r, color, style) { const m = ringMesh(r, color, style === 'faint' ? 0.45 : 0.8); m.position.x = p.x; m.position.z = p.z; return { mesh: this._add(m), setColor: (c) => m.userData.mats.forEach((x) => x.color.setHex(c)) }; }
+  goal(R, color) {
+    // a clay goal frame: two posts and a crossbar on the near edge of the rectangle, the rest painted on the ground
+    const g = new THREE.Group(), w = R.x[1] - R.x[0], d = R.z[1] - R.z[0];
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, depthWrite: false }));
+    fill.rotation.x = -Math.PI / 2; fill.position.y = 0.03;
+    const edge = new THREE.Mesh(new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, d)), new THREE.LineBasicMaterial({ color }));
+    edge.rotation.x = -Math.PI / 2; edge.position.y = 0.04;
+    g.add(fill, edge);
+    const front = Math.abs(R.x[0]) < Math.abs(R.x[1]) ? R.x[0] : R.x[1], cx = (R.x[0] + R.x[1]) / 2;
+    for (const z of [R.z[0], R.z[1]]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 1.4, 10), clay(color)); post.position.set(front - cx, 0.7, z - (R.z[0] + R.z[1]) / 2); post.castShadow = true; g.add(post); }
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, d, 10), clay(color)); bar.rotation.x = Math.PI / 2; bar.position.set(front - cx, 1.4, 0); bar.castShadow = true; g.add(bar);
+    g.position.set(cx, 0, (R.z[0] + R.z[1]) / 2);
+    return this._add(g);
+  }
+  target(p, T) {
+    const g = new THREE.Group();
+    [[T.r3, 0xe84a3a], [T.r2, 0xf4ecd8], [T.r1, 0xe84a3a]].forEach(([r, c], i) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), clay(c)); m.rotation.x = -Math.PI / 2; m.position.y = 0.03 + i * 0.012; m.receiveShadow = true; g.add(m); });
+    g.position.set(p.x, 0, p.z); g.scale.setScalar(0.01);
+    this._add(g);
+    const ent = { mesh: g, remove: () => { this.g.vfx.burst(p.x, 0.3, p.z, 0xe84a3a); this.g.scene.remove(g); } };
+    this.ents.push(ent);
+    return ent;
+  }
+  egg(p) {
+    const cols = [0xff8fb8, 0x8fd0ff, 0xffe27a, 0x9be38f, 0xc9a0ff];
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), clay(cols[Math.floor(this.g.rng.next() * cols.length)], 'gloss'));
+    m.scale.set(1, 1.3, 1); m.position.y = 0.26; m.castShadow = true; g.add(m);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 20), clay(0xffffff)); band.rotation.x = Math.PI / 2; band.position.y = 0.26; g.add(band);
+    g.position.set(p.x, 0, p.z); g.scale.setScalar(0.01);
+    this._add(g);
+    const ent = { mesh: g, dead: false, lost: false, pos: () => ({ x: p.x, y: 0, z: p.z }), remove: () => { ent.dead = true; this.g.scene.remove(g); this.g.vfx.burst(p.x, 0.3, p.z, m.material.color.getHex()); } };
+    this.ents.push(ent);
+    return ent;
+  }
+
+  // ------------------------------------------------------------------ flags and balls
+  flag({ pos, color, carry = true, canGrab = null }) {
+    const g = this.g, home = { x: pos.x, y: pos.y ?? 0, z: pos.z };
+    if (!carry) {
+      const m = this._add(flagMesh(color)); m.position.set(home.x, home.y, home.z);
+      return { pos: () => home, home, heldBy: null, idleT: 0, setColor: (c) => m.userData.pen.material.color.setHex(c), hide: (h) => { m.visible = !h; }, reset() {}, remove: () => g.scene.remove(m) };
+    }
+    const mesh = flagMesh(color); mesh.children.forEach((c) => { c.position.y -= 0.95; });
+    const mk = (p) => {
+      const body = g.phys.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x, (p.y ?? 0) + 0.96, p.z).lockRotations().setLinearDamping(0.3).setCcdEnabled(true));
+      g.phys.world.createCollider(RAPIER.ColliderDesc.cuboid(0.16, 0.95, 0.16).setDensity(4).setFriction(0.8).setCollisionGroups(GROUPS.prop), body);
+      return body;
+    };
+    const it = g.items.spawnCustom('flag', mesh, mk(home), { radius: 0.45, extra: { track: true, idleT: 0, canGrab } });
+    const ent = {
+      home, item: it,
+      get heldBy() { return it.heldBy; },
+      get idleT() { return it.idleT; },
+      get dead() { return it.dead; },
+      pos: () => { const t = it.body.translation(); return { x: t.x, y: t.y - 0.96, z: t.z }; },
+      setColor: (c) => mesh.userData.pen.material.color.setHex(c),
+      hide() {},
+      reset: () => {
+        if (it.heldBy) it.heldBy.dropHeld();
+        it.body.setTranslation({ x: home.x, y: home.y + 1.4, z: home.z }, true); it.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        it.idleT = 0; g.vfx.puff(home.x, 0.3, home.z, { count: 10, color: 0xf4ecd8, size: 0.3, speed: 2 });
+        g.audio.play('powerup_spawn', { pos: home, vol: 0.5 });
+      },
+      remove: () => g.items.remove(it),
+    };
+    it.onLost = () => ent.reset();     // flag.py: a flag that falls off the world comes home
+    this.ents.push(ent);
+    return ent;
+  }
+  ball(kind, pos) {
+    const g = this.g, home = { x: pos.x, y: 0, z: pos.z }, puck = kind === 'puck';
+    let mesh;
+    if (puck) { mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 28), clay(0x2a2622)); }
+    else { mesh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), clay(0x9a5a30)); mesh.scale.set(1, 0.72, 0.72); const lace = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.05), clay(0xf4ecd8)); lace.position.y = 0.24; mesh.add(lace); }
+    mesh.castShadow = true;
+    const wrap = new THREE.Group(); wrap.add(mesh);
+    const y0 = puck ? 0.2 : 0.4;
+    const desc = RAPIER.RigidBodyDesc.dynamic().setTranslation(home.x, 2.5, home.z).setCcdEnabled(true).setLinearDamping(puck ? 0.25 : 0.4).setAngularDamping(0.8);
+    if (puck) desc.enabledRotations(false, true, false);       // a puck slides flat
+    const body = g.phys.world.createRigidBody(desc);
+    g.phys.world.createCollider((puck ? RAPIER.ColliderDesc.cylinder(0.13, 0.42).setFriction(0.05).setDensity(6) : RAPIER.ColliderDesc.ball(0.32).setFriction(0.6).setDensity(3).setRestitution(0.35)).setCollisionGroups(GROUPS.prop), body);
+    const it = g.items.spawnCustom(kind, wrap, body, { radius: puck ? 0.45 : 0.38, grabbable: !puck, extra: { track: true, idleT: 0 } });
+    const ent = {
+      home, item: it, lost: false,
+      get heldBy() { return it.heldBy; },
+      get idleT() { return it.idleT; },
+      get dead() { return it.dead; },
+      pos: () => { const t = it.body.translation(); return { x: t.x, y: t.y - y0, z: t.z }; },
+      reset: () => {
+        if (it.heldBy) it.heldBy.dropHeld();
+        it.body.setTranslation({ x: home.x, y: 2.5, z: home.z }, true); it.body.setLinvel({ x: 0, y: 0, z: 0 }, true); it.idleT = 0; ent.lost = false;
+        g.audio.play('powerup_spawn', { pos: home, vol: 0.5 });
+      },
+      remove: () => g.items.remove(it),
+    };
+    it.onLost = () => { if (puck) { ent.lost = true; it.body.setTranslation({ x: home.x, y: -40, z: home.z }, false); it.body.setLinvel({ x: 0, y: 0, z: 0 }, false); it.body.setGravityScale?.(0, false); } else ent.reset(); };
+    g.audio.play('powerup_spawn', { pos: home, vol: 0.6 });
+    this.ents.push(ent);
+    return ent;
+  }
+
+  // ------------------------------------------------------------------ fighters
+  give(f, what) {
+    if (what === 'gloves') { applyPowerup(f, 'gloves'); f.buffs.gloves = 1e9; }
+    else if (what === 'impact') { f.buffs.type = 'impact'; f.buffs.typeT = 1e9; f.buffs.bombs = 1e9; }
+    else applyPowerup(f, what);
+  }
+  /** the chosen one's light: a warm glow ring that rises over them */
+  mark(f, on) {
+    const old = this.marks.get(f);
+    if (old) { this.g.scene.remove(old); this.marks.delete(f); }
+    if (!on) return;
+    const m = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 8, 32), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9 }));
+    m.rotation.x = -Math.PI / 2;
+    this.g.scene.add(m); this.marks.set(f, m);
+    this.g.audio.play('powerup_pickup', { pos: f.center(), vol: 0.9, pitch: 0.8 });
+  }
+  teleport(f, p) {
+    if (!p) return;
+    const c = f.center();
+    this.g.vfx.puff(c.x, c.y, c.z, { count: 10, color: 0xf4ecd8, size: 0.35, speed: 2 });
+    f.spawn(V(p), Math.atan2(-p.x, -p.z));
+  }
+  kill(f) { if (f.alive) f.eliminate('fall'); }
+  respawn(f) { f.respawnT = 0; f.lives = Math.max(1, f.lives); }
+  dropBomb(p, type) {
+    const g = this.g;
+    if (type === 'mine') { const b = g.items.spawnBomb(null, 'land_mine', { pos: [p.x, p.y, p.z], vel: [0, -2, 0] }); return b; }
+    return g.items.spawnBomb(null, type, { pos: [p.x, p.y, p.z], vel: [0, -3, 0] });
+  }
+
+  // ------------------------------------------------------------------ co-op bots (pooled fighters)
+  enemies() { return this.g.fighters.filter((f) => f.enemy && f.alive); }
+  enemiesAlive() { return this.enemies().length; }
+  enemy(cls, p) {
+    const g = this.g;
+    let f = g.fighters.find((x) => x.enemy && x.charKey === cls.char && (x.state === 'dead' || x.state === 'out') && !x._pending);
+    if (!f) {
+      if (g.fighters.filter((x) => x.enemy).length >= MAX_ENEMIES) {
+        // reuse a dead bot of another build (its model stays; the class rules still apply)
+        f = g.fighters.find((x) => x.enemy && (x.state === 'dead' || x.state === 'out'));
+        if (!f) return null;
+      } else {
+        const id = g.fighters.length;
+        f = new Fighter(g, { id, slot: id, name: cls.name, charKey: cls.char in CHARACTERS ? cls.char : 'titan', color: cls.color, isBot: true });
+        f.enemy = true; f.team = 1;
+        if (g.setStopMotion) f.anim.stepFps = g.settings.stopMotion;
+        g.fighters.push(f);
+      }
+    }
+    f.lives = 1; f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0 };
+    f.ring.material.color.setHex(cls.color); f.ring.material.emissive?.setHex(cls.color);
+    f.spawn(V(p), Math.atan2(-p.x, -p.z));
+    f.oneHit = true; f.botCls = cls; f.pathI = 1;
+    if (cls.gloves) this.give(f, 'gloves');
+    if (cls.shield) applyPowerup(f, 'shield');
+    if (cls.bomb !== 'normal') { f.buffs.type = cls.bomb; f.buffs.typeT = 1e9; }
+    if (cls.cursed) applyPowerup(f, 'curse');
+    const b = new Bot(f, g, 0.75, g.bots.size);
+    Object.assign(b.P, { punchiness: cls.punchiness, throwiness: cls.throwiness, run: cls.run, runDistMin: cls.runDistMin, chargeDistMin: cls.chargeDistMin, chargeDistMax: cls.chargeDistMax,
+      chargeSpeedMin: cls.chargeSpeedMin, chargeSpeedMax: cls.chargeSpeedMax, throwDistMin: cls.throwDistMin, throwDistMax: cls.throwDistMax, throwRate: cls.throwRate });
+    b.static = cls.static;
+    g.bots.set(f, b);
+    g.log('bot_spawn', { cls: cls.name, x: +p.x.toFixed(1), z: +p.z.toFixed(1) });
+    return f;
+  }
+  /** a runaround bot that reached the end: gone, no credit to anyone */
+  despawn(f) {
+    const c = f.center();
+    this.g.vfx.poof(c.x, c.y, c.z);
+    this.g.audio.play('fall_off', { pos: c, vol: 0.7 });
+    f.lastHitBy = null; f.lives = 0;
+    if (f.heldBy) f.heldBy.dropHeld();
+    if (f.holding) f.dropHeld();
+    f.ragdoll.deactivate(); f.body.setEnabled(false); f.body.setTranslation({ x: 0, y: -50, z: 0 }, false);
+    f.state = 'dead'; f.setVisible(false);
+  }
+
+  // ------------------------------------------------------------------ per frame
+  update(dt) {
+    const t = this.g.time;
+    for (const e of this.ents) if (e.mesh && e.mesh.scale.x < 1) e.mesh.scale.setScalar(Math.min(1, e.mesh.scale.x + dt * 5));   // eggs and targets pop in
+    for (const [f, m] of this.marks) { const c = f.center(); m.position.set(c.x, c.y + 1.45 + Math.sin(t * 4) * 0.06, c.z); m.visible = f.alive; }
+  }
+  clear() {
+    for (const m of this.meshes) this.g.scene.remove(m);
+    for (const e of this.ents) if (e.mesh) this.g.scene.remove(e.mesh);
+    for (const m of this.marks.values()) this.g.scene.remove(m);
+    this.meshes = []; this.ents = []; this.marks.clear();
+  }
+}
