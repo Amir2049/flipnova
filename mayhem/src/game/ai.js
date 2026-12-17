@@ -74,9 +74,26 @@ export class Bot {
     // things that cannot wait for the next decision
     this.thinkT -= dt;
     if (this.mode === 'throw') this._throwTick(o);
+    this._slamTick(dt, o, rng);
     if (this.thinkT <= 0) { this.thinkT += THINK; this._decide(o, rng); }
     this._steer(o);
     return o;
+  }
+
+  /** our rule (clayBeds.js): hop and slam onto an enemy who is right next to us, or onto a soft
+   *  clay bed under our feet (makes a spring) - sometimes, scaled by skill */
+  _slamTick(dt, o, rng) {
+    const f = this.f;
+    this.airT = f.grounded ? 0 : (this.airT || 0) + dt;
+    if (f.holding) return;
+    const me = f.center(_b), e = this.target(me);
+    const d = e ? Math.hypot(e.center(_a).x - me.x, _a.z - me.z) : 99;
+    if (this.airT > 0.2 && !this.slammed && (d < 1.9 || this.bedSlam)) { o.jump = true; this.slammed = true; this.bedSlam = false; return; }
+    if (f.grounded && this.airT === 0 && this.g.time - this.lastJump > 0.3) { this.slammed = false; this.bedSlam = false; }
+    if (!f.grounded || this.g.time - this.lastJump < 1.2) return;
+    const bed = this.g.arena.clay?.at(me.x, me.z, me.y - 0.65, -0.3);
+    const want = (d < 1.4 && rng.next() < 0.6 * this.skill * dt) || (bed?.L.state === 'soft' && rng.next() < 1.2 * this.skill * dt);
+    if (want) { o.jump = true; this.lastJump = this.g.time; this.slammed = false; this.bedSlam = !!bed && bed.L.state === 'soft'; }
   }
 
   _decide(o, rng) {

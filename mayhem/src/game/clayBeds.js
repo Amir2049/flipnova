@@ -1,0 +1,212 @@
+// CLAY SHAPING, the signature system: soft clay beds set into the arena that players reshape.
+//   SLAM (press jump again near the top of a jump): you dive down; landing knocks people near you away, and
+//     landing ON a bed packs it into a SPRING that launches anyone who steps on it (you too).
+//   BLAST (any bomb going off on a bed): the clay splatters into a wider MUD pool: no running in
+//     it, half speed, and bombs that land in it stop dead.
+//   Both last a fixed time, blink before they end, then the clay slumps back to SOFT. Slamming
+//   mud packs it into a spring; a blast on a spring splatters it. All rules are local to a bed,
+//   visible, and caused by a player: no random arena events.
+// The bed mesh is a polar grid whose heights morph between per-state profiles (cheap, exact:
+// what you see is what the rule uses, a disc of radius r).
+import * as THREE from 'three';
+import { makeClayMaterial } from '../render/clayMaterial.js';
+
+export const CLAY = {
+  spring: { dur: 9, power: 12.5, cooldown: 0.45 },
+  mud: { dur: 7, grow: 1.5, move: 0.5 },
+  slam: { minAir: 0.15, maxFall: 2.5, dive: 11, cooldown: 0.9, radius: 1.9, push: 5.5, lift: 3.2, stun: 0.35 },
+  reshapeAfter: 0.8,      // a bed that just changed ignores the next change for this long
+  warn: 1.5,              // blink this long before reverting
+};
+const COLORS = { soft: 0x8c4f30, spring: 0xff5e14, mud: 0x3b2417 };
+const RIM = { soft: 0x5c321d, spring: 0xffd23f, mud: 0x22140c };
+
+/** One bed's rules, no rendering (unit-tested in tests/clay.test.mjs). */
+export class BedLogic {
+  constructor(def) { this.x = def.pos[0]; this.y = def.pos[1] || 0; this.z = def.pos[2]; this.r0 = def.r; this.state = 'soft'; this.t = 0; this.since = 99; }
+  get r() { return this.state === 'mud' ? this.r0 * CLAY.mud.grow : this.r0; }
+  inside(x, z, pad = 0) { return Math.hypot(x - this.x, z - this.z) < this.r + pad; }
+  set(state, now) {
+    if (this.since < CLAY.reshapeAfter && state !== 'soft') return false;
+    this.state = state; this.t = state === 'soft' ? 0 : CLAY[state].dur; this.since = 0;
+    return true;
+  }
+  slam() { return this.set('spring'); }
+  blast() { return this.set('mud'); }
+  step(dt) {
+    this.since += dt;
+    if (this.state !== 'soft') { this.t -= dt; if (this.t <= 0) { this.state = 'soft'; this.t = 0; this.since = 0; return 'revert'; } }
+    return null;
+  }
+  get warning() { return this.state !== 'soft' && this.t < CLAY.warn; }
+}
+
+const RINGS = 9, SEGS = 36;
+function profile(state, rn, a, time) {
+  switch (state) {
+    case 'spring': return 0.2 * (1 - rn * rn) + 0.035 * Math.cos(rn * 15 - time * 6) * (1 - rn) + 0.03;
+    case 'mud': return 0.025 + 0.018 * Math.sin(a * 5 + rn * 7) * rn;
+    default: return 0.07 * (1 - rn * rn) + 0.012 * Math.sin(a * 3 + rn * 4);
+  }
+}
+
+export class ClayBeds {
+  constructor(layout, scene) {
+    this.beds = (layout.clayBeds || []).map((d) => {
+      const L = new BedLogic(d);
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array((RINGS * SEGS + 1) * 3), idx = [];
+      for (let i = 0; i < RINGS; i++) for (let j = 0; j < SEGS; j++) {
+        const a = 1 + i * SEGS + j, b = 1 + i * SEGS + (j + 1) % SEGS;
+        if (i === 0) idx.push(0, b, a);
+        else { const c = a - SEGS, e = b - SEGS; idx.push(c, e, a, e, b, a); }
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
+      const mat = makeClayMaterial({ color: COLORS.soft });
+      const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = 'clay_bed';
+      mesh.position.set(L.x, L.y + (L.y > 0.1 ? 0.035 : 0.005), L.z);
+      scene.add(mesh);
+      // a rolled clay rim marks a bed (and its current reach) from any camera angle
+      const rimMat = makeClayMaterial({ color: RIM.soft });
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 40), rimMat);
+      rim.rotation.x = Math.PI / 2; rim.position.copy(mesh.position); rim.position.y += 0.03; rim.castShadow = false; rim.receiveShadow = true;
+      scene.add(rim);
+      const h = new Float32Array(RINGS * SEGS + 1);
+      return { L, mesh, geo, mat, h, rad: L.r0, col: new THREE.Color(COLORS.soft), rim, rimMat, rimCol: new THREE.Color(RIM.soft) };
+    });
+    this.scene = scene; this.time = 0;
+    this.diving = new Map();   // fighter -> { t } while a slam is in progress
+    this.air = new Map(); this.prevJump = new Map(); this.slamCD = new Map(); this.springCD = new Map();
+    for (const b of this.beds) this._shape(b, 1);
+  }
+
+  at(x, z, y, pad = 0) { return this.beds.find((b) => b.L.inside(x, z, pad) && Math.abs(y - b.L.y) < 0.6) || null; }
+
+  /** a bomb went off at c: every bed under the blast splatters */
+  onExplosion(c, game) {
+    for (const b of this.beds) if (b.L.inside(c.x, c.z, 0.6) && c.y - b.L.y < 1.2 && b.L.blast()) {
+      game.vfx.chunks(b.L.x, b.L.y + 0.2, b.L.z, COLORS.mud, 14);
+      game.log('clay', { bed: this.beds.indexOf(b), state: 'mud' });
+    }
+  }
+
+  step(dt, game) {
+    this.time += dt;
+    const S = CLAY.slam;
+    for (const f of game.fighters) {
+      const jump = !!f.input.jump, pj = this.prevJump.get(f) || false; this.prevJump.set(f, jump);
+      if (!f.alive || f.heldBy) { this.diving.delete(f); continue; }
+      const c = f.center(), feet = c.y - 0.65;
+      const air = f.grounded ? 0 : (this.air.get(f) || 0) + dt; this.air.set(f, air);
+      this.slamCD.set(f, (this.slamCD.get(f) || 0) - dt);
+      // start a slam: jump pressed again while airborne
+      // only near the top of a jump (not falling fast): a press meant to re-jump on landing stays a jump
+      if (jump && !pj && f.state === 'normal' && air > S.minAir && f.body.linvel().y > -S.maxFall && !this.diving.has(f) && this.slamCD.get(f) <= 0 && (f.stun || 0) <= 0 && f.buffs.frozen <= 0) {
+        const v = f.body.linvel();
+        f.body.setLinvel({ x: v.x * 0.6, y: -S.dive, z: v.z * 0.6 }, true);
+        this.diving.set(f, { t: 0 }); this.slamCD.set(f, S.cooldown);
+        game.audio.play('punch_swing', { pos: c, vol: 0.8, pitch: 0.6 });
+        game.log('slam_start', { who: f.name });
+      }
+      const d = this.diving.get(f);
+      if (d) {
+        d.t += dt;
+        const v = f.body.linvel();
+        if (f.state !== 'normal' || d.t > 1.5) this.diving.delete(f);
+        else if (d.t > 0.03 && (f.grounded || v.y > -1)) { this.diving.delete(f); this._impact(f, c, feet, game); }
+        else if (v.y > -S.dive * 0.8) f.body.setLinvel({ x: v.x, y: -S.dive, z: v.z }, true);   // keep diving through the arc
+      }
+      // standing on a bed
+      const b = this.at(c.x, c.z, feet, -0.1);
+      if (!b) continue;
+      if (b.L.state === 'spring' && feet < b.L.y + 0.45 && (this.springCD.get(f) || 0) < game.time && !this.diving.has(f)) {
+        const v = f.body.linvel();
+        if (v.y < 1.5) {
+          if (f.state === 'ko' && f.ragdoll?.active && !f.ragdoll.pinned) f.ragdoll.applyImpulseAll({ x: 0, y: CLAY.spring.power * 0.7, z: 0 });
+          else f.body.setLinvel({ x: v.x, y: CLAY.spring.power, z: v.z }, true);
+          if (f.state === 'normal') { f.anim?.jumped?.(); f.airT = 1; }
+          this.springCD.set(f, game.time + CLAY.spring.cooldown);
+          b.kick = 1;
+          game.audio.play('bounce_pad', { pos: c, pitch: 1.15 });
+          game.log('spring', { who: f.name, bed: this.beds.indexOf(b) });
+        }
+      } else if (b.L.state === 'mud' && feet < b.L.y + 0.35) {
+        f.effects?.add('mud', { dur: 0.15, tags: ['slow', 'mud'], mods: { move: CLAY.mud.move, noRun: 1 }, now: game.time });
+      }
+    }
+    // items: springs pop them up, mud swallows bombs
+    for (const it of game.items.list) {
+      if (it.dead || it.heldBy) continue;
+      const p = it.body.translation(), b = this.at(p.x, p.z, p.y - 0.3);
+      if (!b) continue;
+      const v = it.body.linvel();
+      if (b.L.state === 'spring' && p.y < b.L.y + 0.7 && v.y < 1) it.body.setLinvel({ x: v.x, y: CLAY.spring.power * 0.75, z: v.z }, true);
+      else if (b.L.state === 'mud' && it.kind === 'bomb' && p.y < b.L.y + 0.5) {
+        const k = Math.max(0, 1 - 8 * dt); it.body.setLinvel({ x: v.x * k, y: Math.min(v.y, 0), z: v.z * k }, true);
+      }
+    }
+    for (const b of this.beds) {
+      if (b.L.step(dt) === 'revert') { game.audio.play('crate_hit', { pos: { x: b.L.x, y: b.L.y, z: b.L.z }, vol: 0.4, pitch: 0.6 }); game.log('clay', { bed: this.beds.indexOf(b), state: 'soft' }); }
+      this._shape(b, dt);
+    }
+  }
+
+  _impact(f, c, feet, game) {
+    const S = CLAY.slam;
+    const b = this.at(c.x, c.z, feet, 0.15);
+    let hits = 0;
+    for (const o of game.fighters) {
+      if (o === f || !o.alive || o.heldBy) continue;
+      const p = o.center(), dx = p.x - c.x, dz = p.z - c.z, dist = Math.hypot(dx, dz);
+      if (dist > S.radius || Math.abs(p.y - c.y) > 1.2) continue;
+      const k = 1 - dist / S.radius, nx = dist > 1e-3 ? dx / dist : 1, nz = dist > 1e-3 ? dz / dist : 0;
+      const dv = { x: nx * S.push * (0.4 + k), y: S.lift, z: nz * S.push * (0.4 + k) };
+      if (o.ragdoll?.active && !o.ragdoll.pinned) o.ragdoll.applyImpulseAll(dv);
+      else { const v = o.body.linvel(); o.body.setLinvel({ x: v.x + dv.x, y: Math.max(v.y, 0) + dv.y, z: v.z + dv.z }, true); }
+      if (o.state === 'normal') o.stun = Math.max(o.stun || 0, S.stun);
+      o.lastHitBy = f; o.lastHitT = game.time;
+      hits++;
+    }
+    for (const it of game.items.list) {
+      if (it.dead || it.heldBy) continue;
+      const p = it.body.translation();
+      if (Math.hypot(p.x - c.x, p.z - c.z) < S.radius) { const v = it.body.linvel(); it.body.setLinvel({ x: v.x, y: v.y + 4, z: v.z }, true); }
+    }
+    const shaped = b ? b.L.slam() : false;
+    game.vfx.puff(c.x, feet + 0.1, c.z, { count: 12, color: shaped ? COLORS.spring : 0xe8dcc0, size: 0.32, speed: 4, flat: true });
+    game.audio.play('land_heavy', { pos: c, vol: 1, pitch: 0.8 });
+    game.camera?.punch?.(0.06);
+    if (shaped) { b.kick = 1; game.audio.play('bounce_pad', { pos: c, pitch: 0.6 }); }
+    game.log('slam', { who: f.name, hits, bed: b ? this.beds.indexOf(b) : -1, shaped });
+  }
+
+  _shape(b, dt) {
+    const L = b.L, k = 1 - Math.exp(-dt * 10);
+    b.rad += (L.r - b.rad) * k;
+    b.kick = (b.kick || 0) * Math.exp(-dt * 6);
+    const blink = L.warning && Math.sin(this.time * 18) > 0;
+    const target = blink ? COLORS.soft : COLORS[L.state];
+    b.col.lerp(_c.set(target), k); b.mat.color.copy(b.col);
+    b.rimCol.lerp(_c.set(blink ? RIM.soft : RIM[L.state]), k); b.rimMat.color.copy(b.rimCol);
+    const pulse = L.state === 'spring' ? 1 + 0.04 * Math.sin(this.time * 8) : 1;
+    b.rim.scale.set(b.rad * pulse, b.rad * pulse, 1);
+    const pos = b.geo.attributes.position.array, h = b.h;
+    const squash = 1 + 0.25 * b.kick * Math.sin(this.time * 30);
+    h[0] += (profile(L.state, 0, 0, this.time) * squash - h[0]) * k;
+    pos[0] = 0; pos[1] = h[0]; pos[2] = 0;
+    for (let i = 0; i < RINGS; i++) {
+      const rn = (i + 1) / RINGS;
+      for (let j = 0; j < SEGS; j++) {
+        const a = (j / SEGS) * Math.PI * 2, n = 1 + i * SEGS + j;
+        const wob = L.state === 'mud' ? 1 + 0.06 * Math.sin(a * 4 + L.x) : 1;
+        h[n] += (profile(L.state, rn, a, this.time) * squash - h[n]) * k;
+        pos[n * 3] = Math.cos(a) * rn * b.rad * wob; pos[n * 3 + 1] = rn === 1 ? 0 : h[n]; pos[n * 3 + 2] = Math.sin(a) * rn * b.rad * wob;
+      }
+    }
+    b.geo.attributes.position.needsUpdate = true;
+    b.geo.computeVertexNormals();
+  }
+
+  snapshot() { return this.beds.map((b) => ({ state: b.L.state, t: +b.L.t.toFixed(2), pos: [b.L.x, b.L.y, b.L.z], r: +b.L.r.toFixed(2) })); }
+}
+const _c = new THREE.Color();

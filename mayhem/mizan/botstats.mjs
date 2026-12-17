@@ -18,7 +18,7 @@ const r = await page.evaluate((secs) => {
   const st = G.fighters.map((f) => f.stats);
   return { simSeconds: +G.time.toFixed(1), eliminations: el.length, selfFalls: el.filter((e) => !e.by).length, knockedOff: el.filter((e) => e.by).length,
     jumps: cnt('jump'), punchSwings: cnt('punch_swing'), punchHits: cnt('punch_hit') + cnt('punch_hit_heavy'), throws: cnt('throw'), explosions: cnt('explosion'),
-    bombsThrown: st.reduce((s, x) => s + (x.bombs || 0), 0), grabsThrows: st.reduce((s, x) => s + (x.throws || 0), 0), ropeBounces: ev.filter((e) => e.type === 'rope').length };
+    bombsThrown: st.reduce((s, x) => s + (x.bombs || 0), 0), grabsThrows: st.reduce((s, x) => s + (x.throws || 0), 0), ropeBounces: ev.filter((e) => e.type === 'rope').length, slams: ev.filter((e) => e.type === 'slam').length, slamHits: ev.filter((e) => e.type === 'slam').reduce((s, e) => s + e.hits, 0), bedsShaped: ev.filter((e) => e.type === 'clay' && e.state !== 'soft').length, springLaunches: ev.filter((e) => e.type === 'spring').length };
 }, secs);
 console.log(JSON.stringify(r));
 const m = r.simSeconds / 60;

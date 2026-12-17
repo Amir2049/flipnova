@@ -373,6 +373,36 @@ const SCENARIOS = {
     S.f(1).knockout({ x: 9, y: 2.5, z: 0 }, 2.5); S.run(1.6);
     const r = S.events().filter((e) => e.type === 'rope'), p = S.pos(1);
     return { ok: r.length > 0 && p[0] < 2.9, detail: 'rope hits ' + JSON.stringify(r) + ', ended at ' + p.join(',') };`,
+  clay_slam_spring: `
+    // jump, press jump again in the air: you dive; landing on a clay bed packs it into a spring
+    S.fresh(); const C = MIZAN.game.arena.clay; S.place(1, 8, -3); S.place(0, -5.8, 6.0);
+    S.hold(0, { jump: true }, 0.05); S.run(0.25); S.hold(0, { jump: true }, 0.05); S.run(0.5);
+    const st = C.snapshot()[0].state, slam = S.events().find((e) => e.type === 'slam');
+    // now step off and back on: the spring launches you
+    S.run(1.0); let top = 0; for (let i = 0; i < 90; i++) { S.run(1 / 60); top = Math.max(top, S.pos(0)[1]); }
+    const sp = S.events().filter((e) => e.type === 'spring');
+    return { ok: st === 'spring' && slam?.shaped && sp.length > 0 && top > 2.5, detail: 'bed ' + st + ', slam ' + JSON.stringify(slam) + ', spring launches ' + sp.length + ', peak centre y ' + top.toFixed(2) };`,
+  clay_blast_mud: `
+    // a bomb going off on a bed splatters it into mud: walking through is half speed, no running
+    S.fresh(); const C = MIZAN.game.arena.clay; S.place(1, 8, -3); S.place(0, 0, 8.0, Math.PI / 2);
+    MIZAN.throwBomb('normal', [-5.8, 0.4, 6.0], [0, 0, 0], 0); S.run(3.4);
+    const st = C.snapshot()[0];
+    const speed = (x, z) => { S.place(0, x, z, Math.PI / 2); S.hold(0, { mx: 1 }, 0.6); const a = S.pos(0)[0]; S.hold(0, { mx: 1 }, 0.5); return (S.pos(0)[0] - a) / 0.5; };
+    const inMud = speed(-7.3, 6.0), outMud = speed(-2.0, 8.0);
+    return { ok: st.state === 'mud' && st.r > 1.6 && inMud < outMud * 0.65, detail: 'bed ' + JSON.stringify(st) + ', speed in mud ' + inMud.toFixed(2) + ' m/s vs ' + outMud.toFixed(2) + ' outside' };`,
+  clay_slam_knock: `
+    // the slam landing pushes people near you away (anywhere, not only on beds)
+    S.fresh(); S.place(0, -2, 8.0, Math.PI / 2); S.place(1, -0.9, 8.0, -Math.PI / 2);
+    const p0 = S.pos(1);
+    S.hold(0, { jump: true }, 0.05); S.run(0.25); S.hold(0, { jump: true }, 0.05); S.run(0.6);
+    const slam = S.events().find((e) => e.type === 'slam'), p1 = S.pos(1);
+    return { ok: slam?.hits === 1 && p1[0] - p0[0] > 0.8, detail: 'slam ' + JSON.stringify(slam) + ', victim moved ' + (p1[0] - p0[0]).toFixed(2) + ' m' };`,
+  clay_revert: `
+    // shapes are temporary: the spring slumps back to soft clay after its time
+    S.fresh(); const C = MIZAN.game.arena.clay; S.place(1, 8, -3); S.place(0, -5.8, 6.0);
+    S.hold(0, { jump: true }, 0.05); S.run(0.25); S.hold(0, { jump: true }, 0.05); S.run(0.3);
+    const a = C.snapshot()[0].state; S.place(0, -2, 8); S.run(9.5); const b = C.snapshot()[0].state;
+    return { ok: a === 'spring' && b === 'soft', detail: 'after slam ' + a + ', 9.8 s later ' + b + '; events ' + JSON.stringify(S.events().filter((e) => e.type === 'clay')) };`,
 };
 
 const setup = () => {

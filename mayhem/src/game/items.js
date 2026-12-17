@@ -325,6 +325,7 @@ export class Items {
     if (c.y < 1.0 && g.arena.edgeDistance(c.x, c.z) > 0.3) addCrater(c.x, c.z, 0.75 * T.rMul, 0.16 * Math.min(T.magMul, 1.5));
     if (T.freeze) g.vfx.burst(c.x, c.y, c.z, 0xbfe8ff);
     if (T.sticky) g.vfx.burst(c.x, c.y, c.z, 0x6fbf3a);
+    g.arena.clay?.onExplosion(c, g);   // blasts splatter clay beds into mud (clayBeds.js)
     g.audio.play('explosion', { pos: c, vol: 1 });
     g.camera.shake(0.85);
     g.hitStop(0.06);

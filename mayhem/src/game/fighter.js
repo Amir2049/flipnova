@@ -12,6 +12,7 @@ export { punchPower, punchHit };
 import { shieldAbsorb } from './powerups.js';
 import { newTurnState, turnStep, resetTurn } from './spazTurn.js';
 import { ClayDamage, FLAT } from './clayDamage.js';
+import { EffectSet } from './effects.js';
 
 export const TUNE = {
   hp: 1000,
@@ -108,6 +109,7 @@ export class Fighter {
     this.bombsOut = 0;
     this.bombCap = 1;
     this.buffs = Fighter.freshBuffs();
+    this.effects = new EffectSet();
     this.lastHitBy = null; this.lastHitT = -99;
     this.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0 };
     this.prevVy = 0;
@@ -239,6 +241,7 @@ export class Fighter {
     this.clay.clear();
     this.holding = null; this.heldBy = null;
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
+    this.effects.clear();
     this.setVisible(true);
     this.anim.squashV = 4;
     this.game.vfx.puff(p.x, p.y + 0.3, p.z, { count: 12, color: 0xf4ecd8, size: 0.35, speed: 2.2 });

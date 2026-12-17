@@ -168,6 +168,9 @@ export class Game {
       else inp = this.input.read(this.devices.get(f) || '');
       if (frozen) inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
       Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb, walk: !!inp.walk });
+      // effects (effects.js) bend the input, not the physics: the same rule works on both engines
+      const mm = f.effects.mod('move'); f.input.mx *= mm; f.input.mz *= mm; if (f.effects.flag('noRun')) f.input.walk = true;
+      f.effects.tick(dt);
       f.step(dt);
       if (f.state === 'dead' && f.lives > 0 && m.state === 'fight') {
         f.respawnT -= dt;
@@ -177,6 +180,7 @@ export class Game {
     this.items.step(dt);
     this._bouncers();
     this.arena.ropes?.step(dt, this);
+    this.arena.clay?.step(dt, this);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
