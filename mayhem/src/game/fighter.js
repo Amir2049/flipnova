@@ -25,6 +25,10 @@ export const TUNE = {
   ballR: 0.3, walkSpeed: 7.68, runSpeedAdd: 15.0, gearUpSpeed: 7.0, smoothUp: 0.985, smoothDown: 0.94,
   uphillSlow: 0.2, downhillBoost: 0.1, motorAccel: 36, brakeIdle: 9.6,
   topSpeed: 6.45,
+  punchKnock: 1.2,   // game-feel: punch knockback x Ballistica's (hits read further)
+  // game-feel assist on top of the Ballistica roller motor (ODE): pull the body's ground velocity toward the stick
+  // so starts, reversals and turns answer faster. rate = 1/s, cap = m/s per step, speed = m/s at full stick
+  assist: { rate: 7, cap: 0.3, speed: 4.6, turn: 1.5 },   // turn: x stand-joint stiffness (facing speed)
   // Jump, ported from Ballistica's spaz (spaz_physics_tuning.h + SpazNode::SetJumpPressed): the leg
   // spring pushes for jump_steps = 7 sim steps of 8 ms, so a press counts only within ~56 ms of
   // touching ground (no coyote time beyond that), there is no variable height, and the cooldown is
@@ -162,6 +166,7 @@ export class Fighter {
     const cd = RAPIER.ColliderDesc.capsule(TUNE.capsuleHalf, TUNE.capsuleR).setFriction(0).setRestitution(0).setCollisionGroups(GROUPS.fighter);
     this.collider = g.phys.own(W.createCollider(cd, this.kin), { kind: 'fighter', fighter: this });
     this.odeI = g.ode.addSpaz(pos.x, pos.y - TUNE.centerY - 0.6, pos.z, 0);
+    g.ode.turnMult(this.odeI, TUNE.assist.turn);
     this.odeOn = true;
     this.os = g.ode.read(this.odeI);
     this.body = new OdeBody(this);
@@ -404,6 +409,13 @@ export class Fighter {
     const mx = this.stun > 0 ? 0 : this.input.mx, mz = this.stun > 0 ? 0 : this.input.mz, mag = Math.min(1, Math.hypot(mx, mz));
     this.runGas = this.os.runGas;
     this.speedSm = this.os.speedSmoothed;
+    if (TUNE.assist.rate > 0 && mag > 0.15 && this.grounded && this.stun <= 0 && this.state === 'normal' && !this.heldBy) {
+      const A = TUNE.assist, dx = mx / mag, dz = mz / mag, along = v.x * dx + v.z * dz;
+      const sp = Math.max(A.speed * mag * (this.effects?.mod?.('move') ?? 1), along);
+      let ax = (dx * sp - v.x) * (1 - Math.exp(-A.rate * dt)), az = (dz * sp - v.z) * (1 - Math.exp(-A.rate * dt));
+      const l = Math.hypot(ax, az); if (l > A.cap) { ax *= A.cap / l; az *= A.cap / l; }
+      g.ode.addVel(this.odeI, ax, 0, az);
+    }
     this.gear = Math.min(1, this.speedSm / TUNE.gearUpSpeed);
     this.idleT = mag < 0.05 && !this.action && !this.holding && this.grounded && this.stun <= 0 ? this.idleT + dt : 0;
     const along = (v.x * mx + v.z * mz) / (Math.hypot(v.x, v.z) * mag || 1);
@@ -539,11 +551,13 @@ export class Fighter {
       const h = hit();
       // RigidBody::ApplyImpulse: force along the fist's motion, y doubled, x1.8, for one step, on the
       // Ballistica body mass (1.392 kg for a whole spaz)
-      const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter);
+      const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter * TUNE.punchKnock);
       o.takeHit(h.hp, dv, this, 'punch', { ko: h.koTime, at: c });
       this.lastPunch = { ms: Math.round(ms), power: +power.toFixed(3), angular: +this.pmAng.toFixed(3), linear: +linear.toFixed(2), hp: Math.round(h.hp), ko: +h.koTime.toFixed(2), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)) };
       g.hitStop(0.045 + Math.min(0.08, h.hp / 5000));
       g.camera.shake(0.15 + h.hp / 1600);
+      g.camera.punch(0.02 + Math.min(0.07, h.hp / 7000));   // zoom punch, bigger for heavy hits
+      o.hitFlash = Math.min(1, 0.5 + h.hp / 700);
       g.rumble(this, 0.25 + h.hp / 1500, 60); g.rumble(o, 0.4 + h.hp / 900, 110);
       g.vfx.impact(c.x, c.y, c.z, h.hp);
       g.audio.play(h.hp >= 500 ? 'punch_hit_heavy' : 'punch_hit', { pos: c, vol: clamp(0.5 + h.hp / 600, 0.5, 1) });
@@ -961,6 +975,15 @@ export class Fighter {
     };
   }
 
+  /** white hit flash on our own clay materials (cloned per fighter in assets.js), fading in ~0.12 s */
+  _flash(dt) {
+    if (!this._flashMats) { const m = new Set(); this.model.traverse((o) => { if (o.isMesh) for (const x of [].concat(o.material)) if (x.emissive) m.add(x); }); this._flashMats = [...m]; }
+    this.hitFlash = Math.max(0, (this.hitFlash || 0) - dt * 8);
+    const k = this.hitFlash * this.hitFlash * 0.55;
+    for (const x of this._flashMats) x.emissive.setRGB(k, k * 0.95, k * 0.9);
+    this._flashOn = this.hitFlash > 0;
+  }
+
   /** 0..1: an armed bomb close by that we are not holding (worried brows, 'ooh') */
   _danger() {
     const items = this.game.items?.list; if (!items) return 0;
@@ -975,6 +998,7 @@ export class Fighter {
 
   update(dt) {
     if (this.state === 'dead' || this.state === 'out') return;
+    if (this.hitFlash > 0 || this._flashOn) this._flash(dt);
     if ((this.state === 'ko' && this.odeI === undefined) || this.ragdoll.pinned) {
       this.ragdoll.drive();
       this.anim.compose(this._animState());   // face keeps acting while ragdolled

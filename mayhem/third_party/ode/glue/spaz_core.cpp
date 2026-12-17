@@ -153,6 +153,7 @@ struct Spaz {
   int behavior_version_ = 2;
   bool head_back_ = false;
   float roll_amt_ = 0;  // spaz_pose roll_amt(): fed from JS (the leg circle), for the sway
+  float turn_mult_ = 1.0f;  // game-feel (not Ballistica): faster run-direction steering and a stiffer stand joint, set from JS
   // holding (SetHoldNode / Throw / DropHeldObject)
   dJointID pickup_joint_ = nullptr;
   Spaz* hold_node_ = nullptr;
@@ -382,6 +383,7 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
       float speed = sqrtf(vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]);
       float smoothing = 0.975f * (0.9f + 0.1f * run_gas_);
       if (speed < 2.0f) smoothing *= (speed / 2.0f);
+      smoothing = 1.0f - (1.0f - smoothing) * turn_mult_;   // game-feel: turn_mult_ > 1 steers the run direction faster
       ud_norm_ = smoothing * ud_norm_ + (1.0f - smoothing) * this_ud_norm_norm;
       lr_norm_ = smoothing * lr_norm_ + (1.0f - smoothing) * this_lr_norm_norm;
       float new_len = sqrtf(ud_norm_ * ud_norm_ + lr_norm_ * lr_norm_);
@@ -605,8 +607,8 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
       {
         stand_joint_->linearStiffness = 0.0f;
         stand_joint_->linearDamping = 0.0f;
-        stand_joint_->angularStiffness = tuning_->stand_angular_stiffness * mult;
-        stand_joint_->angularDamping = tuning_->stand_angular_damping * mult;
+        stand_joint_->angularStiffness = tuning_->stand_angular_stiffness * mult * turn_mult_;
+        stand_joint_->angularDamping = tuning_->stand_angular_damping * mult * sqrtf(turn_mult_);   // keep the damping ratio
       }
       {
         float m = sqrtf(ud_norm_ * ud_norm_ + lr_norm_ * lr_norm_);
@@ -1167,6 +1169,7 @@ void bsSpazKnockoutMsg(int i, float amt) {
 void bsSpazSetHolding(int i, int holding) { Spaz* s = g_world.spazzes[i]; if (!s->pickup_joint_ && !s->throwing_) s->holding_something_ = holding != 0; }
 void bsSpazSetThrown(int i) { g_world.spazzes[i]->have_thrown_ = true; g_world.spazzes[i]->throw_start_ = g_world.time_ms; }
 void bsSpazSetRollAmt(int i, float roll) { g_world.spazzes[i]->roll_amt_ = roll; }
+void bsSpazSetTurnMult(int i, float m) { g_world.spazzes[i]->turn_mult_ = m; }
 // SpazNode::SetFrozen -> UpdateJoints -> SpazPose::ApplyRestPose (the pelvis is the only core joint
 // in it): frozen locks the joint at its current angle and stiffens it into a statue
 void bsSpazSetFrozen(int i, int on) {

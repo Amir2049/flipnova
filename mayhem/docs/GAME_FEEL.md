@@ -55,3 +55,43 @@ The lab therefore records the frame each buffered press actually lands on (`land
 - New SFX (would need licence-verified sources).
 - Before/after video footage.
 - A Fun Lab with real players.
+
+## Pass 2: lighter movement and harder punches
+
+The project owner asked for this pass: the game felt slow and not fun.
+
+**Movement** (ODE, Feel Lab, Titan)
+
+| Measure | Ballistica as ported | Now |
+|---|---|---|
+| Reverse at 4 m/s: velocity flips | 900 ms | 133 ms |
+| Reverse: back to 90 % speed | 1283 ms | 600 ms |
+| Turn 90°: facing within 10° | 567 ms | 450 ms |
+| Stop to standstill | 350 ms | 333 ms |
+| 50 % of top speed | 83 ms | 50 ms |
+| Running jumps that fire | 12/12 | 12/12 |
+
+How it's done:
+- A velocity assist in `fighter._odeLocomotion` (`TUNE.assist`) pulls the ground velocity toward the stick.
+- `turn_mult_` in `spaz_core.cpp` (set from `TUNE.assist.turn`) speeds up the run-direction smoothing and stiffens the stand joint. It's a game-feel change, not Ballistica.
+
+**Punches** (`TUNE.punchKnock`):
+- knockback ×1.2;
+- a zoom punch scaled by damage;
+- a white flash on the victim that fades in about 0.12 s.
+
+**Tried and dropped:**
+- **A yaw-velocity push from JS:** the stand joint overwrites it every step, so it had no effect.
+- **A stronger assist (rate 11, 4.8 m/s):** it raised top speed, but 90 % took 2.4 s and reversing got worse.
+- **Turn ×2.2:** facing in 367 ms, but bots landed fewer punches in the runs we compared.
+- **A closer camera (13.5/15, AOI 2.8):** fighters near the bottom edge went off screen (`tests/camera.test.mjs`). With 4 players spread out, the FOV fit widened anyway, so the gain was small. Reverted.
+
+**Bots** (`botstats --ode 1`, about 86 s per run):
+- Bot results vary a lot from run to run: hits per minute ranged from 7.7 to 20.4 across runs of the same build.
+- One baseline run: 20.4 hits/min, 0 self-falls.
+- Final build, two runs: 7.7 and 16.8 hits/min, 0 and 0.7 self-falls/min.
+- Bots may hit a little less often, because targets now escape faster. That has not been shown with enough runs.
+
+**Scenarios:**
+- `crate_carry_throw` now waits 2.5 s for the crate to settle, because the throw goes further (3.0 m).
+- ODE 50/50, Rapier 49/50 (`crate_footing`, pre-existing).

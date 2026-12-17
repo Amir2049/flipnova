@@ -259,9 +259,9 @@ const SCENARIOS = {
     for (let k = 0; k < 8; k++) { S.run(0.15); const p = it.body.translation(), d = p.y - S.pos(0)[1]; tr.push(d.toFixed(2)); if (k >= 2 && d < 0.6) low++; }
     S.hold(0, { mx: 1 }, 0.5);                                  // carry it a few steps
     const c0 = it.body.translation(), carried = !!S.f(0).holding;
-    S.hold(0, { mx: 1, punch: true }, 0.05); S.run(1.5);
+    S.hold(0, { mx: 1, punch: true }, 0.05); S.run(2.5);                   // thrown further since the game-feel run assist: give it time to settle
     const c1 = it.body.translation(), dx = c1.x - c0.x, v = it.body.linvel();
-    return { ok: held && carried && low === 0 && dx > 0.8 && Math.hypot(v.x, v.y, v.z) < 1, detail: 'held ' + held + ', crate centre above carrier every 0.15 s [' + tr.join(' ') + '], still carried after walking ' + carried + ', thrown ' + dx.toFixed(2) + ' m along the stick, rests at y ' + c1.y.toFixed(2) + ' (mass ' + it.body.mass().toFixed(2) + ')' };`,
+    return { ok: held && carried && low === 0 && dx > 0.8 && Math.hypot(v.x, v.y, v.z) < 1, detail: 'held ' + held + ', crate centre above carrier every 0.15 s [' + tr.join(' ') + '], still carried after walking ' + carried + ', thrown ' + dx.toFixed(2) + ' m along the stick, rests at y ' + c1.y.toFixed(2) + ' speed ' + Math.hypot(v.x, v.y, v.z).toFixed(2) + ' (mass ' + it.body.mass().toFixed(2) + ')' };`,
   barrel_punch_roll: `
     // punches take their force from momentum: run at the barrel and punch when close; the
     // control run stops the same way without the punch (bumping it with the body)

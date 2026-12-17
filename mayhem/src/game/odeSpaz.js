@@ -35,6 +35,7 @@ export class OdeSpazWorld {
     return e.bsAddTriMesh(vp, verts.length / 3, ip, idx.length, flags, friction);
   }
   addVel(i, dx, dy, dz) { this.e.bsSpazAddVel(i, dx, dy, dz); }
+  turnMult(i, m) { this.e.bsSpazSetTurnMult?.(i, m); }   // game-feel: stiffer stand joint = faster facing (spaz_core.cpp)
   setEnabled(i, on) { this.e.bsSpazSetEnabled(i, on ? 1 : 0); }
   /** Ballistica Stand(): bodies at y - 0.7 + rig heights, so the roller ball's bottom is at y + 0.6. */
   addSpaz(x, y, z, angleDeg = 0) { return this.e.bsSpazCreate(x, y, z, angleDeg); }
