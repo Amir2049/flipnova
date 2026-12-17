@@ -181,7 +181,8 @@ export class Game {
       let inp;
       if (this.bots.has(f)) inp = this.bots.get(f).step(dt);
       else inp = this.input.read(this.devices.get(f) || '');
-      if (frozen) inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
+      if (f.celebrate && f.state === 'normal' && (m.state === 'roundEnd' || m.state === 'results')) inp = { mx: 0, mz: 0, jump: Math.floor(this.time * 2.4) % 2 === 0 };   // victory hops until the next round
+      else if (frozen) inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
       Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb, walk: !!inp.walk });
       // effects (effects.js) bend the input, not the physics: the same rule works on both engines
       const mm = f.effects.mod('move'); f.input.mx *= mm; f.input.mz *= mm; if (f.effects.flag('noRun')) f.input.walk = true;
@@ -226,7 +227,10 @@ export class Game {
   _endRound(w) {
     const m = this.match;
     m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : 3.6; m.winner = w;
-    if (w) { m.wins.set(w, m.wins.get(w) + 1); w.celebrate = true; this.vfx.confetti(w.center(), 70); this.camera.focus = w.center(); }
+    if (w) {
+      m.wins.set(w, m.wins.get(w) + 1); w.celebrate = true; this.vfx.confetti(w.center(), 70); this.camera.focus = w.center();
+      for (const o of this.fighters) if (o !== w && o.state === 'normal') { o.emo.grudge = 9; o.emo.grudgeOn = w; }   // the losers glare at the winner
+    }
     this.log('round_end', { winner: w?.name, round: m.round });
     this.ui?.roundEnd?.(w, m);
     if (!this.attract) this.audio.play('round_win', { vol: 0.9 });
