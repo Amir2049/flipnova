@@ -1,0 +1,164 @@
+"""
+CAST PROTOTYPE: three toy-proportioned clay wrestlers, sculpted as static blockouts to judge
+silhouette and readability from the GAMEPLAY camera before any rigging (docs/CHARACTER_DIRECTION.md).
+
+  blender -b --factory-startup -P tools/blender/build_cast_proto.py -- <out_dir> [relampago,titan,doble]
+
+Toy grid (all three): feet at z 0, about 1.1-1.3 m tall, head 34-45 % of the height, legs <= 22 %,
+arms that end at the hip, mitten hands, bean feet. Adult cues (goatee, walrus moustache, pencil
+moustache, heavy brows) keep them grown-up wrestlers, not kids.
+Conventions as build_character.py: Blender Z-up, faces -Y.
+"""
+import bpy, sys, os, math
+from mathutils import Vector, Quaternion, Euler
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import importlib, clay_lib
+importlib.reload(clay_lib)
+from clay_lib import *
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+OUT = argv[0] if argv else "/tmp"
+WHO = (argv[1] if len(argv) > 1 else "relampago,titan,doble").split(",")
+
+
+def surf(c, s, x, z, k=1.0, back=False):
+    """point on an ellipsoid head (centre c, half sizes s), front (-Y) or back (+Y) side"""
+    dx, dz = (x - c[0]) / (s[0] * k), (z - c[2]) / (s[2] * k)
+    t = math.sqrt(max(0.0, 1 - dx * dx - dz * dz)) * s[1] * k
+    return Vector((x, c[1] + (t if back else -t), z))
+
+
+def both(fn):
+    return fn(1) + fn(-1)
+
+
+def eyes(c, s, ex, ez, r, look=(0, 0), squash=1.0, name="eye"):
+    """big toon eyes: gloss white + pupil, sitting on the head surface"""
+    white = clay_material("eye_white", "#f6f2e8", 0.3, "gloss")
+    black = clay_material("pupil", "#161214", 0.25, "gloss")
+    parts = []
+    for sx in (1, -1):
+        p = surf(c, s, ex * sx, ez) + Vector((0, r * 0.25, 0))
+        w = uv_sphere(f"{name}_w{sx}", p, r, (1, 0.55, 1.2 * squash), 20, 12, white); apply_transform(w)
+        q = uv_sphere(f"{name}_p{sx}", p + Vector((look[0] * r * 0.35 * sx, -r * 0.42, look[1] * r * 0.3)), r * 0.5, (1, 0.5, 1.15 * squash), 14, 8, black); apply_transform(q)
+        h = uv_sphere(f"{name}_h{sx}", p + Vector((-r * 0.18, -r * 0.62, r * 0.32)), r * 0.13, (1, 0.6, 1), 8, 6, white); apply_transform(h)
+        parts += [w, q, h]
+    return parts
+
+
+def region(name, color, lumps, kind="clay", rough=0.72, voxel=0.008, thumbs=6, lumpiness=1.0, seed=1):
+    return sculpt_region(name, lumps, clay_material(name, color, rough, kind), voxel=voxel, res=voxel * 1.3,
+                         seed=seed, thumbs=thumbs, target_faces=3000, lumpiness=lumpiness)
+
+
+def zig(points, r):
+    return [cap(a, b, r) for a, b in zip(points, points[1:])]
+
+
+# ------------------------------------------------------------------------------------------------
+def relampago():
+    """bouncy mover: round masked head wider than the body, pear torso, springy boots, two long mask ribbons"""
+    C = dict(skin="#c98a5c", mask="#2a63d8", bolt="#ffd23f", pants="#1fb5a3", boot="#ffd23f", sole="#24303a", band="#f6f2e8", beard="#3a2418")
+    HC, HS = (0, 0.0, 0.84), (0.25, 0.235, 0.255)
+    P = []
+    P.append(region("rel_mask", C["mask"], [ell(HC, HS), ell((0, 0.06, 0.70), (0.2, 0.16, 0.08))], thumbs=6, seed=3))
+    P.append(region("rel_skin", C["skin"], [
+        ell((0, -0.07, 0.655), (0.15, 0.15, 0.085)),                        # chin and mouth below the mask
+        ell((0, 0, 0.47), (0.16, 0.125, 0.13)), ell((0, -0.02, 0.43), (0.14, 0.12, 0.1))] +   # bare pear chest
+        both(lambda s: [cap((0.15 * s, 0, 0.52), (0.25 * s, -0.03, 0.38), 0.048),          # short arms
+                        ball((0.265 * s, -0.04, 0.34), 0.068)]), thumbs=10, seed=5))         # mitten fists
+    P.append(region("rel_band", C["band"], both(lambda s: [cap((0.232 * s, -0.025, 0.405), (0.25 * s, -0.035, 0.375), 0.052)]), thumbs=2, seed=7))
+    P.append(region("rel_pants", C["pants"], [ell((0, 0, 0.33), (0.165, 0.13, 0.085))] +
+                    both(lambda s: [cap((0.08 * s, 0, 0.3), (0.095 * s, 0, 0.15), 0.07), ball((0.095 * s, 0, 0.18), 0.078)]), thumbs=8, seed=9))
+    P.append(region("rel_boot", C["boot"], both(lambda s: [ell((0.1 * s, -0.035, 0.085), (0.085, 0.12, 0.07)), ball((0.1 * s, -0.13, 0.08), 0.055)]), thumbs=4, seed=11))
+    P.append(region("rel_sole", C["sole"], both(lambda s: [ell((0.1 * s, -0.04, 0.022), (0.09, 0.13, 0.024))]), thumbs=0, seed=12, lumpiness=0.3))
+    # lightning bolt on the forehead, two long ribbons trailing from the back of the mask
+    bolt = [surf(HC, HS, x, z, 1.035) for x, z in ((-0.045, 1.075), (0.03, 1.005), (-0.025, 0.995), (0.045, 0.925))]
+    rib = both(lambda s: zig([(0.05 * s, 0.215, 0.86), (0.085 * s, 0.29, 0.75), (0.06 * s, 0.33, 0.63), (0.1 * s, 0.37, 0.52), (0.085 * s, 0.4, 0.42)], 0.027))
+    P.append(region("rel_bolt", C["bolt"], zig(bolt, 0.028) + rib, thumbs=0, seed=13, lumpiness=0.4, voxel=0.006))
+    # big expressive eyes in white mask holes, eager brows, grin with a little goatee (adult cue)
+    holes = both(lambda s: [ell(tuple(surf(HC, HS, 0.09 * s, 0.85) + Vector((0, 0.015, 0))), (0.075, 0.03, 0.085))])
+    P.append(region("rel_holes", C["band"], holes, thumbs=0, seed=14, lumpiness=0.3, voxel=0.006))
+    P += eyes(HC, HS, 0.09, 0.85, 0.052, look=(0.2, 0.1), name="rel_eye")
+    P.append(region("rel_brow", C["bolt"], both(lambda s: [cap(tuple(surf(HC, HS, 0.04 * s, 0.95, 1.03)), tuple(surf(HC, HS, 0.15 * s, 0.985, 1.02)), 0.017)]), thumbs=0, seed=15, lumpiness=0.3, voxel=0.005))
+    JC, JS = (0, -0.07, 0.655), (0.15, 0.15, 0.085)
+    P.append(region("rel_mouth", "#4a1c1a", zig([tuple(surf(JC, JS, x, 0.672 - 1.6 * (0.07 ** 2 - x * x)) + Vector((0, 0.006, 0))) for x in (-0.07, -0.04, 0, 0.04, 0.07)], 0.013),
+                    thumbs=0, seed=16, lumpiness=0.2, voxel=0.005))
+    P.append(region("rel_beard", C["beard"], [ell(tuple(surf((0, -0.07, 0.655), (0.15, 0.15, 0.085), 0, 0.592) + Vector((0, 0.012, 0))), (0.03, 0.022, 0.026))], thumbs=0, seed=17, lumpiness=0.5, voxel=0.005))
+    return P
+
+
+def titan():
+    """defensive heavy: a boulder dome of shoulders, head sunk forward into it, tiny legs, huge fists"""
+    C = dict(skin="#c4744a", trunks="#4f7a3a", band="#d8432f", tape="#f1e8d6", boot="#5a3a26", hair="#3b2418")
+    HC, HS = (0, -0.13, 0.99), (0.2, 0.19, 0.2)
+    P = []
+    P.append(region("tit_skin", C["skin"], [
+        ell((0, 0.02, 0.62), (0.4, 0.3, 0.3)),                              # the dome
+        ell((0, -0.02, 0.48), (0.33, 0.26, 0.2)),
+        ell(HC, HS), ell((0, -0.19, 0.89), (0.15, 0.12, 0.08))] +             # head + jaw
+        both(lambda s: [ball((0.38 * s, 0.02, 0.7), 0.15), cap((0.4 * s, 0, 0.66), (0.48 * s, -0.05, 0.4), 0.105),
+                        ball((0.5 * s, -0.08, 0.31), 0.145)]), thumbs=14, seed=21, voxel=0.01))
+    P.append(region("tit_tape", C["tape"], both(lambda s: [cap((0.47 * s, -0.05, 0.43), (0.49 * s, -0.065, 0.39), 0.112)]), thumbs=2, seed=22))
+    P.append(region("tit_trunks", C["trunks"], [ell((0, 0, 0.3), (0.31, 0.25, 0.13))] +
+                    both(lambda s: [ball((0.15 * s, 0, 0.2), 0.11)]), thumbs=8, seed=23, voxel=0.01))
+    P.append(region("tit_boot", C["boot"], both(lambda s: [cap((0.15 * s, 0, 0.16), (0.155 * s, -0.02, 0.07), 0.095), ell((0.155 * s, -0.06, 0.05), (0.11, 0.15, 0.055))]), thumbs=4, seed=24))
+    ring_pts = [(HC[0] + math.sin(a) * HS[0] * 1.0, HC[1] - math.cos(a) * HS[1] * 1.0, 1.08) for a in [i / 24 * 2 * math.pi for i in range(24)]]
+    P.append(region("tit_band", C["band"], [ball(p, 0.032) for p in ring_pts] + [cap((0.02, 0.06, 1.08), (0.07, 0.2, 0.96), 0.025), cap((-0.02, 0.06, 1.08), (-0.03, 0.21, 0.98), 0.025)], thumbs=0, seed=25, lumpiness=0.4, voxel=0.006))
+    P += eyes(HC, HS, 0.075, 1.0, 0.05, look=(0, -0.1), squash=0.8, name="tit_eye")
+    P.append(region("tit_hair", C["hair"], [
+        cap(tuple(surf(HC, HS, -0.13, 1.07, 1.06)), tuple(surf(HC, HS, 0.0, 1.055, 1.08)), 0.026),            # one heavy unibrow
+        cap(tuple(surf(HC, HS, 0.0, 1.055, 1.08)), tuple(surf(HC, HS, 0.13, 1.07, 1.06)), 0.026),
+        ell(tuple(surf(HC, HS, 0.06, 0.92, 1.0) + Vector((0, -0.025, 0))), (0.08, 0.035, 0.028), rot=Quaternion((0, 1, 0), -0.45)),   # walrus moustache
+        ell(tuple(surf(HC, HS, -0.06, 0.92, 1.0) + Vector((0, -0.025, 0))), (0.08, 0.035, 0.028), rot=Quaternion((0, 1, 0), 0.45))], thumbs=0, seed=26, lumpiness=0.6, voxel=0.006))
+    return P
+
+
+def doble():
+    """tricky deceiver: tall egg head with a soft-serve swirl quiff, a SECOND painted face on the back
+    of the head (which way is he facing?), neck ruff, harlequin tunic, thin legs, curled pointy shoes"""
+    C = dict(skin="#e2b48c", hair="#3a1d55", tunic="#7a4bc2", diamond="#5fd3a6", ruff="#f4ecd8", glove="#f6f2e8", tights="#2c2438", shoe="#5fd3a6", paint="#2a1f33")
+    HC, HS = (0, 0, 0.86), (0.215, 0.205, 0.27)
+    P = []
+    P.append(region("dob_skin", C["skin"], [ell(HC, HS)], thumbs=5, seed=31, voxel=0.007))
+    # a big question-mark curl: his trademark, readable from the gameplay camera
+    q = [(0, 0.03, 1.07), (0, 0.04, 1.17), (0, 0.0, 1.26), (0, -0.07, 1.29), (0, -0.13, 1.26), (0, -0.15, 1.2)]
+    curl = [cap(a, b, 0.085 - i * 0.009) for i, (a, b) in enumerate(zip(q, q[1:]))] + [ball((0, -0.14, 1.19), 0.04)]
+    P.append(region("dob_hair", C["hair"], curl + [ell((0, 0.025, 1.0), (0.205, 0.2, 0.135))], thumbs=4, seed=32, voxel=0.007))   # slicked hair hugging the skull
+    # a BIG two-tone pleated ruff: from the high gameplay camera he reads as a head on a wide plate
+    pleat = lambda k: [ball((math.sin(a) * 0.2, -math.cos(a) * 0.185, 0.6 - 0.02 * (i % 2)), 0.075) for i, a in enumerate([j / 16 * 2 * math.pi for j in range(16)]) if i % 2 == k]
+    P.append(region("dob_ruff", C["ruff"], pleat(0) + [ell((0, 0, 0.6), (0.12, 0.11, 0.05))], thumbs=0, seed=33, lumpiness=0.5))
+    P.append(region("dob_ruff2", C["diamond"], pleat(1), thumbs=0, seed=40, lumpiness=0.5))
+    P.append(region("dob_tunic", C["tunic"], [ell((0, 0, 0.45), (0.145, 0.115, 0.15)), ell((0, 0, 0.33), (0.15, 0.12, 0.07))] +
+                    both(lambda s: [cap((0.13 * s, 0, 0.53), (0.245 * s, -0.04, 0.385), 0.045)]), thumbs=8, seed=34))
+    dia = [box((x, -0.118, z), (0.018, 0.004, 0.018), r=0.008, rot=Quaternion((0, 1, 0), math.pi / 4)) for x, z in ((0, 0.5), (-0.055, 0.44), (0.055, 0.44), (0, 0.38))]
+    P.append(region("dob_diamond", C["diamond"], dia, thumbs=0, seed=35, lumpiness=0.2, voxel=0.005))
+    P.append(region("dob_glove", C["glove"], both(lambda s: [ball((0.255 * s, -0.05, 0.355), 0.058)]), thumbs=2, seed=36))
+    P.append(region("dob_tights", C["tights"], both(lambda s: [cap((0.07 * s, 0, 0.3), (0.08 * s, 0, 0.09), 0.056)]), thumbs=2, seed=37))
+    P.append(region("dob_shoe", C["shoe"], both(lambda s: [ell((0.08 * s, -0.07, 0.05), (0.055, 0.14, 0.048)), cap((0.08 * s, -0.17, 0.06), (0.08 * s, -0.24, 0.11), 0.026), ball((0.08 * s, -0.235, 0.13), 0.03)]), thumbs=0, seed=38))
+    # front face: big eyes, one brow cocked, sly smile, curled pencil moustache
+    P += eyes(HC, HS, 0.075, 0.88, 0.048, look=(-0.4, 0), name="dob_eye")
+    brows = [cap(tuple(surf(HC, HS, 0.03, 0.97, 1.02)), tuple(surf(HC, HS, 0.13, 1.0, 1.01)), 0.012),      # raised
+             cap(tuple(surf(HC, HS, -0.03, 0.955, 1.02)), tuple(surf(HC, HS, -0.13, 0.94, 1.01)), 0.012)]   # flat
+    mous = both(lambda s: zig([tuple(surf(HC, HS, 0.0, 0.775, 1.02)), tuple(surf(HC, HS, 0.05 * s, 0.77, 1.02)), tuple(surf(HC, HS, 0.085 * s, 0.79, 1.02))], 0.009))
+    smile = zig([tuple(surf(HC, HS, x, 0.735 + 0.12 * x * x + (0.012 if x > 0 else 0), 1.01)) for x in (-0.05, -0.02, 0.01, 0.04, 0.065)], 0.009)
+    # back face, painted on: closed eyes and a smirk, so from behind he still seems to look at you
+    back = both(lambda s: zig([tuple(surf(HC, HS, (0.045 + d) * s, 0.885 - 6 * d * d, 1.01, back=True)) for d in (0, 0.02, 0.04, 0.06)], 0.008)) + \
+        zig([tuple(surf(HC, HS, x, 0.76 - 0.1 * x * x, 1.01, back=True)) for x in (-0.05, -0.02, 0.01, 0.04)], 0.008)
+    P.append(region("dob_paint", C["paint"], brows + mous + smile + back, thumbs=0, seed=39, lumpiness=0.2, voxel=0.0045))
+    return P
+
+
+SPECS = dict(relampago=relampago, titan=titan, doble=doble)
+os.makedirs(OUT, exist_ok=True)
+for who in WHO:
+    reset_scene()
+    parts = SPECS[who]()
+    bake_vertex_ao(parts, rays=16, dist=0.12, strength=0.85)
+    ob = join(parts, f"proto_{who}")
+    bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+    h = max(v.z for v in bb) - min(v.z for v in bb)
+    w = max(v.x for v in bb) - min(v.x for v in bb)
+    print(f"[proto] {who}: height {h:.2f} m, width {w:.2f} m, {len(ob.data.vertices)} verts")
+    export_glb(os.path.join(OUT, f"proto_{who}.glb"))

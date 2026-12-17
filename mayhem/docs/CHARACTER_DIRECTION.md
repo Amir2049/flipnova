@@ -1,0 +1,117 @@
+# Character direction: toy clay wrestlers (cast prototype)
+
+The status of the prototype is in [Status](#status). In short, these are **static clay blockouts for a direction review**. They are not rigged or animated, and they are not in the game as playable characters yet.
+
+## The rule set (all characters)
+- **Toy grid.**
+  - About 1.1–1.35 m tall: about the same as the current fighters, so the physics capsule stays the same.
+  - The head is **33–46 % of the height**. Realistic is about 13 %; the old cast was about 20 %.
+  - Legs are 22 % or less of the height. Arms end at the hip.
+  - Mitten fists, and bean feet or boots.
+- **Shape language.** One dominant read per character, picked so they differ from the **high, front-above gameplay camera**, not only from the front:
+  - Relámpago: a round head bigger than his body.
+  - Titan: a wide dome.
+  - Doble: a head on a plate.
+- **Faces.**
+  - Big glossy eyes with a highlight, and brows that act.
+  - The mouth is a single clay line or crescent.
+  - No noses or realistic anatomy.
+- **Adult wrestlers, not kids.**
+  - Toy proportions alone can read as children, which the brief rules out, and the player rejected a "kid look" before.
+  - So every character carries an adult cue: Relámpago a goatee, Titan a walrus moustache and unibrow, Doble a curled pencil moustache.
+  - They also wear wrestling gear.
+- **Clay, not plastic.**
+  - Each part is sculpted from metaball lumps, voxel-remeshed, with thumb presses and vertex AO (`tools/blender/build_cast_proto.py`, using `clay_lib`).
+  - In game they get `clayMaterial.js`.
+  - No AI images or downloaded meshes.
+- **Originality.**
+  - None of the three is a BombSquad character type (Spaz, Kronk, Mel, pirate, wizard, robot, animals…).
+  - None is a real wrestler. "El Relámpago" is our own masked flyer, not a likeness.
+  - A first Doble draft had a hair shape that read as a wizard's hat. That was changed because of this rule.
+
+## The cast
+
+### 1. EL RELÁMPAGO: the bouncy mover
+| | |
+|---|---|
+| Silhouette | A round masked head wider than his shoulders, on a small pear body; two long mask ribbons flow down his back |
+| Proportions | 1.10 m tall; head 0.51 m (46 %); legs 0.2 m |
+| Personality | Show-off, eager, never stands still |
+| Palette | Mask cobalt `#2a63d8`, bolt and boots yellow `#ffd23f`, pants teal `#1fb5a3`, skin `#c98a5c` |
+| Face | Huge eyes in white mask holes, yellow chevron brows, a wide grin, a tiny goatee |
+| Head | A full mask with a lightning bolt on the forehead and two laces that become ribbons |
+| Clothes | Bare chest, baggy teal pants, puffy yellow boots, white wristbands |
+| Role | Mobility: gets in and out of trouble, uses springs and ropes best |
+| Core ability | **RUBBER** trait (already in the game): springs ×1.3, ropes ×1.25, and his slam bounces him back up |
+| Awakening (planned) | **TORMENTA**, earned by chaining bounces (spring → rope → slam). For 8 s his mask crackles yellow, his body goes glossy and stretchy, every landing is a small bounce, and his slam makes a spring on any ground, not just beds. Ends with a squash. |
+| Animation | Boing: squash on every landing, ribbons trail, he hops in place when idle, his victory is a backflip |
+
+### 2. TITAN: the defensive heavy
+| | |
+|---|---|
+| Silhouette | A wide clay boulder of shoulders and chest, with the head set forward into it; tiny legs; huge fists |
+| Proportions | 1.22 m tall, 1.29 m wide; head 0.40 m (33 %: the smallest share, but big in absolute terms) |
+| Personality | Calm, stubborn, a gentle giant until you push him |
+| Palette | Terracotta skin `#c4744a`, olive trunks `#4f7a3a`, red headband `#d8432f` with trailing tails, cream wrist tape, brown boots |
+| Face | Bright round eyes under one heavy unibrow, a big walrus moustache hiding the mouth |
+| Head | Bald dome with a knotted headband |
+| Clothes | Trunks, wrist tape, stubby boots |
+| Role | Defence and control: holds a spot, his slams reshape the ground and shove crowds |
+| Core ability | **HEAVY** trait (in the game): slams ×1.5 push and ×1.3 reach; others' slams move him 35 % less |
+| Awakening (planned) | **KILN**, earned by absorbing hits and slamming crowds. He bakes into glazed fired clay for 8 s: he can't be grabbed or thrown and walks slower, and his slam turns every bed in reach into a spring at once. Hairline cracks show the time left. |
+| Animation | Slow and weighty: the dome sways, his footsteps squash the ground, he folds his arms when idle, his victory is a chest pound |
+
+### 3. DOBLE: the tricky deceiver (new)
+| | |
+|---|---|
+| Silhouette | A tall egg head with a big question-mark curl; a wide, two-tone pleated ruff; a small tunic; curled pointy shoes |
+| Proportions | 1.36 m with the curl; head 0.54 m (40 %) |
+| Personality | Sly, theatrical, always winking |
+| Palette | Tunic violet `#7a4bc2`, harlequin diamonds, ruff pleats and shoes mint `#5fd3a6`, ruff cream, hair deep plum `#3a1d55`, white gloves |
+| Face | Big eyes glancing sideways, one brow cocked, a curled pencil moustache, a lopsided smile. **A second, painted face on the back of his head** (closed eyes, a smirk), so from behind you can't tell which way he is looking. |
+| Head | Hair slicked over the skull, ending in the "?" curl, his trademark |
+| Clothes | Harlequin tunic, two-tone ruff, dark tights, gloves, curled shoes |
+| Role | Trickery: feints, decoys, steals traits |
+| Core ability (planned) | **ECHO** (directive #12): hold grab with empty hands for 0.4 s, and a grey clay copy of him replays his last 1.5 s of movement and actions. It can be grabbed and popped, and echoes can't make echoes. His trait: **SLICK**, mud doesn't slow him. |
+| Awakening (planned) | **ESPEJO**, earned by landing hits while an echo distracts. His back face opens its eyes; for 6 s two echoes mirror him, and hits pop them one by one. |
+| Animation | Tiptoes and sways, steps sideways, bows after every hit, freezes in a "who, me?" pose when idle |
+
+## Measured from the real gameplay camera
+`node mizan/cast-readability.mjs` places the current fighters and the prototypes side by side on the real arena and shoots them with the real `GroupCamera`:
+- the normal two-player framing (fov 25°);
+- a 4-player spread (fov 41°, the worst case).
+
+It also takes a flat black silhouette pass. `python3 -I mizan/cast_metrics.py` measures the silhouette size in game pixels at 960×540, and the overlap between each pair of silhouettes scaled to the same height (IoU: lower means easier to tell apart).
+
+| Pair (IoU) | Close | Wide |
+|---|---|---|
+| current Titan vs current Relámpago | **0.68** | **0.64** |
+| new Relámpago vs new Titan | 0.49 | 0.51 |
+| new Titan vs Doble | 0.39 | 0.38 |
+| new Relámpago vs Doble | **0.68** | **0.67** |
+
+| On screen (w × h px) | Close | Wide |
+|---|---|---|
+| current Titan | 87×70 | 55×44 |
+| current Relámpago | 62×63 | 39×40 |
+| new Relámpago | 41×55 | 25×35 |
+| new Titan | 83×60 | 49×38 |
+| Doble | 39×64 | 23×40 |
+
+**What this says.**
+- **Faces and colour.** The new heads face the camera. Relámpago's blue mask and eyes, Titan's moustache and Doble's ruff read at game size, while the current faces are a few pixels from above. This is the clearest win.
+- **Current pair.** The two current fighters are hard to tell apart by shape (0.64–0.68). Only colour separates them.
+- **New Titan** is the most distinct shape in the set.
+- **Open issue: Relámpago vs Doble (0.67–0.68).** From above, both are a round head on a narrow body. The ruff added colour but no width, because his arms already set the width. Options:
+  - **A.** Make Doble much thinner and taller, a bowling-pin shape.
+  - **B.** Give him a flared, reversible two-tone cape for width at the back.
+  - **C.** Make Relámpago rounder and squatter.
+- **Caveat.** The current fighters were measured mid-animation, and the prototypes in a static rest pose, so the numbers compare shapes, not final poses.
+
+## Status
+- **Done:** three static clay blockouts (`public/models/proto/`, built by `tools/blender/build_cast_proto.py`), close-up and back views, and the in-game readability test with metrics.
+- **Not done:**
+  - Rigging. The shared skeleton needs new proportions, since the arms are much shorter.
+  - Animation, face shape keys, in-game swap of the characters.
+  - Echo, SLICK, and the three Awakenings.
+- **Next:** pick a fix for Doble's silhouette, then rig and replace the two current characters. Both current fighters are worse at game size than their prototypes.
