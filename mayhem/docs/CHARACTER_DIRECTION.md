@@ -64,13 +64,13 @@ The status of the prototype is in [Status](#status). In short, these are **stati
 ### 3. DOBLE: the tricky deceiver (new)
 | | |
 |---|---|
-| Silhouette | A tall egg head with a big question-mark curl; a wide, two-tone pleated ruff; a small tunic; curled pointy shoes |
-| Proportions | 1.36 m with the curl; head 0.54 m (40 %) |
+| Silhouette | A tall egg head with a big question-mark curl; a wide, two-tone pleated ruff; a **reversible two-tone cape** that flares into a wide bell (violet outside, mint lining); curled pointy shoes. From the gameplay camera: a triangle with a head on top |
+| Proportions | 1.36 m with the curl, 1.14 m wide at the cape hem; head 0.54 m (40 %) |
 | Personality | Sly, theatrical, always winking |
 | Palette | Tunic violet `#7a4bc2`, harlequin diamonds, ruff pleats and shoes mint `#5fd3a6`, ruff cream, hair deep plum `#3a1d55`, white gloves |
 | Face | Big eyes glancing sideways, one brow cocked, a curled pencil moustache, a lopsided smile. **A second, painted face on the back of his head** (closed eyes, a smirk), so from behind you can't tell which way he is looking. |
 | Head | Hair slicked over the skull, ending in the "?" curl, his trademark |
-| Clothes | Harlequin tunic, two-tone ruff, dark tights, gloves, curled shoes |
+| Clothes | Harlequin tunic, two-tone ruff, reversible cape with yellow clasps, dark tights, gloves, curled shoes. The cape's two colours are part of his trick: an echo could wear it inside out. |
 | Role | Trickery: feints, decoys, steals traits |
 | Core ability (planned) | **ECHO** (directive #12): hold grab with empty hands for 0.4 s, and a grey clay copy of him replays his last 1.5 s of movement and actions. It can be grabbed and popped, and echoes can't make echoes. His trait: **SLICK**, mud doesn't slow him. |
 | Awakening (planned) | **ESPEJO**, earned by landing hits while an echo distracts. His back face opens its eyes; for 6 s two echoes mirror him, and hits pop them one by one. |
@@ -83,12 +83,22 @@ The status of the prototype is in [Status](#status). In short, these are **stati
 
 It also takes a flat black silhouette pass. `python3 -I mizan/cast_metrics.py` measures the silhouette size in game pixels at 960×540, and the overlap between each pair of silhouettes scaled to the same height (IoU: lower means easier to tell apart).
 
+Measured after the cape was added:
+
 | Pair (IoU) | Close | Wide |
 |---|---|---|
 | current Titan vs current Relámpago | **0.68** | **0.64** |
 | new Relámpago vs new Titan | 0.49 | 0.51 |
-| new Titan vs Doble | 0.39 | 0.38 |
-| new Relámpago vs Doble | **0.68** | **0.67** |
+| new Titan vs Doble | 0.54 | 0.52 |
+| new Relámpago vs Doble | 0.54 | 0.57 |
+
+How Doble vs Relámpago got there:
+
+| Doble version | Close | Wide |
+|---|---|---|
+| ruff only | 0.68 | 0.67 |
+| first cape | 0.63 | 0.68 |
+| wider cape (the one kept) | 0.54 | 0.57 |
 
 | On screen (w × h px) | Close | Wide |
 |---|---|---|
@@ -96,16 +106,20 @@ It also takes a flat black silhouette pass. `python3 -I mizan/cast_metrics.py` m
 | current Relámpago | 62×63 | 39×40 |
 | new Relámpago | 41×55 | 25×35 |
 | new Titan | 83×60 | 49×38 |
-| Doble | 39×64 | 23×40 |
+| Doble (with cape) | 71×64 | 42×40 |
 
 **What this says.**
 - **Faces and colour.** The new heads face the camera. Relámpago's blue mask and eyes, Titan's moustache and Doble's ruff read at game size, while the current faces are a few pixels from above. This is the clearest win.
 - **Current pair.** The two current fighters are hard to tell apart by shape (0.64–0.68). Only colour separates them.
 - **New Titan** is the most distinct shape in the set.
-- **Open issue: Relámpago vs Doble (0.67–0.68).** From above, both are a round head on a narrow body. The ruff added colour but no width, because his arms already set the width. Options:
-  - **A.** Make Doble much thinner and taller, a bowling-pin shape.
-  - **B.** Give him a flared, reversible two-tone cape for width at the back.
-  - **C.** Make Relámpago rounder and squatter.
+- **Solved: Relámpago vs Doble.** They were 0.67–0.68 apart: from above, both were a round head on a narrow body, and the ruff added colour but no width.
+  - The player chose option B, a reversible two-tone cape.
+  - A first, narrow cape barely helped, because from this camera the body hides most of it.
+  - A wider bell (hem radius 0.57 m, wrapping 112° each side) brought the pair to 0.54–0.57.
+  - Every new pair is now at 0.57 or below, against 0.64–0.68 for the current pair.
+- **Still open on Doble.**
+  - The cape edges look a little like thin sheets in close-ups.
+  - His hair can still read as a soft hood.
 - **Caveat.** The current fighters were measured mid-animation, and the prototypes in a static rest pose, so the numbers compare shapes, not final poses.
 
 ## Status

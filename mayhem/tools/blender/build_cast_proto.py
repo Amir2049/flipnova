@@ -56,6 +56,31 @@ def zig(points, r):
     return [cap(a, b, r) for a, b in zip(points, points[1:])]
 
 
+def cape_shell(name, color, r_off, thick, seed, A=math.radians(112)):
+    """a flared clay cape hanging from the shoulders, behind the body: a cone segment with a scalloped
+    hem, solidified and passed through clay_finish (voxel remesh, pressure lumps)"""
+    import bmesh
+    NA, NT = 28, 14
+    bm = bmesh.new(); grid = []
+    for j in range(NT + 1):
+        t = j / NT; row = []
+        for i in range(NA + 1):
+            a = -A + 2 * A * i / NA
+            r = 0.165 + 0.4 * t ** 1.1 + r_off
+            z = 0.585 - 0.46 * t + 0.03 * t * t * math.cos(7 * a)          # scalloped, slightly lifted hem
+            row.append(bm.verts.new((math.sin(a) * r, math.cos(a) * r * 0.92 + 0.03, z)))
+        grid.append(row)
+    for j in range(NT):
+        for i in range(NA):
+            bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(clay_material(name, color))
+    sol = ob.modifiers.new("sol", 'SOLIDIFY'); sol.thickness = thick; sol.offset = 0
+    clay_lib._apply_all(ob)
+    return clay_finish(ob, voxel=0.0055, lumpiness=0.45, target_faces=2500, seed=seed, thumbs=3)
+
+
 # ------------------------------------------------------------------------------------------------
 def relampago():
     """bouncy mover: round masked head wider than the body, pear torso, springy boots, two long mask ribbons"""
@@ -134,6 +159,11 @@ def doble():
                     both(lambda s: [cap((0.13 * s, 0, 0.53), (0.245 * s, -0.04, 0.385), 0.045)]), thumbs=8, seed=34))
     dia = [box((x, -0.118, z), (0.018, 0.004, 0.018), r=0.008, rot=Quaternion((0, 1, 0), math.pi / 4)) for x, z in ((0, 0.5), (-0.055, 0.44), (0.055, 0.44), (0, 0.38))]
     P.append(region("dob_diamond", C["diamond"], dia, thumbs=0, seed=35, lumpiness=0.2, voxel=0.005))
+    # REVERSIBLE TWO-TONE CAPE: violet outside, mint lining. From the high gameplay camera the mint lining
+    # frames him and widens his shape (it was too close to Relámpago's, docs/CHARACTER_DIRECTION.md)
+    P.append(cape_shell("dob_cape", C["tunic"], 0.0, 0.02, 41))
+    P.append(cape_shell("dob_lining", C["diamond"], -0.022, 0.016, 42))
+    P.append(region("dob_clasp", "#ffd23f", both(lambda s: [ball((0.12 * s, -0.06, 0.575), 0.03)]), thumbs=0, seed=43, lumpiness=0.3, voxel=0.005))
     P.append(region("dob_glove", C["glove"], both(lambda s: [ball((0.255 * s, -0.05, 0.355), 0.058)]), thumbs=2, seed=36))
     P.append(region("dob_tights", C["tights"], both(lambda s: [cap((0.07 * s, 0, 0.3), (0.08 * s, 0, 0.09), 0.056)]), thumbs=2, seed=37))
     P.append(region("dob_shoe", C["shoe"], both(lambda s: [ell((0.08 * s, -0.07, 0.05), (0.055, 0.14, 0.048)), cap((0.08 * s, -0.17, 0.06), (0.08 * s, -0.24, 0.11), 0.026), ball((0.08 * s, -0.235, 0.13), 0.03)]), thumbs=0, seed=38))
