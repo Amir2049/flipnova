@@ -96,15 +96,15 @@ After this pass, the silhouette overlaps from the gameplay camera are still at o
 | Animation | Tiptoes and sways, steps sideways, bows after every hit, freezes in a "who, me?" pose when idle |
 
 ### 4. SONRISA: the crowd-pleaser (new, mascot-inspired)
-Inspired by the *kind* of character the stadium-mascot portraits in the player's reference show: a person inside a giant foam head. No existing mascot, brand or logo is copied. He is a grown man in a costume, not a kid or an animal: his own stubbly chin shows in the neck gap, and his forearms and shins are hairy.
+Inspired by the "Taobao Mascot" portrait in the player's reference: the *style* of a smooth, polished, doll-like round head with a huge beaming grin, solid black eyes, thick angry-happy brows and red blush. Nothing is copied from that model or from the real Taobao brand: no logo, no brand colour scheme, and the head is built here from our own clay lumps. What makes him ours: he is a grown man *wearing* that head as a costume. His own stubbly chin shows in the neck gap, his forearms and shins are hairy, three orange tufts top the head, a zipper runs down the back, and he holds a foam finger up.
 
 | | |
 |---|---|
-| Silhouette | A giant round foam head on a small body, **right arm always raised** with a green foam "number one" finger sticking up past the head. Lopsided on purpose: the only cast member whose outline is asymmetric |
+| Silhouette | A giant round head on a small body, **right arm always raised** with a green foam "number one" finger sticking up past the head. Lopsided on purpose: the only cast member whose outline is asymmetric |
 | Proportions | 1.33 m tall, 0.89 m wide with the finger; head 0.62 m wide (about 45 % of the height) |
 | Personality | A team mascot who jumped the rail. Loud, cheerful, never stops performing |
-| Palette | Foam head mustard `#e3b23c`, coral cheeks `#e07a5f`, mouth maroon `#7a2a22`, orange tufts `#d0702c`, jersey red `#b8433a` with cream stripes, navy shorts `#2f3d5c`, cream sneakers with red soles, foam finger green `#5aa05a` |
-| Face | **Painted, flat costume eyes** (no lids, no bulge) looking slightly different ways, a wide D grin with one tooth missing, blush cheeks. It never changes expression: the joke is that a frozen grin takes the hits |
+| Palette | Smooth head apricot `#e9ad7d`, red blush `#d8353b`, eyes and brows near-black, mouth `#3a1218` with white teeth and a pink tongue, orange tufts `#d0702c`, jersey red `#b8433a` with cream stripes, navy shorts `#2f3d5c`, cream sneakers with red soles, foam finger green `#5aa05a` |
+| Face | Solid glossy black oval eyes with a white highlight, thick slanted brows (determined), a huge open grin whose corners turn up (white upper teeth, pink tongue), round red blush. The head surface is kept smooth (low lumpiness), unlike the rest of the cast. The costume face never changes: a frozen grin takes the hits |
 | Head | Three orange hair tufts on top; a costume zipper down the back of the head |
 | Clothes | Sports jersey over a round belly, navy shorts, big sneakers, a foam finger |
 | Role | Support and crowd: momentum, buffs for teammates |
