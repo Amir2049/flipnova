@@ -65,7 +65,7 @@ export class Fighter {
     model.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } });
     game.scene.add(model);
     this.clay = new ClayDamage(model, model.userData.clayFx);
-    this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion });
+    this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion, raised: this.def.raised });
     this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.charKey === 'titan' ? 1.25 : 0.95 });
     this._measureRig();
     this._resetPunch();

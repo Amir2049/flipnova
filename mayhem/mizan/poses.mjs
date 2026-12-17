@@ -35,11 +35,13 @@ const POSES = {
     stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3);` },
   taunt_relampago: { players: ['relampago', 'titan'], who: 0, wait: 3.6,
     stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3);` },
+  blink: { players: ['relampago', 'titan'], who: 0, wait: 0.07,
+    stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3); MIZAN.step(30); MIZAN.game.fighters[0].anim.blinkT = -1;` },
   grab_miss: { players: ['relampago', 'titan'], who: 0, wait: 0.2,
     stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3); MIZAN.input('v0', { grab: true }); MIZAN.game.later(0.05, () => MIZAN.input('v0', {}));` },
 };
 // --cast a,b,c : run the chosen poses once per character (the opponent is the next one in the list)
-const CLOSE = !!arg('close', '');
+const CLOSE = !!arg('close', ''), POST = arg('post', '1') !== '0';
 const CAST = arg('cast', '') ? arg('cast', '').split(',') : null;
 if (CAST) for (const k of Object.keys(POSES)) for (const c of CAST) POSES[`${k}@${c}`] = { ...POSES[k], players: [c, CAST[(CAST.indexOf(c) + 1) % CAST.length]], who: 0 };
 const only = (arg('only', '') ? arg('only', '').split(',') : Object.keys(POSES).filter((k) => !k.includes('@'))).flatMap((k) => CAST ? CAST.map((c) => `${k}@${c}`) : [k]);
@@ -50,8 +52,8 @@ await page.goto(`${srv.url}?mizan=1&quality=high&seed=7${arg('ode', '') ? '&ode=
 await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
 for (const name of only) {
   const P = POSES[name];
-  const r = await page.evaluate(async ([P, CLOSE]) => {
-    MIZAN.manual(true); MIZAN.setPost(true);
+  const r = await page.evaluate(async ([P, CLOSE, POST]) => {
+    MIZAN.manual(true); MIZAN.setPost(POST);
     MIZAN.start(P.players.map((c) => ({ char: c })));
     const g = MIZAN.game;
     let n = 0; while (g.match.state !== 'fight' && n++ < 600) g.frame(1 / 60, false);
@@ -75,7 +77,7 @@ for (const name of only) {
       gear: +(f.gear * f.runGas).toFixed(2), skid: +f.skid.toFixed(2), idleT: +f.idleT.toFixed(2), vy: +f.body.linvel().y.toFixed(2),
       other: P.debugOther ? { pos: o.center(new MIZAN.THREE.Vector3()).toArray().map((v) => +v.toFixed(2)), me: f.body.translation(), bodies, bones: meshY } : undefined,
       layers: a ? { gear: +a.gearAmt.toFixed(2), skid: +a.skidAmt.toFixed(2), strain: +a.strain.toFixed(2), idle: +a.idleAmt.toFixed(2), air: +a.airBlend.toFixed(2) } : null };
-  }, [P, CLOSE]);
+  }, [P, CLOSE, POST]);
   const full = path.join(out, `${name}_full.png`);
   await page.screenshot({ path: full, timeout: 180000 });
   const x = Math.round(r.sx * W - CROP / 2), y = Math.round(r.sy * H - CROP / 2);

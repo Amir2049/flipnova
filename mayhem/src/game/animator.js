@@ -13,7 +13,7 @@ import { PUNCH } from './punch.js';
 
 const NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw',
   'upperarmL', 'forearmL', 'handL', 'thighL', 'shinL', 'footL', 'eyeL', 'lidL', 'browL',
-  'upperarmR', 'forearmR', 'handR', 'thighR', 'shinR', 'footR', 'eyeR', 'lidR', 'browR'];
+  'upperarmR', 'forearmR', 'handR', 'thighR', 'shinR', 'footR', 'eyeR', 'lidR', 'browR', 'cape'];
 const SIDES = [['L', 1], ['R', -1]];
 const MAX_STRETCH = 3.5;   // how far a clay arm may stretch (x its rest length)
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _qp = new THREE.Quaternion();
@@ -54,6 +54,7 @@ export class Animator {
     this.enabled = true;
     this.frozenBones = null;   // set by ragdoll: bones it drives
     this.baseScale = opts.scale ?? 1;
+    this.raised = opts.raised || null;   // a hand held up at rest (Sonrisa's foam finger)
     // Ballistica limb targets (spaz_pose.cc): hand springs in the torso frame, the feet's run circle
     this.hands = { L: { p: new THREE.Vector3(), v: new THREE.Vector3(), w: 0 }, R: { p: new THREE.Vector3(), v: new THREE.Vector3(), w: 0 } };
     this.roll = 0; this.legW = 0; this._ikAcc = 0; this._ikDt = 0;
@@ -83,6 +84,32 @@ export class Animator {
       _e.set(p[0], p[1], p[2], 'YXZ');
       _q.setFromEuler(_e);
       b.quaternion.copy(r.A).multiply(_q).multiply(r.B);
+    }
+  }
+
+  _raisedFree(s) {
+    const S = this.raised;
+    return !s.holding && !(s.punchMs < 300 && (S === 'R') === !!s.punchRight) && !(s.grabMs < 160) && !(s.throwMs < 100) && !s.cursed;
+  }
+
+  /** per-character extras on top of the composed pose: the raised arm, cape follow-through */
+  extras(s, dt) {
+    if (this.raised && this._raisedFree(s)) {
+      const S = this.raised, pump = Math.max(0, Math.sin(this.t * 7)) * (0.15 + 0.25 * this.runAmt) + this.flinch * 0.5;
+      this.pose['upperarm' + S] = [-pump, 0, 0]; this.pose['forearm' + S] = [pump * 0.6, 0, 0]; this.pose['hand' + S] = [0, 0, 0];
+    }
+    if (this.bones.cape && dt > 0) {
+      // the cape lags the body: swings back with forward speed, flares up in the air, overshoots when he stops
+      const p = this.model.position, c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+      if (!this._capePrev) this._capePrev = p.clone();
+      const vx = (p.x - this._capePrev.x) / dt, vy = (p.y - this._capePrev.y) / dt, vz = (p.z - this._capePrev.z) / dt;
+      this._capePrev.copy(p);
+      const fwd = vx * sn + vz * c, side = vx * c - vz * sn;
+      const tp = clamp(fwd * 0.12, -0.2, 1.0) + clamp(-vy * 0.08, -0.3, 0.6), tr = clamp(-side * 0.08, -0.4, 0.4);
+      const cp = this.capeS || (this.capeS = { p: 0, vp: 0, r: 0, vr: 0 }), h = Math.min(dt, 0.05);
+      cp.vp += ((tp - cp.p) * 90 - cp.vp * 7) * h; cp.p += cp.vp * h;
+      cp.vr += ((tr - cp.r) * 90 - cp.vr * 7) * h; cp.r += cp.vr * h;
+      this.pose.cape = [clamp(cp.p, -0.3, 1.2), 0, clamp(cp.r, -0.5, 0.5)];
     }
   }
 
@@ -134,6 +161,7 @@ export class Animator {
     if (step && this._acc < step && !s.forcePose) return;
     this._acc = step ? this._acc % step : 0;
     this.compose(s);
+    this.extras(s, this._ikDt);
     this.apply();
     this.limbs(s, this._ikDt); this._ikDt = 0;
     if (this.mouth) {
@@ -156,6 +184,7 @@ export class Animator {
   /** hand and foot targets from spaz_pose.cc, solved with two-bone IK on top of the FK pose */
   limbs(s, dt) {
     const r = s.rig, B = this.bones;
+    for (const [S] of SIDES) { B['upperarm' + S]?.scale.set(1, 1, 1); B['hand' + S]?.scale.set(1, 1, 1); }
     if (!r || this.frozenBones || !B.handL || !B.handR) return;
     const bs = (x, y, z) => new THREE.Vector3(x * r.kx, r.torsoY + y * r.k, r.shZ + z * r.k);
     const ms = this.t * 1000, ground = 1 - this.airBlend;
@@ -193,6 +222,7 @@ export class Animator {
       want.L = { tgt: bs(0.2, (-v1run - 0.15) * blend + (-v1 - 0.1) * inv, (-v2run + 0.15) * blend + (-v2 + 0.1) * inv), gain: g, w: blend };
       want.R = { tgt: bs(-0.2, (v1run - 0.15) * blend + (v1 - 0.1) * inv, (v2run + 0.15) * blend + (v2 + 0.1) * inv), gain: g, w: blend };
     }
+    if (this.raised && this._raisedFree(s)) want[this.raised] = null;
     // our comedy poses win over the Ballistica arm targets while they play
     const comedy = Math.max(this.gearAmt, this.skidAmt, this.idleAmt, s.action === 'grabMiss' ? 1 : 0, s.holding ? 0 : this.airBlend * (1 - (s.punchMs < 300 ? 1 : 0)));
     const steps = Math.max(1, Math.round(dt / PUNCH.step));
@@ -205,16 +235,18 @@ export class Animator {
         if (W.exact) { H.p.copy(W.tgt); H.v.set(0, 0, 0); }
         else for (let i = 0; i < steps; i++) { H.v.addScaledVector(W.tgt.clone().sub(H.p), W.gain).multiplyScalar(1 - PUNCH.fistDamp); H.p.add(H.v); }
       }
-      // short clay arms stretch to reach the target (rubber-clay punch); back to rest length otherwise
-      const fa = B['forearm' + S], hd = B['hand' + S], rf = this.rest['forearm' + S], rh = this.rest['hand' + S];
-      fa.position.copy(rf.lp); hd.position.copy(rh.lp);
+      // short clay arms stretch to reach the target (rubber-clay punch). The upper arm is scaled along its
+      // length (bones point along +Y) and every child inherits it, so the whole arm lengthens evenly and
+      // thins a little (volume); the hand cancels it so the fist keeps its shape.
+      const ua = B['upperarm' + S], hd = B['hand' + S], rf = this.rest['forearm' + S], rh = this.rest['hand' + S];
+      ua.scale.set(1, 1, 1); hd.scale.set(1, 1, 1);
       if (H.w > 0.01) {
         const want = this._w(H.p, s, new THREE.Vector3());
-        B['upperarm' + S].updateMatrixWorld(true);
-        const shw = B['upperarm' + S].getWorldPosition(new THREE.Vector3());
-        const len = (rf.lp.length() + rh.lp.length()) * this.model.scale.x, d = shw.distanceTo(want);
+        ua.updateMatrixWorld(true);
+        const shw = ua.getWorldPosition(new THREE.Vector3());
+        const len = (rf.lp.length() + rh.lp.length()) * this.model.scale.y, d = shw.distanceTo(want);
         const st = Math.min(MAX_STRETCH, Math.max(1, (d / (len * 0.97) - 1) * H.w + 1));
-        if (st > 1.001) { fa.position.multiplyScalar(st); hd.position.multiplyScalar(st); fa.updateMatrixWorld(true); }
+        if (st > 1.001) { const th = Math.pow(st, -0.3); ua.scale.set(th, st, th); hd.scale.set(1 / th, 1 / st, 1 / th); ua.updateMatrixWorld(true); }
         const pole = this._w(new THREE.Vector3(sg * 0.6, -0.5, -1), s, new THREE.Vector3()).sub(this.model.position);
         solveTwoBone(B['upperarm' + S], B['forearm' + S], B['hand' + S], this._w(H.p, s, new THREE.Vector3()), pole, H.w);
       }

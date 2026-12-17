@@ -9,7 +9,7 @@ arms that end at the hip, mitten hands, bean feet. Adult cues (goatee, walrus mo
 moustache, heavy brows) keep them grown-up wrestlers, not kids.
 Conventions as build_character.py: Blender Z-up, faces -Y.
 """
-import bpy, sys, os, math
+import bpy, sys, os, math, re
 from mathutils import Vector, Quaternion, Euler
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -356,7 +356,7 @@ RIG = dict(
                head=["tit_band", "tit_eye", "tit_nose", "tit_hair"], chest=[], hand_l=[]),
     doble=dict(sh=(0.13, 0, 0.53), wr=(0.245, -0.04, 0.385), ha=(0.265, -0.055, 0.32), hip=(0.07, 0, 0.3), an=(0.08, 0, 0.09), toe=(0.08, -0.22, 0.08),
                neck=0.6, top=1.2, heads=[((0, 0, 0.86), (0.215, 0.205, 0.27))], r=(0.15, 0.055, 0.065),
-               head=["dob_skin", "dob_hair", "dob_eye", "dob_nose", "dob_paint"], chest=["dob_ruff", "dob_clasp", "dob_cape", "dob_lining"], hand_l=[]),
+               head=["dob_skin", "dob_hair", "dob_eye", "dob_nose", "dob_paint"], chest=["dob_ruff", "dob_clasp"], hand_l=[], cape=True, cape_parts=["dob_cape", "dob_lining"]),
     sonrisa=dict(sh=(0.17, 0, 0.5), wr=(0.285, -0.03, 0.37), ha=(0.3, -0.045, 0.3), hip=(0.09, 0, 0.27), an=(0.1, -0.01, 0.09), toe=(0.1, -0.17, 0.06),
                  sh_l=(0.17, 0, 0.5), el_l=(0.33, -0.02, 0.6), wr_l=(0.4, -0.04, 0.74), ha_l=(0.42, -0.06, 0.86),     # the raised foam-finger arm
                  neck=0.6, top=1.25, heads=[((0, 0, 0.93), (0.31, 0.285, 0.3)), ((0, -0.02, 0.7), (0.24, 0.22, 0.1))], r=(0.19, 0.06, 0.07),
@@ -367,7 +367,7 @@ RIG = dict(
 )
 
 
-def rig_bones(R):
+def rig_bones(R, eyes=None):
     mxv = lambda p: (-p[0], p[1], p[2])
     lerp3 = lambda a, b, t: tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
     hz, nz = R["hip"][2], R["neck"]
@@ -378,6 +378,11 @@ def rig_bones(R):
          ("head", (0, 0, nz + 0.03), (0, 0, R["top"]), "neck", True), ("jaw", (0, -0.06, nz + 0.08), (0, -0.13, nz + 0.07), "head", False)]
     hc, hs = R["heads"][0]
     ey = hc[1] - hs[1] * 0.9
+    def eye_at(s):    # eye and lid bones pivot at the eyeball centre: the animator's blink and look rotate about it
+        c = eyes[s] if eyes and s in eyes else ((0.09 if s == "L" else -0.09), ey, hc[2])
+        return tuple(c), (c[0], c[1] - 0.05, c[2])
+    if R.get("cape"):  # Doble's cape: a bone from the nape down the back, for follow-through
+        B.append(("cape", (0, 0.1, nz), (0, 0.24, 0.25), "chest", True))
     for s, f in (("L", lambda p: p), ("R", mxv)):
         sh, wr, ha = R["sh"], R["wr"], R["ha"]
         el = lerp3(sh, wr, 0.5)
@@ -388,8 +393,8 @@ def rig_bones(R):
         kn = lerp3(R["hip"], R["an"], 0.5); kn = (kn[0], kn[1] - 0.012, kn[2])
         B += [(f"upperarm.{s}", f(sh), f(el), "chest", True), (f"forearm.{s}", f(el), f(wr), f"upperarm.{s}", True), (f"hand.{s}", f(wr), f(ha), f"forearm.{s}", True),
               (f"thigh.{s}", f(R["hip"]), f(kn), "hips", True), (f"shin.{s}", f(kn), f(R["an"]), f"thigh.{s}", True), (f"foot.{s}", f(R["an"]), f(R["toe"]), f"shin.{s}", True),
-              (f"eye.{s}", f((0.09, ey, hc[2])), f((0.09, ey - 0.05, hc[2])), "head", False),
-              (f"lid.{s}", f((0.09, ey, hc[2])), f((0.09, ey - 0.04, hc[2])), "head", False),
+              (f"eye.{s}", *eye_at(s), "head", True),
+              (f"lid.{s}", *eye_at(s), "head", True),
               (f"brow.{s}", f((0.09, ey, hc[2] + 0.06)), f((0.09, ey - 0.04, hc[2] + 0.06)), "head", False)]
     return B
 
@@ -407,7 +412,7 @@ def skin_proto(parts, arm, R, k=14.0):
     radius = dict(hips=rt, spine=rt, chest=rt, upperarm=ra, forearm=ra * 0.9, hand=ra * 1.2, thigh=rl, shin=rl * 0.9, foot=rl * 0.9)
     segs = []
     for b in arm.data.bones:
-        if not b.use_deform or b.name in ("neck", "head"):
+        if not b.use_deform or b.name.split(".")[0] in ("neck", "head", "eye", "lid", "cape"):
             continue
         segs.append((b.name, Vector(b.head_local), Vector(b.tail_local), radius[b.name.split(".")[0]]))
     names = [b.name for b in arm.data.bones]
@@ -417,7 +422,18 @@ def skin_proto(parts, arm, R, k=14.0):
         for n in names:
             ob.vertex_groups.new(name=n)
         fixed = next((bn for pre, bn in rigid.items() if ob.name.startswith(pre)), None)
-        if any(ob.name.startswith(n) for n in R.get("upperarm", [])):     # armour plates ride their own arm, each side
+        side = "L" if ob.name.endswith("1") and not ob.name.endswith("-1") else "R"
+        if re.search(r"_(p|h)-?1$", ob.name) or re.search(r"_glint-?1$", ob.name):
+            fixed = f"eye.{side}"                          # pupil and highlight turn with the eye
+        elif re.search(r"_lid-?1$", ob.name):
+            fixed = f"lid.{side}"                          # upper lid blinks
+        if ob.name.startswith(tuple(R.get("cape_parts", []))):
+            mw = ob.matrix_world                           # top rides the chest, the hem swings with the cape bone
+            for v in ob.data.vertices:
+                t = max(0.0, min(1.0, (R["neck"] - 0.02 - (mw @ v.co).z) / 0.25))
+                if t < 1: ob.vertex_groups["chest"].add([v.index], 1 - t, "REPLACE")
+                if t > 0: ob.vertex_groups["cape"].add([v.index], t, "REPLACE")
+        elif any(ob.name.startswith(n) for n in R.get("upperarm", [])):     # armour plates ride their own arm, each side
             mw = ob.matrix_world
             for v in ob.data.vertices:
                 ob.vertex_groups["upperarm.L" if (mw @ v.co).x > 0 else "upperarm.R"].add([v.index], 1.0, "REPLACE")
@@ -453,7 +469,14 @@ for who in WHO:
     parts = SPECS[who]()
     bake_vertex_ao(parts, rays=16, dist=0.12, strength=0.85)
     if RIGGED:
-        arm = build_armature(f"{who}_rig", rig_bones(RIG[who]))
+        eye_c = {}
+        for o in parts:      # eyeball centres from the sculpt itself (whites; Casco: behind his visor glints)
+            m = re.search(r"_(w|glint)(-?1)$", o.name)
+            if m:
+                c = sum((o.matrix_world @ Vector(b) for b in o.bound_box), Vector()) / 8
+                if m.group(1) == "glint": c += Vector((0, 0.17, 0))
+                eye_c["L" if m.group(2) == "1" else "R"] = tuple(c)
+        arm = build_armature(f"{who}_rig", rig_bones(RIG[who], eye_c))
         arm["clay_character"] = who
         skin_proto(parts, arm, RIG[who])
         ob = join(parts, f"{who}_body")

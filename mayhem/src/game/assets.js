@@ -15,7 +15,7 @@ export const CHARACTERS = {
     palettes: [{}, { mask: 0xd23a3a, pants: 0xd23a3a }, { mask: 0x2a2a30, pants: 0x2a2a30, bolt: 0xe8b830 }, { mask: 0xf0e8d8, pants: 0x7a3fb0 }] },
   doble: { name: 'DOBLE', file: 'models/cast/doble.glb', mat: 'dob', tagline: 'Two faces. Never where you think.', speed: 1.04, power: 0.95, mass: 0.9, scale: 0.97,
     palettes: [{}, { tunic: 0xc23a3a, cape: 0xc23a3a }, { tunic: 0x2f6fd0, cape: 0x2f6fd0, lining: 0xf2c14e }, { tunic: 0x2a2a30, cape: 0x2a2a30, lining: 0xe24a3c }] },
-  sonrisa: { name: 'SONRISA', file: 'models/cast/sonrisa.glb', mat: 'son', tagline: 'The mascot who jumped the rail.', speed: 1.0, power: 1.0, mass: 1.0, scale: 0.97,
+  sonrisa: { name: 'SONRISA', file: 'models/cast/sonrisa.glb', mat: 'son', tagline: 'The mascot who jumped the rail.', raised: 'L', speed: 1.0, power: 1.0, mass: 1.0, scale: 0.97,
     palettes: [{}, { jersey: 0x2a5bd0, shorts: 0xefe6d2 }, { jersey: 0x2d8a3e, foam: 0xe8b830 }, { jersey: 0x1d1d22, foam: 0xe24a3c }] },
   casco: { name: 'CASCO', file: 'models/cast/casco.glb', mat: 'cas', tagline: 'Never takes the helmet off.', speed: 1.07, power: 1.05, mass: 1.05, scale: 0.97,
     palettes: [{}, { stripe: 0x2fb6c0, glove: 0x2fb6c0, trim: 0x2fb6c0 }, { stripe: 0xe8b830, glove: 0xe8b830, trim: 0xe8b830, leather: 0x3a2a5a }, { helmet: 0x2a2a30, pad: 0x2a2a30, shoulder: 0x2a2a30, stripe: 0xe24a3c, glove: 0xe24a3c, trim: 0xe24a3c }] },
