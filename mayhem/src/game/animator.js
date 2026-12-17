@@ -13,7 +13,8 @@ import { PUNCH } from './punch.js';
 
 const NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw',
   'upperarmL', 'forearmL', 'handL', 'thighL', 'shinL', 'footL', 'eyeL', 'lidL', 'browL',
-  'upperarmR', 'forearmR', 'handR', 'thighR', 'shinR', 'footR', 'eyeR', 'lidR', 'browR', 'cape'];
+  'upperarmR', 'forearmR', 'handR', 'thighR', 'shinR', 'footR', 'eyeR', 'lidR', 'browR', 'cape',
+  'mouth', 'mouthL', 'mouthR'];   // face rig of the cast (tools/blender/build_cast_proto.py)
 const SIDES = [['L', 1], ['R', -1]];
 const MAX_STRETCH = 3.5;   // how far a clay arm may stretch (x its rest length)
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _qp = new THREE.Quaternion();
@@ -33,6 +34,15 @@ export class Animator {
       const pw = b.parent ? b.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
       this.rest[n] = { lq: b.quaternion.clone(), lp: b.position.clone(), A: pw.clone().invert(), B: w, wp: b.getWorldPosition(new THREE.Vector3()) };
     }
+    // face rig: offsets are authored in the character frame (+Y up, +X the character's left); store the
+    // parent-local directions once, and the face size (mouth half width) so every head gets the same look
+    this.face = null;
+    if (this.rest.mouth && this.rest.mouthL) {
+      const R = this.rest, loc = (n, v) => v.clone().applyQuaternion(R[n].A);
+      const latX = Math.abs(new THREE.Vector3(1, 0, 0).applyQuaternion(R.mouth.B).x) >= Math.abs(new THREE.Vector3(0, 0, 1).applyQuaternion(R.mouth.B).x);
+      this.face = { hw: Math.abs(R.mouthL.wp.x - R.mouth.wp.x) / 0.8, latX, dir: {} };
+      for (const n of ['mouth', 'mouthL', 'mouthR', 'browL', 'browR']) if (R[n]) this.face.dir[n] = { up: loc(n, new THREE.Vector3(0, 1, 0)), x: loc(n, new THREE.Vector3(1, 0, 0)) };
+    }
     model.position.copy(saved.p); model.quaternion.copy(saved.q); model.scale.copy(saved.s);
     this.mouth = null;
     model.traverse((o) => { if (o.isMesh && o.morphTargetDictionary && 'open' in o.morphTargetDictionary) this.mouth = o; });
@@ -50,6 +60,8 @@ export class Animator {
     this.stepFps = opts.stepFps ?? 24;   // stop-motion pose stepping (0 = continuous)
     this._acc = 0;
     this.mood = { open: 0, smile: 0, frown: 0, ooh: 0 };
+    this.emo = { angry: 0, joy: 0, fear: 0, pain: 0, surprise: 0 };     // brows and lids (damped like the mood)
+    this.emoTarget = { ...this.emo };
     this.moodTarget = { ...this.mood };
     this.enabled = true;
     this.frozenBones = null;   // set by ragdoll: bones it drives
@@ -154,6 +166,7 @@ export class Animator {
     if (this.blinkT < 0) { this.blink = 0.14; this.blinkT = 1.8 + Math.random() * 3.2; }
     this.blink = Math.max(0, this.blink - dt);
     for (const k in this.mood) this.mood[k] = damp(this.mood[k], this.moodTarget[k] || 0, 14, dt);
+    for (const k in this.emo) this.emo[k] = damp(this.emo[k], this.emoTarget[k] || 0, 12, dt);
 
     // stop-motion: hold poses for 1/stepFps, but never delay an action's first frame
     this._acc += dt; this._ikDt += dt;
@@ -163,10 +176,34 @@ export class Animator {
     this.compose(s);
     this.extras(s, this._ikDt);
     this.apply();
+    this.faceRig();
     this.limbs(s, this._ikDt); this._ikDt = 0;
     if (this.mouth) {
       const d = this.mouth.morphTargetDictionary, inf = this.mouth.morphTargetInfluences;
       for (const k in this.mood) if (k in d) inf[d[k]] = clamp(this.mood[k], 0, 1);
+    }
+  }
+
+  /** mouth open/ooh = scale of the mouth bone, smile/frown = the corner bones moving up/down, brows raise/lower */
+  faceRig() {
+    const F = this.face, B = this.bones, R = this.rest;
+    if (!F) return;
+    const m = this.mood, E = this.emo, hw = F.hw, d = F.dir;
+    const open = clamp(Math.max(m.open, m.ooh * 0.8), 0, 1), ooh = clamp(m.ooh, 0, 1);
+    const sm = clamp(m.smile, 0, 1) - clamp(m.frown, 0, 1);
+    // centre: taller when open, narrower for an 'ooh'
+    const sy = 1 + 1.3 * open, sx = 1 - 0.35 * ooh + 0.12 * Math.max(0, sm);
+    if (F.latX) B.mouth.scale.set(sx, sy, 1); else B.mouth.scale.set(1, sy, sx);
+    B.mouth.position.copy(R.mouth.lp).addScaledVector(d.mouth.up, -0.12 * hw * open);   // the jaw drops: the mouth hangs lower
+    for (const [S, sg] of [['L', 1], ['R', -1]]) {
+      const n = 'mouth' + S, up = (sm > 0 ? 0.42 : 0.34) * sm * hw - 0.1 * hw * open, inX = -sg * hw * (0.28 * ooh - 0.1 * Math.max(0, sm));
+      B[n].position.copy(R[n].lp).addScaledVector(d[n].up, up).addScaledVector(d[n].x, inX);
+    }
+    // brows: up for surprise/fear/joy, down for anger and pain-squint (head-size relative)
+    for (const S of ['L', 'R']) {
+      const n = 'brow' + S; if (!B[n] || !d[n]) continue;
+      const lift = hw * (0.5 * E.surprise + 0.35 * E.fear + 0.18 * E.joy - 0.28 * E.angry - 0.12 * E.pain);
+      B[n].position.copy(R[n].lp).addScaledVector(d[n].up, lift);
     }
   }
 
@@ -451,11 +488,38 @@ export class Animator {
     if (s.hurt > 0.6) mt.frown = Math.max(mt.frown, 0.5);
 
     // ---------------------------------------------------------------- face
-    const angry = a === 'punch' || s.holding ? 1 : 0;
+    // emotions from what is happening to us (fighter.js passes the event timers): brows, lids, mouth
+    const et = this.emoTarget, pain = clamp(this.flinch, 0, 1);
+    et.angry = Math.max(a === 'punch' || s.holding ? 1 : 0, s.grudge || 0, s.holdingFighter ? 0.6 : 0);
+    et.joy = Math.max(s.celebrate ? 1 : 0, s.gloat || 0, s.laugh || 0, this.idleAmt * 0.4);
+    et.fear = Math.max(s.carried ? 1 : 0, s.danger || 0, !s.grounded && s.vy < -6 ? 0.8 : 0);
+    et.pain = Math.max(pain, s.hurt > 0.6 ? 0.35 : 0, s.dizzy ? 0.6 : 0);
+    et.surprise = s.surprise || 0;
+    if (s.laugh > 0) {          // laughing at someone else's knockout: head thrown back, shoulders bouncing
+      const L = s.laugh, bob = Math.abs(Math.sin(t * 16)) * L;
+      this.set('chest', -0.15 * L + 0.08 * bob); this.set('head', -0.12 * L + 0.1 * bob);
+      mt.smile = Math.max(mt.smile, L); mt.open = Math.max(mt.open, 0.4 + 0.5 * bob);
+    }
+    if (s.gloat > 0 && !s.celebrate) {   // just knocked someone out: chest puffed, chin up
+      const G = s.gloat; this.set('chest', -0.15 * G); this.set('head', -0.1 * G, Math.sin(t * 3) * 0.2 * G);
+      mt.smile = Math.max(mt.smile, G); mt.open = Math.max(mt.open, 0.25 * G);
+    }
+    if (s.carried) {            // lifted overhead: panic, legs kicking
+      const k = Math.sin(t * 14);
+      this.set('thighL', 0.5 * k); this.set('thighR', -0.5 * k); this.set('shinL', 0.6); this.set('shinR', 0.6);
+      mt.ooh = Math.max(mt.ooh, 0.8); mt.open = Math.max(mt.open, 0.7);
+    }
+    if (s.danger > 0.3 && !s.carried) { mt.ooh = Math.max(mt.ooh, 0.6 * s.danger); }
+    if (et.surprise > 0.3) mt.open = Math.max(mt.open, et.surprise);
+    if (et.angry > 0.5 && !mt.smile) mt.frown = Math.max(mt.frown, 0.5 * et.angry);
+    const E = this.emo;
     for (const [S, sg] of SIDES) {
-      const close = this.blink > 0 ? 1.25 : s.dizzy ? 0.7 : angry ? 0.45 : 0;
-      this.set('lid' + S, close, 0, -sg * 0.35 * angry);
-      this.set('brow' + S, 0, 0, -sg * 0.35 * angry + sg * 0.2 * this.flinch);
+      // lids: blink > squint (anger, pain, dizzy) ; fear and surprise open the eyes wide (lid pulled up)
+      const squint = Math.max(0.45 * E.angry, 0.6 * E.pain, s.dizzy ? 0.7 : 0, 0.35 * E.joy * mt.smile);
+      const close = this.blink > 0 ? 1.25 : squint - 0.35 * Math.max(E.fear, E.surprise);
+      this.set('lid' + S, close, 0, -sg * 0.35 * E.angry + sg * 0.25 * E.pain);
+      // brow roll (checked in mizan/faces.mjs): inner end down for anger, inner end up for worry / pain
+      this.set('brow' + S, 0, 0, sg * (0.4 * E.angry - 0.35 * Math.max(E.fear, E.pain)));
       this.set('eye' + S, 0, s.lookYaw ? clamp(s.lookYaw, -0.5, 0.5) : 0, 0);
     }
     this.set('jaw', mt.open * 0.12);

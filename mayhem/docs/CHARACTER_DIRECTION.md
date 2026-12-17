@@ -193,3 +193,31 @@ How Doble vs Relámpago got there:
   - No face animation (blink, mouth): the prototypes have no lid or mouth bones bound.
   - Not playtested by a person.
 - **Not done:** Echo, SLICK, FOAM, PADDED, ARRANQUE, and the Awakenings. The `models/titan.glb` and `relampago.glb` files from the first cast are kept only for lookdev and comparison.
+
+## Face rig and reactions (all cast except Casco)
+
+**Rig.** Each face gets its own bones, placed from the sculpt itself (`tools/blender/build_cast_proto.py`, `FACE`):
+- deforming `brow.L`/`brow.R` at each brow's centroid;
+- a `mouth` centre bone, scaled to open the mouth or make an "ooh";
+- `mouth.L`/`mouth.R` corner bones, moved up for a smile and down for a frown.
+
+On Titan the corners move the walrus moustache. On Doble the brows and mouth are cut out of the face paint by height.
+
+**Expressions.** `animator.faceRig()` turns mood and emotion into bone moves:
+- anger: brows down at the inner end, squinted lids;
+- joy: smile, raised brows;
+- fear: worried brows, eyes wide, "ooh";
+- pain: inner brows up, squint;
+- surprise: brows up, mouth open.
+
+**Triggers in a fight** (`fighter.emo`):
+- after being hit, glare at the attacker for 4 s;
+- surprise after a hit over 300 damage;
+- the fighter credited with a KO gloats;
+- everyone else within 10 m laughs;
+- panic and kicking legs while being carried;
+- worry when an armed bomb is within 3 m.
+
+**Checked.** `node mizan/faces.mjs --ode 1` gives one close-up per character per expression (sheet in `out/faces/faces.png`). In a 90-second 4-bot match every trigger fired.
+
+**Casco** has no visible face (dark visor), so he only shows reactions through his body.

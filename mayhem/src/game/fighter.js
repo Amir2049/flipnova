@@ -112,6 +112,7 @@ export class Fighter {
     this.buffs = Fighter.freshBuffs();
     this.effects = new EffectSet();
     this.lastHitBy = null; this.lastHitT = -99;
+    this.emo = { grudge: 0, gloat: 0, laugh: 0, surprise: 0, grudgeOn: null };   // face reactions (seconds left)
     this.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0 };
     this.prevVy = 0;
     this.body = null;
@@ -253,6 +254,7 @@ export class Fighter {
   step(dt) {
     const g = this.game;
     this.punchCD -= dt; this.jumpCD -= dt; this.invuln -= dt; this.stun -= dt;
+    { const e = this.emo; e.grudge = Math.max(0, e.grudge - dt); e.gloat = Math.max(0, e.gloat - dt); e.laugh = Math.max(0, e.laugh - dt); e.surprise = Math.max(0, e.surprise - dt); }
     const B = this.buffs;
     B.gloves -= dt; B.bombs -= dt;
     if (B.typeT > 0 && (B.typeT -= dt) <= 0) B.type = 'normal';
@@ -598,7 +600,7 @@ export class Fighter {
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
     // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
     if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
-    if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; }
+    if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; this.emo.grudge = 4; this.emo.grudgeOn = attacker; this.emo.laugh = 0; if (dmg > 300) this.emo.surprise = 0.5; }
     this.anim.hit(Math.min(1.4, dmg / 260));
     if (this.holding) this.dropHeld();
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
@@ -758,6 +760,9 @@ export class Fighter {
     if (credit && credit !== this) credit.stats.kos++;
     if (cause === 'ko') { g.vfx.poof(c.x, c.y, c.z); g.audio.play('eliminated', { pos: c }); }
     else { g.audio.play('fall_off', { pos: c, vol: 0.9 }); }
+    // the others react: whoever earned it gloats, everyone else nearby has a laugh
+    if (credit && credit !== this && credit.alive) credit.emo.gloat = 1.8;
+    for (const o of g.fighters) if (o !== this && o !== credit && o.state === 'normal' && o.center(_v).distanceTo(c) < 10) o.emo.laugh = 1.3;
     g.onEliminated(this, credit, cause);
     this.respawnT = TUNE.respawn;
   }
@@ -938,7 +943,8 @@ export class Fighter {
     const v = this.body.linvel();
     const sp = Math.hypot(v.x, v.z);
     let lookYaw = 0;
-    const tgt = this.game.nearestEnemy?.(this);
+    const e = this.emo, gr = e.grudgeOn && e.grudge > 0 && e.grudgeOn.alive ? e.grudgeOn : null;
+    const tgt = gr || this.game.nearestEnemy?.(this);       // glare at whoever hit us last
     if (tgt) { const c = tgt.center(_v); const t = this.body.translation(); lookYaw = angleDiff(this.yaw, Math.atan2(c.x - t.x, c.z - t.z)); }
     return {
       speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,
@@ -950,7 +956,21 @@ export class Fighter {
       fist: this.fist, punchRight: this.punchRight, punchMs: (this.game.time - (this.punchStartT ?? -9)) * 1000,
       holdPos: this._holdPos(), grabMs: (this.game.time - (this.grabPressT ?? -9)) * 1000,
       throwMs: (this.game.time - (this.lastThrow?.t ?? -9)) * 1000, cursed: this.buffs.curseT > 0,
+      grudge: Math.min(1, e.grudge), gloat: Math.min(1, e.gloat), laugh: Math.min(1, e.laugh * 1.5), surprise: Math.min(1, e.surprise * 2),
+      carried: !!this.heldBy, danger: this._danger(),
     };
+  }
+
+  /** 0..1: an armed bomb close by that we are not holding (worried brows, 'ooh') */
+  _danger() {
+    const items = this.game.items?.list; if (!items) return 0;
+    const c = this.center(_v2); let d = 0;
+    for (const it of items) {
+      if (it.kind !== 'bomb' || it.heldBy === this || !it.body) continue;
+      const p = it.body.translation(), dist = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+      if (dist < 3) d = Math.max(d, (1 - dist / 3) * (it.fuse != null && it.fuse < 2 ? 1 : 0.6));
+    }
+    return d;
   }
 
   update(dt) {

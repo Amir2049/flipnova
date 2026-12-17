@@ -367,7 +367,46 @@ RIG = dict(
 )
 
 
-def rig_bones(R, eyes=None):
+# Face rig: which parts are brows, which are the mouth, and which mixed paint/hair parts are split by height
+# (above the eyes = brow, below the nose = mouth/moustache, behind the head centre = head).
+FACE = dict(relampago=dict(brow=["rel_brow"], mouth=["rel_mouth", "rel_beard"]),
+            titan=dict(split=["tit_hair"]),
+            doble=dict(split=["dob_paint"]),
+            sonrisa=dict(brow=["son_brow"], mouth=["son_mouth", "son_teeth", "son_tongue"]),
+            casco=dict())
+
+
+def face_class(name, p, F, R, eye_z):
+    """'browL' / 'browR' / 'mouth' / None for one vertex (world position p) of part `name`"""
+    side = "L" if p.x > 0 else "R"
+    if name.startswith(tuple(F.get("brow", []))): return "brow" + side
+    if name.startswith(tuple(F.get("mouth", []))): return "mouth"
+    if name.startswith(tuple(F.get("split", []))):
+        if p.y > R["heads"][0][0][1]: return None
+        if p.z > eye_z + 0.01: return "brow" + side
+        if p.z < eye_z - 0.06: return "mouth"
+    return None
+
+
+def face_geom(parts, R, F, eye_z):
+    """brow centroids per side, mouth centre and half width, measured from the sculpt"""
+    acc = dict(browL=[], browR=[], mouth=[])
+    for ob in parts:
+        for v in ob.data.vertices:
+            p = ob.matrix_world @ v.co
+            c = face_class(ob.name, p, F, R, eye_z)
+            if c: acc[c].append(p)
+    g = {}
+    for k, pts in acc.items():
+        if pts: g[k] = sum(pts, Vector()) / len(pts)
+    if acc["mouth"]:
+        xs = [q.x for q in acc["mouth"]]
+        g["mouth_hw"] = max(0.02, (max(xs) - min(xs)) / 2)
+        g["mouth"] = Vector(((max(xs) + min(xs)) / 2, g["mouth"].y, g["mouth"].z))
+    return g
+
+
+def rig_bones(R, eyes=None, face=None):
     mxv = lambda p: (-p[0], p[1], p[2])
     lerp3 = lambda a, b, t: tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
     hz, nz = R["hip"][2], R["neck"]
@@ -396,6 +435,17 @@ def rig_bones(R, eyes=None):
               (f"eye.{s}", *eye_at(s), "head", True),
               (f"lid.{s}", *eye_at(s), "head", True),
               (f"brow.{s}", f((0.09, ey, hc[2] + 0.06)), f((0.09, ey - 0.04, hc[2] + 0.06)), "head", False)]
+    face = face or {}
+    for i, b in enumerate(B):       # brows that exist in the sculpt get a real, deforming bone at their centroid (pointing up)
+        if b[0].startswith("brow.") and ("brow" + b[0][-1]) in face:
+            c = face["brow" + b[0][-1]]
+            B[i] = (b[0], tuple(c), (c.x, c.y, c.z + 0.04), "head", True)
+    if "mouth" in face:             # mouth: centre bone (scaled: open / ooh) and two corner bones (moved: smile / frown)
+        c, hw = face["mouth"], face["mouth_hw"]
+        B += [("mouth", tuple(c), (c.x, c.y, c.z + 0.04), "head", True)]
+        for s, sx in (("L", 1), ("R", -1)):
+            q = (c.x + sx * hw * 0.8, c.y, c.z)
+            B += [(f"mouth.{s}", q, (q[0], q[1], q[2] + 0.04), "head", True)]
     return B
 
 
@@ -405,14 +455,14 @@ def _seg_dist(p, a, b):
     return (p - (a + ab * t)).length
 
 
-def skin_proto(parts, arm, R, k=14.0):
+def skin_proto(parts, arm, R, k=14.0, F=None, face=None, eye_z=0.0):
     """weights by distance: each bone is a capsule of its radius, each head an ellipsoid; the nearest
     (in units of radius) wins, blending only where two are nearly tied (the joints)."""
     rt, ra, rl = R["r"]
     radius = dict(hips=rt, spine=rt, chest=rt, upperarm=ra, forearm=ra * 0.9, hand=ra * 1.2, thigh=rl, shin=rl * 0.9, foot=rl * 0.9)
     segs = []
     for b in arm.data.bones:
-        if not b.use_deform or b.name.split(".")[0] in ("neck", "head", "eye", "lid", "cape"):
+        if not b.use_deform or b.name.split(".")[0] in ("neck", "head", "eye", "lid", "cape", "brow", "mouth"):
             continue
         segs.append((b.name, Vector(b.head_local), Vector(b.tail_local), radius[b.name.split(".")[0]]))
     names = [b.name for b in arm.data.bones]
@@ -437,6 +487,21 @@ def skin_proto(parts, arm, R, k=14.0):
             mw = ob.matrix_world
             for v in ob.data.vertices:
                 ob.vertex_groups["upperarm.L" if (mw @ v.co).x > 0 else "upperarm.R"].add([v.index], 1.0, "REPLACE")
+        elif F and face and any(ob.name.startswith(n) for n in F.get("brow", []) + F.get("mouth", []) + F.get("split", [])):
+            mw, names_ = ob.matrix_world, set(names)
+            for v in ob.data.vertices:
+                p = mw @ v.co
+                c = face_class(ob.name, p, F, R, eye_z)
+                if c and c.startswith("brow") and f"brow.{c[-1]}" in names_:
+                    ob.vertex_groups[f"brow.{c[-1]}"].add([v.index], 1.0, "REPLACE")
+                elif c == "mouth" and "mouth" in names_:
+                    m, hw = face["mouth"], face["mouth_hw"]
+                    t = min(1.0, abs(p.x - m.x) / hw)
+                    w = max(0.0, min(1.0, (t - 0.3) / 0.7)); w = w * w * (3 - 2 * w)      # smoothstep: corners follow the corner bones
+                    if w < 1: ob.vertex_groups["mouth"].add([v.index], 1 - w, "REPLACE")
+                    if w > 0: ob.vertex_groups["mouth.L" if p.x > m.x else "mouth.R"].add([v.index], w, "REPLACE")
+                else:
+                    ob.vertex_groups["head"].add([v.index], 1.0, "REPLACE")
         elif fixed:
             ob.vertex_groups[fixed].add(range(len(ob.data.vertices)), 1.0, "REPLACE")
         else:
@@ -476,9 +541,12 @@ for who in WHO:
                 c = sum((o.matrix_world @ Vector(b) for b in o.bound_box), Vector()) / 8
                 if m.group(1) == "glint": c += Vector((0, 0.17, 0))
                 eye_c["L" if m.group(2) == "1" else "R"] = tuple(c)
-        arm = build_armature(f"{who}_rig", rig_bones(RIG[who], eye_c))
+        eye_z = sum(c[2] for c in eye_c.values()) / len(eye_c) if eye_c else RIG[who]["heads"][0][0][2]
+        face = face_geom(parts, RIG[who], FACE[who], eye_z)
+        print(f"[face] {who}: " + ", ".join(f"{k}={tuple(round(x, 3) for x in v) if hasattr(v, 'x') else round(v, 3)}" for k, v in face.items()))
+        arm = build_armature(f"{who}_rig", rig_bones(RIG[who], eye_c, face))
         arm["clay_character"] = who
-        skin_proto(parts, arm, RIG[who])
+        skin_proto(parts, arm, RIG[who], F=FACE[who], face=face, eye_z=eye_z)
         ob = join(parts, f"{who}_body")
     else:
         ob = join(parts, f"proto_{who}")
