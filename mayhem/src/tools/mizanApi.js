@@ -30,7 +30,9 @@ export function installMizan(game, ui) {
         items: game.items.list.map((it) => ({ kind: it.kind, fuse: it.fuse != null ? +it.fuse.toFixed(2) : undefined })),
       };
     },
-    events: () => game.events.slice(), audioLog: () => game.audio.log.slice(),
+    /** game mode (modes.js): key, per-fighter score and King of the Ring clocks */
+    rules() { const r = game.match?.rules; if (!r) return null; return { key: r.key, toWin: r.toWin, score: game.fighters.map((f) => r.score.get(f)), remaining: r.remaining ? game.fighters.map((f) => r.remaining.get(f)) : null, flag: r.flagState, holder: r.holder?.name ?? null, meteorTime: r.meteorTime }; },
+        events: () => game.events.slice(), audioLog: () => game.audio.log.slice(),
     clearLogs() { game.events.length = 0; game.audio.log.length = 0; },
     perf() {
       const st = (a) => { const s = [...a].sort((x, y) => x - y); const avg = a.reduce((x, y) => x + y, 0) / (a.length || 1); return { avg: +avg.toFixed(2), p50: +(s[s.length >> 1] || 0).toFixed(2), p95: +(s[Math.floor(s.length * 0.95)] || 0).toFixed(2), max: +(s[s.length - 1] || 0).toFixed(2), n: a.length }; };

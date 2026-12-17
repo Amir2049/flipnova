@@ -5,6 +5,7 @@ import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
+import { MODES, MODE_KEYS } from '../game/modes.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS);
 const hex = (c) => '#' + new THREE.Color(c).getHexString();
@@ -22,7 +23,7 @@ export class UI {
     this.portraits = new Map();
     this.nav = null;
     this.slots = [null, null, null, null];
-    this.lobbyOpts = { fill: true, lives: 2, rounds: 2 };
+    this.lobbyOpts = { fill: true, lives: 2, rounds: 2, mode: 0 };
     this.layers.loading.innerHTML = `<div class="loading">SCULPTING THE CLAY…<div class="pb"><i></i></div></div>`;
     this.show('loading');
   }
@@ -184,13 +185,16 @@ export class UI {
     const bs = [
       this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); }, 'small'),
       this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
+      this.button(`MODE: ${MODES[MODE_KEYS[this.lobbyOpts.mode]].label}`, () => { this.lobbyOpts.mode = (this.lobbyOpts.mode + 1) % MODE_KEYS.length; this.renderLobby(); }, 'small'),
       this.button(`LIVES: ${this.lobbyOpts.lives}`, () => { this.lobbyOpts.lives = this.lobbyOpts.lives % 4 + 1; this.renderLobby(); }, 'small'),
       this.button(`ROUNDS TO WIN: ${this.lobbyOpts.rounds}`, () => { this.lobbyOpts.rounds = this.lobbyOpts.rounds % 3 + 1; this.renderLobby(); }, 'small'),
       this.button('FIGHT! ▶', () => this.startFromLobby(), 'small'),
     ];
-    bs[4].style.setProperty('--bg', '#4ad15a'); bs[4].style.setProperty('--fg', '#fff');
+    bs[5].style.setProperty('--bg', '#4ad15a'); bs[5].style.setProperty('--fg', '#fff');
+    if (MODE_KEYS[this.lobbyOpts.mode] !== 'elimination') bs[3].style.opacity = '0.45';   // lives only count in Elimination
     bar.append(...bs);
     const touch = this.g.input.touch.active || document.documentElement.classList.contains('touchdev');
+    L.append(el('div', 'modehint', MODES[MODE_KEYS[this.lobbyOpts.mode]].short));
     L.append(el('div', 'hint', touch ? 'Tap a card to change fighter · FIGHT! plays against bots' : 'Join with any button · everyone READY starts the brawl · mouse: click a card to change fighter (or just press FIGHT!)'), grid, bar);
     L.querySelector('.hint').style.bottom = 'auto'; L.querySelector('.hint').style.top = '6%';
     L.querySelector('.hint').style.fontSize = '20px';
@@ -232,7 +236,7 @@ export class UI {
       }
     });
     if (players.length < 2) { const ck = CHAR_KEYS[1]; players.push({ name: 'BOT', charKey: ck, palette: CHARACTERS[ck].palettes[1], pal: 1, color: PLAYER_COLORS[1], isBot: true }); }
-    this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.lobbyOpts.rounds;
+    this.g.settings.mode = MODE_KEYS[this.lobbyOpts.mode]; this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.lobbyOpts.rounds;
     this.g.startMatch(players);
     this.buildHUD(players);
     this.mode = 'match';
@@ -265,7 +269,7 @@ export class UI {
     this.bannerEl.style.display = 'block';
     this.bannerT = dur; this.bannerAge = 0;
   }
-  roundIntro(r) { if (this.g.attract) return; this.banner('ROUND ' + r, '#ffc22e', 'get ready…', 1.5); this.countdown = 2.6; }
+  roundIntro(r) { if (this.g.attract) return; this.banner('ROUND ' + r, '#ffc22e', MODES[this.g.settings.mode]?.short || 'get ready…', 1.5); this.countdown = 2.6; }
   fight() { if (this.g.attract) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) {
     if (this.g.attract) return;
@@ -280,10 +284,10 @@ export class UI {
     this.feedEl.append(d);
     setTimeout(() => d.remove(), 4000);
   }
-  toast(f, text) {
+  toast(f, text, cls = '') {
     if (this.g.attract || !text) return;
     const p = f.center(new THREE.Vector3()).add(new THREE.Vector3(0, 1.3, 0)).project(this.g.stage.camera);
-    const t = el('div', 'toast', text);
+    const t = el('div', 'toast' + (cls ? ' ' + cls : ''), text);
     t.style.left = ((p.x * 0.5 + 0.5) * 100) + '%'; t.style.top = ((-p.y * 0.5 + 0.5) * 100) + '%';
     this.layers.hud.append(t); setTimeout(() => t.remove(), 1200);
   }
@@ -319,7 +323,32 @@ export class UI {
   }
 
   // ------------------------------------------------------------------ per frame
+  /** _gameutils.show_damage_count: an in-world number that leaves the hit point along the punch and slows to a
+   * stop over 1 s (six keys, each step half the last). Red; dark grey when the hit was the last one. The drift is
+   * scaled up x4 for our camera, which sits further back than the original's. */
+  damageCount(text, pos, dir, dead = false) {
+    if (this.g.attract || !this.layers?.hud) return;
+    const t = el('div', 'dmgcount' + (dead ? ' dead' : ''), text);
+    this.layers.hud.append(t);
+    (this.pops ||= []).push({ t, age: 0, life: 1.0, p: new THREE.Vector3(pos.x, pos.y + 0.35, pos.z), d: new THREE.Vector3(dir.x, Math.max(0.3, dir.y), dir.z).normalize() });
+    this._pops(0);
+  }
+  _pops(dt) {
+    if (!this.pops?.length) return;
+    const cam = this.g.stage.camera, q = new THREE.Vector3();
+    this.pops = this.pops.filter((o) => {
+      o.age += dt;
+      if (o.age >= o.life) { o.t.remove(); return false; }
+      const u = o.age / o.life, travel = 0.14 * (1 - Math.pow(0.5, u * 6)) / (1 - Math.pow(0.5, 6)) * 4;
+      q.copy(o.p).addScaledVector(o.d, travel).project(cam);
+      o.t.style.left = ((q.x * 0.5 + 0.5) * 100) + '%'; o.t.style.top = ((-q.y * 0.5 + 0.5) * 100) + '%';
+      o.t.style.opacity = u > 0.7 ? ((1 - u) / 0.3).toFixed(2) : '1';
+      o.t.style.setProperty('--s', (u < 0.08 ? 0.5 + u / 0.08 * 0.9 : u < 0.16 ? 1.4 - (u - 0.08) / 0.08 * 0.4 : 1).toFixed(2));
+      return true;
+    });
+  }
   update(dt) {
+    this._pops(dt);
     const E = this.edges();
     if (E.some((e) => e.any || e.ok)) this.g.audio.resume();
     if (this.mode === 'lobby') this._lobbyInput(E);
@@ -345,7 +374,9 @@ export class UI {
       const bar = c.querySelector('.bar i');
       bar.style.width = (hp * 100).toFixed(0) + '%';
       bar.className = hp < 0.3 ? 'low' : hp < 0.6 ? 'mid' : '';
-      c.querySelector('.lives').innerHTML = Array.from({ length: g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
+      const rules = m.rules, txt = rules?.cardText(f);
+      const lv = txt ? `<span class="mscore">${txt}</span>` : Array.from({ length: rules?.lives ?? g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
+      if (c.dataset.lv !== lv) { c.dataset.lv = lv; c.querySelector('.lives').innerHTML = lv; }
       c.querySelector('.wins').textContent = '★'.repeat(m.wins.get(f) || 0);
       c.querySelector('.buffs').textContent = (f.buffs.gloves > 0 ? '🥊' : '') + (f.buffs.bombs > 0 ? '💣×3' : '');
       // power theft: your trait chip (struck through while someone has it), plus a stolen one with its timer

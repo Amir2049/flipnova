@@ -560,7 +560,12 @@ export class Fighter {
       o.hitFlash = Math.min(1, 0.5 + h.hp / 700);
       g.rumble(this, 0.25 + h.hp / 1500, 60); g.rumble(o, 0.4 + h.hp / 900, 110);
       g.vfx.impact(c.x, c.y, c.z, h.hp);
-      g.audio.play(h.hp >= 500 ? 'punch_hit_heavy' : 'punch_hit', { pos: c, vol: clamp(0.5 + h.hp / 600, 0.5, 1) });
+      // spaz.py punch sounds by damage: >= 500 strong, >= 100 normal, else weak (here: the normal set, higher and softer)
+      if (h.hp >= 500) g.audio.play('punch_hit_heavy', { pos: c, vol: 1 });
+      else if (h.hp >= 100) g.audio.play('punch_hit', { pos: c, vol: clamp(0.5 + h.hp / 600, 0.5, 1) });
+      else g.audio.play('punch_hit', { pos: c, vol: 0.4, pitch: 1.35 });
+      if (this.buffs.gloves > 0) g.audio.play('punch_hit_heavy', { pos: c, vol: 0.55, pitch: 1.25 });   // super_punch: always the extra stronger sound
+      if (h.hp >= 350) g.ui?.damageCount?.('-' + Math.floor(h.hp / 10) + '%', c, fdir, !o.alive || o.hp <= 0);   // show_damage_count
       if (first) {   // kick back on ourself for the first hit only: -400 along the punch, one step
         const kb = P.kickback * P.step / BS_MASS.fighter, bv = this.body.linvel();
         this.body.setLinvel({ x: bv.x + fdir.x * kb, y: bv.y, z: bv.z + fdir.z * kb }, true);
@@ -610,10 +615,16 @@ export class Fighter {
       if (pass <= 0) return;
       dmg *= pass; dv = { x: dv.x * pass, y: dv.y * pass, z: dv.z * pass };
     }
+    // spaz.py: dying from an impact is crappy, so an impact that would kill drops to leave 10 hp, or 200 less,
+    // whichever is more (so a big enough one still kills)
+    if (cause === 'impact' && dmg >= this.hp && this.hp > 0) dmg = Math.max(dmg - 200, this.hp - 10);
+    // spaz.py: if we're cursed, *any* damage blows us up (0.05 s later)
+    if (dmg > 0 && this.buffs.curseT > 0 && !this._curseFuse) { this._curseFuse = true; g.later(0.05, () => { this._curseFuse = false; if (this.buffs.curseT > 0) this.curseExplode(); }); }
     this.hp = Math.max(0, this.hp - dmg);
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
     // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
     if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
+    if (attacker === this) this.lastSelfHitT = g.time;
     if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; this.emo.grudge = 4; this.emo.grudgeOn = attacker; this.emo.laugh = 0; if (dmg > 300) this.emo.surprise = 0.5; }
     this.anim.hit(Math.min(1.4, dmg / 260));
     if (this.holding) this.dropHeld();
@@ -777,8 +788,10 @@ export class Fighter {
     // the others react: whoever earned it gloats, everyone else nearby has a laugh
     if (credit && credit !== this && credit.alive) credit.emo.gloat = 1.8;
     for (const o of g.fighters) if (o !== this && o !== credit && o.state === 'normal' && o.center(_v).distanceTo(c) < 10) o.emo.laugh = 1.3;
-    g.onEliminated(this, credit, cause);
     this.respawnT = TUNE.respawn;
+    // killed by your own blast (deathmatch.py: killing yourself costs a point)
+    const selfKill = !credit && this.lastSelfHitT !== undefined && g.time - this.lastSelfHitT < 6;
+    g.onEliminated(this, credit, cause, selfKill);
   }
 
   // ------------------------------------------------------------------ hold / throw

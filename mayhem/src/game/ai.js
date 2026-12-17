@@ -140,6 +140,23 @@ export class Bot {
       }
     }
 
+    // --- modes (modes.js): King of the Ring bots head for the hill and hold it; Meteor Shower bots can only dodge
+    const mk = g.match?.rules?.key;
+    if (mk === 'koth' && g.hillPos && !f.holding) {
+      const inHill = g._inHill(f), h = g.hillPos;
+      const rival = g.fighters.some((x) => x !== f && x.alive && Math.hypot(x.center().x - me.x, x.center().z - me.z) < 2.2);
+      if (!inHill && rng.next() < 0.5 + 0.5 * this.skill) { this.moveTo(me, h.x, h.z, 1); return; }
+      if (inHill && !rival) { this.moveTo(me, h.x + Math.sin(g.time) * 0.5, h.z, 0.3); return; }
+    }
+    if (mk === 'meteor') {
+      if (!this.wander || g.time > this.wanderT) {
+        for (let i = 0; i < 10; i++) { const x = rng.range(-7, 7), z = rng.range(-5, 4); if (g.arena.inside(x, z, 2)) { this.wander = { x, z }; break; } }
+        this.wanderT = g.time + 2 + rng.next() * 2;
+      }
+      if (this.wander) this.moveTo(me, this.wander.x, this.wander.z, 0.7);
+      return;
+    }
+
     // --- our rule: cursed? hug the nearest enemy so the blast takes them too
     if (f.buffs.curseT > 0) { const e = this.target(me); if (e) { const c = e.center(); this.moveTo(me, c.x, c.z, 1); return; } }
 

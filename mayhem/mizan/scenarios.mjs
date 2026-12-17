@@ -455,6 +455,62 @@ const SCENARIOS = {
     S.run(11.5); const mid = L.traitsOf(S.f(0)).join('+');
     S.run(1); const after = L.traitsOf(S.f(0)).join('+'), back = L.traitsOf(S.f(1)).join('+');
     return { ok: mid === 'heavy+rubber' && after === 'heavy' && back === 'rubber', detail: 'at 11.5 s ' + mid + ', at 12.5 s ' + after + ', owner ' + back };`,
+  mode_deathmatch: `
+    // deathmatch.py: a kill scores 1 for the killer, the victim respawns (3 s for a team of one), own-goal costs 1
+    S.fresh({ mode: 'deathmatch' }); S.place(0, -5, 2); S.place(1, 5, 2);
+    S.f(1).lastHitBy = S.f(0); S.f(1).lastHitT = MIZAN.game.time; S.f(1).eliminate('fall');
+    const a = MIZAN.rules().score.slice(), t0 = MIZAN.game.time;
+    let back = null; for (let i = 0; i < 300 && back === null; i++) { S.run(1 / 60); if (S.f(1).alive) back = MIZAN.game.time - t0; }
+    S.f(0).takeHit(50, { x: 0, y: 0, z: 0 }, S.f(0), 'blast'); S.f(0).eliminate('fall');
+    const b = MIZAN.rules().score.slice();
+    S.run(0.2);
+    const st = MIZAN.state().match.state;
+    return { ok: a[0] === 1 && a[1] === 0 && back !== null && back > 2.9 && back < 3.3 && b[0] === 0 && st === 'fight' && S.f(1).lives > 50,
+      detail: 'after kill ' + a + ', P2 back after ' + (back && back.toFixed(2)) + ' s, after own-goal ' + b + ', match ' + st };`,
+  mode_koth: `
+    S.fresh({ mode: 'koth' }); S.place(1, -8, 4);
+    S.f(0).body.setTranslation({ x: 0, y: 1.8, z: -0.4 }, true); S.run(1.0);
+    MIZAN.clearLogs();
+    S.run(3.05);
+    const r1 = MIZAN.rules(), ticks = S.audio().filter((e) => e.event === 'countdown_tick').length;
+    // P2 climbs in too: contested, the clock stops
+    S.f(1).body.setTranslation({ x: 0.9, y: 1.8, z: -0.4 }, true); S.run(1.0);
+    const c0 = MIZAN.rules().remaining[0]; S.run(2.0); const r2 = MIZAN.rules();
+    return { ok: r1.holder === 'P1' && r1.remaining[0] <= 28 && r1.remaining[0] >= 26 && ticks >= 2 && r2.flag === 'contested' && r2.remaining[0] === c0,
+      detail: 'alone 3 s: ' + r1.remaining[0] + ' s left, ' + ticks + ' ticks; both in: ' + r2.flag + ' ' + c0 + '->' + r2.remaining[0] };`,
+  mode_meteor: `
+    S.fresh({ mode: 'meteor' }); S.place(0, -5, 2); S.place(1, 5, 2);
+    S.hold(0, { punch: true }, 0.1); S.hold(0, { bomb: true }, 0.1);
+    const punched = S.f(0).stats.punches, bombsOut = S.f(0).bombsOut;
+    let res = null;
+    for (let i = 0; i < 14 * 4 && !res; i++) { S.run(0.25); }
+    const ev = S.events(), meteors = ev.filter((e) => e.type === 'meteor').length, booms = S.audio().filter((e) => e.event === 'explosion').length;
+    return { ok: punched === 0 && bombsOut === 0 && meteors >= 4 && booms >= 3 && MIZAN.rules().meteorTime < 2.0,
+      detail: 'punches ' + punched + ', own bombs ' + bombsOut + ', meteors ' + meteors + ', explosions ' + booms + ', meteor_time ' + MIZAN.rules().meteorTime.toFixed(2) };`,
+  curse_any_damage: `
+    // spaz.py: if we're cursed, *any* damage blows us up
+    S.fresh(); S.place(0, -5, 2); S.place(1, 5, 2);
+    MIZAN.give(1, 'curse'); MIZAN.clearLogs();
+    S.f(1).takeHit(10, { x: 0, y: 0, z: 0 }, S.f(0), 'punch'); S.run(0.2);
+    const boom = S.audio().some((e) => e.event === 'explosion');
+    return { ok: boom && S.f(1).buffs.curseT === 0, detail: 'explosion ' + boom + ' curseT ' + S.f(1).buffs.curseT };`,
+  impact_soften: `
+    // spaz.py: an impact that would kill leaves 10 hp, unless it is more than 200 over
+    S.fresh(); S.place(0, -5, 2); S.place(1, 5, 2);
+    S.f(1).hp = 150; S.f(1).takeHit(250, { x: 0, y: 0, z: 0 }, null, 'impact');
+    const a = Math.round(S.f(1).hp), sa = S.f(1).state;
+    S.f(0).hp = 100; S.f(0).takeHit(400, { x: 0, y: 0, z: 0 }, null, 'impact');
+    return { ok: a === 10 && sa !== 'ko' && S.f(0).hp <= 0, detail: '150 hp - 250 impact -> ' + a + ' (' + sa + '); 100 hp - 400 impact -> ' + Math.round(S.f(0).hp) };`,
+  damage_count: `
+    // show_damage_count: a punch hit of 350+ shows '-X%'
+    S.fresh(); S.place(1, 3.0, 6.0, -Math.PI / 2); S.place(0, -4.0, 6.0, Math.PI / 2); MIZAN.give(0, 'gloves');
+    const seen = []; const orig = MIZAN.ui.damageCount.bind(MIZAN.ui); MIZAN.ui.damageCount = (t, ...r) => { seen.push(t); return orig(t, ...r); };
+    let maxHp = 0;
+    S.hold(0, { mx: 1 }, 1.0);
+    for (let k = 0; k < 10; k++) { S.hold(0, { mx: 1 }, 0.12); S.hold(0, { mx: 1, punch: true }, 0.05); S.run(0.1); maxHp = Math.max(maxHp, S.f(0).lastPunch?.hp || 0); }
+    MIZAN.ui.damageCount = orig;
+    const dom = document.querySelectorAll('.dmgcount').length;
+    return { ok: maxHp > 0 && (maxHp >= 350) === (seen.length > 0), detail: 'max punch ' + maxHp + ' hp, counts shown ' + JSON.stringify(seen) + ', on screen now ' + dom };`,
 };
 
 const setup = () => {
@@ -464,8 +520,8 @@ const setup = () => {
     posOf: (f) => { const c = f.center(); return [c.x, c.y, c.z].map((v) => +v.toFixed(2)); },
     pos: (i) => S.posOf(G.fighters[i]),
     events: () => MIZAN.events(), audio: () => MIZAN.audioLog(),
-    fresh({ bots = false, lives = 2, four = false } = {}) {
-      G.settings.lives = lives;
+    fresh({ bots = false, lives = 2, four = false, mode = 'elimination' } = {}) {
+      G.settings.lives = lives; G.settings.mode = mode;
       const ps = [{ char: 'titan', bot: bots, dev: 'v0' }, { char: 'relampago', bot: bots, dev: 'v1' }];
       if (four) ps.push({ char: 'titan', bot: true, pal: 1 }, { char: 'relampago', bot: true, pal: 1 });
       MIZAN.manual(true); MIZAN.start(ps); MIZAN.skipIntro(); MIZAN.step(2);

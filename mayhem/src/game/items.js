@@ -123,10 +123,12 @@ export class Items {
     return it;
   }
 
-  spawnBomb(owner, type = 'normal') {
+  /** owner may be null (a meteor: meteorshower.py drops ownerless bombs); at = { pos: [x,y,z], vel: [x,y,z] } */
+  spawnBomb(owner, type = 'normal', at = null) {
     const T = BOMB_TYPES[type] || BOMB_TYPES.normal;
-    const t = owner.body.translation();
+    const t = at ? { x: at.pos[0], y: at.pos[1] - 1.2, z: at.pos[2] } : owner.body.translation();
     const body = this._body([t.x, t.y + 1.2, t.z]);
+    if (at?.vel) body.setLinvel({ x: at.vel[0], y: at.vel[1], z: at.vel[2] }, true);
     body.setAngularDamping(T.mine ? 3 : 1.2);
     const cd = T.mine ? RAPIER.ColliderDesc.cylinder(0.08, 0.32).setFriction(0.9).setRestitution(0.05)
       : RAPIER.ColliderDesc.ball(0.27).setFriction(type === 'sticky' ? 0.9 : 0.35).setRestitution(type === 'sticky' ? 0.05 : 0.38);
@@ -134,7 +136,7 @@ export class Items {
     const it = new Item(this, 'bomb', this._wrap(T.proto, T.mine ? -0.08 : 0), body, { radius: T.mine ? 0.34 : 0.3 });
     it.owner = owner; it.type = type; it.T = T;
     it.fuse = T.fuse ?? Infinity; it.age = 0; it.freeT = 0; it.armed = false;
-    if (!T.mine) owner.bombsOut++;   // mines don't use up a bomb slot (drop_bomb)
+    if (!T.mine && owner) owner.bombsOut++;   // mines don't use up a bomb slot (drop_bomb)
     if (T.fuse && !T.impact) {
       // fuse spark: a tiny emissive clay bead at the fuse tip
       const spark = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffd24a }));

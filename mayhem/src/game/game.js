@@ -17,6 +17,7 @@ import { Input } from '../core/input.js';
 import { RNG, clamp } from '../core/rng.js';
 import { Audio } from '../audio/audio.js';
 import { Traits } from './traits.js';
+import { ModeRules, KOTH } from './modes.js';
 
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
@@ -26,7 +27,7 @@ export class Game {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
-    this.settings = { quality: opts.quality || 'high', stopMotion: 24, boil: true, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, ...loadFeel(), ...opts.settings };
+    this.settings = { quality: opts.quality || 'high', stopMotion: 24, boil: true, mode: 'elimination', lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, ...loadFeel(), ...opts.settings };
     this.rng = new RNG(opts.seed ?? 1234);
     this.time = 0;
     this.timeScale = 1;
@@ -133,10 +134,12 @@ export class Game {
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
+    m.rules = new ModeRules(this.settings.mode, this.fighters, this.rng);
+    this._hill(m.rules.key === 'koth');
     for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot));
     const spawns = [...this.arena.spawns];
     this.fighters.forEach((f, i) => {
-      f.lives = this.settings.lives;
+      f.lives = m.rules.lives ?? this.settings.lives;
       f.celebrate = false;
       f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0 };
       const p = spawns[i % spawns.length];
@@ -150,13 +153,19 @@ export class Game {
     this.audio.play('ambience_wind', { loopFor: 'amb_wind' });
   }
 
-  onEliminated(f, credit, cause) {
-    this.log('eliminated', { who: f.name, by: credit?.name, cause, lives: f.lives });
+  onEliminated(f, credit, cause, selfKill = false) {
+    this.log('eliminated', { who: f.name, by: credit?.name, cause, lives: f.lives, self: selfKill || undefined });
+    const rules = this.match?.rules;
+    if (rules && this.match.state === 'fight') {
+      rules.onDied(f, credit || (selfKill ? f : null));
+      if (rules.respawnTime) f.respawnT = rules.respawnTime;
+      this._modeEvents();
+    }
     this.ui?.feed?.(f, credit, cause);
     this.camera.punch(0.08);
     if (!this.attract) this.audio.play('crowd_cheer', { vol: credit ? 0.9 : 0.6 });
     const alive = this.fighters.filter((x) => x.lives > 0 || x.alive);
-    if (alive.length <= 1 && this.match.state === 'fight') {
+    if (alive.length <= 1 && this.match.state === 'fight' && !rules?.respawns) {
       // final elimination: slow-motion beat on the last fall
       this.timeScale = 0.3;
       this.later(0.45, () => { this.timeScale = 1; });
@@ -183,6 +192,7 @@ export class Game {
       else inp = this.input.read(this.devices.get(f) || '');
       if (f.celebrate && f.state === 'normal' && (m.state === 'roundEnd' || m.state === 'results')) inp = { mx: 0, mz: 0, jump: Math.floor(this.time * 2.4) % 2 === 0 };   // victory hops until the next round
       else if (frozen) inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
+      else if (m.rules) inp = m.rules.mask({ ...inp });
       Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb, walk: !!inp.walk });
       // effects (effects.js) bend the input, not the physics: the same rule works on both engines
       const mm = f.effects.mod('move'); f.input.mx *= mm; f.input.mz *= mm; if (f.effects.flag('noRun')) f.input.walk = true;
@@ -206,14 +216,10 @@ export class Game {
     else if (m.state === 'fight') {
       m.roundT += dt;
       m.puT -= dt;
-      if (m.puT <= 0) { m.puT = 8.0; if (!this.settings.fistsOnly) this._dropPowerup(); }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
-      const contenders = this.fighters.filter((f) => f.lives > 0 || f.alive);
-      const timeUp = m.roundT > this.settings.roundTime;
-      if (contenders.length <= 1 || timeUp) {
-        let w = contenders[0] || null;
-        if (timeUp && contenders.length > 1) w = [...contenders].sort((a, b) => b.lives - a.lives || b.hp - a.hp)[0];
-        this._endRound(w);
-      }
+      if (m.puT <= 0) { m.puT = 8.0; if (!this.settings.fistsOnly && m.rules.powerups) this._dropPowerup(); }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
+      const res = m.rules.step(dt, { timeUp: m.roundT > this.settings.roundTime, inHill: (f) => this._inHill(f), dropBomb: (d) => this.later(d, () => this._meteor()) });
+      this._modeEvents();
+      if (res) this._endRound(res.winner);
     } else if (m.state === 'roundEnd') {
       m.endT -= dt;
       if (m.endT <= 0) {
@@ -234,6 +240,67 @@ export class Game {
     this.log('round_end', { winner: w?.name, round: m.round });
     this.ui?.roundEnd?.(w, m);
     if (!this.attract) this.audio.play('round_win', { vol: 0.9 });
+  }
+
+  // ------------------------------------------------------------------ modes (modes.js)
+  /** the hill of King of the Ring: the ring's canvas, a sphere region of KOTH.radius around its centre */
+  _hill(on) {
+    if (this.hillMesh) { this.scene.remove(this.hillMesh); this.hillMesh = null; }
+    if (!on) return;
+    const r = this.arena.layout.ring, y = r.pos[1] + r.h + 0.02;
+    this.hillPos = new THREE.Vector3(r.pos[0], y, r.pos[2]);
+    const g = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.RingGeometry(KOTH.radius - 0.16, KOTH.radius, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2;
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(KOTH.radius - 0.16, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false }));
+    fill.rotation.x = -Math.PI / 2;
+    // the flag: a clay pole with a pennant (flag.py stands it at the map's flag position)
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.8 }));
+    pole.position.y = 1.1;
+    const pen = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.05), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
+    pen.position.set(0.33, 1.95, 0);
+    g.add(disc, fill, pole, pen);
+    g.position.copy(this.hillPos);
+    this.scene.add(g);
+    this.hillMesh = g; this.hillParts = { disc, fill, pen };
+  }
+  _inHill(f) {
+    if (!this.hillPos || !f.alive) return false;
+    const c = f.center(new THREE.Vector3());
+    return Math.hypot(c.x - this.hillPos.x, c.z - this.hillPos.z) < KOTH.radius && c.y > this.hillPos.y - 0.2 && c.y < this.hillPos.y + 2.4;
+  }
+  /** meteorshower.py _drop_bomb_cluster: from y 11, thrown in toward the middle. Ballistica picks a start box and
+   * a sideways speed of (-5 + 30 r) toward the centre; here the landing spot is picked inside the island instead and
+   * the start is set back along that same speed (halved: our island is wider than the original map's box). */
+  _meteor() {
+    if (this.match?.state !== 'fight') return;
+    for (let i = 0; i < 20; i++) {
+      const x = this.rng.range(-10, 10), z = this.rng.range(-7, 6);
+      if (!this.arena.inside(x, z, 0.8)) continue;
+      const dir = x > 0 ? -1 : 1, vx = (-5 + this.rng.next() * 30) * dir * 0.5, vy = this.rng.range(-4.12, -3.066);
+      const tFall = (vy + Math.sqrt(vy * vy + 2 * 9.81 * 11)) / 9.81;   // 11 m down
+      this.items.spawnBomb(null, 'normal', { pos: [x - vx * tFall, 11, z], vel: [vx, vy, 0] });
+      this.log('meteor', { x: +x.toFixed(1), z: +z.toFixed(1) });
+      return;
+    }
+  }
+  _modeEvents() {
+    const rules = this.match?.rules;
+    if (!rules) return;
+    for (const e of rules.drain()) {
+      this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state });
+      if (e.type === 'kill') { this.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.3 }); this.ui?.toast?.(e.f, `${e.score}/${e.of}`, 'score'); }   // _dingsound + set_score_text
+      else if (e.type === 'selfkill') this.ui?.toast?.(e.f, '-1', 'dmg');
+      else if (e.type === 'tick') {
+        if (e.remaining > 0) this.audio.play('countdown_tick', { vol: e.remaining <= 10 ? 0.9 : 0.5, pitch: e.remaining <= 10 ? 1.3 : 1 });
+        if (e.remaining <= 10 && e.remaining > 0) this.ui?.banner?.(String(e.remaining), hexCss(e.f.color), e.f.name + ' holds the ring', 0.7);
+      } else if (e.type === 'swip') {
+        this.audio.play('ui_hover', { vol: 0.8, pitch: 0.8 });
+        const col = e.state === 'held' ? e.f.color : e.state === 'contested' ? 0xffff66 : 0xffffff;
+        if (this.hillParts) for (const k of ['disc', 'fill']) this.hillParts[k].material.color.setHex(col);
+        if (this.hillParts) this.hillParts.pen.material.color.setHex(col);
+      }
+    }
   }
 
   resultsData() {
@@ -350,6 +417,8 @@ export class Game {
     for (const f of this.fighters) f.anim.stepFps = fps;
   }
 }
+
+function hexCss(c) { return '#' + c.toString(16).padStart(6, '0'); }
 
 function blobTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64;

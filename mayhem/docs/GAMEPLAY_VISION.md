@@ -139,6 +139,32 @@ Every wrestler is born with one clay **trait**. A trait is an effect with modifi
   So theft adds nothing measurable. But both are above the 1.8 ms baseline and the 2 ms target: the container is slower today. That is still open.
 - **Not done:** no human playtest yet. Only two traits exist, so the "combination" is one pair. Evolution and custom combos need more traits.
 
+## Ported from Ballistica: game modes and the rest of the hit rules
+Source (MIT): `bascenev1lib/game/deathmatch.py`, `kingofthehill.py`, `meteorshower.py`, `actor/spaz.py` (HitMessage), `bascenev1/_gameutils.py` (show_damage_count). Rules live in `src/game/modes.js` (render-free, unit-tested); the lobby has a MODE button.
+
+| Mode | Rule (as in the source) | Our changes |
+|---|---|---|
+| Deathmatch | 5 kills to win in free-for-all; a kill +1; killing yourself −1, never below 0; respawn 3 s for a team of one | Time limit is our round timer (120 s); a tie at the top is a draw |
+| King of the Ring | Hold the flag region alone for 30 s, ticks once a second; contested stops the clock; dead or knocked-out players don't count | The hill is the ring mat (radius 1.8 m); no announcer voices (none licensed), a tick sound and a banner for the last 10 s |
+| Meteor Shower | No punch, bomb or grab; clusters of 1–2 bombs 0.1 s apart from y 11; interval starts at 2 s, ×0.9 every 5 s (3+ players) or 2.5 s; last one alive; survivors +50 | The landing point is chosen inside our island and the sideways speed is halved (our island is wider than the original box) |
+
+Hit rules added (spaz.py): damage count `-X%` in red for punch hits of 350+ (grey when it was the last hit), drifting along the punch; three punch-sound tiers (≥500, ≥100, below 100) and the extra sound for gloves; an impact that would kill leaves 10 hp unless it is 200+ over; any damage sets off a curse after 0.05 s.
+
+Evidence (all from the real game):
+- `tests/modes.test.mjs`: 6 tests. `npm test` 50/50.
+- MIZAN scenarios: `mode_deathmatch` (score 1:0, respawn after 3.02 s, own goal back to 0), `mode_koth` (26 s left after 4 s alone, contested freezes the clock), `mode_meteor` (0 punches and 0 bombs from the player, 10–12 meteors in 14 s, meteor time 1.18 s), `curse_any_damage`, `impact_soften` (150 hp − 250 → 10 hp), `damage_count` (with gloves: a 477-hp punch showed `-47%`). ODE 56/56; Rapier 55/56 (crate_footing, failing before this change).
+- `node mizan/modematch.mjs --ode 1 --seed 5`, one round each with 4 bots:
+  - Elimination: 33.9 s, 6 eliminations.
+  - Deathmatch: 95.1 s, P3 won 5–4–4–1, 14 eliminations.
+  - King of the Ring: went to time (121 s), held alone 41 s and contested 42 s; P2 won on 14 s held.
+  - Meteor: 62.9 s, 67 meteors, P1 survived.
+  - Seed 3: the Deathmatch went to time and was a draw (4–4–3–4); the King of the Ring went to time and P1 won on 17 s held. 0 console errors.
+- `mizan:bots` (Elimination, seed 3): 0.7 self-falls per minute. This is within the earlier range of 0–0.7 per minute, but bot runs are noisy.
+- **Weak points:**
+  - King of the Ring rounds with 4 bots usually go to time, because the bots crowd the ring.
+  - Deathmatch at 5 kills often hits the 120 s limit when 4 bots play. Kills to win may need to be lower for 4 players.
+  - The lobby on a phone was already crowded, so the mode hint is hidden there; the round banner shows it instead.
+
 ## Verdicts on the other mechanics in the directive
 Judged with `.claude/skills/gameplay-design-review`.
 

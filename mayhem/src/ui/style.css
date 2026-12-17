@@ -75,6 +75,11 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .feed div { background: rgba(58,36,24,.82); color: var(--cream); font-weight: 800; font-size: 15px; padding: 5px 12px 7px; border-radius: 14px; animation: pop .25s steps(3); }
 .feed b { color: var(--pc); }
 @keyframes pop { from { transform: scale(.6); } to { transform: scale(1); } }
+/* show_damage_count: red (1, .25, .25); grey once the hit was the last one */
+.dmgcount { position: absolute; font-family: 'Lilita One'; font-size: 30px; color: #ff4040; text-shadow: 0 3px 0 var(--ink), 0 0 6px rgba(0,0,0,.5); transform: translate(-50%, -100%) scale(var(--s, 1)); white-space: nowrap; pointer-events: none; }
+.dmgcount.dead { color: #333; text-shadow: 0 2px 0 #fff8; }
+.toast.score { color: #ffe25a; font-size: 28px; }
+.toast.dmg { color: #ff6b5a; }
 .toast { position: absolute; font-family: 'Lilita One'; font-size: 22px; color: #fff; text-shadow: 0 3px 0 var(--ink); transform: translate(-50%, -100%); animation: rise 1.2s forwards; white-space: nowrap; }
 @keyframes rise { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -40px; } }
 
@@ -130,3 +135,7 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .tchip.stolen { outline: 2px dashed #fff; outline-offset: -2px; animation: tpulse .6s ease-in-out infinite alternate; }
 .tchip.stolen i { position: absolute; left: 0; bottom: 0; height: 2px; width: var(--p); background: #fff; }
 @keyframes tpulse { to { filter: brightness(1.25); } }
+
+.lives .mscore { font-family: 'Lilita One'; font-size: 18px; color: #fff; text-shadow: 0 2px 0 var(--ink); }
+.modehint { position: absolute; left: 50%; bottom: 15%; transform: translateX(-50%); font-family: 'Lilita One'; font-size: 22px; color: #ffe25a; text-shadow: 0 3px 0 var(--ink); white-space: nowrap; }
+@media (max-height: 500px) { .modehint { display: none; } }
