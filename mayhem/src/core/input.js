@@ -39,7 +39,7 @@ export class Input {
       let mx = gp.axes[0] || 0, mz = gp.axes[1] || 0;
       if (Math.hypot(mx, mz) < 0.18) { mx = 0; mz = 0; }
       if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) mz = -1; if (b(13)) mz = 1;
-      const s = { mx, mz, jump: b(0), bomb: b(1), punch: b(2), grab: b(3), start: b(9) };
+      const s = { mx, mz, jump: b(0), bomb: b(1) || b(4), punch: b(2) || b(5) || b(7), grab: b(3) || b(6), start: b(9) };   // PS5: ✕ jump, ○/L1 bomb, □/R1/R2 punch, △/L2 grab, OPTIONS pause
       s.any = s.jump || s.punch || s.grab || s.bomb;
       return s;
     }
