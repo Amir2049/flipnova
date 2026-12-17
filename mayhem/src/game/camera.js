@@ -24,10 +24,10 @@ export class GroupCamera {
     this._tgt = V(); this._vel = V();
     this.pan = 0; this.panV = 0; this.panTarget = 0;
     this.fovX = 45; this.fovY = 30; this.fovXs = 45; this.fovYs = 30;
-    this.shakeAmt = 0; this.shakeP = V(); this.shakeV = V();
+    this.shakeAmt = 0; this.shakeP = V(); this.shakeV = V(); this.shakeMul = 1;
     this.zoomPunch = 0; this.focus = null; this.t = 0; this._ms = 0; this._seed = 12345;
   }
-  shake(a) { this.shakeAmt += 0.12 * a * 6; }   // original adds 0.12*amount; our callers pass 0..1
+  shake(a) { this.shakeAmt += 0.12 * a * 6 * this.shakeMul; }   // original adds 0.12*amount; our callers pass 0..1; shakeMul = setting (0 = off)
   punch(a = 0.12) { this.zoomPunch = Math.max(this.zoomPunch, a); }
   _r() { this._seed = (this._seed * 1103515245 + 12345) & 0x7fffffff; return this._seed / 0x7fffffff; }   // deterministic
   get trauma() { return this.shakeAmt; }

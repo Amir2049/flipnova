@@ -328,6 +328,7 @@ export class Items {
     g.arena.clay?.onExplosion(c, g);   // blasts splatter clay beds into mud (clayBeds.js)
     g.audio.play('explosion', { pos: c, vol: 1 });
     g.camera.shake(0.85);
+    for (const f of g.fighters) if (f.alive) { const d = f.center().distanceTo(c); if (d < 6) g.rumble(f, 1 - d / 6, 220); }
     g.hitStop(0.06);
     g.stage.flash = 1;
     const R = BOMB.radius * T.rMul, mag = T.magMul, dvMul = Math.min(mag, 1.6);

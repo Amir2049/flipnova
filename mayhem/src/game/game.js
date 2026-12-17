@@ -20,11 +20,13 @@ import { Traits } from './traits.js';
 
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
+function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}) } : {}; } catch { return {}; } }
+
 export class Game {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
-    this.settings = { quality: opts.quality || 'high', stopMotion: 24, boil: true, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', ...opts.settings };
+    this.settings = { quality: opts.quality || 'high', stopMotion: 24, boil: true, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, ...loadFeel(), ...opts.settings };
     this.rng = new RNG(opts.seed ?? 1234);
     this.time = 0;
     this.timeScale = 1;
@@ -58,7 +60,7 @@ export class Game {
     this.input = new Input();
     this.blobShadowMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, color: 0x2a1a10, opacity: 0.5 });
     this._buildWorld();
-    this.camera = new GroupCamera(this.stage.camera, this.arena);
+    this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake;
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -92,6 +94,16 @@ export class Game {
 
   later(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
   hitStop(s) { this.hitStopT = Math.max(this.hitStopT, s); }
+  /** brief controller vibration for one fighter's device (gamepad dual-rumble, or the phone on touch); off in settings */
+  rumble(f, strength, ms = 90) {
+    if (!this.settings.rumble || !f || strength <= 0.02) return;
+    const dev = this.devices.get(f) || '', s = Math.min(1, strength);
+    try {
+      if (dev.startsWith('gp')) navigator.getGamepads?.()[+dev.slice(2)]?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: Math.min(1, s * 1.3) });
+      else if (dev === 'touch') navigator.vibrate?.(Math.round(ms * s));
+    } catch { /* vibration is best-effort */ }
+  }
+  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ shake: this.settings.shake, rumble: this.settings.rumble })); } catch { /* private mode */ } }
   log(type, data = {}) { this.events.push({ t: +this.time.toFixed(3), type, ...data }); if (this.events.length > 4000) this.events.shift(); }
 
   // ------------------------------------------------------------------ match setup

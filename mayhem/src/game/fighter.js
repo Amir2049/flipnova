@@ -415,14 +415,18 @@ export class Fighter {
     // a press waits for 3 frames of footing: fired on the landing frame itself the landing impact eats
     // most of the push (measured: 0.18 m rise instead of 0.47 m; 2 frames still weak after a 1.4 m drop)
     this.groundT = this.grounded ? (this.groundT || 0) + dt : 0;
-    if (pressed('jump')) this.jumpBuf = TUNE.odeJumpBuffer;
+    if (pressed('jump')) { this.jumpBuf = TUNE.odeJumpBuffer; this.jumpBufAir = !this.grounded; }
     if (this.jumpBuf > 0 && this.grounded && this.groundT >= TUNE.odeJumpSettle && this.jumpCD <= 0 && this.stun <= 0) {
       this.jumpBuf = 0;
       g.ode.jump(this.odeI);
       this.jumpCD = TUNE.jumpCD;
+      // a buffered press springs off the landing squash: the clay rebound hop (measured ~0.6-0.85 m vs 0.47 m;
+      // chained hops level off, they do not grow). Show it: extra stretch, a ring of dust, a higher 'jump'
+      const rebound = this.jumpBufAir && this.groundT < 0.2; this.jumpBufAir = false;
+      if (rebound) { this.anim.jumped(); g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 9, color: 0xe8d3a8, size: 0.2, speed: 2.2, flat: true }); g.log('rebound_hop', { who: this.name }); }
       if (this.grounded) {
         this.anim.jumped();
-        g.audio.play('jump', { pos: t, vol: 0.7 });
+        g.audio.play('jump', { pos: t, vol: 0.7, pitch: rebound ? 1.25 : 1 });
         g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.16, speed: 1.2, flat: true });
       }
     }
@@ -538,6 +542,7 @@ export class Fighter {
       this.lastPunch = { ms: Math.round(ms), power: +power.toFixed(3), angular: +this.pmAng.toFixed(3), linear: +linear.toFixed(2), hp: Math.round(h.hp), ko: +h.koTime.toFixed(2), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)) };
       g.hitStop(0.045 + Math.min(0.08, h.hp / 5000));
       g.camera.shake(0.15 + h.hp / 1600);
+      g.rumble(this, 0.25 + h.hp / 1500, 60); g.rumble(o, 0.4 + h.hp / 900, 110);
       g.vfx.impact(c.x, c.y, c.z, h.hp);
       g.audio.play(h.hp >= 500 ? 'punch_hit_heavy' : 'punch_hit', { pos: c, vol: clamp(0.5 + h.hp / 600, 0.5, 1) });
       if (first) {   // kick back on ourself for the first hit only: -400 along the punch, one step
@@ -733,7 +738,7 @@ export class Fighter {
     const c = this.center(_v2);
     g.vfx.puff(c.x, c.y - 0.5, c.z, { count: 10 + Math.round(8 * a), color: 0xd9c49a, size: 0.3, speed: 2.6, flat: true });
     g.audio.play('body_impact', { pos: c, vol: 0.6 + 0.3 * a, pitch: 0.8 });
-    if (stun) g.camera.shake(0.25 + 0.3 * a);
+    if (stun) { g.camera.shake(0.25 + 0.3 * a); g.rumble(this, 0.5 + 0.4 * a, 140); }
     g.log('flatten', { who: this.name, speed: +speed.toFixed(1), hold: +hold.toFixed(2), stun });
   }
 

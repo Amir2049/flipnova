@@ -145,6 +145,9 @@ export class UI {
     cyc('Clay boil', () => (g.settings.boil ? 'on' : 'off'), ['on', 'off'], (v) => (g.settings.boil = v === 'on'));
     cyc('Lighting', () => g.stage.presetName, Object.keys(LIGHT_PRESETS), (v) => { g.stage.applyPreset(v); g.settings.preset = v; });
     cyc('Post-processing', () => (g.stage.post ? 'on' : 'off'), ['on', 'off'], (v) => (g.stage.post = v === 'on'));
+    const SH = { off: 0, low: 0.5, normal: 1, strong: 1.5 };
+    cyc('Screen shake', () => Object.keys(SH).find((k) => SH[k] === g.settings.shake) || 'normal', Object.keys(SH), (v) => { g.settings.shake = SH[v]; g.camera.shakeMul = SH[v]; g.saveFeel(); });
+    cyc('Vibration', () => (g.settings.rumble ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.rumble = v === 'on'; g.saveFeel(); });
     cyc('Volume', () => Math.round(g.audio.volume * 100) + '%', ['100%', '70%', '40%', '0%'], (v) => g.audio.setVolume(parseInt(v) / 100));
     const row = el('div', 'row-btns'); const back = this.button('BACK', () => (from === 'pause' ? this.pause(true) : this.title())); row.append(back); p.append(row); rows.push(back);
     L.append(p); this.setNav(rows); this.show('settings', from === 'pause' ? 'hud' : 'title'); this.layers.title.classList.remove('on'); this.mode = 'settings';
