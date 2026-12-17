@@ -146,19 +146,24 @@ const SCENARIOS = {
     let landed = -1; for (let i = 0; i < 80 && landed < 0; i++) { S.run(1 / 60); if (S.f(0).grounded) landed = i; }
     S.run(0.6);                                   // standing (landing bounce settled): press now must jump
     const y0 = S.pos(0)[1]; S.hold(0, { jump: true }, 1 / 60); S.run(0.15); const y1 = S.pos(0)[1], ok1 = y1 > y0 + 0.2;
-    // press 0.2 s before touching down: too early for the 56 ms leg push, must NOT jump on landing.
-    // Compared with the same drop and no press (the landing itself can bounce).
-    const drop = () => { S.f(0).body.setTranslation({ x: -4.5, y: 3.2, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true); S.run(3 / 60); };
-    const afterLanding = () => { let top = 0; S.run(0.25); for (let i = 0; i < 30; i++) { S.run(1 / 60); top = Math.max(top, S.pos(0)[1]); } return top; };
-    S.run(1.0); drop();
-    let t = 0; while (!S.f(0).grounded && t < 2) { S.run(1 / 60); t += 1 / 60; }
-    const tLand = t; S.run(1.0); drop();
-    S.run(Math.max(1 / 60, tLand - 0.2)); const topNo = afterLanding();
-    S.run(1.0); drop();
-    S.run(Math.max(1 / 60, tLand - 0.2)); MIZAN.input('v0', { jump: true }); S.run(1 / 60); MIZAN.input('v0', {});
-    const top = afterLanding();
-    const ok2 = top < topNo + 0.1;
-    return { ok: ok1 && ok2, detail: 'ground press jumps ' + ok1 + ' (' + y0 + '->' + y1 + '); early press (0.2 s before landing) ignored ' + ok2 + ' (max y after landing ' + top.toFixed(2) + ', same drop without a press ' + topNo.toFixed(2) + ')' };`,
+    // jump buffer (game-feel pass): a press 0.1 s before touching down jumps on landing; a press 0.3 s
+    // before is still ignored. Compared with the same drop and no press (the landing itself can bounce).
+    const drop = () => { S.run(1.0); S.f(0).body.setTranslation({ x: -4.5, y: 1.4, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true); };
+    const settle = () => { let k = 0; while (!S.f(0).grounded && k++ < 120) S.run(1 / 60); const yl = S.pos(0)[1]; let top = yl; for (let i = 0; i < 40; i++) { S.run(1 / 60); top = Math.max(top, S.pos(0)[1]); } return top - yl; };
+    // reference drop without a press: the height at each frame, and the frame it lands on
+    drop(); const traj = []; let landF = -1;
+    for (let i = 0; i < 120 && landF < 0; i++) { S.run(1 / 60); traj.push(S.pos(0)[1]); if (S.f(0).grounded) landF = i; }
+    const topNo = settle();
+    // same drop, press once the body is as low as it was lead seconds before the reference landing
+    const pressAt = (lead) => {
+      const yPress = traj[Math.max(0, landF - Math.round(lead * 60))]; drop();
+      for (let i = 0; i < 120 && S.pos(0)[1] > yPress; i++) S.run(1 / 60);
+      MIZAN.input('v0', { jump: true }); S.run(1 / 60); MIZAN.input('v0', {}); return settle();
+    };
+    const lead = MIZAN.game.ode ? 0.1 : 0.03;   // ODE buffer 0.16 s, Rapier 0.056 s
+    const topEarly = pressAt(0.3), topBuf = pressAt(lead);
+    const ok2 = topEarly < topNo + 0.15, ok3 = topBuf > topNo + 0.2;
+    return { ok: ok1 && ok2 && ok3, detail: 'ground press jumps ' + ok1 + ' (' + y0 + '->' + y1 + '); press 0.3 s early ignored ' + ok2 + ' (' + topEarly.toFixed(2) + '), press ' + lead + ' s early buffered ' + ok3 + ' (' + topBuf.toFixed(2) + '); no press ' + topNo.toFixed(2) };`,
   bomb_two_press: `
     S.fresh(); S.place(1, 6, -4); S.place(0, -3, 2.5);
     S.hold(0, { bomb: true }, 0.1); S.run(0.4);

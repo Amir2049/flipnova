@@ -31,7 +31,7 @@ export const TUNE = {
   // _jump_cooldown = 250 ms. tools/port/sim_jump.py integrates their spring/mass numbers: take-off
   // 4.1-4.7 m/s, centre-of-mass rise 0.60-0.72 m. Our capsule has no leg spring, so jumpV gives the
   // same rise directly: sqrt(2 * 20 * 0.66) = 5.1 m/s.
-  jumpV: 5.1, coyote: 0.056, jumpBuffer: 0.056, jumpCD: 0.25,
+  jumpV: 5.1, coyote: 0.056, jumpBuffer: 0.056, jumpCD: 0.25, odeJumpBuffer: 0.16, odeJumpSettle: 0.05,
   // The original walks by spinning the leg ball, which does nothing in the air: almost no air control.
   accelAir: 2,
   koThreshold: 240, koBase: 0.9,
@@ -410,7 +410,14 @@ export class Fighter {
     if (!this.velSm) this.velSm = { x: v.x, y: v.y, z: v.z };
     { const a = 1 - Math.exp(-dt / 0.12); this.velSm.x += (v.x - this.velSm.x) * a; this.velSm.y += (v.y - this.velSm.y) * a; this.velSm.z += (v.z - this.velSm.z) * a; }
     // jump: SetJumpPressed pushes the roller ball down for jump_steps; spaz.py cools down 250 ms
-    if (pressed('jump') && this.jumpCD <= 0 && this.stun <= 0) {
+    // jump buffer (game feel): a press up to TUNE.odeJumpBuffer before landing still jumps on touchdown;
+    // an airborne press no longer burns the 250 ms cooldown
+    // a press waits for 3 frames of footing: fired on the landing frame itself the landing impact eats
+    // most of the push (measured: 0.18 m rise instead of 0.47 m; 2 frames still weak after a 1.4 m drop)
+    this.groundT = this.grounded ? (this.groundT || 0) + dt : 0;
+    if (pressed('jump')) this.jumpBuf = TUNE.odeJumpBuffer;
+    if (this.jumpBuf > 0 && this.grounded && this.groundT >= TUNE.odeJumpSettle && this.jumpCD <= 0 && this.stun <= 0) {
+      this.jumpBuf = 0;
       g.ode.jump(this.odeI);
       this.jumpCD = TUNE.jumpCD;
       if (this.grounded) {
@@ -419,6 +426,7 @@ export class Fighter {
         g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.16, speed: 1.2, flat: true });
       }
     }
+    this.jumpBuf = (this.jumpBuf || 0) - dt;
   }
 
   _resetPunch() {
