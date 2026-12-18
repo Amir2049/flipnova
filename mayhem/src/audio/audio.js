@@ -23,13 +23,14 @@ export class Audio {
   }
   resume() { if (this.ctx?.state === 'suspended') this.ctx.resume(); }
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
-  _spatial(pos) {
+  /** pan and distance level from the camera's target; `range` (m to silence) and `minGain` (floor) are per event */
+  _spatial(pos, e = {}) {
     if (!pos || !this.listener) return { pan: 0, gain: 1 };
     const cam = this.listener;
     const dx = pos.x - cam.target.x, dz = pos.z - cam.target.z;
     const pan = Math.max(-0.8, Math.min(0.8, dx / 9));
     const d = Math.hypot(dx, dz, (pos.y ?? 0) - cam.target.y);
-    return { pan, gain: Math.max(0.35, 1 - d / 28) };
+    return { pan, gain: Math.max(e.minGain ?? 0.35, 1 - d / (e.range ?? 28)) };
   }
   play(event, o = {}) {
     if (o.chance !== undefined && this.rand() > o.chance) return null;
@@ -39,8 +40,21 @@ export class Audio {
     const e = this.manifest[event];
     if (!e || !this.ctx || !this.enabled) return null;
     const max = e.maxVoices ?? 4;
-    const live = (this.voices.get(event) || []).filter((v) => v.alive);
-    if (live.length >= max) { try { live[0].src.stop(); } catch {} this._ended(live[0]); live[0].alive = false; }
+    // a voice counts until its sound has played out on the game's audio clock (the clock renderLog follows),
+    // not until onended: the browser can't fire that while the sim runs ahead of real time (MIZAN, slow renders)
+    const now = this.clock(), live = (this.voices.get(event) || []).filter((v) => v.alive && (v.loop || now < v.until));
+    const sp = this._spatial(o.pos, e), gain = (e.volume ?? 0.8) * (o.vol ?? 1) * sp.gain;
+    if (live.length >= max) {
+      // default: the oldest voice makes room. 'quietest': the quietest one does, and only for a louder sound;
+      // otherwise the new one is dropped (constant sounds like footsteps keep the near ones, never pile up)
+      let k = 0;
+      if (e.steal === 'quietest') {
+        for (let i = 1; i < live.length; i++) if (live[i].gain.gain.value < live[k].gain.gain.value) k = i;
+        if (live[k].gain.gain.value >= gain) return null;
+      }
+      const old = live.splice(k, 1)[0];
+      try { old.src.stop(); } catch {} this._ended(old); old.alive = false;
+    }
     const avail = (e.files || []).filter((f) => this.buffers.has(f));
     if (!avail.length) return null;
     const file = avail[Math.floor(this.rand() * avail.length)];
@@ -50,13 +64,12 @@ export class Audio {
     const pv = e.pitchVar ?? 0.06;
     src.playbackRate.value = (o.pitch ?? 1) * (1 + (this.rand() * 2 - 1) * pv);
     const g = this.ctx.createGain();
-    const sp = this._spatial(o.pos);
-    g.gain.value = (e.volume ?? 0.8) * (o.vol ?? 1) * sp.gain;
+    g.gain.value = gain;
     const p = this.ctx.createStereoPanner(); p.pan.value = sp.pan;
     src.connect(g).connect(p).connect(this.master);
     // full playback description, so MIZAN can re-render exactly what was heard (recordings with real audio)
     Object.assign(entry, { file, rate: +src.playbackRate.value.toFixed(4), gain: +g.gain.value.toFixed(4), pan: +sp.pan.toFixed(3), loop: !!(o.loopFor || e.loop) });
-    const v = { src, alive: true, gain: g, entry };
+    const v = { src, alive: true, gain: g, entry, loop: !!(o.loopFor || e.loop), until: now + buf.duration / src.playbackRate.value };
     src.onended = () => { v.alive = false; };
     if (o.loopFor || e.loop) { src.loop = true; if (o.loopFor) this.loops.set(o.loopFor, v); }
     src.start();

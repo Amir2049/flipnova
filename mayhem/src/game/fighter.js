@@ -1050,12 +1050,17 @@ export class Fighter {
       this.model.position.set(t.x, t.y - TUNE.centerY + h, t.z).sub(_v);
     }
     this.anim.update(dt, this._animState());
-    // footsteps: one per half gait cycle while running on the ground
+    // footsteps land on a foot plant (half turn of the gait circle), but that circle spins fast (BombSquad-style run,
+    // 10+ plants/s), so only voice a plant once a running cadence has passed: at most ~3.5 steps/s per wrestler
+    // (mizan/footsteps.mjs measured 30-115 steps/s in a round before, a constant clatter under the fight)
     const stepIx = Math.floor(this.anim.phase / Math.PI);
     if (stepIx !== this._stepIx) {
       this._stepIx = stepIx;
-      const lv = this.body.linvel(), sp = Math.hypot(lv.x, lv.z);
-      if (this.grounded && sp > 1.2) this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9), pitch: this.def.mass > 1 ? 0.85 : 1.1 });
+      const lv = this.body.linvel(), sp = Math.hypot(lv.x, lv.z), gap = 0.42 - 0.14 * clamp(sp / 6.5, 0, 1);
+      if (this.grounded && sp > 1.2 && this.game.time - (this._stepT ?? -9) >= gap) {
+        this._stepT = this.game.time;
+        this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9), pitch: this.def.mass > 1 ? 0.85 : 1.1 });
+      }
     }
     this.model.visible = this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 ? Math.floor(this.invuln * 12) % 2 === 0 : true;
     this._fx(t.x, t.y - TUNE.centerY, t.z);

@@ -38,7 +38,8 @@ const FL = 0.42;   // freeze length
 const FZE = new Set(['punch_hit_heavy', 'punch_hit', 'explosion', 'knockout', 'balloon_pop', 'stamp']);   // hits worth a freeze-frame
 // on-screen motion per frame: mean luma change between frames at 96x54, from the take's own jpgs (cached next to the take)
 for (const [m, tk] of Object.entries(TK)) {
-  const mf = path.join(TAK, m + '.motion.json'); let mo = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : null;
+  const mf = path.join(TAK, m + '.motion.json'), fresh = fs.existsSync(mf) && fs.statSync(mf).mtimeMs > fs.statSync(path.join(TAK, m + '.json')).mtimeMs;   // a re-filmed take has the same length
+  let mo = fresh ? JSON.parse(fs.readFileSync(mf, 'utf8')) : null;
   if (!mo || mo.length !== tk.n) {
     const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-framerate', String(tk.fps), '-i', path.join(TAK, m, 'f%05d.jpg'), '-vf', 'scale=96:54,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 28 });
     const N = 96 * 54; mo = [0];
@@ -70,8 +71,14 @@ const pick = (mode, len, { at = null, taken = [], range = [0, 1e9], cutsOk = fal
   return { mode, len, ...best };
 };
 const SH = {};
-SH.cold = pick('elimination', T.logo + 0.3, { at: [0.4, 0.8] });
-const mont = GAMES.map(([k]) => [k, pick(k, T.per + 0.1, { at: 0.75 }), pick(k, T.per + 0.1)]);
+// cold open: the main arena (Elimination) when its take has a real hit to freeze on in a cut-free window; otherwise the
+// montage take with the best one (a wide shot of an empty ring is no first second). The grid takes stay out: their
+// windows are already split between the grid and the world strips.
+const coldOf = (m) => pick(m, T.logo + 0.3, { at: [0.4, 0.8] });
+SH.cold = coldOf('elimination');
+if (!SH.cold.fz) SH.cold = GAMES.map(([k]) => coldOf(k)).filter((c) => c.fz).sort((a, b) => b.score - a.score)[0] || SH.cold;
+const notCold = (k) => (SH.cold.mode === k ? [[SH.cold.start, SH.cold.start + SH.cold.len]] : []);   // its montage shot is other footage
+const mont = GAMES.map(([k]) => [k, pick(k, T.per + 0.1, { at: 0.75, taken: notCold(k) }), pick(k, T.per + 0.1, { taken: notCold(k) })]);
 // freeze only the 4 strongest montage beats; the others take their busiest window
 const fzKeys = mont.filter(([, a]) => a.fz).sort((x, y) => y[1].score - x[1].score).slice(0, 4).map(([k]) => k);
 mont.forEach(([k, a, b]) => (SH[k] = fzKeys.includes(k) ? a : { ...b, fz: null }));
@@ -365,13 +372,14 @@ const ins = [], fl = [];
 cues.forEach(([f, at, vol, st = 0, dur], i) => { ins.push('-i', f); fl.push(`[${i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=start=${st}${dur ? `:duration=${dur}` : ''},asetpts=PTS-STARTPTS,volume=${vol},adelay=${Math.round(at * 1000)}:all=1[a${i}]`); });
 const raw = path.join(AD, 'ad_raw.wav'), wav = path.join(AD, 'ad.wav');
 execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...ins, '-filter_complex', fl.join(';') + ';' + cues.map((_, i) => `[a${i}]`).join('') + `amix=inputs=${cues.length}:normalize=0:duration=longest,atrim=duration=${T.total},alimiter=limit=0.8[o]`, '-map', '[o]', raw]);
-// loudness: two-pass EBU R128 to -15 LUFS, true peak -1.5 dBTP (social feeds play at -14..-16; peaks stay under -1 after AAC)
+// loudness: two-pass EBU R128 to -15 LUFS, true peak -2.5 dBTP in the WAV (social feeds play at -14..-16): AAC encoding
+// adds up to ~1.6 dB of overshoot on hit transients, so the mp4 stays under -1 dBTP (measured after encoding)
 const lj = (() => {   // pass 1: measure (ffmpeg prints the JSON on stderr)
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', raw, '-af', 'loudnorm=I=-15:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', raw, '-af', 'loudnorm=I=-15:TP=-2.5:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
   return JSON.parse(r.slice(r.lastIndexOf('{'), r.lastIndexOf('}') + 1));
 })();
 execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', raw, '-af',
-  `loudnorm=I=-15:TP=-1.5:LRA=11:measured_I=${lj.input_i}:measured_TP=${lj.input_tp}:measured_LRA=${lj.input_lra}:measured_thresh=${lj.input_thresh}:offset=${lj.target_offset}:linear=true,aresample=48000`, wav]);
+  `loudnorm=I=-15:TP=-2.5:LRA=11:measured_I=${lj.input_i}:measured_TP=${lj.input_tp}:measured_LRA=${lj.input_lra}:measured_thresh=${lj.input_thresh}:offset=${lj.target_offset}:linear=true,aresample=48000`, wav]);
 const mp4 = path.join(AD, 'ProjectMayhem_ad.mp4');
 execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(FR, 'f%05d.jpg'), '-i', wav, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow',
   '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', mp4]);

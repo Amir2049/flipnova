@@ -58,7 +58,8 @@ export class Game {
     this.scene = this.stage.scene;
     this.assets = await new Assets().load(onProgress);
     this.audio = new Audio();
-    this.audio.rand = () => this.rng.next();
+    const audioRng = new RNG(((this.opts.seed ?? 1234) ^ 0x5bd1e995) >>> 0);   // separate from gameplay draws: how many sounds play never changes a round
+    this.audio.rand = () => audioRng.next();
     this.audio.time = () => this.time;
     this.audio.clock = () => this.clock || 0;
     await this.audio.init();

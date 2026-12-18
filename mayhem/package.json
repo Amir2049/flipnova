@@ -15,6 +15,7 @@
     "build:arena": "/opt/tools/blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_arena.py -- public/models assets_src/blender",
     "build:characters": "/opt/tools/blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_character.py -- titan public/models assets_src/blender && /opt/tools/blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_character.py -- relampago public/models assets_src/blender",
     "mizan:bots": "node mizan/botstats.mjs",
+    "mizan:footsteps": "node mizan/footsteps.mjs",
     "build:maps": "node tools/maps/make_maps.mjs && /opt/tools/blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_maps.py -- public/models/maps assets_src/blender/maps"
   },
   "keywords": [],

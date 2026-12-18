@@ -27,8 +27,10 @@ def hits(*ns):
 # ------------------------------------------------------------------ event recipes
 EV = {}
 
-# footsteps: soft Kenney steps, shortened, low-passed so they sit under everything (clay feet on grass)
-EV["footstep"] = dict(volume=0.22, pitchVar=0.12, maxVoices=4, maxdur=0.25,
+# footsteps: soft Kenney steps, shortened, low-passed so they sit under everything (clay feet on grass).
+# 2026-12-18: quieter, 2 voices where a step only replaces a quieter one, gone by 16 m from the action
+# (fighter.js also voices them at a running cadence); measured with mizan/footsteps.mjs
+EV["footstep"] = dict(volume=0.16, pitchVar=0.12, maxVoices=2, steal="quietest", range=16, minGain=0.08, maxdur=0.25,
     variants=[[L(f"kenney_rpg/footstep0{i}.ogg", lp=2600, pitch=0.9)] for i in range(10)])
 # jump: cloth rustle + tiny cartoon spring
 EV["jump"] = dict(volume=0.45, pitchVar=0.08, maxVoices=3, maxdur=0.45,
@@ -197,7 +199,7 @@ def main():
         if only and name not in only:
             continue
         files = [f"audio/{render(name, k, v, spec)}" for k, v in enumerate(spec["variants"])]
-        manifest[name] = {k: spec[k] for k in ("volume", "pitchVar", "maxVoices", "loop") if k in spec}
+        manifest[name] = {k: spec[k] for k in ("volume", "pitchVar", "maxVoices", "steal", "range", "minGain", "loop") if k in spec}
         manifest[name]["files"] = files
         print(f"{name:16s} {len(files)} variant(s)")
     with open(os.path.join(OUT, "manifest.json"), "w") as fh:

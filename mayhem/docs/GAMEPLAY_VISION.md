@@ -367,7 +367,7 @@ Judged with `.claude/skills/gameplay-design-review`.
   - A static "5 WORLDS" card of coloured dots.
   - A drift zoom that jumped every 1.67 s.
 - The eight scenes:
-  1. Cold open: gameplay from the first frame, close on an Elimination fight. It freezes on a real explosion at 0.43 s ("BAM!"), then "4 FRIENDS / 1 COUCH / ZERO MERCY" slam over the footage.
+  1. Cold open: gameplay from the first frame, close on an Elimination fight. It freezes on a real explosion at 0.77 s ("BAM!"), then "4 FRIENDS / 1 COUCH / ZERO MERCY" slam over the footage. If the Elimination take has no hit to freeze on in a cut-free window, the cold open takes the montage take with the best one.
   2. The logo builds letter by letter, then the camera zooms through it.
   3. "PICK YOUR WRESTLER": the five wrestlers rise on skewed comic panels with name plates.
   4. Eight mini games, 1.7 s each, filmed close: Mat Rush, Meltdown, Gem Rush, Rolling Pin, Deathmatch, Hot Clay, Paint Clay, Ninja Fight. The footage is on screen from the cut. A goo or whip wipe covers the screen for 1–2 frames, an ink splat for 3–4. The four beats with the strongest hit freeze on it.
@@ -379,7 +379,9 @@ Judged with `.claude/skills/gameplay-design-review`.
   - The camera aims at the last hit (victim and attacker), otherwise at the closest pair, about 7–13 m wide.
   - A jump of more than 7 m is a cut, and shots avoid cuts.
   - It keeps every frame, the round's sound, and its sound-event log (`out/ad/takes/`).
-  - It renders at about 1.2 s a frame on SwiftShader, so all takes take about an hour.
+  - It renders at about 1.2 s a frame on SwiftShader, so 13 takes of 8 s take about 75 minutes, or 25 in three parallel processes (`--only`).
+  - It also saves every voice as played (variant, rate, gain, pan, cut-off), so a take's sound can be re-rendered later without filming it again.
+  - `--seed` and `--out` film alternatives aside. Elimination and Paint Clay in the current cut are seed-11 takes: at seed 7 the Elimination take had no hit in a cut-free cold-open window, and the Paint take hardly moved.
 - Shot picking: `ad.mjs` scores each window by the real sound events in it (heavy punches and explosions 3, punches and balloon pops 2, and so on).
   - It adds the on-screen motion: the window's mean luma change between frames, plus its stillest third of a second, so a window with a dead stretch loses. Motion is measured from the take's own frames at 96×54 and cached in `out/ad/takes/<mode>.motion.json`.
   - Clay Sumo, Hockey and Balloon Brawl were filmed and dropped for being too still. Ninja Fight (the most motion of any take) and Deathmatch replaced them.
@@ -388,7 +390,24 @@ Judged with `.claude/skills/gameplay-design-review`.
   - During a freeze the shot's sound pauses and a heavy hit plays.
 - The wrestlers are real in-game renders from `node mizan/heroes.mjs`: the game's model, posed by its own animator, re-lit on transparency. Poses that show a wrestler's back aren't used.
 - Camera punches only land on the three biggest slams (ZERO MERCY, VS, the end card).
-- Sound: the shots' own game audio plus game SFX on the beats (141 cues), with no music. It goes through two-pass EBU R128 normalisation to −15 LUFS with a −1.5 dBTP ceiling. Measured on the final mp4: −15.3 LUFS integrated, true peak −1.0 dBTP after AAC encoding.
+- Sound: the shots' own game audio plus game SFX on the beats (138 cues), with no music. It goes through two-pass EBU R128 normalisation to −15 LUFS with a −2.5 dBTP ceiling, because AAC encoding added up to 1.6 dB on the hits. Measured on the final mp4: −15.5 LUFS integrated, true peak −1.4 dBTP.
+- Footsteps (2026-12-18): the takes were filmed again after the game's footstep fix (see the next section). The old takes had 21–115 footsteps a second; the new ones have 4–16. The quietest tenth of the ad's 100 ms windows, the bed under the action, went from −29.8 to −35.7 dBFS.
 - Every frame comes from `render(t)` and is screenshotted. `--stills 0.6,8.2` renders only those frames to `out/ad/stills/`.
 - The 9:16 cut is still the 16:9 frame over a blurred fill. A native vertical layout is not done yet.
 - The Remotion skill was looked at but not installed. It needs the Remotion npm runtime, which downloads its own Chrome and has a company licence. Its approach (springs, interpolation, scenes as functions of time) is what `render(t)` does.
+
+## Footsteps (2026-12-18)
+- The complaint: the footsteps were far too much, a constant clatter under everything.
+- The cause: a footstep played on every half turn of the gait circle. That circle is BombSquad's run (`spaz_pose.cc`) and turns fast, so each running wrestler made 10–18 steps a second. With 4–10 wrestlers a round had 30–115 a second, and 4 voices were always busy.
+- The fix:
+  - `fighter.js` still puts a step on a foot plant, but only once a running cadence has passed since the last one (0.28 s at full speed, 0.42 s slow): at most about 3.5 steps a second per wrestler.
+  - The manifest's footstep is quieter (volume 0.22 → 0.16), fades out by 16 m from the action (`range`, `minGain`), and has 2 voices. With `steal: 'quietest'`, a new step only replaces a quieter one, otherwise it's dropped, so the near steps are the ones heard.
+  - A voice now counts as playing until its sound has played out on the game's audio clock, not until the browser's `onended`, which can't fire while the sim runs ahead of real time (MIZAN, recordings).
+  - Sound variety (variant, pitch jitter, `chance`) draws from its own seeded RNG. It used to draw from the gameplay RNG, so the number of sounds played, or a browser without WebAudio, changed how a round played.
+- Measured with `npm run mizan:footsteps` (real 4-bot rounds, 8 s each, offline re-render of the round's own sound log):
+
+  | | before | after |
+  |---|---|---|
+  | footsteps heard per second | 29–86 | 5.6–9.9 |
+  | footsteps under everything else (integrated) | 12–19 LU | 22–28 LU |
+  | 100 ms windows where footsteps are the loudest sound | 5–11 % | 3–4 % (the quiet gaps) |
