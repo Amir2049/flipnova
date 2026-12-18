@@ -4,13 +4,13 @@
 
 import { MODES, MODE_KEYS } from './modeCatalog.js';
 import { KeepAway, ChosenOne, CTF, Assault, Conquest, Hockey, Football, EggHunt, Race, Targets } from './modesObjective.js';
-import { PaintClay, ClaySumo, HotClay, FreezeTag, BalloonBrawl, GemRush, Meltdown, RollingPin } from './modesClay.js';
+import { PaintClay, ClaySumo, HotClay, FreezeTag, BalloonBrawl, GemRush, Meltdown, RollingPin, MatRush } from './modesClay.js';
 import { Onslaught, LastStand, NinjaFight, Runaround } from './modesCoop.js';
 export { MODES, MODE_KEYS };
 export { TEAM_COLORS, TEAM_NAMES } from './modesObjective.js';
 
 const PORTED = { keepaway: KeepAway, chosenone: ChosenOne, ctf: CTF, assault: Assault, conquest: Conquest, hockey: Hockey, football: Football,
-  egghunt: EggHunt, race: Race, targets: Targets, onslaught: Onslaught, laststand: LastStand, ninjafight: NinjaFight, runaround: Runaround, paint: PaintClay, sumo: ClaySumo, hotclay: HotClay, freezetag: FreezeTag, balloons: BalloonBrawl, gemrush: GemRush, meltdown: Meltdown, rollingpin: RollingPin };
+  egghunt: EggHunt, race: Race, targets: Targets, onslaught: Onslaught, laststand: LastStand, ninjafight: NinjaFight, runaround: Runaround, paint: PaintClay, sumo: ClaySumo, hotclay: HotClay, freezetag: FreezeTag, balloons: BalloonBrawl, gemrush: GemRush, meltdown: Meltdown, rollingpin: RollingPin, matrush: MatRush };
 /** the rules object for a mode key (unknown keys fall back to Elimination) */
 export function makeRules(key, fighters, rng) { const C = PORTED[key]; return C ? new C(key, fighters, rng) : new ModeRules(key, fighters, rng); }
 

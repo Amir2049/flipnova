@@ -56,3 +56,30 @@ test('rolling pin: the pad launches a pin that flattens grounded rivals but not 
   for (let i = 0; i < 90; i++) R.step(1 / 30, {});
   assert.ok(E.flat.includes(b)); assert.ok(!E.flat.includes(a)); assert.ok(!E.flat.includes(c)); assert.equal(R.score.get(a), 1);
 });
+
+import { MatRush, MATS } from '../src/game/modesClay.js';
+test('mat rush: one mat too few rises; whoever is off a mat when the stamp falls is out', () => {
+  const a = mk('a', -9), b = mk('b', 0), c = mk('c', 9), E = { ...env2(), stamped: [], stamp(f) { this.stamped.push(f); }, mat: () => ({ set() {}, sink() {} }) };
+  const R = new MatRush('matrush', [a, b, c], rng()); R.setup(E);
+  assert.equal(R.canRespawn(a), true, 'falls respawn: only the stamp knocks you out');
+  R.step(MATS.roam[1] + 0.01, {}); assert.equal(R.phase, 'rush'); assert.equal(R.mats.length, 2);
+  a.pos = { x: R.mats[0].x, y: 1, z: R.mats[0].z }; b.pos = { x: R.mats[0].x + 0.2, y: 1, z: R.mats[0].z }; c.pos = { x: R.mats[1].x, y: 1, z: R.mats[1].z };
+  R.step(0.1, {}); assert.equal(R.mats[0].owner, a, 'first on the mat owns it'); assert.equal(R.mats[1].owner, c);
+  a.pos = { x: 30, y: 1, z: 30 }; R.step(0.1, {}); assert.equal(R.mats[0].owner, b, 'knocked off: the mat is free for the next one');
+  a.pos = { x: 30, y: 1, z: 30 }; R.step(MATS.rush, {});
+  assert.deepEqual(E.stamped, [a]); assert.equal(R.canRespawn(a), false); assert.equal(R.phase, 'roam');
+  assert.equal(R.score.get(b), 1); assert.equal(R.score.get(c), 1);
+});
+test('mat rush: the last fighter with a mat wins', () => {
+  const a = mk('a', 0), b = mk('b', 50), E = { ...env2(), inside: (x, z, m = 0) => Math.abs(x) < 10 - m && Math.abs(z) < 6 - m, stamp() {}, mat: () => ({ set() {}, sink() {} }) };
+  const R = new MatRush('matrush', [a, b], rng()); R.setup(E);
+  R.step(MATS.roam[1] + 0.01, {}); assert.equal(R.mats.length, 1);
+  a.pos = { x: R.mats[0].x, y: 1, z: R.mats[0].z }; R.step(0.1, {});
+  const r = R.step(MATS.rush, {}); assert.equal(r?.winner, a);
+});
+test('mat rush: if nobody is on a mat the stamp misses everyone', () => {
+  const a = mk('a', 30), b = mk('b', 40), E = { ...env2(), stamped: [], stamp(f) { this.stamped.push(f); }, mat: () => ({ set() {}, sink() {} }) };
+  const R = new MatRush('matrush', [a, b], rng()); R.setup(E);
+  R.step(MATS.roam[1] + 0.01, {}); R.step(MATS.rush + 0.01, {});
+  assert.equal(E.stamped.length, 0); assert.equal(R.out.size, 0); assert.ok(R.events.some((e) => e.type === 'miss'));
+});

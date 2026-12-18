@@ -34,7 +34,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .hint { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); font-weight: 800; color: var(--cream); text-shadow: 0 2px 0 var(--ink), 0 0 8px rgba(0,0,0,.4); font-size: 16px; text-align: center; }
 
 .panel { pointer-events: auto; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-.4deg); background: var(--cream); border-radius: 36px 30px 40px 34px;
-  box-shadow: var(--clay-shadow); padding: 28px 36px 32px; min-width: 420px; max-width: 92vw; }
+  box-shadow: var(--clay-shadow); padding: 28px 36px 32px; min-width: 420px; max-width: 92vw; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; }
 .panel h2 { font-family: 'Lilita One'; font-size: 40px; margin: 0 0 14px; text-align: center; }
 
 /* --------------------------------------------------------------- lobby */
@@ -139,3 +139,5 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .lives .mscore { font-family: 'Lilita One'; font-size: 18px; color: #fff; text-shadow: 0 2px 0 var(--ink); }
 .modehint { position: absolute; left: 50%; bottom: 15%; transform: translateX(-50%); font-family: 'Lilita One'; font-size: 22px; color: #ffe25a; text-shadow: 0 3px 0 var(--ink); white-space: nowrap; }
 @media (max-height: 500px) { .modehint { display: none; } }
+/* short screens (phones in landscape): compact panels; after the base rules so it wins */
+@media (max-height: 520px) { .panel { padding: 12px 24px 14px; min-width: 0; } .panel h2 { font-size: 26px; margin-bottom: 4px; } .setrow { font-size: 14px; gap: 12px; } .setrow .btn.small { min-width: 120px; } }

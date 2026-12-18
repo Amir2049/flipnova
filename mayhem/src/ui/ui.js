@@ -149,6 +149,8 @@ export class UI {
     cyc('Post-processing', () => (g.stage.post ? 'on' : 'off'), ['on', 'off'], (v) => (g.stage.post = v === 'on'));
     const SH = { off: 0, low: 0.5, normal: 1, strong: 1.5 };
     cyc('Screen shake', () => Object.keys(SH).find((k) => SH[k] === g.settings.shake) || 'normal', Object.keys(SH), (v) => { g.settings.shake = SH[v]; g.camera.shakeMul = SH[v]; g.saveFeel(); });
+    const BL = { easy: 0.35, normal: 0.6, hard: 0.8, expert: 1 };
+    cyc('Bot level', () => Object.keys(BL).find((k) => BL[k] === g.settings.botSkill) || 'normal', Object.keys(BL), (v) => { g.settings.botSkill = BL[v]; g.saveFeel(); });
     cyc('Vibration', () => (g.settings.rumble ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.rumble = v === 'on'; g.saveFeel(); });
     cyc('Run', () => (CONTROLS.runMode === 'hold' ? 'hold RUN button' : 'always'), ['always', 'hold RUN button'], (v) => { CONTROLS.runMode = v === 'always' ? 'always' : 'hold'; saveControls(); });
     for (const a of ['jump', 'punch', 'grab', 'bomb', 'run']) cyc('Pad ' + a.toUpperCase(), () => PAD_NAMES[CONTROLS.pad[a]], PAD_NAMES, (v) => { CONTROLS.pad[a] = PAD_NAMES.indexOf(v); saveControls(); });

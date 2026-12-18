@@ -22,6 +22,7 @@ export const MODES = {
   balloons: { label: 'BALLOON BRAWL', short: 'Hits pop your 3 balloons · last one flying wins', kind: 'ffa', map: 'gridiron' },
   gemrush: { label: 'GEM RUSH', short: 'Grab the gems the geyser spits · hit people to spill theirs', kind: 'ffa', map: 'dojo' },
   meltdown: { label: 'MELTDOWN', short: 'Every tile you touch cracks, then turns to lava · last one standing', kind: 'ffa', map: 'pan' },
+  matrush: { label: 'MAT RUSH', short: 'Mats rise, one too few · stand on one when the stamp falls', kind: 'ffa', map: 'meadow' },
   rollingpin: { label: 'ROLLING PIN', short: 'Step on a pad to roll the pin · jump it or get flattened', kind: 'ffa', map: 'rink' },
   onslaught: { label: 'ONSLAUGHT', short: 'Survive the waves of bots together', kind: 'coop', map: 'bastion' },
   laststand: { label: 'LAST STAND', short: 'Bots never stop coming · score as much as you can', kind: 'coop', map: 'hill' },

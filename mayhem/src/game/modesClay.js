@@ -3,6 +3,16 @@ import { RulesBase } from './modesObjective.js';
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// Bot tuning per mini game. mizan/train_bots.mjs searches these in real headless matches (fitness = how long
+// the bots survive) and the best set is written here. globalThis.__botTune overrides them while training.
+export const BOT_TUNE = {
+  rollingpin: { margin: 0.908, lead: 0.462, padRange: 6.387 },   // trained + validated on unseen seeds (out/train)
+  matrush: { brawl: 2.5, roamR: 3, shove: 1.3, hold: 0.45 },
+  meltdown: { edge: 1.037, near: 0.702, far: 0.714, punch: 2.212, reach: 9.167, wSafe: 1.405, wOwn: 1.17, wDist: 0.184, replan: 0.931 },   // trained + validated
+};
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const tune = (k) => ({ ...BOT_TUNE[k], ...(globalThis.__botTune?.[k] || {}) });
+
 // Paint the Clay: every 1 m square of ground you stand on takes your colour; most squares after 60 s wins.
 // Knocking people around is how you steal ground: their trail stops, yours keeps going.
 export class PaintClay extends RulesBase {
@@ -290,31 +300,62 @@ export class Meltdown extends RulesBase {
     if (this.clock >= this.length || ctx.timeUp) return { winner: this._best((f) => (f.alive ? 1 : 0)) };
   }
   cardText(f) { return f.alive ? '' : '✕'; }
-  botGoal(f) {
-    // always on the move to cool ground; shove a rival only when they stand right next to me on safe clay
-    const c = f.center(), cool = (x, z) => { const cell = this.cells.get(this._key(x, z)); return this.env.inside(x, z, 1.8) && (!cell || cell.t < 0); };
-    const foe = this._nearestEnemy(f);
-    if (foe) { const p = foe.center(); if (Math.hypot(p.x - c.x, p.z - c.z) < 1.5 && cool(p.x, p.z)) return { to: { x: p.x, y: 0, z: p.z }, speed: 1, punch: true }; }
-    const ok = f._meltTo && cool(f._meltTo.x, f._meltTo.z) && Math.hypot(f._meltTo.x - c.x, f._meltTo.z - c.z) > 0.5;
-    if (!ok || this.clock > f._meltT) {
-      let best = null, bs = -1e9;
-      for (let i = 0; i < 40; i++) {
-        const a = this.rng.next() * Math.PI * 2, r = 1.2 + this.rng.next() * 3.5, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r;
-        if (!cool(x, z)) continue;
-        let path = true; for (let k = 1; k < 4; k++) if (!cool(c.x + (x - c.x) * k / 4, c.z + (z - c.z) * k / 4)) path = false;   // don't cross lava
-        if (!path) continue;
-        let sc = -r * 0.3; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (cool(x + dx, z + dz)) sc += 1;   // prefer open ground
-        if (sc > bs) { bs = sc; best = { x, y: 0, z }; }
-      }
-      if (!best && this.env.extent) {   // nothing cool nearby: head for the nearest cool tile anywhere
-        const e = this.env.extent(); let bd = 1e9;
-        for (let x = Math.ceil(e.x0); x <= e.x1; x++) for (let z = Math.ceil(e.z0); z <= e.z1; z++) { if (!cool(x, z)) continue; const d = Math.hypot(x - c.x, z - c.z); if (d < bd && d > 0.6) { bd = d; best = { x, y: 0, z }; } }
-      }
-      f._meltTo = best; f._meltT = this.clock + 1.0;
+  // Planner (Tron-style): BFS over the tile grid. safe = steps to the nearest hot/rim tile (distance transform),
+  // mine/theirs = my BFS steps vs the closest rival's (Voronoi territory). Pick the reachable tile with the best
+  // trained score and walk the BFS path toward it, so the route never crosses lava.
+  _plan(f, T) {
+    const e = this.env.extent?.(); if (!e) return null;
+    const C = MELT.cell, i0 = Math.ceil(e.x0 / C), j0 = Math.ceil(e.z0 / C), W = Math.floor(e.x1 / C) - i0 + 1, H = Math.floor(e.z1 / C) - j0 + 1, N = W * H;
+    if (W <= 0 || H <= 0) return null;
+    const cool = new Uint8Array(N);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const x = (i + i0) * C, z = (j + j0) * C, cell = this.cells.get(this._key(x, z));
+      cool[j * W + i] = this.env.inside(x, z, T.edge) && (!cell || cell.t < 0) ? 1 : 0;
     }
-    if (!f._meltTo) return null;
-    const d = Math.hypot(f._meltTo.x - c.x, f._meltTo.z - c.z);
-    return { to: f._meltTo, speed: d < 2 ? 0.55 : 0.85 };   // ease in: full sprints overshoot the rim
+    const idx = (p) => { const i = Math.round(p.x / C) - i0, j = Math.round(p.z / C) - j0; return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
+    const bfs = (starts, through) => {   // through(k): may we step onto tile k
+      const d = new Int16Array(N).fill(-1), par = new Int32Array(N).fill(-1), q = [];
+      for (const k of starts) if (k >= 0 && d[k] < 0) { d[k] = 0; q.push(k); }
+      for (let h = 0; h < q.length; h++) {
+        const k = q[h], i = k % W, j = (k / W) | 0;
+        for (const [di, dj] of DIRS) {
+          const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+          const n = jj * W + ii; if (d[n] >= 0 || !through(n)) continue;
+          d[n] = d[k] + 1; par[n] = k; q.push(n);
+        }
+      }
+      return { d, par };
+    };
+    const hot = []; for (let k = 0; k < N; k++) if (!cool[k]) hot.push(k);
+    const safe = bfs(hot, () => true).d;
+    const me = idx(f.center()); if (me < 0) return null;
+    const mine = bfs([me], (n) => cool[n]);
+    const theirs = bfs(this.fighters.filter((o) => o !== f && o.alive).map((o) => idx(o.center())), (n) => cool[n]).d;
+    let best = -1, bs = -1e9;
+    for (let k = 0; k < N; k++) {
+      const dm = mine.d[k]; if (dm < 1 || dm > T.reach || !cool[k]) continue;
+      const i = k % W, j = (k / W) | 0, rim = Math.min(i, j, W - 1 - i, H - 1 - j) + 1;   // the grid's edge counts as hot too
+      const sf = Math.min(safe[k] < 0 ? 9 : safe[k], rim, 5);
+      const own = theirs[k] < 0 || dm < theirs[k] ? 1 : 0;
+      const sc = T.wSafe * sf + T.wOwn * own - T.wDist * dm;
+      if (sc > bs) { bs = sc; best = k; }
+    }
+    if (best < 0) return null;
+    const path = []; for (let k = best; k >= 0 && k !== me; k = mine.par[k]) path.push(k);
+    const step = path[Math.max(0, path.length - 2)];   // two tiles along the path: smooth, and never cuts a corner over lava
+    const at = (k) => ({ x: (k % W + i0) * C, y: 0, z: (((k / W) | 0) + j0) * C });
+    return { to: at(step), far: mine.d[best] };
+  }
+  botGoal(f) {
+    // always on the move to cool ground (planner above); shove a rival only when they stand right next to me on safe clay
+    const T = tune('meltdown'), c = f.center(), cool = (x, z) => { const cell = this.cells.get(this._key(x, z)); return this.env.inside(x, z, T.edge) && (!cell || cell.t < 0); };
+    const foe = this._nearestEnemy(f);
+    if (foe) { const p = foe.center(); if (Math.hypot(p.x - c.x, p.z - c.z) < T.punch && cool(p.x, p.z)) return { to: { x: p.x, y: 0, z: p.z }, speed: 1, punch: true }; }
+    if (!f._melt || this.clock > f._meltT || !cool(f._melt.to.x, f._melt.to.z) || Math.hypot(f._melt.to.x - c.x, f._melt.to.z - c.z) < 0.45) {
+      f._melt = this._plan(f, T); f._meltT = this.clock + T.replan;
+    }
+    if (!f._melt) return null;
+    return { to: f._melt.to, speed: f._melt.far <= 2 ? T.near : T.far };   // ease in: full sprints overshoot the rim
   }
 }
 
@@ -376,10 +417,95 @@ export class RollingPin extends RulesBase {
     for (const pin of this.pins) {   // a pin coming my way: hop it at the last moment
       if (pin.owner === f) continue;
       const d = (c.x - pin.x) * pin.dir;
-      if (d > 0 && d < 0.8 + pin.speed * 0.28) return { to: { x: c.x, y: 0, z: c.z }, speed: 0, jump: true };
+      const T = tune('rollingpin');
+      if (d > 0 && d < T.margin + pin.speed * T.lead) return { to: { x: c.x, y: 0, z: c.z }, speed: 0, jump: true };
     }
-    const k = this.pads.findIndex((p, i) => this.cd[i] <= 0 && Math.hypot(p.x - c.x, p.z - c.z) < 7);
+    const k = this.pads.findIndex((p, i) => this.cd[i] <= 0 && Math.hypot(p.x - c.x, p.z - c.z) < tune('rollingpin').padRange);
     if (k >= 0 && !this.pins.length) return { to: { x: this.pads[k].x, y: 0, z: this.pads[k].z }, speed: 1 };
     return null;
   }
+}
+
+// ------------------------------------------------------------------------------------------------ Mat Rush
+// Clay mats rise out of the floor: one fewer than the players still in. Stand on one when the stamp falls, or get
+// flattened. A mat belongs to whoever stands on it first; punch or throw them off and it's free again. Between
+// rushes everyone roams and brawls. Falls just respawn: only the stamp knocks you out.
+export const MATS = { roam: [3.5, 6], rush: 4.0, r: 0.85, keep: 0.35, gap: 2.6, margin: 1.6, spread: 6.5 };
+export class MatRush extends RulesBase {
+  constructor(key, fighters, rng) { super(key, fighters, rng); this.length = 150; this.mats = []; this.cycle = 0; this.phase = 'roam'; this.t = 0; }
+  get respawnTime() { return 1.0; }
+  get lives() { return 9; }
+  canRespawn(f) { return !this.out.has(f); }
+  setup(env) { super.setup(env); this.out = new Set(); this._roam(); }
+  _in() { return this.fighters.filter((f) => !this.out.has(f)); }
+  _roam() { this.phase = 'roam'; this.t = MATS.roam[0] + this.rng.next() * (MATS.roam[1] - MATS.roam[0]); }
+  _ring() {
+    const n = this._in().length - 1, e = this.env.extent?.() || { x0: -8, x1: 8, z0: -6, z1: 6 }; this.mats = [];
+    for (let i = 0; i < 400 && this.mats.length < n; i++) {
+      const x = e.x0 + this.rng.next() * (e.x1 - e.x0), z = e.z0 + this.rng.next() * (e.z1 - e.z0);
+      const mid = this.env.center?.() || { x: 0, z: 0 }, beds = this.env.layout?.clayBeds || [];
+      if (beds.some((b) => Math.hypot(b.pos[0] - x, b.pos[2] - z) < (b.r || 1) + MATS.r + 0.4)) continue;   // never on a clay bed: they look alike
+      if (!this.env.inside(x, z, MATS.margin) || Math.hypot(x - mid.x, z - mid.z) > MATS.spread || this.mats.some((m) => Math.hypot(m.x - x, m.z - z) < MATS.gap)) continue;
+      this.mats.push({ x, z, owner: null, vis: this.env.mat?.(x, z, MATS.r) || null });
+    }
+    this.phase = 'rush'; this.t = MATS.rush; this.events.push({ type: 'bell', n: this.mats.length });
+  }
+  _on(f, m, slack = 0) { const c = f.center(); return f.alive && f.state !== 'dead' && c.y < 1.6 && Math.hypot(c.x - m.x, c.z - m.z) < MATS.r + slack; }
+  step(dt, ctx) {
+    this.clock += dt; this.t -= dt;
+    if (this.phase === 'roam' && this.t <= 0) this._ring();
+    else if (this.phase === 'rush') {
+      for (const m of this.mats) {
+        if (m.owner && !this._on(m.owner, m, MATS.keep)) {   // a little slack: your own punch lunge doesn't bump you
+          this.events.push({ type: 'bumped', f: m.owner }); m.owner = null; }
+        if (!m.owner) {
+          const f = this._in().find((o) => this._on(o, m) && !this.mats.some((k) => k.owner === o));
+          if (f) { m.owner = f; this.events.push({ type: 'claim', f }); }
+        }
+        m.vis?.set(m.owner ? m.owner.color : null, Math.max(0, this.t / MATS.rush));
+      }
+      if (this.t <= 0) {
+        const safe = new Set(this.mats.map((m) => m.owner).filter(Boolean));
+        if (!safe.size) this.events.push({ type: 'miss' });   // nobody on a mat: the stamp misses, go again
+        else for (const f of this._in()) {
+          if (safe.has(f)) { this.score.set(f, this.score.get(f) + 1); continue; }
+          this.out.add(f); this.env.stamp?.(f); this.events.push({ type: 'stamped', f });
+        }
+        for (const m of this.mats) m.vis?.sink();
+        this.mats = []; this.cycle++; this._roam();
+      }
+    }
+    const left = this._in();
+    if (left.length <= 1 && this.clock > 1) return { winner: left[0] || null };
+    if (this.clock >= this.length || ctx.timeUp) return { winner: this._best((f) => (this.out.has(f) ? 0 : 100) + this.score.get(f)) };
+  }
+  botGoal(f) {
+    const T = tune('matrush'), c = f.center(), foe = this._nearestEnemy(f);
+    const near = (p) => Math.hypot(p.x - c.x, p.z - c.z);
+    if (this.phase === 'roam') {   // brawl near the middle: the middle is closest to wherever the mats rise
+      const mid = this.env.center?.() || { x: 0, y: 0, z: 0 };
+      if (foe && near(foe.center()) < T.brawl && Math.hypot(foe.center().x - mid.x, foe.center().z - mid.z) < T.roamR + 1) return { to: foe.center(), speed: 0.8, punch: true };
+      if (near(mid) > T.roamR) return { to: { x: mid.x, y: 0, z: mid.z }, speed: 0.7 };
+      return null;
+    }
+    const mine = this.mats.find((m) => m.owner === f);
+    if (mine) {   // hold the mat: stay centred, shove anyone who comes close
+      if (foe && near(foe.center()) < T.shove) return { to: { x: mine.x, y: 0, z: mine.z }, speed: T.hold, punch: true };
+      return near(mine) > 0.3 ? { to: { x: mine.x, y: 0, z: mine.z }, speed: T.hold } : null;
+    }
+    // free mats are shared out greedily (closest fighter-mat pair first), so bots don't all pile onto one mat;
+    // whoever gets none goes to knock an owner off the nearest taken mat
+    if (this._asT !== this.clock) {
+      this._asT = this.clock; this.assign = new Map();
+      const free = this.mats.filter((m) => !m.owner), pairs = [];
+      for (const o of this._in()) if (o.alive && !this.mats.some((m) => m.owner === o)) for (const m of free) pairs.push([Math.hypot(o.center().x - m.x, o.center().z - m.z), o, m]);
+      pairs.sort((x, y) => x[0] - y[0]); const used = new Set();
+      for (const [, o, m] of pairs) if (!this.assign.has(o) && !used.has(m)) { this.assign.set(o, m); used.add(m); }
+    }
+    let best = this.assign.get(f);
+    if (!best) { let bd = 1e9; for (const m of this.mats) if (m.owner && near(m) < bd) { bd = near(m); best = m; } }
+    if (!best) return null;
+    return { to: { x: best.x, y: 0, z: best.z }, speed: 1, punch: !!best.owner && near(best) < T.shove + 0.4 };
+  }
+  cardText(f) { return this.out.has(f) ? '✕' : this.score.get(f) ? '★'.repeat(this.score.get(f)) : ''; }
 }

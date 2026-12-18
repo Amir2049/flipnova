@@ -21,11 +21,11 @@ import { Traits } from './traits.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
 import { ModeWorld } from './modeWorld.js';
 // the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
-export const PARTY_MODES = ['gemrush', 'meltdown', 'balloons', 'rollingpin', 'paint', 'hotclay', 'sumo', 'freezetag', 'elimination'];   // our own mini games only   // our own mini games only
+export const PARTY_MODES = ['gemrush', 'meltdown', 'balloons', 'rollingpin', 'matrush', 'paint', 'hotclay', 'sumo', 'freezetag', 'elimination'];   // our own mini games only   // our own mini games only
 
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
-function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}) } : {}; } catch { return {}; } }
+function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}), ...(v.botSkill != null && +v.botSkill >= 0.2 && +v.botSkill <= 1 ? { botSkill: +v.botSkill } : {}) } : {}; } catch { return {}; } }
 
 export class Game {
   constructor(canvas, opts = {}) {
@@ -119,7 +119,7 @@ export class Game {
       else if (dev === 'touch') navigator.vibrate?.(Math.round(ms * s));
     } catch { /* vibration is best-effort */ }
   }
-  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ shake: this.settings.shake, rumble: this.settings.rumble })); } catch { /* private mode */ } }
+  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ shake: this.settings.shake, rumble: this.settings.rumble, botSkill: this.settings.botSkill })); } catch { /* private mode */ } }
   log(type, data = {}) { this.events.push({ t: +this.time.toFixed(3), type, ...data }); if (this.events.length > 4000) this.events.shift(); }
 
   // ------------------------------------------------------------------ match setup
@@ -390,6 +390,11 @@ export class Game {
       case 'heat': ui?.banner?.('THE FLOOR IS HEATING UP', '#ff7a22', 'keep moving', 1.2); this.camera.shake(0.25); return true;
       case 'pinwarn': ui?.banner?.('PIN INCOMING', '#ffc43a', 'get ready to jump', 0.9); return true;
       case 'flat': ui?.toast?.(e.f, 'FLATTENED!', 'dmg'); return true;
+      case 'bell': A.play('powerup_spawn', { vol: 1, pitch: 0.7 }); ui?.banner?.(`${e.n} MAT${e.n === 1 ? '' : 'S'}!`, '#ffd34a', 'get on one', 0.9); this.camera.shake(0.15); return true;
+      case 'claim': ui?.toast?.(e.f, 'MINE!', 'score'); return true;
+      case 'bumped': ui?.toast?.(e.f, 'BUMPED OFF', 'dmg'); return true;
+      case 'stamped': ui?.toast?.(e.f, 'STAMPED!', 'dmg'); return true;
+      case 'miss': ui?.banner?.('NOBODY ON A MAT', '#ffd34a', 'the stamp missed · again!', 1.0); return true;
       case 'it': ui?.banner?.(`${e.f.name} IS IT`, '#9fdcff', 'run!', 1.4); return true;
       case 'frozen': ui?.toast?.(e.f, '❄ FROZEN', 'dmg'); return true;
       case 'thaw': A.play('heal', { vol: 0.7 }); ui?.toast?.(e.by, 'THAWED +1', 'score'); return true;

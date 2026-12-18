@@ -311,3 +311,38 @@ Judged with `.claude/skills/gameplay-design-review`.
   - The hitbox is forgiving: you're safe once your body is 0.24 m up.
   - modematch Rapier seed 3: 27.8 s, 5 pins, 8 flattened. ODE seed 3: 19.4 s, 4 pins, 11 flattened.
   - The bots' jump timing is weak, so they get flattened often.
+
+## Bot training (mizan/train_bots.mjs)
+- What it is: an evolutionary search over each mini game's bot parameters (`BOT_TUNE` in `modesClay.js`), scored in real headless rounds (4 bots, skill 0.8, Rapier, seeds 3/5/7, 10 sets per generation, 4 generations, 25 sets per game). It is honest parameter optimisation on the real physics, not a neural network. `globalThis.__botTune` overrides the values while training. Reports go to `out/train/`.
+- Meltdown bots got a real planner instead of random sampling, the way trail games are played well:
+  - BFS over the tile grid gives a distance transform (steps to the nearest hot or rim tile).
+  - A Voronoi split (my BFS steps against the nearest rival's) marks territory I reach first.
+  - The bot walks the BFS path toward the best-scoring reachable tile, so it never crosses lava.
+  - The weights (`wSafe`, `wOwn`, `wDist`), reach, margins and speeds are trained.
+- First run, scored only on its own 3 seeds: +60% on Meltdown, but about +1% on 4 unseen seeds. The search had picked noise, because one round can last anywhere from 9 to 23 s depending on the seed. The trainer now searches on 6 seeds (3, 5, 7, 9, 21, 23) and checks the top 3 sets on 4 validation seeds it never sees (11, 13, 17, 19). A set is accepted only if it beats the current one there.
+- Validated results (Rapier):
+  - Meltdown: 15.2 s → 19.4 s on unseen seeds (+28%), accepted. An earlier unseen-seed check on ODE went from 10.8 s to 17.4 s.
+  - Rolling Pin: fitness (pins + 1) / (flats + 1) + t/90 went from 0.83 to 1.16 on unseen seeds, accepted. An earlier unseen-seed run was neutral (0.90 against 0.88), so treat this gain as small and uncertain.
+  - Mat Rush: no set beat the current one on validation, so it was kept.
+- Mistake caught: the first Mat Rush fitness counted rushes, and the search gamed it. Its "best" set never claimed mats, so the stamp kept missing (10 misses in a 90 s round). The fitness is now rushes that took one fighter per stamp, minus misses.
+- Caveat: a seed doesn't fully fix a round, because state carries over between rounds in one page. So the validation itself is noisy at 4 seeds.
+- Bot level (Settings): Easy 0.35, Normal 0.6, Hard 0.8, Expert 1.0, saved with the feel settings. Easy bots decide up to 1.4× slower and Expert bots 1.25× faster. Normal and Hard keep the base rate and differ in punchiness and clay-bed use.
+
+## Mat Rush (gameplay-design-review applied)
+- How it plays (map meadow):
+  - Everyone roams and brawls for 3.5–6 s.
+  - Then clay mats spring out of the floor, one fewer than the fighters still in.
+  - A mat belongs to whoever steps on it first. It stays theirs until they're 0.35 m past its rim, so your own punch lunge doesn't bump you off.
+  - After 4 s a giant clay stamp drops on everyone without a mat. If nobody holds a mat, the stamp misses and the mats rise again.
+  - Falls just respawn; only the stamp knocks you out. Last one standing wins.
+- Review answers:
+  - Verb: move, punch, grab.
+  - Read: mats spring up with a wobble, a yellow fuse ring closes around each one and flashes red at the end, and a claimed mat takes the owner's colour.
+  - Decision: run for the far free mat, or knock someone off a near one.
+  - Counterplay: hold the centre of your mat and punch whoever comes close.
+  - Interactions: punches and grabs move owners, Kiln Jar gifts (shrink, mud, rocket) change who gets there, and bombs.
+  - Agency: mat spots are random, but players decide who stands on them.
+  - Engines: rules only (positions).
+- Bots: free mats are shared out by a greedy global assignment (closest fighter–mat pair first), so bots don't pile onto one mat. Bots left without a mat go after the nearest owner.
+- Mats never rise on the map's clay beds, because they look alike.
+- Not yet hand-tested. Sounds are reused (`bounce_pad`, `powerup_spawn`, `powerup_pickup`, `land_heavy`); there's no dedicated bell sound.

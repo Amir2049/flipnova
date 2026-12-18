@@ -42,7 +42,7 @@ function flagMesh(color) {
 }
 
 export class ModeWorld {
-  constructor(game) { this.g = game; this.meshes = []; this.ents = []; this.marks = new Map(); this.layout = game.arena.layout; }
+  constructor(game) { this.g = game; this.meshes = []; this.ents = []; this.marks = new Map(); this.layout = game.arena.layout; this.anims = []; }
 
   _add(o) { this.g.scene.add(o); this.meshes.push(o); return o; }
   inside(x, z, m = 0) { return this.g.arena.inside(x, z, m); }
@@ -268,6 +268,54 @@ export class ModeWorld {
     this.g.later(0.85, () => { if (f.alive) f.eliminate('ko'); });
   }
 
+  /** Mat Rush: a clay mat that springs out of the floor, with a fuse ring that closes as the stamp nears */
+  mat(x, z, r) {
+    const g = this.g, grp = new THREE.Group(), base = new THREE.Color(0xf0e2c8);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.06, 0.16, 36), clay(0xf0e2c8)); disc.position.y = 0.08; disc.receiveShadow = disc.castShadow = true;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.075, 10, 40), clay(0xc8843a)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.16;
+    const fuseMat = new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.9, depthWrite: false });
+    const fuse = new THREE.Mesh(new THREE.RingGeometry(r + 0.14, r + 0.28, 48), fuseMat); fuse.rotation.x = -Math.PI / 2; fuse.position.y = 0.03;
+    grp.add(disc, rim, fuse); grp.position.set(x, 0, z); grp.scale.setScalar(0.01); this._add(grp);
+    g.vfx.puff(x, 0.1, z, { count: 10, color: 0xe8d8c0, size: 0.3, speed: 2, flat: true }); g.audio.play('bounce_pad', { pos: grp.position, vol: 0.7, pitch: 0.8 + g.rng.next() * 0.3 });
+    let t = 0, frac = 1, shown = 1, sinkT = -1, owner = null;
+    this.anims.push((dt) => {
+      t += dt;
+      if (sinkT >= 0) { sinkT += dt; const k = Math.max(0, 1 - sinkT / 0.45); grp.scale.set(k, k, k); grp.position.y = -0.25 * (1 - k); if (k <= 0) { this.g.scene.remove(grp); return false; } return true; }
+      const s = 1 - Math.exp(-7 * t) * Math.cos(15 * t); grp.scale.set(s, 1 + (1 - s) * 0.6, s);   // spring up with a wobble
+      if (Math.abs(frac - shown) > 0.02) { shown = frac; fuse.geometry.dispose(); fuse.geometry = new THREE.RingGeometry(r + 0.14, r + 0.28, 48, 1, Math.PI / 2, Math.max(0.01, frac * Math.PI * 2)); }
+      fuseMat.color.setHex(frac < 0.35 ? (Math.sin(t * 30) > 0 ? 0xff4a2a : 0xffd34a) : 0xffd34a);
+      disc.material.color.lerp(owner || base, 1 - Math.exp(-10 * dt));
+      return true;
+    });
+    return {
+      set: (color, f) => { if (color && owner !== color && !owner?.equals?.(color)) { g.vfx.puff(x, 0.2, z, { count: 8, color: color.getHex(), size: 0.22, speed: 1.6 }); g.audio.play('powerup_pickup', { pos: grp.position, vol: 0.5, pitch: 1.3 }); } owner = color || null; frac = f; },
+      sink: () => { sinkT = 0; },
+    };
+  }
+  /** Mat Rush: a giant clay stamp drops on a fighter caught without a mat */
+  stamp(f) {
+    const g = this.g, c = f.center(), grp = new THREE.Group();
+    const block = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 1.5), clay(0x8a5a3a)); block.castShadow = true;
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 1.42), clay(0xd8443a)); pad.position.y = -0.32;
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.7, 14), clay(0x6a3a22)); knob.position.y = 0.6;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), clay(0x6a3a22)); ball.position.y = 1.05;
+    grp.add(block, pad, knob, ball); const x = c.x, z = c.z; grp.position.set(x, 7, z); this._add(grp);
+    let t = 0, hit = -1;
+    this.anims.push((dt) => {
+      t += dt;
+      if (hit < 0) {
+        const y = Math.max(0.4, 7 - 22 * t * t); grp.position.y = y;
+        if (y <= 0.4) { hit = 0; if (f.alive) this.flatten(f); else { g.audio.play('land_heavy', { pos: grp.position, vol: 1, pitch: 0.7 }); g.camera.shake(0.45); }
+          g.vfx.puff(x, 0.1, z, { count: 16, color: 0xe8d8c0, size: 0.4, speed: 3, flat: true }); grp.scale.set(1.15, 0.8, 1.15); }
+        return true;
+      }
+      hit += dt; grp.scale.lerp(new THREE.Vector3(1, 1, 1), 1 - Math.exp(-12 * dt));
+      if (hit > 0.5) grp.position.y = 0.4 + (hit - 0.5) * (hit - 0.5) * 30;
+      if (hit > 1.1) { this.g.scene.remove(grp); return false; }
+      return true;
+    });
+  }
+
   // ------------------------------------------------------------------ Balloon Brawl / Gem Rush visuals (partyFx.js)
   balloons(f, n) { this.bal = this.bal || new Balloons(this.g.scene, this.g.vfx, this.g.audio); this.bal.give(f, n); }
   popBalloon(f) { this.bal?.pop(f); this.g.camera.shake(0.2); }
@@ -335,13 +383,14 @@ export class ModeWorld {
     const t = this.g.time;
     for (const e of this.ents) if (e.mesh && e.mesh.scale.x < 1) e.mesh.scale.setScalar(Math.min(1, e.mesh.scale.x + dt * 5));   // eggs and targets pop in
     this.bal?.update(dt, t); this.gm?.update(dt);
+    this.anims = this.anims.filter((a) => a(dt));
     for (const [f, m] of this.marks) { const c = f.center(); m.position.set(c.x, c.y + 1.45 + Math.sin(t * 4) * 0.06, c.z); m.visible = f.alive; }
   }
   clear() {
     for (const m of this.meshes) this.g.scene.remove(m);
     for (const e of this.ents) if (e.mesh) this.g.scene.remove(e.mesh);
     for (const m of this.marks.values()) this.g.scene.remove(m);
-    this.meshes = []; this.ents = []; this.marks.clear();
+    this.meshes = []; this.ents = []; this.marks.clear(); this.anims = [];
     this.bal?.clear(); this.bal = null; this.gm?.clear(); this.gm = null;
   }
 }

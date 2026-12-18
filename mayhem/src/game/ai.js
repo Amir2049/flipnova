@@ -85,7 +85,8 @@ export class Bot {
     this.thinkT -= dt;
     if (this.mode === 'throw') this._throwTick(o);
     this._slamTick(dt, o, rng);
-    if (this.thinkT <= 0) { this.thinkT += THINK; this._decide(o, rng); }
+    // difficulty: Easy bots react slower, Expert bots faster (Normal and Hard keep the base rate)
+    if (this.thinkT <= 0) { this.thinkT += THINK * (this.skill < 0.6 ? 1 + (0.6 - this.skill) * 1.5 : this.skill > 0.8 ? 1 - (this.skill - 0.8) * 1.25 : 1); this._decide(o, rng); }
     this._steer(o);
     return o;
   }
