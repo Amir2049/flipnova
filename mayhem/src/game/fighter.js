@@ -1003,7 +1003,7 @@ export class Fighter {
       holdPos: this._holdPos(), grabMs: (this.game.time - (this.grabPressT ?? -9)) * 1000,
       throwMs: (this.game.time - (this.lastThrow?.t ?? -9)) * 1000, cursed: this.buffs.curseT > 0,
       grudge: Math.min(1, e.grudge), gloat: Math.min(1, e.gloat), laugh: Math.min(1, e.laugh * 1.5), surprise: Math.min(1, e.surprise * 2),
-      carried: !!this.heldBy, danger: this._danger(),
+      carried: !!this.heldBy, danger: this._danger(), ko: this.state === 'ko' || this.state === 'dead',
     };
   }
 
@@ -1043,7 +1043,7 @@ export class Fighter {
     if (this.hitFlash > 0 || this._flashOn) this._flash(dt);
     if ((this.state === 'ko' && this.odeI === undefined) || this.ragdoll.pinned) {
       this.ragdoll.drive();
-      this.anim.compose(this._animState());   // face keeps acting while ragdolled
+      const as = this._animState(); this.anim.eyes(dt, as); this.anim.compose(as);   // face keeps acting while ragdolled
       this.anim.apply();
       const c = this.ragdoll.center(_v);
       this._placeDecals(c.x, c.z, c.y);

@@ -52,7 +52,7 @@ export class Animator {
     this.style = opts.style || 'brawler';
     this.phase = 0;
     this.t = 0;
-    this.blinkT = 2; this.blink = 0;
+    this.blinkB = 0; this.blink = 0; this.lidTilt = 0;
     this.squash = 0; this.squashV = 0;
     this.flinch = 0; this.flinchX = 0; this.flinchZ = -1;   // hit reaction: strength, push direction in our own frame (x = our left, z = forward)
     this.lean = 0;
@@ -142,6 +142,23 @@ export class Animator {
   /**
    * s: { speed, maxSpeed, grounded, vy, action, actionT, side, hurt, dizzy, celebrate, holding, lookYaw, alive }
    */
+  /** eyes, ported from Ballistica's SpazNode::Step (spaz_node.cc, MIT). Also runs while ragdolled. */
+  eyes(dt, s) {
+    // On its own 8 ms steps: an 8 % chance to blink every 20 steps, blink_ = 2 decaying 0.14 a step,
+    // smoothed 0.25 a step; eyes shut while knocked out; the lids tilt 25 degrees (angry) while running
+    // fast or punching.
+    this._eyeAcc = Math.min(0.1, (this._eyeAcc || 0) + dt);
+    while (this._eyeAcc >= 0.008) {
+      this._eyeAcc -= 0.008; this._eyeStep = (this._eyeStep || 0) + 1;
+      if (this._eyeStep % 20 === 0 && Math.random() > 0.92) this.blinkB = 2;
+      if (s.ko) this.blinkB = 2;
+      this.blinkB = Math.max(0, (this.blinkB || 0) - 0.14);
+      this.blink = this.blink + 0.25 * (Math.min(1, this.blinkB) - this.blink);
+      const lidTarget = (this.gearAmt > 0.5 || s.punchMs < 300) ? 25 * Math.PI / 180 : 0;
+      this.lidTilt = 0.8 * (this.lidTilt || 0) + 0.2 * lidTarget;
+    }
+  }
+
   update(dt, s) {
     this.t += dt;
     // squash & stretch spring on the whole puppet (continuous for smooth contact feel)
@@ -170,9 +187,7 @@ export class Animator {
     this.strain = damp(this.strain, s.holdingFighter ? 1 : 0, 6, dt);
     this.idleAmt = damp(this.idleAmt, (s.idleT || 0) > 2.5 ? 1 : 0, 4, dt);
     this.guard = damp(this.guard, s.holding || s.celebrate ? 0 : 1, 8, dt);
-    this.blinkT -= dt;
-    if (this.blinkT < 0) { this.blink = 0.14; this.blinkT = 1.8 + Math.random() * 3.2; }
-    this.blink = Math.max(0, this.blink - dt);
+    this.eyes(dt, s);
     for (const k in this.mood) this.mood[k] = damp(this.mood[k], this.moodTarget[k] || 0, 14, dt);
     for (const k in this.emo) this.emo[k] = damp(this.emo[k], this.emoTarget[k] || 0, 12, dt);
 
@@ -533,8 +548,9 @@ export class Animator {
     for (const [S, sg] of SIDES) {
       // lids: blink > squint (anger, pain, dizzy) ; fear and surprise open the eyes wide (lid pulled up)
       const squint = Math.max(0.45 * E.angry, 0.6 * E.pain, s.dizzy ? 0.7 : 0, 0.35 * E.joy * mt.smile);
-      const close = this.blink > 0 ? 1.25 : squint - 0.35 * Math.max(E.fear, E.surprise);
-      this.set('lid' + S, close, 0, -sg * 0.35 * E.angry + sg * 0.25 * E.pain);
+      const open = squint - 0.35 * Math.max(E.fear, E.surprise);
+      const close = open + (1.25 - open) * this.blink;           // Ballistica blink_smooth_: 0 open .. 1 shut
+      this.set('lid' + S, close, 0, -sg * (0.35 * E.angry + this.lidTilt) + sg * 0.25 * E.pain);
       // brow roll (checked in mizan/faces.mjs): inner end down for anger, inner end up for worry / pain
       this.set('brow' + S, 0, 0, sg * (0.4 * E.angry - 0.35 * Math.max(E.fear, E.pain)));
       this.set('eye' + S, 0, s.lookYaw ? clamp(s.lookYaw, -0.5, 0.5) : 0, 0);

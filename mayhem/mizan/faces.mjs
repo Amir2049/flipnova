@@ -36,7 +36,7 @@ for (const c of CAST) {
       const { flinch, ...rest } = ov;
       const orig = f._animState.bind(f);
       f._animState = (x) => ({ ...orig(x), lookYaw: 0, ...rest });
-      for (let k = 0; k < 50; k++) { a.blinkT = 99; a.blink = 0; if (flinch) a.flinch = 1; g.frame(1 / 60, false); }
+      for (let k = 0; k < 50; k++) { a.blinkB = 0; a.blink = 0; a._eyeStep = 1; if (flinch) a.flinch = 1; g.frame(1 / 60, false); }
       const h = new T.Vector3(); a.bones.head.getWorldPosition(h);
       const top = new T.Vector3(); f.model.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(f.model); const hy = (h.y + box.max.y) / 2;

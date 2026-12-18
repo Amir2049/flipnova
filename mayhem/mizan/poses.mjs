@@ -36,7 +36,7 @@ const POSES = {
   taunt_relampago: { players: ['relampago', 'titan'], who: 0, wait: 3.6,
     stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3);` },
   blink: { players: ['relampago', 'titan'], who: 0, wait: 0.07,
-    stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3); MIZAN.step(30); MIZAN.game.fighters[0].anim.blinkT = -1;` },
+    stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3); MIZAN.step(30); MIZAN.game.fighters[0].anim.blinkB = 2;` },
   grab_miss: { players: ['relampago', 'titan'], who: 0, wait: 0.2,
     stage: `MIZAN.place(0, 1.5, 4.4, 0); MIZAN.place(1, 6, -3); MIZAN.input('v0', { grab: true }); MIZAN.game.later(0.05, () => MIZAN.input('v0', {}));` },
 };

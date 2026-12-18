@@ -73,11 +73,37 @@ def nose(at, r, name, color):
 LUMPS = {}     # part name -> the lumps it was sculpted from (bone-tagged body lumps steer its skinning)
 
 
+SEGMENTED = True     # one rigid clay piece per bone, as Ballistica draws a spaz (see region())
+FINISH = 1.6         # pressure-lump strength of the clay finish (was 2.6: read as lumpy, not hand-made)
+
+
 def region(name, color, lumps, kind="clay", rough=0.8, voxel=0.008, thumbs=6, lumpiness=1.0, seed=1):
-    """one clay part. Stop-motion finish: pressure lumps x2.6 and three times the thumb marks of the old cast"""
+    """one clay part. With SEGMENTED, a part whose lumps name bones is split into one closed piece per bone,
+    each bound 100 % to that bone: the method of Ballistica's spaz (spaz_node.cc DrawBodyParts: every body
+    part is its own rigid mesh on its own body; MIT code, method only, no assets). The pieces overlap at
+    round joint ends like a stop-motion puppet's, so a bent elbow or knee never stretches or tears the clay.
+    Returns a list of pieces (one object when the part is not split)."""
     LUMPS[name] = list(lumps)
-    return sculpt_region(name, lumps, clay_material(name, color, rough, kind), voxel=voxel, res=voxel * 1.3,
-                         seed=seed, thumbs=thumbs * 3 + 3, target_faces=4500, lumpiness=lumpiness * 2.6)
+    mat = clay_material(name, color, rough, kind)
+    pos = [L for L in lumps if not L.neg]
+    tagged = [L for L in pos if getattr(L, "bone", None)]
+    if not (SEGMENTED and tagged):
+        return sculpt_region(name, lumps, mat, voxel=voxel, res=voxel * 1.3, seed=seed, thumbs=thumbs * 2 + 2,
+                             target_faces=4500, lumpiness=lumpiness * FINISH)
+    groups = {}
+    for L in pos:      # untagged costume lumps join the bone of the nearest tagged lump of this part
+        b = L.bone if getattr(L, "bone", None) else min(tagged, key=lambda T: T.norm_dist(L.a)).bone
+        groups.setdefault(b, []).append(L)
+    negs = [L for L in lumps if L.neg]
+    out = []
+    for i, (b, G) in enumerate(sorted(groups.items())):
+        share = len(G) / len(pos)
+        ob = sculpt_region(f"{name}~{b}", G + negs, mat, voxel=voxel, res=voxel * 1.3, seed=seed * 31 + i,
+                           thumbs=max(1, round((thumbs * 2 + 2) * share)), target_faces=max(700, int(4500 * share)),
+                           lumpiness=lumpiness * FINISH)
+        ob["seg_bone"] = b
+        out.append(ob)
+    return out
 
 
 def zig(points, r):
@@ -334,6 +360,7 @@ def titan():
     P = []
     skin = region("tit_skin", C["skin"], zones(Z, "head", "jaw", "neck", "traps", "chest", "delt", "upperarm", "forearm", "thigh", "shin", "knee"), thumbs=14, seed=21, voxel=0.009, lumpiness=BODY_LUMP)
     P.append(skin)
+    skin_ray = next(o for o in skin if o.get("seg_bone") == "chest") if isinstance(skin, list) else skin   # straps lie on the chest piece
     P.append(region("tit_tape", C["tape"], _grow(Z["wrist"], 0.012), thumbs=2, seed=22))
     P.append(region("tit_fist", C["tape"], _grow(Z["fist"], 0.022), thumbs=4, seed=27, voxel=0.009))
     # one-piece singlet: the gut, ribs, hips and the tops of the thighs, a layer over the body below the pecs;
@@ -345,7 +372,7 @@ def titan():
     straps = []
     for sx in (1, -1):
         prev = None
-        for co, no in surface_arc(skin, (0.1 * 1.3 * sx, 0.0, top), -0.35, math.pi + 0.35, 48):
+        for co, no in surface_arc(skin_ray, (0.1 * 1.3 * sx, 0.0, top), -0.35, math.pi + 0.35, 48):
             if co.z < top - 0.01 or co.z > K["neck"] + 0.04: continue
             if prev is None or (co - prev).length > 0.014:
                 straps.append(ell(tuple(co + no * 0.008), (0.032, 0.032, 0.011), rot=Vector((0, 0, 1)).rotation_difference(no))); prev = co
@@ -695,7 +722,9 @@ def skin_proto(parts, arm, R, k=9.0, F=None, face=None, eye_z=0.0):
             fixed = f"eye.{side}"                          # pupil and highlight turn with the eye
         elif re.search(r"_lid-?1$", ob.name):
             fixed = f"lid.{side}"                          # upper lid blinks
-        if ob.name.startswith(tuple(R.get("cape_parts", []))):
+        if ob.get("seg_bone"):
+            ob.vertex_groups[ob["seg_bone"]].add(range(len(ob.data.vertices)), 1.0, "REPLACE")
+        elif ob.name.startswith(tuple(R.get("cape_parts", []))):
             mw = ob.matrix_world                           # top rides the chest, the hem swings with the cape bone
             for v in ob.data.vertices:
                 t = max(0.0, min(1.0, (R["neck"] - 0.02 - (mw @ v.co).z) / 0.25))
@@ -763,6 +792,7 @@ os.makedirs(OUT, exist_ok=True)
 for who in WHO:
     reset_scene()
     parts, R = SPECS[who]()
+    parts = [q for o in parts for q in (o if isinstance(o, list) else [o])]     # segmented parts come back as lists
     bake_vertex_ao(parts, rays=16, dist=0.12, strength=0.85)
     if RIGGED:
         eye_c = {}

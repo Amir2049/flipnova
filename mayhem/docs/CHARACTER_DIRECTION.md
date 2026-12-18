@@ -234,3 +234,24 @@ On Titan the corners move the walrus moustache. On Doble the brows and mouth are
 **Checked.** `node mizan/faces.mjs --ode 1` gives one close-up per character per expression (sheet in `out/faces/faces.png`). In a 90-second 4-bot match every trigger fired.
 
 **Casco** has no visible face (dark visor), so he only shows reactions through his body.
+
+## Segmented pieces, the Ballistica method (2026-12-18, later)
+
+Request: "study how their characters are built and take the code". What was studied is Ballistica's **MIT code** (`spaz_node.cc` DrawBodyParts and the eye code, `tools/bacommon/characterrig.py`, `characterbuilder.py`), not its art: BombSquad's meshes, textures and character designs are proprietary, they aren't in the repo, and we don't use them (see `docs/research/ballistica-study.md` §6).
+
+What the code shows: a spaz isn't one skinned mesh. Every body part (head, torso, pelvis, upper arm, forearm, hand, thigh, shin, foot) is its **own rigid mesh drawn on its own body**, with round joint ends. A bent limb therefore can't stretch, spike or tear, and the character reads as a clean toy.
+
+What we took:
+- **Rigid pieces.** `build_cast_proto.py` (`SEGMENTED = True`): `region()` splits each clay part by the bone its lumps are tagged with. It makes one closed clay piece per bone, each bound 100 % to that bone. Untagged costume lumps join the nearest tagged lump's bone. The pieces overlap at the round ends of the lumps like a stop-motion puppet's joints. Parts with no tagged lumps (faces, straps, hair) keep their old skinning.
+- **Smoother clay finish** (`FINISH` 1.6, was 2.6, and fewer thumb marks): the old finish read as lumpy rather than hand-made.
+- **Eyes** (`animator.eyes()`, port of `SpazNode::Step`): on 8 ms steps there is an 8 % chance to blink every 20 steps; `blink_` = 2, decaying 0.14 a step and smoothed 0.25 a step. The eyes shut while knocked out, now also while ragdolled. The lids tilt 25° (angry) while running fast or punching.
+
+What we did not take: the BombSquad head-to-body proportions (about 2.6 heads tall). They read as kids, and the cast stays at about 4 heads (see above).
+
+Checked in the real game:
+- `mizan/heroes.mjs`: all five posed by the game's animator (out/audit/heroes_seg).
+- An eye check: 6 blinks in 10 s; eyes fully shut in a knockout.
+- `npm test`: 82/82.
+- `mizan:smoke`: 0 page errors.
+
+Not yet checked: nobody has played it by hand.
