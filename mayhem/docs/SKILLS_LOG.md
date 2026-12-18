@@ -44,3 +44,25 @@ Every skill in `.claude/skills/` is listed here: where it came from, what it doe
 
 ## Looked at, not used
 - `vargHQ/skills` `code-game-trailer` (MIT). Its trailer camera paths and slow-motion ideas fit, but it's built around a music bed, which is banned here.
+
+## scenario-game-ua-ads (vetted copy, 2026-12-18)
+- Source: https://github.com/scenario-labs/skills @ ba5474f, `skills/scenario-game-ua-ads/SKILL.md`. MIT licence, Copyright (c) 2026 Scenario Inc. The licence file is copied next to it. The repo was cloned read-only into the scratchpad with hooks off. Only the markdown was read; its Python scripts were not copied or run.
+- Why: the user asked for skills made for game ads after the v2 ad had dull shots. This is the only one found that is written for game ads.
+- Override: its engine is Scenario's AI image and video generation plus a music bed, and the project bans both. None of that is used. The ad's footage is always real rounds.
+- What it changed in the ad (v3):
+  - The first frame is gameplay, with motion by 0.3 s.
+  - The wrestlers read at phone size. That rule is why `mizan/adtakes.mjs` exists: a close action camera instead of the wide game camera, which left wrestlers about 15 px tall.
+  - Fewer dead colour frames at cuts. Solid-colour frames went from 44 to 29 in the whole ad (frames with almost no luma variation at 64×36): goo and whip cuts hold 1–2, ink splats 3–4.
+  - Its "no dead or static shots" rule made the shot picker score on-screen motion as well as sound. That is why Clay Sumo and Balloon Brawl (too still) were swapped for Ninja Fight and Deathmatch.
+  - Loudness is in its −16 to −14 LUFS window: measured −15.3 LUFS integrated, true peak −1.0 dBTP, on both cuts.
+  - The reject list is used in the audit.
+
+## Looked at for ads, not installed (2026-12-18)
+- `SallyRS/video-director` (MIT): good general rules, which the v3 audit used, but it is not installed. It is built around generated clips, image generation, HyperFrames and fitted music, all banned here or not used. The rules:
+  - Continuity, not slides.
+  - A grid only when every cell is alive.
+  - No floating filler.
+  - Hold the claim for one second.
+- `Vincentwei1021/video-shotcraft` (Apache-2.0): Remotion product-video shot cards, in Chinese. It is for product videos, not games. One rule was borrowed: at most about 3 full-frame camera impacts per film, and the ad now saves its camera punches for the big hits.
+- `rampstackco/claude-skills` `ads-creative-development` (MIT): a general marketing hook library (problem-agitate-solve, social proof, and so on). Nothing game-specific.
+- `game-video-ad-pipeline` (claudskills.com listing): no source repo could be found, so it couldn't be vetted. Not used.

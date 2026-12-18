@@ -359,19 +359,36 @@ Judged with `.claude/skills/gameplay-design-review`.
 - Outputs: `out/trailer/ProjectMayhem_trailer.mp4` (16:9) and `_9x16.mp4`. The 9:16 version is the full frame over a blurred copy, for Reels, TikTok and Shorts.
 
 ## Motion-graphics ad (mizan/ad.mjs)
-- A 37 s ad in nine scenes:
-  1. Kinetic type ("4 FRIENDS / 1 COUCH / ZERO MERCY") slams in over clay blobs in the four player colours.
-  2. The Mat Rush stamp hook in a clay frame. It freezes on the hit with a comic "BAM!".
-  3. The logo builds letter by letter over rotating rays, then the camera zooms through it.
-  4. "PICK YOUR WRESTLER": the five wrestlers rise on skewed comic panels with name plates.
-  5. Eight mini games, one per beat. Each gets a colour wipe, a tilted frame, a numbered name and its rule. The four with the sharpest hit freeze on it with a comic burst.
-  6. A 2×2 grid with a "27 GAME MODES" counter (`MODE_KEYS` has 27).
-  7. VS clash: Titan against El Relámpago, both mid-punch, with a lightning bolt and clay chunks.
-  8. Stats: 5 worlds, 4 players.
-  9. The end card, with Sonrisa and Casco jumping in.
-- Every frame comes from `render(t)` in a page and is screenshotted, so the motion is exact. `--stills 8.2,29.4` renders only those frames to `out/ad/stills/` for a quick check.
-- The clips are real rounds, recorded with `node mizan/trailer.mjs --clean 1`.
-- The wrestlers are real in-game renders, made with `node mizan/heroes.mjs` (run it first). It poses each model with the game's own animator (idle stance, and a real punch 5 and 8 frames in), then renders it alone on a transparent background with a three-point light. Nothing is painted or generated. Poses are picked so each wrestler shows the face. Some yaw +0.7 renders show the back (Titan and El Relámpago 8 frames into the punch, Casco at both), so the ad doesn't use them.
-- Freeze-frames come from the clip's own game audio: the sharpest attack (10 ms peak minus the peak of the 50 ms before it) where a 0.42 s freeze fits on screen. The hook and the four strongest beats above 2600 freeze; `out/ad/peaks.json` logs every clip's value. During a freeze the clip's sound pauses and a heavy hit plays.
-- Sound is the clips' own game audio plus game SFX on the beats (143 cues), with no music.
+- v3 is a 31.4 s ad in eight scenes. It was rebuilt after a frame-by-frame audit of v2, which found these problems:
+  - All the gameplay was the wide game camera, with wrestlers about 15 px tall.
+  - It opened with 2.4 s of text before any game.
+  - About 0.15 s (4–5 frames) of solid colour sat at most cuts.
+  - Some shots were nearly still: Clay Sumo and Balloon Brawl had a mean frame-to-frame change of 3–6 against 7–16 for the rest.
+  - A static "5 WORLDS" card of coloured dots.
+  - A drift zoom that jumped every 1.67 s.
+- The eight scenes:
+  1. Cold open: gameplay from the first frame, close on an Elimination fight. It freezes on a real explosion at 0.43 s ("BAM!"), then "4 FRIENDS / 1 COUCH / ZERO MERCY" slam over the footage.
+  2. The logo builds letter by letter, then the camera zooms through it.
+  3. "PICK YOUR WRESTLER": the five wrestlers rise on skewed comic panels with name plates.
+  4. Eight mini games, 1.7 s each, filmed close: Mat Rush, Meltdown, Gem Rush, Rolling Pin, Deathmatch, Hot Clay, Paint Clay, Ninja Fight. The footage is on screen from the cut. A goo or whip wipe covers the screen for 1–2 frames, an ink splat for 3–4. The four beats with the strongest hit freeze on it.
+  5. "27 GAME MODES": four more modes, live and labelled (Meteor Shower, Football, Capture the Flag, King of the Ring). `MODE_KEYS` has 27.
+  6. VS clash: Titan against El Relámpago mid-punch. After the VS slam the two keep closing in, so the card never sits still.
+  7. "5 CLAY WORLDS": five strips of live footage, one per world (Clay Meadow, Frost Peaks, Sun Dunes, Lava Forge, Candy Clay), each from a round on a map of that world.
+  8. The end card, with Sonrisa and Casco.
+- Footage: `node mizan/adtakes.mjs` films real bot rounds with an action camera, after the game's own frame, so the round is unchanged.
+  - The camera aims at the last hit (victim and attacker), otherwise at the closest pair, about 7–13 m wide.
+  - A jump of more than 7 m is a cut, and shots avoid cuts.
+  - It keeps every frame, the round's sound, and its sound-event log (`out/ad/takes/`).
+  - It renders at about 1.2 s a frame on SwiftShader, so all takes take about an hour.
+- Shot picking: `ad.mjs` scores each window by the real sound events in it (heavy punches and explosions 3, punches and balloon pops 2, and so on).
+  - It adds the on-screen motion: the window's mean luma change between frames, plus its stillest third of a second, so a window with a dead stretch loses. Motion is measured from the take's own frames at 96×54 and cached in `out/ad/takes/<mode>.motion.json`.
+  - Clay Sumo, Hockey and Balloon Brawl were filmed and dropped for being too still. Ninja Fight (the most motion of any take) and Deathmatch replaced them.
+  - A freeze lands exactly on a real hit's frame (punch, heavy punch, explosion, knockout, balloon pop or stamp).
+  - `out/ad/shots.json` logs every pick.
+  - During a freeze the shot's sound pauses and a heavy hit plays.
+- The wrestlers are real in-game renders from `node mizan/heroes.mjs`: the game's model, posed by its own animator, re-lit on transparency. Poses that show a wrestler's back aren't used.
+- Camera punches only land on the three biggest slams (ZERO MERCY, VS, the end card).
+- Sound: the shots' own game audio plus game SFX on the beats (141 cues), with no music. It goes through two-pass EBU R128 normalisation to −15 LUFS with a −1.5 dBTP ceiling. Measured on the final mp4: −15.3 LUFS integrated, true peak −1.0 dBTP after AAC encoding.
+- Every frame comes from `render(t)` and is screenshotted. `--stills 0.6,8.2` renders only those frames to `out/ad/stills/`.
+- The 9:16 cut is still the 16:9 frame over a blurred fill. A native vertical layout is not done yet.
 - The Remotion skill was looked at but not installed. It needs the Remotion npm runtime, which downloads its own Chrome and has a company licence. Its approach (springs, interpolation, scenes as functions of time) is what `render(t)` does.
