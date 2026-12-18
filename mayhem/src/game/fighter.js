@@ -604,6 +604,8 @@ export class Fighter {
   takeHit(dmg, dv, attacker, cause = 'hit', opts = {}) {
     const g = this.game;
     if (!this.alive || this.invuln > 0) return;
+    const km = this.effects?.mod('knock') ?? 1;   // Kiln Gifts: a giant shrugs hits off, a shrunk one flies
+    if (km !== 1) dv = { x: dv.x * km, y: dv.y * km, z: dv.z * km };
     // shield takes the hit first (spaz.py HitMessage); a fully absorbed hit has no knock-back either
     if (this.buffs.shield > 0) {
       const had = this.buffs.shield;
@@ -1028,6 +1030,12 @@ export class Fighter {
     const t = this.body.translation();
     this.model.position.set(t.x, t.y - TUNE.centerY, t.z);
     this.model.quaternion.setFromAxisAngle(UP, this.yaw);
+    // Kiln Gifts: size eases in and out with a little overshoot (claymation pop), mud and rocket leave marks
+    const want = this.effects?.mod('size') ?? 1;
+    this._sz = this._sz ?? 1; this._szV = (this._szV ?? 0) + ((want - this._sz) * 90 - (this._szV ?? 0) * 9) * Math.min(dt, 0.05); this._sz += this._szV * Math.min(dt, 0.05);
+    this.model.scale.setScalar(this._sz);
+    if (this.effects?.flag('trail') && Math.random() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
+    if (this.effects?.has('kiln_mud') && Math.random() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
     if (this.odeI !== undefined) {
       // the whole puppet leans with the ODE torso (stand-body tilt, sway), pivoting at torso height
       const q = this.os.torso.q;

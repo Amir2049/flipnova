@@ -198,6 +198,10 @@ export class Bot {
     const blob = TL && !f.holding && TL.blobs.find((b) => b.landed && g.arena.edgeDistance(b.x, b.z) > 1.0 && (b.owner === f || !TL.traitsOf(f).includes(b.trait)) && Math.hypot(b.x - me.x, b.z - me.z) < (b.owner === f ? 9 : 8));
     if (blob) { this.moveTo(me, blob.x, blob.z, 1); return; }
 
+    // --- our rule: crack open a nearby Kiln Jar (kiln.js)
+    const jar = g.kiln?.nearest(me.x, me.z, 8);
+    if (jar && this.mode !== 'throw' && g.arena.inside(jar.x, jar.z, 1.0)) { this.moveTo(me, jar.x, jar.z, 0.9); return; }
+
     // --- our rule: grab a nearby power-up
     const pu = g.items.list.find((i) => i.kind === 'powerup' && i.landed && i.pu !== 'curse' && (i.pu !== 'health' || f.hp < 700 || f.buffs.curseT > 0) &&
       Math.hypot(i.body.translation().x - me.x, i.body.translation().z - me.z) < 4);

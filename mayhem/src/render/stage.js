@@ -15,11 +15,11 @@ const FinishShader = {
     uFocusY: { value: 0.5 }, uFocusW: { value: 0.28 }, uBlur: { value: 2.2 },
     uLift: { value: new THREE.Vector3(0.02, 0.012, 0.03) }, uGain: { value: new THREE.Vector3(1.02, 1.0, 0.96) },
     uSat: { value: 1.16 }, uContrast: { value: 1.09 }, uVignette: { value: 0.32 }, uGrain: { value: 0.035 },
-    uWarm: { value: 0.04 },
+    uWarm: { value: 0.04 }, uBloom: { value: 0.0 }, uBloomTh: { value: 0.78 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uFocusY, uFocusW, uBlur, uSat, uContrast, uVignette, uGrain, uWarm;
+    uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uFocusY, uFocusW, uBlur, uSat, uContrast, uVignette, uGrain, uWarm, uBloom, uBloomTh;
     uniform vec3 uLift, uGain; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
@@ -34,6 +34,17 @@ const FinishShader = {
           acc += texture2D(tDiffuse, vUv + o).rgb; wsum += 1.0;
         }
         c = acc / wsum;
+      }
+      // glow: a wide golden-angle spiral picks up only the brightest bits (lava, embers, blasts, gift bursts)
+      if (uBloom > 0.0) {
+        vec3 gl = vec3(0.0);
+        for (int i = 0; i < 16; i++) {
+          float a = float(i) * 2.39996; float rr = (4.0 + sqrt(float(i) + 0.5) * 7.0) * uRes.y / 540.0;
+          vec3 s = texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * rr / uRes).rgb;
+          float sl = max(s.r, max(s.g, s.b));
+          gl += s * smoothstep(uBloomTh, 1.0, sl);
+        }
+        c += gl / 16.0 * uBloom * 2.0;
       }
       // grade (display space): lift/gain, warm shadows, saturation, contrast
       c = c * uGain + uLift * (1.0 - c);
@@ -145,6 +156,13 @@ export class Stage {
     const U = this.sky.material.uniforms; U.uTop.value.set(st); U.uHor.value.set(sh); U.uAbyss.value.set(sa);
     this.scene.fog = new THREE.Fog(p.fog, 40, 120);
     this.updateKey();
+  }
+
+  /** a world's colour grade on top of the lighting preset (worlds.js): saturation, warmth, contrast, bloom */
+  setGrade(gr = {}) {
+    const U = this.finish?.uniforms; if (!U) return;
+    U.uSat.value = gr.sat ?? 1.16; U.uWarm.value = gr.warm ?? 0.04; U.uContrast.value = gr.contrast ?? 1.09; U.uVignette.value = gr.vignette ?? 0.32;
+    if (this.gtao) { U.uBloom.value = gr.bloom ?? 0.3; U.uBloomTh.value = gr.threshold ?? 0.9; }   // glow only above low quality
   }
 
   updateKey(center = this._shadowCenter) {

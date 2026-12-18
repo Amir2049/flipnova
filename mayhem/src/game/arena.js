@@ -190,7 +190,7 @@ export class Arena {
     let x0 = -12, x1 = 12, z0 = -8, z1 = 8;
     if (L?.length) { x0 = Math.min(...L.map((l) => l.cx - l.a)) - 4; x1 = Math.max(...L.map((l) => l.cx + l.a)) + 4; z0 = Math.min(...L.map((l) => l.cz - l.b)) - 4; z1 = Math.max(...L.map((l) => l.cz + l.b)) + 4; }
     if (W.under) {
-      const m = new THREE.MeshStandardMaterial({ color: W.under.color, emissive: W.under.emissive, emissiveIntensity: 1.0, roughness: 0.6 });
+      const m = new THREE.MeshStandardMaterial({ color: W.under.color, emissive: W.under.emissive, emissiveIntensity: 0.8, roughness: 0.6 });
       const sea = new THREE.Mesh(new THREE.CircleGeometry(140, 48), m);
       sea.rotation.x = -Math.PI / 2; sea.position.y = (this.killY ?? -6) - 2; sea.receiveShadow = false;
       this.root.add(sea); this.sea = sea;
@@ -223,7 +223,7 @@ export class Arena {
   }
 
   _ambienceStep(dt, t) {
-    if (this.sea && this.world.under) this.sea.material.emissiveIntensity = 0.85 + 0.15 * Math.sin(t * 1.3);
+    if (this.sea && this.world.under) this.sea.material.emissiveIntensity = 0.7 + 0.12 * Math.sin(t * 1.3);
     const P = this.fall; if (!P) return;
     const { F, box: [x0, x1, z0, z1], phase } = P.userData, a = P.geometry.attributes.position.array;
     for (let i = 0; i < phase.length; i++) {

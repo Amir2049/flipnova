@@ -248,3 +248,16 @@ Judged with `.claude/skills/gameplay-design-review`.
 - No network multiplayer exists. The sim is deterministic and seed-replayable, which is the prerequisite for it.
 - No real-device or human playtest of clay shaping yet. All numbers above are from bots and scripts.
 - Bots shape beds by chance when standing on them. They don't yet *plan* springs or mud traps.
+
+## Kiln Jars (our own side surprise) and world looks
+- **Kiln Jar** (`src/game/kiln.js`): a clay jar with a gold band and a sculpted "?" drops near the fight every 14 to 22 s (the first at 9 s), in modes that allow power-ups. Walk into it to crack it open. The five Kiln Gifts each have their own verb:
+  - CLAY GIANT: half the knockback, a bit slower, for 10 s.
+  - ROCKET LEGS: ×1.45 move for 8 s.
+  - SHRINK RAY: the nearest rival takes double knockback for 8 s.
+  - MUD STORM: rivals slowed and unable to run for 4 s.
+  - BOOBY KILN: the jar is a bomb.
+  - Gifts act only through effect channels (`size`, `knock`, `move`, `noRun`, `trail`). `takeHit` scales knockback by `knock`, so ODE and Rapier behave the same. Bots walk to a jar within 8 m.
+  - Measured with `mizan/kilnprobe.mjs` (elimination, gran, seed 3, 70 s): 4 drops, 4 opened (trap, shrink, shrink, giant), 0 console errors.
+- **Worlds** (`src/game/worlds.js`): Meadow, Frost Peaks, Sun Dunes, Lava Forge and Candy Clay. Each one sets the clay ground colours, a light and sky preset, a colour grade, a glow strength, a glowing floor below the islands and falling ambience.
+  - The glow is a 16-tap pass in the finish shader. UnrealBloomPass turned the whole frame white in this composer chain, so it was dropped.
+  - Still open: the background islands and trees stay meadow-green in every world.

@@ -1,5 +1,6 @@
 // Game orchestrator: fixed-step simulation (120 Hz), render at display rate, match/round flow.
 import { pickPowerup } from './powerups.js';
+import { KilnJars } from './kiln.js';
 import * as THREE from 'three';
 import { Stage } from '../render/stage.js';
 import { clayGlobals, clearCraters } from '../render/clayMaterial.js';
@@ -85,6 +86,7 @@ export class Game {
     this.phys = new PhysicsWorld();
     this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7), mapId);
     this.stage.applyPreset(this.arena.world.preset || this.settings.preset);   // each world brings its own sky and light
+    this.stage.setGrade(this.arena.world.grade);
     if (this._odeWorld) {
       this.ode = this._odeWorld;
       this.ode.reset();
@@ -93,6 +95,7 @@ export class Game {
     }
     if (!this.vfx) this.vfx = new VFX(this.scene, this.rng, { stepFps: this.settings.stopMotion });
     this.items = new Items(this);
+    this.kiln?.dispose(); this.kiln = new KilnJars(this);   // our side surprise boxes (kiln.js)
     this.fighters = [];
     this.bots.clear();
     if (this.camera) { this.camera.arena = this.arena; this._cameraBounds(); }
@@ -141,6 +144,7 @@ export class Game {
   }
 
   startRound() {
+    this.kiln?.clear();
     const m = this.match;
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
@@ -227,6 +231,7 @@ export class Game {
       }
     }
     this.items.step(dt);
+    this.kiln?.step(dt);
     this._bouncers();
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
@@ -474,6 +479,7 @@ export class Game {
     this.perf.sim.push(t1 - t0); if (this.perf.sim.length > 600) this.perf.sim.shift();
     for (const f of this.fighters) f.update(dt);
     this.items.update();
+    this.kiln?.update(this.time);
     this.modeWorld?.update(dt);
     this.traits.update();
     this.vfx.update(dt);
