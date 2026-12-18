@@ -1035,6 +1035,10 @@ export class Fighter {
     const want = this.effects?.mod('size') ?? 1;
     this._sz = this._sz ?? 1; this._szV = (this._szV ?? 0) + ((want - this._sz) * 90 - (this._szV ?? 0) * 9) * Math.min(dt, 0.05); this._sz += this._szV * Math.min(dt, 0.05);
     this.model.scale.setScalar(this._sz);
+    if (this.squashT > 0) {   // Rolling Pin: flattened into a clay pancake (a quick squash with a wobble)
+      this.squashT -= dt; const k = Math.min(1, (0.9 - this.squashT) * 12), w = 1 + Math.sin(this.squashT * 30) * 0.06 * (1 - k * 0.5);
+      this.model.scale.set(this._sz * (1 + 0.7 * k) * w, this._sz * Math.max(0.12, 1 - 0.88 * k), this._sz * (1 + 0.7 * k) / w);
+    }
     if (this.effects?.flag('trail') && Math.random() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
     if (this.effects?.has('kiln_mud') && Math.random() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
     if (this.odeI !== undefined) {

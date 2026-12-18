@@ -33,3 +33,26 @@ test('gem rush: gold rush in the last 15 s doubles the value', () => {
   R.step(46, {}); assert.equal(R.gold, true);
   R.step(0.6, {}); assert.equal(R.gems.at(-1).val, 2);
 });
+
+import { Meltdown, MELT, RollingPin, PIN } from '../src/game/modesClay.js';
+const env2 = () => ({ layout: {}, inside: (x, z, m = 0) => Math.abs(x) < 10 - m && Math.abs(z) < 6 - m, extent: () => ({ x0: -10, x1: 10, z0: -6, z1: 6 }),
+  killed: [], kill(f) { this.killed.push(f); f.alive = false; }, flat: [], flatten(f) { this.flat.push(f); }, region: () => ({ setColor() {} }) });
+
+test('meltdown: a tile cracks then melts under you, and lava takes you out', () => {
+  const a = mk('a', 0), b = mk('b', 5), E = env2(), R = new Meltdown('meltdown', [a, b], rng()); R.setup(E);
+  R.step(MELT.grace - 0.01, {}); R.step(0.02, {}); R.step(MELT.crack, {}); assert.equal(R.cells.get('0,0').state, 1);
+  a.pos = { x: 3, y: 1, z: 0 }; R.step(MELT.melt, {}); assert.equal(R.cells.get('0,0').state, 2, 'it keeps melting after you leave');
+  a.pos = { x: 0, y: 0.7, z: 0 }; b.pos.y = 0.7; R.step(0.2, {}); assert.ok(!E.killed.includes(a), 'a brief touch only sizzles'); R.step(0.2, {});
+  assert.ok(E.killed.includes(a)); assert.ok(E.killed.includes(b), 'standing still melts your own tile too');
+});
+test('meltdown: a bomb cracks every tile in its blast', () => {
+  const a = mk('a', 9), E = env2(), R = new Meltdown('meltdown', [a], rng()); R.setup(E);
+  R.step(MELT.grace - 0.01, {}); R.onExplode({ x: 0, y: 0, z: 0 }); R.step(0.05, {});
+  assert.ok([...R.cells.values()].filter((c) => c.state === 1).length >= 9);
+});
+test('rolling pin: the pad launches a pin that flattens grounded rivals but not the baker or a jumper', () => {
+  const a = mk('a', -8.4), b = mk('b', 0), c = mk('c', 2), E = env2(), R = new RollingPin('rollingpin', [a, b, c], rng()); R.setup(E);
+  a.pos = { x: R.pads[0].x, y: PIN.feet, z: 0 }; b.pos = { x: 0, y: PIN.feet, z: 0 }; c.pos = { x: 2, y: PIN.feet + 1.2, z: 0 };   // c is mid-jump
+  for (let i = 0; i < 90; i++) R.step(1 / 30, {});
+  assert.ok(E.flat.includes(b)); assert.ok(!E.flat.includes(a)); assert.ok(!E.flat.includes(c)); assert.equal(R.score.get(a), 1);
+});

@@ -167,6 +167,7 @@ export class Bot {
         const d = Math.hypot(goal.to.x - me.x, goal.to.z - me.z);
         this.moveTo(me, goal.to.x, goal.to.z, d < 0.4 ? 0 : goal.speed ?? 1);
         if (goal.walk) o.walk = true;
+        if (goal.jump) o.jump = true;
         if (goal.grab && !f.holding && d < 1.2) o.grab = true;
         if (goal.punch && d < 1.3 && f.punchCD <= 0) o.punch = true;
         return;

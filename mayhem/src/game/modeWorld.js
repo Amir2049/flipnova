@@ -197,12 +197,84 @@ export class ModeWorld {
     g.audio.play('explosion', { pos: c, vol: 1 }); g.camera.shake(0.7);
     if (f.alive) f.eliminate('ko');
   }
+  /** Meltdown floor: cracked tiles (dark, split) and molten tiles (glowing, sunk) on a cell grid */
+  tileGrid(cell = 1) {
+    const g = this.g, N = 1600, geo = new THREE.BoxGeometry(cell * 0.96, 0.05, cell * 0.96);
+    // cracked clay: a drawn texture (dark scorched clay split by glowing seams), procedural, no images
+    let crackMat = clay(0x2a1712), lavaTex = null;
+    if (typeof document !== 'undefined') {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+      x.fillStyle = '#3a241a'; x.fillRect(0, 0, 128, 128);
+      let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      for (let k = 0; k < 5; k++) {
+        let px = 64, py = 64; const a0 = k / 5 * Math.PI * 2 + r();
+        x.beginPath(); x.moveTo(px, py);
+        for (let j = 0; j < 6; j++) { const a = a0 + (r() - 0.5) * 0.9; px += Math.cos(a) * 13; py += Math.sin(a) * 13; x.lineTo(px, py); }
+        x.strokeStyle = '#ff9a3a'; x.lineWidth = 5; x.shadowColor = '#ff6a1a'; x.shadowBlur = 8; x.stroke();
+        x.strokeStyle = '#ffe0a0'; x.lineWidth = 1.6; x.shadowBlur = 0; x.stroke();
+      }
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      crackMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+      // molten clay: orange pools with a dark cooling crust
+      const lv = document.createElement('canvas'); lv.width = lv.height = 128; const y = lv.getContext('2d');
+      y.fillStyle = '#c8360a'; y.fillRect(0, 0, 128, 128);
+      for (let k = 0; k < 14; k++) { const gx = r() * 128, gy = r() * 128, rr = 10 + r() * 26, gr = y.createRadialGradient(gx, gy, 0, gx, gy, rr);
+        gr.addColorStop(0, '#ffd070'); gr.addColorStop(0.5, '#ff8a2a'); gr.addColorStop(1, 'rgba(200,54,10,0)'); y.fillStyle = gr; y.fillRect(0, 0, 128, 128); }
+      y.strokeStyle = 'rgba(40,12,6,0.75)'; y.lineWidth = 3;
+      for (let k = 0; k < 6; k++) { y.beginPath(); let px = r() * 128, py = r() * 128; y.moveTo(px, py); for (let j = 0; j < 5; j++) { px += (r() - 0.5) * 50; py += (r() - 0.5) * 50; y.lineTo(px, py); } y.stroke(); }
+      lavaTex = new THREE.CanvasTexture(lv); lavaTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    const crack = new THREE.InstancedMesh(geo, crackMat, N), lava = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: lavaTex, color: 0xffffff, toneMapped: false }), N);
+    crack.count = lava.count = 0; crack.receiveShadow = true; crack.frustumCulled = lava.frustumCulled = false; this._add(crack); this._add(lava);   // instanced bounds start empty: never cull
+    const cells = new Map(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    const rebuild = () => {
+      let a = 0, b = 0;
+      for (const [k, c] of cells) {
+        if (c.state === 1) { q.setFromAxisAngle(p.set(0, 1, 0), c.rot); crack.setMatrixAt(a++, m4.compose(p.set(c.x, 0.03, c.z), q, s.set(1, 1, 1))); }
+        else if (c.state === 2) lava.setMatrixAt(b++, m4.makeTranslation(c.x, -0.02, c.z));
+      }
+      crack.count = a; lava.count = b; crack.instanceMatrix.needsUpdate = true; lava.instanceMatrix.needsUpdate = true;
+    };
+    return {
+      set: (x, z, state) => {
+        const k = x + ',' + z, c = cells.get(k) || { x, z, rot: g.rng.next() * 0.3 - 0.15 }; c.state = state; cells.set(k, c); rebuild();
+        if (state === 1) { g.vfx.puff(x, 0.1, z, { count: 3, color: 0x6a4a3a, size: 0.16, speed: 0.8, flat: true }); if (g.rng.next() < 0.4) g.audio.play('crate_break', { pos: p.set(x, 0, z), vol: 0.25, pitch: 0.7 }); }
+        if (state === 2) { g.vfx.burst(x, 0.2, z, 0xff8a2a); g.vfx.puff(x, 0.2, z, { count: 4, color: 0x3a2a2a, size: 0.3, speed: 1.6 }); }
+      },
+      glow: (t) => lava.material.color.setScalar(0.78 + Math.sin(t * 4.1) * 0.08),   // the pools breathe; kept under the glow threshold so they stay orange
+    };
+  }
+  /** Rolling Pin: a giant clay rolling pin with handles; returns a handle to move/roll it */
+  rollingPin(len, r) {
+    const grp = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 28, 1), clay(0xe0b07a)); body.rotation.z = Math.PI / 2; body.castShadow = true;
+    const hg = new THREE.CylinderGeometry(r * 0.32, r * 0.38, 0.9, 14), hm = clay(0x9a5a32);
+    const h1 = new THREE.Mesh(hg, hm), h2 = new THREE.Mesh(hg, hm); h1.rotation.z = h2.rotation.z = Math.PI / 2; h1.position.x = len / 2 + 0.45; h2.position.x = -len / 2 - 0.45;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(r * 1.01, 0.04, 8, 28), clay(0xc8843a)); band.rotation.y = Math.PI / 2;
+    const roll = new THREE.Group(); roll.add(body, h1, h2, band);
+    for (const x of [-len * 0.3, len * 0.3]) { const b2 = band.clone(); b2.position.x = x; roll.add(b2); }
+    grp.add(roll); this._add(grp);
+    return {
+      place: (x, y, z, yaw, spin) => { grp.position.set(x, y, z); grp.rotation.y = yaw; roll.rotation.x = spin; },
+      show: (v) => { grp.visible = v; },
+      dust: (x, z) => this.g.vfx.puff(x, 0.05, z, { count: 2, color: 0xe8d8c0, size: 0.25, speed: 1.0, flat: true }),
+    };
+  }
+  /** flatten a fighter into a clay pancake, then knock them out */
+  flatten(f) {
+    f.squashT = 0.9; f.effects?.add('pancake', { dur: 0.9, mods: { move: 0 } });
+    const c = f.center(); this.g.vfx.puff(c.x, 0.1, c.z, { count: 12, color: 0xe8d8c0, size: 0.35, speed: 2.2, flat: true });
+    this.g.audio.play('land_heavy', { pos: c, vol: 1, pitch: 0.7 }); this.g.camera.shake(0.45);
+    this.g.later(0.85, () => { if (f.alive) f.eliminate('ko'); });
+  }
+
   // ------------------------------------------------------------------ Balloon Brawl / Gem Rush visuals (partyFx.js)
   balloons(f, n) { this.bal = this.bal || new Balloons(this.g.scene, this.g.vfx, this.g.audio); this.bal.give(f, n); }
   popBalloon(f) { this.bal?.pop(f); this.g.camera.shake(0.2); }
   gems(list) { this.gm = this.gm || new Gems(this.g.scene, this.g.vfx, this.g.audio); this.gm.draw(list, this.g.time); }
   gemCollect(g, f) { this.gm?.collect(g, f); }
   center() { const L = this.g.arena.lands[0]; return { x: L.cx, y: 0, z: L.cz }; }
+  extent() { const L = this.g.arena.lands[0]; return { x0: L.cx - L.a, x1: L.cx + L.a, z0: L.cz - L.b, z1: L.cz + L.b }; }
   kill(f) { if (f.alive) f.eliminate('fall'); }
   respawn(f) { f.respawnT = 0; f.lives = Math.max(1, f.lives); }
   dropBomb(p, type) {

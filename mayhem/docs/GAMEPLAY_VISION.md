@@ -281,3 +281,33 @@ Judged with `.claude/skills/gameplay-design-review`.
   - The last 15 s are GOLD RUSH: gold gems are worth 2 and come twice as fast. Collected gems fly into the collector.
   - modematch seed 3: 60.6 s, final gems 39/43/11/20, 4 spills, gold rush fired, 0 console errors.
 - Rules are render-free and unit-tested (`tests/partyModes.test.mjs`). Visuals live in `src/game/partyFx.js`. Fighters report hits through `rules.onHit`.
+
+## Meltdown and Rolling Pin (gameplay-design-review applied)
+- **Meltdown** (map pan, lava world): the floor heats up after 3 s.
+  - A tile cracks under anyone who lingers 0.22 s, so walking cracks it and sprinting doesn't. It turns to lava 2.6 s after that, and the lava stays.
+  - Bombs crack every tile within 1.7 m.
+  - Lava sizzles for 0.35 s (enough time to hop off), then you're out. From 35 s on, the rim starts cracking too. Last one standing wins.
+  - Review answers:
+    - Verb: move (sprint versus walk) and jump.
+    - Read: dark tiles with glowing seams, then orange pools with a crust.
+    - Decision: hold your ground or go after a rival over cracked clay.
+    - Counterplay: you see the crack before the lava.
+    - Interactions: bombs, punches and grabs (push people onto lava), Kiln Jars.
+    - Agency: players cause every crack except the late rim.
+    - Engines: rules only, using `kill`.
+  - Visuals: `modeWorld.tileGrid`, which instances procedural canvas textures. The instanced meshes are never culled, because their bounds start empty.
+  - Measured with modematch (4 bots): Rapier seed 3 lasted 22.1 s, Rapier seed 5 lasted 12.4 s, ODE seed 3 lasted 12.3 s. 0 console errors.
+  - Bots still die quickly, often by sprinting off the rim, so human rounds should run longer. Not hand-tested yet.
+- **Rolling Pin** (map rink, frost world): a launch pad sits at each end of the island.
+  - Stand on a pad and a giant clay pin rolls across the island (2.6 s cooldown, at most 2 pins at once, speed rising from 4 to 8 m/s).
+  - It flattens anyone on the ground into a pancake (a squash with a wobble, then KO). The baker is safe from their own pin.
+  - If nobody launches for 7 s, a pin rolls on its own after a 1.2 s warning. 3 lives each.
+  - Review answers:
+    - Verb: jump, or take the pad.
+    - Read: a huge pin with a dust trail.
+    - Decision: hold the pad (you're exposed at the edge) or stay central and jump.
+    - Counterplay: jump, or punch the baker off the pad.
+    - Agency: the pins come from players. The idle auto-roll is telegraphed.
+  - The hitbox is forgiving: you're safe once your body is 0.24 m up.
+  - modematch Rapier seed 3: 27.8 s, 5 pins, 8 flattened. ODE seed 3: 19.4 s, 4 pins, 11 flattened.
+  - The bots' jump timing is weak, so they get flattened often.
