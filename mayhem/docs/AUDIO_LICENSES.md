@@ -4,7 +4,7 @@
 
 The game's sounds are built by `tools/audio/build_audio.py`. It reads the original recordings in `assets_src/audio/src/<pack>/` and mixes, trims, fades and normalises them with ffmpeg into `public/audio/*.ogg` and `manifest.json`. Only the source files the game actually uses are kept in the repo.
 
-Every pack was downloaded from OpenGameArt.org on 2026‑12‑14/15. I checked the licence on each pack's page at download time. Where the archive itself shipped licence text (Kenney's `license.txt`, qubodup's `info.txt`, Baradari's `info.txt`), it agreed with the page.
+Every pack was downloaded from OpenGameArt.org on 2026‑12‑14/15; the last five rows on 2026‑12‑18, after the user said the effects sounded bad. That rebuild also removed the mud layer from punches, landings and impacts, and added a limiter: the old explosion measured +0.9 dBFS after encoding, and every file is now under −1 dBFS. I checked the licence on each pack's page at download time. Where the archive itself shipped licence text (Kenney's `license.txt`, qubodup's `info.txt`, Baradari's `info.txt`), it agreed with the page.
 
 | Folder in `assets_src/audio/src` | Pack (opengameart.org/content/…) | Author | Licence | Used for |
 |---|---|---|---|---|
@@ -26,6 +26,11 @@ Every pack was downloaded from OpenGameArt.org on 2026‑12‑14/15. I checked t
 | `pyrano_whoosh` | `air-whoosh` | pyranostudios | CC0 | punch swing, throw, fall whoosh |
 | `quendel_crowd` | `free-crowd-cheering-sounds` | Gregor Quendel | **CC-BY 4.0** | crowd ambience, cheers on eliminations and wins |
 | `sharm_breeze` | `breeze` | Sharm | **CC-BY 3.0 / OGA-BY 3.0** (the page offers several) | wind ambience |
+| `snabisch_fleshy` | `fleshy-fight-sounds` | Snabisch | **OGA-BY 3.0** | punches and heavy punches (from 2026-12-18), the Mat Rush stamp |
+| `starninjas_impact` | `10-impactshield-blocks` | StarNinjas (posted by Insaniscape_Micah) | CC0 | body impacts, heavy-landing and stamp low end |
+| `kenney_iface` | `interface-sounds` | Kenney (kenney.nl); the archive's `License.txt` says CC0 | CC0 | UI click/hover/back, countdown tick, power-ups, heal, gems |
+| `megaboots_pops` | `3-pop-sounds` | megaboots | CC0 | Mat Rush mats springing up and being claimed |
+| `balloon_sounds` | `balloon-sounds` | (OGA page) | CC0 | Balloon Brawl pops |
 
 ## Required attribution (CC-BY / OGA-BY)
 
@@ -35,6 +40,7 @@ This text is also shown in-game under *How to play → Credits*:
 - "2 High Quality Explosions" — Michel Baradari (apollo-music.de), CC-BY 3.0
 - "Free Crowd Cheering Sounds" — Gregor Quendel, CC-BY 4.0
 - "Breeze" — Sharm, CC-BY 3.0
+- "Fleshy Fight Sounds" — Snabisch, OGA-BY 3.0
 
 All of these were modified: trimmed, pitched, filtered, layered with other sounds and normalised.
 

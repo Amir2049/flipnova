@@ -33,7 +33,7 @@ export class Balloons {
     const b = S.list.pop();
     // pop: a quick swell, then rubber shreds and a ring of confetti in the balloon colour
     this.vfx.burst(b.p.x, b.p.y, b.p.z, S.col); this.vfx.chunks(b.p.x, b.p.y, b.p.z, S.col, 10);
-    this.audio.play('crate_break', { pos: b.p, vol: 0.7, pitch: 1.9 });
+    this.audio.play('balloon_pop', { pos: b.p, vol: 0.8 });
     b.pop = 0.12; this.loose.push(b);
   }
   count(f) { return this.sets.get(f)?.list.length ?? 0; }
@@ -84,7 +84,7 @@ export class Gems {
     }
     this.mesh.count = k; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
-  collect(g, f) { this.fly.push({ x: g.x, y: g.y + 0.25, z: g.z, f, t: 0, color: g.color }); this.audio.play('powerup_pickup', { pos: _v.set(g.x, g.y, g.z), vol: 0.35, pitch: 1.6 + Math.random() * 0.4 }); }
+  collect(g, f) { this.fly.push({ x: g.x, y: g.y + 0.25, z: g.z, f, t: 0, color: g.color }); this.audio.play('gem', { pos: _v.set(g.x, g.y, g.z), vol: 0.5 }); }
   update(dt) {
     let k = 0;
     for (const p of [...this.fly]) {

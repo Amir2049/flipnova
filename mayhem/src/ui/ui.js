@@ -127,7 +127,7 @@ export class UI {
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · Start pause
       <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Bot AI ported from Ballistica by Eric Froemling (MIT) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
       "Cartoony jump and bounce" YoFrankie! © 2008 Blender Foundation (CC-BY 3.0); "2 High Quality Explosions" Michel Baradari (CC-BY 3.0);
-      "Free Crowd Cheering Sounds" Gregor Quendel (CC-BY 4.0); "Breeze" Sharm (CC-BY 3.0) — all modified. No music.</div></div>`;
+      "Free Crowd Cheering Sounds" Gregor Quendel (CC-BY 4.0); "Breeze" Sharm (CC-BY 3.0); "Fleshy Fight Sounds" Snabisch (OGA-BY 3.0) — all modified. No music.</div></div>`;
     const row = el('div', 'row-btns'); const b = this.button('BACK', () => this.title()); row.append(b); p.append(row);
     L.append(p); this.setNav([b]); this.show('help', 'title'); this.layers.title.classList.remove('on'); this.mode = 'help';
   }

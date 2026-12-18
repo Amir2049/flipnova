@@ -36,25 +36,20 @@ EV["jump"] = dict(volume=0.45, pitchVar=0.08, maxVoices=3, maxdur=0.45,
               [L("kenney_rpg/cloth2.ogg", gain=-2), L("qubodup_apricot/apricotjumpbounce-jump.ogg", gain=-10, pitch=0.95)],
               [L("kenney_rpg/cloth3.ogg", gain=-2), L("qubodup_apricot/apricotjumpbounce-jump.ogg", gain=-10, pitch=1.2)]])
 # landing: squishy clay (mud) + soft thud
-EV["land"] = dict(volume=0.5, pitchVar=0.1, maxVoices=4, maxdur=0.35,
-    variants=[[L(f"rubberduck_mud/mud_{m:02d}.ogg", gain=-3, pitch=1.15), L("qubodup_towel/wet_towel_on_floor-0%d.flac" % t, gain=-6)]
-              for m, t in ((1, 1), (5, 2), (7, 3), (9, 4))])
-EV["land_heavy"] = dict(volume=0.75, pitchVar=0.08, maxVoices=3, maxdur=0.6,
-    variants=[[L(f"qubodup_towel/wet_towel_on_floor-{t:02d}.flac", pitch=0.8), L(f"rubberduck_mud/mud_{m:02d}.ogg", gain=-4, pitch=0.85), L("rubberduck_bfh/bfh1_hit_0%d.ogg" % h, gain=-8, lp=900)]
-              for t, m, h in ((5, 3, 1), (6, 4, 2), (7, 10, 3))])
-# punches
+EV["land"] = dict(volume=0.45, pitchVar=0.1, maxVoices=4, maxdur=0.3,     # 2026-12-18: clean thud, no mud layer
+    variants=[[L("qubodup_towel/wet_towel_on_floor-0%d.flac" % t, lp=3500)] for t in (1, 2, 3, 4)])
+EV["land_heavy"] = dict(volume=0.7, pitchVar=0.08, maxVoices=3, maxdur=0.55,
+    variants=[[L(f"qubodup_towel/wet_towel_on_floor-{t:02d}.flac", pitch=0.85), L(f"starninjas_impact/impact.{i}.ogg", gain=-7, pitch=0.7, lp=1200)]
+              for t, i in ((5, 2), (6, 5), (7, 8))])
 EV["punch_swing"] = dict(volume=0.42, pitchVar=0.12, maxVoices=4, maxdur=0.3,
     variants=[[L("pyrano_whoosh/whoosh2_0.wav", pitch=p, start=s, dur=0.9, hp=300)] for p, s in ((3.0, 1.6), (3.4, 2.0), (2.7, 1.2), (3.2, 2.4))])
-EV["punch_hit"] = dict(volume=0.8, pitchVar=0.08, maxVoices=5, maxdur=0.42,
-    variants=[[L(h, gain=0), L(f"rubberduck_mud/mud_{m:02d}.ogg", gain=-8, pitch=1.3)] for h, m in zip(hits(1, 3, 6, 9, 12, 15), (11, 12, 13, 14, 15, 16))])
-EV["punch_hit_heavy"] = dict(volume=0.95, pitchVar=0.06, maxVoices=3, maxdur=0.75,
-    variants=[[L(h, gain=0, pitch=0.85), L(f"qubodup_splat/impactsplat0{s}.mp3.flac", gain=-5), L("rubberduck_bang/cannon_03.ogg", gain=-16, lp=500)]
-              for h, s in zip(hits(2, 5, 8, 20), (1, 3, 4, 6))])
-# grab / throw
-EV["grab"] = dict(volume=0.55, pitchVar=0.1, maxVoices=2, maxdur=0.4,
-    variants=[[L("kenney_rpg/dropLeather.ogg", gain=-2), L("kenney_rpg/cloth4.ogg", gain=-4)],
-              [L("kenney_rpg/clothBelt.ogg"), L("rubberduck_mud/mud_17.ogg", gain=-10, pitch=1.4)],
-              [L("kenney_rpg/clothBelt2.ogg"), L("rubberduck_mud/mud_18.ogg", gain=-10, pitch=1.4)]])
+EV["punch_hit"] = dict(volume=0.8, pitchVar=0.07, maxVoices=5, maxdur=0.4,     # fighting-game punches (Snabisch), no mud
+    variants=[[L("snabisch_fleshy/%s.flac" % n, pitch=p, hp=90)] for n, p in (("punch_1a", 1.0), ("punch_1b", 1.0), ("punch_alt-2a", 1.05), ("punch_alt-2b", 1.05), ("punch_1a", 1.15), ("punch_1b", 1.12))])
+EV["punch_hit_heavy"] = dict(volume=0.95, pitchVar=0.05, maxVoices=3, maxdur=0.6,
+    variants=[[L("snabisch_fleshy/%s.flac" % n, pitch=0.92), L("starninjas_impact/impact.%d.ogg" % i, gain=-8, pitch=0.75, lp=900)]
+              for n, i in (("hammer-1a", 1), ("hammer-1b", 3), ("hammer-arm-2a", 6), ("hammer-arm-2b", 9))])
+EV["grab"] = dict(volume=0.5, pitchVar=0.1, maxVoices=2, maxdur=0.35,
+    variants=[[L("kenney_rpg/dropLeather.ogg", gain=-2), L("kenney_rpg/cloth4.ogg", gain=-5)], [L("kenney_rpg/clothBelt.ogg")], [L("kenney_rpg/clothBelt2.ogg")]])
 EV["throw"] = dict(volume=0.55, pitchVar=0.08, maxVoices=3, maxdur=0.55,
     variants=[[L("pyrano_whoosh/whoosh2_0.wav", pitch=p, start=s, dur=1.6, hp=150)] for p, s in ((1.9, 1.0), (2.2, 1.6), (1.7, 0.6))])
 # bombs
@@ -67,8 +62,8 @@ EV["explosion"] = dict(volume=1.0, pitchVar=0.07, maxVoices=4, maxdur=2.2, peak=
               [L("baradari_explosions/explodemini.wav"), L("rubberduck_bang/bang_02.ogg", gain=-5), L("qubodup_splat/impactsplat02.mp3.flac", gain=-8, delay=30)],
               [L("baradari_explosions/explode.wav", pitch=0.85), L("rubberduck_bang/cannon_02.ogg", gain=-6, lp=700), L("rubberduck_mud/mud_20.ogg", gain=-6, pitch=0.7, delay=60)]])
 # bodies
-EV["body_impact"] = dict(volume=0.55, pitchVar=0.1, maxVoices=4, maxdur=0.45,
-    variants=[[L(f"qubodup_towel/wet_towel_on_floor-{t:02d}.flac"), L(f"rubberduck_mud/mud_{m:02d}.ogg", gain=-7)] for t, m in ((8, 21), (9, 22), (10, 23), (11, 24), (12, 25))])
+EV["body_impact"] = dict(volume=0.55, pitchVar=0.1, maxVoices=4, maxdur=0.4,
+    variants=[[L(f"starninjas_impact/impact.{i}.ogg", pitch=0.85, lp=3500), L(f"qubodup_towel/wet_towel_on_floor-{t:02d}.flac", gain=-6)] for i, t in ((2, 8), (4, 9), (7, 10), (10, 11))])
 EV["knockout"] = dict(volume=0.6, pitchVar=0.05, maxVoices=2, maxdur=1.4,
     variants=[[L("starninjas_ding/ding.4.ogg", gain=-3, pitch=1.4), L("starninjas_ding/ding.4.ogg", gain=-8, pitch=1.9, delay=120), L("starninjas_ding/ding.4.ogg", gain=-12, pitch=1.6, delay=260)],
               [L("starninjas_ding/ding.2.ogg", gain=-4, pitch=1.5, dur=1.0), L("starninjas_ding/ding.4.ogg", gain=-9, pitch=2.0, delay=150)]])
@@ -82,14 +77,12 @@ EV["eliminated"] = dict(volume=0.75, pitchVar=0.04, maxVoices=2, maxdur=1.6,
 EV["crowd_cheer"] = dict(volume=0.45, pitchVar=0.03, maxVoices=1, maxdur=3.2, fade=900,
     variants=[[L("quendel_crowd/Gregor Quendel - Crowd Cheering Sounds - 04 - Strong cheering - II - Short.mp3", start=s, dur=3.4)] for s in (0.4, 4.5, 8.5)])
 # power-ups
-EV["powerup_spawn"] = dict(volume=0.45, pitchVar=0.05, maxVoices=2, maxdur=0.9,
-    variants=[[L("rubberduck_100/spring_03.ogg", gain=-2), L("rubberduck_100/bell_02.ogg", gain=-9, pitch=1.5)],
-              [L("rubberduck_100/spring_04.ogg", gain=-2), L("rubberduck_100/bell_02.ogg", gain=-9, pitch=1.3)]])
-EV["powerup_pickup"] = dict(volume=0.6, pitchVar=0.03, maxVoices=2, maxdur=0.8,
-    variants=[[L("rubberduck_100/bell_02.ogg", pitch=1.6), L("rubberduck_100/bell_02.ogg", gain=-5, pitch=2.0, delay=90), L("kenney_ui/switch7.wav", gain=-6)]])
-EV["heal"] = dict(volume=0.55, pitchVar=0.03, maxVoices=2, maxdur=1.0,
-    variants=[[L("starninjas_ding/ding.4.ogg", pitch=1.2), L("starninjas_ding/ding.4.ogg", gain=-4, pitch=1.5, delay=110), L("starninjas_ding/ding.4.ogg", gain=-6, pitch=1.8, delay=220)]])
-# props
+EV["powerup_spawn"] = dict(volume=0.45, pitchVar=0.04, maxVoices=2, maxdur=0.7,
+    variants=[[L("kenney_iface/maximize_006.ogg")], [L("kenney_iface/maximize_008.ogg")]])
+EV["powerup_pickup"] = dict(volume=0.55, pitchVar=0.03, maxVoices=2, maxdur=0.7,
+    variants=[[L("kenney_iface/confirmation_001.ogg")], [L("kenney_iface/confirmation_002.ogg")], [L("kenney_iface/confirmation_004.ogg")]])
+EV["heal"] = dict(volume=0.5, pitchVar=0.03, maxVoices=2, maxdur=0.9,
+    variants=[[L("kenney_iface/glass_001.ogg"), L("kenney_iface/glass_002.ogg", gain=-5, delay=110)]])
 EV["crate_hit"] = dict(volume=0.4, pitchVar=0.1, maxVoices=4, maxdur=0.4, peak=-4,
     variants=[[L(f"qubodup_wood/impactwood0{i}.mp3.flac")] for i in range(1, 8)])
 EV["crate_break"] = dict(volume=0.8, pitchVar=0.06, maxVoices=3, maxdur=1.2,
@@ -106,16 +99,23 @@ EV["ambience_crowd"] = dict(volume=0.16, pitchVar=0, maxVoices=1, loop=True, max
 EV["ambience_wind"] = dict(volume=0.12, pitchVar=0, maxVoices=1, loop=True, maxdur=2.8, fade=0, fadein=0, peak=-6,
     variants=[[L("sharm_breeze/wind_0.ogg", lp=3000)]])
 # UI + match flow
-EV["ui_click"] = dict(volume=0.5, pitchVar=0.04, maxVoices=2, maxdur=0.25, variants=[[L(f"kenney_ui/click{i}.wav")] for i in (1, 2, 3)])
-EV["ui_hover"] = dict(volume=0.3, pitchVar=0.05, maxVoices=2, maxdur=0.2, variants=[[L(f"kenney_ui/rollover{i}.wav")] for i in (1, 2, 3, 4)])
-EV["ui_back"] = dict(volume=0.45, pitchVar=0.04, maxVoices=1, maxdur=0.25, variants=[[L("kenney_ui/switch2.wav")], [L("kenney_ui/switch3.wav")]])
-EV["countdown_tick"] = dict(volume=0.55, pitchVar=0.0, maxVoices=2, maxdur=0.5, variants=[[L("rubberduck_100/bell_02.ogg", dur=0.45)]])
+EV["ui_click"] = dict(volume=0.5, pitchVar=0.04, maxVoices=2, maxdur=0.25, variants=[[L(f"kenney_iface/click_00{i}.ogg")] for i in (1, 2, 3)])
+EV["ui_hover"] = dict(volume=0.3, pitchVar=0.05, maxVoices=2, maxdur=0.2, variants=[[L(f"kenney_iface/{n}.ogg")] for n in ("tick_001", "tick_002", "tick_004")])
+EV["ui_back"] = dict(volume=0.45, pitchVar=0.04, maxVoices=1, maxdur=0.3, variants=[[L("kenney_iface/back_001.ogg")], [L("kenney_iface/back_002.ogg")]])
+EV["countdown_tick"] = dict(volume=0.55, pitchVar=0.0, maxVoices=2, maxdur=0.4, variants=[[L("kenney_iface/select_002.ogg")]])
 EV["round_start"] = dict(volume=0.8, pitchVar=0.0, maxVoices=1, maxdur=1.4,     # ring bell: three quick strikes
     variants=[[L("rubberduck_100/bell_01.ogg", dur=0.5), L("rubberduck_100/bell_01.ogg", dur=0.5, delay=230), L("rubberduck_100/bell_01.ogg", delay=460)]])
 EV["round_win"] = dict(volume=0.6, pitchVar=0.0, maxVoices=1, maxdur=3.0, fade=1000,
     variants=[[L("rubberduck_100/bell_01.ogg", gain=-3), L("quendel_crowd/Gregor Quendel - Crowd Cheering Sounds - 04 - Strong cheering - II - Short.mp3", start=1.0, dur=3.2, gain=-2, delay=100)]])
 EV["match_win"] = dict(volume=0.7, pitchVar=0.0, maxVoices=1, maxdur=5.0, fade=1800,
     variants=[[L("rubberduck_100/gong_01.ogg", gain=-4), L("quendel_crowd/Gregor Quendel - Crowd Cheering Sounds - 04 - Strong cheering - II - Short.mp3", start=0.2, dur=5.2, delay=80)]])
+# mini games (2026-12-18): each gets a fitting sound instead of a pitched crate break
+EV["balloon_pop"] = dict(volume=0.75, pitchVar=0.1, maxVoices=3, maxdur=0.5, variants=[[L("balloon_sounds/balloon_pop.flac")], [L("balloon_sounds/balloon_pop.flac", pitch=1.15)]])
+EV["pop"] = dict(volume=0.55, pitchVar=0.12, maxVoices=4, maxdur=0.35, variants=[[L(f"megaboots_pops/pop{i}.ogg")] for i in (1, 2, 3)])
+EV["gem"] = dict(volume=0.4, pitchVar=0.08, maxVoices=4, maxdur=0.5, variants=[[L(f"kenney_iface/{n}.ogg")] for n in ("glass_002", "glass_004", "pluck_001", "pluck_002")])
+EV["bell"] = dict(volume=0.8, pitchVar=0.0, maxVoices=1, maxdur=1.2, variants=[[L("rubberduck_100/bell_01.ogg", dur=0.5), L("rubberduck_100/bell_01.ogg", delay=200)]])
+EV["stamp"] = dict(volume=1.0, pitchVar=0.06, maxVoices=3, maxdur=0.8,
+    variants=[[L(f"snabisch_fleshy/hammer-1a.flac", pitch=0.7), L("starninjas_impact/impact.%d.ogg" % i, pitch=0.6, gain=-3, lp=800), L("qubodup_towel/wet_towel_on_floor-05.flac", gain=-4, pitch=0.7)] for i in (1, 5)])
 # NOTE: effort_grunt / hurt_vocal deliberately have no files yet: the only male vocal packs found were CC-BY-SA;
 # the game calls them, the engine skips silently.
 
@@ -175,9 +175,9 @@ def render(name, k, layers, spec):
         run(["ffmpeg", "-y", "-hide_banner", "-i", lt, "-af", f"afade=t=out:st={md - 2 * xf}:d={xf},afade=t=in:d=0.001", tmp])
         os.remove(lt)
     peak = float(re.search(r"max_volume: (-?[\d.]+) dB", run(["ffmpeg", "-hide_banner", "-i", tmp, "-af", "volumedetect", "-f", "null", "-"])).group(1))
-    gain = spec.get("peak", -1.5) - peak
+    gain = min(spec.get("peak", -3.0), -3.0) - peak   # -3 dB headroom: the Vorbis encode overshoots by up to 2.5 dB
     out = f"{name}_{k + 1}.ogg"
-    run(["ffmpeg", "-y", "-hide_banner", "-i", tmp, "-af", f"volume={gain:.2f}dB", "-c:a", "libvorbis", "-q:a", "4", os.path.join(OUT, out)])
+    run(["ffmpeg", "-y", "-hide_banner", "-i", tmp, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.7:attack=1:release=30:level=disabled", "-c:a", "libvorbis", "-q:a", "4", os.path.join(OUT, out)])
     os.remove(tmp)
     return out
 

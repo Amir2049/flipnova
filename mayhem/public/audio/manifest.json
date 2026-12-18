@@ -27,7 +27,7 @@
   ]
  },
  "land": {
-  "volume": 0.5,
+  "volume": 0.45,
   "pitchVar": 0.1,
   "maxVoices": 4,
   "files": [
@@ -38,7 +38,7 @@
   ]
  },
  "land_heavy": {
-  "volume": 0.75,
+  "volume": 0.7,
   "pitchVar": 0.08,
   "maxVoices": 3,
   "files": [
@@ -60,7 +60,7 @@
  },
  "punch_hit": {
   "volume": 0.8,
-  "pitchVar": 0.08,
+  "pitchVar": 0.07,
   "maxVoices": 5,
   "files": [
    "audio/punch_hit_1.ogg",
@@ -73,7 +73,7 @@
  },
  "punch_hit_heavy": {
   "volume": 0.95,
-  "pitchVar": 0.06,
+  "pitchVar": 0.05,
   "maxVoices": 3,
   "files": [
    "audio/punch_hit_heavy_1.ogg",
@@ -83,7 +83,7 @@
   ]
  },
  "grab": {
-  "volume": 0.55,
+  "volume": 0.5,
   "pitchVar": 0.1,
   "maxVoices": 2,
   "files": [
@@ -139,8 +139,7 @@
    "audio/body_impact_1.ogg",
    "audio/body_impact_2.ogg",
    "audio/body_impact_3.ogg",
-   "audio/body_impact_4.ogg",
-   "audio/body_impact_5.ogg"
+   "audio/body_impact_4.ogg"
   ]
  },
  "knockout": {
@@ -182,7 +181,7 @@
  },
  "powerup_spawn": {
   "volume": 0.45,
-  "pitchVar": 0.05,
+  "pitchVar": 0.04,
   "maxVoices": 2,
   "files": [
    "audio/powerup_spawn_1.ogg",
@@ -190,15 +189,17 @@
   ]
  },
  "powerup_pickup": {
-  "volume": 0.6,
+  "volume": 0.55,
   "pitchVar": 0.03,
   "maxVoices": 2,
   "files": [
-   "audio/powerup_pickup_1.ogg"
+   "audio/powerup_pickup_1.ogg",
+   "audio/powerup_pickup_2.ogg",
+   "audio/powerup_pickup_3.ogg"
   ]
  },
  "heal": {
-  "volume": 0.55,
+  "volume": 0.5,
   "pitchVar": 0.03,
   "maxVoices": 2,
   "files": [
@@ -285,8 +286,7 @@
   "files": [
    "audio/ui_hover_1.ogg",
    "audio/ui_hover_2.ogg",
-   "audio/ui_hover_3.ogg",
-   "audio/ui_hover_4.ogg"
+   "audio/ui_hover_3.ogg"
   ]
  },
  "ui_back": {
@@ -328,6 +328,53 @@
   "maxVoices": 1,
   "files": [
    "audio/match_win_1.ogg"
+  ]
+ },
+ "balloon_pop": {
+  "volume": 0.75,
+  "pitchVar": 0.1,
+  "maxVoices": 3,
+  "files": [
+   "audio/balloon_pop_1.ogg",
+   "audio/balloon_pop_2.ogg"
+  ]
+ },
+ "pop": {
+  "volume": 0.55,
+  "pitchVar": 0.12,
+  "maxVoices": 4,
+  "files": [
+   "audio/pop_1.ogg",
+   "audio/pop_2.ogg",
+   "audio/pop_3.ogg"
+  ]
+ },
+ "gem": {
+  "volume": 0.4,
+  "pitchVar": 0.08,
+  "maxVoices": 4,
+  "files": [
+   "audio/gem_1.ogg",
+   "audio/gem_2.ogg",
+   "audio/gem_3.ogg",
+   "audio/gem_4.ogg"
+  ]
+ },
+ "bell": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "files": [
+   "audio/bell_1.ogg"
+  ]
+ },
+ "stamp": {
+  "volume": 1.0,
+  "pitchVar": 0.06,
+  "maxVoices": 3,
+  "files": [
+   "audio/stamp_1.ogg",
+   "audio/stamp_2.ogg"
   ]
  }
 }

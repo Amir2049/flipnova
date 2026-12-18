@@ -276,7 +276,7 @@ export class ModeWorld {
     const fuseMat = new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.9, depthWrite: false });
     const fuse = new THREE.Mesh(new THREE.RingGeometry(r + 0.14, r + 0.28, 48), fuseMat); fuse.rotation.x = -Math.PI / 2; fuse.position.y = 0.03;
     grp.add(disc, rim, fuse); grp.position.set(x, 0, z); grp.scale.setScalar(0.01); this._add(grp);
-    g.vfx.puff(x, 0.1, z, { count: 10, color: 0xe8d8c0, size: 0.3, speed: 2, flat: true }); g.audio.play('bounce_pad', { pos: grp.position, vol: 0.7, pitch: 0.8 + g.rng.next() * 0.3 });
+    g.vfx.puff(x, 0.1, z, { count: 10, color: 0xe8d8c0, size: 0.3, speed: 2, flat: true }); g.audio.play('pop', { pos: grp.position, vol: 0.8, pitch: 0.8 });
     let t = 0, frac = 1, shown = 1, sinkT = -1, owner = null;
     this.anims.push((dt) => {
       t += dt;
@@ -288,7 +288,7 @@ export class ModeWorld {
       return true;
     });
     return {
-      set: (color, f) => { if (color && owner !== color && !owner?.equals?.(color)) { g.vfx.puff(x, 0.2, z, { count: 8, color: color.getHex(), size: 0.22, speed: 1.6 }); g.audio.play('powerup_pickup', { pos: grp.position, vol: 0.5, pitch: 1.3 }); } owner = color || null; frac = f; },
+      set: (color, f) => { if (color && owner !== color && !owner?.equals?.(color)) { g.vfx.puff(x, 0.2, z, { count: 8, color: color.getHex(), size: 0.22, speed: 1.6 }); g.audio.play('pop', { pos: grp.position, vol: 0.7, pitch: 1.3 }); } owner = color || null; frac = f; },
       sink: () => { sinkT = 0; },
     };
   }
@@ -305,7 +305,7 @@ export class ModeWorld {
       t += dt;
       if (hit < 0) {
         const y = Math.max(0.4, 7 - 22 * t * t); grp.position.y = y;
-        if (y <= 0.4) { hit = 0; if (f.alive) this.flatten(f); else { g.audio.play('land_heavy', { pos: grp.position, vol: 1, pitch: 0.7 }); g.camera.shake(0.45); }
+        if (y <= 0.4) { hit = 0; g.audio.play('stamp', { pos: grp.position, vol: 1 }); if (f.alive) this.flatten(f); else g.camera.shake(0.45);
           g.vfx.puff(x, 0.1, z, { count: 16, color: 0xe8d8c0, size: 0.4, speed: 3, flat: true }); grp.scale.set(1.15, 0.8, 1.15); }
         return true;
       }
