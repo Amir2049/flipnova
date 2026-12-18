@@ -26,6 +26,7 @@ export const TUNE = {
   uphillSlow: 0.2, downhillBoost: 0.1, motorAccel: 36, brakeIdle: 9.6,
   topSpeed: 6.45,
   punchKnock: 1.2,   // game-feel: punch knockback x Ballistica's (hits read further)
+  punchShove: 1.75,  // m/s before takeHit's x0.75: the least a landed (non-KO) punch pushes a mass-1 wrestler
   // game-feel assist on top of the Ballistica roller motor (ODE): pull the body's ground velocity toward the stick
   // so starts, reversals and turns answer faster. rate = 1/s, cap = m/s per step, speed = m/s at full stick
   assist: { rate: 7, cap: 0.3, speed: 4.6, turn: 1.5 },   // turn: x stand-joint stiffness (facing speed)
@@ -528,7 +529,12 @@ export class Fighter {
     this.fistVel.set(v.x + this.fistV.x * c / P.step + this.fistV.z * sn / P.step - avel * (this.fist.z - t.z),
       v.y + this.fistV.y / P.step,
       v.z - this.fistV.x * sn / P.step + this.fistV.z * c / P.step + avel * (this.fist.x - t.x));
-    if (!punching) return;
+    if (!punching) { this._smearP = null; return; }
+    // the strike leaves a claymation smear behind the fist (a stretched clay piece in the glove's colour)
+    if (ms >= 88 && ms < 190) {
+      if (!this._smearP) this._smearP = this.fist.clone();
+      else if (this._smearP.distanceTo(this.fist) > 0.07) { this.game.vfx.smear(this._smearP, this.fist, this.clayColor('fist'), 0.15 * this.scale); this._smearP.copy(this.fist); }
+    }
     this.punchSteps--; this.punchMs += P.step;
     if (ms > P.regionDelay * 1000) this._punchRegion(ms);
   }
@@ -552,14 +558,22 @@ export class Fighter {
       // RigidBody::ApplyImpulse: force along the fist's motion, y doubled, x1.8, for one step, on the
       // Ballistica body mass (1.392 kg for a whole spaz)
       const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter * TUNE.punchKnock);
+      // game feel (docs/GAME_FEEL.md, "Hits"): every landed punch visibly shoves. A standing jab used to move its
+      // target 0.3 m/s, which read as the fist passing through. Floor on the horizontal push (heavier wrestlers move
+      // less); shields and Kiln gifts still scale it in takeHit. Knock-outs keep the Ballistica impulse.
+      if (h.koTime <= 0) {
+        const hz = Math.hypot(dv.x, dv.z), floor = TUNE.punchShove * (1 + h.hp / 350) / Math.sqrt(Math.max(0.7, o.def.mass));
+        if (hz < floor) { const ux = hz > 1e-4 ? dv.x / hz : this.punchDir.x, uz = hz > 1e-4 ? dv.z / hz : this.punchDir.z; dv.x = ux * floor; dv.z = uz * floor; }
+      }
       o.takeHit(h.hp, dv, this, 'punch', { ko: h.koTime, at: c });
       this.lastPunch = { ms: Math.round(ms), power: +power.toFixed(3), angular: +this.pmAng.toFixed(3), linear: +linear.toFixed(2), hp: Math.round(h.hp), ko: +h.koTime.toFixed(2), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)) };
-      g.hitStop(0.045 + Math.min(0.08, h.hp / 5000));
+      g.hitStop(0.06 + Math.min(0.1, h.hp / 3500));   // 60 ms for a jab .. 160 ms for a heavy hit (combat-design / game-feel tiers)
       g.camera.shake(0.15 + h.hp / 1600);
+      g.camera.kick(fdir, 0.6 + Math.min(1.4, h.hp / 250));   // the frame jolts the way the blow travels
       g.camera.punch(0.02 + Math.min(0.07, h.hp / 7000));   // zoom punch, bigger for heavy hits
       o.hitFlash = Math.min(1, 0.5 + h.hp / 700);
       g.rumble(this, 0.25 + h.hp / 1500, 60); g.rumble(o, 0.4 + h.hp / 900, 110);
-      g.vfx.impact(c.x, c.y, c.z, h.hp);
+      g.vfx.impact(c.x, c.y, c.z, h.hp, fdir, o.clayColor('body'));
       // spaz.py punch sounds by damage: >= 500 strong, >= 100 normal, else weak (here: the normal set, higher and softer)
       if (h.hp >= 500) g.audio.play('punch_hit_heavy', { pos: c, vol: 1 });
       else if (h.hp >= 100) g.audio.play('punch_hit', { pos: c, vol: clamp(0.5 + h.hp / 600, 0.5, 1) });
@@ -630,7 +644,11 @@ export class Fighter {
     if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
     if (attacker === this) this.lastSelfHitT = g.time;
     if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; this.emo.grudge = 4; this.emo.grudgeOn = attacker; this.emo.laugh = 0; if (dmg > 300) this.emo.surprise = 0.5; }
-    this.anim.hit(Math.min(1.4, dmg / 260));
+    {   // the reaction pose leans the way the blow pushes (our own frame: x = our left, z = forward)
+      const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), hx = dv.x || 0, hz = dv.z || 0;
+      const k = cause === 'punch' ? Math.min(1.4, 0.55 + dmg / 300) : Math.min(1.4, dmg > 20 ? 0.3 + dmg / 260 : dmg / 260);
+      this.anim.hit(k, hx * c - hz * sn, hx * sn + hz * c);
+    }
     if (this.holding) this.dropHeld();
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
     if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }
@@ -992,6 +1010,16 @@ export class Fighter {
       grudge: Math.min(1, e.grudge), gloat: Math.min(1, e.gloat), laugh: Math.min(1, e.laugh * 1.5), surprise: Math.min(1, e.surprise * 2),
       carried: !!this.heldBy, danger: this._danger(),
     };
+  }
+
+  /** our clay colour for effects: 'fist' = gloves or taped fists if we wear any, else the skin; 'body' = the skin */
+  clayColor(part = 'body') {
+    this._clayCols ??= {};
+    if (this._clayCols[part] !== undefined) return this._clayCols[part];
+    const mats = []; this.model.traverse((o) => { if (o.isMesh) for (const x of [].concat(o.material)) if (x.color) mats.push(x); });
+    const by = (re) => mats.find((m) => re.test(m.name || ''));
+    const m = (part === 'fist' ? by(/_(glove|fist)$/) : null) || by(/_(skin|head)$/) || mats[0];
+    return (this._clayCols[part] = m ? m.color.getHex() : 0xc98a5c);
   }
 
   /** white hit flash on our own clay materials (cloned per fighter in assets.js), fading in ~0.12 s */

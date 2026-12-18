@@ -94,7 +94,8 @@ export class Game {
       buildOdeArena(this.ode, this.arena.layout, this.arena.shape);
       this._odeAcc = 0;
     }
-    if (!this.vfx) this.vfx = new VFX(this.scene, this.rng, { stepFps: this.settings.stopMotion });
+    // particles are cosmetic: their own seeded generator, so how many sparks a hit throws never changes a round
+    if (!this.vfx) this.vfx = new VFX(this.scene, new RNG(((this.opts.seed ?? 1234) ^ 0x2c1b3c6d) >>> 0), { stepFps: this.settings.stopMotion });
     this.items = new Items(this);
     this.kiln?.dispose(); this.kiln = new KilnJars(this);   // our side surprise boxes (kiln.js)
     this.fighters = [];

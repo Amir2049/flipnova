@@ -81,6 +81,52 @@ def zig(points, r):
     return [cap(a, b, r) for a, b in zip(points, points[1:])]
 
 
+def paint(ob, material, test):
+    """give the faces of an already sculpted part whose centre passes test(world point) another clay colour
+    (a costume painted onto the same clay surface: exact, no second shell, no z-fighting)"""
+    names = [m.name for m in ob.data.materials]
+    if material.name not in names:
+        ob.data.materials.append(material); names.append(material.name)
+    i, mw, n = names.index(material.name), ob.matrix_world, 0
+    for f in ob.data.polygons:
+        if test(mw @ f.center):
+            f.material_index = i; n += 1
+    return n
+
+
+def cut(ob, co, no):
+    """bisect a sculpted part with a plane, so a costume edge painted there is a clean line, not a zigzag of faces"""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector(co), plane_no=Vector(no))
+    bm.to_mesh(ob.data); bm.free(); ob.data.update()
+
+
+def loop_at(ob, z, eps=1e-4):
+    """(world point, world normal) of the vertices a cut() left on the plane z, sorted around the body"""
+    mw, nm = ob.matrix_world, ob.matrix_world.to_3x3()
+    out = [(mw @ v.co, (nm @ v.normal).normalized()) for v in ob.data.vertices if abs((mw @ v.co).z - z) < eps]
+    return sorted(out, key=lambda q: math.atan2(q[0].y, q[0].x))
+
+
+def surface_arc(ob, centre, a0, a1, n):
+    """points on a part's surface along an arc over it in the YZ plane through `centre` (front -Y, over the top, to +Y)"""
+    c, inv, out = Vector(centre), ob.matrix_world.inverted(), []
+    for i in range(n + 1):
+        a = a0 + (a1 - a0) * i / n
+        d = Vector((0, -math.cos(a), math.sin(a)))
+        ok, loc, nrm, _ = ob.ray_cast(inv @ (c + d * 1.5), (inv.to_3x3() @ -d).normalized())
+        if ok:
+            out.append((ob.matrix_world @ loc, (ob.matrix_world.to_3x3() @ nrm).normalized()))
+    return out
+
+
+def seg_d(p, a, b):
+    a, b = Vector(a), Vector(b); ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+    return (p - (a + ab * t)).length
+
+
 def cape_shell(name, color, r_off, thick, seed, A=math.radians(112)):
     """a flared clay cape hanging from the shoulders, behind the body: a cone segment with a scalloped
     hem, solidified and passed through clay_finish (voxel remesh, pressure lumps)"""
@@ -118,6 +164,8 @@ def relampago():
         ell((0, 0, 0.47), (0.16, 0.125, 0.13)), ell((0, -0.02, 0.43), (0.14, 0.12, 0.1))] +   # bare pear chest
         both(lambda s: [cap((0.15 * s, 0, 0.52), (0.25 * s, -0.03, 0.38), 0.048),          # short arms
                         ball((0.265 * s, -0.04, 0.34), 0.068)]), thumbs=10, seed=5))         # mitten fists
+    # taped fists in the boot yellow: the punching hand reads against skin, mask and pants from the game camera
+    P.append(region("rel_glove", C["boot"], both(lambda s: [ball((0.267 * s, -0.042, 0.338), 0.08)]), thumbs=3, seed=19))
     P.append(region("rel_band", C["band"], both(lambda s: [cap((0.232 * s, -0.025, 0.405), (0.25 * s, -0.035, 0.375), 0.052)]), thumbs=2, seed=7))
     P.append(region("rel_pants", C["pants"], [ell((0, 0, 0.33), (0.165, 0.13, 0.085))] +
                     both(lambda s: [cap((0.08 * s, 0, 0.3), (0.095 * s, 0, 0.15), 0.07), ball((0.095 * s, 0, 0.18), 0.078)]), thumbs=8, seed=9))
@@ -153,6 +201,32 @@ def titan():
         both(lambda s: [ball((0.38 * s, 0.02, 0.7), 0.15), cap((0.4 * s, 0, 0.66), (0.48 * s, -0.05, 0.4), 0.105),
                         ball((0.5 * s, -0.08, 0.31), 0.145)]), thumbs=14, seed=21, voxel=0.01))
     P.append(region("tit_tape", C["tape"], both(lambda s: [cap((0.47 * s, -0.05, 0.43), (0.49 * s, -0.065, 0.39), 0.112)]), thumbs=2, seed=22))
+    # taped fists: big cream balls of tape around the skin fists, so a punch reads from the game camera
+    P.append(region("tit_fist", C["tape"], both(lambda s: [ball((0.5 * s, -0.082, 0.308), 0.162)]), thumbs=4, seed=27, voxel=0.01))
+    # a one-piece wrestling singlet in the trunks colour: the belly is the singlet (the skin clay cut clean at a
+    # chest line and recoloured below it, with a rolled clay rim on the cut), and two flat clay straps are laid
+    # over the shoulders. Breaks the terracotta boulder into head / bare chest and arms / singlet / taped fists.
+    skin, NECK = P[0], 0.5
+    def arm_or_head(p):
+        for s in (1, -1):
+            if seg_d(p, (0.4 * s, 0, 0.66), (0.48 * s, -0.05, 0.4)) < 0.16 or (p - Vector((0.38 * s, 0.02, 0.7))).length < 0.18 or (p - Vector((0.5 * s, -0.08, 0.31))).length < 0.21:
+                return True
+        return ((p.x - HC[0]) / HS[0]) ** 2 + ((p.y - HC[1]) / HS[1]) ** 2 + ((p.z - HC[2]) / HS[2]) ** 2 < 1.25
+    cut(skin, (0, 0, NECK), (0, 0, 1))
+    trunks_mat = clay_material("tit_trunks", C["trunks"], 0.8)
+    n = paint(skin, trunks_mat, lambda p: p.z < NECK and not arm_or_head(p))
+    paint(skin, clay_material("tit_fist", C["tape"]), lambda p: any((p - Vector((0.5 * s, -0.08, 0.31))).length < 0.175 for s in (1, -1)))   # no skin between tape and fist
+    rim = [v for v in loop_at(skin, NECK) if not arm_or_head(v[0])]
+    rim_l = [ball(tuple(co + no * 0.004), 0.016) for co, no in rim[::2]]
+    straps = []
+    for sx in (1, -1):
+        prev = None
+        for co, no in surface_arc(skin, (0.2 * sx, 0.02, 0.6), -0.25, math.pi + 0.25, 40):
+            if co.z < NECK - 0.005 or (arm_or_head(co) and co.z > 0.78): continue
+            if prev is None or (co - prev).length > 0.016:
+                straps.append(ell(tuple(co + no * 0.009), (0.038, 0.038, 0.013), rot=Vector((0, 0, 1)).rotation_difference(no))); prev = co
+    P.append(region("tit_strap", C["trunks"], rim_l + straps, thumbs=1, seed=28, lumpiness=0.35, voxel=0.005))
+    print(f"[titan] singlet faces: {n}, rim balls {len(rim_l)}, strap lumps {len(straps)}")
     P.append(region("tit_trunks", C["trunks"], [ell((0, 0, 0.3), (0.31, 0.25, 0.13))] +
                     both(lambda s: [ball((0.15 * s, 0, 0.2), 0.11)]), thumbs=8, seed=23, voxel=0.01))
     P.append(region("tit_boot", C["boot"], both(lambda s: [cap((0.15 * s, 0, 0.16), (0.155 * s, -0.02, 0.07), 0.095), ell((0.155 * s, -0.06, 0.05), (0.11, 0.15, 0.055))]), thumbs=4, seed=24))
@@ -238,6 +312,8 @@ def sonrisa():
         [cap((0.34 + 0.014 * k, -0.06, 0.62 + 0.03 * k), (0.345 + 0.014 * k, -0.075, 0.635 + 0.03 * k), 0.005) for k in range(4)] + \
         both(lambda s: [cap((0.09 * s + 0.015 * (k % 2) * s, -0.072, 0.16 + 0.025 * k), (0.1 * s + 0.015 * (k % 2) * s, -0.078, 0.172 + 0.025 * k), 0.005) for k in range(4)])
     P.append(region("son_stubble", C["stub"], stub + hairs, thumbs=0, seed=53, lumpiness=0.1, voxel=0.0035))
+    # a big white mascot glove with a cuff on the free hand (the other one holds the foam finger)
+    P.append(region("son_glove", "#f2ede2", [ball((-0.288, -0.042, 0.318), 0.088), cap((-0.272, -0.035, 0.37), (-0.262, -0.032, 0.395), 0.062)], thumbs=3, seed=68))
     # sports jersey with a round belly, white stripes; shorts; hairy shins; big sneakers
     P.append(region("son_jersey", C["jersey"], [ell((0, 0, 0.42), (0.19, 0.155, 0.15)), ell((0, -0.04, 0.37), (0.17, 0.15, 0.11))] +
                     both(lambda s: [ball((0.17 * s, 0, 0.5), 0.065)]), thumbs=8, seed=54))

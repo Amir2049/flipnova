@@ -165,12 +165,19 @@ export function makeClayMaterial(o = {}) {
         #endif
         vec4 clayTri(vec3 p, vec3 w){ return texture2D(uClayTex,p.zy)*w.x + texture2D(uClayTex,p.xz)*w.y + texture2D(uClayTex,p.xy)*w.z; }
         vec3 clayPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection) {
-          vec3 vSigmaX = normalize(dFdx(surf_pos)); vec3 vSigmaY = normalize(dFdy(surf_pos)); vec3 vN = surf_norm;
+          vec3 dpx = dFdx(surf_pos), dpy = dFdy(surf_pos);
+          if (dot(dpx, dpx) < 1e-14 || dot(dpy, dpy) < 1e-14) return surf_norm;   // degenerate quad at a silhouette: no NaN normal
+          vec3 vSigmaX = normalize(dpx); vec3 vSigmaY = normalize(dpy); vec3 vN = surf_norm;
           vec3 R1 = cross(vSigmaY, vN); vec3 R2 = cross(vN, vSigmaX);
           float fDet = dot(vSigmaX, R1) * faceDirection;
           vec3 vGrad = sign(fDet) * (dHdxy.x * R1 + dHdxy.y * R2);
-          return normalize(abs(fDet) * surf_norm - vGrad); }`)
+          vec3 n = abs(fDet) * surf_norm - vGrad;
+          return dot(n, n) > 1e-12 ? normalize(n) : surf_norm; }`)
       .replace('#include <lights_physical_pars_fragment>', LIGHT_CHUNK)
+      // HDR fireflies: one NaN/Inf or extreme sample at a silhouette survives the 4x MSAA resolve as a white dot
+      // after tone mapping (seen on every wrestler's outline at game distance). Sanitise and cap the radiance.
+      .replace('#include <opaque_fragment>', `outgoingLight = (any(isnan(outgoingLight)) || any(isinf(outgoingLight))) ? diffuseColor.rgb * 0.4 : min(outgoingLight, vec3(6.0));
+        #include <opaque_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 clayW = pow(abs(normalize(vClayNrm)), vec3(4.0)); clayW /= dot(clayW, vec3(1.0));
         vec4 clayA = clayTri(vClayPos * uClayScale, clayW);

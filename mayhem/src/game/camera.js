@@ -29,6 +29,11 @@ export class GroupCamera {
   }
   shake(a) { this.shakeAmt += 0.12 * a * 6 * this.shakeMul; }   // original adds 0.12*amount; our callers pass 0..1; shakeMul = setting (0 = off)
   punch(a = 0.12) { this.zoomPunch = Math.max(this.zoomPunch, a); }
+  /** directional kick: the shake spring is pushed the way a blow travels (world dir), then springs back past rest */
+  kick(dir, a = 1) {
+    const l = Math.hypot(dir.x, dir.z) || 1, k = 0.0022 * a * this.shakeMul;
+    this.shakeV.x += (dir.x / l) * k; this.shakeV.z += (dir.z / l) * k * 0.6; this.shakeV.y -= k * 0.35;
+  }
   _r() { this._seed = (this._seed * 1103515245 + 12345) & 0x7fffffff; return this._seed / 0x7fffffff; }   // deterministic
   get trauma() { return this.shakeAmt; }
 

@@ -54,7 +54,7 @@ export class VFX {
     pool.ps.push({
       p: new THREE.Vector3(o.x, o.y, o.z), v: new THREE.Vector3(o.vx || 0, o.vy || 0, o.vz || 0),
       size: o.size || 0.3, life: o.life || 0.8, age: 0, grav: o.grav ?? 0, drag: o.drag ?? 2,
-      rot: new THREE.Vector3(r.range(0, 6), r.range(0, 6), r.range(0, 6)), spin: new THREE.Vector3(...(o.spin || [r.range(-6, 6), r.range(-6, 6), r.range(-6, 6)])),
+      rot: o.rot ? new THREE.Vector3(o.rot.x, o.rot.y, o.rot.z) : new THREE.Vector3(r.range(0, 6), r.range(0, 6), r.range(0, 6)), spin: new THREE.Vector3(...(o.spin || [r.range(-6, 6), r.range(-6, 6), r.range(-6, 6)])),
       color: new THREE.Color(o.color ?? 0xffffff), grow: o.grow ?? 0.25, sx: o.sx ?? 1, sy: o.sy ?? 1, bounce: o.bounce,
     });
   }
@@ -67,14 +67,41 @@ export class VFX {
         size: size * r.range(0.6, 1.3), life: r.range(0.4, 0.75), drag: 4.5, color: _c.set(color).offsetHSL(0, 0, r.range(-0.05, 0.05)).getHex(), grav: -0.6 });
     }
   }
-  impact(x, y, z, dmg) {
-    const r = this.rng;
-    const n = 3 + Math.min(6, (dmg / 80) | 0);
+  /**
+   * a blow landing at (x,y,z). dir = the way the fist travels (world, optional), body = the victim's clay colour.
+   * One big flat clay "smack" star at the contact, stars and clay crumbs sprayed on through the victim in a cone,
+   * a small puff left behind on the attacker's side (not over the victim's face). Counts scale with the damage.
+   */
+  impact(x, y, z, dmg, dir = null, body = null) {
+    const r = this.rng, heavy = Math.min(1, dmg / 400);
+    const d = dir && Math.hypot(dir.x, dir.z) > 1e-3 ? _p.set(dir.x, 0, dir.z).normalize().clone() : null;
+    // the smack: a big flat star, turned to face up and back toward the high game camera, held for ~3 stop-motion frames
+    _q.setFromUnitVectors(_s.set(0, 0, 1), new THREE.Vector3(0, 0.75, 0.66).normalize());
+    _e.setFromQuaternion(_q);
+    this.emit('star', { x, y: y + 0.05, z, size: 0.34 + 0.3 * heavy, life: 0.12 + 0.06 * heavy, grow: 0.15, drag: 0, rot: { x: _e.x, y: _e.y, z: r.range(0, 1.2) }, spin: [0, 0, 0], sy: 1, color: r.pick([0xfff2b0, 0xffe27a]) });
+    const n = 4 + Math.min(7, (dmg / 70) | 0);
     for (let i = 0; i < n; i++) {
-      const a = r.range(0, Math.PI * 2), e = r.range(-0.4, 0.9), s = r.range(4, 7);
-      this.emit('star', { x, y, z, vx: Math.cos(a) * Math.cos(e) * s, vy: Math.sin(e) * s + 1.5, vz: Math.sin(a) * Math.cos(e) * s, size: r.range(0.1, 0.17), life: r.range(0.35, 0.6), drag: 5, color: r.pick([0xffd23a, 0xfff2b0, 0xff9e3a]) });
+      let vx, vz; const s = r.range(3.5, 7), e = r.range(-0.1, 0.8);
+      if (d) { const a = Math.atan2(d.z, d.x) + r.range(-0.75, 0.75); vx = Math.cos(a) * Math.cos(e) * s; vz = Math.sin(a) * Math.cos(e) * s; }
+      else { const a = r.range(0, Math.PI * 2); vx = Math.cos(a) * Math.cos(e) * s; vz = Math.sin(a) * Math.cos(e) * s; }
+      this.emit('star', { x, y, z, vx, vy: Math.sin(e) * s + 1.5, vz, size: r.range(0.08, 0.14), life: r.range(0.3, 0.5), drag: 5, color: r.pick([0xffd23a, 0xfff2b0, 0xff9e3a]) });
     }
-    this.puff(x, y, z, { count: 4, color: 0xffffff, size: 0.25, speed: 2.5 });
+    // clay crumbs knocked off the victim: they fly on the way the blow went, fall and bounce
+    const crumbs = 2 + Math.round(5 * heavy);
+    for (let i = 0; i < crumbs; i++) {
+      const a = (d ? Math.atan2(d.z, d.x) : r.range(0, 6.28)) + r.range(-0.9, 0.9), s = r.range(2, 4.5);
+      this.emit('chunk', { x, y, z, vx: Math.cos(a) * s, vy: r.range(2, 4.5), vz: Math.sin(a) * s, size: r.range(0.05, 0.09), life: r.range(0.7, 1.1), drag: 0.6, grav: 18, grow: 0, bounce: true,
+        color: _c.set(body ?? 0xc98a5c).offsetHSL(0, 0, r.range(-0.08, 0.04)).getHex() });
+    }
+    const bx = d ? x - d.x * 0.18 : x, bz = d ? z - d.z * 0.18 : z;
+    this.puff(bx, y, bz, { count: 3, color: 0xffffff, size: 0.18, speed: 1.8 });
+  }
+  /** a claymation smear: one stretched clay piece from a to b (a fist mid-swing), in the fist's colour, ~2 frames */
+  smear(a, b, color = 0xfff1d6, width = 0.16) {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
+    if (len < 0.05) return;
+    _q.setFromUnitVectors(_s.set(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len)); _e.setFromQuaternion(_q);
+    this.emit('blob', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, size: width, sy: (len + width * 0.6) / width, life: 0.085, grow: 0.01, drag: 0, rot: { x: _e.x, y: _e.y, z: _e.z }, spin: [0, 0, 0], color });
   }
   spark(x, y, z) {
     const r = this.rng;

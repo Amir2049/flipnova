@@ -52,7 +52,7 @@ export class Animator {
     this.t = 0;
     this.blinkT = 2; this.blink = 0;
     this.squash = 0; this.squashV = 0;
-    this.flinch = 0;
+    this.flinch = 0; this.flinchX = 0; this.flinchZ = -1;   // hit reaction: strength, push direction in our own frame (x = our left, z = forward)
     this.lean = 0;
     this.runAmt = 0; this.gearAmt = 0; this.skidAmt = 0; this.strain = 0; this.idleAmt = 0;
     this.airBlend = 0;
@@ -128,7 +128,13 @@ export class Animator {
   landed(speed) {
     this.squashV -= clamp(speed / 14, 0.05, 0.9) * 5.5;
   }
-  hit(strength = 1) { this.flinch = Math.min(1.4, this.flinch + strength); }
+  /** a hit landed on us: strength 0..1.4, (dx, dz) = which way it pushes us, in our own frame (x = our left, z = forward) */
+  hit(strength = 1, dx = 0, dz = -1) {
+    const l = Math.hypot(dx, dz);
+    if (l > 1e-4) { this.flinchX = dx / l; this.flinchZ = dz / l; }
+    this.flinch = Math.min(1.4, Math.max(this.flinch, strength) + strength * 0.25);
+    this.squashV -= 3.0 * Math.min(1, strength);   // the clay body gives under the blow, then springs back
+  }
   jumped() { this.squashV += 3.2; }
 
   /**
@@ -156,7 +162,7 @@ export class Animator {
     }
     this.airBlend = damp(this.airBlend, s.grounded ? 0 : 1, 14, dt);
     this.lean = damp(this.lean, s.accel || 0, 6, dt);
-    this.flinch = Math.max(0, this.flinch - dt * 3.2);
+    this.flinch = Math.max(0, this.flinch - dt * 2.8);
     this.gearAmt = damp(this.gearAmt, s.grounded ? clamp(((s.gear || 0) - 0.75) / 0.2, 0, 1) : this.gearAmt, 6, dt);
     this.skidAmt = damp(this.skidAmt, s.skid > 0 ? 1 : 0, 18, dt);
     this.strain = damp(this.strain, s.holdingFighter ? 1 : 0, 6, dt);
@@ -261,7 +267,7 @@ export class Animator {
     }
     if (this.raised && this._raisedFree(s)) want[this.raised] = null;
     // our comedy poses win over the Ballistica arm targets while they play
-    const comedy = Math.max(this.gearAmt, this.skidAmt, this.idleAmt, s.action === 'grabMiss' ? 1 : 0, s.holding ? 0 : this.airBlend * (1 - (s.punchMs < 300 ? 1 : 0)));
+    const comedy = Math.max(this.gearAmt, this.skidAmt, this.idleAmt, s.action === 'grabMiss' ? 1 : 0, Math.min(1, this.flinch * 1.5), s.holding ? 0 : this.airBlend * (1 - (s.punchMs < 300 ? 1 : 0)));
     const steps = Math.max(1, Math.round(dt / PUNCH.step));
     for (const [S, sg] of SIDES) {
       const H = this.hands[S], W = want[S];
@@ -480,9 +486,18 @@ export class Animator {
     }
     // ---------------------------------------------------------------- reactions
     if (this.flinch > 0) {
-      const f = this.flinch;
-      this.set('chest', -0.45 * f); this.set('head', -0.5 * f);
-      mt.frown = Math.max(mt.frown, f); mt.open = Math.max(mt.open, f * 0.7);
+      // whip-back: the upper body is thrown the way the blow pushes, the head snaps further and turns away,
+      // the arms fling open, the knees give a little. Pitch is x (+ = forward), side lean is z (+ = toward our right)
+      const f = Math.min(1, this.flinch), px = this.flinchX, pz = this.flinchZ, e = f * f * (3 - 2 * f);
+      this.set('spine', 0.35 * pz * e, 0, -0.3 * px * e);
+      this.set('chest', 0.5 * pz * e, 0.25 * px * e, -0.35 * px * e);
+      this.set('head', 0.7 * pz * e, 0.45 * px * e, -0.45 * px * e);
+      for (const [S, sg] of SIDES) {
+        this.blendTo('upperarm' + S, -0.6 - 0.5 * pz, 0, sg * 0.95, 0.85 * e);
+        this.blendTo('forearm' + S, -0.35, 0, 0, 0.85 * e);
+      }
+      for (const [S] of SIDES) this.set('shin' + S, 0.25 * e * ground);
+      mt.frown = Math.max(mt.frown, f); mt.open = Math.max(mt.open, f * 0.8); mt.ooh = Math.max(mt.ooh, 0.5 * f);
     }
     if (s.dizzy) { this.set('head', Math.sin(t * 5) * 0.25, 0, Math.cos(t * 5) * 0.25); mt.ooh = 0.6; }
     if (s.hurt > 0.6) mt.frown = Math.max(mt.frown, 0.5);

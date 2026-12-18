@@ -22,16 +22,25 @@ const FinishShader = {
     uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uFocusY, uFocusW, uBlur, uSat, uContrast, uVignette, uGrain, uWarm, uBloom, uBloomTh;
     uniform vec3 uLift, uGain; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    // a 4x-MSAA edge pixel can resolve to NaN/Inf (a shader evaluated off its triangle at the pixel centre); clamp()
+    // of NaN turned those into white dots on every silhouette. Bad taps are dropped, a bad centre takes its neighbours.
+    bool bad(vec3 s){ return any(isnan(s)) || any(isinf(s)); }
+    vec3 tap(vec2 uv){ vec3 s = texture2D(tDiffuse, uv).rgb; return bad(s) ? vec3(0.0) : s; }
     void main(){
       float d = max(0.0, abs(vUv.y - uFocusY) - uFocusW) / (1.0 - uFocusW);
       float r = uBlur * smoothstep(0.0, 1.0, d) * 3.0;
       vec3 c = texture2D(tDiffuse, vUv).rgb;
+      if (bad(c)) {
+        vec2 px = 1.0 / uRes; vec3 a = vec3(0.0); float n = 0.0;
+        for (int i = 0; i < 8; i++) { float an = float(i) * 0.785398; vec3 s = texture2D(tDiffuse, vUv + vec2(cos(an), sin(an)) * px * 1.5).rgb; if (!bad(s)) { a += s; n += 1.0; } }
+        c = n > 0.0 ? a / n : vec3(0.5);
+      }
       if (r > 0.05) {
         vec3 acc = c; float wsum = 1.0;
         for (int i = 0; i < 12; i++) {
           float a = float(i) * 2.39996; float rr = sqrt(float(i) + 0.5) / sqrt(12.0) * r;
           vec2 o = vec2(cos(a), sin(a)) * rr / uRes;
-          acc += texture2D(tDiffuse, vUv + o).rgb; wsum += 1.0;
+          acc += tap(vUv + o); wsum += 1.0;
         }
         c = acc / wsum;
       }
@@ -40,7 +49,7 @@ const FinishShader = {
         vec3 gl = vec3(0.0);
         for (int i = 0; i < 16; i++) {
           float a = float(i) * 2.39996; float rr = (4.0 + sqrt(float(i) + 0.5) * 7.0) * uRes.y / 540.0;
-          vec3 s = texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * rr / uRes).rgb;
+          vec3 s = tap(vUv + vec2(cos(a), sin(a)) * rr / uRes);
           float sl = max(s.r, max(s.g, s.b));
           gl += s * smoothstep(uBloomTh, 1.0, sl);
         }
