@@ -2,6 +2,7 @@
 // football, eggs, targets, painted regions and goals, and the pool of co-op bots. Everything here is clay-lit
 // procedural geometry (no image assets); every piece is removed when the round ends (clear()).
 import * as THREE from 'three';
+import { Balloons, Gems } from './partyFx.js';
 import { RAPIER, GROUPS } from './world.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { applyPowerup } from './powerups.js';
@@ -196,6 +197,12 @@ export class ModeWorld {
     g.audio.play('explosion', { pos: c, vol: 1 }); g.camera.shake(0.7);
     if (f.alive) f.eliminate('ko');
   }
+  // ------------------------------------------------------------------ Balloon Brawl / Gem Rush visuals (partyFx.js)
+  balloons(f, n) { this.bal = this.bal || new Balloons(this.g.scene, this.g.vfx, this.g.audio); this.bal.give(f, n); }
+  popBalloon(f) { this.bal?.pop(f); this.g.camera.shake(0.2); }
+  gems(list) { this.gm = this.gm || new Gems(this.g.scene, this.g.vfx, this.g.audio); this.gm.draw(list, this.g.time); }
+  gemCollect(g, f) { this.gm?.collect(g, f); }
+  center() { const L = this.g.arena.lands[0]; return { x: L.cx, y: 0, z: L.cz }; }
   kill(f) { if (f.alive) f.eliminate('fall'); }
   respawn(f) { f.respawnT = 0; f.lives = Math.max(1, f.lives); }
   dropBomb(p, type) {
@@ -255,6 +262,7 @@ export class ModeWorld {
   update(dt) {
     const t = this.g.time;
     for (const e of this.ents) if (e.mesh && e.mesh.scale.x < 1) e.mesh.scale.setScalar(Math.min(1, e.mesh.scale.x + dt * 5));   // eggs and targets pop in
+    this.bal?.update(dt, t); this.gm?.update(dt);
     for (const [f, m] of this.marks) { const c = f.center(); m.position.set(c.x, c.y + 1.45 + Math.sin(t * 4) * 0.06, c.z); m.visible = f.alive; }
   }
   clear() {
@@ -262,5 +270,6 @@ export class ModeWorld {
     for (const e of this.ents) if (e.mesh) this.g.scene.remove(e.mesh);
     for (const m of this.marks.values()) this.g.scene.remove(m);
     this.meshes = []; this.ents = []; this.marks.clear();
+    this.bal?.clear(); this.bal = null; this.gm?.clear(); this.gm = null;
   }
 }

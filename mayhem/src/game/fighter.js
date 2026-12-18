@@ -617,6 +617,7 @@ export class Fighter {
       if (pass <= 0) return;
       dmg *= pass; dv = { x: dv.x * pass, y: dv.y * pass, z: dv.z * pass };
     }
+    g.match?.rules?.onHit?.(this, attacker, dmg, cause);   // Balloon Brawl pops, Gem Rush spills (modesClay.js)
     // spaz.py: dying from an impact is crappy, so an impact that would kill drops to leave 10 hp, or 200 less,
     // whichever is more (so a big enough one still kills)
     if (cause === 'impact' && dmg >= this.hp && this.hp > 0) dmg = Math.max(dmg - 200, this.hp - 10);

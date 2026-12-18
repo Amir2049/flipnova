@@ -266,3 +266,18 @@ Judged with `.claude/skills/gameplay-design-review`.
   - Large copies (3 to 6.5×) rise from the floor below, in a ring outside every island and bridge.
   - The floor is an animated shader: domain-warped fbm with bright veins, so you get lava crust, ice sheets, sand ripples or syrup.
   - The background diorama (far isles, mountains, peaks, clouds, pines) gets the world's own clay colours. Lava, for example, turns the snow peaks into glowing volcano tops.
+
+## Balloon Brawl and Gem Rush (our own mini games, built from party-game research)
+- **The principles used:** short rounds, simple controls (no new buttons), a way for the losing player to come back, and a surprise late in the round.
+- **Balloon Brawl** (map gridiron, candy world):
+  - Each wrestler has 3 clay balloons trailing on springs. They stretch along the tug, and their strings track the fighter.
+  - Any rival hit (punch, throw, blast) pops one, with a 0.8 s cooldown between pops. Falling off also costs one.
+  - At 0 balloons you're out. Last one flying wins; at 75 s, the most balloons wins.
+  - Comeback: whoever has the fewest balloons gets ×1.15 move (UNDERDOG).
+  - modematch seed 3: 30.9 s, 8 pops plus 3 knocked out, P3 won, 0 console errors.
+- **Gem Rush** (map dojo, lava world):
+  - A geyser spits gems in arcs every 0.5 s; they bounce and settle, and you walk over them to take them.
+  - Get hit by a rival and half your gems burst out for anyone to grab, so the leader becomes everyone's target. Falling off loses half.
+  - The last 15 s are GOLD RUSH: gold gems are worth 2 and come twice as fast. Collected gems fly into the collector.
+  - modematch seed 3: 60.6 s, final gems 39/43/11/20, 4 spills, gold rush fired, 0 console errors.
+- Rules are render-free and unit-tested (`tests/partyModes.test.mjs`). Visuals live in `src/game/partyFx.js`. Fighters report hits through `rules.onHit`.

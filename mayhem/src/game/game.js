@@ -21,7 +21,7 @@ import { Traits } from './traits.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
 import { ModeWorld } from './modeWorld.js';
 // the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
-export const PARTY_MODES = ['paint', 'hotclay', 'sumo', 'freezetag', 'elimination'];   // our own mini games only
+export const PARTY_MODES = ['gemrush', 'balloons', 'paint', 'hotclay', 'sumo', 'freezetag', 'elimination'];   // our own mini games only   // our own mini games only
 
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
@@ -378,6 +378,12 @@ export class Game {
       case 'puck': return true;
       case 'hot': case 'pass': A.play('powerup_pickup', { vol: 0.8, pitch: 0.7 }); ui?.toast?.(e.f, '🔥 HOT!', 'dmg'); return true;
       case 'boom': ui?.banner?.(`${e.f.name} GOT BAKED`, '#ff7a2e', '', 1.2); return true;
+      case 'pop': ui?.toast?.(e.f, '🎈 POP!', 'dmg'); return true;
+      case 'popout': ui?.banner?.(`${e.f.name} IS GROUNDED`, '#ff6a8a', 'no balloons left', 1.1); return true;
+      case 'spill': ui?.toast?.(e.f, `-${e.n} ◆`, 'dmg'); return true;
+      case 'lost': ui?.toast?.(e.f, `-${e.n} ◆`, 'dmg'); return true;
+      case 'goldrush': ui?.banner?.('GOLD RUSH!', '#ffc43a', 'gold gems are worth 2', 1.4); this.camera.shake(0.3); return true;
+      case 'spurt': { const L = this.arena.lands[0]; this.vfx.puff(L.cx, 0.4, L.cz, { count: 5, color: 0xfff0d8, size: 0.32, speed: 3.2 }); if (this.rng.next() < 0.3) A.play('land', { vol: 0.35, pitch: 1.6 }); return true; }   // the geyser breathes with every gem
       case 'it': ui?.banner?.(`${e.f.name} IS IT`, '#9fdcff', 'run!', 1.4); return true;
       case 'frozen': ui?.toast?.(e.f, '❄ FROZEN', 'dmg'); return true;
       case 'thaw': A.play('heal', { vol: 0.7 }); ui?.toast?.(e.by, 'THAWED +1', 'score'); return true;

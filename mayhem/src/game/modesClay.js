@@ -140,3 +140,96 @@ export class FreezeTag extends RulesBase {
     return { flee: true, from: this.it };
   }
 }
+
+// Balloon Brawl: three clay balloons on your back. Any hit from a rival (punch, throw, blast) pops one, and so does
+// falling off. Out of balloons, out of the round. Last one flying wins; at 75 s the most balloons wins (ties: most pops).
+// Comeback: whoever has the fewest balloons is a little faster (UNDERDOG).
+export class BalloonBrawl extends RulesBase {
+  constructor(key, fighters, rng) { super(key, fighters, rng); this.length = 75; this.n = new Map(fighters.map((f) => [f, 3])); this.cd = new Map(); }
+  get respawnTime() { return 1.2; }
+  get lives() { return 9; }
+  setup(env) { super.setup(env); for (const f of this.fighters) env.balloons?.(f, 3); }
+  _pop(f, by) {
+    const n = this.n.get(f); if (!n) return;
+    this.n.set(f, n - 1); this.cd.set(f, this.clock + 0.8); this.env.popBalloon?.(f);
+    if (by && by !== f) this.score.set(by, this.score.get(by) + 1);
+    this.events.push({ type: n - 1 ? 'pop' : 'popout', f, by });
+    if (n - 1 === 0 && f.alive) f.eliminate('ko');
+  }
+  onHit(f, attacker, dmg, cause) {
+    if (dmg <= 0 || (this.cd.get(f) ?? -1) > this.clock) return;
+    if ((attacker && attacker !== f) || cause === 'blast') this._pop(f, attacker !== f ? attacker : null);
+  }
+  onDied(f) { if (this.n.get(f) > 0 && (this.cd.get(f) ?? -1) <= this.clock) this._pop(f, f.lastHitBy && this.clock - (f.lastHitT ?? -9) < 3 ? f.lastHitBy : null); }
+  canRespawn(f) { return this.n.get(f) > 0; }
+  step(dt, ctx) {
+    this.clock += dt;
+    const live = this.fighters.filter((f) => this.n.get(f) > 0);
+    const lo = Math.min(...live.map((f) => this.n.get(f)));
+    if (live.length > 1 && live.some((f) => this.n.get(f) > lo)) for (const f of live) if (this.n.get(f) === lo && f.alive) f.effects?.add('underdog', { dur: 0.3, mods: { move: 1.15 } });
+    if (live.length <= 1 && this.clock > 1) return { winner: live[0] || null };
+    if (this.clock >= this.length || ctx.timeUp) return { winner: this._best((f) => this.n.get(f) * 100 + this.score.get(f)) };
+  }
+  cardText(f) { return '🎈'.repeat(this.n.get(f)) || '✕'; }
+}
+
+// Gem Rush: a clay geyser in the middle spits glowing gems that arc, bounce and settle. Walk over one to take it.
+// Get hit and half your gems burst out of you for anyone to grab (so the leader is everyone's target);
+// fall off and they are lost. Last 15 s: GOLD RUSH, gold gems worth 2 and twice as many. Most gems at 60 s wins.
+export const GEM = { every: 0.5, gold: 15, g: 22, max: 60, take: 0.95 };
+export class GemRush extends RulesBase {
+  constructor(key, fighters, rng) { super(key, fighters, rng); this.length = 60; this.gems = []; this.t = 0; this.id = 0; this.cd = new Map(); this.gold = false; }
+  get respawnTime() { return 1.5; }
+  get lives() { return 9; }
+  setup(env) { super.setup(env); this.c = env.center ? env.center() : { x: 0, y: 0, z: 0 }; }
+  _gem(x, y, z, vx, vy, vz, val) { this.gems.push({ id: this.id++, x, y, z, vx, vy, vz, val, age: 0, rest: false, color: val > 1 ? 0xffc43a : [0x4ad0ff, 0xff5a8a, 0x7ee07a, 0xc46aff][this.id % 4] }); }
+  _spill(f, n) {
+    const c = f.center(), k = Math.min(n, 10), each = Math.max(1, Math.round(n / k));
+    for (let i = 0; i < k; i++) { const a = this.rng.next() * Math.PI * 2, s = 2 + this.rng.next() * 3; this._gem(c.x, c.y + 0.6, c.z, Math.sin(a) * s, 7 + this.rng.next() * 3, Math.cos(a) * s, each); }
+  }
+  onHit(f, attacker, dmg) {
+    if (dmg <= 0 || !attacker || attacker === f || (this.cd.get(f) ?? -1) > this.clock) return;
+    const have = this.score.get(f), lose = Math.floor(have / 2); if (!lose) return;
+    this.score.set(f, have - lose); this.cd.set(f, this.clock + 1.0); this._spill(f, lose);
+    this.events.push({ type: 'spill', f, n: lose });
+  }
+  onDied(f) { const have = this.score.get(f); if (have > 1) { this.score.set(f, Math.ceil(have / 2)); this.events.push({ type: 'lost', f, n: Math.floor(have / 2) }); } }
+  step(dt, ctx) {
+    this.clock += dt; this.t -= dt;
+    if (!this.gold && this.length - this.clock <= GEM.gold) { this.gold = true; this.events.push({ type: 'goldrush' }); }
+    if (this.t <= 0 && this.gems.length < GEM.max) {
+      this.t = GEM.every * (this.gold ? 0.5 : 1);
+      const a = this.rng.next() * Math.PI * 2, s = 1.5 + this.rng.next() * 4.5;
+      this._gem(this.c.x, 0.6, this.c.z, Math.sin(a) * s, 9 + this.rng.next() * 4, Math.cos(a) * s, this.gold ? 2 : 1);
+      this.events.push({ type: 'spurt' });
+    }
+    for (const g of [...this.gems]) {
+      g.age += dt;
+      if (!g.rest) {
+        g.vy -= GEM.g * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt;
+        const ground = this.env.inside(g.x, g.z, 0);
+        if (ground && g.y <= 0 && g.vy < 0) {
+          g.y = 0; g.vy = -g.vy * 0.45; g.vx *= 0.6; g.vz *= 0.6;
+          if (g.vy < 1.2) { g.rest = true; g.vy = 0; }
+        }
+        if (g.y < -12) { this.gems.splice(this.gems.indexOf(g), 1); continue; }
+      }
+      if (g.age < 0.35 || g.y > 1.6) continue;
+      for (const f of this.fighters) {
+        if (!f.alive || f.state === 'dead') continue;
+        const c = f.center();
+        if (Math.hypot(c.x - g.x, c.z - g.z) < GEM.take) { this.score.set(f, this.score.get(f) + g.val); this.env.gemCollect?.(g, f); this.gems.splice(this.gems.indexOf(g), 1); break; }
+      }
+    }
+    this.env.gems?.(this.gems);
+    if (this.clock >= this.length || ctx.timeUp) return { winner: this._best((f) => this.score.get(f)) };
+  }
+  cardText(f) { return '◆ ' + this.score.get(f); }
+  botGoal(f) {
+    const c = f.center(); let best = null, bd = 9;
+    for (const g of this.gems) { if (g.y > 2.5 || !this.env.inside(g.x, g.z, 0.6)) continue; const d = Math.hypot(g.x - c.x, g.z - c.z); if (d < bd) { bd = d; best = g; } }
+    const lead = this._best((o) => this.score.get(o));
+    if (lead && lead !== f && this.score.get(lead) >= 6 && (!best || bd > 4)) return null;   // nothing close: go knock gems out of the leader
+    return best ? { to: { x: best.x, y: 0, z: best.z }, speed: 1 } : null;
+  }
+}
