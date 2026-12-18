@@ -22,3 +22,12 @@ Every skill in `.claude/skills/` is listed here: where it came from, what it doe
 - **Why:** the user asked for it by name (2026-12-18). It covers designing a spec with full context and then reviewing it with fresh agents.
 - **Vetting:** cloned read-only into the session scratchpad and read before installing. The Claude plugin has no hooks and no MCP servers; it is only markdown skills plus 10 reviewer agent prompts. The repo's Python is CI and release tooling and is never run.
 - **Install:** `claude plugin marketplace add <clone>` then `claude plugin install egm@egm` (user scope). This lives in the container only, so a new session has to install it again.
+
+## promo-video (vetted copy, 2026-12-18)
+- Source: https://github.com/PlayableIntelligence/game-creator, file `skills/promo-video/SKILL.md` (author OpusGameLabs). Licence: MIT, per the skill's frontmatter and the repo README.
+- Vetting: the markdown was downloaded into its own scratch folder and read. Its helper script (`scripts/cdp.mjs`) was not downloaded or run. Stored at `.claude/skills/promo-video/SKILL.md` with an origin header.
+- Why: a skill written for game promo footage. Its rules carry over: a hook in the first second, continuous gameplay with no game-over screen, short clips, 9:16 for social, and high fps through slowed capture.
+- How it's used here: it targets Phaser, so we apply its rules through MIZAN's deterministic stepping instead (`mizan/trailer.mjs`). Every frame is one fixed game step, so the frame rate is exact without slow motion.
+- Rejected:
+  - VideoDB and Hyper Marketing plugins: they generate and edit video with hosted AI and upload the footage, which breaks the no-AI-video rule.
+  - Generic ffmpeg/Remotion editing skills: not game-specific.

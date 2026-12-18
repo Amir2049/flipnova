@@ -346,3 +346,14 @@ Judged with `.claude/skills/gameplay-design-review`.
 - Bots: free mats are shared out by a greedy global assignment (closest fighter–mat pair first), so bots don't pile onto one mat. Bots left without a mat go after the nearest owner.
 - Mats never rise on the map's clay beds, because they look alike.
 - Not yet hand-tested. Sounds are reused (`bounce_pad`, `powerup_spawn`, `powerup_pickup`, `land_heavy`); there's no dedicated bell sound.
+
+## Trailer (mizan/trailer.mjs)
+- Cut like a party-game trailer:
+  - Hook: the Mat Rush stamp coming down.
+  - The real title screen, with the menu hidden and the logo centred.
+  - A fast montage of 9 mini games, about 3 s each, each with a caption and a one-line rule.
+  - An end card on the title screen: "27 GAME MODES · 5 WORLDS" and "up to 4 players · one couch · total clay mayhem".
+- Every shot is a real round played by bots (skill 0.85). It's captured frame by frame at 30 fps with the game's own camera, and the sound is the game's own SFX log re-rendered.
+- No music, no generated imagery, no staging: the script only waits for the moment, such as the first pin rolling.
+- Captions are page text in Lilita One, animated per frame. They sit bottom-right during play because the kill feed is bottom-left.
+- Outputs: `out/trailer/ProjectMayhem_trailer.mp4` (16:9) and `_9x16.mp4`. The 9:16 version is the full frame over a blurred copy, for Reels, TikTok and Shorts.
