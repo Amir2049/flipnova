@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { clayify } from '../render/clayMaterial.js';
+import { worldOf } from './worlds.js';
 import { makeClayFxUniforms } from './clayDamage.js';
 
 // The cast: toy clay wrestlers built by tools/blender/build_cast_proto.py (… rig), all on the one shared
@@ -50,7 +51,8 @@ export class Assets {
     await Promise.all(MAP_IDS.map(async (id) => {
       try {
         const g = await loadGLB(`models/maps/${id}.glb`);
-        clayify(g.scene, { grass: { kind: 'ground', worldSpace: true, scale: 1.2, craters: true }, earth: { kind: 'ground', worldSpace: true, scale: 0.9, craters: true } });
+        const w = worldOf(id), tint = (c) => (c != null ? { color: c } : {});   // the map's world recolours its clay
+        clayify(g.scene, { grass: { kind: 'ground', worldSpace: true, scale: 1.2, craters: true, ...tint(w.grass) }, earth: { kind: 'ground', worldSpace: true, scale: 0.9, craters: true, ...tint(w.earth) } });
         this.maps[id] = g;
       } catch (e) { console.warn('map ' + id + ' missing: ' + e.message); }
     }));

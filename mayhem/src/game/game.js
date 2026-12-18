@@ -84,6 +84,7 @@ export class Game {
     clearCraters();   // a fresh lump of arena clay
     this.phys = new PhysicsWorld();
     this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7), mapId);
+    this.stage.applyPreset(this.arena.world.preset || this.settings.preset);   // each world brings its own sky and light
     if (this._odeWorld) {
       this.ode = this._odeWorld;
       this.ode.reset();

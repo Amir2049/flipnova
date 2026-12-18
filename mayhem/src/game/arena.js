@@ -11,6 +11,7 @@ export const MAPS = { gran: LAYOUT };
 for (const [p, L] of Object.entries(MAP_FILES)) MAPS[p.split('/').pop().replace('.json', '')] = L;
 
 import { superellipse, ArenaShape } from './arenaShape.js';
+import { worldOf } from './worlds.js';
 export { superellipse };
 
 export class Arena {
@@ -35,11 +36,13 @@ export class Arena {
     this.ropes = this.layout.ring?.ropes ? new Ropes(LAYOUT, this.root) : null;
     this.clay = new ClayBeds(LAYOUT, this.root);
     this.island = this.layout.island || { a: 12, b: 7 };
+    this.world = worldOf(mapId);
     this.shape = new ArenaShape(LAYOUT);
     this.lands = this.shape.lands;
     this.bridges = this.shape.bridges;
     this.killY = this.layout.killY;
     this.spawns = this.layout.spawns.map((p) => new THREE.Vector3(...p));
+    this._ambience();
     this._colliders();
     this._interactive(assets);
     this._scatter(assets);
@@ -175,12 +178,67 @@ export class Arena {
     const anywhere = () => { const Lp = rng.pick(this.lands); return [Lp.cx + rng.range(-Lp.a, Lp.a), Lp.cz + rng.range(-Lp.b, Lp.b)]; };
     const rim = () => { const L = rng.chance(0.75) ? L0 : rng.pick(this.lands); const t = rng.range(0, Math.PI * 2); const s = rng.range(0.82, 0.97); const [x, z] = superellipse(L.a * s, L.b * s, L.n, t); return [L.cx + x, L.cz + z]; };
     const clump = (() => { const cs = Array.from({ length: 9 }, anywhere); return () => { const c = rng.pick(cs); return [c[0] + rng.range(-0.9, 0.9), c[1] + rng.range(-0.9, 0.9)]; }; })();
+    if (this.world.plants === false) return;   // no grass on snow or cooled lava
     place('tuft', 70, { point: () => (rng.chance(0.8) ? rim() : clump()), margin: 0.15, scale: [0.8, 1.6], sy: [0.8, 1.4] });
     for (let i = 0; i < 3; i++) place(`flower${i}`, 8, { point: () => (rng.chance(0.8) ? rim() : clump()), margin: 0.2, scale: [0.9, 1.5] });
     // (the pebble path was removed: from the game camera it read as white mould on the grass)
   }
 
+  /** the world's mood: a glowing floor far below the islands (lava, ice water, sand sea) and falling bits in the air */
+  _ambience() {
+    const W = this.world, L = this.shape.lands;
+    let x0 = -12, x1 = 12, z0 = -8, z1 = 8;
+    if (L?.length) { x0 = Math.min(...L.map((l) => l.cx - l.a)) - 4; x1 = Math.max(...L.map((l) => l.cx + l.a)) + 4; z0 = Math.min(...L.map((l) => l.cz - l.b)) - 4; z1 = Math.max(...L.map((l) => l.cz + l.b)) + 4; }
+    if (W.under) {
+      const m = new THREE.MeshStandardMaterial({ color: W.under.color, emissive: W.under.emissive, emissiveIntensity: 1.0, roughness: 0.6 });
+      const sea = new THREE.Mesh(new THREE.CircleGeometry(140, 48), m);
+      sea.rotation.x = -Math.PI / 2; sea.position.y = (this.killY ?? -6) - 2; sea.receiveShadow = false;
+      this.root.add(sea); this.sea = sea;
+    }
+    const F = W.fall;
+    if (!F) return;
+    let seed = 1234567;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);   // cosmetic only, never the game rng
+    const pos = new Float32Array(F.n * 3), col = new Float32Array(F.n * 3), c = new THREE.Color();
+    for (let i = 0; i < F.n; i++) {
+      pos[i * 3] = x0 + rnd() * (x1 - x0); pos[i * 3 + 1] = -3 + rnd() * 15; pos[i * 3 + 2] = z0 + rnd() * (z1 - z0);
+      if (F.rainbow) c.setHSL(rnd(), 0.8, 0.65); else c.set(F.color);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    let map = null;
+    if (typeof document !== 'undefined') {   // a soft round dot, not a square
+      const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+      const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 32, 32); map = new THREE.CanvasTexture(cv);
+    }
+    const mat = new THREE.PointsMaterial({ size: F.size * 2.2, map, vertexColors: true, transparent: true, depthWrite: false, alphaTest: 0.02,
+      blending: F.glow ? THREE.AdditiveBlending : THREE.NormalBlending });
+    this.fall = new THREE.Points(geo, mat); this.fall.frustumCulled = false;
+    this.fall.userData = { F, box: [x0, x1, z0, z1], phase: new Float32Array(F.n).map(() => rnd() * 6.28) };
+    this.root.add(this.fall);
+  }
+
+  _ambienceStep(dt, t) {
+    if (this.sea && this.world.under) this.sea.material.emissiveIntensity = 0.85 + 0.15 * Math.sin(t * 1.3);
+    const P = this.fall; if (!P) return;
+    const { F, box: [x0, x1, z0, z1], phase } = P.userData, a = P.geometry.attributes.position.array;
+    for (let i = 0; i < phase.length; i++) {
+      const k = i * 3;
+      a[k] += Math.sin(t * 0.7 + phase[i]) * F.drift * dt * 0.5 + (F.drift > 1 ? F.drift * dt * 0.6 : 0);
+      a[k + 1] -= F.speed * dt * (0.7 + 0.6 * ((phase[i] * 7) % 1));
+      a[k + 2] += Math.cos(t * 0.5 + phase[i]) * F.drift * dt * 0.3;
+      if (a[k + 1] < -3) a[k + 1] += 15; else if (a[k + 1] > 12) a[k + 1] -= 15;
+      if (a[k] > x1) a[k] = x0; else if (a[k] < x0) a[k] = x1;
+    }
+    P.geometry.attributes.position.needsUpdate = true;
+  }
+
   update(dt, t) {
+    this._ambienceStep(dt, t);
     if (this.blades) this.blades.rotation.z -= dt * 0.7;
     for (const b of this.bouncers) {
       // spring-damped squash after a bounce (claymation wobble)

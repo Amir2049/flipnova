@@ -16,3 +16,9 @@ Every skill in `.claude/skills/` is listed here: where it came from, what it doe
 - **claude-plugins-official** (b0128d0): surveyed. Nothing game-specific beyond what's above.
 - **setcodes** (096c224): rejected. Its Blender socket bridge runs arbitrary code sent over a socket.
 - **Skyrant** (7eb1b53): rejected. Beginner-level material, aimed at Godot and Unity.
+
+## egm (Elephant-Goldfish Model), plugin
+- **Source:** github.com/google/elephant-goldfish-model @ 999dbc8f3d621912876b7f9321c8fd0f4e8f7d5a, Apache-2.0, Google LLC.
+- **Why:** the user asked for it by name (2026-12-18). It covers designing a spec with full context and then reviewing it with fresh agents.
+- **Vetting:** cloned read-only into the session scratchpad and read before installing. The Claude plugin has no hooks and no MCP servers; it is only markdown skills plus 10 reviewer agent prompts. The repo's Python is CI and release tooling and is never run.
+- **Install:** `claude plugin marketplace add <clone>` then `claude plugin install egm@egm` (user scope). This lives in the container only, so a new session has to install it again.

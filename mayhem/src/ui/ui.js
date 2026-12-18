@@ -272,7 +272,7 @@ export class UI {
     this.bannerEl.style.display = 'block';
     this.bannerT = dur; this.bannerAge = 0;
   }
-  roundIntro(r) { if (this.g.attract) return; this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', MODES[this.g.settings.mode]?.short || 'get ready…', 1.5); this.countdown = 2.6; }
+  roundIntro(r) { if (this.g.attract) return; const w = this.g.arena?.world?.label; this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
   fight() { if (this.g.attract) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) {
     if (this.g.attract) return;

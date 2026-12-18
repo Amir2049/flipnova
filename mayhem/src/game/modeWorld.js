@@ -190,7 +190,12 @@ export class ModeWorld {
     f.spawn(V(p), Math.atan2(-p.x, -p.z));
   }
   /** Hot Clay pops: a real clay bomb at their feet, set off at once */
-  blast(f) { const c = f.center(); const b = this.g.items.spawnBomb(null, 'normal', { pos: [c.x, c.y, c.z], vel: [0, 0, 0] }); this.g.items.explode(b); if (f.alive) f.eliminate('ko'); }
+  blast(f) {   // the clay pops in their hands: full boom and shake, but only the holder is blown out (no crater, no splash on bystanders)
+    const g = this.g, c = f.center();
+    g.vfx.explosion(c.x, c.y, c.z); g.vfx.burst(c.x, c.y, c.z, 0xff7a2e);
+    g.audio.play('explosion', { pos: c, vol: 1 }); g.camera.shake(0.7);
+    if (f.alive) f.eliminate('ko');
+  }
   kill(f) { if (f.alive) f.eliminate('fall'); }
   respawn(f) { f.respawnT = 0; f.lives = Math.max(1, f.lives); }
   dropBomb(p, type) {

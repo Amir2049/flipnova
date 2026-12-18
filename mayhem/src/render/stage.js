@@ -67,6 +67,10 @@ export const LIGHT_PRESETS = {
   golden: { key: [0xffc98f, 3.4], keyDir: [-8, 6, 3], fill: [0x8fa8ff, 0.7], fillDir: [7, 3, -6], hemi: [0xffd9b8, 0x8c6a5a, 0.6], env: 0.28, exposure: 0.95, bg: 0xf4b98a, fog: 0xf1c7a0, sky: [0x8a9ad8, 0xffd2a8, 0x6a4a78] },
   overcast: { key: [0xf2f4ff, 1.6], keyDir: [-2, 12, 3], fill: [0xdfe8ff, 0.5], fillDir: [4, 6, -4], hemi: [0xe6eeff, 0xb5a690, 1.25], env: 0.45, exposure: 1.05, bg: 0xc9d6e2, fog: 0xd3dde6, sky: [0xa9b8c8, 0xdfe6ec, 0x56687a] },
   portrait: { key: [0xffe2c0, 3.6], keyDir: [-4, 9, 7], fill: [0x8fa0c8, 0.25], fillDir: [6, 2, 3], hemi: [0x4a4a58, 0x1a1414, 0.35], env: 0.18, exposure: 1.0, bg: 0x141214, fog: 0x141214, sky: [0x141214, 0x1c1a1e, 0x0c0b0d] },   // dark stop-motion photo set (lookdev only)
+  frost: { key: [0xf4f8ff, 2.8], keyDir: [-5, 10, 6], fill: [0x9fc4ff, 0.8], fillDir: [6, 4, -5], hemi: [0xe8f2ff, 0x8fa6bf, 0.8], env: 0.35, exposure: 1.0, bg: 0xcfe2f2, fog: 0xdbe8f4, sky: [0x8fb4d8, 0xeef4fb, 0x4a6a8a] },
+  dunes: { key: [0xffd49a, 3.4], keyDir: [-7, 8, 4], fill: [0xa8b8ff, 0.5], fillDir: [7, 3, -6], hemi: [0xffe2b8, 0xb4733f, 0.6], env: 0.28, exposure: 1.0, bg: 0xf2c88f, fog: 0xf0cf9a, sky: [0x6aa8d8, 0xf8dcae, 0x9a6a3a] },
+  lava: { key: [0xffb08a, 2.2], keyDir: [-6, 9, 5], fill: [0xff5a2a, 1.2], fillDir: [4, -3, 3], hemi: [0x8a5a5a, 0xff5a1a, 0.7], env: 0.2, exposure: 1.0, bg: 0x3a1a18, fog: 0x4a2018, sky: [0x1e0e10, 0x8a2a14, 0xff4a10] },
+  candy: { key: [0xfff0f6, 3.0], keyDir: [-5, 11, 6], fill: [0xb8a0ff, 0.7], fillDir: [6, 4, -5], hemi: [0xffe0f0, 0xc98aa8, 0.65], env: 0.32, exposure: 1.0, bg: 0xf9d2e6, fog: 0xf6dcea, sky: [0xb89aff, 0xffe0ef, 0x7a5ab8] },
   dusk: { key: [0xff9e7a, 2.2], keyDir: [-9, 4, -2], fill: [0x6f7dff, 1.1], fillDir: [8, 5, 4], hemi: [0x8e8fd8, 0x5a4a55, 0.7], env: 0.25, exposure: 1.0, bg: 0x6e6aa8, fog: 0x8c84b4, sky: [0x3d3a78, 0xe59a8a, 0x272545] },
 };
 

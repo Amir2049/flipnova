@@ -152,7 +152,7 @@ export class Bot {
         // carry it away from whoever is closest; keep to solid ground
         const e = goal.from?.alive ? goal.from : this.target(me);
         if (e) { const c = e.center(); const away = Math.atan2(me.x - c.x, me.z - c.z);
-          for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1]) { const gx = me.x + Math.sin(away + da) * 3, gz = me.z + Math.cos(away + da) * 3; if (g.arena.inside(gx, gz, 1.2)) { this.moveTo(me, gx, gz, 1); return; } } }
+          for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1]) { const gx = me.x + Math.sin(away + da) * 3, gz = me.z + Math.cos(away + da) * 3; if (g.arena.inside(gx, gz, 2.0)) { this.moveTo(me, gx, gz, 1); return; } } }
         this.setStick(0, 0, 0); return;
       } else if (goal.lob) {
         // Target Practice: stand 5 m off the target, face it, pick a bomb up and throw it

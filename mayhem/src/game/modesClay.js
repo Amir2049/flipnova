@@ -102,7 +102,7 @@ export class HotClay extends RulesBase {
   cardText(f) { return f === this.hot ? '🔥' : f.alive ? '' : '✕'; }
   botGoal(f) {
     if (!this.hot) return null;
-    if (f === this.hot) return { chase: this._nearestEnemy(f) };        // pass it on!
+    if (f === this.hot) { const t = this._nearestEnemy(f); return t ? { to: t.center(), speed: 1 } : null; }   // pass it on: walk into them, no punches
     return { flee: true, from: this.hot };
   }
 }
