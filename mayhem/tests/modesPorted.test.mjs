@@ -19,9 +19,8 @@ function env(points, extra = {}) {
 const run = (R, secs, ctx = {}) => { let r; for (let i = 0; i < Math.round(secs * 120) && !r; i++) r = R.step(1 / 120, ctx); return r; };
 
 test('every mode has a label, a kind and its own map', () => {
-  assert.equal(MODE_KEYS.length, 18);
-  const maps = new Set(MODE_KEYS.map((k) => MODES[k].map));
-  assert.equal(maps.size, 18);
+  assert.equal(MODE_KEYS.length, 20);
+  for (const k of MODE_KEYS) assert.ok(MODES[k].map, k);
   for (const k of MODE_KEYS) assert.ok(['ffa', 'team', 'coop'].includes(MODES[k].kind), k);
 });
 

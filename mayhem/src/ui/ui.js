@@ -239,7 +239,7 @@ export class UI {
       }
     });
     if (players.length < 2) { const ck = CHAR_KEYS[1]; players.push({ name: 'BOT', charKey: ck, palette: CHARACTERS[ck].palettes[1], pal: 1, color: PLAYER_COLORS[1], isBot: true }); }
-    this.g.settings.party = this.lobbyOpts.mode === -1; this.g.settings.mode = this.g.settings.party ? 'keepaway' : MODE_KEYS[this.lobbyOpts.mode]; this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.g.settings.party ? 5 : this.lobbyOpts.rounds;
+    this.g.settings.party = this.lobbyOpts.mode === -1; this.g.settings.mode = this.g.settings.party ? 'paint' : MODE_KEYS[this.lobbyOpts.mode]; this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.g.settings.party ? 5 : this.lobbyOpts.rounds;
     this.g.startMatch(players);
     this.buildHUD(players);
     this.mode = 'match';

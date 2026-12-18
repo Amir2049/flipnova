@@ -48,7 +48,7 @@ export class ModeWorld {
   count(kind) { return this.g.items.list.filter((i) => (kind === 'mine' ? i.kind === 'bomb' && i.T?.mine : i.kind === kind)).length; }
 
   // ------------------------------------------------------------------ static pieces
-  region(p, r, color, style) { const m = ringMesh(r, color, style === 'faint' ? 0.45 : 0.8); m.position.x = p.x; m.position.z = p.z; return { mesh: this._add(m), setColor: (c) => m.userData.mats.forEach((x) => x.color.setHex(c)) }; }
+  region(p, r, color, style) { const m = ringMesh(r, color, style === 'faint' ? 0.45 : 0.8); m.position.x = p.x; m.position.z = p.z; return { mesh: this._add(m), setColor: (c) => m.userData.mats.forEach((x) => x.color.setHex(c)), setRadius: (R) => m.scale.set(R / r, 1, R / r) }; }
   goal(R, color) {
     // a clay goal frame: two posts and a crossbar on the near edge of the rectangle, the rest painted on the ground
     const g = new THREE.Group(), w = R.x[1] - R.x[0], d = R.z[1] - R.z[0];
@@ -83,6 +83,22 @@ export class ModeWorld {
     const ent = { mesh: g, dead: false, lost: false, pos: () => ({ x: p.x, y: 0, z: p.z }), remove: () => { ent.dead = true; this.g.scene.remove(g); this.g.vfx.burst(p.x, 0.3, p.z, m.material.color.getHex()); } };
     this.ents.push(ent);
     return ent;
+  }
+
+  /** Paint the Clay: 1 m squares pressed into the ground, one instance per square, coloured as they are claimed */
+  paintGrid(cell = 1) {
+    const g = this.g, N = 2400, geo = new THREE.BoxGeometry(cell * 0.92, 0.04, cell * 0.92);
+    const im = new THREE.InstancedMesh(geo, clay(0xffffff), N); im.count = 0; im.receiveShadow = true;
+    this._add(im);
+    const idx = new Map(), m4 = new THREE.Matrix4(), col = new THREE.Color();
+    return {
+      paint: (x, z, hex) => {
+        let i = idx.get(x + ',' + z);
+        if (i === undefined) { if (im.count >= N) return; i = im.count++; idx.set(x + ',' + z, i); im.setMatrixAt(i, m4.makeTranslation(x, 0.03, z)); im.instanceMatrix.needsUpdate = true; }
+        im.setColorAt(i, col.setHex(hex)); im.instanceColor.needsUpdate = true;
+        if (g.rng.next() < 0.15) g.audio.play('land', { pos: { x, y: 0, z }, vol: 0.25, pitch: 1.6 });
+      },
+    };
   }
 
   // ------------------------------------------------------------------ flags and balls

@@ -20,7 +20,7 @@ import { Traits } from './traits.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
 import { ModeWorld } from './modeWorld.js';
 // the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
-export const PARTY_MODES = ['keepaway', 'meteor', 'egghunt', 'hockey', 'koth', 'targets', 'chosenone', 'race', 'football', 'deathmatch', 'assault', 'elimination'];
+export const PARTY_MODES = ['paint', 'keepaway', 'sumo', 'meteor', 'egghunt', 'hockey', 'koth', 'targets', 'chosenone', 'race', 'football', 'deathmatch', 'assault', 'elimination'];
 
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
@@ -370,6 +370,7 @@ export class Game {
       case 'bonus': A.play('powerup_pickup', { vol: 0.9, pitch: 0.9 }); ui?.banner?.(`BONUS +${e.pts}`, '#7ee07a', '', 1.2); return true;
       case 'lifelost': A.play('fall_off', { vol: 0.9, pitch: 0.7 }); ui?.banner?.(`A BOT GOT THROUGH`, '#e8473a', `${e.left} lives left`, 1.2); return true;
       case 'puck': return true;
+      case 'swallowed': A.play('fall_off', { vol: 0.9, pitch: 0.6 }); ui?.toast?.(e.f, 'SWALLOWED!', 'dmg'); return true;
       case 'botspawn': return true;
     }
     return false;
