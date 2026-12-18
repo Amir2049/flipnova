@@ -5,6 +5,7 @@ import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
+import { CONTROLS, saveControls, PAD_NAMES } from '../core/input.js';
 import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS);
@@ -23,7 +24,7 @@ export class UI {
     this.portraits = new Map();
     this.nav = null;
     this.slots = [null, null, null, null];
-    this.lobbyOpts = { fill: true, lives: 2, rounds: 2, mode: 0 };
+    this.lobbyOpts = { fill: true, lives: 2, rounds: 2, mode: -1 };   // PARTY first: the game is a mini-game playlist for friends
     this.layers.loading.innerHTML = `<div class="loading">SCULPTING THE CLAY…<div class="pb"><i></i></div></div>`;
     this.show('loading');
   }
@@ -149,6 +150,8 @@ export class UI {
     const SH = { off: 0, low: 0.5, normal: 1, strong: 1.5 };
     cyc('Screen shake', () => Object.keys(SH).find((k) => SH[k] === g.settings.shake) || 'normal', Object.keys(SH), (v) => { g.settings.shake = SH[v]; g.camera.shakeMul = SH[v]; g.saveFeel(); });
     cyc('Vibration', () => (g.settings.rumble ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.rumble = v === 'on'; g.saveFeel(); });
+    cyc('Run', () => (CONTROLS.runMode === 'hold' ? 'hold RUN button' : 'always'), ['always', 'hold RUN button'], (v) => { CONTROLS.runMode = v === 'always' ? 'always' : 'hold'; saveControls(); });
+    for (const a of ['jump', 'punch', 'grab', 'bomb', 'run']) cyc('Pad ' + a.toUpperCase(), () => PAD_NAMES[CONTROLS.pad[a]], PAD_NAMES, (v) => { CONTROLS.pad[a] = PAD_NAMES.indexOf(v); saveControls(); });
     cyc('Volume', () => Math.round(g.audio.volume * 100) + '%', ['100%', '70%', '40%', '0%'], (v) => g.audio.setVolume(parseInt(v) / 100));
     const row = el('div', 'row-btns'); const back = this.button('BACK', () => (from === 'pause' ? this.pause(true) : this.title())); row.append(back); p.append(row); rows.push(back);
     L.append(p); this.setNav(rows); this.show('settings', from === 'pause' ? 'hud' : 'title'); this.layers.title.classList.remove('on'); this.mode = 'settings';
@@ -185,16 +188,16 @@ export class UI {
     const bs = [
       this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); }, 'small'),
       this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
-      this.button(`MODE: ${MODES[MODE_KEYS[this.lobbyOpts.mode]].label} ${{ ffa: '', team: '· TEAMS', coop: '· CO-OP' }[MODES[MODE_KEYS[this.lobbyOpts.mode]].kind]}`, () => { this.lobbyOpts.mode = (this.lobbyOpts.mode + 1) % MODE_KEYS.length; this.renderLobby(); }, 'small'),
+      this.button(this.lobbyOpts.mode === -1 ? 'MODE: ★ PARTY (all mini games)' : `MODE: ${MODES[MODE_KEYS[this.lobbyOpts.mode]].label} ${{ ffa: '', team: '· TEAMS', coop: '· CO-OP' }[MODES[MODE_KEYS[this.lobbyOpts.mode]].kind]}`, () => { this.lobbyOpts.mode = this.lobbyOpts.mode + 1 >= MODE_KEYS.length ? -1 : this.lobbyOpts.mode + 1; this.renderLobby(); }, 'small'),
       this.button(`LIVES: ${this.lobbyOpts.lives}`, () => { this.lobbyOpts.lives = this.lobbyOpts.lives % 4 + 1; this.renderLobby(); }, 'small'),
       this.button(`ROUNDS TO WIN: ${this.lobbyOpts.rounds}`, () => { this.lobbyOpts.rounds = this.lobbyOpts.rounds % 3 + 1; this.renderLobby(); }, 'small'),
       this.button('FIGHT! ▶', () => this.startFromLobby(), 'small'),
     ];
     bs[5].style.setProperty('--bg', '#4ad15a'); bs[5].style.setProperty('--fg', '#fff');
-    if (MODE_KEYS[this.lobbyOpts.mode] !== 'elimination') bs[3].style.opacity = '0.45';   // lives only count in Elimination
+    if (this.lobbyOpts.mode === -1 || MODE_KEYS[this.lobbyOpts.mode] !== 'elimination') bs[3].style.opacity = '0.45';   // lives only count in Elimination
     bar.append(...bs);
     const touch = this.g.input.touch.active || document.documentElement.classList.contains('touchdev');
-    L.append(el('div', 'modehint', MODES[MODE_KEYS[this.lobbyOpts.mode]].short));
+    L.append(el('div', 'modehint', (this.lobbyOpts.mode === -1 ? 'A different mini game every round · first to 5 stars wins' : MODES[MODE_KEYS[this.lobbyOpts.mode]].short)));
     L.append(el('div', 'hint', touch ? 'Tap a card to change fighter · FIGHT! plays against bots' : 'Join with any button · everyone READY starts the brawl · mouse: click a card to change fighter (or just press FIGHT!)'), grid, bar);
     L.querySelector('.hint').style.bottom = 'auto'; L.querySelector('.hint').style.top = '6%';
     L.querySelector('.hint').style.fontSize = '20px';
@@ -236,7 +239,7 @@ export class UI {
       }
     });
     if (players.length < 2) { const ck = CHAR_KEYS[1]; players.push({ name: 'BOT', charKey: ck, palette: CHARACTERS[ck].palettes[1], pal: 1, color: PLAYER_COLORS[1], isBot: true }); }
-    this.g.settings.mode = MODE_KEYS[this.lobbyOpts.mode]; this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.lobbyOpts.rounds;
+    this.g.settings.party = this.lobbyOpts.mode === -1; this.g.settings.mode = this.g.settings.party ? 'keepaway' : MODE_KEYS[this.lobbyOpts.mode]; this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.g.settings.party ? 5 : this.lobbyOpts.rounds;
     this.g.startMatch(players);
     this.buildHUD(players);
     this.mode = 'match';
@@ -269,7 +272,7 @@ export class UI {
     this.bannerEl.style.display = 'block';
     this.bannerT = dur; this.bannerAge = 0;
   }
-  roundIntro(r) { if (this.g.attract) return; this.banner('ROUND ' + r, '#ffc22e', MODES[this.g.settings.mode]?.short || 'get ready…', 1.5); this.countdown = 2.6; }
+  roundIntro(r) { if (this.g.attract) return; this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', MODES[this.g.settings.mode]?.short || 'get ready…', 1.5); this.countdown = 2.6; }
   fight() { if (this.g.attract) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) {
     if (this.g.attract) return;

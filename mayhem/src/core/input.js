@@ -1,9 +1,17 @@
 // Input devices: two keyboard layouts, any number of gamepads, and a touch pad.
 // Each device produces { mx, mz, jump, punch, grab, bomb, start, any } every frame.
+// controller buttons per action (standard mapping: 0 ✕, 1 ○, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2), editable in SETTINGS
+export const PAD_NAMES = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2'];
+export const PAD_DEFAULT = { jump: 0, bomb: 1, punch: 2, grab: 3, run: 5 };
+export const CONTROLS = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem('mayhem.controls') || '{}'); } catch { /* private mode */ } return { runMode: 'always', ...v, pad: { ...PAD_DEFAULT, ...(v.pad || {}) } }; })();
+export function saveControls() { try { localStorage.setItem('mayhem.controls', JSON.stringify(CONTROLS)); } catch { /* private mode */ } }
+// run: 'always' = you run unless you push the stick gently; 'hold' = walk, run only while the RUN button is held
+const walkOf = (run) => CONTROLS.runMode === 'hold' && !run;
+
 export const KB_LAYOUTS = {
-  kbA: { label: 'Keyboard A', up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], jump: ['Space'], punch: ['KeyF'], grab: ['KeyG'], bomb: ['KeyR'], start: ['Escape'],
+  kbA: { label: 'Keyboard A', up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], jump: ['Space'], punch: ['KeyF'], grab: ['KeyG'], bomb: ['KeyR'], start: ['Escape'], run: ['ShiftLeft'],
     help: 'WASD move · SPACE jump · F punch · G grab/throw · R bomb' },
-  kbB: { label: 'Keyboard B', up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['Numpad0', 'Slash', 'KeyK'], punch: ['Numpad1', 'Period', 'KeyJ'], grab: ['Numpad2', 'Comma', 'KeyL'], bomb: ['Numpad3', 'Semicolon', 'KeyI'], start: ['Enter', 'NumpadEnter'],
+  kbB: { label: 'Keyboard B', up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['Numpad0', 'Slash', 'KeyK'], punch: ['Numpad1', 'Period', 'KeyJ'], grab: ['Numpad2', 'Comma', 'KeyL'], bomb: ['Numpad3', 'Semicolon', 'KeyI'], start: ['Enter', 'NumpadEnter'], run: ['ShiftRight', 'KeyU'],
     help: 'ARROWS move · K/0 jump · J/1 punch · L/2 grab · I/3 bomb' },
 };
 
@@ -27,7 +35,7 @@ export class Input {
     if (this.virtual.has(dev)) return { ...this.virtual.get(dev) };
     if (dev.startsWith('kb')) {
       const L = KB_LAYOUTS[dev], k = (a) => a.some((c) => this.keys.has(c));
-      const s = { mx: (k(L.left) ? -1 : 0) + (k(L.right) ? 1 : 0), mz: (k(L.up) ? -1 : 0) + (k(L.down) ? 1 : 0), jump: k(L.jump), punch: k(L.punch), grab: k(L.grab), bomb: k(L.bomb), start: k(L.start) };
+      const s = { mx: (k(L.left) ? -1 : 0) + (k(L.right) ? 1 : 0), mz: (k(L.up) ? -1 : 0) + (k(L.down) ? 1 : 0), jump: k(L.jump), punch: k(L.punch), grab: k(L.grab), bomb: k(L.bomb), start: k(L.start), walk: walkOf(k(L.run)) };
       const m = Math.hypot(s.mx, s.mz); if (m > 1) { s.mx /= m; s.mz /= m; }
       s.any = s.jump || s.punch || s.grab || s.bomb;
       return s;
@@ -39,7 +47,7 @@ export class Input {
       let mx = gp.axes[0] || 0, mz = gp.axes[1] || 0;
       if (Math.hypot(mx, mz) < 0.18) { mx = 0; mz = 0; }
       if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) mz = -1; if (b(13)) mz = 1;
-      const s = { mx, mz, jump: b(0), bomb: b(1) || b(4), punch: b(2) || b(5) || b(7), grab: b(3) || b(6), start: b(9) };   // PS5: ✕ jump, ○/L1 bomb, □/R1/R2 punch, △/L2 grab, OPTIONS pause
+      const P = CONTROLS.pad, s = { mx, mz, jump: b(P.jump), bomb: b(P.bomb), punch: b(P.punch), grab: b(P.grab), start: b(9), walk: walkOf(b(P.run)) };
       s.any = s.jump || s.punch || s.grab || s.bomb;
       return s;
     }

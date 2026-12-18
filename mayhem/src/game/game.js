@@ -19,6 +19,8 @@ import { Audio } from '../audio/audio.js';
 import { Traits } from './traits.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
 import { ModeWorld } from './modeWorld.js';
+// the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
+export const PARTY_MODES = ['keepaway', 'meteor', 'egghunt', 'hockey', 'koth', 'targets', 'chosenone', 'race', 'football', 'deathmatch', 'assault', 'elimination'];
 
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
@@ -247,9 +249,21 @@ export class Game {
         if (m.result?.coop && !this.attract) champ = [m.result.winner, 0];   // co-op: one game, then the results
         if (m.result?.team !== undefined && champ) m.champTeam = m.result.team;
         if (champ && !this.attract) { m.state = 'results'; m.champion = champ[0]; this.ui?.results?.(this.resultsData()); if (champ[0]) { this.audio.play('match_win'); this.vfx.confetti(champ[0].center(), 120); } this.log('match_end', { champion: champ[0]?.name ?? null, coop: m.result?.coop, won: m.result?.won, score: m.result?.score }); }
-        else { if (this.attract && champ) for (const k of m.wins.keys()) m.wins.set(k, 0); this.startRound(); }
+        else if (this.settings.party && !this.attract) this._nextParty(); { if (this.attract && champ) for (const k of m.wins.keys()) m.wins.set(k, 0); this.startRound(); }
       }
     }
+  }
+
+  /** PARTY: every round is a different mini game on its own map; stars carry over between them */
+  _nextParty() {
+    const list = this.party || (this.party = PARTY_MODES.slice());
+    const i = list.indexOf(this.settings.mode);
+    this.settings.mode = list[(i + 1) % list.length];
+    const keep = new Map([...this.match.wins].map(([f, w]) => [f.slot, w])), r = this.match.round;
+    this.startMatch(this.match.players);
+    for (const f of this.fighters) this.match.wins.set(f, keep.get(f.slot) || 0);
+    this.match.round = r + 1;
+    this.ui?.buildHUD?.(this.match.players);
   }
 
   _endRound(w, res = {}) {
