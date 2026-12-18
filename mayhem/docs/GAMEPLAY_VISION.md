@@ -359,15 +359,19 @@ Judged with `.claude/skills/gameplay-design-review`.
 - Outputs: `out/trailer/ProjectMayhem_trailer.mp4` (16:9) and `_9x16.mp4`. The 9:16 version is the full frame over a blurred copy, for Reels, TikTok and Shorts.
 
 ## Motion-graphics ad (mizan/ad.mjs)
-- A 30 s ad in seven scenes:
+- A 37 s ad in nine scenes:
   1. Kinetic type ("4 FRIENDS / 1 COUCH / ZERO MERCY") slams in over clay blobs in the four player colours.
-  2. The Mat Rush stamp hook in a clay frame.
-  3. The logo builds letter by letter over rotating rays.
-  4. Eight mini games, one per beat. Each gets a colour wipe, a tilted frame, a numbered name and its rule.
-  5. A 2×2 grid with a "27 GAME MODES" counter.
-  6. Stats: 5 worlds, 4 players.
-  7. The end card.
-- Every frame comes from `render(t)` in a page and is screenshotted, so the motion is exact.
+  2. The Mat Rush stamp hook in a clay frame. It freezes on the hit with a comic "BAM!".
+  3. The logo builds letter by letter over rotating rays, then the camera zooms through it.
+  4. "PICK YOUR WRESTLER": the five wrestlers rise on skewed comic panels with name plates.
+  5. Eight mini games, one per beat. Each gets a colour wipe, a tilted frame, a numbered name and its rule. The four with the sharpest hit freeze on it with a comic burst.
+  6. A 2×2 grid with a "27 GAME MODES" counter (`MODE_KEYS` has 27).
+  7. VS clash: Titan against El Relámpago, both mid-punch, with a lightning bolt and clay chunks.
+  8. Stats: 5 worlds, 4 players.
+  9. The end card, with Sonrisa and Casco jumping in.
+- Every frame comes from `render(t)` in a page and is screenshotted, so the motion is exact. `--stills 8.2,29.4` renders only those frames to `out/ad/stills/` for a quick check.
 - The clips are real rounds, recorded with `node mizan/trailer.mjs --clean 1`.
-- Sound is the clips' own game audio plus game SFX on the beats (65 cues), with no music.
+- The wrestlers are real in-game renders, made with `node mizan/heroes.mjs` (run it first). It poses each model with the game's own animator (idle stance, and a real punch 5 and 8 frames in), then renders it alone on a transparent background with a three-point light. Nothing is painted or generated. Poses are picked so each wrestler shows the face. Some yaw +0.7 renders show the back (Titan and El Relámpago 8 frames into the punch, Casco at both), so the ad doesn't use them.
+- Freeze-frames come from the clip's own game audio: the sharpest attack (10 ms peak minus the peak of the 50 ms before it) where a 0.42 s freeze fits on screen. The hook and the four strongest beats above 2600 freeze; `out/ad/peaks.json` logs every clip's value. During a freeze the clip's sound pauses and a heavy hit plays.
+- Sound is the clips' own game audio plus game SFX on the beats (143 cues), with no music.
 - The Remotion skill was looked at but not installed. It needs the Remotion npm runtime, which downloads its own Chrome and has a company licence. Its approach (springs, interpolation, scenes as functions of time) is what `render(t)` does.

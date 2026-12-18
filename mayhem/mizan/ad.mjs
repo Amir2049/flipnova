@@ -2,7 +2,7 @@
 // clips (recorded first with `node mizan/trailer.mjs --clean 1`). Every frame is rendered by render(t) in a page and
 // screenshotted, so the animation is exact at any fps. Sound: the clips' own game audio plus the game's SFX on the
 // motion beats (public/audio). No music, no generated imagery.
-//   node mizan/ad.mjs [--fps 30] [--vertical 1]
+//   node mizan/ad.mjs [--fps 30] [--vertical 1] [--stills 8.2,31.1]   (stills: single frames only, to out/ad/stills/)
 import path from 'path'; import fs from 'fs'; import { execFileSync } from 'child_process';
 import { launch, arg, ROOT } from './lib.mjs';
 
@@ -18,14 +18,38 @@ const GAMES = [['rollingpin', 'ROLLING PIN', 'jump it or get flattened', '#ffc43
   ['matrush', 'MAT RUSH', 'one mat too few', '#ffd34a'], ['gemrush', 'GEM RUSH', 'punch the gems loose', '#3dd6c8'],
   ['balloons', 'BALLOON BRAWL', 'pop or be popped', '#ff7ab8'], ['hotclay', 'HOT CLAY', "don't be holding it", '#ff4a3a'],
   ['paint', 'PAINT CLAY', 'cover the island in your colour', '#7ad14a'], ['sumo', 'CLAY SUMO', 'shove them off the ring', '#6ab0ff']];
-const T = { intro: 0, hook: 2.4, logo: 4.8, mont: 7.0, per: 1.8 };
-T.grid = T.mont + GAMES.length * T.per; T.stats = T.grid + 3.0; T.end = T.stats + 2.8; T.total = T.end + 3.2;
+const T = { intro: 0, hook: 2.4, logo: 4.8, roster: 7.0, mont: 10.4, per: 1.9 };
+T.grid = T.mont + GAMES.length * T.per; T.vs = T.grid + 3.0; T.stats = T.vs + 2.6; T.end = T.stats + 2.4; T.total = T.end + 3.2;
+// freeze-frames on a real hit: the sharpest attack in the clip's own game sound (10 ms peak minus the peak of the 50 ms
+// before it), searched only where a freeze fits on screen. Hook + the 4 strongest montage beats; out/ad/peaks.json logs them.
+const FZ = {}, FL = 0.42, ONSET_MIN = 2600;
+const onset = (wav, lo, hi) => {   // -> [clip seconds, strength in int16 units]
+  const b = execFileSync('ffmpeg', ['-v', 'error', '-i', wav, '-ac', '1', '-ar', '44100', '-f', 's16le', '-'], { maxBuffer: 1 << 28 });
+  const s = new Int16Array(b.buffer, b.byteOffset, b.length >> 1), hop = 441, pk = [];
+  for (let i = 0; i + hop <= s.length; i += hop) { let m = 0; for (let j = i; j < i + hop; j++) m = Math.max(m, Math.abs(s[j])); pk.push(m); }
+  let best = [0, -1];
+  for (let i = 5; i < pk.length; i++) { const t = i / 100; if (t < lo || t > hi) continue; const v = pk[i] - Math.max(...pk.slice(i - 5, i)); if (v > best[1]) best = [t, v]; }
+  return best;
+};
+const PEAKS = {}, beat = [];
+for (const key of ['matrush_hook', ...GAMES.map((g) => g[0])]) {
+  const hook = key.endsWith('_hook'), sh = hook ? 0 : 0.2;   // montage frames start 0.2 s (6 frames) into the clip
+  const [t, v] = onset(path.join(CL, clips[key].dir + '.wav'), 0.5 + sh, T.per - 0.1 - FL - 0.02 + sh);
+  PEAKS[key] = [t, v]; if (v < ONSET_MIN) continue;
+  if (hook) FZ[key] = +(t - sh).toFixed(2); else beat.push([v, key, +(t - sh).toFixed(2)]);
+}
+beat.sort((a, b) => b[0] - a[0]).slice(0, 4).forEach(([, key, df]) => (FZ[key] = df));
+fs.writeFileSync(path.join(AD, 'peaks.json'), JSON.stringify({ peaks: PEAKS, freeze: FZ }, null, 1));
+console.log('freeze-frames at', FZ);
+// in-game renders (mizan/heroes.mjs): punchN = yaw -0.9, punchNb = yaw +0.7, N frames into a real punch. Poses picked so every wrestler shows the face, not the back.
+const ROSTER = [['titan', 'TITAN', '#e8473a', 'stance'], ['relampago', 'EL RELÁMPAGO', '#3d8bff', 'stance'], ['doble', 'DOBLE', '#8a5cd6', 'punch5b'], ['sonrisa', 'SONRISA', '#ffc22e', 'stance'], ['casco', 'CASCO', '#f07a2a', 'punch5']];
 // transitions [boundary, type, colour]: every one covers the frame at the cut. Montage cycles circle wipe / clay goo / ink splat / whip pan
 const MT = ['circle', 'goo', 'splat', 'whip'];
-const TR = [[T.hook, 'goo', '#e8473a'], [T.logo, 'splat', '#3a2418'], [T.grid, 'whip'], [T.stats, 'goo', '#ffd34a'], [T.end, 'splat', '#e8473a'],
+const TR = [[T.hook, 'goo', '#e8473a'], [T.logo, 'splat', '#3a2418'], [T.mont, 'goo', '#3a2418'], [T.grid, 'whip'], [T.vs, 'splat', '#ffd34a'], [T.stats, 'whip'], [T.end, 'splat', '#e8473a'],
   ...GAMES.map((g, i) => [T.mont + i * T.per, MT[i % 4], '#3a2418']).filter((x, i) => i > 0 && x[1] !== 'circle')];
 // camera punch-ins land on every slam
-const HITS = [0.3, 0.95, 1.6, T.hook + 0.05, T.logo + 1.15, ...GAMES.flatMap((_, i) => [T.mont + i * T.per + 0.3, T.mont + i * T.per + 0.42]), T.grid + 1.9, T.stats + 0.05, T.stats + 1.1, T.end + 0.05];
+const HITS = [0.3, 0.95, 1.6, T.hook + 0.05, T.logo + 1.15, T.roster + 0.95, ...ROSTER.map((_, i) => T.roster + 0.25 + i * 0.12), T.vs + 0.25, T.vs + 0.7,
+  ...Object.entries(FZ).map(([k, df]) => (k.endsWith('_hook') ? T.hook : T.mont + GAMES.findIndex((g) => g[0] === k) * T.per) + df), ...GAMES.flatMap((_, i) => [T.mont + i * T.per + 0.3, T.mont + i * T.per + 0.42]), T.grid + 1.9, T.stats + 0.05, T.stats + 1.1, T.end + 0.05];
 
 const page_html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:L;src:url(${FONT('lilita-one/files/lilita-one-latin-400-normal.woff2')})}
@@ -37,7 +61,7 @@ const page_html = `<!doctype html><html><head><meta charset="utf-8"><style>
 .word{position:absolute;left:50%;top:50%;font-size:150px;color:#fff4df;-webkit-text-stroke:0;text-shadow:0 9px 0 #3a2418,0 18px 30px rgba(0,0,0,.25);white-space:nowrap;line-height:1}
 .pill{position:absolute;font-family:N;font-weight:900;color:#fff4df;background:#3a2418;padding:8px 26px 12px;border-radius:40px;font-size:30px;white-space:nowrap}
 .blob{position:absolute;border-radius:50%}
-.ch{display:inline-block}
+.ch{display:inline-block}.word{z-index:5}
 </style></head><body><div id="stage" class="abs" style="width:${W}px;height:${H}px;transform-origin:50% 50%"></div>
 <svg id="tr" class="abs" width="${W}" height="${H}" style="pointer-events:none"><defs>
  <filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="16"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 34 -14"/></filter>
@@ -52,7 +76,7 @@ fs.writeFileSync(path.join(AD, 'ad.html'), page_html);
 const { browser, page, logs } = await launch({ width: W, height: H });
 await page.goto('file://' + path.join(AD, 'ad.html'));
 await page.evaluate(() => document.fonts.ready);
-await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT]) => {
+await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT, FZ, FL, ROSTER, HD]) => {
   const S = document.getElementById('stage'), $ = (h) => { const d = document.createElement('div'); d.innerHTML = h; const e = d.firstElementChild; S.append(e); return e; };
   const cl = (x) => Math.max(0, Math.min(1, x)), back = (x, s = 2.2) => { x = cl(x); return 1 + (s + 1) * (x - 1) ** 3 + s * (x - 1) ** 2; };
   const cub = (x) => 1 - (1 - cl(x)) ** 3, el = (x) => { x = cl(x); return x === 0 || x === 1 ? x : 2 ** (-10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1; };
@@ -74,7 +98,27 @@ await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT]) => {
   const num = $(`<div class="word" style="opacity:0;font-size:46px"></div>`);
   const dots = ['#5bbf4a', '#cfe9ff', '#e6c27a', '#ff6a2a', '#ff9ccf'].map((c) => $(`<div class="blob" style="background:${c};width:110px;height:110px;border:6px solid #3a2418;opacity:0"></div>`));
   const tag = $(`<div class="pill" style="opacity:0;font-family:L;font-weight:400;font-size:34px;background:#ffd34a;color:#3a2418"></div>`);
-  const hideAll = () => { logo.style.filter = ''; bg.style.backgroundImage = ''; [rays, wipe, logo, pill, pill2, num, tag, ...frames, ...words, ...dots].forEach((e) => { e.style.opacity = 0; e.style.transform = ''; }); blobs.forEach((b) => (b.style.opacity = 0)); };
+  const hero = (n) => `file://${HD}/${n}.png`;
+  const panels = ROSTER.map(([k, nm, col]) => $(`<div class="abs" style="z-index:1;opacity:0;width:300px;height:800px;background:${col};transform-origin:50% 100%;box-shadow:inset 0 0 0 7px #3a2418;background-image:radial-gradient(rgba(58,36,24,.16) 23%, transparent 25%);background-size:20px 20px"></div>`));
+  const heroes = Array.from({ length: 5 }, () => $(`<img class="abs" style="z-index:2;opacity:0;width:330px;height:440px;filter:drop-shadow(10px 12px 0 rgba(58,36,24,.55))">`));
+  const plates = ROSTER.map(([k, nm]) => $(`<div class="pill" style="z-index:4;opacity:0;font-family:L;font-weight:400;font-size:26px;background:#fff4df;color:#3a2418;border:5px solid #3a2418">${nm}</div>`));
+  const bolt = $(`<svg class="abs" width="1280" height="720" style="z-index:3;opacity:0"><polygon points="700,-20 560,330 690,330 540,740 600,740 790,300 650,300 770,-20" fill="#ffd34a" stroke="#3a2418" stroke-width="10" stroke-linejoin="round"/></svg>`);
+  const pow = $(`<div class="abs" style="z-index:7;opacity:0;width:300px;height:220px"><svg width="300" height="220" viewBox="-150 -110 300 220" style="position:absolute;left:0;top:0"><polygon fill="#ffd34a" stroke="#3a2418" stroke-width="8" stroke-linejoin="round" points="${Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = i % 2 ? 62 : 108 + (i % 4) * 8; return `${Math.cos(a) * r * 1.3},${Math.sin(a) * r * 0.9}`; }).join(' ')}"/></svg><div class="powt" style="position:absolute;left:0;right:0;top:62px;text-align:center;font-size:84px;color:#e8473a;text-shadow:0 6px 0 #3a2418;line-height:1"></div></div>`);
+  const flash = $(`<div class="abs" style="z-index:8;opacity:0;width:1280px;height:720px;background:#fff"></div>`);
+  // clay chunks: deterministic bursts (position = f(t) only), drawn in one svg
+  const chunkSvg = $(`<svg class="abs" width="1280" height="720" style="z-index:6"></svg>`), CH = Array.from({ length: 90 }, () => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'); e.setAttribute('stroke', '#3a2418'); e.setAttribute('stroke-width', 4); chunkSvg.append(e); return e; });
+  const rr = (i) => { const x = Math.sin(i * 91.7 + 13.3) * 43758.5453; return x - Math.floor(x); };
+  const bursts = (t, list) => { let n = 0; CH.forEach((e) => e.setAttribute('rx', 0));
+    for (const [t0, x, y, cols, pow2 = 1] of list) { const d = t - t0; if (d < 0 || d > 1.1) continue;
+      for (let i = 0; i < 30 && n < CH.length; i++, n++) { const e = CH[n], a = rr(i + t0 * 7) * Math.PI * 2, v = (380 + rr(i + 3 + t0) * 700) * pow2, r = (10 + rr(i + 9) * 16) * (1 - d * 0.6);
+        e.setAttribute('cx', x + Math.cos(a) * v * d); e.setAttribute('cy', y + Math.sin(a) * v * d * 0.8 + 900 * d * d); e.setAttribute('rx', Math.max(0, r)); e.setAttribute('ry', Math.max(0, r * 0.75));
+        e.setAttribute('fill', cols[i % cols.length]); e.setAttribute('transform', `rotate(${a * 57 + d * 300} ${x + Math.cos(a) * v * d} ${y + Math.sin(a) * v * d * 0.8 + 900 * d * d})`); } } };
+  const fz = (name, d) => { const df = FZ[name]; if (df == null || d < df) return [d, -1]; if (d < df + FL) return [df, (d - df) / FL]; return [d - FL, -1]; };
+  const POWS = ['BAM!', 'POW!', 'WHAM!', 'BONK!', 'SPLAT!', 'THWACK!'];
+  const freezeFx = (u, k, x, y, side = 1) => { if (u < 0) return 1; flash.style.opacity = u < 0.08 ? 0.85 * (1 - u / 0.08) : 0;
+    pow.querySelector('.powt').textContent = POWS[k % POWS.length]; pow.style.left = x - 150 + 'px'; pow.style.top = y - 110 + 'px'; pow.style.opacity = 1;
+    pow.style.transform = `rotate(${side * -8 + Math.sin(u * 40) * 2}deg) scale(${back(u / 0.25, 3) * (1 + 0.04 * Math.sin(u * 50))})`; return 1 + 0.12 * back(u / 0.3, 2); };
+  const hideAll = () => { [...panels, ...heroes, ...plates, bolt, pow, flash].forEach((e) => { e.style.opacity = 0; e.style.transform = ''; e.style.filter = e.tagName === 'IMG' ? 'drop-shadow(10px 12px 0 rgba(58,36,24,.55))' : ''; }); logo.style.filter = ''; bg.style.backgroundImage = ''; [rays, wipe, logo, pill, pill2, num, tag, ...frames, ...words, ...dots].forEach((e) => { e.style.opacity = 0; e.style.transform = ''; }); blobs.forEach((b) => (b.style.opacity = 0)); };
   const setFrame = (f, src, x, y, w, h, rot = 0, sc = 1, op = 1) => { f.style.cssText += `;left:${x}px;top:${y}px;width:${w}px;height:${h}px;opacity:${op};transform:rotate(${rot}deg) scale(${sc})`; const im = f.firstElementChild; if (im.getAttribute('src') !== src) im.setAttribute('src', src); };
   const setWord = (e, txt, x, y, sc, rot, op, col = '#fff4df', size) => { if (e.textContent !== txt) e.textContent = txt; e.style.color = col; if (size) e.style.fontSize = size + 'px'; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.opacity = op; e.style.transform = `translate(-50%,-50%) rotate(${rot}deg) scale(${sc})`; };
   const blob = (b, x, y, r, t0, t, sq = 1) => { const k = el((t - t0) * 1.6); const wob = 1 + Math.sin(t * 6 + x) * 0.03; b.style.cssText += `;opacity:${t >= t0 ? 1 : 0};left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px;transform:scale(${k * wob * sq},${k / wob})`; };
@@ -113,8 +157,9 @@ await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT]) => {
     return { whipX, blur };
   };
   const mbb = document.getElementById('mbb'), gt = document.getElementById('gt');
+  let FB = []; const BUR = [];   // bursts registered while their scene is live (FB) persist only within it
   window.render = async (t) => {
-    hideAll(); const shake = (amp, t0) => { const d = t - t0; return d > 0 && d < 0.3 ? amp * (1 - d / 0.3) * Math.sin(d * 90) : 0; };
+    hideAll(); FB = []; const shake = (amp, t0) => { const d = t - t0; return d > 0 && d < 0.3 ? amp * (1 - d / 0.3) * Math.sin(d * 90) : 0; };
     if (t < T.hook) {                                   // A: kinetic intro
       bg.style.background = t >= 1.6 ? '#e8473a' : '#fff4df';      // hard colour flip on the hero phrase
       const pos = [[160, 140, 190], [1120, 160, 160], [170, 610, 150], [1110, 600, 200]];
@@ -126,17 +171,30 @@ await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT]) => {
     } else if (t < T.logo) {                             // B: hook clip in a clay frame
       const d = t - T.hook; bg.style.background = '#ffd34a';
       const sc = 0.72 + 0.2 * back(d / 0.45), rot = -4 * (1 - cub(d / 0.5)) + shake(1.2, T.hook + 1.15);
-      setFrame(frames[0], img('matrush_hook', d), 640 - 560, 360 - 315, 1120, 630, rot, sc);
+      const [ct, fu] = fz('matrush_hook', d), fs2 = freezeFx(fu, 0, 1030, 560, 1);
+      setFrame(frames[0], img('matrush_hook', ct), 640 - 560, 360 - 315, 1120, 630, rot + (fu >= 0 ? Math.sin(fu * 60) * 1.2 : 0), sc * fs2);
+      if (fu >= 0) frames[0].firstElementChild.style.filter = `saturate(1.5) contrast(1.15)${fu < 0.1 ? ' brightness(1.6)' : ''}`; else frames[0].firstElementChild.style.filter = '';
+      FB.push([T.hook + FZ.matrush_hook, 1030, 560, ['#ffd34a', '#e8473a', '#fff4df']]);
       tag.textContent = 'ONE MAT TOO FEW…'; tag.style.left = '70px'; tag.style.top = '40px'; tag.style.opacity = cl((d - 0.3) / 0.15); tag.style.transform = `rotate(-4deg) scale(${back((d - 0.3) / 0.3)})`;
-    } else if (t < T.mont) {                              // C: logo build
+    } else if (t < T.roster) {                            // C: logo build
       const d = t - T.logo; bg.style.background = '#3a2418'; rays.style.opacity = 1; rays.style.transform = `rotate(${d * 12}deg) scale(1.2)`;
       logo.style.opacity = 1; logo.style.top = '150px'; const lz = 1 + 0.025 * Math.sin(d * 5);
-      const zt = cl((d - (T.mont - T.logo - 0.3)) / 0.3), zk = zt ** 3;       // zoom-through into the next scene
+      const zt = cl((d - (T.roster - T.logo - 0.3)) / 0.3), zk = zt ** 3;       // zoom-through into the next scene
       logo.style.transformOrigin = '50% 30%'; logo.style.transform = `scale(${lz * (1 + zk * 14)})`; logo.style.filter = zk > 0.02 ? `blur(${zk * 18}px)` : '';
       rays.style.opacity = 1 - zt;
       chs.forEach((c, i) => { const k = (d - 0.1 - i * 0.07) / 0.35; c.style.transform = `translateY(${(1 - back(k, 3)) * -500}px) rotate(${(1 - cub(k)) * (i % 2 ? 30 : -30)}deg) scaleY(${1 + 0.25 * Math.sin(cl(k) * Math.PI)})`; c.style.opacity = k > 0 ? 1 : 0; });
       pill.textContent = 'CLAY WORLD · ARENA BRAWL'; pill.style.background = '#fff4df'; pill.style.color = '#3a2418'; pill.style.left = '440px'; pill.style.top = '520px';
       pill.style.opacity = cl((d - 1.2) / 0.1); pill.style.transform = `rotate(-2deg) scale(${back((d - 1.2) / 0.35)})`;
+    } else if (t < T.mont) {                              // C2: the roster, real in-game renders of the five wrestlers
+      const d = t - T.roster; bg.style.background = '#3a2418'; rays.style.opacity = 0.7; rays.style.transform = `rotate(${d * 15}deg) scale(1.3)`;
+      ROSTER.forEach(([k, nm, col, pose], i) => { const di = d - 0.1 - i * 0.12, u = back(di / 0.35, 1.6), x = i * 250;
+        panels[i].style.opacity = di > 0 ? 1 : 0; panels[i].style.left = x + 'px'; panels[i].style.top = '-40px'; panels[i].style.transform = `skewX(-10deg) translateY(${(1 - u) * 800}px)`;
+        const hu = back((di - 0.15) / 0.35, 2.6), bob = Math.sin(t * 4 + i) * 4; heroes[i].setAttribute('src', hero(`${k}_${pose}`));
+        heroes[i].style.opacity = di > 0.15 ? 1 : 0; heroes[i].style.left = x - 30 + 'px'; heroes[i].style.top = 175 + bob + 'px'; heroes[i].style.transform = `scale(${hu}) translateY(${(1 - cl(hu)) * 120}px)`;
+        if (d > 2.2) { const sh = cl((d - 2.2 - i * 0.06) / 0.25); heroes[i].style.filter += ` brightness(${1 + 0.5 * Math.sin(sh * Math.PI)})`; }   // light sweep across the line-up
+        plates[i].style.opacity = di > 0.35 ? 1 : 0; plates[i].style.left = x + 150 + 'px'; plates[i].style.top = '600px'; plates[i].style.transform = `translateX(-50%) rotate(${i % 2 ? 3 : -3}deg) scale(${back((di - 0.35) / 0.25)})`; });
+      setWord(words[0], 'PICK YOUR WRESTLER', 640, 92 + shake(8, T.roster + 0.95), 2.2 - 1.2 * back((d - 0.95) / 0.25, 2), -2, d > 0.95 ? 1 : 0, '#ffd34a', 84);
+      FB.push([T.roster + 0.95, 640, 92, ['#ffd34a', '#e8473a', '#3d8bff', '#fff4df']]);
     } else if (t < T.grid) {                              // D: montage, one mini game per beat
       const i = Math.floor((t - T.mont) / T.per), d = t - T.mont - i * T.per, [key, name, sub, col] = GAMES[i], prev = GAMES[i - 1];
       const circ = MT[i % 4] === 'circle';
@@ -145,7 +203,10 @@ await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT]) => {
       bg.style.backgroundImage = 'radial-gradient(rgba(58,36,24,.13) 23%, transparent 25%)'; bg.style.backgroundSize = '22px 22px';   // comic halftone
       rays.style.opacity = 0.9; rays.style.transform = `translate(${i % 2 ? -425 : 425}px,0) rotate(${d * 25}deg) scale(1.1)`;
       const side = i % 2 ? -1 : 1, fx = side > 0 ? 70 : 1280 - 70 - 800;
-      setFrame(frames[0], img(key, d, 6), fx + (1 - back((d - 0.12) / 0.4, 1.1)) * -side * 900, 95, 800, 450, side * -2.5, 1);
+      const [ct, fu] = fz(key, d), fs2 = freezeFx(fu, i + 1, side > 0 ? fx + 690 : fx + 110, 470, side);
+      setFrame(frames[0], img(key, ct, 6), fx + (1 - back((d - 0.12) / 0.4, 1.1)) * -side * 900 + (fu >= 0 ? Math.sin(fu * 70) * 6 : 0), 95, 800, 450, side * -2.5, fs2);
+      frames[0].firstElementChild.style.filter = fu >= 0 ? `saturate(1.5) contrast(1.15)${fu < 0.1 ? ' brightness(1.6)' : ''}` : '';
+      if (FZ[key] != null) FB.push([T.mont + i * T.per + FZ[key], side > 0 ? fx + 690 : fx + 110, 470, [col, '#fff4df', '#3a2418']]);
       const tx = side > 0 ? 1050 : 230;
       // each word sized to fit its 360 px column (Lilita is ~0.56 em per capital)
       [...name.split(' ')].forEach((w, k) => { const dk = d - 0.3 - k * 0.12, mv = (i + k) % 3;     // slam / stretch / drop, varied per word
@@ -154,12 +215,25 @@ await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT]) => {
         if (mv === 1) words[k].style.transform += ` scaleY(${1 + 0.7 * (1 - back(dk / 0.3, 3))})`; });
       num.textContent = `0${i + 1}`; setWord(num, num.textContent, tx, 120, back((d - 0.2) / 0.3), -6, d > 0.2 ? 1 : 0, '#3a2418', 70);
       pill.textContent = sub; pill.style.left = (side > 0 ? fx + 30 : fx + 40) + 'px'; pill.style.top = '575px'; pill.style.opacity = d > 0.45 ? 1 : 0; pill.style.transform = `rotate(${side * 1.5}deg) scale(${back((d - 0.45) / 0.3)})`;
-    } else if (t < T.stats) {                             // E: 2x2 grid + counter
+    } else if (t < T.vs) {                                // E: 2x2 grid + counter
       const d = t - T.grid; bg.style.background = '#3a2418';
       const g = [['elimination', 0], ['gemrush', 30], ['balloons', 30], ['meltdown', 40]];
       g.forEach(([k, off], j) => { const k2 = back((d - j * 0.12) / 0.4); setFrame(frames[j], img(k, d, off), 40 + (j % 2) * 620, 30 + (j >> 1) * 345, 580, 315, (j % 2 ? 1.5 : -1.5), k2, d > j * 0.12 ? 1 : 0); });
       const n = Math.min(27, Math.floor(27 * cub((d - 0.5) / 1.4)));
       setWord(words[0], `${n} GAME MODES`, 640, 360, back((d - 0.5) / 0.3) * (1 + (n === 27 ? 0.08 * Math.max(0, 1 - (d - 1.9) * 4) : 0)), -3, d > 0.5 ? 1 : 0, '#ffd34a', 96);
+    } else if (t < T.stats) {                             // E2: VS clash, two real renders mid-punch
+      const d = t - T.vs, ul = back(d / 0.3, 1.4), ur = back((d - 0.12) / 0.3, 1.4);
+      bg.style.background = '#3a2418';
+      panels[0].style.cssText += `;opacity:1;left:-120px;top:-40px;width:820px;height:800px;background-color:#e8473a;transform:skewX(-14deg) translateX(${(1 - ul) * -900}px)`;
+      panels[1].style.cssText += `;opacity:${d > 0.12 ? 1 : 0};left:620px;top:-40px;width:820px;height:800px;background-color:#3d8bff;transform:skewX(-14deg) translateX(${(1 - ur) * 900}px)`;
+      const bob = (k) => Math.sin(t * 5 + k) * 5, push = 1 + 0.04 * Math.max(0, d - 0.6);
+      heroes[0].setAttribute('src', hero('titan_punch8')); heroes[0].style.cssText += `;opacity:1;left:40px;top:${130 + bob(0)}px;width:480px;height:640px;transform:translateX(${(1 - ul) * -700}px) scale(${push})`;
+      heroes[1].setAttribute('src', hero('relampago_punch8')); heroes[1].style.cssText += `;opacity:${d > 0.12 ? 1 : 0};left:760px;top:${120 + bob(2)}px;width:480px;height:640px;transform:translateX(${(1 - ur) * 700}px) scale(${push})`;
+      bolt.style.opacity = d > 0.5 ? (Math.floor(t * 30) % 3 ? 1 : 0.6) : 0; bolt.style.transform = `scale(${back((d - 0.5) / 0.2, 2)})`; bolt.style.transformOrigin = '50% 50%';
+      setWord(words[0], 'VS', 655 + shake(14, T.vs + 0.7), 360 + shake(10, T.vs + 0.7), 3 - 2 * back((d - 0.7) / 0.22, 2.6), -6, d > 0.7 ? 1 : 0, '#fff4df', 230);
+      plates[0].textContent = 'TITAN'; plates[1].textContent = 'EL RELÁMPAGO';
+      [[0, 300, 640, ul], [1, 980, 640, ur]].forEach(([k, x, y, u]) => { plates[k].style.opacity = d > 0.9 ? 1 : 0; plates[k].style.left = x + 'px'; plates[k].style.top = y + 'px'; plates[k].style.fontSize = '38px'; plates[k].style.transform = `translateX(-50%) rotate(${k ? 3 : -3}deg) scale(${back((d - 0.9 - k * 0.1) / 0.25)})`; });
+      FB.push([T.vs + 0.7, 655, 360, ['#ffd34a', '#e8473a', '#3d8bff', '#fff4df'], 1.4]);
     } else if (t < T.end) {                               // F: worlds + players
       const d = t - T.stats; bg.style.background = '#fff4df';
       setWord(words[0], '5 WORLDS', 640, 170, back(d / 0.3), -3, 1, '#3a2418', 110);
@@ -175,8 +249,12 @@ await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT]) => {
       pill.style.left = '355px'; pill.style.top = '500px'; pill.style.opacity = d > 0.6 ? 1 : 0; pill.style.transform = `rotate(-2deg) scale(${back((d - 0.6) / 0.35) * (1 + 0.03 * Math.sin(d * 7))})`;
       pill2.textContent = 'party brawler · couch co-op · keyboards & gamepads'; pill2.style.left = '400px'; pill2.style.top = '600px'; pill2.style.opacity = d > 1.0 ? 1 : 0;
       const pos = [[120, 120], [1160, 140], [130, 620], [1150, 610]]; blobs.forEach((b, j) => blob(b, pos[j][0], pos[j][1], 70, T.end + 0.2 + j * 0.08, t));
+      [['sonrisa_punch8b', -60, 1], ['casco_punch5', 1010, -1]].forEach(([n, x, sd], k) => { const u = back((d - 0.9 - k * 0.12) / 0.4, 2);
+        heroes[k].setAttribute('src', hero(n)); heroes[k].style.cssText += `;opacity:${d > 0.9 + k * 0.12 ? 1 : 0};left:${x}px;top:${330 + Math.sin(t * 4 + k) * 5}px;width:330px;height:440px;transform:translateY(${(1 - u) * 420}px) scaleX(${sd})`; });
+      FB.push([T.end + 0.05, 640, 300, ['#ffc22e', '#e8473a', '#3d8bff', '#4ad15a'], 1.3]);
     }
     if (t < T.mont || t >= T.grid) { pill.style.fontFamily = t >= T.end ? 'L' : 'N'; pill.style.fontSize = t >= T.end ? '44px' : '30px'; }
+    bursts(t, FB.concat(BUR));
     const { whipX, blur } = trans(t, TR);
     let punch = 1, sx = 0; for (const h of HITS) { const d = t - h; if (d >= 0 && d < 0.3) { punch = Math.max(punch, 1 + 0.06 * Math.exp(-d * 18)); sx += d < 0.15 ? 7 * (1 - d / 0.15) * Math.sin(d * 120) : 0; } }
     const drift = 1 + 0.03 * ((t * 0.6) % 1);   // slow push-in, resets on cuts
@@ -185,8 +263,14 @@ await page.evaluate(([clips, CLdir, GAMES, T, TR, HITS, MT]) => {
     gt.setAttribute('seed', 1 + (Math.round(t * 30) % 9));
     await Promise.all([...document.images].filter((i) => i.offsetParent && i.getAttribute('src')).map((i) => i.decode().catch(() => {})));
   };
-}, [clips, CL, GAMES, T, TR, HITS, MT]);
+}, [clips, CL, GAMES, T, TR, HITS, MT, FZ, FL, ROSTER, path.join(AD, 'heroes')]);
 
+if (arg('stills', '')) {                 // --stills 8.2,25,31.1: check single frames (out/ad/stills/) without the full render
+  const SD = path.join(AD, 'stills'); fs.mkdirSync(SD, { recursive: true });
+  for (const t of String(arg('stills', '')).split(',').map(Number)) { await page.evaluate((t) => window.render(t), t); await page.screenshot({ path: path.join(SD, `t${t.toFixed(2)}.jpg`), type: 'jpeg', quality: 90 }); }
+  const errs = logs.filter((l) => /\[error\]|pageerror/i.test(l)); console.log('stills written; page errors: ' + errs.length); if (errs.length) console.log(errs.slice(0, 5).join('\n'));
+  await browser.close(); process.exit(0);
+}
 const N = Math.round(T.total * fps), wall = Date.now();
 for (let i = 0; i < N; i++) {
   await page.evaluate((t) => window.render(t), i / fps);
@@ -202,10 +286,17 @@ const sfx = (ev, k = 0) => path.join(ROOT, 'public', man[ev].files[k % man[ev].f
 const cues = [];   // [file, at seconds, volume, start offset in the file, duration]
 [0.3, 0.95, 1.6].forEach((a, i) => cues.push([sfx('punch_hit_heavy', i), a, 0.9]));
 [0.05, 0.18, 0.31, 0.44].forEach((a, i) => cues.push([sfx('pop', i), a, 0.6]));
-cues.push([path.join(CL, clips.matrush_hook.dir + '.wav'), T.hook, 1.0, 0, T.logo - T.hook]);
+const clipCue = (name, at, vol, off, dur) => {   // the clip's own sound, paused through its freeze-frame, with a heavy hit on the freeze
+  const w = path.join(CL, clips[name].dir + '.wav'), df = FZ[name];
+  if (df == null) { cues.push([w, at, vol, off, dur]); return; }
+  const cut = df + 0.1; cues.push([w, at, vol, off, cut]);
+  cues.push([sfx('punch_hit_heavy', Math.round(df * 10)), at + df - 0.02, 1.0]); cues.push([sfx('land_heavy', 1), at + df + 0.02, 0.6]);
+  cues.push([w, at + df + FL + 0.1, vol, off + cut, Math.max(0.1, dur - cut - FL)]);
+};
+clipCue('matrush_hook', T.hook, 1.0, 0, T.logo - T.hook);
 for (let i = 0; i < 13; i += 2) cues.push([sfx('pop', i), T.logo + 0.1 + i * 0.07 + 0.2, 0.55]);
 cues.push([sfx('stamp'), T.logo + 1.15, 0.9]);
-GAMES.forEach(([key], i) => { const at = T.mont + i * T.per; cues.push([sfx('punch_swing', i), at, 0.8]); cues.push([path.join(CL, clips[key].dir + '.wav'), at + 0.1, 0.85, 6 / 30 + 0.1, T.per - 0.1]); cues.push([sfx('punch_hit', i), at + 0.3, 0.7]); });
+GAMES.forEach(([key], i) => { const at = T.mont + i * T.per; cues.push([sfx('punch_swing', i), at, 0.8]); clipCue(key, at + 0.1, 0.85, 6 / 30 + 0.1, T.per - 0.1); cues.push([sfx('punch_hit', i), at + 0.3, 0.7]); });
 TR.forEach(([b, type], j) => {            // every transition has its own sound: goo = wet clay roll, splat = splat, whip = swish
   if (type === 'goo') { cues.push([sfx('throw', j), b - 0.26, 0.8]); cues.push([sfx('splat', j), b - 0.08, 0.9]); cues.push([sfx('splat', j + 3), b + 0.12, 0.6]); }
   if (type === 'splat') { cues.push([sfx('splat', j + 1), b - 0.12, 1.0]); cues.push([sfx('land_heavy', j), b - 0.1, 0.7]); }
@@ -215,9 +306,13 @@ cues.push([sfx('throw', 2), T.mont - 0.32, 0.9]);   // zoom-through
 cues.push([path.join(CL, clips.elimination.dir + '.wav'), T.grid, 0.6, 0, 2.6]);
 for (let k = 0; k < 9; k++) cues.push([sfx('countdown_tick'), T.grid + 0.5 + k * 0.15, 0.5]);
 cues.push([sfx('punch_hit_heavy', 1), T.grid + 1.9, 1.0]);
+ROSTER.forEach((_, i) => { cues.push([sfx('punch_swing', i), T.roster + 0.1 + i * 0.12, 0.6]); cues.push([sfx('land_heavy', i), T.roster + 0.3 + i * 0.12, 0.8]); cues.push([sfx('pop', i), T.roster + 0.47 + i * 0.12, 0.5]); });
+cues.push([sfx('stamp', 0), T.roster + 0.95, 0.9]); for (let i = 0; i < 5; i++) cues.push([sfx('gem', i), T.roster + 2.2 + i * 0.06, 0.35]);
+cues.push([sfx('throw', 0), T.vs, 0.9]); cues.push([sfx('punch_hit_heavy', 0), T.vs + 0.25, 1.0]); cues.push([sfx('throw', 1), T.vs + 0.12, 0.8]); cues.push([sfx('punch_hit_heavy', 2), T.vs + 0.37, 1.0]);
+cues.push([sfx('explosion', 0), T.vs + 0.68, 0.55]); cues.push([sfx('stamp', 1), T.vs + 0.7, 1.0]); cues.push([sfx('crowd_cheer'), T.vs + 0.8, 0.5]); cues.push([sfx('pop', 1), T.vs + 0.9, 0.5]); cues.push([sfx('pop', 2), T.vs + 1.0, 0.5]);
 cues.push([sfx('punch_hit_heavy', 2), T.stats, 0.8]); for (let j = 0; j < 5; j++) cues.push([sfx('pop', j), T.stats + 0.3 + j * 0.1, 0.6]);
 cues.push([sfx('punch_hit_heavy', 3), T.stats + 1.1, 0.8]); for (let j = 0; j < 4; j++) cues.push([sfx('pop', j), T.stats + 1.3 + j * 0.1, 0.5]);
-cues.push([sfx('stamp', 1), T.end, 1.0]); cues.push([sfx('crowd_cheer'), T.end + 0.3, 0.45]); cues.push([sfx('powerup_pickup'), T.end + 0.6, 0.6]);
+cues.push([sfx('stamp', 1), T.end, 1.0]); cues.push([sfx('land_heavy', 2), T.end + 1.2, 0.8]); cues.push([sfx('land_heavy', 3), T.end + 1.32, 0.8]); cues.push([sfx('crowd_cheer'), T.end + 0.3, 0.45]); cues.push([sfx('powerup_pickup'), T.end + 0.6, 0.6]);
 const ins = [], fl = [];
 cues.forEach(([f, at, vol, st = 0, dur], i) => { ins.push('-i', f); fl.push(`[${i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=start=${st}${dur ? `:duration=${dur}` : ''},asetpts=PTS-STARTPTS,volume=${vol},adelay=${Math.round(at * 1000)}:all=1[a${i}]`); });
 const wav = path.join(AD, 'ad.wav');
