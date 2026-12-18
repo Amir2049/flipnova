@@ -384,7 +384,7 @@ export class Game {
       case 'lost': ui?.toast?.(e.f, `-${e.n} ◆`, 'dmg'); return true;
       case 'goldrush': ui?.banner?.('GOLD RUSH!', '#ffc43a', 'gold gems are worth 2', 1.4); this.camera.shake(0.3); return true;
       case 'spurt': { const L = this.arena.lands[0]; this.vfx.puff(L.cx, 0.4, L.cz, { count: 5, color: 0xfff0d8, size: 0.32, speed: 3.2 }); if (this.rng.next() < 0.3) A.play('land', { vol: 0.35, pitch: 1.6 }); return true; }   // the geyser breathes with every gem
-      case 'melt': this.vfx.burst(e.x, 0.3, e.z, 0xff7a22); this.vfx.puff(e.x, 0.3, e.z, { count: 10, color: 0x3a2a2a, size: 0.4, speed: 2.4 }); A.play('explosion', { vol: 0.5, pitch: 1.6 }); ui?.toast?.(e.f, 'MELTED!', 'dmg'); return true;
+      case 'melt': this.vfx.burst(e.x, 0.3, e.z, 0xff7a22); this.vfx.puff(e.x, 0.3, e.z, { count: 10, color: 0x3a2a2a, size: 0.4, speed: 2.4 }); A.play('explosion', { vol: 0.4, pitch: 1.6 }); A.play('splat', { vol: 0.7, pitch: 0.8 }); ui?.toast?.(e.f, 'MELTED!', 'dmg'); return true;
       case 'pin': A.play('land_heavy', { vol: 0.9, pitch: 0.6 }); if (e.f) ui?.toast?.(e.f, 'ROLL OUT!', 'score'); this.camera.shake(0.2); return true;
       case 'sizzle': if (this.rng.next() < 0.3) this.vfx.puff(e.x, 0.3, e.z, { count: 2, color: 0xffb070, size: 0.22, speed: 1.4 }); return true;
       case 'heat': ui?.banner?.('THE FLOOR IS HEATING UP', '#ff7a22', 'keep moving', 1.2); this.camera.shake(0.25); return true;
@@ -398,7 +398,7 @@ export class Game {
       case 'it': ui?.banner?.(`${e.f.name} IS IT`, '#9fdcff', 'run!', 1.4); return true;
       case 'frozen': ui?.toast?.(e.f, '❄ FROZEN', 'dmg'); return true;
       case 'thaw': A.play('heal', { vol: 0.7 }); ui?.toast?.(e.by, 'THAWED +1', 'score'); return true;
-      case 'swallowed': A.play('fall_off', { vol: 0.9, pitch: 0.6 }); ui?.toast?.(e.f, 'SWALLOWED!', 'dmg'); return true;
+      case 'swallowed': A.play('gulp', { vol: 0.9 }); ui?.toast?.(e.f, 'SWALLOWED!', 'dmg'); return true;
       case 'botspawn': return true;
     }
     return false;

@@ -14,6 +14,8 @@ Every pack was downloaded from OpenGameArt.org on 2026‑12‑14/15; the last fi
 | `rubberduck_bang` | `25-cc0-bang-firework-sfx` | rubberduck | CC0 | bomb fuse loop, explosion body layers |
 | `rubberduck_mud` | `25-cc0-mud-sfx` | rubberduck | CC0 | the "clay squish" layer on landings, hits and impacts |
 | `rubberduck_bfh` | `75-cc0-breaking-falling-hit-sfx` | rubberduck | CC0 | crate break, heavy landing, falling |
+| `rubberduck_slime` | `40-cc0-water-splash-slime-sfx` | rubberduck | CC0 | wet clay splats (Meltdown tiles, melts), the Clay Pit "gulp" |
+| `artisticdude_swishes` | `swishes-sound-pack` | artisticdude | CC0 | punch swings and throws (real recorded swishes) |
 | `qubodup_hits` | `37-hitspunches` | qubodup (Iwan Gabovitch) | CC0 | punch hits |
 | `qubodup_splat` | `8-wet-squish-slurp-impacts` | qubodup | CC0 | heavy punches, explosions, eliminations |
 | `qubodup_wood` | `35-wooden-crackshitsdestructions` | qubodup | CC0 | crate hits / breaks |

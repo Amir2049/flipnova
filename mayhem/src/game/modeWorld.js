@@ -238,7 +238,7 @@ export class ModeWorld {
     return {
       set: (x, z, state) => {
         const k = x + ',' + z, c = cells.get(k) || { x, z, rot: g.rng.next() * 0.3 - 0.15 }; c.state = state; cells.set(k, c); rebuild();
-        if (state === 1) { g.vfx.puff(x, 0.1, z, { count: 3, color: 0x6a4a3a, size: 0.16, speed: 0.8, flat: true }); if (g.rng.next() < 0.4) g.audio.play('crate_break', { pos: p.set(x, 0, z), vol: 0.25, pitch: 0.7 }); }
+        if (state === 1) { g.vfx.puff(x, 0.1, z, { count: 3, color: 0x6a4a3a, size: 0.16, speed: 0.8, flat: true }); if (g.rng.next() < 0.4) g.audio.play('splat', { pos: p.set(x, 0, z), vol: 0.35, pitch: 0.75 }); }
         if (state === 2) { g.vfx.burst(x, 0.2, z, 0xff8a2a); g.vfx.puff(x, 0.2, z, { count: 4, color: 0x3a2a2a, size: 0.3, speed: 1.6 }); }
       },
       glow: (t) => lava.material.color.setScalar(0.78 + Math.sin(t * 4.1) * 0.08),   // the pools breathe; kept under the glow threshold so they stay orange

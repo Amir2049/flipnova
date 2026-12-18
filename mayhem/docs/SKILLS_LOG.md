@@ -31,3 +31,16 @@ Every skill in `.claude/skills/` is listed here: where it came from, what it doe
 - Rejected:
   - VideoDB and Hyper Marketing plugins: they generate and edit video with hosted AI and upload the footage, which breaks the no-AI-video rule.
   - Generic ffmpeg/Remotion editing skills: not game-specific.
+
+## kinetic-typography (2026-12-18)
+- Source: https://github.com/PHANTOMTONYT/motion-design-skills, `kinetic-typography/SKILL.md`. MIT licence. Copied the markdown only, read before use, ran nothing.
+- Why: rules for type-as-picture motion graphics. Words fill 50–80% of the frame; one hero word; entries 0.18–0.35 s, exits 0.12–0.18 s; slam, stack, stretch, cascade and flip moves; colour flips on key beats.
+- How it's used here: the moves are re-implemented in our own `render(t)` page (`mizan/ad.mjs`). There's no HyperFrames, GSAP or CDN. There's no music, so the rhythm is a fixed tempo locked to SFX hits.
+
+## review-game-trailer (2026-12-18)
+- Source: https://github.com/GarrettPetersen/indie-game-marketing-skills, `skills/review-game-trailer/SKILL.md`. MIT licence. Copied the markdown only.
+- Why: a beat sheet that proves each claim with real footage, a frame-by-frame audit at every cut, and a check for pop-in on each shot's first frames.
+- Override: the owner asked Claude to write the ad copy, so the skill's "human-only wording" rule does not apply here.
+
+## Looked at, not used
+- `vargHQ/skills` `code-game-trailer` (MIT). Its trailer camera paths and slow-motion ideas fit, but it's built around a music bed, which is banned here.

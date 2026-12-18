@@ -48,14 +48,17 @@
   ]
  },
  "punch_swing": {
-  "volume": 0.42,
-  "pitchVar": 0.12,
+  "volume": 0.5,
+  "pitchVar": 0.1,
   "maxVoices": 4,
   "files": [
    "audio/punch_swing_1.ogg",
    "audio/punch_swing_2.ogg",
    "audio/punch_swing_3.ogg",
-   "audio/punch_swing_4.ogg"
+   "audio/punch_swing_4.ogg",
+   "audio/punch_swing_5.ogg",
+   "audio/punch_swing_6.ogg",
+   "audio/punch_swing_7.ogg"
   ]
  },
  "punch_hit": {
@@ -93,7 +96,7 @@
   ]
  },
  "throw": {
-  "volume": 0.55,
+  "volume": 0.6,
   "pitchVar": 0.08,
   "maxVoices": 3,
   "files": [
@@ -375,6 +378,29 @@
   "files": [
    "audio/stamp_1.ogg",
    "audio/stamp_2.ogg"
+  ]
+ },
+ "splat": {
+  "volume": 0.6,
+  "pitchVar": 0.1,
+  "maxVoices": 4,
+  "files": [
+   "audio/splat_1.ogg",
+   "audio/splat_2.ogg",
+   "audio/splat_3.ogg",
+   "audio/splat_4.ogg",
+   "audio/splat_5.ogg",
+   "audio/splat_6.ogg",
+   "audio/splat_7.ogg"
+  ]
+ },
+ "gulp": {
+  "volume": 0.8,
+  "pitchVar": 0.05,
+  "maxVoices": 2,
+  "files": [
+   "audio/gulp_1.ogg",
+   "audio/gulp_2.ogg"
   ]
  }
 }

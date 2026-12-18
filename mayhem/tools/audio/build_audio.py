@@ -41,8 +41,8 @@ EV["land"] = dict(volume=0.45, pitchVar=0.1, maxVoices=4, maxdur=0.3,     # 2026
 EV["land_heavy"] = dict(volume=0.7, pitchVar=0.08, maxVoices=3, maxdur=0.55,
     variants=[[L(f"qubodup_towel/wet_towel_on_floor-{t:02d}.flac", pitch=0.85), L(f"starninjas_impact/impact.{i}.ogg", gain=-7, pitch=0.7, lp=1200)]
               for t, i in ((5, 2), (6, 5), (7, 8))])
-EV["punch_swing"] = dict(volume=0.42, pitchVar=0.12, maxVoices=4, maxdur=0.3,
-    variants=[[L("pyrano_whoosh/whoosh2_0.wav", pitch=p, start=s, dur=0.9, hp=300)] for p, s in ((3.0, 1.6), (3.4, 2.0), (2.7, 1.2), (3.2, 2.4))])
+EV["punch_swing"] = dict(volume=0.5, pitchVar=0.1, maxVoices=4, maxdur=0.3,     # real recorded swishes (artisticdude, CC0)
+    variants=[[L("artisticdude_swishes/swish-%d.wav" % i, hp=250)] for i in (1, 3, 5, 6, 8, 11, 12)])
 EV["punch_hit"] = dict(volume=0.8, pitchVar=0.07, maxVoices=5, maxdur=0.4,     # fighting-game punches (Snabisch), no mud
     variants=[[L("snabisch_fleshy/%s.flac" % n, pitch=p, hp=90)] for n, p in (("punch_1a", 1.0), ("punch_1b", 1.0), ("punch_alt-2a", 1.05), ("punch_alt-2b", 1.05), ("punch_1a", 1.15), ("punch_1b", 1.12))])
 EV["punch_hit_heavy"] = dict(volume=0.95, pitchVar=0.05, maxVoices=3, maxdur=0.6,
@@ -50,8 +50,8 @@ EV["punch_hit_heavy"] = dict(volume=0.95, pitchVar=0.05, maxVoices=3, maxdur=0.6
               for n, i in (("hammer-1a", 1), ("hammer-1b", 3), ("hammer-arm-2a", 6), ("hammer-arm-2b", 9))])
 EV["grab"] = dict(volume=0.5, pitchVar=0.1, maxVoices=2, maxdur=0.35,
     variants=[[L("kenney_rpg/dropLeather.ogg", gain=-2), L("kenney_rpg/cloth4.ogg", gain=-5)], [L("kenney_rpg/clothBelt.ogg")], [L("kenney_rpg/clothBelt2.ogg")]])
-EV["throw"] = dict(volume=0.55, pitchVar=0.08, maxVoices=3, maxdur=0.55,
-    variants=[[L("pyrano_whoosh/whoosh2_0.wav", pitch=p, start=s, dur=1.6, hp=150)] for p, s in ((1.9, 1.0), (2.2, 1.6), (1.7, 0.6))])
+EV["throw"] = dict(volume=0.6, pitchVar=0.08, maxVoices=3, maxdur=0.55,      # slower, heavier swish + cloth
+    variants=[[L("artisticdude_swishes/swish-%d.wav" % i, pitch=0.72, hp=120), L("kenney_rpg/cloth%d.ogg" % c, gain=-8)] for i, c in ((9, 1), (2, 2), (13, 3))])
 # bombs
 EV["bomb_fuse"] = dict(volume=0.32, pitchVar=0.04, maxVoices=6, loop=True, maxdur=3.0, fade=0, fadein=0,
     variants=[[L("rubberduck_bang/fw_loop.ogg", start=3.0, dur=3.0, hp=900)]])
@@ -116,6 +116,10 @@ EV["gem"] = dict(volume=0.4, pitchVar=0.08, maxVoices=4, maxdur=0.5, variants=[[
 EV["bell"] = dict(volume=0.8, pitchVar=0.0, maxVoices=1, maxdur=1.2, variants=[[L("rubberduck_100/bell_01.ogg", dur=0.5), L("rubberduck_100/bell_01.ogg", delay=200)]])
 EV["stamp"] = dict(volume=1.0, pitchVar=0.06, maxVoices=3, maxdur=0.8,
     variants=[[L(f"snabisch_fleshy/hammer-1a.flac", pitch=0.7), L("starninjas_impact/impact.%d.ogg" % i, pitch=0.6, gain=-3, lp=800), L("qubodup_towel/wet_towel_on_floor-05.flac", gain=-4, pitch=0.7)] for i in (1, 5)])
+EV["splat"] = dict(volume=0.6, pitchVar=0.1, maxVoices=4, maxdur=0.5,       # wet clay splat (rubberduck slime, CC0)
+    variants=[[L("rubberduck_slime/slime_%02d.ogg" % i, lp=5000)] for i in (1, 3, 4, 6, 8, 10, 12)])
+EV["gulp"] = dict(volume=0.8, pitchVar=0.05, maxVoices=2, maxdur=0.9,
+    variants=[[L("rubberduck_slime/slime_%02d.ogg" % i, pitch=0.6, lp=1800), L("rubberduck_slime/splash_0%d.ogg" % j, gain=-9, pitch=0.7, lp=1500)] for i, j in ((2, 1), (9, 5))])
 # NOTE: effort_grunt / hurt_vocal deliberately have no files yet: the only male vocal packs found were CC-BY-SA;
 # the game calls them, the engine skips silently.
 
