@@ -7,7 +7,9 @@ import path from 'path'; import fs from 'fs'; import { execFileSync } from 'chil
 import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 
 const fps = +arg('fps', 30), W = +arg('w', 1280), H = +arg('h', 720);
-const out = path.resolve(ROOT, 'out/trailer'); fs.mkdirSync(out, { recursive: true });
+// --clean 1: raw clips for the motion-graphics ad (mizan/ad.mjs): no title shots, no captions, frames + wav kept
+const clean = !!arg('clean', '');
+const out = path.resolve(ROOT, clean ? 'out/ad/clips' : 'out/trailer'); fs.mkdirSync(out, { recursive: true });
 // [mode, start when (G, R, t = seconds of fight), seconds, caption, sub-caption]
 const SHOTS = [
   ['matrush', 'R.phase === "rush" && R.t < 0.55', 2.4, '', ''],                       // hook: the stamp comes down
@@ -56,7 +58,9 @@ const captionAt = (k, n) => page.evaluate(([k, n]) => {
 }, [k, n]);
 
 const parts = [];
-for (const [idx, [mode, cond, secs, cap, sub]] of SHOTS.entries()) {
+for (const [idx, [mode, cond, secs0, cap0, sub]] of SHOTS.entries()) {
+  if (clean && mode === 'TITLE') continue;
+  const cap = clean ? '' : cap0, secs = clean ? Math.min(secs0, 2.6) : secs0;
   const tag = `s${String(idx).padStart(2, '0')}_${mode}`, dir = path.join(out, tag); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
   await page.evaluate(([mode, cond, players]) => {
     const G = MIZAN.game; MIZAN.manual(true);
@@ -77,6 +81,7 @@ for (const [idx, [mode, cond, secs, cap, sub]] of SHOTS.entries()) {
   const t1 = await page.evaluate(() => MIZAN.clock());
   const { b64 } = await page.evaluate(([a, b]) => MIZAN.renderAudio(a, b), [t0, t1]);
   const wav = path.join(out, `${tag}.wav`); fs.writeFileSync(wav, Buffer.from(b64, 'base64'));
+  if (clean) { console.log(`${tag}: ${N} frames in ${((Date.now() - wall) / 1000).toFixed(0)} s`); continue; }
   const mp4 = path.join(out, `${tag}.mp4`), d = (N / fps).toFixed(3);
   // short audio fades at every cut so hard cuts don't click
   execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(dir, 'f%05d.jpg'), '-i', wav,
@@ -88,6 +93,7 @@ for (const [idx, [mode, cond, secs, cap, sub]] of SHOTS.entries()) {
 await page.evaluate(() => { document.getElementById('trl')?.remove(); document.getElementById('trl-css')?.remove(); });
 const errs = logs.filter((l) => /\[error\]|pageerror/i.test(l)); console.log('console errors: ' + errs.length); if (errs.length) console.log(errs.slice(0, 5).join('\n'));
 await browser.close(); srv.stop();
+if (clean) process.exit(0);
 
 const list = path.join(out, 'parts.txt'); fs.writeFileSync(list, parts.map((p) => `file '${p}'`).join('\n'));
 const final = path.join(out, 'ProjectMayhem_trailer.mp4');

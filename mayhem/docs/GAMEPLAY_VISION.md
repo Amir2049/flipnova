@@ -357,3 +357,17 @@ Judged with `.claude/skills/gameplay-design-review`.
 - No music, no generated imagery, no staging: the script only waits for the moment, such as the first pin rolling.
 - Captions are page text in Lilita One, animated per frame. They sit bottom-right during play because the kill feed is bottom-left.
 - Outputs: `out/trailer/ProjectMayhem_trailer.mp4` (16:9) and `_9x16.mp4`. The 9:16 version is the full frame over a blurred copy, for Reels, TikTok and Shorts.
+
+## Motion-graphics ad (mizan/ad.mjs)
+- A 30 s ad in seven scenes:
+  1. Kinetic type ("4 FRIENDS / 1 COUCH / ZERO MERCY") slams in over clay blobs in the four player colours.
+  2. The Mat Rush stamp hook in a clay frame.
+  3. The logo builds letter by letter over rotating rays.
+  4. Eight mini games, one per beat. Each gets a colour wipe, a tilted frame, a numbered name and its rule.
+  5. A 2×2 grid with a "27 GAME MODES" counter.
+  6. Stats: 5 worlds, 4 players.
+  7. The end card.
+- Every frame comes from `render(t)` in a page and is screenshotted, so the motion is exact.
+- The clips are real rounds, recorded with `node mizan/trailer.mjs --clean 1`.
+- Sound is the clips' own game audio plus game SFX on the beats (65 cues), with no music.
+- The Remotion skill was looked at but not installed. It needs the Remotion npm runtime, which downloads its own Chrome and has a company licence. Its approach (springs, interpolation, scenes as functions of time) is what `render(t)` does.
