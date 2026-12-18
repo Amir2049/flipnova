@@ -261,3 +261,8 @@ Judged with `.claude/skills/gameplay-design-review`.
 - **Worlds** (`src/game/worlds.js`): Meadow, Frost Peaks, Sun Dunes, Lava Forge and Candy Clay. Each one sets the clay ground colours, a light and sky preset, a colour grade, a glow strength, a glowing floor below the islands and falling ambience.
   - The glow is a 16-tap pass in the finish shader. UnrealBloomPass turned the whole frame white in this composer chain, so it was dropped.
   - Still open: the background islands and trees stay meadow-green in every world.
+- **World set dressing** (`tools/blender/build_world_props.py` → `public/models/world_props.glb`, `npm run build:worldprops`): 8 clay props sculpted from lumps in Blender with baked vertex AO. Frost has ice_crystal and snow_rock, Dunes has cactus and mesa, Lava has basalt and magma_rock, Candy has gumdrop and lollipop.
+  - Small copies sit on the island rims and have no colliders, the same as the grass tufts.
+  - Large copies (3 to 6.5×) rise from the floor below, in a ring outside every island and bridge.
+  - The floor is an animated shader: domain-warped fbm with bright veins, so you get lava crust, ice sheets, sand ripples or syrup.
+  - The background diorama (far isles, mountains, peaks, clouds, pines) gets the world's own clay colours. Lava, for example, turns the snow peaks into glowing volcano tops.

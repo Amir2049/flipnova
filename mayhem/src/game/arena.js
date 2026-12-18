@@ -12,6 +12,7 @@ for (const [p, L] of Object.entries(MAP_FILES)) MAPS[p.split('/').pop().replace(
 
 import { superellipse, ArenaShape } from './arenaShape.js';
 import { worldOf } from './worlds.js';
+import { makeClayMaterial } from '../render/clayMaterial.js';
 export { superellipse };
 
 export class Arena {
@@ -51,7 +52,8 @@ export class Arena {
   /** a per-mode map: its own lands and bridges (maps/<id>.glb), the sky and the set pieces cloned from arena.glb */
   _mapVisual(assets, L, id) {
     const g = new THREE.Group(), src = assets.arena.scene;
-    for (const o of src.children) if (o.userData?.background || /^bgpine|^windmill/.test(o.name)) g.add(o.clone());
+    const bgs = [];
+    for (const o of src.children) if (o.userData?.background || /^bgpine|^windmill/.test(o.name)) { const c = o.clone(); bgs.push(c); g.add(c); }
     g.add(assets.maps[id].scene.clone());
     const proto = (key) => src.children.find((o) => o.name.startsWith(key + '@'));
     for (const e of L.static) {
@@ -60,10 +62,22 @@ export class Arena {
       const c = p.clone();
       c.position.set(e.pos[0], e.pos[1], e.pos[2]);
       c.rotation.set(0, e.rot || 0, 0);
+      if (e.type === 'pine' || e.type === 'rock') bgs.push(c);   // set-piece trees take the world's clay too
       if (e.type !== 'post') c.scale.setScalar(e.scale || 1);
       g.add(c);
     }
     if (L.ring) for (const o of src.children) if (o.name.startsWith('ring_')) g.add(o.clone());   // same ring spot as the main arena
+    const bg = worldOf(id).bg;
+    if (bg) {   // the world's own clay for the background diorama: snowy peaks, burnt pines and volcano tops, candy hills
+      const made = new Map();
+      const remap = (mm) => {
+        const key = (mm?.name || '').replace(/^clay_/, '');
+        if (bg[key] === undefined) return mm;
+        if (!made.has(key)) { const m = makeClayMaterial({ color: bg[key], vertexColors: mm.vertexColors, scale: key === 'mountain' ? 0.25 : 0.4 }); m.name = mm.name; made.set(key, m); }
+        return made.get(key);
+      };
+      for (const root of bgs) root.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(remap) : remap(o.material); });
+    }
     return g;
   }
 
@@ -162,7 +176,7 @@ export class Arena {
         const pt = opts.point();
         if (!pt) continue;
         const [x, z] = pt;
-        if (!this.inside(x, z, opts.margin ?? 0.4) || (opts.avoid !== false && blocked(x, z))) continue;
+        if ((!opts.outside && !this.inside(x, z, opts.margin ?? 0.4)) || (opts.avoid !== false && blocked(x, z))) continue;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng.range(0, Math.PI * 2));
         const sc = rng.range(...(opts.scale || [0.8, 1.2]));
         s.set(sc, sc * (opts.sy ? rng.range(...opts.sy) : 1), sc);
@@ -178,6 +192,17 @@ export class Arena {
     const anywhere = () => { const Lp = rng.pick(this.lands); return [Lp.cx + rng.range(-Lp.a, Lp.a), Lp.cz + rng.range(-Lp.b, Lp.b)]; };
     const rim = () => { const L = rng.chance(0.75) ? L0 : rng.pick(this.lands); const t = rng.range(0, Math.PI * 2); const s = rng.range(0.82, 0.97); const [x, z] = superellipse(L.a * s, L.b * s, L.n, t); return [L.cx + x, L.cz + z]; };
     const clump = (() => { const cs = Array.from({ length: 9 }, anywhere); return () => { const c = rng.pick(cs); return [c[0] + rng.range(-0.9, 0.9), c[1] + rng.range(-0.9, 0.9)]; }; })();
+    const W = this.world;
+    if (W.rim && assets.props[W.rim[0][0]]) {
+      for (const [name, n, sc] of W.rim) place(name, n, { point: () => rim(), margin: 0.25, scale: sc, shadow: true });
+      // big pieces rising from the floor below, in a ring around the islands (never on the play area)
+      const seaY = (this.killY ?? -6) - 2, ext = this.lands.reduce((e, L) => [Math.min(e[0], L.cx - L.a), Math.max(e[1], L.cx + L.a), Math.min(e[2], L.cz - L.b), Math.max(e[3], L.cz + L.b)], [1e9, -1e9, 1e9, -1e9]);
+      const off = (x, z) => this.lands.every((L) => Math.hypot((x - L.cx) / (L.a + 3.5), (z - L.cz) / (L.b + 3.5)) > 1) && this.bridges.every((br) => { const px = x - br.x0, pz = z - br.z0, t = px * br.dx + pz * br.dz; return t < -3 || t > br.len + 3 || Math.abs(-px * br.dz + pz * br.dx) > br.hw + 3.5; });
+      for (const [name, n, sc] of W.sea) place(name, n, {
+        point: () => { const x = rng.range(ext[0] - 16, ext[1] + 16), z = rng.range(ext[2] - 14, ext[3] + 10); return off(x, z) ? [x, z] : null; },
+        outside: true, avoid: false, y: seaY - 0.4, scale: sc, shadow: false,
+      });
+    }
     if (this.world.plants === false) return;   // no grass on snow or cooled lava
     place('tuft', 70, { point: () => (rng.chance(0.8) ? rim() : clump()), margin: 0.15, scale: [0.8, 1.6], sy: [0.8, 1.4] });
     for (let i = 0; i < 3; i++) place(`flower${i}`, 8, { point: () => (rng.chance(0.8) ? rim() : clump()), margin: 0.2, scale: [0.9, 1.5] });
@@ -189,9 +214,37 @@ export class Arena {
     const W = this.world, L = this.shape.lands;
     let x0 = -12, x1 = 12, z0 = -8, z1 = 8;
     if (L?.length) { x0 = Math.min(...L.map((l) => l.cx - l.a)) - 4; x1 = Math.max(...L.map((l) => l.cx + l.a)) + 4; z0 = Math.min(...L.map((l) => l.cz - l.b)) - 4; z1 = Math.max(...L.map((l) => l.cz + l.b)) + 4; }
-    if (W.under) {
-      const m = new THREE.MeshStandardMaterial({ color: W.under.color, emissive: W.under.emissive, emissiveIntensity: 0.8, roughness: 0.6 });
-      const sea = new THREE.Mesh(new THREE.CircleGeometry(140, 48), m);
+    if (W.under) {   // an animated floor: flowing two-tone noise with bright veins (lava crust, ice sheets, sand ripples, syrup)
+      const look = W.sea_look || { a: W.under.color, b: W.under.emissive, glow: 0xffffff, flow: 0.2, scale: 0.08, glowAmt: 0.5 };
+      const mat = new THREE.ShaderMaterial({
+        fog: true,
+        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uA: { value: new THREE.Color(look.a) }, uB: { value: new THREE.Color(look.b) }, uG: { value: new THREE.Color(look.glow) },
+          uFlow: { value: look.flow }, uScale: { value: look.scale }, uGlow: { value: look.glowAmt } }]),
+        vertexShader: `varying vec2 vP;
+          #include <fog_pars_vertex>
+          void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vP = wp.xz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+          }`,
+        fragmentShader: `uniform float uT, uFlow, uScale, uGlow; uniform vec3 uA, uB, uG; varying vec2 vP;
+          #include <fog_pars_fragment>
+          float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+          float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * n(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+          void main(){
+            vec2 p = vP * uScale; float t = uT * uFlow;
+            vec2 q = vec2(fbm(p + vec2(0.0, t)), fbm(p + vec2(5.2, 1.3) - vec2(t * 0.7, 0.0)));
+            float f = fbm(p + 2.2 * q + vec2(t * 0.3, -t * 0.2));
+            vec3 c = mix(uA, uB, smoothstep(0.25, 0.85, f));
+            float vein = smoothstep(0.035, 0.0, abs(f - 0.55)) + 0.5 * smoothstep(0.02, 0.0, abs(q.x - 0.5));
+            c += uG * vein * uGlow;
+            gl_FragColor = vec4(c, 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+            #include <fog_fragment>
+          }`,
+      });
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(320, 320, 1, 1), mat);
       sea.rotation.x = -Math.PI / 2; sea.position.y = (this.killY ?? -6) - 2; sea.receiveShadow = false;
       this.root.add(sea); this.sea = sea;
     }
@@ -223,7 +276,7 @@ export class Arena {
   }
 
   _ambienceStep(dt, t) {
-    if (this.sea && this.world.under) this.sea.material.emissiveIntensity = 0.7 + 0.12 * Math.sin(t * 1.3);
+    if (this.sea) this.sea.material.uniforms.uT.value = t;
     const P = this.fall; if (!P) return;
     const { F, box: [x0, x1, z0, z1], phase } = P.userData, a = P.geometry.attributes.position.array;
     for (let i = 0; i < phase.length; i++) {

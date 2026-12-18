@@ -44,6 +44,9 @@ export class Assets {
     this.props = {};
     clayify(res[1].scene);
     res[1].scene.children.forEach((o) => { o.position.set(0, 0, 0); this.props[o.name] = o; });
+    // world set dressing (tools/blender/build_world_props.py); optional, the worlds just go bare without it
+    try { const wp = await loadGLB('models/world_props.glb'); clayify(wp.scene); wp.scene.children.slice().forEach((o) => { o.position.set(0, 0, 0); this.props[o.name] = o; }); }
+    catch (e) { console.warn('world props missing: ' + e.message); }
     this.chars = {};
     Object.keys(CHARACTERS).forEach((k, i) => { this.chars[k] = res[2 + i]; });
     // per-mode maps (models/maps/<id>.glb): same clay ground; a map that is missing falls back to the main arena
