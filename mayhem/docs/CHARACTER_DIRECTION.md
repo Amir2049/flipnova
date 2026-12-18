@@ -255,3 +255,12 @@ Checked in the real game:
 - `mizan:smoke`: 0 page errors.
 
 Not yet checked: nobody has played it by hand.
+
+## No bellies (2026-12-18, playtest)
+
+Player verdict: "they look bloated and they have bellies". Changes:
+- Bellies removed: Titan and Sonrisa now have `belly` 0. This supersedes the "big gut" and "dad belly" lines above.
+- Leaner shared body: narrower ribcage, waist and pelvis, and slimmer thighs.
+- Titan's bulk 1.32 → 1.15, his legs and hips 1.3 → 1.12/1.1, and his singlet legs slimmed to match.
+
+Checked: the five rendered in game (out/audit/heroes_slim), 0 page errors.

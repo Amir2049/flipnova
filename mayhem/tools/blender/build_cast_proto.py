@@ -257,9 +257,9 @@ def wrestler(h=1.0, sw=1.0, bulk=1.0, belly=0.0, head=1.0, legb=1.0, arm=1.0, hi
     Z["chest"] = [ell(_v(0, 0.015, z(0.8)), (0.182 * sw, 0.122 * bk, 0.13))] + \
         both(lambda s: [ell(_v(0.083 * sw * s, -0.068, z(0.828)), (0.092 * sw, 0.062 * bk, 0.072))])                  # pecs
     Z["delt"] = both(lambda s: [ell(_side(K["sh"], s) + _v(0.014 * s, 0, 0.012), (0.074 * bk, 0.07 * bk, 0.074 * bk))])
-    Z["ribs"] = [ell(_v(0, 0.02, z(0.715)), (0.158 * sw, 0.112, 0.1))]
-    Z["belly"] = [ell(_v(0, -0.005 - 0.055 * belly, z(0.63) - 0.01 * belly), (0.132 + 0.075 * belly, 0.098 + 0.085 * belly, 0.098 + 0.04 * belly))]
-    Z["pelvis"] = [ell(_v(0, 0.008, z(0.53)), (0.152 * hipw + 0.03 * belly, 0.112 + 0.025 * belly, 0.085))]
+    Z["ribs"] = [ell(_v(0, 0.02, z(0.715)), (0.142 * sw, 0.1, 0.1))]
+    Z["belly"] = [ell(_v(0, -0.005 - 0.055 * belly, z(0.63) - 0.01 * belly), (0.11 + 0.075 * belly, 0.082 + 0.085 * belly, 0.09 + 0.04 * belly))]
+    Z["pelvis"] = [ell(_v(0, 0.008, z(0.53)), (0.132 * hipw + 0.03 * belly, 0.098 + 0.025 * belly, 0.08))]
     Z["glutes"] = both(lambda s: [ell(_v(0.065 * hipw * s, 0.06, z(0.5)), (0.075 * hipw, 0.06, 0.075))])
     A = [arms(1), arms(-1)]
     for k in ("upperarm", "forearm", "fist", "wrist"):
@@ -267,7 +267,7 @@ def wrestler(h=1.0, sw=1.0, bulk=1.0, belly=0.0, head=1.0, legb=1.0, arm=1.0, hi
         Z[k + "_l"], Z[k + "_r"] = A[0][k], A[1][k]
     def leg(s):
         hp, kn, an = (_side(K[k], s) for k in ("hip", "kn", "an"))
-        return dict(thigh=[cap(hp, kn, 0.075 * legb), ell(_lerp(hp, kn, 0.42) + _v(0.006 * s, -0.022, 0), (0.078 * legb, 0.074 * legb, 0.1))],
+        return dict(thigh=[cap(hp, kn, 0.066 * legb), ell(_lerp(hp, kn, 0.42) + _v(0.006 * s, -0.018, 0), (0.068 * legb, 0.064 * legb, 0.1))],
                     shin=[cap(kn, an, 0.048 * legb), ell(_lerp(kn, an, 0.3) + _v(0, 0.022, 0), (0.056 * legb, 0.056 * legb, 0.072))],
                     knee=[ball(kn + _v(0, -0.03, 0), 0.052 * legb)],
                     foot=[ell(_v(an.x, -0.035, 0.06), (0.064 * legb ** 0.5, 0.112, 0.056)), ball(_v(an.x, -0.12, 0.052), 0.048), cap(an, an + _v(0, 0, 0.075), 0.058 * legb)],
@@ -355,7 +355,7 @@ def titan():
     """TITAN, the heavy: huge shoulders and a big gut in a green wrestling singlet, a small bald head with a
     red headband sunk into a bull neck, a walrus moustache and a unibrow, giant taped fists, brown boots"""
     C = dict(skin="#b56e48", trunks="#56703c", band="#c2463a", tape="#e8dfcc", boot="#563a28", hair="#33211a")
-    K, Z = wrestler(h=1.02, sw=1.3, bulk=1.32, belly=1.0, head=1.0, legb=1.3, hipw=1.3, fist=1.4)
+    K, Z = wrestler(h=1.02, sw=1.25, bulk=1.15, belly=0.0, head=1.0, legb=1.12, hipw=1.1, fist=1.35)
     HC, HS = tuple(K["hc"]), tuple(K["hs"])
     P = []
     skin = region("tit_skin", C["skin"], zones(Z, "head", "jaw", "neck", "traps", "chest", "delt", "upperarm", "forearm", "thigh", "shin", "knee"), thumbs=14, seed=21, voxel=0.009, lumpiness=BODY_LUMP)
@@ -367,7 +367,7 @@ def titan():
     # two flat clay straps laid over the shoulders on the skin's own surface
     top = K["hc"].z * 0 + 0.74 * 1.02
     sing = _grow(zones(Z, "ribs", "belly", "pelvis", "glutes"), 0.012) + \
-        both(lambda s: [cap(_side(K["hip"], s), _lerp(_side(K["hip"], s), _side(K["kn"], s), 0.4), 0.075 * 1.3 + 0.012)])
+        both(lambda s: [cap(_side(K["hip"], s), _lerp(_side(K["hip"], s), _side(K["kn"], s), 0.4), 0.066 * 1.12 + 0.01)])
     P.append(region("tit_trunks", C["trunks"], sing, thumbs=8, seed=23, voxel=0.009, lumpiness=BODY_LUMP))
     straps = []
     for sx in (1, -1):
@@ -456,7 +456,7 @@ def sonrisa():
     His stubbly chin shows in the neck gap; hairy forearms and shins; a big foam finger raised in one hand."""
     C = dict(head="#e9ad7d", cheek="#d8353b", mouth="#3a1218", teeth="#f6f1e6", brow="#18120f", tongue="#e8707a", tuft="#d0702c", skin="#c48a62",
              stub="#3a2a22", jersey="#b8433a", stripe="#efe6d2", shorts="#2f3d5c", shoe="#efe6d2", sole="#b8433a", foam="#5aa05a", zip="#8a8a86")
-    K, Z = wrestler(h=0.93, sw=1.05, bulk=1.0, belly=1.3, head=1.0, legb=1.05, hipw=1.05, raise_l=True)
+    K, Z = wrestler(h=0.95, sw=1.05, bulk=0.95, belly=0.0, head=1.0, legb=0.98, hipw=0.98, raise_l=True)
     # the foam head sits on the shoulders over a short gap where his own chin shows
     HS = (0.215, 0.2, 0.205)
     HC = (0, 0.0, K["neck"] + 0.075 + HS[2])
