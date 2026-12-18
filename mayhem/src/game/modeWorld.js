@@ -189,6 +189,8 @@ export class ModeWorld {
     this.g.vfx.puff(c.x, c.y, c.z, { count: 10, color: 0xf4ecd8, size: 0.35, speed: 2 });
     f.spawn(V(p), Math.atan2(-p.x, -p.z));
   }
+  /** Hot Clay pops: a real clay bomb at their feet, set off at once */
+  blast(f) { const c = f.center(); const b = this.g.items.spawnBomb(null, 'normal', { pos: [c.x, c.y, c.z], vel: [0, 0, 0] }); this.g.items.explode(b); if (f.alive) f.eliminate('ko'); }
   kill(f) { if (f.alive) f.eliminate('fall'); }
   respawn(f) { f.respawnT = 0; f.lives = Math.max(1, f.lives); }
   dropBomb(p, type) {

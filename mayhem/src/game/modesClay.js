@@ -64,3 +64,79 @@ export class ClaySumo extends RulesBase {
   cardText(f) { return f.alive ? (this.out.get(f) > 0 ? 'OUT!' : 'IN') : '✕'; }
   botGoal(f) { const c = f.center(); return flat(c, this.c) > this.radius * 0.7 ? { to: this.c, speed: 1 } : null; }
 }
+
+// Hot Clay: one wrestler carries a glowing lump of hot clay with a hidden 10-18 s fuse. Touch someone to pass it
+// (they can't pass it straight back for 1 s). When the fuse runs out, whoever holds it is blown off. Last one left wins.
+export class HotClay extends RulesBase {
+  constructor(key, fighters, rng) { super(key, fighters, rng); this.hot = null; this.fuse = 0; this.lock = 0; this.prev = null; }
+  get respawns() { return false; }
+  get lives() { return 1; }
+  get powerups() { return false; }
+  mask(inp) { inp.bomb = false; return inp; }
+  canRespawn() { return false; }
+  _pick() {
+    const alive = this.fighters.filter((f) => f.alive);
+    this.hot = alive[Math.floor(this.rng.next() * alive.length)] || null; this.prev = null;
+    this.fuse = 10 + this.rng.next() * 8;
+    if (this.hot) { this.env.mark(this.hot, true); this.events.push({ type: 'hot', f: this.hot }); }
+  }
+  step(dt) {
+    this.clock += dt;
+    if (!this.hot && this.clock > 1.5) this._pick();
+    const h = this.hot;
+    if (h) {
+      if (!h.alive) { this.env.mark(h, false); this.hot = null; this.clock = 0.5; }
+      else {
+        this.fuse -= dt; this.lock -= dt;
+        if (this.fuse <= 0) { this.env.mark(h, false); this.events.push({ type: 'boom', f: h }); this.env.blast(h); this.hot = null; this.clock = 0; }
+        else if (this.lock <= 0) {
+          const c = h.center();
+          const t = this.fighters.find((o) => o !== h && o !== this.prev && o.alive && o.state !== 'dead' && Math.hypot(o.center().x - c.x, o.center().z - c.z) < 1.0);
+          if (t) { this.env.mark(h, false); this.prev = h; this.hot = t; this.lock = 1.0; this.env.mark(t, true); this.events.push({ type: 'pass', f: t }); }
+        }
+      }
+    }
+    const alive = this.fighters.filter((f) => f.alive);
+    if (alive.length <= 1 && this.clock > 1) return { winner: alive[0] || null };
+  }
+  cardText(f) { return f === this.hot ? '🔥' : f.alive ? '' : '✕'; }
+  botGoal(f) {
+    if (!this.hot) return null;
+    if (f === this.hot) return { chase: this._nearestEnemy(f) };        // pass it on!
+    return { flee: true, from: this.hot };
+  }
+}
+
+// Freeze Tag: one wrestler is IT. IT's touch freezes you solid; a friend's touch thaws you. IT wins by freezing
+// everyone; everyone else wins by lasting 60 s (the runner with the most thaws takes the star).
+export class FreezeTag extends RulesBase {
+  constructor(key, fighters, rng) { super(key, fighters, rng); this.length = 60; this.frozen = new Set(); this.it = null; }
+  get powerups() { return false; }
+  mask(inp) { inp.bomb = false; inp.punch = false; inp.grab = false; return inp; }
+  setup(env) { super.setup(env); this.it = this.fighters[Math.floor(this.rng.next() * this.fighters.length)]; env.mark(this.it, true); this.events.push({ type: 'it', f: this.it }); }
+  step(dt, ctx) {
+    this.clock += dt;
+    const it = this.it, ci = it.center();
+    for (const f of this.fighters) {
+      if (f === it || !f.alive) continue;
+      const c = f.center();
+      if (!this.frozen.has(f) && Math.hypot(c.x - ci.x, c.z - ci.z) < 1.0) { this.frozen.add(f); f.freeze(999); this.events.push({ type: 'frozen', f }); }
+      else if (this.frozen.has(f)) {
+        const friend = this.fighters.find((o) => o !== it && o !== f && o.alive && !this.frozen.has(o) && Math.hypot(o.center().x - c.x, o.center().z - c.z) < 1.0);
+        if (friend) { this.frozen.delete(f); f.buffs.frozen = 0; this.score.set(friend, this.score.get(friend) + 1); this.events.push({ type: 'thaw', f, by: friend }); }
+      }
+      if (!f.alive) this.frozen.delete(f);
+    }
+    const runners = this.fighters.filter((f) => f !== it);
+    if (runners.length && runners.every((f) => this.frozen.has(f) || !f.alive)) return { winner: it };
+    if (this.clock >= this.length || ctx.timeUp) { for (const f of this.frozen) f.buffs.frozen = 0; return { winner: this._best((f) => (f === it ? -1 : this.score.get(f) + (this.frozen.has(f) ? 0 : 0.5))) }; }
+  }
+  cardText(f) { return f === this.it ? 'IT' : this.frozen.has(f) ? '❄' : String(this.score.get(f)); }
+  botGoal(f) {
+    if (f === this.it) { let best = null, bd = 1e9; const c = f.center(); for (const o of this.fighters) { if (o === f || this.frozen.has(o) || !o.alive) continue; const d = Math.hypot(o.center().x - c.x, o.center().z - c.z); if (d < bd) { bd = d; best = o; } } return best ? { to: best.center(), speed: 1 } : null; }
+    const ice = [...this.frozen][0];
+    const d = Math.hypot(f.center().x - this.it.center().x, f.center().z - this.it.center().z);
+    if (ice && d > 4) return { to: ice.center(), speed: 1 };
+    return { flee: true, from: this.it };
+  }
+}

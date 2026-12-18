@@ -17,6 +17,8 @@ export const MODES = {
   targets: { label: 'TARGET PRACTICE', short: 'Bomb the targets · bullseyes in a row score more', kind: 'ffa', map: 'range' },
   paint: { label: 'PAINT THE CLAY', short: 'Every step paints the clay your colour · most ground in 60 s wins', kind: 'ffa', map: 'meadow' },
   sumo: { label: 'CLAY SUMO', short: 'The ring shrinks · 1.5 s outside it and the clay swallows you', kind: 'ffa', map: 'crown' },
+  hotclay: { label: 'HOT CLAY', short: 'Pass the burning clay by touch · whoever holds it when it pops is out', kind: 'ffa', map: 'pan' },
+  freezetag: { label: 'FREEZE TAG', short: "IT freezes you with a touch · friends thaw you · last 60 s", kind: 'ffa', map: 'clover' },
   onslaught: { label: 'ONSLAUGHT', short: 'Survive the waves of bots together', kind: 'coop', map: 'bastion' },
   laststand: { label: 'LAST STAND', short: 'Bots never stop coming · score as much as you can', kind: 'coop', map: 'hill' },
   ninjafight: { label: 'NINJA FIGHT', short: 'Beat the ninja chargers as fast as you can', kind: 'coop', map: 'dojo' },

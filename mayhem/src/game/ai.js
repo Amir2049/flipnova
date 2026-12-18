@@ -150,7 +150,7 @@ export class Bot {
       if (goal.chase) this.forced = goal.chase;
       else if (goal.flee) {
         // carry it away from whoever is closest; keep to solid ground
-        const e = this.target(me);
+        const e = goal.from?.alive ? goal.from : this.target(me);
         if (e) { const c = e.center(); const away = Math.atan2(me.x - c.x, me.z - c.z);
           for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1]) { const gx = me.x + Math.sin(away + da) * 3, gz = me.z + Math.cos(away + da) * 3; if (g.arena.inside(gx, gz, 1.2)) { this.moveTo(me, gx, gz, 1); return; } } }
         this.setStick(0, 0, 0); return;
