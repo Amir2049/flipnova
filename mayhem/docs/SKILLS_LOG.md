@@ -66,3 +66,10 @@ Every skill in `.claude/skills/` is listed here: where it came from, what it doe
 - `Vincentwei1021/video-shotcraft` (Apache-2.0): Remotion product-video shot cards, in Chinese. It is for product videos, not games. One rule was borrowed: at most about 3 full-frame camera impacts per film, and the ad now saves its camera punches for the big hits.
 - `rampstackco/claude-skills` `ads-creative-development` (MIT): a general marketing hook library (problem-agitate-solve, social proof, and so on). Nothing game-specific.
 - `game-video-ad-pipeline` (claudskills.com listing): no source repo could be found, so it couldn't be vetted. Not used.
+
+## Wrestler looks and punch feel (vetted copies, 2026-12-18)
+A friend's playtest note: the wrestlers' looks and the hitting are "not the best". Three skills were added for it. Each repo was cloned read-only into the scratchpad; only markdown was read and copied, nothing was run.
+- `game-feel`: https://github.com/gamedev-skills/awesome-gamedev-agent-skills @ 47ad654 (`skills/disciplines/game-feel`), Apache-2.0, LICENSE and NOTICE copied. Used for: hit-stop tiers kept under about 0.15 s, a directional camera kick, effects that start from the contact point, and cosmetic randomness on its own generator.
+- `combat-design`: https://github.com/omer-metin/skills-for-antigravity @ e8dcf4e, Apache-2.0, LICENSE copied (SKILL.md and `references/sharp_edges.md` only). Used for: the hit reaction needs knockback and a readable flinch, not only damage.
+- `stylized-character`: merged from https://github.com/arjun988/blender-skills @ 7b6c2b1 (stylized-style, character-artist, body-proportions, facial-topology), MIT, LICENSE copied. Its Blender-MCP workflow is not used. Used for: one shared adult body grid (about four heads tall, V-taper, thick neck), shape language per character, and colour blocking by costume.
+- Looked at, not installed: `akillness/jeo-skills` game-feel, because it ships a Python validator and the markdown adds nothing over the one above.

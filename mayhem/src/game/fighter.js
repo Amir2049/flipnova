@@ -529,12 +529,7 @@ export class Fighter {
     this.fistVel.set(v.x + this.fistV.x * c / P.step + this.fistV.z * sn / P.step - avel * (this.fist.z - t.z),
       v.y + this.fistV.y / P.step,
       v.z - this.fistV.x * sn / P.step + this.fistV.z * c / P.step + avel * (this.fist.x - t.x));
-    if (!punching) { this._smearP = null; return; }
-    // the strike leaves a claymation smear behind the fist (a stretched clay piece in the glove's colour)
-    if (ms >= 88 && ms < 190) {
-      if (!this._smearP) this._smearP = this.fist.clone();
-      else if (this._smearP.distanceTo(this.fist) > 0.07) { this.game.vfx.smear(this._smearP, this.fist, this.clayColor('fist'), 0.15 * this.scale); this._smearP.copy(this.fist); }
-    }
+    if (!punching) return;
     this.punchSteps--; this.punchMs += P.step;
     if (ms > P.regionDelay * 1000) this._punchRegion(ms);
   }

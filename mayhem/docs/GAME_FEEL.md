@@ -95,3 +95,22 @@ How it's done:
 **Scenarios:**
 - `crate_carry_throw` now waits 2.5 s for the crate to settle, because the throw goes further (3.0 m).
 - ODE 50/50, Rapier 49/50 (`crate_footing`, pre-existing).
+
+## Pass 3: hits (playtest note "the hitting is not the best", 2026-12-18)
+Measured with `node mizan/punchstrip.mjs --a titan --b relampago --gap 0.85` (a standing jab, real game, one frame every 2 steps), before → after:
+
+| | Before | After |
+|---|---|---|
+| Victim speed right after the hit | 0.33 m/s | 1.59 m/s |
+| Hit-stop on a jab | 0.053 s | 0.072 s |
+| Hand forward at contact | 0.56 m | 0.59 m |
+| Damage (unchanged) | 41 | 41 |
+
+What changed:
+- **Shove floor** (`TUNE.punchShove` 1.75 m/s, more with damage, less with mass): a landed punch always pushes the victim. This slightly changes Sumo and ring-outs.
+- **Hit-stop** `0.06 + min(0.1, dmg/3500)` s, inside the game-feel skill's tiers.
+- **Directional camera kick** along the punch (`camera.kick`), on top of the shake.
+- **Directional flinch**: the victim's spine, chest and head snap away from the hit, the arms fly up, the knees give; it scales with damage and wins over the hand IK while it plays.
+- **Impact effect from the contact point**: one big flat "smack" star, a cone of small stars along the punch, clay crumbs in the victim's colour that fall and bounce, and a small puff on the attacker's side (the old white puffs covered the victim's face).
+- **Effects use their own random generator**, so effects never change gameplay rolls. Bot results on a given seed are therefore different from before this pass.
+- Tried and removed: a stretched clay "smear" behind the fist. Filmed in the strip it read as a big cream slab, not motion.

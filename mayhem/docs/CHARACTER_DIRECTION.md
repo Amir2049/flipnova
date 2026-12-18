@@ -2,6 +2,19 @@
 
 The status of the prototype is in [Status](#status). In short, these are **static clay blockouts for a direction review**. They are not rigged or animated, and they are not in the game as playable characters yet.
 
+## Rebuild 2026-12-18: one adult wrestler body (replaces the toy grid below)
+Playtest verdict on the toy cast: "they all look bad". From the renders: shapeless blobs with no neck or shoulders, a head as big as the body (they read as toddlers), every character in a different style, and arms that tore open at the joints when they punched.
+
+What changed (`tools/blender/build_cast_proto.py`):
+- **One anatomy for all five** (`wrestler()`): about four heads tall (head about 25 % of the height), a thick neck, a trapezius slope, deltoid caps, pecs over a deep ribcage, a narrower waist (or a belly), biceps, triceps and forearm bulges, quads, calves and knees. Each character only turns dials: height, shoulder width, muscle bulk, belly, fist size, leg thickness.
+- **Characters are costumes on that body.** Relámpago: lean V-shape, mask, bare chest, long tights with a belt and knee pads. Titan: wide and heavy, a gut in a green singlet with straps, small bald head and bull neck. Doble: tall and wiry, tunic, ruff, cape. Sonrisa: a dad belly in a jersey; the only big head in the cast is his foam mascot head (a costume). Casco: leathers, armour, helmet.
+- **The rig fit comes from the same landmarks** (`rig_from()`): no hand-typed joint table to drift from the sculpt.
+- **Skinning that does not tear.** Each body lump is tagged with its bone; a vertex blends only along that bone's chain (parent and children). Gloves, wrist tape and elbow pads ride one bone per side; Casco's shoulder armour rides the chest.
+- **Arms barely stretch now** (`MAX_STRETCH` 3.5 → 1.25 in `animator.js`): adult arms reach, so the "sausage" punch arm is gone.
+- **Boxer guard** (`GUARD` in `animator.js`): fists in front of the chin, elbows down, picked from five variants rendered in the game.
+
+The rules below are the old toy grid, kept for history.
+
 ## The rule set (all characters)
 - **Toy grid.**
   - About 1.1–1.35 m tall: about the same as the current fighters, so the physics capsule stays the same.

@@ -97,12 +97,6 @@ export class VFX {
     this.puff(bx, y, bz, { count: 3, color: 0xffffff, size: 0.18, speed: 1.8 });
   }
   /** a claymation smear: one stretched clay piece from a to b (a fist mid-swing), in the fist's colour, ~2 frames */
-  smear(a, b, color = 0xfff1d6, width = 0.16) {
-    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dy, dz);
-    if (len < 0.05) return;
-    _q.setFromUnitVectors(_s.set(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len)); _e.setFromQuaternion(_q);
-    this.emit('blob', { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, size: width, sy: (len + width * 0.6) / width, life: 0.085, grow: 0.01, drag: 0, rot: { x: _e.x, y: _e.y, z: _e.z }, spin: [0, 0, 0], color });
-  }
   spark(x, y, z) {
     const r = this.rng;
     this.emit('fire', { x, y, z, vx: r.range(-1.5, 1.5), vy: r.range(0.5, 2.5), vz: r.range(-1.5, 1.5), size: r.range(0.03, 0.06), life: r.range(0.15, 0.3), grav: 6, drag: 1, color: r.pick([0xffe066, 0xffb03a, 0xffffff]), grow: 0 });

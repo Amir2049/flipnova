@@ -16,7 +16,9 @@ const NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw',
   'upperarmR', 'forearmR', 'handR', 'thighR', 'shinR', 'footR', 'eyeR', 'lidR', 'browR', 'cape',
   'mouth', 'mouthL', 'mouthR'];   // face rig of the cast (tools/blender/build_cast_proto.py)
 const SIDES = [['L', 1], ['R', -1]];
-const MAX_STRETCH = 3.5;   // how far a clay arm may stretch (x its rest length)
+// wrestler guard (rotations added to the rest pose, per side sg: x pitch, y twist, z side)
+export const GUARD = { ua: [-1.2, -0.2, -0.45], fa: [-1.45, 0, 0] };   // boxer guard: fists in front of the chin, elbows down
+const MAX_STRETCH = 1.25;  // how far a clay arm may stretch (x its rest length): adult arms reach, they barely stretch
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _qp = new THREE.Quaternion();
 
 export class Animator {
@@ -366,8 +368,8 @@ export class Animator {
       // wrestler guard: fists up in front of the chest
       const g = this.guard * ground * (1 - ra * 0.6);
       const bounce = lux ? Math.sin(t * 7) * 0.08 : Math.sin(t * 3) * 0.04;
-      this.set('upperarm' + S, g * (-0.75 + bounce), g * sg * -0.25, g * sg * 0.15);
-      this.set('forearm' + S, g * -1.75);
+      this.set('upperarm' + S, g * (GUARD.ua[0] + bounce), g * sg * GUARD.ua[1], g * sg * GUARD.ua[2]);
+      this.set('forearm' + S, g * GUARD.fa[0], g * sg * GUARD.fa[1], g * sg * GUARD.fa[2]);
       // airborne: arms up and out, flailing when falling
       if (air > 0.01) {
         const fl = s.vy < 0 ? Math.sin(t * 19 + (S === 'L' ? 0 : 2)) * 0.6 : 0;
