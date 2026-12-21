@@ -74,6 +74,7 @@ LUMPS = {}     # part name -> the lumps it was sculpted from (bone-tagged body l
 
 
 SEGMENTED = True     # one rigid clay piece per bone, as Ballistica draws a spaz (see region())
+TRUNK, TRUNK_BONES = "trunk", {"chest", "spine", "hips"}   # split, the torso read as three stacked balls
 FINISH = 1.6         # pressure-lump strength of the clay finish (was 2.6: read as lumpy, not hand-made)
 
 
@@ -93,7 +94,7 @@ def region(name, color, lumps, kind="clay", rough=0.8, voxel=0.008, thumbs=6, lu
     groups = {}
     for L in pos:      # untagged costume lumps join the bone of the nearest tagged lump of this part
         b = L.bone if getattr(L, "bone", None) else min(tagged, key=lambda T: T.norm_dist(L.a)).bone
-        groups.setdefault(b, []).append(L)
+        groups.setdefault(TRUNK if b in TRUNK_BONES else b, []).append(L)
     negs = [L for L in lumps if L.neg]
     out = []
     for i, (b, G) in enumerate(sorted(groups.items())):
@@ -101,7 +102,10 @@ def region(name, color, lumps, kind="clay", rough=0.8, voxel=0.008, thumbs=6, lu
         ob = sculpt_region(f"{name}~{b}", G + negs, mat, voxel=voxel, res=voxel * 1.3, seed=seed * 31 + i,
                            thumbs=max(1, round((thumbs * 2 + 2) * share)), target_faces=max(700, int(4500 * share)),
                            lumpiness=lumpiness * FINISH)
-        ob["seg_bone"] = b
+        if b == TRUNK:
+            LUMPS[ob.name] = G          # the trunk stays one smooth piece, skinned by distance along the spine
+        else:
+            ob["seg_bone"] = b
         out.append(ob)
     return out
 
@@ -269,7 +273,7 @@ def wrestler(h=1.0, sw=1.0, bulk=1.0, belly=0.0, head=1.0, legb=1.0, arm=1.0, hi
         hp, kn, an = (_side(K[k], s) for k in ("hip", "kn", "an"))
         return dict(thigh=[cap(hp, kn, 0.066 * legb), ell(_lerp(hp, kn, 0.42) + _v(0.006 * s, -0.018, 0), (0.068 * legb, 0.064 * legb, 0.1))],
                     shin=[cap(kn, an, 0.048 * legb), ell(_lerp(kn, an, 0.3) + _v(0, 0.022, 0), (0.056 * legb, 0.056 * legb, 0.072))],
-                    knee=[ball(kn + _v(0, -0.03, 0), 0.052 * legb)],
+                    knee=[ell(kn + _v(0, -0.018, 0), (0.05 * legb, 0.036 * legb, 0.045 * legb))],
                     foot=[ell(_v(an.x, -0.035, 0.06), (0.064 * legb ** 0.5, 0.112, 0.056)), ball(_v(an.x, -0.12, 0.052), 0.048), cap(an, an + _v(0, 0, 0.075), 0.058 * legb)],
                     sole=[ell(_v(an.x, -0.04, 0.02), (0.07 * legb ** 0.5, 0.124, 0.021))])
     G = [leg(1), leg(-1)]
@@ -360,7 +364,7 @@ def titan():
     P = []
     skin = region("tit_skin", C["skin"], zones(Z, "head", "jaw", "neck", "traps", "chest", "delt", "upperarm", "forearm", "thigh", "shin", "knee"), thumbs=14, seed=21, voxel=0.009, lumpiness=BODY_LUMP)
     P.append(skin)
-    skin_ray = next(o for o in skin if o.get("seg_bone") == "chest") if isinstance(skin, list) else skin   # straps lie on the chest piece
+    skin_ray = next(o for o in skin if o.name.endswith("~trunk")) if isinstance(skin, list) else skin   # straps lie on the chest piece
     P.append(region("tit_tape", C["tape"], _grow(Z["wrist"], 0.012), thumbs=2, seed=22))
     P.append(region("tit_fist", C["tape"], _grow(Z["fist"], 0.022), thumbs=4, seed=27, voxel=0.009))
     # one-piece singlet: the gut, ribs, hips and the tops of the thighs, a layer over the body below the pecs;
