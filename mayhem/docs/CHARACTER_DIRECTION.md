@@ -264,3 +264,7 @@ Player verdict: "they look bloated and they have bellies". Changes:
 - Titan's bulk 1.32 → 1.15, his legs and hips 1.3 → 1.12/1.1, and his singlet legs slimmed to match.
 
 Checked: the five rendered in game (out/audit/heroes_slim), 0 page errors.
+
+## New toy cast (2026-12-21)
+
+The wrestler cast above is replaced by five new characters in the toy style studied in `docs/research/bombsquad-style-study.md`: COCO, BRUNO, DOÑA PEPA, DJ BAJO and CHISPA (`tools/blender/build_cast_toy.py`). Each keeps the gameplay of its old roster slot. The sections above document the earlier cast.

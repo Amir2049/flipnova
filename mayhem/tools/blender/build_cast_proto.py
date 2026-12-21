@@ -32,7 +32,7 @@ def both(fn):
     return fn(1) + fn(-1)
 
 
-def eyes(c, s, ex, ez, r, look=(0, 0), squash=1.0, name="eye", lid=None, tilt=0.0, lid_cover=0.32):
+def eyes(c, s, ex, ez, r, look=(0, 0), squash=1.0, name="eye", lid=None, tilt=0.0, lid_cover=0.32, iris=None):
     """stop-motion eyes: round glossy eyeballs bulging well out of the head, a dark pupil, a highlight,
     and a heavy clay upper lid over each (tilt > 0 = angry/determined, < 0 = worried/sly)"""
     white = clay_material("eye_white", "#f2eee2", 0.28, "gloss")
@@ -42,8 +42,11 @@ def eyes(c, s, ex, ez, r, look=(0, 0), squash=1.0, name="eye", lid=None, tilt=0.
         p = surf(c, s, ex * sx, ez) + Vector((0, r * 0.38, 0))               # about 60 % of the ball sticks out
         w = uv_sphere(f"{name}_w{sx}", p, r, (1, 0.95, 1.08 * squash), 24, 16, white); apply_transform(w)
         d = Vector((look[0] * 0.38 * sx, -1, look[1] * 0.3)).normalized()
-        q = uv_sphere(f"{name}_p{sx}", p + d * r * 0.86, r * 0.46, (1, 0.42, 1.05), 16, 10, black)
+        q = uv_sphere(f"{name}_p{sx}", p + d * r * 0.86, r * (0.56 if iris else 0.46), (1, 0.42, 1.05), 16, 10, clay_material(f"{name}_iris", iris, 0.22, "gloss") if iris else black)
         q.rotation_euler = Vector((0, -1, 0)).rotation_difference(d).to_euler(); apply_transform(q)
+        if iris:      # a black pupil in the coloured iris
+            k = uv_sphere(f"{name}_k{sx}", p + d * r * 1.0, r * 0.27, (1, 0.4, 1.05), 12, 8, black)
+            k.rotation_euler = Vector((0, -1, 0)).rotation_difference(d).to_euler(); apply_transform(k); parts.append(k)
         h = uv_sphere(f"{name}_h{sx}", p + d * r * 0.98 + Vector((-r * 0.2, 0, r * 0.25)), r * 0.12, (1, 0.6, 1), 8, 6, white); apply_transform(h)
         parts += [w, q, h]
         if lid:
@@ -716,13 +719,13 @@ def skin_proto(parts, arm, R, k=9.0, F=None, face=None, eye_z=0.0):
         if b.parent:
             chain[b.name].add(b.parent.name); chain.setdefault(b.parent.name, {b.parent.name}).add(b.name)
     rigid = {n: "head" for n in R["head"]}
-    rigid.update({n: "chest" for n in R["chest"]}); rigid.update({n: "hand.L" for n in R["hand_l"]})
+    rigid.update({n: "chest" for n in R["chest"]}); rigid.update({n: "hand.L" for n in R["hand_l"]}); rigid.update({n: "hips" for n in R.get("hips", [])})
     for ob in parts:
         for n in names:
             ob.vertex_groups.new(name=n)
         fixed = next((bn for pre, bn in rigid.items() if ob.name.startswith(pre)), None)
         side = "L" if ob.name.endswith("1") and not ob.name.endswith("-1") else "R"
-        if re.search(r"_(p|h)-?1$", ob.name) or re.search(r"_glint-?1$", ob.name):
+        if re.search(r"_(p|h|k)-?1$", ob.name) or re.search(r"_glint-?1$", ob.name):
             fixed = f"eye.{side}"                          # pupil and highlight turn with the eye
         elif re.search(r"_lid-?1$", ob.name):
             fixed = f"lid.{side}"                          # upper lid blinks
@@ -791,32 +794,39 @@ def skin_proto(parts, arm, R, k=9.0, F=None, face=None, eye_z=0.0):
 
 
 SPECS = dict(relampago=relampago, titan=titan, doble=doble, sonrisa=sonrisa, casco=casco)
-RIGGED = "rig" in argv[2:]          # ... -- <out_dir> <names> rig : skinned game models <out_dir>/<name>.glb
-os.makedirs(OUT, exist_ok=True)
-for who in WHO:
-    reset_scene()
-    parts, R = SPECS[who]()
-    parts = [q for o in parts for q in (o if isinstance(o, list) else [o])]     # segmented parts come back as lists
-    bake_vertex_ao(parts, rays=16, dist=0.12, strength=0.85)
-    if RIGGED:
-        eye_c = {}
-        for o in parts:      # eyeball centres from the sculpt itself (whites; Casco: behind his visor glints)
-            m = re.search(r"_(w|glint)(-?1)$", o.name)
-            if m:
-                c = sum((o.matrix_world @ Vector(b) for b in o.bound_box), Vector()) / 8
-                if m.group(1) == "glint": c += Vector((0, 0.17, 0))
-                eye_c["L" if m.group(2) == "1" else "R"] = tuple(c)
-        eye_z = sum(c[2] for c in eye_c.values()) / len(eye_c) if eye_c else R["heads"][0][0][2]
-        face = face_geom(parts, R, FACE[who], eye_z)
-        print(f"[face] {who}: " + ", ".join(f"{k}={tuple(round(x, 3) for x in v) if hasattr(v, 'x') else round(v, 3)}" for k, v in face.items()))
-        arm = build_armature(f"{who}_rig", rig_bones(R, eye_c, face))
-        arm["clay_character"] = who
-        skin_proto(parts, arm, R, F=FACE[who], face=face, eye_z=eye_z)
-        ob = join(parts, f"{who}_body")
-    else:
-        ob = join(parts, f"proto_{who}")
-    bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
-    h = max(v.z for v in bb) - min(v.z for v in bb)
-    w = max(v.x for v in bb) - min(v.x for v in bb)
-    print(f"[proto] {who}: height {h:.2f} m, width {w:.2f} m, {len(ob.data.vertices)} verts" + (" (rigged)" if RIGGED else ""))
-    export_glb(os.path.join(OUT, f"{who}.glb" if RIGGED else f"proto_{who}.glb"))
+
+
+def build_cast(specs, faces, who, out, rigged):
+    """sculpt, rig and export each named character of `specs` (name -> function returning (parts, R))"""
+    os.makedirs(out, exist_ok=True)
+    for name in who:
+        reset_scene()
+        parts, R = specs[name]()
+        parts = [q for o in parts for q in (o if isinstance(o, list) else [o])]     # segmented parts come back as lists
+        bake_vertex_ao(parts, rays=16, dist=0.12, strength=0.85)
+        if rigged:
+            eye_c = {}
+            for o in parts:      # eyeball centres from the sculpt itself (whites; Casco: behind his visor glints)
+                m = re.search(r"_(w|glint)(-?1)$", o.name)
+                if m:
+                    c = sum((o.matrix_world @ Vector(b) for b in o.bound_box), Vector()) / 8
+                    if m.group(1) == "glint": c += Vector((0, 0.17, 0))
+                    eye_c["L" if m.group(2) == "1" else "R"] = tuple(c)
+            eye_z = sum(c[2] for c in eye_c.values()) / len(eye_c) if eye_c else R["heads"][0][0][2]
+            face = face_geom(parts, R, faces[name], eye_z)
+            print(f"[face] {name}: " + ", ".join(f"{k}={tuple(round(x, 3) for x in v) if hasattr(v, 'x') else round(v, 3)}" for k, v in face.items()))
+            arm = build_armature(f"{name}_rig", rig_bones(R, eye_c, face))
+            arm["clay_character"] = name
+            skin_proto(parts, arm, R, F=faces[name], face=face, eye_z=eye_z)
+            ob = join(parts, f"{name}_body")
+        else:
+            ob = join(parts, f"proto_{name}")
+        bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
+        h = max(v.z for v in bb) - min(v.z for v in bb)
+        w = max(v.x for v in bb) - min(v.x for v in bb)
+        print(f"[proto] {name}: height {h:.2f} m, width {w:.2f} m, {len(ob.data.vertices)} verts" + (" (rigged)" if rigged else ""))
+        export_glb(os.path.join(out, f"{name}.glb" if rigged else f"proto_{name}.glb"))
+
+
+if __name__ == "__main__":
+    build_cast(SPECS, FACE, WHO, OUT, "rig" in argv[2:])

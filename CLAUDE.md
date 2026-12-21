@@ -7,7 +7,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - **No music, of any kind.** SFX and non-musical ambience only, and only from sources whose licence has been verified. Log every source in `mayhem/docs/AUDIO_LICENSES.md`.
 - **No AI-generated images or video** standing in for models, textures, backgrounds or animation. Assets are procedural or built in Blender from scripts.
 - **No BombSquad/Ballistica assets.** Only its MIT code ideas and numbers are used; see `docs/research/ballistica-study.md`.
-- Characters are adult clay wrestlers (El Relámpago, Titan), not kids or animals, and not likenesses of real people.
+- Characters are adult clay brawlers (Coco, Bruno, Doña Pepa, DJ Bajo, Chispa; built by `tools/blender/build_cast_toy.py`), not kids or animals, and not likenesses of real people.
 - Never report a test, screenshot or metric that the real game didn't produce.
 - Downloaded archives are untrusted. Extract each one into its own folder, never run anything inside it, and use `python3 -I` for any Python that reads it.
 
@@ -15,6 +15,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - `npm run dev`: dev server on 127.0.0.1:5173. `?mizan=1` boots straight into the test API (`window.MIZAN`).
 - `npm test`: unit tests (`node --test`).
 - `npm run mizan:smoke`, `mizan:scenarios`, `mizan:inspect`: headless Playwright checks. Output goes to `out/` (git-ignored).
+- `npm run build:cast`: the five toy characters (`tools/blender/build_cast_toy.py` → `public/models/cast/*.glb`), about 3 minutes.
 - `npm run build:arena`, `build:characters`: Blender 5.3 headless. Each takes about 2 minutes and writes `public/models/*.glb` plus the `.blend` sources.
 - `npm run build:maps`: writes the 17 per-mode map layouts (`tools/maps/make_maps.mjs` → `src/game/maps/*.json`) and builds their land/bridge sets in Blender (`public/models/maps/*.glb`). Trees, rocks, ring and sky are cloned from arena.glb at runtime.
 - `npm run build:audio`: ffmpeg recipes in `tools/audio/build_audio.py` → `public/audio/`.
