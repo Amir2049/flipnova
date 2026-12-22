@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>قبضة</title>
+<meta name="claude:search" content="A 3D one-on-one fighting game in Egyptian Arabic. Five sculpted cel-shaded fighters, combos, launchers, parries, throws and cinematic super moves on a Cairo rooftop at sunset, in a rainy neon alley and in a golden hall. Touch, keyboard or gamepad. Similar to classic arcade fighters.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<div id="hud" class="off">
+  <div class="side a"><img id="pa" alt=""><div class="bars"><div class="hp"><i class="lag"></i><i class="now"></i></div><div class="row"><b id="na"></b><span class="pips" id="wa"></span></div><div class="gu"><i></i></div></div></div>
+  <div id="clock">60</div>
+  <div class="side b"><img id="pb" alt=""><div class="bars"><div class="hp"><i class="lag"></i><i class="now"></i></div><div class="row"><b id="nb"></b><span class="pips" id="wb"></span></div><div class="gu"><i></i></div></div></div>
+  <div class="ki a"><i></i><em>قاضية</em></div><div class="ki b"><i></i><em>قاضية</em></div>
+  <div class="combo a"></div><div class="combo b"></div><div id="hint"></div>
+  <button id="pause" aria-label="إيقاف"><i></i><i></i></button>
+</div>
+<div id="pad" class="off"><div id="stick"><i></i></div>
+  <button class="k s" data-k="S">قاضية</button><button class="k h" data-k="H">قوية</button><button class="k g" data-k="G">صد</button><button class="k l" data-k="L">ضربة</button></div>
+<div id="big"></div><div id="word"></div><div class="lb t"></div><div class="lb d"></div>
+<div id="ui"></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

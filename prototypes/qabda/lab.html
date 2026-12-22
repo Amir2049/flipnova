@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>lab</title><style>body{margin:0;background:#334}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import * as RIG from './js/rig.js'; window.THREE = THREE; window.RIG = RIG;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, stencil: true }); r.toneMapping = 0; document.body.append(r.domElement); window.R = r;
+// shoot([{id,pose,yaw}], {w,h,cam,at,fov,cols}) → one picture with every entry in its own cell
+window.shoot = async (list, { w = 300, h = 420, cam = [-2.6, 1.3, 1.6], at = [0, 1, 0], fov = 34, cols = 5 } = {}) => {
+  const rows = Math.ceil(list.length / cols); r.setPixelRatio(1); r.setSize(w * cols, h * rows); r.setScissorTest(true); const C = new THREE.PerspectiveCamera(fov, w / h, .1, 50); C.position.set(...cam); C.lookAt(...at); C.updateMatrixWorld();
+  for (let i = 0; i < list.length; i++) { const e = list[i], S = new THREE.Scene(); S.background = new THREE.Color(.13, .13, .2); const g = new RIG.Rig(await RIG.loadFighter(e.id)); g.yaw = e.yaw || 0; let p = e.pose || RIG.STANCE; if (e.mir) p = RIG.mirror(p, new Float32Array(RIG.PN)); for (let k = 0; k < 30; k++) g.apply(p); const f = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: 0x3a3850 })); f.rotation.x = -Math.PI / 2; S.add(f, g.group); if (e.cam) { C.position.set(...e.cam); C.lookAt(...e.at); C.updateMatrixWorld(); } const x = (i % cols) * w, y = (rows - 1 - Math.floor(i / cols)) * h; r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); r.outputColorSpace = THREE.SRGBColorSpace; r.render(S, C); }
+}; window.READY = 1;
+</script>
