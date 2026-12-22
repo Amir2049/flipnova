@@ -17,7 +17,7 @@
     "mizan:bots": "node mizan/botstats.mjs",
     "mizan:footsteps": "node mizan/footsteps.mjs",
     "build:maps": "node tools/maps/make_maps.mjs && /opt/tools/blender-5.3.1-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/blender/build_maps.py -- public/models/maps assets_src/blender/maps",
-    "build:cast": "sh tools/blender/build_cast_kaykit.sh"
+    "build:cast": "sh tools/blender/build_cast.sh"
   },
   "keywords": [],
   "author": "",

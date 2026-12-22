@@ -71,7 +71,7 @@ export class Fighter {
     game.scene.add(model);
     this.clay = new ClayDamage(model, model.userData.clayFx);
     this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion, raised: this.def.raised });
-    this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.charKey === 'titan' ? 1.25 : 0.95 });
+    this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.def.girth ?? 0.95 });
     this._measureRig();
     this._resetPunch();
 

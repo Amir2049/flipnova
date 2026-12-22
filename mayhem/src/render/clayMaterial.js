@@ -226,7 +226,7 @@ export function clayify(root, overrides = {}, extra = {}) {
       if (cache.has(key)) return cache.get(key);
       const kind = src.userData?.kind || (src.map ? 'clay' : (key.includes('eye_white') || key.includes('pupil') ? 'gloss' : 'clay'));
       const ov = overrides[key.replace(/^clay_/, '')] || overrides['*'] || {};
-      // a textured model (the KayKit cast: a colour-palette atlas) keeps its texture as the clay colour; a palette colour tints it
+      // a textured model keeps its texture as the clay colour; a palette colour tints it
       const m = makeClayMaterial({ color: ov.color ?? (src.map ? 0xffffff : src.color), kind, vertexColors: !!ob.geometry.attributes.color, ...extra, ...ov });
       if (src.map) { m.map = src.map; m.map.colorSpace = THREE.SRGBColorSpace; }
       m.name = key;

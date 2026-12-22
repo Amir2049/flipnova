@@ -14,11 +14,11 @@ import { PUNCH } from './punch.js';
 const NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw',
   'upperarmL', 'forearmL', 'handL', 'thighL', 'shinL', 'footL', 'eyeL', 'lidL', 'browL',
   'upperarmR', 'forearmR', 'handR', 'thighR', 'shinR', 'footR', 'eyeR', 'lidR', 'browR', 'cape',
-  'mouth', 'mouthL', 'mouthR'];   // face rig of the cast (tools/blender/build_cast_proto.py)
+  'mouth', 'mouthL', 'mouthR'];   // face rig of the cast (tools/blender/build_cast_clay.py)
 const SIDES = [['L', 1], ['R', -1]];
 // wrestler guard (rotations added to the rest pose, per side sg: x pitch, y twist, z side)
 export const GUARD = { ua: [-1.2, -0.2, -0.45], fa: [-1.45, 0, 0] };   // boxer guard: fists in front of the chin, elbows down
-const MAX_STRETCH = 2.1;   // how far a clay arm may stretch (x its rest length): the KayKit cast's short arms stretch out to the fist, so the drawn fist is where the hit lands
+const MAX_STRETCH = 2.1;   // how far a clay arm may stretch (x its rest length) so the drawn fist is where the hit lands, even for the shortest arms (mizan/castpunch.mjs)
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _qp = new THREE.Quaternion();
 
 export class Animator {

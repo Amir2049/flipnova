@@ -8,7 +8,7 @@
 | @dimforge/rapier3d-compat | Apache-2.0 | npm dependency |
 | @fontsource Lilita One, Nunito | SIL OFL 1.1 | UI fonts |
 | Sound effects | CC0 (all packs) | Listed per pack in `AUDIO_LICENSES.md`. No music. |
-| Characters | CC0 (KayKit, Kay Lousberg) | Five human-made KayKit characters (Caveman, Ninja, Superhero, Clown, Robot_One from The Complete KayKit Collection v6), converted by `tools/blender/import_kaykit.py`. Sources and licence in `ASSET_LICENSES.md`; credited in-game. |
+| Characters | Our own | Eight clay fighters sculpted by `tools/blender/build_cast_clay.py`. No third-party models (`ASSET_LICENSES.md`). |
 | Other models and textures | Our own | Made by Blender scripts in `tools/blender/` or procedurally in code. No AI-generated images. |
 | Vendored skills | MIT / Apache-2.0 | See `SKILLS_LOG.md` |
 

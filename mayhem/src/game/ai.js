@@ -33,6 +33,13 @@ const PROFILES = {
     chargeSpeedMin: 0.7, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
   casco: { punchiness: 0.8, throwiness: 0.3, run: true, runDistMin: 3.0, chargeDistMin: 0, chargeDistMax: 9999,
     chargeSpeedMin: 1.0, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
+  // Cacto wanders in and hugs, the Yeti charges like Titan but throws more, Tornillo is the artillery
+  cacto: { punchiness: 0.85, throwiness: 0.45, run: true, runDistMin: 4.0, chargeDistMin: 0, chargeDistMax: 6.0,
+    chargeSpeedMin: 0.6, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
+  yeti: { punchiness: 0.9, throwiness: 0.35, run: true, runDistMin: 4.0, chargeDistMin: 0, chargeDistMax: 9999,
+    chargeSpeedMin: 0.8, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
+  robot: { punchiness: 0.65, throwiness: 0.8, run: true, runDistMin: 6.0, chargeDistMin: 0, chargeDistMax: 3.0,
+    chargeSpeedMin: 0.5, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.3 },
 };
 const THINK = 0.25;
 const MODE_OBJ = new Set(['flag', 'football', 'puck']);   // mode objects (modeWorld.js): carried to a goal, never thrown off the edge          // seconds between decisions (Ballistica cadence)

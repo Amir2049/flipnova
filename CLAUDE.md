@@ -7,7 +7,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - **No music, of any kind.** SFX and non-musical ambience only, and only from sources whose licence has been verified. Log every source in `mayhem/docs/AUDIO_LICENSES.md`.
 - **No AI-generated images, video or 3D models** standing in for models, textures, backgrounds or animation. Assets are procedural, built in Blender from scripts, or human-made CC0 models (each source logged in `mayhem/docs/ASSET_LICENSES.md`).
 - **No BombSquad/Ballistica assets.** Only its MIT code ideas and numbers are used; see `docs/research/ballistica-study.md`.
-- Characters are a mixed BombSquad-style cast of KayKit CC0 models (Boulder the caveman, Kage the ninja, Maximo the superhero, Giggles the clown, Bolt-9 the robot), put on our skeleton and rounded into clay by `tools/blender/import_kaykit.py` (`npm run build:cast`). Not likenesses of real people.
+- Characters are eight clay fighters with eight different bodies, all sculpted by `tools/blender/build_cast_clay.py` (`npm run build:cast`): Titan the moustached strongman (the user's favourite; keep him), Rayo the big-headed luchador, Cacto the cactus, Yeti, Tornillo the robot, Punky the punk, Bjorn the viking, Rosa the ring queen. Keep them unlike each other: body, eyes and hands. Not likenesses of real people.
 - Never report a test, screenshot or metric that the real game didn't produce.
 - Downloaded archives are untrusted. Extract each one into its own folder, never run anything inside it, and use `python3 -I` for any Python that reads it.
 
@@ -15,7 +15,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - `npm run dev`: dev server on 127.0.0.1:5173. `?mizan=1` boots straight into the test API (`window.MIZAN`).
 - `npm test`: unit tests (`node --test`).
 - `npm run mizan:smoke`, `mizan:scenarios`, `mizan:inspect`: headless Playwright checks. Output goes to `out/` (git-ignored).
-- `npm run build:cast`: the five characters (KayKit CC0 → `tools/blender/import_kaykit.py` → `public/models/cast/kk_*.glb`), about 15 s each; needs the KayKit collection checkout (`KAYKIT=`). `node mizan/castshot.mjs` renders front, face and back views of them from the game; `node mizan/gameshot.mjs` takes a real gameplay screenshot.
+- `npm run build:cast [-- titan yeti …]`: sculpts the characters → `public/models/cast/*.glb`, about 25 s each, four at a time. `node mizan/castshot.mjs` renders front, face and back views of them from the game; `node mizan/castpunch.mjs` checks that every fighter's drawn fist is on the hitbox; `node mizan/gameshot.mjs` takes a real gameplay screenshot.
 - `npm run build:arena`, `build:characters`: Blender 5.3 headless. Each takes about 2 minutes and writes `public/models/*.glb` plus the `.blend` sources.
 - `npm run build:maps`: writes the 17 per-mode map layouts (`tools/maps/make_maps.mjs` → `src/game/maps/*.json`) and builds their land/bridge sets in Blender (`public/models/maps/*.glb`). Trees, rocks, ring and sky are cloned from arena.glb at runtime.
 - `npm run build:audio`: ffmpeg recipes in `tools/audio/build_audio.py` → `public/audio/`.
