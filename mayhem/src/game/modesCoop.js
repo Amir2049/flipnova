@@ -10,21 +10,21 @@ const base = { punchiness: 0.5, throwiness: 0.7, run: false, static: false, char
 const bot = (char, o) => ({ char, ...base, ...o });
 // spazbot.py class attributes; `char` is which of our wrestlers wears it (Ballistica's characters are not ours)
 export const BOTS = {
-  BomberBot: bot('doble', { punchiness: 0.3 }),
-  BomberBotLite: bot('doble', { punchiness: 0.2, throwRate: 0.7, throwiness: 0.1, chargeSpeedMin: 0.6, chargeSpeedMax: 0.6, color: LITE }),
-  BomberBotPro: bot('doble', { punchiness: 0.7, throwRate: 1.3, run: true, runDistMin: 6, gloves: true, mult: 2, color: PRO }),
-  BomberBotProShielded: bot('doble', { punchiness: 0.7, throwRate: 1.3, run: true, runDistMin: 6, gloves: true, shield: true, mult: 3, color: PRO }),
+  BomberBot: bot('hueso', { punchiness: 0.3 }),
+  BomberBotLite: bot('hueso', { punchiness: 0.2, throwRate: 0.7, throwiness: 0.1, chargeSpeedMin: 0.6, chargeSpeedMax: 0.6, color: LITE }),
+  BomberBotPro: bot('hueso', { punchiness: 0.7, throwRate: 1.3, run: true, runDistMin: 6, gloves: true, mult: 2, color: PRO }),
+  BomberBotProShielded: bot('hueso', { punchiness: 0.7, throwRate: 1.3, run: true, runDistMin: 6, gloves: true, shield: true, mult: 3, color: PRO }),
   BrawlerBot: bot('titan', { punchiness: 0.9, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999 }),
   BrawlerBotLite: bot('titan', { punchiness: 0.3, chargeDistMax: 9999, chargeSpeedMin: 0.6, chargeSpeedMax: 0.6, throwDistMin: 9999, throwDistMax: 9999, color: LITE }),
   BrawlerBotPro: bot('titan', { punchiness: 0.95, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999, run: true, runDistMin: 4, gloves: true, mult: 2, color: PRO }),
   BrawlerBotProShielded: bot('titan', { punchiness: 0.95, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999, run: true, runDistMin: 4, gloves: true, shield: true, mult: 3, color: PRO }),
-  ChargerBot: bot('casco', { punchiness: 1.0, run: true, chargeDistMin: 10, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999, mult: 2 }),
-  ChargerBotProShielded: bot('casco', { punchiness: 1.0, run: true, chargeDistMin: 10, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999, gloves: true, shield: true, mult: 4, color: PRO }),
+  ChargerBot: bot('gallo', { punchiness: 1.0, run: true, chargeDistMin: 10, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999, mult: 2 }),
+  ChargerBotProShielded: bot('gallo', { punchiness: 1.0, run: true, chargeDistMin: 10, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999, gloves: true, shield: true, mult: 4, color: PRO }),
   TriggerBot: bot('relampago', { punchiness: 0.75, throwiness: 0.7, chargeDistMax: 1, chargeSpeedMin: 0.3, chargeSpeedMax: 0.5, throwDistMin: 3.5, throwDistMax: 5.5, bomb: 'impact', mult: 2 }),
   TriggerBotPro: bot('relampago', { punchiness: 0.9, throwiness: 0.7, chargeDistMax: 1, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 3.5, throwDistMax: 5.5, throwRate: 1.3, run: true, runDistMin: 6, bomb: 'impact', gloves: true, mult: 3, color: PRO }),
   TriggerBotProShielded: bot('relampago', { punchiness: 0.9, throwiness: 0.7, chargeDistMax: 1, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 3.5, throwDistMax: 5.5, throwRate: 1.3, run: true, runDistMin: 6, bomb: 'impact', gloves: true, shield: true, mult: 4, color: PRO }),
-  StickyBot: bot('sonrisa', { punchiness: 0.9, throwiness: 1.0, run: true, chargeDistMin: 4, chargeDistMax: 10, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 0, throwDistMax: 4, throwRate: 2, bomb: 'sticky', mult: 3 }),
-  ExplodeyBot: bot('sonrisa', { punchiness: 0.5, run: true, chargeDistMin: 0, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999, cursed: true, mult: 4, color: 0x5a3a7a }),
+  StickyBot: bot('calabaza', { punchiness: 0.9, throwiness: 1.0, run: true, chargeDistMin: 4, chargeDistMax: 10, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 0, throwDistMax: 4, throwRate: 2, bomb: 'sticky', mult: 3 }),
+  ExplodeyBot: bot('calabaza', { punchiness: 0.5, run: true, chargeDistMin: 0, chargeDistMax: 9999, chargeSpeedMin: 1, chargeSpeedMax: 1, throwDistMin: 9999, throwDistMax: 9999, cursed: true, mult: 4, color: 0x5a3a7a }),
 };
 for (const [k, v] of Object.entries(BOTS)) v.name = k;
 

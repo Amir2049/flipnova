@@ -51,7 +51,7 @@ export class UI {
     m.updateMatrixWorld(true);
     const at = (n) => m.getObjectByName(n)?.getWorldPosition(new THREE.Vector3());
     const eye = at('eyeL'), mouth = at('mouth');
-    const y = eye && mouth ? (eye.y + mouth.y) / 2 + 0.04 : 0.98, far = eye && mouth ? Math.min(1.35, Math.max(1, (eye.y - mouth.y) / 0.15)) : 1;
+    const y = eye && mouth ? (eye.y + mouth.y) / 2 + 0.04 : 0.98, far = eye && mouth ? Math.min(1.35, Math.max(1, (eye.y - mouth.y) / 0.15)) * (charKey === 'croco' ? 0.74 : 1) : 1;
     cam.position.set(0.55 * far, y + 0.2 * far, 1.7 * far); cam.lookAt(0, y, 0);
     const rt = new THREE.WebGLRenderTarget(256, 256, { samples: 4 });
     const prev = R.getRenderTarget(), ptm = R.toneMapping;

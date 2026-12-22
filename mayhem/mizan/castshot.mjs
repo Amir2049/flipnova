@@ -42,7 +42,7 @@ await page.evaluate(async () => {
 });
 
 const save = (name, d) => { fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(d.split(',')[1], 'base64')); console.log('wrote ' + name); };
-const chars = arg('chars', 'relampago,titan,doble,sonrisa,casco').split(',');
+const chars = arg('chars', 'titan,relampago,cacto,yeti,robot').split(',');
 await page.evaluate((chars) => {
   const G = MIZAN.game; MIZAN.manual(true); G.settings.mode = 'elimination'; G.settings.roundTime = 120;
   MIZAN.start(chars.map((c) => ({ char: c }))); MIZAN.skipIntro();

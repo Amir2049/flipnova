@@ -15,7 +15,7 @@ for (const mode of modes) {
   const r = await page.evaluate(({ mode, cap }) => {
     const G = MIZAN.game; G.settings.mode = mode; G.settings.lives = 2; G.settings.roundTime = 120;
     MIZAN.manual(true);
-    MIZAN.start([{ bot: true, char: 'titan', skill: 0.8 }, { bot: true, char: 'relampago', skill: 0.8 }, { bot: true, char: 'doble', skill: 0.8 }, { bot: true, char: 'sonrisa', skill: 0.8 }]);
+    MIZAN.start([{ bot: true, char: 'titan', skill: 0.8 }, { bot: true, char: 'relampago', skill: 0.8 }, { bot: true, char: 'hueso', skill: 0.8 }, { bot: true, char: 'calabaza', skill: 0.8 }]);
     MIZAN.skipIntro(); for (let i = 0; i < 30 && G.match.state !== 'fight'; i++) MIZAN.step(1); MIZAN.clearLogs();
     let held = 0, contested = 0, t = 0;
     while (t < cap && G.match.state === 'fight') {

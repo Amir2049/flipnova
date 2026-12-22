@@ -25,14 +25,7 @@ const PROFILES = {
   // El Relámpago ~ BomberBotPro: keeps distance, lobs bombs, charges in when close
   relampago: { punchiness: 0.7, throwiness: 0.7, run: true, runDistMin: 6.0, chargeDistMin: 0, chargeDistMax: 2.0,
     chargeSpeedMin: 0.4, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.3 },
-  // the new cast reuses those two shapes with our own tuning (not Ballistica numbers):
-  // Doble keeps distance and throws a lot, Sonrisa brawls, Casco charges from far away
-  doble: { punchiness: 0.6, throwiness: 0.8, run: true, runDistMin: 6.0, chargeDistMin: 0, chargeDistMax: 2.5,
-    chargeSpeedMin: 0.5, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.3 },
-  sonrisa: { punchiness: 0.8, throwiness: 0.4, run: true, runDistMin: 5.0, chargeDistMin: 0, chargeDistMax: 9999,
-    chargeSpeedMin: 0.7, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
-  casco: { punchiness: 0.8, throwiness: 0.3, run: true, runDistMin: 3.0, chargeDistMin: 0, chargeDistMax: 9999,
-    chargeSpeedMin: 1.0, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
+  // everyone else reuses those shapes with our own tuning (not Ballistica numbers).
   // Cacto wanders in and hugs, the Yeti charges like Titan but throws more, Tornillo is the artillery
   cacto: { punchiness: 0.85, throwiness: 0.45, run: true, runDistMin: 4.0, chargeDistMin: 0, chargeDistMax: 6.0,
     chargeSpeedMin: 0.6, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.0 },
@@ -41,6 +34,17 @@ const PROFILES = {
   robot: { punchiness: 0.65, throwiness: 0.8, run: true, runDistMin: 6.0, chargeDistMin: 0, chargeDistMax: 3.0,
     chargeSpeedMin: 0.5, chargeSpeedMax: 1.0, throwDistMin: 5.0, throwDistMax: 9.0, throwRate: 1.3 },
 };
+// the rest fight like one of the above, with a habit of their own
+Object.assign(PROFILES, {
+  hueso: { ...PROFILES.relampago, throwiness: 0.55, chargeDistMax: 3.5 },                                  // darts in and out
+  croco: { ...PROFILES.titan, punchiness: 0.95, runDistMin: 3.0 },                                         // sees you, bites you
+  gallo: { ...PROFILES.titan, punchiness: 0.8, throwiness: 0.15, runDistMin: 2.5 },                        // always running at someone
+  hongo: { ...PROFILES.robot, throwiness: 0.9, chargeDistMax: 2.0, throwRate: 1.4 },                       // keeps away, lobs bombs
+  pulpo: { ...PROFILES.cacto, throwiness: 0.65, throwRate: 1.2 },                                          // a bit of everything
+  buzo: { ...PROFILES.yeti, runDistMin: 6.0, chargeSpeedMin: 0.6 },                                        // comes slowly, hits hard
+  faraon: { ...PROFILES.cacto, punchiness: 0.75, chargeDistMax: 4.0, chargeSpeedMin: 0.5 },                // lets you come to him
+  calabaza: { ...PROFILES.relampago, punchiness: 0.8, throwiness: 0.6, throwRate: 1.5 },                   // fire and nerves
+});
 const THINK = 0.25;
 const MODE_OBJ = new Set(['flag', 'football', 'puck']);   // mode objects (modeWorld.js): carried to a goal, never thrown off the edge          // seconds between decisions (Ballistica cadence)
 

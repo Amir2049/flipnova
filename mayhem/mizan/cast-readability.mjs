@@ -19,7 +19,7 @@ await page.evaluate(async () => {
   for (const it of [...G.items.list]) G.items.remove(it);
   const Z = 5.6;
   MIZAN.place(0, -5.0, Z, 0); MIZAN.place(1, -3.1, Z, 0); MIZAN.step(200);   // past the FIGHT! banner
-  const protos = [['relampago', -1.0, 0.97], ['titan', 1.25, 1.0], ['doble', 3.4, 0.97], ['sonrisa', 5.5, 0.97], ['casco', 7.5, 0.97]];
+  const protos = [['relampago', -1.0, 0.97], ['titan', 1.25, 1.0], ['hueso', 3.4, 0.97], ['calabaza', 5.5, 0.97], ['gallo', 7.5, 0.97]];
   window.__cast = [];
   for (const [n, x, s] of protos) {
     const g = await A.loadGLB(`models/proto/proto_${n}.glb`);

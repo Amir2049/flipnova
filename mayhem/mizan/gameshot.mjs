@@ -1,11 +1,11 @@
 // MIZAN game shot: a real match with the given characters, a few seconds of bot play, then a screenshot
 // from the game's own camera. Nothing is staged except who plays.
-//   node mizan/gameshot.mjs [--chars relampago,titan,doble,sonrisa,casco] [--secs 4] [--out out/gameshot.png]
+//   node mizan/gameshot.mjs [--chars relampago,titan,croco,hueso] [--secs 4] [--out out/gameshot.png]
 import path from 'path';
 import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 
 const out = path.resolve(ROOT, arg('out', 'out/gameshot.png'));
-const chars = arg('chars', 'relampago,titan,doble,sonrisa,casco').split(',');
+const chars = arg('chars', 'titan,relampago,cacto,yeti,robot').split(',');
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: 1280, height: 720 });
 await page.goto(`${srv.url}?mizan=1&quality=high&seed=3`);

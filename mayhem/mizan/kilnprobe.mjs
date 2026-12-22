@@ -9,7 +9,7 @@ await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 })
 const out = path.resolve(ROOT, 'out/kiln'); fs.mkdirSync(out, { recursive: true });
 await page.evaluate((mode) => {
   const G = MIZAN.game; G.settings.mode = mode; if (mode === 'meteor') G.settings.party = false; G.settings.lives = 3; G.settings.roundTime = 180; MIZAN.manual(true);
-  MIZAN.start(['titan', 'relampago', 'doble', 'sonrisa'].map((char) => ({ bot: true, char, skill: 0.8 })));
+  MIZAN.start(['titan', 'relampago', 'hueso', 'calabaza'].map((char) => ({ bot: true, char, skill: 0.8 })));
   MIZAN.skipIntro(); for (let i = 0; i < 30 && G.match.state !== 'fight'; i++) MIZAN.step(1); MIZAN.clearLogs();
 }, arg('mode', 'elimination'));
 const run = (until, cap) => page.evaluate(({ until, cap }) => {

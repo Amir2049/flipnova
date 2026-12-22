@@ -87,7 +87,7 @@ const R = await page.evaluate(async (char) => {
 
   res.fallen = f().state !== 'normal';
   // I: simulation cost with four bots
-  MIZAN.manual(true); MIZAN.start([0, 1, 2, 3].map((k) => ({ char: ['relampago', 'titan', 'doble', 'casco'][k], bot: true }))); MIZAN.skipIntro();
+  MIZAN.manual(true); MIZAN.start([0, 1, 2, 3].map((k) => ({ char: ['relampago', 'titan', 'hueso', 'gallo'][k], bot: true }))); MIZAN.skipIntro();
   MIZAN.resetPerf(); for (let k = 0; k < 1200; k++) G.frame(dtf, k % 10 === 0);
   const p = MIZAN.perf(); res.perf4bots = { simMs: p.simMs, frames: 1200 };
   return res;

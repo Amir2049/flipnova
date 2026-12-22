@@ -2,9 +2,10 @@
 
 The status of the prototype is in [Status](#status). In short, these are **static clay blockouts for a direction review**. They are not rigged or animated, and they are not in the game as playable characters yet.
 
-## Now (2026-12-22): one clay, eight different bodies
-The player picked the first moustached Titan (commit `11d413e`) as the look he wants, improved, and asked for other characters
-that are **not all alike**. `tools/blender/build_cast_clay.py` is the whole cast; everything below this section is history.
+## Now (2026-12-22): one clay, thirteen different creatures
+The player picked the first moustached Titan (commit `11d413e`), then asked for BombSquad's material taken much further, BombSquad's
+kind of variety, and for ROSA, BJORN and PUNKY to go. Variety there comes from **different kinds of thing**, not people in different
+clothes, so the new ones are creatures and characters of our own. `tools/blender/build_cast_clay.py` is the whole cast; everything below this section is history.
 
 | Key | Name | Body | Eyes | Hands |
 |---|---|---|---|---|
@@ -12,14 +13,25 @@ that are **not all alike**. `tools/blender/build_cast_clay.py` is the whole cast
 | relampago | RAYO | giant masked head on a pint-sized body | green eyeballs in flame-shaped holes | red boxing gloves |
 | cacto | CACTO | a ribbed column with no neck, in a terracotta pot | black ovals | prickly mitts |
 | yeti | YETI | a snowball of fur, gorilla arms | one, enormous | blue fists |
-| robot | TORNILLO | a box on hoses, a lamp on a spring | glowing pixels on a screen | steel gauntlets |
-| doble | PUNKY | tall and stringy, green mohawk, studded vest | wraparound shades | small fists |
-| sonrisa | BJORN | as wide as tall, horned helmet, braided beard | beads under the brows | big fists |
-| casco | ROSA | an hourglass with a beehive taller than her face | cartoon ovals, lashes | red boxing gloves |
+| robot | TORNILLO | a beaten-metal box on hoses, a lamp on a spring | glowing pixels on a screen | steel gauntlets |
+| hueso | HUESO | a bare skeleton under a sombrero | orange, in petal-painted sockets | knuckle bones |
+| croco | CROCO | all jaw, a plated belly, a thick tail | yellow, on top of the head | three fat claws |
+| gallo | GALLO | a feathered egg on wire legs, sickle tail | orange, either side of a beak | three feather tips |
+| hongo | HONGO | a robe under a toadstool cap, beard to the belt | sleepy blue | small fists out of wide sleeves |
+| pulpo | PULPO | an admiral's coat, tricorn, a beard of tentacles | gold, deep brows | coiled tentacles with suckers |
+| buzo | BUZO | a canvas barrel, a brass bowl for a head | teal, behind a porthole | three-finger leather mittens |
+| faraon | FARAON | thin, bandaged, striped headcloth to the shoulders | green in a black slit | wrapped fists, gold bracers |
+| calabaza | CALABAZA | a stuffed shirt in dungarees, a ribbed pumpkin | cut out and lit | work gloves, straw at the wrist |
 
-Rules: no two fighters share body, eyes **and** hands; the clay (hand-pressed lumps, thumb marks, the game's clay shader) is what
-holds them together. Limbs are separate pieces with a ball at each joint, so a raised arm never drags the torso's skin with it.
-Every fist has to land on the hitbox: check new proportions with `node mizan/castpunch.mjs`.
+Rules: no two fighters share body, eyes **and** hands; the clay is what holds them together. Limbs are separate pieces with a ball
+at each joint, so a raised arm never drags the torso's skin with it. Every fist has to land on the hitbox: check new proportions
+with `node mizan/castpunch.mjs`.
+
+**The clay** (shader kind `hand`, `src/render/clayMaterial.js`): `paddle()` cuts real flats into the sculpt; per-vertex occlusion
+deepens the pigment instead of greying it; per-vertex curvature (colour alpha) wears the edges pale and the creases dark; a
+generated detail map (`generateHandDetail`) adds thumbed facets, tool drags, seams, fingerprints and hairline cracks. `metal` is the
+same map over beaten metal (Tornillo, Buzo's helmet, Faraon's gold). `tools/blender/pack_glb.py` stores normals, colours and weights
+in fewer bits: about 30 % off each file.
 
 ## Rebuild 2026-12-18: one adult wrestler body (replaces the toy grid below)
 Playtest verdict on the toy cast: "they all look bad". From the renders: shapeless blobs with no neck or shoulders, a head as big as the body (they read as toddlers), every character in a different style, and arms that tore open at the joints when they punched.

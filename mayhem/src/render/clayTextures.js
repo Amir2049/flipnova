@@ -114,3 +114,50 @@ export function generateClayDetail({ size = 512, seed = 7, prints = 16, scrapes 
 
 let _shared;
 export function sharedClayDetail() { return _shared || (_shared = generateClayDetail()); }
+
+/**
+ * The cast's clay (same channels as above): plasticine flattened by thumbs and a paddle. Overlapping flat facets with a
+ * lip of pushed-up clay between them, tool drags running along each facet, a few fingerprints, hairline cracks.
+ */
+export function generateHandDetail({ size = 512, seed = 21, facets = 26, cracks = 4 } = {}) {
+  const rand = mulberry32(seed), N = size, H = new Float32Array(N * N), P = new Float32Array(N * N), M = new Float32Array(N * N);
+  const nz = [6, 16, 48, 128].map((p) => { const f = makeTileNoise(rand, p); return (x, y) => f(x * p / N, y * p / N); });
+  const wrapD = (d) => { d = ((d % N) + N) % N; return d > N / 2 ? d - N : d; };
+  const cells = Array.from({ length: facets }, (_, i) => {
+    const a = rand() * Math.PI, g = Math.floor(Math.sqrt(facets)) || 1;
+    return { x: ((i % g) + 0.15 + rand() * 0.7) * N / g, y: (Math.floor(i / g) + 0.15 + rand() * 0.7) * N / Math.ceil(facets / g), h: rand() * 0.3, tx: (rand() - 0.5) * 0.011, ty: (rand() - 0.5) * 0.011,
+      ca: Math.cos(a), sa: Math.sin(a), per: 5 + rand() * 7, drag: rand() < 0.6 ? 0.05 + rand() * 0.09 : 0, print: rand() < 0.3 ? 4.2 + rand() * 1.2 : 0, k: 0.8 + rand() * 0.5, seam: rand() < 0.45 ? 1 : 0.15, ph: rand() * 100 };
+  });
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const wx = x + (nz[1](x, y) - 0.5) * 34 + (nz[2](x, y) - 0.5) * 9, wy = y + (nz[1](y, x) - 0.5) * 34 + (nz[2](y, x) - 0.5) * 9;   // wobbly borders
+    let d1 = 1e9, d2 = 1e9, c = null;
+    for (const q of cells) { const d = Math.hypot(wrapD(wx - q.x), wrapD(wy - q.y)) * q.k; if (d < d1) { d2 = d1; d1 = d; c = q; } else if (d < d2) d2 = d; }
+    const dx = wrapD(x - c.x), dy = wrapD(y - c.y), u = dx * c.ca + dy * c.sa, v = -dx * c.sa + dy * c.ca, e = d2 - d1;
+    const inside = Math.min(1, e / 16);
+    let h = c.h + dx * c.tx + dy * c.ty + 0.12 * c.seam * Math.exp(-((e - 5) ** 2) / 22) - 0.3 * c.seam * Math.exp(-(e * e) / 5);    // a lip, then the seam
+    if (c.drag) h += c.drag * inside * (nz[3](v * 2.2 + c.ph, u * 0.06) - 0.5) * 2.6;                              // parallel drags of a tool
+    if (c.print) { const r = Math.hypot(u, v * 1.5); if (r < 34) h += 0.075 * (1 - r / 34) * Math.sin(r / c.print * 6.283 + nz[1](x, y) * 5); }
+    H[y * N + x] = h + (nz[0](x, y) - 0.5) * 0.35 + (nz[2](x, y) - 0.5) * 0.12 + (nz[3](x, y) - 0.5) * 0.08;
+    P[y * N + x] = 0.55 * inside * (0.4 + 0.6 * nz[0](y, x));
+    // what the marks do to the colour: dirt in the seam, a pale lip, streaks along the drag, a faint blotch. 0.5 = the pure pigment
+    M[y * N + x] = 0.5 + 0.1 * Math.exp(-((e - 5) ** 2) / 22) - 0.3 * c.seam * Math.exp(-(e * e) / 6) + (c.drag ? 0.3 : 0.1) * inside * (nz[3](v * 1.4 + c.ph, u * 0.05) - 0.5) + 0.12 * (nz[0](x, y) - 0.5) + 0.12 * (nz[2](x, y) - 0.5);
+  }
+  for (let i = 0; i < cracks; i++) {                                                                               // hairline cracks where it dried
+    let x = rand() * N, y = rand() * N, a = rand() * 6.283; const L = 40 + rand() * 70;
+    for (let k = 0; k < L; k++) {
+      a += (rand() - 0.5) * 0.7; x += Math.cos(a); y += Math.sin(a);
+      const w = 1.6 * Math.sin(Math.PI * k / L);
+      for (let j = -3; j <= 3; j++) for (let l = -3; l <= 3; l++) { const q = (((Math.round(y) + j) % N + N) % N) * N + ((Math.round(x) + l) % N + N) % N; const dk = Math.exp(-(j * j + l * l) / (0.4 + w)); M[q] -= 0.035 * dk; H[q] -= 0.075 * Math.exp(-(j * j + l * l) / (0.4 + w)); }
+    }
+  }
+  const s = [...H].sort((a, b) => a - b), lo = s[Math.floor(s.length * 0.004)], hi = s[Math.floor(s.length * 0.996)], data = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++) { data[i * 4] = 255 * Math.min(1, Math.max(0, (H[i] - lo) / (hi - lo))); data[i * 4 + 1] = 255 * Math.min(1, Math.max(0, M[i])); data[i * 4 + 2] = 128; data[i * 4 + 3] = 255 * P[i]; }
+  for (let i = 0; i < 60; i++) { const q = Math.floor(rand() * N * N); data[q * 4 + 2] = rand() < 0.7 ? 95 : 170; }
+  const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; t.name = 'handDetail';
+  return t;
+}
+
+let _hand;
+export function sharedHandDetail() { return _hand || (_hand = generateHandDetail()); }

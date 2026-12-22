@@ -26,7 +26,7 @@ export const TRAITS = {
     blurb: 'bigger, wider slams; slams barely move you; springs and ropes give less' },
 };
 // the rest of the cast borrows the two built traits until their own (SLICK, FOAM, PADDED: docs/CHARACTER_DIRECTION.md) exist
-export const NATIVE = { relampago: 'rubber', titan: 'heavy', doble: 'rubber', sonrisa: 'rubber', casco: 'heavy', cacto: 'rubber', yeti: 'heavy', robot: 'heavy' };
+export const NATIVE = { titan: 'heavy', relampago: 'rubber', cacto: 'rubber', yeti: 'heavy', robot: 'heavy', hueso: 'rubber', croco: 'heavy', gallo: 'rubber', hongo: 'rubber', pulpo: 'rubber', buzo: 'heavy', faraon: 'rubber', calabaza: 'rubber' };
 /** names for the combinations, shown when someone holds both (the rules come from the channels) */
 export const COMBOS = { 'heavy+rubber': 'BOUNCE QUAKE: heavy slams that bounce you up for the next one' };
 export const comboName = (a, b) => COMBOS[[a, b].sort().join('+')] || null;

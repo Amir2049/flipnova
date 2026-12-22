@@ -7,7 +7,7 @@
 //  * optional `fx` (characters, game/clayDamage.js): dents pressed into the bind-pose clay, and a
 //    world-space squash matrix (flattened on hard landings)
 import * as THREE from 'three';
-import { sharedClayDetail } from './clayTextures.js';
+import { sharedClayDetail, sharedHandDetail } from './clayTextures.js';
 
 export const clayGlobals = {
   uClayTime: { value: 0 },       // quantised boil time
@@ -40,6 +40,11 @@ const KINDS = {
   gloss: { roughness: 0.28, bump: 0.12, micro: 0.25, sheen: 0.0, wrap: 0.15, diffuseRoughness: 0.2, mottle: 0.02, clearcoat: 0.6 },
   glass: { roughness: 0.12, bump: 0.05, micro: 0.05, sheen: 0.0, wrap: 0.1, diffuseRoughness: 0.0, mottle: 0.0, clearcoat: 1.0 },
   toy: { roughness: 0.5, bump: 0.22, micro: 0.3, sheen: 0.25, wrap: 0.3, diffuseRoughness: 0.35, mottle: 0.025, clearcoat: 0.12 },   // the modelled cast (tools/blender/toy_kit.py): firm, smooth, a soft sheen
+  // the cast: plasticine worked by hand (docs/research/bombsquad-style-study.md, third pass). Matte, paddled flat by
+  // thumbs, dragged by tools, dark and richer in the creases, worn pale on the edges. `cavity` is how much of that is in the colour
+  hand: { roughness: 0.66, bump: 1.25, micro: 0.8, sheen: 0.3, wrap: 0.28, diffuseRoughness: 0.6, mottle: 0.0, clearcoat: 0, cavity: 1.0 },
+  // hand-beaten metal over clay (Tornillo, the diver's helmet)
+  metal: { roughness: 0.36, bump: 1.1, micro: 0.4, sheen: 0.0, wrap: 0.1, diffuseRoughness: 0.2, mottle: 0.1, clearcoat: 0.15, cavity: 1.0, metalness: 0.72 },
   ground: { roughness: 0.82, bump: 1.25, micro: 1.3, sheen: 0.25, wrap: 0.25, diffuseRoughness: 0.7, mottle: 0.1, clearcoat: 0 },
 };
 
@@ -54,7 +59,7 @@ export function makeClayMaterial(o = {}) {
   const m = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(o.color ?? 0xcc8866),
     roughness: k.roughness,
-    metalness: 0,
+    metalness: k.metalness || 0,
     sheen: k.sheen,
     sheenRoughness: 0.8,
     sheenColor: new THREE.Color(o.color ?? 0xcc8866).lerp(new THREE.Color(1, 1, 1), 0.5),
@@ -69,7 +74,8 @@ export function makeClayMaterial(o = {}) {
   const hsl = {}; sss.getHSL(hsl);
   sss.setHSL((hsl.h + 0.98) % 1, Math.min(1, hsl.s * 1.4 + 0.25), Math.max(0.12, hsl.l * 0.65));
   const u = {
-    uClayTex: { value: sharedClayDetail() },
+    uClayTex: { value: k.cavity ? sharedHandDetail() : sharedClayDetail() },
+    uClayCavity: { value: k.cavity || 0 },
     uClayScale: { value: o.scale ?? 2.4 },
     uClayBump: { value: 0.012 * k.bump },
     uClayMicro: { value: 0.0035 * k.micro },
@@ -82,10 +88,11 @@ export function makeClayMaterial(o = {}) {
   m.userData.clay = u;
   m.userData.kind = o.kind || 'clay';
   const fx = o.fx || null, craters = !!o.craters && !!o.worldSpace;
-  m.customProgramCacheKey = () => 'clay-v3-' + (o.worldSpace ? 'w' : 'o') + (o.boil === false ? 'nb' : 'b') + (fx ? 'fx' : '') + (craters ? 'cr' : '');
+  m.customProgramCacheKey = () => 'clay-v4-' + (k.cavity ? 'h' : '') + (o.worldSpace ? 'w' : 'o') + (o.boil === false ? 'nb' : 'b') + (fx ? 'fx' : '') + (craters ? 'cr' : '');
   const boil = o.boil !== false;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, clayGlobals, fx || {});
+    if (k.cavity) sh.defines = { ...(sh.defines || {}), CLAY_HAND: '' };
     m.userData.shader = sh;   // for tools (lookdev / MIZAN inspection)
     if (fx) sh.defines = { ...(sh.defines || {}), CLAY_FX: '', CLAY_DENTS: fx.uDents.value.length };
     if (craters) { Object.assign(sh.uniforms, clayCraters); sh.defines = { ...(sh.defines || {}), CLAY_CRATERS: MAX_CRATERS }; }
@@ -142,7 +149,7 @@ export function makeClayMaterial(o = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vClayPos; varying vec3 vClayNrm; varying float vClayDent;
-        uniform sampler2D uClayTex; uniform float uClayScale, uClayBump, uClayMicro, uClayMottle, uClayWrap, uClaySpecks, uDetailMul;
+        uniform sampler2D uClayTex; uniform float uClayScale, uClayBump, uClayMicro, uClayMottle, uClayWrap, uClaySpecks, uDetailMul, uClayCavity;
         uniform vec3 uClaySSS;
         #ifdef CLAY_CRATERS
           uniform vec4 uCraters[CLAY_CRATERS];
@@ -179,11 +186,25 @@ export function makeClayMaterial(o = {}) {
       // after tone mapping (seen on every wrestler's outline at game distance). Sanitise and cap the radiance.
       .replace('#include <opaque_fragment>', `outgoingLight = (any(isnan(outgoingLight)) || any(isinf(outgoingLight))) ? diffuseColor.rgb * 0.4 : min(outgoingLight, vec3(6.0));
         #include <opaque_fragment>`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <color_fragment>', `
+        #if defined(CLAY_HAND) && defined(USE_COLOR_ALPHA)
+          // baked per vertex (tools/blender/build_cast_clay.py): rgb = occlusion x paint, a = curvature (0.5 flat, 1 edge, 0 crease).
+          // occlusion as a power of the pigment: creases get deeper and richer, not grey
+          diffuseColor.rgb *= pow(max(vColor.rgb, vec3(0.02)), vec3(1.0) + 0.9 * (1.0 - diffuseColor.rgb));
+          float clayE = clamp((vColor.a - 0.5) * 2.0, -1.0, 1.0);
+          diffuseColor.rgb = clayE > 0.0 ? mix(diffuseColor.rgb, min(diffuseColor.rgb * 1.3 + 0.045, vec3(1.0)), clayE * uClayCavity)
+                                         : diffuseColor.rgb * pow(vec3(0.42), -clayE * uClayCavity * (1.25 - diffuseColor.rgb));
+        #else
+          #include <color_fragment>
+        #endif
         vec3 clayW = pow(abs(normalize(vClayNrm)), vec3(4.0)); clayW /= dot(clayW, vec3(1.0));
         vec4 clayA = clayTri(vClayPos * uClayScale, clayW);
         vec4 clayB = clayTri(vClayPos * uClayScale * 4.7 + 0.37, clayW);
         diffuseColor.rgb *= 1.0 + (clayA.g - 0.5) * 2.0 * uClayMottle + (clayB.g - 0.5) * uClayMottle;
+        #ifdef CLAY_HAND   // the marks themselves hold dirt in the grooves and catch wear on the ridges
+          { float clayC = (clayA.g - 0.5) * 1.5 + (clayB.g - 0.5) * 0.6;
+            diffuseColor.rgb *= clamp(vec3(1.0) + clayC * uClayCavity * (1.15 - 0.5 * diffuseColor.rgb), 0.45, 1.35); }
+        #endif
         float claySpeck = (clayB.b - 0.5) * uClaySpecks;
         diffuseColor.rgb = mix(diffuseColor.rgb, claySpeck < 0.0 ? diffuseColor.rgb * 0.35 : diffuseColor.rgb * 1.5 + 0.1, min(1.0, abs(claySpeck) * 2.2));
         diffuseColor.rgb *= 1.0 - min(vClayDent * 9.0, 0.3);
@@ -224,7 +245,8 @@ export function clayify(root, overrides = {}, extra = {}) {
     const out = mats.map((src) => {
       const key = src.name;
       if (cache.has(key)) return cache.get(key);
-      const kind = src.userData?.kind || (src.map ? 'clay' : (key.includes('eye_white') || key.includes('pupil') ? 'gloss' : 'clay'));
+      const raw = src.userData?.kind || (src.map ? 'clay' : (key.includes('eye_white') || key.includes('pupil') ? 'gloss' : 'clay'));
+      const kind = extra.fx && raw === 'clay' ? 'hand' : raw;   // the cast is made of the hand-worked clay
       const ov = overrides[key.replace(/^clay_/, '')] || overrides['*'] || {};
       // a textured model keeps its texture as the clay colour; a palette colour tints it
       const m = makeClayMaterial({ color: ov.color ?? (src.map ? 0xffffff : src.color), kind, vertexColors: !!ob.geometry.attributes.color, ...extra, ...ov });

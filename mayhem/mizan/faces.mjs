@@ -1,5 +1,5 @@
 // MIZAN face check: every cast member's face rig in the real game, one close-up per expression.
-//   node mizan/faces.mjs [--ode 1] [--cast titan,sonrisa] [--out out/faces]
+//   node mizan/faces.mjs [--ode 1] [--cast titan,calabaza] [--out out/faces]
 // The fighter's animation state is overridden for the shot (the same fields fighter.js sets from
 // real events: grudge after a hit, gloat after a KO, laugh at someone else's KO, a bomb nearby, ...).
 // Writes <expr>@<char>.png and a contact sheet faces.png (ffmpeg).
@@ -7,7 +7,7 @@ import path from 'path'; import fs from 'fs'; import { execFileSync } from 'chil
 import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 
 const out = path.resolve(ROOT, arg('out', 'out/faces')); fs.mkdirSync(out, { recursive: true });
-const CAST = arg('cast', 'relampago,titan,doble,sonrisa,casco').split(',');
+const CAST = arg('cast', 'relampago,titan,hueso,calabaza,gallo').split(',');
 const EXPR = {
   neutral: {},
   angry: { grudge: 1 },

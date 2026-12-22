@@ -8,7 +8,7 @@ import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 
 const modes = arg('modes', 'deathmatch,ninjafight,elimination').split(','), secs = +arg('secs', 8), warm = +arg('warm', 3);
 const OUT = path.join(ROOT, 'out/footsteps'); fs.mkdirSync(OUT, { recursive: true });
-const PLAYERS = ['titan', 'relampago', 'doble', 'sonrisa'].map((char, i) => ({ bot: true, char, pal: i >> 1, skill: 0.85 }));
+const PLAYERS = ['titan', 'relampago', 'hueso', 'calabaza'].map((char, i) => ({ bot: true, char, pal: i >> 1, skill: 0.85 }));
 
 const lufs = (f) => {   // integrated loudness (LUFS); -70, the gate floor, for silence
   const s = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;

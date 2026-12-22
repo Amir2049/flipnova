@@ -103,3 +103,15 @@ Checks run in the game:
 - `mizan:smoke`: exit 0.
 
 Nobody has played it by hand yet.
+
+## Third pass (2026-12-22): the material and the variety
+Same reference pictures, looked at again for two things only. Nothing of theirs is copied into the project.
+
+**What the clay does.** It is matte plasticine worked by hand: flat facets where a thumb or paddle pressed, streaks where a tool
+dragged, scored grooves in hair and fur, small cracks at the joins. The shading is strong and *coloured*: creases go dark and rich,
+worn edges go pale. The highlight is wide and soft. Metal characters are crumpled, not smooth.
+Applied as the `hand` and `metal` kinds in `src/render/clayMaterial.js`, `generateHandDetail()` in `src/render/clayTextures.js`, and
+`paddle()` / `curvature()` in `tools/blender/build_cast_clay.py`.
+
+**Where the variety comes from.** Each character is a different *kind of thing* (bones, animal, machine, wizard, sailor), with one
+big shape you can name from its outline. Applied as eight new designs of ours: HUESO, CROCO, GALLO, HONGO, PULPO, BUZO, FARAON, CALABAZA.

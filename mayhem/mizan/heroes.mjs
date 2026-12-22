@@ -41,7 +41,7 @@ await page.evaluate(async () => {
 });
 
 const save = (name, d) => { fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(d.split(',')[1], 'base64')); console.log('wrote ' + name); };
-const groups = [['titan', 'relampago', 'doble', 'sonrisa'], ['casco', 'titan']];
+const groups = [['titan', 'relampago', 'hueso', 'calabaza'], ['gallo', 'titan']];
 for (const chars of groups) {
   await page.evaluate((chars) => {
     const G = MIZAN.game; MIZAN.manual(true); G.settings.mode = 'elimination'; G.settings.roundTime = 120;

@@ -1,7 +1,7 @@
 // MIZAN "TV director" recording: the REAL match and its REAL audio (as record.mjs), but the shot cuts to a
 // close-up of a fighter's face whenever something shows on it (a laugh, a gloat, a glare after a hit, the
 // panic of being carried), and holds on the winner's victory hops at the end.
-//   node mizan/record-director.mjs --players relampago,titan,doble,sonrisa --lives 1 --rounds 1 --tag faces
+//   node mizan/record-director.mjs --players relampago,titan,hueso,calabaza --lives 1 --rounds 1 --tag faces
 // Only the camera is moved, after the game's own frame; the game camera state is never touched, so the
 // simulation is identical to an undirected recording. HUD/DOM is hidden during close-ups.
 import path from 'path'; import fs from 'fs'; import { execFileSync } from 'child_process';
@@ -10,7 +10,7 @@ import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 const fps = +arg('fps', 30), maxSecs = +arg('max', 120), tail = +arg('tail', 7), tag = arg('tag', 'director');
 const out = path.resolve(ROOT, arg('out', 'out/video')); fs.mkdirSync(out, { recursive: true });
 const frameDir = path.join(out, `${tag}_frames`); fs.rmSync(frameDir, { recursive: true, force: true }); fs.mkdirSync(frameDir);
-const players = arg('players', 'relampago,titan,doble,sonrisa').split(',').map((c, i) => ({ bot: true, char: c, pal: 0, skill: 0.8 }));
+const players = arg('players', 'relampago,titan,hueso,calabaza').split(',').map((c, i) => ({ bot: true, char: c, pal: 0, skill: 0.8 }));
 const W = +arg('w', 1280), H = +arg('h', 720);
 
 const srv = await ensureServer(+arg('port', 5173));

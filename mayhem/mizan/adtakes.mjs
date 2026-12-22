@@ -20,7 +20,7 @@ const TAKES = [
 // in the current cut, elimination and paint were filmed alone with --seed 11: at seed 7 the elimination take had no hit
 // in a cut-free cold-open window, and the paint take hardly moved (motion 4.7 against 6.8)
 const only = arg('only', '') ? arg('only', '').split(',') : null;
-const PLAYERS = ['titan', 'relampago', 'doble', 'sonrisa'].map((char, i) => ({ bot: true, char, pal: i >> 1, skill: 0.85 }));
+const PLAYERS = ['titan', 'relampago', 'hueso', 'calabaza'].map((char, i) => ({ bot: true, char, pal: i >> 1, skill: 0.85 }));
 
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: W, height: H });

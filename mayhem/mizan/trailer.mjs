@@ -25,7 +25,7 @@ const SHOTS = [
   ['elimination', 't > 7', 3.0, 'ELIMINATION', 'bombs · grabs · last one standing'],
   ['TITLE', '', 4.2, '27 GAME MODES · 5 WORLDS', 'up to 4 players · one couch · total clay mayhem'],
 ];
-const PLAYERS = ['titan', 'relampago', 'doble', 'sonrisa'].map((char, i) => ({ bot: true, char, pal: i >> 1, skill: 0.85 }));
+const PLAYERS = ['titan', 'relampago', 'hueso', 'calabaza'].map((char, i) => ({ bot: true, char, pal: i >> 1, skill: 0.85 }));
 
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: W, height: H });

@@ -9,6 +9,24 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clayGlobals } from './clayMaterial.js';
 
 // "Miniature set" final pass: tilt-shift focus band, colour grade, vignette, film grain.
+// 4x-MSAA silhouettes throw one-pixel fireflies (NaN, or a grazing highlight far over 1). Tone mapping turns both into
+// white dots, so they go before it: no pixel may be brighter than the brightest of its eight neighbours.
+const DespeckleShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    bool bad(vec4 s){ return any(isnan(s)) || any(isinf(s)); }
+    void main(){
+      ivec2 p = ivec2(gl_FragCoord.xy), hi = textureSize(tDiffuse, 0) - 1; vec4 c = texelFetch(tDiffuse, p, 0); vec3 m = vec3(0.0);
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        if (x == 0 && y == 0) continue;
+        vec4 s = texelFetch(tDiffuse, clamp(p + ivec2(x, y), ivec2(0), hi), 0); if (!bad(s)) m = max(m, min(s.rgb, vec3(4.0)));
+      }
+      gl_FragColor = bad(c) ? vec4(m * 0.7, 1.0) : vec4(min(c.rgb, m), c.a);
+    }`,
+};
+
 const FinishShader = {
   uniforms: {
     tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 },
@@ -128,6 +146,7 @@ export class Stage {
     this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 }));
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(this.renderPass);
+    if (quality !== 'low') this.composer.addPass(new ShaderPass(DespeckleShader));
     if (quality !== 'low') {
       this.gtao = new GTAOPass(this.scene, this.camera, 1, 1);
       this.gtao.blendIntensity = 0.85;

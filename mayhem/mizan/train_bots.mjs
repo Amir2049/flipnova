@@ -33,7 +33,7 @@ async function play(mode, tune, seed) {
     const G = MIZAN.game; globalThis.__botTune = { [mode]: tune };
     G.rng = new G.rng.constructor(seed);
     G.settings.mode = mode; G.settings.roundTime = 120; MIZAN.manual(true);
-    MIZAN.start(['titan', 'relampago', 'doble', 'sonrisa'].map((char) => ({ bot: true, char, skill: 0.8 })));
+    MIZAN.start(['titan', 'relampago', 'hueso', 'calabaza'].map((char) => ({ bot: true, char, skill: 0.8 })));
     MIZAN.skipIntro(); for (let i = 0; i < 30 && G.match.state !== 'fight'; i++) MIZAN.step(1); MIZAN.clearLogs();
     let t = 0; while (t < cap && G.match.state === 'fight') { G.frame(1 / 60, false); t += 1 / 60; }
     const ev = MIZAN.events(), n = (k) => ev.filter((e) => e.type === 'mode_' + k).length;
