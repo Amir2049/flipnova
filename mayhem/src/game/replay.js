@@ -55,7 +55,7 @@ export class Replay {
     const d = _a.set(cv.x - ca.x, 0, cv.z - ca.z); if (d.lengthSq() < 0.02) d.set(1, 0, 0); d.normalize(); const look = cv.clone().lerp(ca, 0.45), side = clearSide(g, look, Math.atan2(-d.z, d.x), at.who.filter((w) => w.c && w.f !== victim && w.f !== by).map((w) => [w.c.x, w.c.z, 0.7]));
     this.playing = { t: t0, t0, t1, hitT, victim, by, side, real: 0, i: 0, base: g.fighters.map((f) => [f, this._snap(f)]), look, hid: [], added: [], held: true, fxI: this.fx.findIndex((e) => e[0] >= t0), sI: this.sfx.findIndex((e) => e[0] >= t0), fov: g.stage.camera.fov, near: g.stage.camera.near };
     const things = new Set(this._things()); this.playing.live = [...things].map((m) => [m, m.position.clone(), m.quaternion.clone(), m.scale.clone(), m.visible]);
-    for (const o of [g.ghosts.group, g.emotes.group, g.crown.group]) { this.playing.hid.push([o, o.visible]); o.visible = false; }
+    for (const o of [g.ghosts.group, g.emotes.group, g.crown.group, g.ledges.group]) { this.playing.hid.push([o, o.visible]); o.visible = false; }
     g.vfx.clear(); g.ui?.replay?.(true, by, victim); g.log('replay', { who: by.name, on: victim.name });
     this._show(0); return true;
   }

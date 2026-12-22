@@ -16,6 +16,14 @@ const CHAR_KEYS = Object.keys(CHARACTERS);
 const hex = (c) => '#' + new THREE.Color(c).getHexString();
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
+/** why he went, in a few words: A did it, B went */
+export function howLine(f, by, cause) {
+  const how = by ? f.lastHow : '', fell = cause === 'fall';
+  if (!by) return fell ? ['🕳️', '{b} took a tumble!'] : ['💨', '{b} went poof!'];
+  return { yank: ['🫳', '{a} dragged {b} off the edge!'], stomp: ['🦶', '{a} jumped on the fingers of {b}!'], fingers: ['✊', '{a} punched {b} off the ledge!'], throw: ['🤾', fell ? '{a} threw {b} overboard!' : '{a} threw {b} too hard!'],
+    blast: ['💣', fell ? '{a} blew {b} off the island!' : '{a} blew {b} to bits!'], hit: ['💣', '{a} blew {b} away!'], sig: ['⭐', `{a} finished {b} with ${by.S?.name || 'a signature'}!`], pie: ['🥧', '{a} pied {b} off the edge!'], impact: ['📦', '{a} hit {b} with the furniture!'] }[how]
+    || (fell ? ['👊', '{a} knocked {b} off the island!'] : ['👊', '{a} flattened {b}!']);
+}
 export class UI {
   constructor(game, root) {
     this.g = game; this.root = root;
@@ -129,6 +137,7 @@ export class UI {
     p.innerHTML = `<h2>HOW TO BRAWL</h2><div class="help">
       Knock everyone off the mesa — or wallop them until they go <b>poof</b>. Last wrestler standing takes the round.<br>
       <b>Run</b> builds speed: <b>running or spinning punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>. Being carried? <b>Punch</b> to break free.<br>
+      <b>Going over the edge?</b> If you are awake your hands catch it; <b>push back toward the land</b> as you fall to reach further. <b>JUMP</b> to climb back, <b>PUNCH</b> to pull down whoever stands over you. Up there? <b>Punch their fingers</b> or <b>jump on them</b>. Every catch holds for less time than the last, and nobody catches anything while knocked out.<br>
       <b>Combo</b>: three punches that land in a row. The third is your fighter's own <b>finisher</b> and puts them down.<br>
       <b>Signature move</b>: when your ring glows, <b>keep holding PUNCH</b> to wind up, <b>let go</b> to fire. Thirteen fighters, thirteen different moves. Getting hit cancels it. <b>TAUNT</b> all the way through and it comes back 3 seconds sooner.<br>
       <b>Knocked out?</b> You are a <b>ghost</b>: fly over them and <b>drop pies</b>. Four hits and you are back in, once a round. <b>Three knock-outs in a row</b> and you wear the <b>crown</b>; knock the crown out and your signature is ready at once, with health back. <b>Last place</b> picks the next round's <b>twist</b>. Frozen in ice or in a bubble? <b>Mash</b>.<br>
@@ -337,10 +346,21 @@ export class UI {
     if (this.g.attract || !this.feedEl) return;
     const d = el('div');
     const name = (x) => `<b style="--pc:${hex(x.color)}">${x.name}</b>`;
-    d.innerHTML = by ? (cause === 'fall' ? `${name(by)} sent ${name(f)} flying off the island!` : `${name(by)} flattened ${name(f)}!`) : cause === 'fall' ? `${name(f)} took a tumble!` : `${name(f)} went poof!`;
+    const [icon, line] = howLine(f, by, cause); d.innerHTML = `<i>${icon}</i>` + line.replace('{b}', () => name(f)).replace('{a}', () => name(by || f));
     this.feedEl.append(d);
     while (this.feedEl.children.length > 4) this.feedEl.firstChild.remove();   // at most four lines: busy co-op waves flooded the screen
     setTimeout(() => d.remove(), 4000);
+  }
+  /** hanging off the rim: what the hands can do, over the head of a person until they have done it three times */
+  hang(f, on) {
+    this.hangs ??= new Map(); const old = this.hangs.get(f); if (old) { old.classList.add('bye'); this.hangs.delete(f); setTimeout(() => old.remove(), 160); }
+    if (!on || f.isBot || this.g.attract) return;
+    this.hangSeen = (this.hangSeen || 0) + 1; if (this.hangSeen > 3 * (this.g.fighters.filter((x) => !x.isBot && !x.enemy).length || 1)) { this.toast(f, 'HANG ON!', 'score'); return; }
+    const E = el('div', 'hangtip', '<b>JUMP</b> climb <b>PUNCH</b> pull them down'); this.layers.hud.append(E); this.hangs.set(f, E); this._hangs();
+  }
+  _hangs() {
+    if (!this.hangs?.size) return; const q = new THREE.Vector3();
+    for (const [f, E] of this.hangs) { if (f.state !== 'ledge') { this.hang(f, false); continue; } f.headPos(q); q.add((this._up3 ??= new THREE.Vector3()).set(0, 1.45, 0).applyQuaternion(this.g.stage.camera.quaternion)); q.project(this.g.stage.camera); E.style.left = Math.min(84, Math.max(16, (q.x * 0.5 + 0.5) * 100)) + '%'; E.style.top = Math.min(92, Math.max(20, (-q.y * 0.5 + 0.5) * 100)) + '%'; }
   }
   toast(f, text, cls = '') {
     if (this.g.attract || !text) return;
@@ -414,7 +434,7 @@ export class UI {
     });
   }
   update(dt) {
-    this._pops(dt); this._pick();
+    this._pops(dt); this._pick(); this._hangs();
     if (this.hypeT > 0 && !this.g.replay?.playing && (this.hypeT -= dt) <= 0) { this.hypeEl.classList.remove('on'); this.hypeP = 0; }
     const E = this.edges();
     if (E.some((e) => e.any || e.ok)) this.g.audio.resume();

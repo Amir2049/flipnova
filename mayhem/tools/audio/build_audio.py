@@ -122,6 +122,15 @@ EV["splat"] = dict(volume=0.6, pitchVar=0.1, maxVoices=4, maxdur=0.5,       # we
     variants=[[L("rubberduck_slime/slime_%02d.ogg" % i, lp=5000)] for i in (1, 3, 4, 6, 8, 10, 12)])
 EV["gulp"] = dict(volume=0.8, pitchVar=0.05, maxVoices=2, maxdur=0.9,
     variants=[[L("rubberduck_slime/slime_%02d.ogg" % i, pitch=0.6, lp=1800), L("rubberduck_slime/splash_0%d.ogg" % j, gain=-9, pitch=0.7, lp=1500)] for i, j in ((2, 1), (9, 5))])
+# the ledge (ledge.js, 2026-12-22): two wet hands slapping onto clay, fingers dragging through it, a heave, a body yanked off its feet
+EV["ledge_grab"] = dict(volume=0.8, pitchVar=0.07, maxVoices=3, maxdur=0.4,
+    variants=[[L(f"qubodup_towel/wet_towel_on_floor-{t:02d}.flac", pitch=1.25), L(f"qubodup_towel/wet_towel_on_floor-{t + 1:02d}.flac", pitch=1.35, delay=70, gain=-3), L(f"rubberduck_mud/mud_{m:02d}.ogg", gain=-9)] for t, m in ((1, 4), (3, 9), (8, 14))])
+EV["ledge_slip"] = dict(volume=0.5, pitchVar=0.12, maxVoices=3, maxdur=0.45,
+    variants=[[L(f"rubberduck_mud/mud_{m:02d}.ogg", pitch=1.2, hp=200), L(f"kenney_rpg/creak{c}.ogg", gain=-10, pitch=1.5, dur=0.3)] for m, c in ((6, 1), (11, 2), (17, 3))])
+EV["ledge_up"] = dict(volume=0.6, pitchVar=0.08, maxVoices=2, maxdur=0.6,
+    variants=[[L(f"kenney_rpg/cloth{c}.ogg", pitch=0.8), L(f"kenney_rpg/clothBelt.ogg", delay=160, gain=-3), L(f"kenney_rpg/footstep0{c}.ogg", delay=330, gain=-4, pitch=0.8)] for c in (1, 3)])
+EV["ledge_pull"] = dict(volume=0.9, pitchVar=0.06, maxVoices=2, maxdur=0.6,
+    variants=[[L("kenney_rpg/dropLeather.ogg"), L(f"artisticdude_swishes/swish-{i}.wav", pitch=0.65, hp=120, gain=-2), L(f"qubodup_towel/wet_towel_on_floor-{t:02d}.flac", delay=90, gain=-3, pitch=0.9)] for i, t in ((9, 5), (13, 7))])
 # NOTE: effort_grunt / hurt_vocal deliberately have no files yet: the only male vocal packs found were CC-BY-SA;
 # the game calls them, the engine skips silently.
 

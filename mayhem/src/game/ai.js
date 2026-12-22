@@ -84,6 +84,8 @@ export class Bot {
   step(dt) {
     const f = this.f, g = this.g, o = this.out, rng = g.rng;
     o.jump = false; o.punch = false; o.grab = false; o.taunt = false;
+    if (f.state === 'ledge') return this._hang(dt, o, rng);
+    this.hangAt = 0;
     if (f.state !== 'normal') {                                   // held / KO: mash to escape
       o.mx = o.mz = 0; o.bomb = false;
       this.thinkT -= dt;
@@ -101,7 +103,41 @@ export class Bot {
     if (this.thinkT <= 0) { this.thinkT += THINK * (this.skill < 0.6 ? 1 + (0.6 - this.skill) * 1.5 : this.skill > 0.8 ? 1 - (this.skill - 0.8) * 1.25 : 1); this._decide(o, rng); }
     this._steer(o);
     this._sigTick(dt, o, rng);
+    this._fingerTick(o, rng); this._reach(o, rng);
     return o;
+  }
+
+  /** hanging (ledge.js): a moment to understand it, then up; or, if somebody has come to stand on his hands, pull them down */
+  _hang(dt, o, rng) {
+    const f = this.f, g = this.g, E = f.edge; o.mx = o.mz = 0; o.bomb = o.jump = o.punch = o.grab = false;
+    if (!this.hangAt) { this.hangAt = g.time + 0.35 + 0.9 * (1 - this.skill) + rng.range(0, 0.5); this.greedy = rng.next() < 0.25 + 0.5 * this.skill; }
+    if (g.time < this.hangAt || f.grip.phase !== 'hang') return o;
+    const near = g.fighters.find((e) => e !== f && e.state === 'normal' && e.grounded && !(e.invuln > 0) && !(f.team !== undefined && e.team === f.team) && Math.hypot(e.center(_a).x - E.x, _a.z - E.z) < 1.15);
+    if (!near && this.greedy && f.grip.u > 0.4 && g.fighters.some((e) => e !== f && e.state === 'normal' && !e.enemy && !(f.team !== undefined && e.team === f.team) && Math.hypot(e.center(_a).x - E.x, _a.z - E.z) < 3.2 && e.body.linvel().x * (E.x - _a.x) + e.body.linvel().z * (E.z - _a.z) > 0.5)) return o;      // here comes one: hang still and let him come
+    if (near && this.greedy) o.punch = !f.prev.punch; else o.jump = !f.prev.jump;
+    if (o.punch) this.hangAt = g.time + 0.3 + 0.3 * rng.next();
+    return o;
+  }
+  /** over the side and awake: push back toward the land, the arms stretch for the rim (a clumsy bot forgets) */
+  _reach(o, rng) {
+    const f = this.f, t = f.body.translation(), sh = this.g.arena.shape; if (f.grounded || f.enemy || sh.edgeDistance(t.x, t.z) >= 0) { this.reachOn = null; return; }
+    this.reachOn ??= rng.next() < 0.35 + 0.6 * this.skill; if (!this.reachOn) return;
+    const E = sh.edgePoint(t.x, t.z); o.mx = -E.nx; o.mz = -E.nz;
+  }
+  /** somebody hangs by his fingers close by: most cannot resist. Walk to the rim, face him, punch the fingers */
+  _fingerTick(o, rng) {
+    const f = this.f, g = this.g, me = f.center(_b), mx = me.x, mz = me.z; if (f.holding || f.sig.phase || f.stun > 0 || !f.grounded || f.enemy) return;
+    let h = null, bd = 5.5;
+    for (const e of g.fighters) { if (e.state !== 'ledge' || e === f || !e.grip || (f.team !== undefined && e.team === f.team)) continue; const d = Math.hypot(e.edge.x - mx, e.edge.z - mz); if (d < bd) { bd = d; h = e; } }
+    if (!h) { this.prey = null; return; }
+    if (this.prey !== h.grip) { this.prey = h.grip; this.cruel = rng.next() < 0.3 + 0.5 * this.skill; this.fingerAt = g.time + 0.15 + 0.4 * (1 - this.skill); }
+    if (!this.cruel || g.time < this.fingerAt) return;
+    const E = h.edge, gx = E.x - E.nx * 0.75, gz = E.z - E.nz * 0.75, dx = gx - mx, dz = gz - mz, d = Math.hypot(dx, dz) || 1;
+    if (g.arena.shape.route(mx, mz, gx, gz)) return;               // another island: not worth the walk
+    o.jump = o.grab = o.bomb = o.punch = false;
+    if (d > 0.45) { const s = Math.min(1, d * 0.9); if (g.arena.inside(mx + dx / d * 0.35, mz + dz / d * 0.35, 0.3)) { o.mx = dx / d * s; o.mz = dz / d * s; } else { o.mx = -E.nx * 0.5; o.mz = -E.nz * 0.5; } return; }
+    const off = Math.abs(angleDiff(f.yaw, Math.atan2(E.x - mx, E.z - mz))); o.walk = true; o.mx = E.nx * 0.12; o.mz = E.nz * 0.12;
+    if (off < 0.6 && g.time > (this.nextPoke || 0)) { o.punch = !f.prev.punch; if (o.punch) this.nextPoke = g.time + 0.45 + 0.4 * (1 - this.skill) * rng.next(); }
   }
 
   /** our rules (signature.js): wind up the signature when someone is where it reaches, face them, let go; fight a

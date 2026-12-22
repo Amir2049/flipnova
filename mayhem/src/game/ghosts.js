@@ -96,12 +96,16 @@ export class Ghosts {
     const G = p.G, f = G.f, sp = Math.hypot(p.dx, p.dz); let x = p.dx, z = p.dz, l = sp;
     if (sp < 1.5) { x = c.x - p.x; z = c.z - p.z; l = Math.hypot(x, z) || 1; }     // hovering: it pushes off its own centre
     const m = 1 / Math.sqrt(Math.max(0.7, o.def.mass));
+    if (o.state === 'ledge') { o.hitFlash = 0.5; f.stats.ghost = (f.stats.ghost || 0) + 1; G.hits++; this.hits++; g.log('ghost_hit', { who: f.name, on: o.name, n: G.hits }); g.ledges.pie(o, f, g); return this._count(G, g, rules); }     // a pie on the fingers
     o.effects.remove('burn');                                                       // a pie in the face puts you out
     o.takeHit(0, { x: x / l * GHOST.push * m, y: GHOST.up, z: z / l * GHOST.push * m }, f, 'pie', { at: c });
     if (!o.alive) return;
     o.effects.add('pie', { dur: GHOST.slowT, tags: ['slow'], mods: { move: GHOST.slow }, adapt: true, now: g.time }); o.anim.faces.push('disgust', 1, 6); o.hitFlash = 0.5;
     f.stats.ghost = (f.stats.ghost || 0) + 1; G.hits++; this.hits++; g.log('ghost_hit', { who: f.name, on: o.name, n: G.hits });
-    const can = RETURNS.has(rules.key) && !this.back.has(f) && !g.match.sudden;
+    this._count(G, g, rules);
+  }
+  _count(G, g, rules) {
+    const f = G.f, can = RETURNS.has(rules.key) && !this.back.has(f) && !g.match.sudden;
     g.ui?.toastAt?.(G, can ? `${G.hits}/${GHOST.need}` : 'SPLAT!', 'score'); g.audio.play('powerup_pickup', { pos: G, vol: 0.5, pitch: 1 + 0.15 * G.hits });
     if (can && G.hits >= GHOST.need) this._return(f, g, rules);
   }

@@ -405,5 +405,43 @@
    "audio/gulp_1.ogg",
    "audio/gulp_2.ogg"
   ]
+ },
+ "ledge_grab": {
+  "volume": 0.8,
+  "pitchVar": 0.07,
+  "maxVoices": 3,
+  "files": [
+   "audio/ledge_grab_1.ogg",
+   "audio/ledge_grab_2.ogg",
+   "audio/ledge_grab_3.ogg"
+  ]
+ },
+ "ledge_slip": {
+  "volume": 0.5,
+  "pitchVar": 0.12,
+  "maxVoices": 3,
+  "files": [
+   "audio/ledge_slip_1.ogg",
+   "audio/ledge_slip_2.ogg",
+   "audio/ledge_slip_3.ogg"
+  ]
+ },
+ "ledge_up": {
+  "volume": 0.6,
+  "pitchVar": 0.08,
+  "maxVoices": 2,
+  "files": [
+   "audio/ledge_up_1.ogg",
+   "audio/ledge_up_2.ogg"
+  ]
+ },
+ "ledge_pull": {
+  "volume": 0.9,
+  "pitchVar": 0.06,
+  "maxVoices": 2,
+  "files": [
+   "audio/ledge_pull_1.ogg",
+   "audio/ledge_pull_2.ogg"
+  ]
  }
 }

@@ -10,6 +10,39 @@ const shots = arg('shots', '1') === '1';
 
 // Each scenario runs inside the page. `S` = helpers defined in setup().
 const SCENARIOS = {
+  ledge_catch: `
+    // walk off the front rim: the hands catch it, nobody presses anything -> he slips and is out; JUMP -> back on top
+    const R = {}; for (const how of ['nothing', 'jump', 'stick']) {
+      S.fresh(); S.place(1, 6, -3); S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (S.f(0).state !== 'ledge' && n++ < 180) S.run(1 / 60); MIZAN.input('v0', {}); const got = S.f(0).state === 'ledge';
+      S.run(0.3); if (how === 'jump') S.hold(0, { jump: true }, 0.1); if (how === 'stick') S.hold(0, { mz: -1 }, 0.7); S.run(how === 'nothing' ? 5 : 1.2); const e = S.events().map((x) => x.type);
+      R[how] = [got, S.f(0).lives, S.f(0).state, S.pos(0)[1], e.filter((t) => t.startsWith('ledge')).join('+')]; }
+    return { ok: R.nothing[0] && R.nothing[1] === 1 && R.nothing[4].includes('ledge_off') && ['jump', 'stick'].every((k) => R[k][0] && R[k][1] === 2 && R[k][2] === 'normal' && R[k][3] > 0.4 && R[k][3] < 1), detail: JSON.stringify(R) };`,
+  ledge_all: `
+    // every fighter hangs facing the land with both hands on the rim, and climbs back
+    const bad = [], V = S.f(0).center().constructor; for (const c of ['titan', 'relampago', 'cacto', 'yeti', 'robot', 'hueso', 'croco', 'gallo', 'hongo', 'pulpo', 'buzo', 'faraon', 'calabaza']) {
+      S.fresh({ chars: [c, 'titan'] }); S.place(1, 6, -3); S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (S.f(0).state !== 'ledge' && n++ < 180) S.run(1 / 60); MIZAN.input('v0', {}); const f = S.f(0), E = f.edge; if (!E) { bad.push(c + ' no catch'); continue; }
+      S.run(0.6); f.model.updateMatrixWorld(true); const d = f.model.getWorldDirection(new V()), far = Math.max(...['L', 'R'].map((s) => { const p = f.model.getObjectByName('hand' + s).getWorldPosition(new V()); return Math.hypot((p.x - E.x) * E.nx + (p.z - E.z) * E.nz, p.y - 0.05); }));
+      if (d.x * E.nx + d.z * E.nz > -0.9) bad.push(c + ' faces away'); if (far > 0.2) bad.push(c + ' hand ' + far.toFixed(2) + ' m off the rim'); S.hold(0, { jump: true }, 0.1); S.run(0.9); if (S.f(0).state !== 'normal' || S.pos(0)[1] < 0.4) bad.push(c + ' did not get up'); }
+    return { ok: !bad.length, detail: bad.join(', ') || 'all 13' };`,
+  ledge_fingers: `
+    // the other one punches the fingers: two punches and he drops, and the knock-out is his. A jump on them: one is enough
+    const R = {}; for (const how of ['punch', 'stomp']) {
+      S.fresh(); S.place(1, 0, 8.05, 0); S.place(0, 0.9, 8.3, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (S.f(0).state !== 'ledge' && n++ < 180) S.run(1 / 60); MIZAN.input('v0', {}); const E = S.f(0).edge; if (!E) { R[how] = ['no catch']; continue; }
+      const x = E.x - E.nx * 0.75, z = E.z - E.nz * 0.75; MIZAN.place(1, x, z, Math.atan2(E.nx, E.nz)); let hits = 0, t = 0;
+      if (how === 'punch') while (S.f(0).state === 'ledge' && t < 3) { S.hold(1, { punch: true }, 0.05); S.run(0.45); t += 0.5; }
+      else { const f = S.f(1); f.body.setTranslation({ x: E.x - E.nx * 0.3, y: 1.9, z: E.z - E.nz * 0.3 }, true); f.body.setLinvel({ x: 0, y: -2, z: 0 }, true); S.run(1); }
+      const ev = S.events(), hit = ev.filter((e) => e.type === (how === 'punch' ? 'ledge_fingers' : 'ledge_stomp')).length; S.run(2.5); const out = S.events().find((e) => e.type === 'eliminated'); R[how] = [hit, out?.who, out?.by, out?.how]; }
+    return { ok: R.punch[0] >= 2 && R.stomp[0] === 1 && [R.punch, R.stomp].every((r) => r[1] && r[2]), detail: JSON.stringify(R) };`,
+  ledge_yank: `
+    // PUNCH while hanging pulls down whoever stands over you: he goes over, you come up
+    S.fresh(); S.place(1, -4, 5.6); S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (S.f(0).state !== 'ledge' && n++ < 180) S.run(1 / 60); MIZAN.input('v0', {}); const E = S.f(0).edge; if (!E) return { ok: false, detail: 'no catch' };
+    MIZAN.place(1, E.x - E.nx * 0.8, E.z - E.nz * 0.8, Math.atan2(E.nx, E.nz)); S.run(0.15); S.hold(0, { punch: true }, 0.1); S.run(3); const out = S.events().find((e) => e.type === 'eliminated'), y = S.pos(0)[1];
+    return { ok: !!S.events().find((e) => e.type === 'ledge_yank') && !!out && S.f(1).lives === 1 && S.f(0).lives === 2 && y > 0.4, detail: 'pulled ' + out?.who + ' by ' + out?.by + '; the hanger is at y ' + y + ', state ' + S.f(0).state };`,
+  ledge_asleep: `
+    // a knocked-out body catches nothing, and the fourth fall of one life is the last
+    S.fresh(); S.place(1, 6, -3); S.place(0, 0, 8.5, 0); S.f(0).takeHit(50, { x: 0, y: 2.5, z: 5 }, S.f(1), 'punch', { ko: 1.5 }); S.run(3); const a = S.events().some((e) => e.type === 'ledge_grab'), la = S.f(0).lives;
+    S.fresh({ lives: 3 }); S.place(1, 6, -3); let c = 0; for (let i = 0; i < 4; i++) { S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (S.f(0).state !== 'ledge' && S.f(0).alive && n++ < 200) S.run(1 / 60); MIZAN.input('v0', {}); if (S.f(0).state !== 'ledge') break; c++; S.run(0.2); S.hold(0, { jump: true }, 0.1); S.run(1); if (S.f(0).state !== 'normal') { c = -9; break; } }
+    return { ok: !a && la === 1 && c === 3, detail: 'asleep: caught ' + a + ', lives ' + la + '; catches in one life ' + c };`,
   ice_mash: `
     S.fresh(); const t = []; for (const mash of [0, 1]) { S.place(0, 0, 5.6, 0); S.place(1, 6, -3); S.f(0).buffs.frozen = 0; S.f(0).freeze(5); let n = 0; while (S.f(0).buffs.frozen > 0 && n < 400) { MIZAN.input('v0', { jump: !!mash && n % 12 < 6 }); S.run(1 / 60); n++; } MIZAN.input('v0', {}); t.push(n / 60); S.run(0.5); }
     S.f(0).freeze(999); for (let n = 0; n < 60; n++) { MIZAN.input('v0', { jump: n % 12 < 6 }); S.run(1 / 60); } const tag = S.f(0).buffs.frozen; MIZAN.input('v0', {}); S.f(0).buffs.frozen = 0;
@@ -228,7 +261,7 @@ const SCENARIOS = {
     for (let i = 0; i < 72; i++) { S.run(1 / 60); const r1 = sw.body.rotation(); const di = Math.abs(r1.x - r0.x) + Math.abs(r1.z - r0.z) + Math.abs(r1.y - r0.y); d = Math.max(d, di); if (i % 12 === 0) trace.push(di.toFixed(3) + '@y' + S.pos(0)[1]); }
     return { ok: d > 0.05, detail: 'max plank rotation change ' + d.toFixed(3) + ' trace ' + trace.join(' ') };`,
   fall_eliminates: `
-    S.fresh(); S.place(0, 0, 9.5); S.place(1, -5, -3);
+    S.fresh(); S.f(0).gripN = 99; S.place(0, 0, 9.5); S.place(1, -5, -3);      // hands too tired to catch the rim (ledge.js); ledge_catch covers the catch
     S.run(3.0);
     const e = S.events().find((e) => e.type === 'eliminated' && e.who === 'P1');
     const f = S.f(0);

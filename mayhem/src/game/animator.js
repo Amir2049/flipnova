@@ -340,7 +340,9 @@ export class Animator {
     const ms = this.t * 1000, ground = 1 - this.airBlend;
     const want = { L: null, R: null };   // { tgt (local), gain (per 8 ms step), w, exact }
     const gainOf = (stiff) => Math.max(0.03, PUNCH.fistSpring * stiff / 100);
-    if (s.holding && s.holdPos) {
+    if (s.hang) {                     // both hands on the rim; a tired one comes off and flails
+      for (const [S] of SIDES) if (s.hang[S]) want[S] = { tgt: this._l(s.hang[S], s, new THREE.Vector3()), w: 1, gain: gainOf(60) };
+    } else if (s.holding && s.holdPos) {
       const h = this._l(s.holdPos, s, new THREE.Vector3());
       want.L = { tgt: h.clone().add(new THREE.Vector3(0.14 * r.k, 0, 0)), gain: gainOf(40), w: 1 };
       want.R = { tgt: h.clone().add(new THREE.Vector3(-0.14 * r.k, 0, 0)), gain: gainOf(40), w: 1 };
@@ -362,7 +364,7 @@ export class Animator {
     }
     if (this.raised && this._raisedFree(s)) want[this.raised] = null;
     // our comedy poses win over the Ballistica arm targets while they play
-    const comedy = Math.max(this.gearAmt * (s.punchMs < 300 ? 0 : 1), this.skidAmt, this.idleAmt, this.actW, s.action === 'grabMiss' ? 1 : 0, Math.min(1, this.flinch * 1.5), s.holding ? 0 : this.airBlend * (1 - (s.punchMs < 300 ? 1 : 0)));
+    const comedy = s.hang ? 0 : Math.max(this.gearAmt * (s.punchMs < 300 ? 0 : 1), this.skidAmt, this.idleAmt, this.actW, s.action === 'grabMiss' ? 1 : 0, Math.min(1, this.flinch * 1.5), s.holding ? 0 : this.airBlend * (1 - (s.punchMs < 300 ? 1 : 0)));
     const steps = Math.max(1, Math.round(dt / PUNCH.step));
     for (const [S, sg] of SIDES) {
       const H = this.hands[S], W = want[S];
@@ -510,7 +512,7 @@ export class Animator {
         mt.frown = Math.max(mt.frown, 0.9 * st); mt.open = Math.max(mt.open, 0.3 * st);
       }
       // his own shape at the top of a jump
-      if (air > 0.3 && !s.holding && !s.act && Math.abs(s.vy) < 3.5) {
+      if (air > 0.3 && !s.hang && !s.holding && !s.act && Math.abs(s.vy) < 3.5) {
         const j = (air - 0.3) / 0.7 * (1 - Math.abs(s.vy) / 3.5) * (s.punchMs < 300 ? 0.3 : 1), J = JUMP[P.jump](t);
         this.layer(J, Math.min(1, j * 1.3));
         if (J.twirl) this.spinTo = 2 * Math.PI * ease((3.5 - s.vy) / 7);
@@ -579,6 +581,24 @@ export class Animator {
     if (!(this.frozenBones && this.frozenBones.has('hips'))) {
       const h = this.off.hip;
       if (h[0] || h[1] || h[2]) this.bones.hips.position.add(_v.set(h[0], h[1], h[2]).applyQuaternion(this.rest.hips.A));
+    }
+    // hanging off the rim: arms up, legs pedalling for a hold that is not there, faster as the fingers go; the climb hauls the chest over
+    this.hangW = damp(this.hangW || 0, s.hang ? 1 : 0, 22, Math.max(this._ikDt, 1 / 60));
+    if (this.hangW > 0.02) {
+      const H = s.hang || { u: 1, phase: 'climb', t: 1 }, w = this.hangW, tired = 1 - H.u, c = H.phase === 'climb' ? clamp(H.t / 0.5, 0, 1) : 0, hz = 7 + 9 * tired;
+      for (const [S, sg] of SIDES) {
+        const k = Math.sin(t * hz + (S === 'L' ? 0 : Math.PI)), flail = H[S] === null ? Math.sin(t * 23) * 0.7 : 0;
+        this.blendTo('upperarm' + S, -2.9 + 1.5 * c + flail, 0, sg * (0.12 + (H[S] === null ? 0.6 : 0)), w); this.blendTo('forearm' + S, -0.2 - 0.6 * c, 0, 0, w);
+        this.blendTo('thigh' + S, (-0.35 - 0.5 * k) * (1 - c) - (S === 'L' ? 1.7 : 0.1) * Math.sin(Math.PI * c), 0, sg * 0.12, w); this.blendTo('shin' + S, (0.55 + 0.45 * Math.cos(t * hz + (S === 'L' ? 0 : Math.PI))) * (1 - c) + 1.3 * Math.sin(Math.PI * c), 0, 0, w); this.blendTo('foot' + S, 0.3, 0, 0, w);
+      }
+      this.blendTo('spine', -0.08 + 0.55 * Math.sin(Math.PI * c), 0, 0.09 * Math.sin(t * 4.2) * (1 - c), w); this.blendTo('chest', H.phase === 'pull' ? 0.35 : 0, H.phase === 'pull' ? 0.5 : 0, 0, w);
+      this.blendTo('head', -0.42 + 0.3 * c, 0.3 * Math.sin(t * 2.7) * (1 - tired) * (1 - c), tired > 0.6 ? 0.07 * Math.sin(t * 37) : 0, w);
+    }
+    // toes over the drop: leaning back from it, arms going round like a windmill
+    this.teeW = damp(this.teeW || 0, s.act || s.hang ? 0 : s.teeter || 0, 9, Math.max(this._ikDt, 1 / 60));
+    if (this.teeW > 0.02) {
+      const w = this.teeW, a = t * 13; for (const [S, sg] of SIDES) { const p = a + (S === 'L' ? 0 : 1.9); this.blendTo('upperarm' + S, -1.35 + 0.95 * Math.sin(p), 0, sg * (0.95 + 0.4 * Math.cos(p)), 0.9 * w); this.blendTo('forearm' + S, -0.25, 0, 0, w); }
+      this.set('spine', (-0.16 + 0.2 * Math.sin(t * 5.3)) * w, 0, 0.12 * Math.sin(t * 4.1) * w); this.set('head', 0.22 * w); this.off.hip[2] -= 0.03 * w;
     }
     // ---------------------------------------------------------------- reactions
     if (this.flinch > 0) {

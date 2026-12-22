@@ -236,7 +236,8 @@ export class Fighter {
   }
 
   get pos() { const t = this.body.translation(); return _v.set(t.x, t.y - TUNE.centerY, t.z); }
-  get alive() { return this.state === 'normal' || this.state === 'ko'; }
+  get alive() { return this.state === 'normal' || this.state === 'ko' || this.state === 'ledge'; }
+  get footY() { return TUNE.centerY; }
   center(out = new THREE.Vector3()) {
     if (this.ragdoll.active && !this.ragdoll.pinned) return this.ragdoll.center(out);
     const t = this.body.translation(); return out.set(t.x, t.y, t.z);
@@ -245,6 +246,7 @@ export class Fighter {
   setVisible(v) { this.model.visible = v; this.ring.visible = v; this.blob.visible = v; this.fx.visible = v; }
 
   spawn(p, yaw = 0) {
+    this.grip = null; this.gripN = 0; this.edge = null; this.lastHow = null; this.jolt = null; this.trailT = 0;
     this.state = 'normal';
     this.hp = TUNE.hp;
     this.ragdoll.deactivate();
@@ -668,7 +670,7 @@ export class Fighter {
       g.camera.shake(0.15 + h.hp / 1600);
       g.camera.kick(fdir, 0.6 + Math.min(1.4, h.hp / 250));   // the frame jolts the way the blow travels
       g.camera.punch(0.02 + Math.min(0.07, h.hp / 7000));   // zoom punch, bigger for heavy hits
-      o.hitFlash = Math.min(1, 0.5 + h.hp / 700);
+      o.hitFlash = Math.min(1, 0.5 + h.hp / 700); o.jolt = { x: fdir.z, z: -fdir.x, a: Math.min(1, 0.45 + h.hp / 700) };
       g.rumble(this, 0.25 + h.hp / 1500, 60); g.rumble(o, 0.4 + h.hp / 900, 110);
       g.vfx.impact(c.x, c.y, c.z, h.hp, fdir, o.clayColor('body'));
       // spaz.py punch sounds by damage: >= 500 strong, >= 100 normal, else weak (here: the normal set, higher and softer)
@@ -716,6 +718,7 @@ export class Fighter {
     const g = this.game;
     if (!this.alive || this.invuln > 0 || this.sunk) return;
     if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
+    if (this.state === 'ledge') this.game.ledges.drop(this, this.game, cause);        // a real blow (a bomb, a signature) takes him off the rim (ledge.js)
     dmg *= this.effects?.mod('hurt') ?? 1;        // GLASS JAWS
     const km = this.effects?.mod('knock') ?? 1;   // Kiln Gifts: a giant shrugs hits off, a shrunk one flies
     if (km !== 1) dv = { x: dv.x * km, y: dv.y * km, z: dv.z * km };
@@ -743,7 +746,7 @@ export class Fighter {
     // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
     if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
     if (attacker === this) this.lastSelfHitT = g.time;
-    if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; attacker.stats.damage += dmg; this.emo.grudge = 4; this.emo.grudgeOn = attacker; this.emo.laugh = 0; if (dmg > 300) this.emo.surprise = 0.5; }
+    if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; this.lastHow = cause; attacker.stats.damage += dmg; this.emo.grudge = 4; this.emo.grudgeOn = attacker; this.emo.laugh = 0; if (dmg > 300) this.emo.surprise = 0.5; }
     {   // the reaction pose leans the way the blow pushes (our own frame: x = our left, z = forward)
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), hx = dv.x || 0, hz = dv.z || 0;
       const k = cause === 'punch' ? Math.min(1.4, 0.55 + dmg / 300) : Math.min(1.4, dmg > 20 ? 0.3 + dmg / 260 : dmg / 260);
@@ -916,6 +919,7 @@ export class Fighter {
     // killed by your own blast (deathmatch.py: killing yourself costs a point)
     const selfKill = !credit && this.lastSelfHitT !== undefined && g.time - this.lastSelfHitT < 6;
     g.onEliminated(this, credit, cause, selfKill);
+    this.grip = null;
   }
 
   // ------------------------------------------------------------------ hold / throw
@@ -1031,7 +1035,7 @@ export class Fighter {
       g.ode.throwHeld(this.odeI, withBomb, !!this.input.bomb);
       e.heldBy = null;
       if (h.kind === 'item') { e.thrownBy = this; e.thrownT = g.time; g.later(0.16, () => !e.dead && !e.heldBy && e.setHeld(false)); }
-      else { e.lastHitBy = this; e.lastHitT = g.time; }
+      else { e.lastHitBy = this; e.lastHitT = g.time; e.lastHow = 'throw'; }
       this.lastThrow = { t: g.time, ode: true };
       this.action = 'throw'; this.actionT = 0;
       this.stats.throws++;
@@ -1069,7 +1073,7 @@ export class Fighter {
       const rv = e.ragdoll.velocity();
       e.ragdoll.applyImpulseAll({ x: vel.x - rv.x, y: vel.y - rv.y, z: vel.z - rv.z });
       e.koT = e.grabAwake ? Math.min(e.koT, 0.35) : e.koT;   // thrown: floppy until they land and stop
-      e.lastHitBy = this; e.lastHitT = g.time;
+      e.lastHitBy = this; e.lastHitT = g.time; e.lastHow = 'throw';
       g.later(0.18, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll));
     } else {
       const it = h.ent;
@@ -1128,6 +1132,7 @@ export class Fighter {
       holdPos: this._holdPos(), grabMs: (this.game.time - (this.grabPressT ?? -9)) * 1000,
       throwMs: (this.game.time - (this.lastThrow?.t ?? -9)) * 1000, cursed: this.buffs.curseT > 0,
       grudge: Math.min(1, e.grudge), gloat: Math.min(1, e.gloat), laugh: Math.min(1, e.laugh * 1.5), surprise: Math.min(1, e.surprise * 2),
+      hang: this.state === 'ledge' && this.grip ? { ...this.game.ledges.hands(this), u: this.grip.u, phase: this.grip.phase, t: this.grip.t } : null, teeter: this._teeter(sp),
       carried: !!this.heldBy, danger: this._danger(), ko: this.state === 'ko' || this.state === 'dead',
     };
   }
@@ -1163,6 +1168,27 @@ export class Fighter {
     return d;
   }
 
+  /** 0..1: standing with his toes over the drop: arms wheeling, crumbs falling. He sees it, and so does whoever wants to push him */
+  _teeter(speed) {
+    if (this.state !== 'normal' || !this.grounded || this.action || this.holding || this.sig.phase || speed > 2.2 || !this.game.arena) return 0;
+    const t = this.body.translation(); if (Math.abs(t.y - TUNE.centerY) > 0.2) return 0;
+    return clamp((0.4 - this.game.arena.edgeDistance(t.x, t.z)) / 0.2, 0, 1) * clamp((2.2 - speed) / 0.8, 0, 1);
+  }
+  /** while the world stands still on a hit the one who took it shivers, across the blow (only him: that is how you see who was hit) */
+  _shiver() {
+    const g = this.game, J = this.jolt; if (!J) return;
+    if (g.hitStopT <= 0) { this.jolt = null; return; }
+    const k = 0.075 * J.a * Math.min(1, g.settings.shake) * Math.min(1, g.hitStopT / 0.05) * Math.sign(Math.sin(g.clock * 115)); this.model.position.x += J.x * k; this.model.position.z += J.z * k;
+  }
+  /** sent flying: a ribbon of clay smoke in his own colour, so everybody can follow who went where */
+  _trail(dt) {
+    const v = this.body.linvel(), sp = Math.hypot(v.x, v.y * 0.7, v.z), g = this.game;
+    if (this.grounded && this.state === 'normal' || g.time - this.lastHitT > 1.4 || sp < 4.6 || this.heldBy) { this.trailT = 0; return; }
+    this.trailT = (this.trailT || 0) + dt; if (this.trailT < 1 / 32) return; this.trailT = 0;
+    const t = this.body.translation(), r = g.vfx.rng, k = clamp((sp - 4.6) / 5, 0, 1);
+    g.vfx.emit('blob', { x: t.x + r.range(-0.08, 0.08), y: t.y - 0.2 + r.range(-0.08, 0.08), z: t.z + r.range(-0.08, 0.08), vx: v.x * 0.06, vy: 0.2, vz: v.z * 0.06, size: 0.17 + 0.13 * k, life: 0.42 + 0.2 * k, drag: 3, grav: 0, color: this.color.getHex ? this.color.getHex() : this.color, grow: 0.15 });
+  }
+
   update(dt) {
     if (this.state === 'dead' || this.state === 'out') return;
     if (this.hitFlash > 0 || this._flashOn) this._flash(dt);
@@ -1188,7 +1214,7 @@ export class Fighter {
     }
     if (this.effects?.flag('trail') && Math.random() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
     if (this.effects?.has('kiln_mud') && Math.random() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
-    if (this.odeI !== undefined) {
+    if (this.odeI !== undefined && this.state !== 'ledge') {     // (on the ledge the ODE body is parked and his yaw says where he faces)
       // the whole puppet leans with the ODE torso (stand-body tilt, sway), pivoting at torso height
       const q = this.os.torso.q;
       this.model.quaternion.set(q[1], q[2], q[3], q[0]);
@@ -1197,6 +1223,8 @@ export class Fighter {
       this.model.position.set(t.x, t.y - TUNE.centerY + h, t.z).sub(_v);
     }
     if (this.sink > 0) this.model.position.y -= 1.75 * this.sink;       // under the sand
+    if (this.jolt) this._shiver();
+    this._trail(dt);
     this.anim.update(dt, this._animState());
     { const id = this.anim.idle, C = id && clipOf(this.P, 'idle' + id.i); if (C?.sfx && !this.game.attract) { const it = this.anim.t - id.t0; this._clipSfx(C, it - dt, it); } }
     // footsteps land on a foot plant (half turn of the gait circle), but that circle spins fast (BombSquad-style run,
@@ -1232,6 +1260,7 @@ export class Fighter {
 
   _placeDecals(x, z, y) {
     // ground height under the fighter (decals sit on the island top or props)
+    if (this.state === 'ledge') { this.blob.visible = false; this.ring.visible = false; return; }
     const hit = this.game.phys.world.castRay(new RAPIER.Ray({ x, y: y + 0.6, z }, { x: 0, y: -1, z: 0 }), 12, true, undefined, groups(G.SENSOR, G.WORLD | G.PROP));
     if (!hit) { this.blob.visible = false; this.ring.visible = false; return; }
     const gy = y + 0.6 - (hit.timeOfImpact ?? hit.toi) + 0.012;

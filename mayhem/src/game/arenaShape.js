@@ -27,6 +27,16 @@ export class ArenaShape {
     }
     return best;
   }
+  /** nearest point of the rim: { x, z, nx, nz (outward), d (edgeDistance where you asked) } */
+  edgePoint(x, z) {
+    const d0 = this.edgeDistance(x, z), h = 0.02; let px = x, pz = z, nx = 0, nz = 1;
+    for (let i = 0; i < 10; i++) {
+      const d = this.edgeDistance(px, pz), gx = (this.edgeDistance(px + h, pz) - this.edgeDistance(px - h, pz)) / (2 * h), gz = (this.edgeDistance(px, pz + h) - this.edgeDistance(px, pz - h)) / (2 * h), l2 = gx * gx + gz * gz;
+      if (l2 < 1e-6) break; const l = Math.sqrt(l2); nx = -gx / l; nz = -gz / l;
+      if (Math.abs(d) < 1e-3) break; const s = Math.max(-0.6, Math.min(0.6, d / l)); px += nx * s; pz += nz * s;
+    }
+    return { x: px, z: pz, nx, nz, d: d0 };
+  }
   /** on solid ground with `margin` metres to spare */
   inside(x, z, margin = 0) { return this.edgeDistance(x, z) >= margin; }
   /** on a plank bridge with a drop on both sides: the stick turned along the planks and back to their middle; null anywhere else */

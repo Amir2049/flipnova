@@ -18,7 +18,7 @@ export class Hype {
     return (this.crown = best);
   }
   /** a fighter went out. a / v: { slot, hp, ghost }, t: seconds. Returns { head, crownFell, crowned }; head = the one line worth shouting */
-  ko(v, a, t, { self = false } = {}) {
+  ko(v, a, t, { self = false, how = '' } = {}) {
     const wore = this.crown === v.slot; this.streak.set(v.slot, 0);
     const H = []; const say = (p, key, text, sub = '') => H.push({ p, key, text, sub });
     if (!a) { this._crown(); if (self) say(3, 'oops', 'OWN GOAL!', 'blown up by himself'); return { head: H[0] || null, crownFell: false, crowned: false }; }
@@ -27,6 +27,8 @@ export class Hype {
     this.recent.set(a.slot, r);
     if (r.length >= 3) say(10, 'triple', 'TRIPLE K.O.!'); else if (r.length === 2) say(7, 'double', 'DOUBLE K.O.!');
     if (wore) say(9, 'crownfall', 'THE CROWN FALLS!', 'signature ready · health back');
+    if (how === 'yank') say(8, 'yank', 'DRAGGED DOWN!', 'never stand over the edge');
+    if (how === 'stomp' || how === 'fingers') say(4, 'fingers', 'MIND YOUR FINGERS!');
     if (a.ghost) say(8, 'beyond', 'FROM BEYOND!', 'a ghost did that');
     if (this.nemesis.get(a.slot) === v.slot) { say(5, 'revenge', 'REVENGE!'); this.nemesis.delete(a.slot); }
     if (!a.ghost && a.hp > 0 && a.hp <= HYPE.clutch) say(4, 'clutch', 'BY A THREAD!', 'almost out himself');
@@ -45,6 +47,7 @@ const n1 = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
 export const AWARDS = [
   ['kos', 2, 'WRECKING BALL', (n) => n1(n, 'knock-out'), 1.3], ['falls', 2, "GRAVITY'S BEST FRIEND", (n) => `fell off ${n} times`, 1.2], ['ghost', 3, 'HAUNTED HOUSE', (n) => n1(n, 'pie') + ' from the other side', 1.25],
   ['taken', 700, 'PUNCHBAG', (n) => `took ${Math.round(n)} damage`, 1], ['bombs', 4, 'BOMB COLLECTOR', (n) => n1(n, 'bomb') + ' thrown', 1], ['throws', 2, 'BAGGAGE HANDLER', (n) => n1(n, 'throw'), 1.05],
+  ['saves', 2, 'CLIFFHANGER', (n) => `climbed back ${n} times`, 1.2], ['yanks', 1, 'BAD COMPANY', (n) => `dragged ${n} down with him`, 1.3],
   ['taunts', 2, 'SHOW-OFF', (n) => n1(n, 'taunt') + ', zero shame', 1.15], ['sigs', 3, 'ONE-TRICK PONY', (n) => n1(n, 'signature move'), 0.95], ['punches', 25, 'WINDMILL', (n) => `${n} punches, some of them hit`, 0.85], ['selfs', 1, 'OWN WORST ENEMY', (n) => `blew himself up ${n === 1 ? 'once' : n + ' times'}`, 1.4],
 ];
 export function awards(rows) {

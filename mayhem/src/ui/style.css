@@ -216,3 +216,9 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 }
 @media (max-height: 500px) { .results .row-btns { flex-wrap: nowrap; gap: 8px; } .results .row-btns .btn { font-size: 15px; padding: 7px 14px 9px; min-width: 0; white-space: nowrap; } .results h2 { margin: 0; } .results .champ { font-size: 15px; margin-bottom: 0; } .card.crowned::before { top: -6px; left: 2px; font-size: 17px; } }
 .panel .btn.focus::before { color: #c5481f; text-shadow: none; }
+
+/* the ledge: what your hands can do, and how somebody went */
+.hangtip { position: absolute; transform: translate(-50%, -100%); font-weight: 800; font-size: 16px; color: var(--cream); background: rgba(58,36,24,.88); padding: 5px 12px 7px; border-radius: 14px; white-space: nowrap; pointer-events: none; animation: pop .2s steps(3); }
+.hangtip b { font-family: 'Lilita One'; color: #ffe25a; margin: 0 2px 0 8px; } .hangtip b:first-child { margin-left: 0; }
+.hangtip.bye { opacity: 0; transition: opacity .12s, transform .12s; transform: translate(-50%, -130%); }
+.feed i { font-style: normal; margin-right: 6px; }

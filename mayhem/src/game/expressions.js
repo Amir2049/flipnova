@@ -100,6 +100,7 @@ export class FaceDirector {
 export function stateFace(s, P) {
   if (s.ko) return ['knocked', 9];
   if (s.frozen) return ['frozen', 8];
+  if (s.hang) return [s.hang.u < 0.3 ? 'panic' : s.hang.u < 0.7 ? 'scared' : 'grit', 6.5];
   if (s.carried) return ['panic', 7];
   if (s.burning) return ['panic', 7];
   if (s.falling) return [s.falling > 1 ? 'panic' : 'shock', 7];
@@ -108,6 +109,7 @@ export function stateFace(s, P) {
   if (s.holdingBomb) return [s.fuse < 1 ? 'panic' : 'evil', 5];
   if (s.cursed) return ['panic', 5];
   if (s.carrying) return ['strain', 4];
+  if (s.teeter > 0.5) return ['shock', 3.5];
   if (s.danger > 0.35) return ['scared', 3];
   if (s.sleep > 1) return ['sleep', 2];
   if (s.sleep > 0) return ['sleepy', 2];

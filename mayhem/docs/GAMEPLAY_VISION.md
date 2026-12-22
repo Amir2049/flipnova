@@ -478,3 +478,29 @@ Asked for by the player: "how can the game be fun? Make it much, much more fun".
 One of those ten Elimination rounds still ran 123 s with a quiet gap of 20.9 s; Gem Rush still has gaps of 18 s in this count. Sim time with four bots, measured alone: 2.52 ms average, p95 4.2 (2.38 and 4.0 before), still over the 2 ms target on this machine. Scenarios: 84 of 84 on ODE, 83 of 84 on Rapier (`crate_footing`, failing since before).
 
 "Waiting" is the time all knocked-out players together had nothing to control. The quiet gap counts more kinds of events after than before (mini-game events were added to the list), so only its Elimination rows compare like with like. "Fun" itself is not a thing bots can measure: nobody has played this by hand yet, or on a phone or a real GPU.
+
+## The ledge, and hits you can read (2026-12-22)
+Asked for by the player: "what makes it fun? Search for it, build it, mind the small details". What the search said: in Gang Beasts the best moments are hanging off a ledge and dragging somebody down, and its weak point is that you rarely know why somebody went limp ([PC Gamer](https://www.pcgamer.com/gang-beasts-review)); TowerFall added trails because people could not follow who went where, and layers its moves on the same few buttons ([Game Developer](https://www.gamedeveloper.com/design/the-magic-of-i-towerfall-i-depth-simplicity-community)); a comeback should be an opening you play for, not a present ([CritPoints](https://critpoints.net/2017/04/01/comeback-mechanics-2/)). Here, crossing the rim was simply death. Code: `ledge.js`.
+
+| Question | Answer |
+|---|---|
+| Verb | Same buttons. Fall awake: hands catch the rim within 0.95 m, 1.8 m if you push the stick back toward the land. Hanging: JUMP or stick inward climbs (0.5 s), PUNCH or GRAB pulls down whoever stands within 1.3 m, stick sideways shuffles along. |
+| Read | Two hands on the rim, legs pedalling, a ring over the head that empties green to red, clay crumbs, one hand coming off when tired. |
+| Decision | Climb now and be safe, or hang still and wait for the greedy one? Above: go and finish him, or keep out of reach? |
+| Counterplay | A punch on the fingers costs 1.5 s of grip and stops a climb; a jump on them is the end. Against the pull: do not stand over him; it has a 0.16 s wind-up. |
+| Limits | Grip lasts 3.4 s, then 2.2, then 1.3 in one life, and no fourth time. Knocked out, stunned, frozen or in a bubble: no catch. A bomb or a signature takes you off. |
+| Interactions | Ghost pies cost 1 s of grip; ice; bombs; throws; the crown; headlines ("DRAGGED DOWN!", "MIND YOUR FINGERS!", "BY THE FINGERNAILS!"); two awards. |
+
+**Small details in the same pass:** the one who was hit shivers across the blow during hit-stop (scaled by the shake setting); launched bodies leave a ribbon in their colour; toes over the drop makes a fighter windmill with a shocked face; the feed says how somebody went (dragged, stomped, thrown, blown up, pied, by which signature) with an icon; the camera tips down when somebody hangs off the front rim; people see "JUMP climb, PUNCH pull them down" over the head the first three times.
+
+**Found by looking and measuring, and fixed:** with a 0.95 m reach only about one catch a round happened, because most awake fallers were 0.8 to 1.7 m out; hence the stretch. The octopus captain hung with his back to the land (his jump has a twirl, and hanging counted as the top of a jump); the scenario `ledge_all` now checks all thirteen.
+
+**Measured (bots, skill 0.7, ODE, same seed and number of rounds, before → after)**
+
+| | catches a round | climbed back | pulled down | mean length | longest quiet gap, same event list |
+|---|---|---|---|---|---|
+| Elimination, titan gallo buzo yeti, 5 rounds | 0 → 4.6 | 3.6 | 0.6 | 63.4 → 65.6 s | 6.4 → 7.8 s (6.3 counting the ledge) |
+| Elimination, cacto robot hueso croco, 5 rounds | 0 → 1.8 | 1.0 | 0.2 | 53.0 → 63.2 s | 7.1 → 9.2 s (8.1) |
+| Party, 6 rounds | 0 → 1.3 | 0.8 | 0.3 | 31.2 → 33.1 s | 6.7 → 6.9 s (6.5) |
+
+So the ledge adds drama at the rim; it does **not** shorten the quiet gaps, and rounds got a little longer. Five rounds is a small sample. Pulling somebody down is still rare among bots. Nobody has played this by hand, or on a phone or a real GPU.

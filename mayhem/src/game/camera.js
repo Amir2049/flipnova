@@ -43,7 +43,8 @@ export class GroupCamera {
     if (!points.length) { this._tgt.set(0, 0.5, 0); this.fovX = 45; this.fovY = 30; this.panTarget = 0; return pos; }
     // clamp each AOI into the bounds (a sphere bigger than the bounds sits at the bounds' centre)
     const cl = (v, [lo, hi]) => (hi - lo < 2 * R ? (lo + hi) / 2 : Math.min(hi - R, Math.max(lo + R, v)));
-    const P = points.map((p) => new THREE.Vector3(cl(p.x, B.x), cl(p.y, B.y), cl(p.z, B.z)));
+    const Z = this.low ? [B.z[0], B.z[1] + 2.6] : B.z;     // (ours) a fighter hanging off the front rim needs room under him
+    const P = points.map((p) => new THREE.Vector3(cl(p.x, B.x), cl(p.y, B.y), cl(p.z, Z)));
     if (this.focus) { const f = new THREE.Vector3(cl(this.focus.x, B.x), cl(this.focus.y, B.y), cl(this.focus.z, B.z)); P.length = 0; P.push(f); }
     const mn = V().setScalar(1e9), mx = V().setScalar(-1e9);
     P.forEach((p) => { mn.min(p); mx.max(p); });

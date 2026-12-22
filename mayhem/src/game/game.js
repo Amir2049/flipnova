@@ -25,6 +25,7 @@ import { ModeWorld } from './modeWorld.js';
 import { TWISTS, TWIST, Pick, picker, deal, applyTwist, swapMoves } from './twists.js';
 import { Hype, HYPE, CrownMesh } from './hype.js';
 import { Ghosts } from './ghosts.js';
+import { Ledges } from './ledge.js';
 import { Replay, REPLAY } from './replay.js';
 // the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
 export const PARTY_MODES = ['gemrush', 'meltdown', 'balloons', 'rollingpin', 'matrush', 'paint', 'hotclay', 'sumo', 'freezetag', 'elimination'];   // our own mini games only
@@ -75,7 +76,7 @@ export class Game {
     this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.sigs = new Signatures(this.scene); this.emotes = new Emotes(this.scene);
-    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.replay = new Replay(this);
+    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.replay = new Replay(this);
     this._tapReplay();
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -85,7 +86,7 @@ export class Game {
   }
 
   _buildWorld(mapId = 'gran') {
-    this.modeWorld?.clear(); this.modeWorld = null; this.replay?.clear(); this.ghosts?.clear();
+    this.modeWorld?.clear(); this.modeWorld = null; this.replay?.clear(); this.ghosts?.clear(); this.ledges?.clear();
     if (this.phys) {
       for (const f of this.fighters) f.dispose();
       this.items?.clear();
@@ -163,7 +164,7 @@ export class Game {
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear();
-    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ghosts.clear(); this.replay.clear(); this.hype.newRound(); this.lastKO = null;
+    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.ghosts.clear(); this.replay.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
@@ -181,7 +182,7 @@ export class Game {
     this.fighters.forEach((f, i) => {
       f.lives = m.rules.lives ?? this.settings.lives;
       f.celebrate = false;
-      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0 }; f.borrowMove(null); f.outT = 0;
+      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0, saves: 0, yanks: 0 }; f.borrowMove(null); f.outT = 0;
       const sp = m.rules.spawnFor(f), p = sp ? new THREE.Vector3(sp.x, 0, sp.z) : spawns[i % spawns.length];
       f.spawn(p, Math.atan2(-p.x, -p.z));
       m.rules.onSpawned?.(f);
@@ -200,7 +201,7 @@ export class Game {
   }
 
   onEliminated(f, credit, cause, selfKill = false) {
-    this.log('eliminated', { who: f.name, by: credit?.name, cause, lives: f.lives, self: selfKill || undefined });
+    this.log('eliminated', { who: f.name, by: credit?.name, cause, how: credit ? f.lastHow : undefined, lives: f.lives, self: selfKill || undefined });
     const rules = this.match?.rules;
     if (rules && this.match.state === 'fight') {
       rules.onDied(f, credit || (selfKill ? f : null));
@@ -224,7 +225,7 @@ export class Game {
     if (this.attract || this.match?.state !== 'fight' || f.enemy || by?.enemy) return;
     if (self) f.stats.selfs++;
     if (by) this.lastKO = { v: f, by, hitT: f.lastHitT, t: this.time };
-    const H = this.hype, r = H.ko({ slot: f.slot }, by && { slot: by.slot, hp: by.alive ? by.hp : 0, ghost: !!by.ghost }, this.time, { self });
+    const H = this.hype, r = H.ko({ slot: f.slot }, by && { slot: by.slot, hp: by.alive ? by.hp : 0, ghost: !!by.ghost }, this.time, { self, how: f.lastHow });
     if (r.crownFell && by) {
       by.sig.cd = 0; if (by.alive) by.hp = Math.min(TUNE.hp, by.hp + HYPE.heal);
       const p = f.lastPos; this.vfx.confetti(p, 26); this.audio.play('bell', { vol: 0.8 });
@@ -284,6 +285,7 @@ export class Game {
       if (!m.sudden && m.t > TWIST.sudden) { m.sudden = true; this.log('sudden', {}); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
+    this.ledges.step(dt, this);
     this.ghosts.step(dt, this, (f) => this.input.read(this.devices.get(f) || ''));
     this.items.step(dt);
     this.kiln?.step(dt);
@@ -573,13 +575,15 @@ export class Game {
     this.kiln?.update(this.time);
     this.modeWorld?.update(dt);
     this.traits.update();
-    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this);
+    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this);
     this.crown.update(dt, this.attract || this.hype.crown === null ? null : this.fighters.find((f) => f.slot === this.hype.crown && !f.enemy), this.time);
     this.vfx.update(dt);
     this.arena.update(dt, this.time);
     const pts = this.fighters.filter((f) => f.alive).map((f) => f.center(new THREE.Vector3()));
     for (const G of this.ghosts.map.values()) if (!G.f.isBot) pts.push(new THREE.Vector3(G.x, 1, G.z));   // a person's ghost stays in the picture
     if (!this.attract && this.settings.replays && (this.match?.state === 'fight' || this.match?.state === 'roundEnd')) this.replay.record(dt);
+    // somebody hangs off the front rim: tip the picture down so his hands are not under the bottom edge
+    this.camera.low = this.fighters.some((f) => f.state === 'ledge' && f.edge?.z > 3);
     this.camera.update(real, pts);
     this.stage.updateKey(this.camera.target.clone().setY(0));
     if (draw) this.render(real);
