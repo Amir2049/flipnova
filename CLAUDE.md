@@ -19,6 +19,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - `node mizan/acting.mjs --what taunt,sig,combo,stand,win,lose,run,ko` (film strips), `node mizan/faces.mjs --expr all` (faces), `node mizan/reel.mjs` (video) show how the fighters act, from the real game.
 - `node mizan/fun.mjs --mode elimination|party --rounds N` (how long knocked-out players wait, quiet gaps), `node mizan/highlights.mjs --part ghost|replay|yank|stomp|fingers|save` (films an unstaged bot match with the HUD).
 - `node mizan/online.mjs [--net peer] [--break 1] [--again 1] [--leave 1]`: two pages play one online match and are compared tick by tick.
+- `npm run build:file` (one double-click .html) and `bash tools/app/build_apk.sh SDK_DIR KEYSTORE OUT.apk` (Android app, WebView, no Gradle); check both with `node mizan/packaged.mjs --html f | --www dir`. They play online with the published site, so rebuild them whenever the site is republished.
 - `npm run build:arena`, `build:characters`: Blender 5.3 headless. Each takes about 2 minutes and writes `public/models/*.glb` plus the `.blend` sources.
 - `npm run build:maps`: writes the 17 per-mode map layouts (`tools/maps/make_maps.mjs` → `src/game/maps/*.json`) and builds their land/bridge sets in Blender (`public/models/maps/*.glb`). Trees, rocks, ring and sky are cloned from arena.glb at runtime.
 - `npm run build:audio`: ffmpeg recipes in `tools/audio/build_audio.py` → `public/audio/`.

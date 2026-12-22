@@ -1,0 +1,24 @@
+// MIZAN packaged: the downloadable builds against a player of the published site, over the real meeting server.
+//   node mizan/packaged.mjs --html file.html | --www dir   [--shots dir]
+// --www is the assets/www folder unpacked from the APK, served under the address the app uses, in a touch phone screen.
+// It tests the app's contents in Chromium; it does not run Android.
+import fs from 'fs'; import path from 'path'; import { launch, arg } from './lib.mjs';
+const site = arg('site', 'https://amir2049.github.io/flipnova/play/'), html = arg('html', ''), www = arg('www', ''), shots = arg('shots', ''), tag = www ? 'apk' : 'file';
+const A = await launch({ width: 844, height: 390 }), two = A.page, logs = A.logs, asked = new Set(); let one, url;
+if (www) {
+  const ctx = await A.browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Version/4.0 Chrome/130.0 Mobile Safari/537.36' });
+  await ctx.addInitScript(() => { window.App = { share: (t) => { window.__shared = t; } }; }); const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', ogg: 'audio/ogg' };
+  await ctx.route('https://appassets.androidplatform.net/**', (r) => { const p = path.join(www, new URL(r.request().url()).pathname); asked.add(p); return fs.existsSync(p) ? r.fulfill({ body: fs.readFileSync(p), contentType: T[p.split('.').pop()] || 'application/octet-stream' }) : r.fulfill({ status: 404 }); });
+  one = await ctx.newPage(); url = 'https://appassets.androidplatform.net/index.html';
+} else { one = await two.context().newPage(); url = 'file://' + path.resolve(html); }
+const out = new Set(); one.on('request', (r) => { if (/^https?:/.test(r.url()) && !r.url().includes('appassets')) out.add(r.url()); }); one.on('pageerror', (e) => logs.push('pageerror ' + e.message)); one.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`)); one.on('response', (r) => { if (r.status() >= 400) logs.push('[error] ' + r.status() + ' ' + r.url()); });
+const slow = (p, n) => p.evaluate((n) => { const g = MIZAN.game, r = g.render.bind(g); let i = 0; window.__draw = r; g.render = (dt) => { if (++i % n === 0) r(dt); }; }, n), t = Date.now(), end = async (ok, m) => { console.log(ok ? 'PASS' : 'FAIL', m || ''); console.log('problems:', logs.filter((l) => /\[error\]|pageerror|audio load|differ/i.test(l)).slice(0, 5)); await A.browser.close(); process.exit(ok ? 0 : 1); };
+await one.goto(url); await one.waitForFunction(() => document.body.innerText.includes('PLAY ONLINE'), null, { timeout: 60000 }).catch(() => end(false, 'no title screen')); console.log('title screen after', ((Date.now() - t) / 1000).toFixed(1), 's; asked the internet for', [...out]);
+if (shots) await one.screenshot({ path: `${shots}/${tag}_title.png` }); await slow(one, 200);
+const press = (s) => (www ? one.locator(s).tap() : one.locator(s).click()); await press('text="PLAY ONLINE"'); await press('text="OPEN A ROOM"'); await one.waitForSelector('.netcode', { timeout: 25000 }).catch(() => end(false, 'room did not open')); const code = await one.textContent('.netcode');
+if (www) { await press('text="SEND THE LINK"'); console.log('share sheet gets:', JSON.stringify(await one.evaluate(() => window.__shared))); }
+await two.goto(`${site}?quality=low&room=${code}`); await two.waitForFunction(() => window.MIZAN?.game?.net?.state === 'room' && MIZAN.game.net.slots.every(Boolean), null, { timeout: 40000 }).catch(async () => end(false, 'the site player could not join: ' + (await two.evaluate(() => MIZAN.game.net.error)))); await slow(two, 200);
+for (const p of [one, two]) await p.evaluate(() => MIZAN.game.net.setSlot({ ready: true })); await one.waitForTimeout(500); await one.evaluate(() => MIZAN.game.net.start()); await one.waitForFunction(() => MIZAN.game.net.on, null, { timeout: 25000 }).catch(() => end(false, 'match did not start'));
+for (const p of [one, two]) await p.evaluate(() => setInterval(() => { const R = Math.random; MIZAN.game.input.virtual.set('v0', { mx: R() * 2 - 1, mz: R() * 2 - 1, punch: R() < 0.3, jump: R() < 0.15, grab: R() < 0.1, bomb: R() < 0.1 }); }, 200));
+await one.waitForTimeout(+arg('seconds', 15) * 1000); const s = await one.evaluate(() => { const N = MIZAN.game.net, k = [...N.sums].filter(([t]) => N.theirs.has(t)); return { tick: N.ls.tick, checked: k.length, same: k.filter(([t, h]) => N.theirs.get(t) === h).length, restarts: N.resyncs, sounds: MIZAN.game.audio.buffers?.size, touch: document.documentElement.classList.contains('touchdev') }; });
+if (shots) { await one.evaluate(() => window.__draw(1 / 60)); await one.screenshot({ path: `${shots}/${tag}_match.png` }); } console.log(JSON.stringify(s)); await end(s.checked > 5 && s.same === s.checked && !s.restarts && !logs.some((l) => /pageerror/.test(l)));
