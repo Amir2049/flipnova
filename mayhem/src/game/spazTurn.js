@@ -29,7 +29,7 @@ export const TURN = {
   pelvisK: 1.5, pelvisD: 0.06,
   maxAngVel: 20, iterations: 20, orientRecycle: 0.05,
 };
-const sphereI = (dens, r) => { const m = 5 * dens * (4 / 3) * Math.PI * r ** 3; return 0.4 * m * r * r; };
+const sphereI = (dens, r) => { const m = 5 * dens * (4 / 3) * Math.PI * r * r * r; return 0.4 * m * r * r; };
 const boxIy = (dens, x, y, z) => { const m = 5 * dens * x * y * z; return (m / 12) * (x * x + z * z); };
 export const INERTIA = { torso: sphereI(3.65, 0.2), head: sphereI(1.0, 0.28), pelvis: boxIy(6.25, 0.25, 0.264, 0.16) };
 
@@ -111,7 +111,7 @@ export function turnStep(s, inp) {
   { const l = Math.hypot(s.punchX, s.punchZ), m = l === 0 ? 9999 : 1 / l; s.punchX *= m; s.punchZ *= m; }
 
   // ---- joint strengths
-  let b = s.balance / 255; b = 1 - (1 - b) ** 4;
+  let b = s.balance / 255; b = 1 - (1 - b) * (1 - b) * (1 - b) * (1 - b);
   let kS = T.standK * b * (inp.holding ? T.balanceScaleHolding : T.balanceScale);
   let dS = T.standD * b * (inp.holding ? T.balanceScaleHolding : T.balanceScale);
   const m = Math.hypot(s.nx, s.nz);

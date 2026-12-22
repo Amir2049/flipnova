@@ -11,6 +11,7 @@ import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
 import { TWISTS } from '../game/twists.js';
 import { awards } from '../game/hype.js';
 import { GHOST, RETURNS } from '../game/ghosts.js';
+import { onlineUi } from './onlineUi.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS);
 const hex = (c) => '#' + new THREE.Color(c).getHexString();
@@ -122,9 +123,9 @@ export class UI {
     const word = (txt, cols) => { const w = el('div', 'word'); [...txt].forEach((ch, i) => { const s = el('span', 'ch', ch === ' ' ? '&nbsp;' : ch); s.style.setProperty('--c', cols[i % cols.length]); s.style.setProperty('--r', ((i * 37) % 9 - 4) + 'deg'); s.style.setProperty('--y', ((i * 53) % 7 - 3) + 'px'); s.style.animationDelay = (-i * 0.07) + 's'; w.appendChild(s); }); return w; };
     logo.append(word('PROJECT', ['#ffc22e', '#ff7a3d', '#ffc22e']), el('br'), word('MAYHEM', ['#e8473a', '#3d8bff', '#4ad15a', '#ffc22e', '#e8473a', '#3d8bff']), el('br'), el('div', 'sub', 'CLAY WORLD · ARENA BRAWL'));
     const menu = el('div', 'menu');
-    const bs = [this.button('PLAY', () => this.lobby()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
+    const bs = [this.button('PLAY', () => this.lobby()), this.button('PLAY ONLINE', () => this.onlineRoom()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
     menu.append(...bs);
-    L.append(logo, menu, el('div', 'hint', 'Up to 4 players · keyboards &amp; gamepads · local party brawler'));
+    L.append(logo, menu, el('div', 'hint', 'Up to 4 players here · or a friend online'));
     this.setNav(bs);
     this.show('title');
     this.mode = 'title';
@@ -309,7 +310,7 @@ export class UI {
     this.pickEl?.remove(); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none';
     const E = (this.pickEl = el('div', 'pick interactive')); E.style.setProperty('--pcol', hex(P.who.color));
     E.innerHTML = `<div class="ph"><img src="${this.portrait(P.who.charKey, this.pals?.[P.who.slot] ?? 0)}"><span><b>${P.who.name}</b> is last: ${P.bot ? 'choosing the rule…' : 'pick the rule!'}</span></div>`;
-    const row = el('div', 'cards'); P.cards.forEach((k, i) => { const T = TWISTS[k], c = el('div', 'tw', `<i>${T.icon}</i><b>${T.name}</b><small>${T.line}</small>`); c.style.setProperty('--tc', T.color); c.onclick = () => { if (!P.bot) P.choose(i); }; row.append(c); });
+    const row = el('div', 'cards'); P.cards.forEach((k, i) => { const T = TWISTS[k], c = el('div', 'tw', `<i>${T.icon}</i><b>${T.name}</b><small>${T.line}</small>`); c.style.setProperty('--tc', T.color); c.onclick = () => { const N = this.g.net; if (N?.on) { if (P.who.slot === N.me) N.cmd({ k: 'pick', i }); } else if (!P.bot) P.choose(i); }; row.append(c); });
     E.append(row, el('div', 'pt', '<i></i>')); this.layers.hud.append(E); this.pickState = '';
   }
   _pick() {
@@ -354,7 +355,7 @@ export class UI {
   /** hanging off the rim: what the hands can do, over the head of a person until they have done it three times */
   hang(f, on) {
     this.hangs ??= new Map(); const old = this.hangs.get(f); if (old) { old.classList.add('bye'); this.hangs.delete(f); setTimeout(() => old.remove(), 160); }
-    if (!on || f.isBot || this.g.attract) return;
+    if (!on || f.isBot || this.g.attract || (this.g.net?.on && f.slot !== this.g.net.me)) return;
     this.hangSeen = (this.hangSeen || 0) + 1; if (this.hangSeen > 3 * (this.g.fighters.filter((x) => !x.isBot && !x.enemy).length || 1)) { this.toast(f, 'HANG ON!', 'score'); return; }
     const E = el('div', 'hangtip', '<b>JUMP</b> climb <b>PUNCH</b> pull them down'); this.layers.hud.append(E); this.hangs.set(f, E); this._hangs();
   }
@@ -370,6 +371,7 @@ export class UI {
     this.layers.hud.append(t); setTimeout(() => t.remove(), 1200);
   }
   results(data) {
+    this.lastResults = data;
     const L = this.layers.results;
     L.innerHTML = '';
     const p = el('div', 'panel results');
@@ -388,15 +390,16 @@ export class UI {
       p.append(pod);
     }
     const row = el('div', 'row-btns');
-    const bs = [this.button('REMATCH', () => { if (this.g.settings.party) this.g.settings.mode = this.g.newParty(); this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
+    const bs = this.g.net?.on ? this.netResults() : [this.button('REMATCH', () => { if (this.g.settings.party) this.g.settings.mode = this.g.newParty(); this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
       this.button('CHANGE FIGHTERS', () => this.lobby()), this.button('TITLE', () => { this.slots = [null, null, null, null]; this.g.match = null; this.title(); })];
     row.append(...bs); p.append(row); L.append(p);
     this.setNav(bs);
-    setTimeout(() => this.show('results', 'hud'), 1400);
+    setTimeout(() => { if (this.mode === 'results' || this.mode === 'netmenu') { this.mode = 'results'; this.show('results', 'hud'); } }, 1400);
     this.mode = 'results';
   }
   pause(on) {
     const g = this.g;
+    if (g.net?.on) { if (on) this.netMenu(); return; }
     g.paused = on;
     if (!on) { this.show('hud'); this.mode = 'match'; this.nav = null; return; }
     const L = this.layers.pause;
@@ -442,7 +445,8 @@ export class UI {
     else if (this.mode === 'match') {
       if (E.some((e) => e.start)) this.pause(true);
       else this._hud(dt);
-    } else if (this.mode === 'pause' && E.some((e) => e.start || e.back)) this.pause(false);
+    } else if (this.mode === 'netmenu') { this._hud(dt); if (E.some((e) => e.start || e.back)) this.closeNetMenu(); else this._navStep(E); }
+    else if (this.mode === 'pause' && E.some((e) => e.start || e.back)) this.pause(false);
     else if (this.mode === 'title' && E.some((e) => e.start)) this.lobby();
     else this._navStep(E);
     if (this.bannerT > 0) {
@@ -480,7 +484,7 @@ export class UI {
         s.firstChild.style.width = (p * 100).toFixed(0) + '%';
         s.className = 'sig' + (q.phase === 'charge' ? ' wind' : q.ready ? ' on' : '');
         if (q.ready && c.dataset.sg !== '1') { c.dataset.sg = '1'; if (!f.isBot && m.state === 'fight') g.audio.play('powerup_pickup', { vol: 0.35, pitch: 1.5 }); } else if (!q.ready) c.dataset.sg = '';
-        if (f.dev === 'touch' || (!f.isBot && g.input.touch.active)) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); }
+        if (f.dev === 'touch' || (!f.isBot && g.input.touch.active && (!g.net?.on || f.slot === g.net.me))) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); }
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
       if (c.dataset.sk !== f.sigKey) { c.dataset.sk = f.sigKey; c.querySelector('.sig b').textContent = f.S.name; }
@@ -494,3 +498,4 @@ export class UI {
     } else this._lastCount = null;
   }
 }
+Object.assign(UI.prototype, onlineUi);

@@ -37,3 +37,13 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 2. Own its rules in a render-free class, so it can be unit-tested (`BedLogic`).
 3. Change fighters through **effects** (input/channel modifiers) or velocity. These work identically on ODE and Rapier.
 4. Log events, and add MIZAN scenarios on **both** engines.
+
+## Online play (`src/net/`)
+Two players, one each side, plus 0 to 2 bots. No server of ours.
+
+- **Finding each other** (`transport.js`): PeerJS. The room code is the peer id; `?room=CODE` is the link a friend opens. After that WebRTC goes directly from one browser to the other, or through PeerJS's relay.
+- **Lockstep** (`lockstep.js`, no DOM): both simulate everything at 60 ticks a second and exchange only buttons, used `delay` ticks later (3 to 14, from the ping when the match starts). Each packet repeats whatever is unconfirmed. Things both must do on one tick (rematch, pick a card, back to the room) travel inside the same stream.
+- **The same result on both** (`detmath.js`, `rng.js`): browsers may differ in the last bit of `Math.sin`, `exp`, `pow`, so these are replaced by our own (fdlibm formulas) before anything else loads. Simulation code uses `g.rng` or `rnd()`, **never `Math.random()`, and never `**`**. Nothing in the simulation may depend on the frame rate, the screen, the quality setting or whether a frame was drawn.
+- **If they differ anyway** (`online.js`): a fingerprint of the world is compared every half second; on a mismatch the round starts again from a new seed with the scores kept.
+- **A friend who leaves** (or is silent for 20 s) becomes a bot and the match goes on.
+- Check it: `node mizan/online.mjs` (two pages, a bad line on purpose; `--net peer` uses the real server, `--break 1` makes them differ, `--again 1` tests rematch and room, `--leave 1` a friend leaving).

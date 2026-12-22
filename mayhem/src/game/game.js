@@ -125,7 +125,7 @@ export class Game {
   /** brief controller vibration for one fighter's device (gamepad dual-rumble, or the phone on touch); off in settings */
   rumble(f, strength, ms = 90) {
     if (!this.settings.rumble || !f || strength <= 0.02) return;
-    const dev = this.devices.get(f) || '', s = Math.min(1, strength);
+    let dev = this.devices.get(f) || ''; const s = Math.min(1, strength); if (dev.startsWith('net') || dev === 'all') { if (this.net?.on && +dev[3] !== this.net.me) return; dev = this.input.touch.active ? 'touch' : 'gp0'; }
     try {
       if (dev.startsWith('gp')) navigator.getGamepads?.()[+dev.slice(2)]?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: Math.min(1, s * 1.3) });
       else if (dev === 'touch') navigator.vibrate?.(Math.round(ms * s));
@@ -551,6 +551,7 @@ export class Game {
     requestAnimationFrame((t) => this._raf(t));
     const real = Math.min(0.1, (now - this._last) / 1000);
     this._last = now;
+    if (this.net?.on) { this.net.raf(now); return; }
     if (this.manual) return;
     this.frame(real);
   }

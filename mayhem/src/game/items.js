@@ -3,7 +3,7 @@
 // scaled up a touch for a smaller, busier arena.
 import * as THREE from 'three';
 import { RAPIER, GROUPS } from './world.js';
-import { clamp } from '../core/rng.js';
+import { clamp, rnd } from '../core/rng.js';
 import { BOMB_TYPES, POWERUP_LABEL, POWERUP_COLOR, applyPowerup } from './powerups.js';
 import { PROP } from './odeSpaz.js';
 import { addCrater } from '../render/clayMaterial.js';
@@ -84,7 +84,7 @@ export class Items {
 
   _odeProp(kind, pos, rot, home) {
     const g = this.game, crate = kind === 'crate';
-    const vol = crate ? 0.84 ** 3 : Math.PI * 0.4 * 0.4 * 0.9;
+    const vol = crate ? 0.84 * 0.84 * 0.84 : Math.PI * 0.4 * 0.4 * 0.9;
     const k = crate ? g.ode.addProp(PROP.BOX, 0.84, 0.84, 0.84, ODE_PROP_MASS / (5 * vol), pos[0], pos[1], pos[2], rot)
       : g.ode.addProp(PROP.BARREL, 0.4, 0.9, 0, ODE_PROP_MASS / (5 * vol), pos[0], pos[1], pos[2], rot);
     const kin = g.phys.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1], pos[2]));
@@ -156,7 +156,7 @@ export class Items {
   }
 
   spawnPowerup(kind, pos) {
-    const body = this._body(pos, Math.random() * 6);
+    const body = this._body(pos, rnd() * 6);
     this.game.phys.world.createCollider(RAPIER.ColliderDesc.cuboid(0.3, 0.3, 0.3).setDensity(20).setFriction(0.8).setCollisionGroups(GROUPS.prop), body);
     const it = new Item(this, 'powerup', this._wrap('pu_' + kind, 0), body, { radius: 0.4, grabbable: false });
     it.pu = kind; it.life = 14; it.landed = false;
@@ -251,8 +251,8 @@ export class Items {
       if (it.spark) {
         const k = it.fuse < 1 ? 1 : 0;
         it.mesh.children[0].scale.setScalar(1 + k * 0.12 * Math.max(0, Math.sin(g.time * 30)));
-        it.spark.scale.setScalar(0.7 + Math.random() * 0.8);
-        if (Math.random() < dt * 40) { const s = it.spark.getWorldPosition(new THREE.Vector3()); g.vfx.spark(s.x, s.y, s.z); }
+        it.spark.scale.setScalar(0.7 + rnd() * 0.8);
+        if (rnd() < dt * 40) { const s = it.spark.getWorldPosition(new THREE.Vector3()); g.vfx.spark(s.x, s.y, s.z); }
       }
       if (T.impact && it.fuse < T.warn && it.lamp) it.lamp.visible = Math.floor(g.time * 16) % 2 === 0;
       if (it.fuse <= 0) { this.explode(it); return; }
@@ -364,7 +364,7 @@ export class Items {
       const d = _v.set(t.x, t.y, t.z).distanceTo(c);
       if (d > R + 0.5) continue;
       const k = clamp(1 - d / (R + 0.5), 0, 1);
-      if (it.kind === 'bomb') { if (it.T?.mine || it.T?.impact) { it.fuse = Math.min(it.fuse, BOMB.chain); if (it.T.mine) it.T = { ...it.T, fuse: 0 }; } else it.fuse = Math.min(it.fuse, BOMB.chain + Math.random() * 0.1); continue; }
+      if (it.kind === 'bomb') { if (it.T?.mine || it.T?.impact) { it.fuse = Math.min(it.fuse, BOMB.chain); if (it.T.mine) it.T = { ...it.T, fuse: 0 }; } else it.fuse = Math.min(it.fuse, BOMB.chain + rnd() * 0.1); continue; }
       if ((it.kind === 'crate' || it.kind === 'barrel') && k > 0.45) { this.shatter(it); continue; }
       const m = it.body.mass();
       const dir = _v.clone().sub(c).normalize();

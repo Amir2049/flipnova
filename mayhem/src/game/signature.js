@@ -7,7 +7,7 @@
 // Everything moves through velocities, takeHit and effects, so both physics engines play it the same.
 import * as THREE from 'three';
 import { G, groups } from './world.js';
-import { angleDiff, clamp } from '../core/rng.js';
+import { angleDiff, clamp, rnd } from '../core/rng.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { ease } from './moves.js';
 
@@ -150,7 +150,7 @@ export const SIGNATURES = {
       }
       const k = ease((t - 0.12) / 0.46), x = a.x + (f.sigTo.x - a.x) * k, z = a.z + (f.sigTo.z - a.z) * k;
       f.sigMound = { x, z };
-      if (Math.random() < dt * 40) g.vfx.puff(x, a.y - 0.6, z, { count: 1, color: 0xe2c078, size: 0.26, speed: 0.9, flat: true });
+      if (rnd() < dt * 40) g.vfx.puff(x, a.y - 0.6, z, { count: 1, color: 0xe2c078, size: 0.26, speed: 0.9, flat: true });
       if (t >= 0.62) this.up(f, g, u);
       return false;
     },
@@ -332,7 +332,7 @@ export class Signatures {
     for (const c of this.clouds) {
       const a = Math.min(1, (c.life - c.t) * 5, c.t * 2.2), T = g.time;
       c.mesh.children.forEach((b, i) => { const s = b.userData.s * a * (1 + 0.12 * Math.sin(T * 3 + i * 2)); b.scale.setScalar(Math.max(1e-3, s)); b.position.y = b.userData.y + 0.05 * Math.sin(T * 1.7 + i); });
-      if (Math.random() < dt * 14) { const q = Math.random() * 6.28, r = Math.sqrt(Math.random()) * c.r; g.vfx.emit('blob', { x: c.x + Math.cos(q) * r, y: c.y + 0.2, z: c.z + Math.sin(q) * r, vy: 0.9, size: 0.1, life: 1.1, drag: 0.6, color: Math.random() < 0.5 ? 0xf3e27a : 0xd9b8f5 }); }
+      if (rnd() < dt * 14) { const q = rnd() * 6.28, r = Math.sqrt(rnd()) * c.r; g.vfx.emit('blob', { x: c.x + Math.cos(q) * r, y: c.y + 0.2, z: c.z + Math.sin(q) * r, vy: 0.9, size: 0.1, life: 1.1, drag: 0.6, color: rnd() < 0.5 ? 0xf3e27a : 0xd9b8f5 }); }
     }
     const keep = (map, on, make, place) => { for (const f of g.fighters) { let m = map.get(f); if (on(f)) { if (!m) map.set(f, (m = make())); place(m, f); } } for (const [f, m] of [...map]) if (!on(f) || !g.fighters.includes(f)) { this.group.remove(m); map.delete(f); } };
     keep(this.bubbles, (f) => f.bubble && f.alive, () => this._mesh(this.geo.ball, this.mat.bubble, false), (m, f) => { const c = f.center(_v), w = 0.05 * Math.sin(g.time * 9) + 0.02 * f.bubble.mash; m.position.set(c.x, c.y + 0.1, c.z); m.scale.set(0.86 * (1 + w), 0.92 * (1 - w), 0.86 * (1 + w)); });

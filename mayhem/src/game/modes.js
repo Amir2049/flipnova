@@ -2,6 +2,7 @@
 // kingofthehill.py, meteorshower.py. Render-free rules only: the Game asks the mode what to do and
 // draws the result. Free-for-all session rules (each player is their own team).
 
+import { rnd } from '../core/rng.js';
 import { MODES, MODE_KEYS } from './modeCatalog.js';
 import { KeepAway, ChosenOne, CTF, Assault, Conquest, Hockey, Football, EggHunt, Race, Targets } from './modesObjective.js';
 import { PaintClay, ClaySumo, HotClay, FreezeTag, BalloonBrawl, GemRush, Meltdown, RollingPin, MatRush } from './modesClay.js';
@@ -27,7 +28,7 @@ export class ModeRules {
   constructor(key, fighters, rng) {
     this.key = ['elimination', 'deathmatch', 'koth', 'meteor'].includes(key) ? key : 'elimination';
     this.fighters = fighters;
-    this.rng = rng || { next: Math.random };
+    this.rng = rng || { next: rnd };
     this.score = new Map(fighters.map((f) => [f, 0]));
     this.events = [];
     if (this.key === 'deathmatch') this.toWin = DM.killsPerPlayer * 1;

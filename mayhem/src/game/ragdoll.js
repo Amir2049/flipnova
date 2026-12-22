@@ -1,6 +1,7 @@
 // Knockout ragdoll: 10 Rapier bodies built from the CURRENT posed skeleton (seamless hand-off),
 // each body's origin = its bone's joint, orientation = the bone's world rotation, so driving the
 // skeleton back is just "bone world transform = body transform".
+import { rnd } from '../core/rng.js';
 import * as THREE from 'three';
 import { RAPIER, GROUPS } from './world.js';
 
@@ -122,7 +123,7 @@ export class Ragdoll {
     for (const [name, b] of Object.entries(this.bodies)) {
       if (!/shin|forearm|thigh|upperarm/.test(name)) continue;
       const m = b.mass() * amt;
-      b.applyImpulse({ x: (Math.random() - 0.5) * 3 * m, y: (Math.random() - 0.2) * 2.5 * m, z: (Math.random() - 0.5) * 3 * m }, true);
+      b.applyImpulse({ x: (rnd() - 0.5) * 3 * m, y: (rnd() - 0.2) * 2.5 * m, z: (rnd() - 0.5) * 3 * m }, true);
     }
   }
   setGroups(g) { for (const b of Object.values(this.bodies)) for (let i = 0; i < b.numColliders(); i++) b.collider(i).setCollisionGroups(g); }

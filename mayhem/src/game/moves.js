@@ -11,6 +11,7 @@
 //   spin                turns the whole body (rad)        tip   pitches it about the hips (rad)
 //   dg { tail: [..] }   pushes a dangling piece (dangle.js)
 //   face / fw           an expression from expressions.js and how much of it
+import '../net/detmath.js';
 const { sin, cos, abs, max, min, PI, floor } = Math;
 const pos = (x) => max(0, x);
 const ease = (x) => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };

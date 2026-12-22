@@ -18,6 +18,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - `npm run build:cast [-- titan yeti …]`: sculpts the characters → `public/models/cast/*.glb`, about 25 s each, four at a time. `node mizan/castshot.mjs` renders front, face and back views of them from the game; `node mizan/castpunch.mjs` checks that every fighter's drawn fist is on the hitbox; `node mizan/gameshot.mjs` takes a real gameplay screenshot.
 - `node mizan/acting.mjs --what taunt,sig,combo,stand,win,lose,run,ko` (film strips), `node mizan/faces.mjs --expr all` (faces), `node mizan/reel.mjs` (video) show how the fighters act, from the real game.
 - `node mizan/fun.mjs --mode elimination|party --rounds N` (how long knocked-out players wait, quiet gaps), `node mizan/highlights.mjs --part ghost|replay|yank|stomp|fingers|save` (films an unstaged bot match with the HUD).
+- `node mizan/online.mjs [--net peer] [--break 1] [--again 1] [--leave 1]`: two pages play one online match and are compared tick by tick.
 - `npm run build:arena`, `build:characters`: Blender 5.3 headless. Each takes about 2 minutes and writes `public/models/*.glb` plus the `.blend` sources.
 - `npm run build:maps`: writes the 17 per-mode map layouts (`tools/maps/make_maps.mjs` → `src/game/maps/*.json`) and builds their land/bridge sets in Blender (`public/models/maps/*.glb`). Trees, rocks, ring and sky are cloned from arena.glb at runtime.
 - `npm run build:audio`: ffmpeg recipes in `tools/audio/build_audio.py` → `public/audio/`.
@@ -29,6 +30,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - Acting and moves: `src/game/moves.js` (each fighter's stance, run, taunt, win, finisher), `expressions.js` (the faces), `signature.js` (hold-PUNCH signature moves), `dangle.js` (loose clay on `sp_*` bones), `emotes.js` (stars, tears, hearts).
 - The ledge: `ledge.js` (awake fighters catch the rim: climb, pull down, punched or stomped off; fighter state `'ledge'`, body parked). Edge scenarios that need a real fall set `gripN = 99`.
 - Fun layer: `ghosts.js` (knocked-out players drop pies and can come back), `twists.js` (last place picks the next round's rule), `hype.js` (headlines, crown, awards), `replay.js` (the winning blow in slow motion; it poses the models and must restore them).
+- Online (`src/net/`, `src/ui/onlineUi.js`): lockstep, both browsers simulate the same match. Simulation code must stay deterministic: use `g.rng` or `rnd()`, never `Math.random()` or `**`, and nothing that depends on frame rate, screen or quality. See `docs/ARCHITECTURE.md`.
 - `src/render/clayMaterial.js` is the clay shader. `src/render/stage.js` holds lights and post-processing.
 - Coordinates: game is Y-up and the camera looks from +Z. Blender = (x, −z, y).
 

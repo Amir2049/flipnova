@@ -1,0 +1,59 @@
+// PLAY ONLINE, the screens: open a room or type a code, the room with both fighters, the small menu during a match.
+import { CHARACTERS } from '../game/assets.js';
+import { PLAYER_COLORS } from '../game/game.js';
+import { MODES, MODE_KEYS } from '../game/modeCatalog.js';
+import { SIGNATURES } from '../game/signature.js';
+import { cleanCode, cleanName } from '../net/online.js';
+const KEYS = Object.keys(CHARACTERS), hex = (c) => '#' + c.toString(16).padStart(6, '0');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+export const onlineUi = {
+  /** draws whatever the connection is doing now */
+  onlineRoom() {
+    const N = this.g.net, L = this.layers.lobby, S = N.state; this.mode = 'online'; L.innerHTML = ''; let bs = [];
+    const typing = document.activeElement?.classList?.contains('netin') ? document.activeElement.dataset.k : null;
+    if (S === 'off') {
+      const p = el('div', 'panel netpanel'); p.append(el('h2', '', 'PLAY ONLINE')); if (N.error) p.append(el('div', 'neterr', N.error));
+      p.append(this._name(), this.button('OPEN A ROOM', () => N.host())); const row = el('div', 'joinrow'), I = el('input', 'netin code'); I.placeholder = 'CODE'; I.maxLength = 5; I.dataset.k = 'code'; I.autocapitalize = 'characters'; I.autocomplete = 'off'; I.value = this._code || ''; I.oninput = () => { I.value = this._code = cleanCode(I.value); }; I.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') N.join(I.value); };
+      row.append(I, this.button('JOIN', () => N.join(I.value), 'small')); p.append(row, this.button('◀ BACK', () => { N.error = ''; this.title(); }, 'small')); L.append(p); bs = [...p.querySelectorAll('.btn')];
+    } else if (S === 'opening' || S === 'joining') {
+      const p = el('div', 'panel netpanel'); p.append(el('h2', '', S === 'opening' ? 'OPENING…' : 'JOINING ' + N.code), el('div', 'netdots', '● ● ●'), this.button('CANCEL', () => { N.leave(true); this.onlineRoom(); }, 'small')); L.append(p); bs = [...p.querySelectorAll('.btn')];
+    } else if (S === 'waiting') {
+      const p = el('div', 'panel netpanel'); p.append(el('h2', '', 'YOUR ROOM'), el('div', 'netcode', N.code), el('div', 'netsub', 'Send the link to your friend and keep this screen open'));
+      const share = this.button(navigator.share ? 'SEND THE LINK' : 'COPY THE LINK', () => this._share(share)); p.append(share, el('div', 'netdots', '● ● ●'), this.button('◀ BACK', () => { N.leave(true); this.onlineRoom(); }, 'small')); L.append(p); bs = [...p.querySelectorAll('.btn')];
+    } else {
+      const grid = el('div', 'slots two');
+      N.slots.forEach((s, i) => {
+        const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'FRIEND'));
+        if (s) {
+          const ck = KEYS[s.char], C = CHARACTERS[ck], img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', SIGNATURES[ck].name), el('small', '', SIGNATURES[ck].tip)); d.append(sg);
+          if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ [k]: (s[k] + by + n) % n, ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ['🎨', 'pal', 4, 1, 'colour']]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); } d.append(r); }
+          const rd = el(mine ? 'button' : 'div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : mine ? 'PRESS WHEN READY' : 'choosing…'); if (mine) rd.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: !s.ready }); }; d.append(rd);
+        }
+        grid.append(d);
+      });
+      const o = N.opts, M = o.mode < 0 ? null : MODES[MODE_KEYS[o.mode]], bar = el('div', 'lobby-bar'), both = N.slots.every((s) => s?.ready);
+      const host = !N.me, opt = (t, fn) => { const b = this.button(t, host ? fn : () => {}, 'small'); if (!host) b.classList.add('locked'); return b; };
+      bs = [this.button('◀ LEAVE', () => { N.leave(true); this.onlineRoom(); }, 'small'), opt(M ? `MODE: ${M.label}` : 'MODE: ★ PARTY', () => N.setOpts({ mode: o.mode + 1 >= MODE_KEYS.length ? -1 : o.mode + 1 })), opt(`BOTS: ${o.bots}`, () => N.setOpts({ bots: (o.bots + 1) % 3 })), opt(`ROUNDS: ${o.rounds}`, () => N.setOpts({ rounds: o.rounds % 3 + 1 }))];
+      const go = this.button(host ? (both ? 'START! ▶' : 'WAITING FOR READY') : both ? 'STARTING SOON…' : 'YOUR FRIEND STARTS', () => { if (host && both) N.start(); }, 'small'); if (host && both) { go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); } else go.classList.add('locked'); bs.push(go); bar.append(...bs);
+      const h = el('div', 'hint', ''); h.style.cssText = 'bottom:auto;top:5%;font-size:20px'; h.append(el('span', '', M ? M.short : 'A different mini game every round · first to 5 stars wins'), this.pingEl = el('span', 'netping')); L.append(h, grid, bar); this.onlinePing();
+    }
+    this.setNav(bs); this.show('lobby'); if (typing) L.querySelector(`.netin[data-k="${typing}"]`)?.focus();
+  },
+  onlinePing() { if (!this.pingEl) return; const ms = Math.round(this.g.net.rtt * 1000); this.pingEl.textContent = `  ·  ${ms} ms`; this.pingEl.style.color = ms < 90 ? '#7ee07a' : ms < 180 ? '#ffe25a' : '#ff8a6a'; },
+  _name() { const N = this.g.net, I = el('input', 'netin'); I.placeholder = 'YOUR NAME'; I.maxLength = 10; I.dataset.k = 'name'; I.autocomplete = 'off'; I.value = N._slot().name; I.onkeydown = (e) => e.stopPropagation(); I.oninput = () => { try { localStorage.setItem('mayhem.online', JSON.stringify({ ...N._slot(), name: cleanName(I.value) })); } catch { /* private mode */ } }; return I; },
+  _share(b) {
+    const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', this.g.net.code); const url = u.href, done = () => { b.textContent = 'COPIED ✓'; this.g.later && setTimeout(() => { b.textContent = navigator.share ? 'SEND THE LINK' : 'COPY THE LINK'; }, 1600); };
+    if (navigator.share) navigator.share({ title: 'Project Mayhem', text: 'Fight me in the clay!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt('Send this link:', url)); else prompt('Send this link:', url);
+  },
+  /** one line over the match: waiting, a friend who left */
+  netNote(text, sec) { clearTimeout(this._noteT); if (!this.noteEl) { this.noteEl = el('div', 'netnote'); this.root.append(this.noteEl); } this.noteEl.textContent = text; this.noteEl.classList.toggle('on', !!text); if (text && sec) this._noteT = setTimeout(() => this.noteEl.classList.remove('on'), sec * 1000); },
+  /** Start during an online match: a menu for you alone, the fight goes on */
+  netMenu() {
+    const L = this.layers.pause; L.innerHTML = ''; const p = el('div', 'panel'); p.append(el('h2', '', 'THE FIGHT GOES ON')); const col = el('div', 'menu'); col.style.cssText = 'position:static;transform:none';
+    const bs = [this.button('BACK TO IT', () => this.closeNetMenu()), this.button('BOTH TO THE ROOM', () => { this.closeNetMenu(); this.g.net.toRoom(); }), this.button('LEAVE', () => { this.closeNetMenu(true); this.g.net.leave(); })]; col.append(...bs); p.append(col); L.append(p); this.setNav(bs); this.show('pause', 'hud'); this.mode = 'netmenu';
+  },
+  closeNetMenu(quiet) { if (this.mode !== 'netmenu') return; this.nav = null; this.mode = 'match'; if (!quiet) this.show('hud'); },
+  /** the buttons under the results of an online match */
+  netResults() { const N = this.g.net, host = !N.me, b = this.button(host ? 'REMATCH' : 'YOUR FRIEND CAN START A REMATCH', () => { if (host) N.rematch(); }, host ? '' : 'small'); if (!host) b.classList.add('locked'); return [b, this.button('BACK TO THE ROOM', () => N.toRoom()), this.button('LEAVE', () => N.leave())]; },
+};

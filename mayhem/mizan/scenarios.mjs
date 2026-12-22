@@ -19,7 +19,7 @@ const SCENARIOS = {
     return { ok: R.nothing[0] && R.nothing[1] === 1 && R.nothing[4].includes('ledge_off') && ['jump', 'stick'].every((k) => R[k][0] && R[k][1] === 2 && R[k][2] === 'normal' && R[k][3] > 0.4 && R[k][3] < 1), detail: JSON.stringify(R) };`,
   ledge_all: `
     // every fighter hangs facing the land with both hands on the rim, and climbs back
-    const bad = [], V = S.f(0).center().constructor; for (const c of ['titan', 'relampago', 'cacto', 'yeti', 'robot', 'hueso', 'croco', 'gallo', 'hongo', 'pulpo', 'buzo', 'faraon', 'calabaza']) {
+    S.fresh(); const bad = [], V = S.f(0).center().constructor; for (const c of ['titan', 'relampago', 'cacto', 'yeti', 'robot', 'hueso', 'croco', 'gallo', 'hongo', 'pulpo', 'buzo', 'faraon', 'calabaza']) {
       S.fresh({ chars: [c, 'titan'] }); S.place(1, 6, -3); S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (S.f(0).state !== 'ledge' && n++ < 180) S.run(1 / 60); MIZAN.input('v0', {}); const f = S.f(0), E = f.edge; if (!E) { bad.push(c + ' no catch'); continue; }
       S.run(0.6); f.model.updateMatrixWorld(true); const d = f.model.getWorldDirection(new V()), far = Math.max(...['L', 'R'].map((s) => { const p = f.model.getObjectByName('hand' + s).getWorldPosition(new V()); return Math.hypot((p.x - E.x) * E.nx + (p.z - E.z) * E.nz, p.y - 0.05); }));
       if (d.x * E.nx + d.z * E.nz > -0.9) bad.push(c + ' faces away'); if (far > 0.2) bad.push(c + ' hand ' + far.toFixed(2) + ' m off the rim'); S.hold(0, { jump: true }, 0.1); S.run(0.9); if (S.f(0).state !== 'normal' || S.pos(0)[1] < 0.4) bad.push(c + ' did not get up'); }

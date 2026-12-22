@@ -2,7 +2,7 @@
 // No three.js / physics imports so it is unit-testable in node and shared by AI, spawns and scatter.
 export function superellipse(a, b, n, t) {
   const c = Math.cos(t), s = Math.sin(t);
-  return [a * Math.sign(c) * Math.abs(c) ** (2 / n), b * Math.sign(s) * Math.abs(s) ** (2 / n)];
+  return [a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n)];
 }
 
 export class ArenaShape {
@@ -17,7 +17,7 @@ export class ArenaShape {
   edgeDistance(x, z) {
     let best = -1e9;
     for (const L of this.lands) {
-      const v = (Math.abs((x - L.cx) / L.a) ** L.n + Math.abs((z - L.cz) / L.b) ** L.n) ** (1 / L.n);
+      const v = Math.pow(Math.pow(Math.abs((x - L.cx) / L.a), L.n) + Math.pow(Math.abs((z - L.cz) / L.b), L.n), 1 / L.n);
       best = Math.max(best, (1 - v) * Math.min(L.a, L.b));
     }
     for (const br of this.bridges) {
@@ -58,7 +58,7 @@ export class ArenaShape {
   /** index of the land piece a point is on (-1: on a bridge or over the drop) */
   landAt(x, z, slack = 1.0) {
     let best = -1, bv = slack;
-    this.lands.forEach((L, i) => { const v = (Math.abs((x - L.cx) / L.a) ** L.n + Math.abs((z - L.cz) / L.b) ** L.n) ** (1 / L.n); if (v < bv) { bv = v; best = i; } });
+    this.lands.forEach((L, i) => { const v = Math.pow(Math.pow(Math.abs((x - L.cx) / L.a), L.n) + Math.pow(Math.abs((z - L.cz) / L.b), L.n), 1 / L.n); if (v < bv) { bv = v; best = i; } });
     return best;
   }
   _links() {

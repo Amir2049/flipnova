@@ -6,6 +6,7 @@
 | ODE (Ballistica's copy) | BSD option of ODE's BSD/LGPL dual licence | Compiled unmodified to wasm |
 | three.js | MIT | npm dependency |
 | @dimforge/rapier3d-compat | Apache-2.0 | npm dependency |
+| peerjs 1.5.5 | MIT | npm dependency, online play. Its free public server introduces the two browsers (it sees the room code and both network addresses) |
 | @fontsource Lilita One, Nunito | SIL OFL 1.1 | UI fonts |
 | Sound effects | CC0 (all packs) | Listed per pack in `AUDIO_LICENSES.md`. No music. |
 | Characters | Our own | Thirteen clay fighters sculpted by `tools/blender/build_cast_clay.py`. No third-party models (`ASSET_LICENSES.md`). |

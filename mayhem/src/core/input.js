@@ -33,6 +33,11 @@ export class Input {
   }
   read(dev) {
     if (this.virtual.has(dev)) return { ...this.virtual.get(dev) };
+    if (dev.startsWith('net')) return { ...(this.net?.[+dev[3]] || { mx: 0, mz: 0 }) };      // online: the buttons of this tick (net/online.js)
+    if (dev === 'all') {                                       // one person, whatever they hold: keys, pad or thumbs
+      const s = { mx: 0, mz: 0 }; let far = 0; for (const d of this.devices()) { if (this.virtual.has(d) && !d.startsWith('v')) continue; const r = this.read(d), m = Math.hypot(r.mx, r.mz); if (m > far) { far = m; s.mx = r.mx; s.mz = r.mz; s.walk = r.walk; } for (const b of ['jump', 'punch', 'grab', 'bomb', 'taunt', 'start']) s[b] = s[b] || !!r[b]; }
+      s.any = s.jump || s.punch || s.grab || s.bomb; return s;
+    }
     if (dev.startsWith('kb')) {
       const L = KB_LAYOUTS[dev], k = (a) => a.some((c) => this.keys.has(c));
       const s = { mx: (k(L.left) ? -1 : 0) + (k(L.right) ? 1 : 0), mz: (k(L.up) ? -1 : 0) + (k(L.down) ? 1 : 0), jump: k(L.jump), punch: k(L.punch), grab: k(L.grab), bomb: k(L.bomb), taunt: k(L.taunt), start: k(L.start), walk: walkOf(k(L.run)) };

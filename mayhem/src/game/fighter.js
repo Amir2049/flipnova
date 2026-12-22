@@ -7,7 +7,7 @@ import { Animator } from './animator.js';
 import { Ragdoll } from './ragdoll.js';
 import { CHARACTERS } from './assets.js';
 const BODY = { k: 0.375 * 1.1 / 0.53, kx: 0.26 / 0.2, sh: [0.26, 0.86] };   // arm reach and shoulder of the first skeleton
-import { clamp, angleDiff } from '../core/rng.js';
+import { clamp, angleDiff, rnd } from '../core/rng.js';
 import { PUNCH, punchPower, punchHit } from './punch.js';
 export { punchPower, punchHit };
 import { shieldAbsorb } from './powerups.js';
@@ -465,7 +465,7 @@ export class Fighter {
     // skid: stick pushed hard against a fast run -> a comedy skid (animation + dust)
     const along = (v.x * mx + v.z * mz) / (Math.hypot(v.x, v.z) * mag || 1);
     this.skid = this.grounded && mag > 0.5 && Math.hypot(v.x, v.z) > 4 && along < -0.3 ? 0.25 : Math.max(0, (this.skid || 0) - dt);
-    if (this.skid > 0.2 && Math.random() < dt * 30) g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 2, color: 0xd9c49a, size: 0.18, speed: 1.0, flat: true });
+    if (this.skid > 0.2 && rnd() < dt * 30) g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 2, color: 0xd9c49a, size: 0.18, speed: 1.0, flat: true });
     if (!this.velSm) this.velSm = { x: v.x, y: v.y, z: v.z };
     { const a = 1 - Math.exp(-dt / 0.12); this.velSm.x += (v.x - this.velSm.x) * a; this.velSm.y += (v.y - this.velSm.y) * a; this.velSm.z += (v.z - this.velSm.z) * a; }
     let vy = v.y;
@@ -499,7 +499,7 @@ export class Fighter {
     this.idleT = mag < 0.05 && !this.action && !this.holding && this.grounded && this.stun <= 0 ? this.idleT + dt : 0;
     const along = (v.x * mx + v.z * mz) / (Math.hypot(v.x, v.z) * mag || 1);
     this.skid = this.grounded && mag > 0.5 && Math.hypot(v.x, v.z) > 4 && along < -0.3 ? 0.25 : Math.max(0, (this.skid || 0) - dt);
-    if (this.skid > 0.2 && Math.random() < dt * 30) g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 2, color: 0xd9c49a, size: 0.18, speed: 1.0, flat: true });
+    if (this.skid > 0.2 && rnd() < dt * 30) g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 2, color: 0xd9c49a, size: 0.18, speed: 1.0, flat: true });
     if (!this.velSm) this.velSm = { x: v.x, y: v.y, z: v.z };
     { const a = 1 - Math.exp(-dt / 0.12); this.velSm.x += (v.x - this.velSm.x) * a; this.velSm.y += (v.y - this.velSm.y) * a; this.velSm.z += (v.z - this.velSm.z) * a; }
     // jump: SetJumpPressed pushes the roller ball down for jump_steps; spaz.py cools down 250 ms
@@ -541,7 +541,7 @@ export class Fighter {
     this.punchSteps = PUNCH.steps; this.punchMs = 0; this.punchStartT = this.game.time;
     const K = this.combo, last = this.punchRight;
     K.n = K.t > 0 && !this.enemy ? K.n % 3 + 1 : 1; K.t = 0;
-    this.punchRight = K.n > 1 ? !last : Math.abs(this.aVelSm) < 0.3 ? Math.random() > 0.5 : this.aVelSm > 0;   // a combo swaps hands
+    this.punchRight = K.n > 1 ? !last : Math.abs(this.aVelSm) < 0.3 ? rnd() > 0.5 : this.aVelSm > 0;   // a combo swaps hands
     this.fin = K.n === 3 ? this.P.finisher : null;
     this.side = this.punchRight ? -1 : 1;
     this.punchCD = this.buffs.gloves > 0 ? PUNCH.cooldownGloves : PUNCH.cooldown;
@@ -777,7 +777,7 @@ export class Fighter {
     const v = this.body.linvel();
     if (this.holding) this.dropHeld();
     this.anim.update(0, this._animState(true));
-    this.ragdoll.activate({ x: v.x + dv.x, y: v.y + dv.y, z: v.z + dv.z }, { x: (Math.random() - 0.5) * 6, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 });
+    this.ragdoll.activate({ x: v.x + dv.x, y: v.y + dv.y, z: v.z + dv.z }, { x: (rnd() - 0.5) * 6, y: (rnd() - 0.5) * 4, z: (rnd() - 0.5) * 6 });
     this.body.setEnabled(false);
     this.state = 'ko';
     this.koT = time;
@@ -841,7 +841,7 @@ export class Fighter {
       this.heldT += dt;
       this.koT -= dt * 0.5;            // knockout wears off at half speed off the ground (spaz_node.cc)
       // struggle: kick and wriggle on the holder's spring (pure comedy, small impulses)
-      if (Math.random() < dt * 9) this.ragdoll.wiggle?.(1.2);
+      if (rnd() < dt * 9) this.ragdoll.wiggle?.(1.2);
       // punch the holder to escape: in Ballistica ANY damage makes a spaz drop what it holds
       const awake = !this.dying && (this.grabAwake || this.koT <= 0);
       if (awake && pressed('punch') && this.escapeT < 0) { this.escapeT = 0.1; this.anim.hit(0.2); }
@@ -1079,7 +1079,7 @@ export class Fighter {
       const it = h.ent;
       it.heldBy = null; it.thrownBy = this; it.thrownT = g.time;
       it.body.setLinvel(vel, true);
-      it.body.setAngvel({ x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 8, z: (Math.random() - 0.5) * 8 }, true);
+      it.body.setAngvel({ x: (rnd() - 0.5) * 8, y: (rnd() - 0.5) * 8, z: (rnd() - 0.5) * 8 }, true);
       g.later(0.16, () => !it.dead && !it.heldBy && it.setHeld(false));
     }
     this.lastThrow = { t: g.time, power: +power.toFixed(3), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)), vel: [vel.x, vel.y, vel.z].map((x) => +x.toFixed(2)), mass, withBomb, pro: sign < 0 };
@@ -1212,8 +1212,8 @@ export class Fighter {
       this.squashT -= dt; const k = Math.min(1, (0.9 - this.squashT) * 12), w = 1 + Math.sin(this.squashT * 30) * 0.06 * (1 - k * 0.5);
       this.model.scale.set(this._sz * (1 + 0.7 * k) * w, this._sz * Math.max(0.12, 1 - 0.88 * k), this._sz * (1 + 0.7 * k) / w);
     }
-    if (this.effects?.flag('trail') && Math.random() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
-    if (this.effects?.has('kiln_mud') && Math.random() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
+    if (this.effects?.flag('trail') && rnd() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
+    if (this.effects?.has('kiln_mud') && rnd() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
     if (this.odeI !== undefined && this.state !== 'ledge') {     // (on the ledge the ODE body is parked and his yaw says where he faces)
       // the whole puppet leans with the ODE torso (stand-body tilt, sway), pivoting at torso height
       const q = this.os.torso.q;

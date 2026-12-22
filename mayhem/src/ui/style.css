@@ -222,3 +222,18 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .hangtip b { font-family: 'Lilita One'; color: #ffe25a; margin: 0 2px 0 8px; } .hangtip b:first-child { margin-left: 0; }
 .hangtip.bye { opacity: 0; transition: opacity .12s, transform .12s; transform: translate(-50%, -130%); }
 .feed i { font-style: normal; margin-right: 6px; }
+
+/* PLAY ONLINE */
+.netpanel { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 380px; } .netpanel h2 { margin: 0; } .netpanel .btn.focus::before { display: none; }
+.netin { font: 26px 'Lilita One'; text-align: center; width: 280px; box-sizing: border-box; padding: 10px 14px 12px; border: 4px solid #d8c29a; border-radius: 22px; background: #fffaf0; color: var(--ink); outline: none; } .netin:focus { border-color: var(--gold); }
+.netin.code { width: 150px; letter-spacing: 3px; } .joinrow { display: flex; gap: 10px; align-items: center; }
+.neterr { max-width: 360px; font-weight: 800; text-align: center; color: #b3261e; } .netsub { font-weight: 800; opacity: .8; text-align: center; max-width: 340px; }
+.netcode { font: 64px 'Lilita One'; letter-spacing: 10px; padding-left: 10px; color: #c5481f; } .netdots { font-size: 16px; letter-spacing: 6px; color: #c5481f; animation: netdots 1.2s steps(4) infinite; } @keyframes netdots { 50% { opacity: .25; } }
+.slots.two { grid-template-columns: repeat(2, minmax(210px, 260px)); gap: 44px; } .netpick { display: flex; gap: 10px; margin-top: 4px; }
+.netb { pointer-events: auto; cursor: pointer; width: 48px; height: 44px; border: none; border-radius: 16px; background: #ead6b0; color: var(--ink); font: 20px 'Lilita One'; } .netb:active { transform: scale(.94); } button.ready { pointer-events: auto; cursor: pointer; border: none; color: var(--ink); }
+.btn.locked { opacity: .6; cursor: default; } .netping { font-weight: 800; }
+.netnote { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -12px) scale(.92); opacity: 0; transition: opacity .18s, transform .18s; z-index: 40; pointer-events: none; font: 24px 'Lilita One'; color: var(--cream); background: rgba(58,36,24,.9); padding: 8px 22px 11px; border-radius: 20px; white-space: nowrap; } .netnote.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+@media (max-height: 500px) { .netpanel { gap: 7px; padding-top: 12px; padding-bottom: 12px; } .netpanel h2 { font-size: 26px; } .netcode { font-size: 44px; } .netin { font-size: 20px; padding: 6px 10px 8px; } .netpanel .btn { font-size: 20px; padding: 7px 20px 10px; } }
+#ui .slots.two ~ .lobby-bar .btn, .slots.two ~ .lobby-bar .btn { white-space: nowrap; }
+@media (max-height: 500px) { .netb { height: 34px; } .slots.two .netpick { margin-top: 0; } .slots.two img { flex-shrink: 1; min-height: 0; } }
+@media (max-height: 500px) { .logo ~ .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; bottom: 13%; } .logo ~ .menu .btn { min-width: 230px; font-size: 22px; padding: 9px 18px 12px; } .logo ~ .menu .btn.focus::before { display: none; } }

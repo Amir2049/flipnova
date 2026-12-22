@@ -1,4 +1,5 @@
 // Visuals for Balloon Brawl and Gem Rush (modesClay.js). Render-side only: the rules hold the numbers.
+import { rnd } from '../core/rng.js';
 import * as THREE from 'three';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 
@@ -24,7 +25,7 @@ export class Balloons {
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xf7efe3 }));
       this.scene.add(g, line);
       const c = f.center();
-      list.push({ g, line, p: new THREE.Vector3(c.x, c.y + 1.5, c.z), v: new THREE.Vector3(), i, ph: Math.random() * 6, pop: 0 });
+      list.push({ g, line, p: new THREE.Vector3(c.x, c.y + 1.5, c.z), v: new THREE.Vector3(), i, ph: rnd() * 6, pop: 0 });
     }
     this.sets.set(f, { list, col });
   }
@@ -80,7 +81,7 @@ export class Gems {
       this.q.setFromAxisAngle(_v.set(0, 1, 0), t * 2.5 + g.id);
       this.m.compose(_v.set(g.x, g.y + (g.rest ? 0.25 + Math.sin(t * 3 + g.id) * 0.06 : 0), g.z), this.q, this.s.set(sc, sc, sc));
       this.mesh.setMatrixAt(k, this.m); this.mesh.setColorAt(k, this.c.set(g.color)); k++;
-      if (g.rest && Math.random() < 0.01) this.vfx.spark?.(g.x, g.y + 0.4, g.z);
+      if (g.rest && rnd() < 0.01) this.vfx.spark?.(g.x, g.y + 0.4, g.z);
     }
     this.mesh.count = k; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }

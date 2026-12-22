@@ -7,7 +7,7 @@
 // Conventions (empirically: limbs hang along -Y):  limb forward swing = -X, knee bend = +X,
 // elbow bend = -X, arm outward = +Z for .L / -Z for .R, spine lean forward = +X, yaw +Y.
 import * as THREE from 'three';
-import { clamp, damp } from '../core/rng.js';
+import { clamp, damp, rnd } from '../core/rng.js';
 import { solveTwoBone } from './limbIK.js';
 import { PUNCH } from './punch.js';
 import { PERSONA, JUMP, clipOf, ease } from './moves.js';
@@ -196,7 +196,7 @@ export class Animator {
     this._eyeAcc = Math.min(0.1, (this._eyeAcc || 0) + dt);
     while (this._eyeAcc >= 0.008) {
       this._eyeAcc -= 0.008; this._eyeStep = (this._eyeStep || 0) + 1;
-      if (this._eyeStep % 20 === 0 && Math.random() > 0.92) this.blinkB = 2;
+      if (this._eyeStep % 20 === 0 && rnd() > 0.92) this.blinkB = 2;
       if (s.ko) this.blinkB = 2;
       this.blinkB = Math.max(0, (this.blinkB || 0) - 0.14);
       this.blink = this.blink + 0.25 * (Math.min(1, this.blinkB) - this.blink);
@@ -527,7 +527,7 @@ export class Animator {
       // bored: his own fidgets in turn, then he nods off
       const id = this.idleAmt * ground * (1 - this.fight) * (s.act ? 0 : 1);
       if (id > 0.01 && s.idleT < 12.5) {
-        if (!this.idle) this.idle = { i: Math.floor(Math.random() * 2), t0: t };
+        if (!this.idle) this.idle = { i: Math.floor(rnd() * 2), t0: t };
         let C = clipOf(P, 'idle' + this.idle.i), it = t - this.idle.t0;
         if (it > C.dur + 0.9) { this.idle = { i: 1 - this.idle.i, t0: t }; C = clipOf(P, 'idle' + this.idle.i); it = 0; }
         const k = id * Math.min(1, it * 5) * clamp((C.dur - it) * 5, 0, 1);

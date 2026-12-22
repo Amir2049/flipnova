@@ -5,6 +5,7 @@
 // Render-free: the rules read fighters (.alive .state .team .center()) and talk to the world through `env`
 // (modeWorld.js in the game, a fake in tests/modesObjective.test.mjs). Entities from env have
 // pos() -> {x,y,z}, heldBy, idleT (seconds lying free), home, reset(), remove(), setColor().
+import { rnd } from '../core/rng.js';
 import { MODES } from './modeCatalog.js';
 
 export const TEAM_COLORS = [0x3d8bff, 0xff4a3d];   // blue, red
@@ -19,7 +20,7 @@ const inRect = (p, R) => p.x >= R.x[0] && p.x <= R.x[1] && p.z >= R.z[0] && p.z 
 
 export class RulesBase {
   constructor(key, fighters, rng) {
-    this.key = key; this.fighters = fighters; this.rng = rng || { next: Math.random };
+    this.key = key; this.fighters = fighters; this.rng = rng || { next: rnd };
     this.kind = MODES[key]?.kind || 'ffa';
     this.teams = this.kind === 'team'; this.coop = this.kind === 'coop';
     this.score = new Map(fighters.map((f) => [f, 0]));
