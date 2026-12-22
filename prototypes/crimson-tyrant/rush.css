@@ -1,0 +1,15 @@
+#rush{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*5);background:rgba(14,3,10,.95);direction:rtl;font-family:Cairo,sans-serif;color:#fff;text-align:center;touch-action:manipulation}
+#rush.hidden,#rushHint.hidden{display:none}
+#rush h1{margin:0;font-size:calc(var(--u)*30);line-height:1.2;color:#ff5a2a;text-shadow:0 calc(var(--u)*1.5) 0 #3a0a14}
+#rush h2{margin:0;font-size:calc(var(--u)*17);line-height:1.3}#rush h2 em{font-style:normal;color:#ff5a6e}
+#rush p{margin:0;font-size:calc(var(--u)*9);color:#ffd0b8}
+#rush button{font:inherit;color:#fff;cursor:pointer;border:0}
+.rCards{display:flex;gap:calc(var(--u)*6)}
+.rCards button{width:calc(var(--u)*88);min-height:calc(var(--u)*78);padding:calc(var(--u)*5);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*2);background:#2a0a18;border:calc(var(--u)*1) solid #ff5a2a!important}
+.rCards button:active,.rCards button:focus-visible{background:#5a1428}
+.rCards b{font-size:calc(var(--u)*17);line-height:1.2}.rCards strong{font-size:calc(var(--u)*10);line-height:1.3;color:#ffd27a}.rCards span{font-size:calc(var(--u)*8);line-height:1.4}
+#rush .rGo{font-size:calc(var(--u)*17);font-weight:800;padding:calc(var(--u)*3) calc(var(--u)*34);background:#d8301a}
+#rush .rQuit,.rFoot button{font-size:calc(var(--u)*8)!important;background:transparent!important;color:#d8b0b8!important;padding:calc(var(--u)*4) calc(var(--u)*8)}
+.rTab{max-height:55%;overflow:auto}.rTab table{border-collapse:collapse;font-size:calc(var(--u)*8)}.rTab td,.rTab th{padding:calc(var(--u)*2) calc(var(--u)*8)}
+#rushPow{position:absolute;right:calc(var(--u)*4);bottom:calc(var(--u)*3);z-index:5;display:flex;gap:calc(var(--u)*2);pointer-events:none;font-size:calc(var(--u)*10)}#rushPow i{font-style:normal}#rushPow .off{opacity:.3}
+#rushHint{position:absolute;left:50%;bottom:calc(var(--u)*26);transform:translateX(-50%);z-index:5;pointer-events:none;direction:rtl;white-space:nowrap;font:700 calc(var(--u)*9)/1.6 Cairo,sans-serif;color:#fff;background:rgba(5,6,13,.75);padding:0 calc(var(--u)*6)}
