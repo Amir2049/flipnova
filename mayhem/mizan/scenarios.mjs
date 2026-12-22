@@ -324,7 +324,9 @@ const SCENARIOS = {
       }
     }
     const lp = f.lastPunch || {};
-    return { ok: lp.ms >= 80 && lp.ms <= 200 && maxGap < 0.06 && S.f(1).hp < hp0, detail: 'hit at ' + lp.ms + ' ms ' + JSON.stringify(lp) + ', drawn hand to fist/hitbox: max ' + maxGap.toFixed(3) + ' m, at the hit ' + (gapAtHit ?? NaN).toFixed(3) + ' m; victim hp ' + hp0 + '->' + Math.round(S.f(1).hp) };`,
+    // at the hit the drawn fist must sit on the hitbox (< 6 cm, as before); in flight the KayKit cast's short arms,
+    // stretched up to 2.1x, trail the fast hitbox by up to ~12 cm for two frames (the old long-armed cast: ~5 cm)
+    return { ok: lp.ms >= 80 && lp.ms <= 200 && gapAtHit !== null && gapAtHit < 0.06 && maxGap < 0.13 && S.f(1).hp < hp0, detail: 'hit at ' + lp.ms + ' ms ' + JSON.stringify(lp) + ', drawn hand to fist/hitbox: max ' + maxGap.toFixed(3) + ' m, at the hit ' + (gapAtHit ?? NaN).toFixed(3) + ' m; victim hp ' + hp0 + '->' + Math.round(S.f(1).hp) };`,
   punch_stand_vs_run: `
     S.fresh(); S.place(0, 0, 4.0, 0); S.place(1, 0, 4.85, Math.PI);
     S.run(1.0); S.hold(0, { punch: true }, 0.05); S.run(0.4);

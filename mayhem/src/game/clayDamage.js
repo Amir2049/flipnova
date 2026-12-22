@@ -56,6 +56,12 @@ export class ClayDamage {
       model.traverse((o) => { if (o.isBone && o.name === 'neck') neck = o.getWorldPosition(_v).y - model.position.y; });
     }
     this.neckY = neck; uniforms.uDentTop.value = neck;
+    // dents stay a little under the neck line (the shader cuts them there): the KayKit cast's big heads sit
+    // right on top of the collar, so a chest-height fist would otherwise dent the face edge
+    for (const [m, keep] of this.allowed) {
+      const a = m.geometry.attributes.position;
+      this.allowed.set(m, keep.filter((i) => _v.fromBufferAttribute(a, i).applyMatrix4(m.bindMatrix).y < neck - 0.04));
+    }
     this.dents = [];          // { p: bind-space centre, depth, target, r }
     this.flat = 0; this.flatV = 0; this.hold = 0; this.t = 0;
   }

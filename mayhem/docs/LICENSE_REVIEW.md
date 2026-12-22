@@ -8,7 +8,8 @@
 | @dimforge/rapier3d-compat | Apache-2.0 | npm dependency |
 | @fontsource Lilita One, Nunito | SIL OFL 1.1 | UI fonts |
 | Sound effects | CC0 (all packs) | Listed per pack in `AUDIO_LICENSES.md`. No music. |
-| Models and textures | Our own | Made by Blender scripts in `tools/blender/` or procedurally in code. No AI-generated images. |
+| Characters | CC0 (KayKit, Kay Lousberg) | Five human-made KayKit characters (Caveman, Ninja, Superhero, Clown, Robot_One from The Complete KayKit Collection v6), converted by `tools/blender/import_kaykit.py`. Sources and licence in `ASSET_LICENSES.md`; credited in-game. |
+| Other models and textures | Our own | Made by Blender scripts in `tools/blender/` or procedurally in code. No AI-generated images. |
 | Vendored skills | MIT / Apache-2.0 | See `SKILLS_LOG.md` |
 
 The project itself is `UNLICENSED` (private) in `package.json`. The new systems (ropes, clay beds, effects) are original code with no third-party source.
