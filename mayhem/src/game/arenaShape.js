@@ -29,6 +29,16 @@ export class ArenaShape {
   }
   /** on solid ground with `margin` metres to spare */
   inside(x, z, margin = 0) { return this.edgeDistance(x, z) >= margin; }
+  /** on a plank bridge with a drop on both sides: the stick turned along the planks and back to their middle; null anywhere else */
+  onPlanks(x, z, sx, sz) {
+    for (const b of this.bridges) {
+      const px = x - b.x0, pz = z - b.z0, t = px * b.dx + pz * b.dz, side = -px * b.dz + pz * b.dx;
+      if (t < 0.1 || t > b.len - 0.1 || Math.abs(side) > b.hw + 0.2 || this.landAt(x, z, 0.93) >= 0) continue;
+      const k = sx * b.dx + sz * b.dz >= 0 ? 1 : -1, m = Math.hypot(sx, sz), c = -Math.max(-0.7, Math.min(0.7, side * 1.6)), x1 = b.dx * k - b.dz * c, z1 = b.dz * k + b.dx * c, l = Math.hypot(x1, z1) || 1;
+      return { x: x1 / l * m, z: z1 / l * m };
+    }
+    return null;
+  }
   /** centre of the land piece the point belongs to (bots walk "home" across bridges) */
   homeFor(x, z) {
     for (const L of this.lands.slice(1)) if (Math.hypot((x - L.cx) / L.a, (z - L.cz) / L.b) < 1.1) return [L.cx, L.cz];

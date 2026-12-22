@@ -18,10 +18,10 @@ export function installMizan(game, ui) {
     input(dev, s) { game.input.virtual.set(dev, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, ...s }); },
     start(players) {
       game.startMatch(players.map((p, i) => ({ name: p.name || 'P' + (i + 1), charKey: p.char || 'titan', palette: CHARACTERS[p.char || 'titan'].palettes[p.pal || 0], pal: p.pal || 0, isBot: !!p.bot, skill: p.skill, device: p.dev || 'v' + i })));
-      ui.buildHUD(game.match.players); ui.show('hud'); ui.mode = 'match';
+      ui.show('hud'); ui.mode = 'match';
     },
     place(i, x, z, yaw = 0) { const f = game.fighters[i]; f.yaw = yaw; f.body.setTranslation({ x, y: 0.7, z }, true); f.body.setLinvel({ x: 0, y: 0, z: 0 }, true); resetTurn(f.turn, yaw); },
-    skipIntro() { if (game.match) { game.match.t = game.match.introT + 0.01; } },
+    skipIntro() { if (game.match) { game.match.pick = null; game.match.t = game.match.introT + 0.01; } },
     state() {
       const m = game.match;
       return {

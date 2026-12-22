@@ -447,3 +447,34 @@ A punch pressed up to 0.18 s before the arm is back now counts, once. Before, it
 - Sim time, same machine, one after the other, four bots: 2.38 ms average, p95 4.0 (before this change 3.03 and 6.7). Not slower, but over the 2 ms p95 target on this machine, as it was before.
 - `hand_steady_run` failed on the new runs: arms swung at the legs' rate and shook. Arm swing is now capped at about two swings a second.
 - Not done: nobody has played it by hand, or on a phone or a real GPU. The numbers for damage and waits are a first guess.
+
+## Fun pass: ghosts, twists, the crown, replays (2026-12-22)
+Asked for by the player: "how can the game be fun? Make it much, much more fun". First measured with `mizan/fun.mjs` (bots, skill 0.7, ODE, normal rules), then built against what it showed: a knocked-out player sat and watched for most of a round, and one mini game was broken. Code: `ghosts.js`, `twists.js`, `hype.js`, `replay.js`.
+
+| What | Rule | Why / answer |
+|---|---|---|
+| **Ghosts** | Out for the round? After 0.9 s you fly over it: stick to fly, any button drops a clay pie (every 1.15 s). A pie does no damage; it shoves the way you were flying and slows for 1.1 s. Four hits bring you back with one life, once a round (Elimination, Sumo, Hot Clay). Elsewhere you only haunt. Not in co-op. | Nobody waits. Answer: watch the ring on the ground, stay off the edge. A pie also puts out fire and nudges bombs. |
+| **Twists** | From round 2, whoever has the fewest stars picks 1 of 3 cards; the whole round is played by it. Moon Clay, All Giants, All Tiny, Turbo Feet, Showtime, Stolen Moves, Glass Jaws, Bomb Party, Bomb Rain. Never the same one twice running, never one the mode has no use for. | Catch-up as a choice, and the rule is the same for all. Can be switched off in Settings. |
+| **Hype and the crown** | Each knock-out gets at most one headline (first, double, triple, revenge, by a thread, from beyond, own goal…). Three in a row puts a crown on you. Knocking the crown out: signature ready, 300 hp back. | The leader has a price on his head. |
+| **Replay** | The blow that ended the round, on the real models, slow, from the side, 3.4 s. Any button skips it. The simulation stands still. | The best moment is seen by everyone. Can be switched off. |
+| **Sudden death** | Elimination, after 45 s: damage x2, knock x1.5, no more comebacks. | Ghosts made rounds longer; this ends them. |
+| **Awards** | The last screen gives everyone one award from what they really did. | Losing is funny too. |
+
+**Found and fixed on the way**
+- Freeze Tag: 60 s with not one freeze. Bots looked ahead over the edge of a bridge, turned for home and danced in the middle for ever, on every map with bridges. They now walk along the planks. Runners standing on a small island did not flee at all. And falling off counted as being caught.
+- After a champion was crowned, a new round started behind the results screen; in a party every map was built twice.
+- Bots carrying someone could push into a mushroom for ever; they go round it now.
+- Ice bombs froze you for 5 s with nothing to do: mashing now breaks out in about 1.6 s.
+- Paint the Clay: bombs and knock-outs splash the colour of whoever did it. Hot Clay's fuse is 7 to 13 s (was 10 to 18). The party plays its ten games in a new order each time.
+
+**Measured (bots, same seeds, before → after)**
+
+| | waiting a round | mean length | longest quiet gap |
+|---|---|---|---|
+| Elimination, titan gallo buzo yeti, 5 rounds | 26.4 s → 2.4 s | 46.1 s → 50.2 s | 9.1 s → 8.0 s |
+| Elimination, cacto robot hueso croco, 5 rounds | 40.1 s → 2.6 s | 59.2 s → 64.7 s | 9.7 s → 9.1 s |
+| Party, 10 rounds | 16.6 s → 1.3 s | 38.1 s → 40.9 s | 15.3 s → 8.9 s |
+
+One of those ten Elimination rounds still ran 123 s with a quiet gap of 20.9 s; Gem Rush still has gaps of 18 s in this count. Sim time with four bots, measured alone: 2.52 ms average, p95 4.2 (2.38 and 4.0 before), still over the 2 ms target on this machine. Scenarios: 84 of 84 on ODE, 83 of 84 on Rapier (`crate_footing`, failing since before).
+
+"Waiting" is the time all knocked-out players together had nothing to control. The quiet gap counts more kinds of events after than before (mini-game events were added to the list), so only its Elimination rows compare like with like. "Fun" itself is not a thing bots can measure: nobody has played this by hand yet, or on a phone or a real GPU.

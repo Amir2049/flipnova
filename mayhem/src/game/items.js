@@ -356,7 +356,7 @@ export class Items {
       const dir = fc.clone().sub(c); dir.y = Math.max(dir.y, 0) + 0.25; dir.normalize();
       const dv = { x: dir.x * BOMB.dv * k * dvMul, y: BOMB.up * (0.4 + k) * dvMul, z: dir.z * BOMB.dv * k * dvMul };
       f.takeHit((BOMB.dmg * k + 60) * mag, dv, owner, k > 0.35 ? 'blast' : 'hit', { at: c });
-      if (T.freeze && f.alive) f.freeze(T.freeze);
+      if (T.freeze && f.alive) { f.freeze(T.freeze); if (!f.isBot && f.buffs.frozen > 0) this.game.ui?.toast?.(f, 'MASH!', 'sig'); }
     }
     for (const it of [...this.list]) {
       if (it.dead) continue;

@@ -8,6 +8,9 @@ import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
 import { CONTROLS, saveControls, PAD_NAMES } from '../core/input.js';
 import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
+import { TWISTS } from '../game/twists.js';
+import { awards } from '../game/hype.js';
+import { GHOST, RETURNS } from '../game/ghosts.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS);
 const hex = (c) => '#' + new THREE.Color(c).getHexString();
@@ -128,6 +131,7 @@ export class UI {
       <b>Run</b> builds speed: <b>running or spinning punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>. Being carried? <b>Punch</b> to break free.<br>
       <b>Combo</b>: three punches that land in a row. The third is your fighter's own <b>finisher</b> and puts them down.<br>
       <b>Signature move</b>: when your ring glows, <b>keep holding PUNCH</b> to wind up, <b>let go</b> to fire. Thirteen fighters, thirteen different moves. Getting hit cancels it. <b>TAUNT</b> all the way through and it comes back 3 seconds sooner.<br>
+      <b>Knocked out?</b> You are a <b>ghost</b>: fly over them and <b>drop pies</b>. Four hits and you are back in, once a round. <b>Three knock-outs in a row</b> and you wear the <b>crown</b>; knock the crown out and your signature is ready at once, with health back. <b>Last place</b> picks the next round's <b>twist</b>. Frozen in ice or in a bubble? <b>Mash</b>.<br>
       <b>Bombs</b>: press to pull one out, press again to throw (3-second fuse). Punch or grab also throws whatever you hold; push the stick to aim, run for distance. Crates and barrels can be thrown too. Bounce on the giant mushroom! Cross the plank bridges to the side islets for power-ups. Run at the ring ropes and they fling you back in.<br>
       <b>Shape the clay</b>: <b>jump, then jump again at the top</b> to <b>SLAM</b> down and shove everyone near you. Slam a soft <b>clay bed</b> and it becomes a <b>spring</b>; a bomb on a bed splatters it into <b>mud</b> (no running, bombs stop in it). Shapes slump back after a few seconds.<br><br>
       <b>Steal their clay</b>: every wrestler has a <b>trait</b> (Rayo <b>RUBBER</b>: springs, ropes and your slam bounce you higher; Titan <b>HEAVY</b>: bigger, wider slams). <b>Grab someone and throw them</b> and their trait pops out as a glowing blob: <b>touch it to steal it for 12 s</b> and fight with both. Got thrown? <b>Run to your blob</b> to take it back. Knock the thief off the island and it comes home.<br><br>
@@ -159,6 +163,8 @@ export class UI {
     cyc('Screen shake', () => Object.keys(SH).find((k) => SH[k] === g.settings.shake) || 'normal', Object.keys(SH), (v) => { g.settings.shake = SH[v]; g.camera.shakeMul = SH[v]; g.saveFeel(); });
     const BL = { easy: 0.35, normal: 0.6, hard: 0.8, expert: 1 };
     cyc('Bot level', () => Object.keys(BL).find((k) => BL[k] === g.settings.botSkill) || 'normal', Object.keys(BL), (v) => { g.settings.botSkill = BL[v]; g.saveFeel(); });
+    cyc('Twists (last player picks a rule)', () => (g.settings.twists ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.twists = v === 'on'; g.saveFeel(); });
+    cyc('Replays', () => (g.settings.replays ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.replays = v === 'on'; g.saveFeel(); });
     cyc('Vibration', () => (g.settings.rumble ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.rumble = v === 'on'; g.saveFeel(); });
     cyc('Run', () => (CONTROLS.runMode === 'hold' ? 'hold RUN button' : 'always'), ['always', 'hold RUN button'], (v) => { CONTROLS.runMode = v === 'always' ? 'always' : 'hold'; saveControls(); });
     for (const a of ['jump', 'punch', 'grab', 'bomb', 'run', 'taunt']) cyc('Pad ' + a.toUpperCase(), () => PAD_NAMES[CONTROLS.pad[a]], PAD_NAMES, (v) => { CONTROLS.pad[a] = PAD_NAMES.indexOf(v); saveControls(); });
@@ -249,9 +255,8 @@ export class UI {
       }
     });
     if (players.length < 2) { const ck = CHAR_KEYS[1]; players.push({ name: 'BOT', charKey: ck, palette: CHARACTERS[ck].palettes[1], pal: 1, color: PLAYER_COLORS[1], isBot: true }); }
-    this.g.settings.party = this.lobbyOpts.mode === -1; this.g.settings.mode = this.g.settings.party ? 'paint' : MODE_KEYS[this.lobbyOpts.mode]; this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.g.settings.party ? 5 : this.lobbyOpts.rounds;
+    this.g.settings.party = this.lobbyOpts.mode === -1; this.g.settings.mode = this.g.settings.party ? this.g.newParty() : MODE_KEYS[this.lobbyOpts.mode]; this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.g.settings.party ? 5 : this.lobbyOpts.rounds;
     this.g.startMatch(players);
-    this.buildHUD(players);
     this.mode = 'match';
     this.nav = null;
     this.show('hud');
@@ -272,8 +277,8 @@ export class UI {
     });
     this.timerEl = el('div', 'timer', '2:00');
     this.bannerEl = el('div', 'banner');
-    this.feedEl = el('div', 'feed');
-    L.append(top, this.timerEl, this.bannerEl, this.feedEl);
+    this.feedEl = el('div', 'feed'); this.hypeEl = el('div', 'hype'); this.hypeT = 0; this.hypeP = 0; this.twistEl = el('div', 'twistchip'); this.pickEl = null; this.pals = players.map((p) => p.pal ?? 0);
+    L.append(top, this.timerEl, this.twistEl, this.bannerEl, this.hypeEl, this.feedEl);
   }
   banner(text, color = '#ffc22e', sub = '', dur = 1.2) {
     if (!this.bannerEl) return;
@@ -282,9 +287,45 @@ export class UI {
     this.bannerEl.style.display = 'block';
     this.bannerT = dur; this.bannerAge = 0;
   }
-  roundIntro(r) { if (this.g.attract) return; const w = this.g.arena?.world?.label; this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
+  /** one headline at a time (hype.js): a better story takes over, a smaller one is dropped */
+  hype(h, f) {
+    if (this.g.attract || !this.hypeEl || (this.hypeT > 0.5 && h.p < this.hypeP)) return;
+    const E = this.hypeEl; E.className = 'hype'; void E.offsetWidth; E.className = 'hype on p' + Math.min(3, Math.floor(h.p / 3));
+    E.style.setProperty('--c', f ? hex(f.color) : '#ffe25a');
+    E.innerHTML = (f ? `<img src="${this.portrait(f.charKey, this.pals?.[f.slot] ?? 0)}">` : '') + `<div><b>${h.text}</b>${h.sub ? `<small>${h.sub}</small>` : ''}</div>`;
+    this.hypeT = 1.9; this.hypeP = h.p;
+  }
+  /** three cards for the last player (twists.js). Redrawn only when the choice moves */
+  twistPick(P) {
+    this.pickEl?.remove(); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none';
+    const E = (this.pickEl = el('div', 'pick interactive')); E.style.setProperty('--pcol', hex(P.who.color));
+    E.innerHTML = `<div class="ph"><img src="${this.portrait(P.who.charKey, this.pals?.[P.who.slot] ?? 0)}"><span><b>${P.who.name}</b> is last: ${P.bot ? 'choosing the rule…' : 'pick the rule!'}</span></div>`;
+    const row = el('div', 'cards'); P.cards.forEach((k, i) => { const T = TWISTS[k], c = el('div', 'tw', `<i>${T.icon}</i><b>${T.name}</b><small>${T.line}</small>`); c.style.setProperty('--tc', T.color); c.onclick = () => { if (!P.bot) P.choose(i); }; row.append(c); });
+    E.append(row, el('div', 'pt', '<i></i>')); this.layers.hud.append(E); this.pickState = '';
+  }
+  _pick() {
+    const P = this.g.match?.pick; if (!P) { if (this.pickEl) { this.pickEl.remove(); this.pickEl = null; } return; }
+    if (!this.pickEl) return;
+    const key = P.i + '|' + P.done; if (key !== this.pickState) {
+      if (this.pickState) this.g.audio.play(P.done ? 'powerup_pickup' : 'ui_hover');
+      this.pickState = key; [...this.pickEl.querySelectorAll('.tw')].forEach((c, i) => { c.className = 'tw' + (i === P.i ? ' on' : '') + (P.done ? (i === P.i ? ' got' : ' lost') : ''); });
+    }
+    this.pickEl.querySelector('.pt i').style.width = P.done ? '0' : Math.max(0, 100 * (1 - P.t / (P.bot ? 1.5 : 6))) + '%';
+  }
+  twistOn(T, now = false) { if (this.twistEl) { this.twistEl.innerHTML = `${T.icon} ${T.name}`; this.twistEl.style.setProperty('--tc', T.color); this.twistEl.classList.add('on'); } if (!now) this.twistNow = T; }
+  /** the replay: bars top and bottom, everything else out of the way */
+  replay(on, by, v) {
+    this.layers.hud.classList.toggle('replaying', on); this.layers.touch.classList.toggle('replaying', on); this.repEl?.remove(); this.repEl = null;
+    if (on) { this.repEl = el('div', 'replay', `<i></i><i></i><b>REPLAY</b><span><em style="color:${hex(by.color)}">${by.def.name}</em> on <em style="color:${hex(v.color)}">${v.def.name}</em></span>`); this.root.append(this.repEl); }
+  }
+  /** a toast at a place in the world instead of over a fighter (ghosts) */
+  toastAt(p, text, cls = '') { this.toast({ center: (o) => o.set(p.x, p.y - 0.6, p.z) }, text, cls); }
+  roundIntro(r) { if (this.g.attract) return; const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
+    const need = this.g.settings.roundsToWin - 1, mp = need > 0 && !M.rules?.coop ? this.g.fighters.filter((f) => (M.wins.get(f) || 0) === need) : [];
+    if (mp.length) this.g.later(1.55, () => { if (this.g.match === M && M.state === 'intro') this.hype({ p: 1, text: 'MATCH POINT!', sub: mp.length > 1 ? mp.map((f) => f.name).join(' and ') + ' need one more' : 'one more star and it is over' }, mp.length === 1 ? mp[0] : null); });
+ const w = this.g.arena?.world?.label; this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
   fight() { if (this.g.attract) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
-  roundEnd(w, m) {
+  roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
     const R = m.result || {};
     if (R.team !== undefined) this.banner(`${TEAM_NAMES[R.team]} TEAM WINS`, hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
@@ -316,12 +357,18 @@ export class UI {
     if (R.coop) p.innerHTML = `<h2 style="color:${R.won ? '#7ee07a' : '#e8473a'};text-shadow:0 3px 0 #3a2418">${R.won ? 'VICTORY!' : 'GAME OVER'}</h2><div class="champ">${MODES[data.mode]?.label || ''} · score ${R.score}</div>`;
     else if (data.team !== undefined) p.innerHTML = `<h2 style="color:${hex(TEAM_COLORS[data.team])};text-shadow:0 3px 0 #3a2418">${TEAM_NAMES[data.team]} TEAM WINS!</h2><div class="champ">${MODES[data.mode]?.label || ''}</div>`;
     else p.innerHTML = `<h2 style="color:${hex(c.color)};text-shadow:0 3px 0 #3a2418">${c.name} IS CHAMPION!</h2><div class="champ">${c.def.name}</div>`;
-    const t = el('table');
-    t.innerHTML = '<tr><th></th><th>Rounds</th><th>KOs</th><th>Falls</th><th>Damage</th><th>Throws</th></tr>' +
-      data.rows.map((r) => `<tr class="row"><td><b style="color:${hex(r.f.color)}">●</b> ${r.f.name} · ${r.f.def.name}</td><td>${r.wins}</td><td>${r.kos}</td><td>${r.falls}</td><td>${Math.round(r.damage)}</td><td>${r.throws}</td></tr>`).join('');
-    p.append(t);
+    if (R.coop) {
+      const t = el('table');
+      t.innerHTML = '<tr><th></th><th>KOs</th><th>Falls</th><th>Damage</th><th>Throws</th></tr>' +
+        data.rows.map((r) => `<tr class="row"><td><b style="color:${hex(r.f.color)}">●</b> ${r.f.name} · ${r.f.def.name}</td><td>${r.kos}</td><td>${r.falls}</td><td>${Math.round(r.damage)}</td><td>${r.throws}</td></tr>`).join('');
+      p.append(t);
+    } else {
+      const A = awards(data.rows), pod = el('div', 'podium');
+      data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${r.kos} KO · ${r.falls} falls</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
+      p.append(pod);
+    }
     const row = el('div', 'row-btns');
-    const bs = [this.button('REMATCH', () => { this.g.startMatch(this.g.match.players); this.buildHUD(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
+    const bs = [this.button('REMATCH', () => { if (this.g.settings.party) this.g.settings.mode = this.g.newParty(); this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
       this.button('CHANGE FIGHTERS', () => this.lobby()), this.button('TITLE', () => { this.slots = [null, null, null, null]; this.g.match = null; this.title(); })];
     row.append(...bs); p.append(row); L.append(p);
     this.setNav(bs);
@@ -367,7 +414,8 @@ export class UI {
     });
   }
   update(dt) {
-    this._pops(dt);
+    this._pops(dt); this._pick();
+    if (this.hypeT > 0 && !this.g.replay?.playing && (this.hypeT -= dt) <= 0) { this.hypeEl.classList.remove('on'); this.hypeP = 0; }
     const E = this.edges();
     if (E.some((e) => e.any || e.ok)) this.g.audio.resume();
     if (this.mode === 'lobby') this._lobbyInput(E);
@@ -395,7 +443,7 @@ export class UI {
       bar.style.width = (hp * 100).toFixed(0) + '%';
       bar.className = hp < 0.3 ? 'low' : hp < 0.6 ? 'mid' : '';
       const rules = m.rules, txt = rules?.cardText(f);
-      const lv = txt ? `<span class="mscore">${txt}</span>` : Array.from({ length: rules?.lives ?? g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
+      const G = f.ghost, back = G && RETURNS.has(rules?.key) && !g.ghosts.back.has(f), lv = G ? `<span class="gst">👻${back ? '●'.repeat(Math.min(GHOST.need, G.hits)) + '○'.repeat(Math.max(0, GHOST.need - G.hits)) : ''}</span>` : txt ? `<span class="mscore">${txt}</span>` : Array.from({ length: rules?.lives ?? g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
       if (c.dataset.lv !== lv) { c.dataset.lv = lv; c.querySelector('.lives').innerHTML = lv; }
       c.querySelector('.wins').textContent = '★'.repeat(m.wins.get(f) || 0);
       c.querySelector('.buffs').textContent = (f.buffs.gloves > 0 ? '🥊' : '') + (f.buffs.bombs > 0 ? '💣×3' : '');
@@ -414,12 +462,13 @@ export class UI {
         if (q.ready && c.dataset.sg !== '1') { c.dataset.sg = '1'; if (!f.isBot && m.state === 'fight') g.audio.play('powerup_pickup', { vol: 0.35, pitch: 1.5 }); } else if (!q.ready) c.dataset.sg = '';
         if (f.dev === 'touch' || (!f.isBot && g.input.touch.active)) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); }
       }
-      c.classList.toggle('out', f.lives <= 0 && !f.alive);
+      c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
+      if (c.dataset.sk !== f.sigKey) { c.dataset.sk = f.sigKey; c.querySelector('.sig b').textContent = f.S.name; }
     });
     const left = Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
     this.timerEl.textContent = m.rules?.coop ? m.rules.cardText() : m.rules?.teams ? `${m.rules.teamScore[0]} : ${m.rules.teamScore[1]}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     this.timerEl.classList.toggle('hurry', left < 15);
-    if (m.state === 'intro' && !g.attract) {
+    if (m.state === 'intro' && !g.attract && !m.pick) {
       const n = Math.ceil(m.introT - m.t);
       if (n !== this._lastCount && n > 0 && n <= 3) { this._lastCount = n; this.banner(String(n), '#ffffff', '', 0.8); g.audio.play('countdown_tick'); }
     } else this._lastCount = null;

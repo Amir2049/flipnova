@@ -77,7 +77,7 @@ export class Fighter {
     game.scene.add(model);
     this.clay = new ClayDamage(model, model.userData.clayFx);
     this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion, raised: this.def.raised, persona: this.charKey });
-    this.P = PERSONA[this.charKey] || PERSONA.titan; this.S = SIGNATURES[this.charKey] || SIGNATURES.titan;
+    this.P = PERSONA[this.charKey] || PERSONA.titan; this.borrowMove(null);
     this.sig = new SigState(); this.taunt = null; this.combo = { n: 0, t: 0 }; this.fin = null; this.sunk = false; this.sink = 0; this.bubble = null;
     this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.def.girth ?? 0.95 });
     this._measureRig();
@@ -265,16 +265,24 @@ export class Fighter {
     this.game.audio.play('powerup_spawn', { pos: p, vol: 0.6 });
   }
 
+  /** STOLEN MOVES (twists.js): fight with another fighter's signature, wind-up and all; null = your own again */
+  borrowMove(key) {
+    const own = PERSONA[this.charKey] || PERSONA.titan, k = key && PERSONA[key] && SIGNATURES[key] ? key : this.charKey, Q = PERSONA[k] || own;
+    this.sigKey = k; this.S = SIGNATURES[k] || SIGNATURES.titan; this.anim.P = k === this.charKey ? own : { ...own, charge: Q.charge, go: Q.go };
+  }
+
   // ------------------------------------------------------------------ fixed-step update
   step(dt) {
     const g = this.game;
+    const gr = this.effects.mod('grav');                      // MOON CLAY: part of the pull is given back while he is in the air
+    if (gr < 1 && this.alive && !this.grounded && !this.heldBy && !this.bubble && !(this.ragdoll.active && !this.ragdoll.pinned)) { const v = this.body.linvel(), up = 20 * (1 - gr) * dt; if (Math.abs(v.y) > 0.3) { if (this.odeI !== undefined) g.ode.addVel(this.odeI, 0, up, 0); else this.body.setLinvel({ x: v.x, y: v.y + up, z: v.z }, true); } }
     this.punchCD -= dt; this.jumpCD -= dt; this.invuln -= dt; this.stun -= dt;
     { const e = this.emo; e.grudge = Math.max(0, e.grudge - dt); e.gloat = Math.max(0, e.gloat - dt); e.laugh = Math.max(0, e.laugh - dt); e.surprise = Math.max(0, e.surprise - dt); }
     const B = this.buffs;
     B.gloves -= dt; B.bombs -= dt;
     if (B.typeT > 0 && (B.typeT -= dt) <= 0) B.type = 'normal';
     this.bombCap = this.game.settings.fistsOnly ? 0 : B.bombs > 0 ? 3 : 1;   // fists-only rule: no bombs
-    if (B.frozen > 0) { B.frozen -= dt; Object.assign(this.input, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false }); }
+    if (B.frozen > 0) { this._crackIce(); B.frozen -= dt; Object.assign(this.input, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false }); }
     if (B.curseT > 0 && this.alive) {
       B.curseT -= dt;
       // cursed: touching another fighter sets it off early (curse_material)
@@ -298,19 +306,27 @@ export class Fighter {
     this.prev = { ...inp };
   }
 
+  /** in the ice of a bomb every new press cracks it (freeze tag's ice, 999 s, is only for friends to break) */
+  _crackIce() {
+    const inp = this.input, g = this.game, B = this.buffs, on = inp.jump || inp.punch || inp.grab || inp.bomb, was = this.iceHeld; this.iceHeld = on;
+    if (!on || was || B.frozen > 60 || this.state !== 'normal') return;
+    B.frozen -= 0.42; this.anim.squashV += 1.2; const c = this.center(new THREE.Vector3()), out = B.frozen <= 0;
+    g.vfx.chunks(c.x, c.y + 0.2, c.z, 0xcdeeff, out ? 14 : 2); g.audio.play(out ? 'crate_break' : 'crate_hit', { pos: c, vol: out ? 0.8 : 0.35, pitch: out ? 1.4 : 2 });
+    if (out) g.log('ice_broken', { who: this.name });
+  }
   /** signature move, taunt, bubble: what the hands are busy with (signature.js) */
   _sigStep(dt, pressed) {
     const g = this.game, inp = this.input, q = this.sig, S = this.S;
     if (this.bubble) { const m = inp.jump || inp.punch; if (m && !this.bubble.held) { this.bubble.mash++; this.anim.squashV += 1.5; } this.bubble.held = m; Object.assign(inp, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, taunt: false }); }
     const can = this.stun <= 0 && !this.holding && !this.heldBy && !this.bubble && this.buffs.frozen <= 0;
-    const was = q.phase, t0 = q.t;
+    const was = q.phase, t0 = q.t; q.cd -= dt * (this.effects.mod('sigRate') - 1);   // SHOWTIME: the wait runs faster
     const ev = q.step(dt, { held: inp.punch && !this.enemy, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0), can, dur: S.dur });
     if (ev === 'charge') { this.sigYaw = null; g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 0.9, pitch: 1.5 }); this.anim.faces.push(this.P.face.charge, SIG.max, 6); }
     else if (ev === 'cancel') { this.anim.faces.clear(); g.log('sig_cancel', { who: this.name }); }
     else if (ev === 'fire') {
       this.anim.faces.clear(); this.anim.faces.push(this.P.face.go, S.dur + 0.2, 6);
       this.stats.sigs = (this.stats.sigs || 0) + 1; g.sigs.counts[this.charKey] = (g.sigs.counts[this.charKey] || 0) + 1;
-      g.ui?.toast?.(this, S.name + '!', 'sig'); g.log('sig', { who: this.name, move: this.charKey, u: +q.u.toFixed(2) });
+      g.ui?.toast?.(this, S.name + '!', 'sig'); g.log('sig', { who: this.name, move: this.sigKey, u: +q.u.toFixed(2) });
       this.action = null; S.start?.(this, g, q.u);
     } else if (ev === 'end') S.end?.(this, g, q.u);
     if (was === 'go' && ev !== 'end') {
@@ -332,7 +348,7 @@ export class Fighter {
       this._clipSfx(this.P.taunt, a, T.t);
       if (!can || Math.hypot(inp.mx, inp.mz) > 0.3 || inp.jump || inp.punch || inp.grab || inp.bomb || !this.grounded) this.taunt = null;
       else if (T.t >= T.dur) {
-        this.taunt = null; q.hype(); g.audio.play('crowd_cheer', { pos: this.body.translation(), vol: 0.35 }); g.log('taunt_done', { who: this.name });
+        this.taunt = null; this.stats.taunts++; q.hype(); g.audio.play('crowd_cheer', { pos: this.body.translation(), vol: 0.35 }); g.log('taunt_done', { who: this.name });
         const c = this.center(new THREE.Vector3());
         g.vfx.stars({ x: c.x, y: c.y, z: c.z }, 7);
         for (const o of g.fighters) if (o !== this && o.state === 'normal' && o.center(_v).distanceTo(c) < 6) { o.emo.grudge = 3; o.emo.grudgeOn = this; }
@@ -700,6 +716,7 @@ export class Fighter {
     const g = this.game;
     if (!this.alive || this.invuln > 0 || this.sunk) return;
     if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
+    dmg *= this.effects?.mod('hurt') ?? 1;        // GLASS JAWS
     const km = this.effects?.mod('knock') ?? 1;   // Kiln Gifts: a giant shrugs hits off, a shrunk one flies
     if (km !== 1) dv = { x: dv.x * km, y: dv.y * km, z: dv.z * km };
     // shield takes the hit first (spaz.py HitMessage); a fully absorbed hit has no knock-back either
@@ -719,6 +736,7 @@ export class Fighter {
     if (cause === 'impact' && dmg >= this.hp && this.hp > 0) dmg = Math.max(dmg - 200, this.hp - 10);
     // spaz.py: if we're cursed, *any* damage blows us up (0.05 s later)
     if (dmg > 0 && this.buffs.curseT > 0 && !this._curseFuse) { this._curseFuse = true; g.later(0.05, () => { this._curseFuse = false; if (this.buffs.curseT > 0) this.curseExplode(); }); }
+    this.stats.taken = (this.stats.taken || 0) + Math.min(this.hp, dmg);
     this.hp = Math.max(0, this.hp - dmg);
     if (this.hp > 0) this.oneHit = false;   // spazbot.get_death_points: a kill in one hit is worth double
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark

@@ -108,7 +108,7 @@ export class Bot {
    *  bubble; and show off after a knock-out when nobody is near enough to spoil it */
   _sigTick(dt, o, rng) {
     const f = this.f, g = this.g, q = f.sig;
-    if (f.bubble) { o.punch = Math.floor(g.time * (2.5 + 3 * this.skill)) % 2 === 0; return; }
+    if (f.bubble || (f.buffs.frozen > 0 && f.buffs.frozen < 60)) { o.punch = Math.floor(g.time * (2.5 + 3 * this.skill)) % 2 === 0; return; }
     if (f.enemy) return;
     const me = f.center(_b), mx = me.x, mz = me.z;
     if (f.emo.gloat > 1.2 && !this.showedOff) {
@@ -128,12 +128,12 @@ export class Bot {
       const c = K.on.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1;
       if (this.chain && d < 1.9 && g.arena.inside(mx + dx / d * 0.8, mz + dz / d * 0.8, 0.3)) { o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false; o.punch = f.punchCD < 0.1 && !f.prev.punch; return; }
     } else K.was = 0;
-    const S = SIGNATURES[f.charKey]; if (!S || f.holding || this.busy) return;
+    const S = f.S; if (!S || f.holding || this.busy) return;
     const e = this.target(me); if (!e) return;
     const c = e.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1, off = Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz)));
     const [r0, r1] = S.reach, ok = e.state === 'normal' && !(e.invuln > 0) && !e.bubble && d > r0 && d < r1 && Math.abs(c.y - me.y) < 1.1;
     // a leap must land on something
-    const safe = f.charKey !== 'relampago' || g.arena.inside(mx + dx / d * 4.6, mz + dz / d * 4.6, 0.4);
+    const safe = f.sigKey !== 'relampago' || g.arena.inside(mx + dx / d * 4.6, mz + dz / d * 4.6, 0.4);
     if (q.phase === 'charge') {
       o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false;
       if (!g.arena.inside(mx + dx / d * 0.7, mz + dz / d * 0.7, 0.4)) { o.mx *= 0.05; o.mz *= 0.05; }
@@ -207,7 +207,15 @@ export class Bot {
         // carry it away from whoever is closest; keep to solid ground
         const e = goal.from?.alive ? goal.from : this.target(me);
         if (e) { const c = e.center(); const away = Math.atan2(me.x - c.x, me.z - c.z);
-          for (const da of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1]) { const gx = me.x + Math.sin(away + da) * 3, gz = me.z + Math.cos(away + da) * 3; if (g.arena.inside(gx, gz, 2.0)) { this.moveTo(me, gx, gz, 1); return; } } }
+          // the way out that leaves the most room: far from him, ground under it, and not into a corner. Standing still is never it
+          let best = null, bs = -1e9;
+          for (const da of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5]) {
+            const sx = Math.sin(away + da), sz = Math.cos(away + da); if (!g.arena.inside(me.x + sx * 1.2, me.z + sz * 1.2, 0.7) && !g.arena.shape?.onPlanks(me.x, me.z, sx, sz)) continue;
+            const gx = me.x + sx * 3, gz = me.z + sz * 3, room = g.arena.inside(gx, gz, 0.4) ? Math.min(2, g.arena.edgeDistance(gx, gz)) : -2;
+            const q = Math.hypot(gx - c.x, gz - c.z) + 1.6 * room + 0.8 * (sx * this.stick.x + sz * this.stick.z); if (q > bs) { bs = q; best = [gx, gz]; }
+          }
+          if (best) this.moveTo(me, best[0], best[1], 1); else { const [hx, hz] = g.arena.homeFor(me.x, me.z); this.moveTo(me, hx, hz, 1); }
+          return; }
         this.setStick(0, 0, 0); return;
       } else if (goal.lob) {
         // Target Practice: stand 5 m off the target, face it, pick a bomb up and throw it
@@ -374,6 +382,11 @@ export class Bot {
     const f = this.f, g = this.g;
     let { x, z } = this.stick;
     const mag = Math.hypot(x, z);
+    // pushing and not getting anywhere (a mushroom or a rock in the way, often with someone in his arms): go round it
+    const T = (this.stuck ??= { t: g.time, x: 0, z: 0, till: 0, side: 1 }), at = f.body.translation();
+    if (mag < 0.5 || f.state !== 'normal' || Math.hypot(at.x - T.x, at.z - T.z) > 0.3) { T.t = g.time; T.x = at.x; T.z = at.z; }
+    else if (g.time - T.t > 0.9) { T.t = g.time; T.till = g.time + 0.7; T.side = -T.side; }
+    if (g.time < T.till && mag > 0.01) { const c = Math.cos(1.35), q = Math.sin(1.35) * T.side, nx = x * c - z * q; z = x * q + z * c; x = nx; }
     if (mag > 0.01) {
       const me = f.center(_a), lv = f.body.linvel();
       const carrying = f.holding && f.holding.ent?.kind !== 'bomb' && !MODE_OBJ.has(f.holding.ent?.kind);
@@ -387,7 +400,9 @@ export class Bot {
         o.walk = true;
         return;
       }
-      if (!g.arena.inside(nx, nz, carrying ? -0.2 : 0.35)) {
+      const pl = carrying ? null : g.arena.shape?.onPlanks(me.x, me.z, x, z);
+      if (pl) { x = pl.x; z = pl.z; }                             // on a bridge: along it. (Looking ahead saw only the drop, and bots danced in the middle for ever)
+      else if (!g.arena.inside(nx, nz, carrying ? -0.2 : 0.35)) {
         // slide along the edge if possible, else stop and turn for home
         let ok = false;
         for (const da of [0.7, -0.7, 1.4, -1.4]) {
