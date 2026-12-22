@@ -25,9 +25,9 @@ class Wire {
   constructor() { this.onOpen = this.onMsg = this.onClose = this.onError = () => {}; this.lanes = {}; this.open = false; this.dead = false; }
   _lane(c) {
     const k = c.label === 'in' ? 'in' : 'ctl', mine = () => this.lanes[k] === c && !this.dead; this.lanes[k] = c;
-    c.on('data', (d) => { if (mine() && this.kind === 'peer') this.onMsg(k, d); });
+    c.on('data', (d) => { if (mine() && this.kind === 'peer') { this.heard = true; this.onMsg(k, d); } });
     c.on('open', () => { if (mine() && !this.open && this.kind === 'peer' && this.lanes.ctl?.open && this.lanes.in?.open) { this.open = true; this.openAt = Date.now(); this.onOpen(); } });
-    const gone = () => { if (!mine() || this.kind !== 'peer') return; if (this.open) this._gone(); else { this.lanes = {}; this.onPeerFail?.(); } };   // never opened: only this attempt is over
+    const gone = () => { if (!mine() || this.kind !== 'peer') return; if (this.open && this.heard) this._gone(); else { this.open = false; this.lanes = {}; this.onPeerFail?.(); } };   // never opened: only this attempt is over
     c.on('close', gone); c.on('error', gone); c.on('iceStateChanged', (s) => { if (s === 'failed' || s === 'closed') gone(); });
   }
   _gone() { if (this.dead) return; this.dead = true; this.onClose(this.open); this._end(); }
@@ -46,7 +46,7 @@ class Wire {
   }
   /** the web socket, renewed when it drops (a phone that went to another app) */
   _relay(code, me, onMsg) {
-    const T = 'claybrawl26/' + code + '/', make = () => { if (this.dead) return; this.relay = new Relay('wss://public.cloud.shiftr.io', 'public', 'public', T + me, T + (me === 'h' ? 'g' : 'h'), { onReady: () => this.onRelay?.(), onDown: () => setTimeout(make, 1500), onText: (t) => { let m; try { m = JSON.parse(t); } catch { return; } if (m && !this.dead) onMsg(m); } }); }; make();
+    const T = 'claybrawl26/' + code + '/', make = () => { if (this.dead) return; this.relay = new Relay('wss://public.cloud.shiftr.io', 'public', 'public', T + me, T + (me === 'h' ? 'g' : 'h'), { onReady: () => this.onRelay?.(), onDown: () => setTimeout(make, 800), onText: (t) => { let m; try { m = JSON.parse(t); } catch { return; } if (m && !this.dead) onMsg(m); } }); }; make();
   }
   _overRelay(session) { this.box = new Map(); this.outN = this.inN = 0; clearInterval(this.again); this.again = setInterval(() => { for (const [n, d] of this.box) this._say('ctl', d, n); }, 700); this.kind = 'relay'; this.session = session; this.lanes = {}; this.open = true; this.openAt = Date.now(); this.onOpen(); }
   close() { this.dead = true; setTimeout(() => this._end(), 50); this.bc?.close(); }
@@ -55,7 +55,7 @@ export function hostWire(code) {
   const w = new Wire(); w.kind = 'peer'; let told = false; const ready = () => { if (!told && !w.dead) { told = true; w.onReady?.(); } };
   w.onRelay = ready;
   w._relay(code, 'h', (m) => {
-    if (m.k === 'hello' && typeof m.s === 'string') { if (m.s !== w.session && w.open && !(w.kind === 'peer' && Date.now() - w.openAt < 6000)) return; w.session ??= m.s; w.relay.text(JSON.stringify({ k: 'ok', s: m.s })); if (m.s !== w.session || w.kind !== 'relay') w._overRelay(m.s); }
+    if (m.k === 'hello' && typeof m.s === 'string') { if (m.s !== w.session && w.open && !(w.kind === 'peer' && (!w.heard || Date.now() - w.openAt < 6000))) return; w.session ??= m.s; w.relay.text(JSON.stringify({ k: 'ok', s: m.s })); if (m.s !== w.session || w.kind !== 'relay') w._overRelay(m.s); }
     else if (w.kind === 'relay' && m.s === w.session) w._hear(m);
   });
   ice().then((config) => {
@@ -67,15 +67,15 @@ export function hostWire(code) {
   return w;
 }
 export function joinWire(code) {
-  const w = new Wire(), session = newCode() + newCode(); w.kind = 'peer'; let tries = 0, hello = false, missing = 0; const t0 = Date.now(), late = () => Date.now() - t0;
-  const knock = () => { if (w.open || w.dead) return; w.kind = 'relay'; w.lanes = {}; hello = true; w.session = session; w._say('hello'); };           // from here on only the web socket
+  const w = new Wire(), session = newCode() + newCode(); w.kind = 'peer'; let tries = 0, hello = false, missing = 0, awake = 0, last = Date.now(), dialled = 0, knocked = 0; const late = () => awake;       // (time counts only while this page is running: a phone may be busy for seconds with loading)
+  const knock = () => { if (w.open || w.dead) return; w.kind = 'relay'; w.lanes = {}; if (!hello) knocked = awake; hello = true; w.session = session; w._say('hello'); };           // from here on only the web socket
   w._relay(code, 'g', (m) => { if (m.s !== session || !hello) return; if (m.k === 'ok') { if (!w.open) w._overRelay(session); } else if (w.open) w._hear(m); });
   ice().then((config) => {
-    if (w.dead) return; const p = (w.peer = new Peer({ config })), dial = () => { if (w.open || w.dead || hello || p.destroyed) return; tries++; w.dialAt = Date.now(); w.lanes = {}; w._lane(p.connect(PRE + code, { label: 'ctl', reliable: true, serialization: 'json' })); w._lane(p.connect(PRE + code, { label: 'in', reliable: false, serialization: 'json' })); };
+    if (w.dead) return; const p = (w.peer = new Peer({ config })), dial = () => { if (w.open || w.dead || hello || p.destroyed) return; tries++; dialled = awake; w.lanes = {}; w._lane(p.connect(PRE + code, { label: 'ctl', reliable: true, serialization: 'json' })); w._lane(p.connect(PRE + code, { label: 'in', reliable: false, serialization: 'json' })); };
     p.on('open', dial); w.onPeerFail = () => { if (!missing) knock(); };
-    p.on('error', (e) => { if (w.open || w.dead || hello) return; if (e.type === 'peer-unavailable') { if (missing !== tries) { missing = tries; setTimeout(() => { if (late() < 9000) dial(); else knock(); }, 2500); } } else knock(); });
+    p.on('error', (e) => { if (w.open || w.dead || hello) return; if (e.type === 'peer-unavailable') { if (missing !== tries) { missing = tries; setTimeout(() => { if (tries < 2) dial(); else knock(); }, 2500); } } else knock(); });
   });
-  w.timer = setInterval(() => { if (w.open || w.dead) return; if (hello) knock(); else if (Date.now() - (w.dialAt || t0) > 7000) knock(); if (late() > 24000) w.onError(missing ? 'peer-unavailable' : 'timeout'); }, 700);
+  w.timer = setInterval(() => { const now = Date.now(); awake += Math.min(600, now - last); last = now; if (w.open || w.dead) return; if (hello) knock(); else if (awake - dialled > 7000) knock(); if (late() > 28000 || (missing && hello && w.relay?.up && awake - knocked > 10000)) w.onError(missing ? 'peer-unavailable' : 'timeout'); }, 500);
   return w;
 }
 /** two tabs of one browser (?net=local): for the automatic tests, no server. lag in ms, loss 0..1 */
