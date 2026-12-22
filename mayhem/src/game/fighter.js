@@ -14,6 +14,8 @@ import { shieldAbsorb } from './powerups.js';
 import { newTurnState, turnStep, resetTurn } from './spazTurn.js';
 import { ClayDamage, FLAT } from './clayDamage.js';
 import { EffectSet } from './effects.js';
+import { SIG, SigState, SIGNATURES, BUBBLE } from './signature.js';
+import { PERSONA, clipOf } from './moves.js';
 
 export const TUNE = {
   hp: 1000,
@@ -45,6 +47,10 @@ export const TUNE = {
   respawn: 2.2, invuln: 1.6,
 };
 
+/** COMBO: a punch within `chain` s of the last one that landed goes on with the other hand; the third is his own
+ *  finisher (moves.js `finisher`): slower to start, 1.6x the damage, and it puts them down. */
+export const COMBO = { chain: 0.65, wind: 0.06, dmg: 1.6, knock: 1.35, ko: 0.6, cd: 0.6, reach: 2.0, step: 6.5 };
+
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 const _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _fistT = new THREE.Vector3(), _fistW = new THREE.Vector3();
 // Ballistica body masses (rigid_body.cc: density 5 x mult; prop_node.cc shapes; spaz tuning "1.392 in all")
@@ -62,7 +68,7 @@ export class Fighter {
     this.color = new THREE.Color(o.color ?? 0xffffff);
     this.isBot = !!o.isBot;
     this.palette = o.palette || {};
-    this.input = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
+    this.input = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, taunt: false };
     this.prev = { ...this.input };
     this.scale = this.def.scale;
 
@@ -70,7 +76,9 @@ export class Fighter {
     model.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } });
     game.scene.add(model);
     this.clay = new ClayDamage(model, model.userData.clayFx);
-    this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion, raised: this.def.raised });
+    this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion, raised: this.def.raised, persona: this.charKey });
+    this.P = PERSONA[this.charKey] || PERSONA.titan; this.S = SIGNATURES[this.charKey] || SIGNATURES.titan;
+    this.sig = new SigState(); this.taunt = null; this.combo = { n: 0, t: 0 }; this.fin = null; this.sunk = false; this.sink = 0; this.bubble = null;
     this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.def.girth ?? 0.95 });
     this._measureRig();
     this._resetPunch();
@@ -248,6 +256,7 @@ export class Fighter {
     this.invuln = TUNE.invuln;
     this.clay.clear();
     this.holding = null; this.heldBy = null;
+    this.sig.reset(); this.taunt = null; this.combo = { n: 0, t: 0 }; this.fin = null; this.sunk = false; this.sink = 0; this.bubble = null; this.sulkT = null; this.anim.hideHand = null; this.anim.faces.clear(); this.anim.dangle.reset();
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
     this.effects.clear();
     this.setVisible(true);
@@ -277,6 +286,8 @@ export class Fighter {
     const pressed = (k) => inp[k] && !prev[k];
     const released = (k) => !inp[k] && prev[k];
 
+    this.combo.t -= dt;
+    if (this.state === 'normal') this._sigStep(dt, pressed);
     if (this.state === 'normal') this._stepNormal(dt, pressed, released);
     else if (this.state === 'ko') { if (this.odeI !== undefined) this._stepKOOde(dt); else this._stepKO(dt, pressed); }
     // falling off the world
@@ -286,6 +297,53 @@ export class Fighter {
     }
     this.prev = { ...inp };
   }
+
+  /** signature move, taunt, bubble: what the hands are busy with (signature.js) */
+  _sigStep(dt, pressed) {
+    const g = this.game, inp = this.input, q = this.sig, S = this.S;
+    if (this.bubble) { const m = inp.jump || inp.punch; if (m && !this.bubble.held) { this.bubble.mash++; this.anim.squashV += 1.5; } this.bubble.held = m; Object.assign(inp, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, taunt: false }); }
+    const can = this.stun <= 0 && !this.holding && !this.heldBy && !this.bubble && this.buffs.frozen <= 0;
+    const was = q.phase, t0 = q.t;
+    const ev = q.step(dt, { held: inp.punch && !this.enemy, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0), can, dur: S.dur });
+    if (ev === 'charge') { this.sigYaw = null; g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 0.9, pitch: 1.5 }); this.anim.faces.push(this.P.face.charge, SIG.max, 6); }
+    else if (ev === 'cancel') { this.anim.faces.clear(); g.log('sig_cancel', { who: this.name }); }
+    else if (ev === 'fire') {
+      this.anim.faces.clear(); this.anim.faces.push(this.P.face.go, S.dur + 0.2, 6);
+      this.stats.sigs = (this.stats.sigs || 0) + 1; g.sigs.counts[this.charKey] = (g.sigs.counts[this.charKey] || 0) + 1;
+      g.ui?.toast?.(this, S.name + '!', 'sig'); g.log('sig', { who: this.name, move: this.charKey, u: +q.u.toFixed(2) });
+      this.action = null; S.start?.(this, g, q.u);
+    } else if (ev === 'end') S.end?.(this, g, q.u);
+    if (was === 'go' && ev !== 'end') {
+      if (!can && !this.sunk) { q.end(); S.end?.(this, g, q.u); }       // hit out of it
+      else {
+        if (S.beats) S.beats.forEach((b, i) => { if (t0 < b && q.t >= b) S.beat(this, g, i, q.u); });
+        if (S.step?.(this, g, dt, q.t, q.u)) { q.end(); S.end?.(this, g, q.u); }
+      }
+    }
+    if (q.phase) {
+      const k = q.phase === 'charge' ? SIG.slow : S.root ? 0 : S.steer ?? 0.4;
+      inp.mx *= k; inp.mz *= k; inp.jump = inp.punch = inp.grab = inp.bomb = false;
+      this.prev.punch = true;                                              // letting go is not a new punch
+    }
+    // taunt: a promise you cannot keep if someone hits you
+    if (pressed('taunt') && !this.taunt && can && this.grounded && !q.phase && !this.action) { this.taunt = { t: 0, dur: this.P.taunt.dur }; g.log('taunt', { who: this.name }); }
+    if (this.taunt) {
+      const T = this.taunt, a = T.t; T.t += dt;
+      this._clipSfx(this.P.taunt, a, T.t);
+      if (!can || Math.hypot(inp.mx, inp.mz) > 0.3 || inp.jump || inp.punch || inp.grab || inp.bomb || !this.grounded) this.taunt = null;
+      else if (T.t >= T.dur) {
+        this.taunt = null; q.hype(); g.audio.play('crowd_cheer', { pos: this.body.translation(), vol: 0.35 }); g.log('taunt_done', { who: this.name });
+        const c = this.center(new THREE.Vector3());
+        g.vfx.stars({ x: c.x, y: c.y, z: c.z }, 7);
+        for (const o of g.fighters) if (o !== this && o.state === 'normal' && o.center(_v).distanceTo(c) < 6) { o.emo.grudge = 3; o.emo.grudgeOn = this; }
+      }
+    }
+  }
+  _clipSfx(C, a, b) { if (C?.sfx) for (const [t, ev, pitch, vol] of C.sfx) if (a <= t && b > t) this.game.audio.play(ev, { pos: this.body.translation(), pitch, vol }); }
+  headPos(out) { return this.anim.bones.head.getWorldPosition(out); }
+  handPos(S, out) { return this.anim.bones['hand' + S].getWorldPosition(out); }
+  /** turn on the spot, now (after a teleport) */
+  faceNow() { resetTurn(this.turn, this.yaw); }
 
   _stepNormal(dt, pressed, released) {
     const g = this.game, b = this.body;
@@ -314,7 +372,7 @@ export class Fighter {
       const dur = { punch: PUNCH.steps * PUNCH.step, throw: 0.36 }[this.action] ?? 0.3;
       if (this.actionT > dur) this.action = null;
     }
-    if (this.stun > 0) return;
+    if (this.stun > 0 || this.sig.phase === 'go') return;
     // our rule (as in the ragdoll hold): picked up awake, a punch hurts the holder, who drops you
     // (spaz.py: any damage makes a spaz drop what it holds)
     if (this.heldBy && pressed('punch')) {
@@ -327,7 +385,9 @@ export class Fighter {
     }
     // Ballistica: with something in hand, punch, pick-up and bomb ALL throw it (SetPunchPressed /
     // SetPickupPressed / SetBombPressed -> Throw)
-    if (pressed('punch')) { if (this.holding) this.throwHeld(false); else if (this.punchCD <= 0) this._startPunch(); }
+    this.punchBuf = (this.punchBuf ?? 0) - dt;
+    if (pressed('punch')) { if (this.holding) this.throwHeld(false); else this.punchBuf = 0.18; }      // a press a little early still counts, once
+    if (this.punchBuf > 0 && this.punchCD <= 0 && !this.holding) { this.punchBuf = 0; this._startPunch(); }
     // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
     // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
     this.grabCD -= dt;
@@ -461,11 +521,26 @@ export class Fighter {
     // SpazNode::SetPunchPressed: left or right is picked by the spin, random when barely turning
     this.action = 'punch'; this.actionT = 0; this.punchHit = new Set();
     this.punchSteps = PUNCH.steps; this.punchMs = 0; this.punchStartT = this.game.time;
-    this.punchRight = Math.abs(this.aVelSm) < 0.3 ? Math.random() > 0.5 : this.aVelSm > 0;
+    const K = this.combo, last = this.punchRight;
+    K.n = K.t > 0 && !this.enemy ? K.n % 3 + 1 : 1; K.t = 0;
+    this.punchRight = K.n > 1 ? !last : Math.abs(this.aVelSm) < 0.3 ? Math.random() > 0.5 : this.aVelSm > 0;   // a combo swaps hands
+    this.fin = K.n === 3 ? this.P.finisher : null;
     this.side = this.punchRight ? -1 : 1;
     this.punchCD = this.buffs.gloves > 0 ? PUNCH.cooldownGloves : PUNCH.cooldown;
+    if (this.fin) {      // the finisher shows itself first: a longer wind-up, then a step into it
+      const w = COMBO.wind; this.punchMs = -w; this.actionT = -w; this.punchStartT += w; this.punchSteps += Math.round(w / PUNCH.step); this.punchCD = COMBO.cd;
+      }
+    if (K.n > 1 && K.on?.alive && this.grounded) {      // a combo steps in after the man it just hit: the last punch pushed him out of reach
+      const c = this.body.translation(), o = K.on.center(_v2), dx = o.x - c.x, dz = o.z - c.z, gap = Math.hypot(dx, dz) || 1;
+      if (gap < COMBO.reach && Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) < 1.1) {
+        const v = this.body.linvel(), s = clamp((gap - 0.62) / (this.fin ? 0.2 : 0.14), 0, COMBO.step);
+        if (s > v.x * dx / gap + v.z * dz / gap) this.body.setLinvel({ x: dx / gap * s, y: v.y, z: dz / gap * s }, true);
+        this.yaw = Math.atan2(dx, dz); this.turn.punchX = dx / gap; this.turn.punchZ = dz / gap;
+      }
+    }
+    this.anim.faces.push(this.fin ? 'roar' : 'grit', this.fin ? 0.45 : 0.26, 3);
     this.stats.punches++;
-    this.game.audio.play('punch_swing', { pos: this.body.translation(), vol: 0.55 });
+    this.game.audio.play('punch_swing', { pos: this.body.translation(), vol: this.fin ? 0.9 : 0.55, pitch: this.fin ? 0.75 : 0.95 + 0.1 * K.n });
     this.game.audio.play('effort_grunt', { pos: this.body.translation(), vol: 0.45, chance: 0.35 });
   }
 
@@ -516,6 +591,11 @@ export class Fighter {
     else if (punching) {
       // from the punching shoulder, pulled inward, lifted, then out along the punch direction
       this._bsLocal((P.shoulder[0] - P.inward) * m, P.shoulder[1] + P.lift, 0.05, tgt);
+      if (this.fin) {      // each finisher travels its own way to the same place
+        const p = clamp((ms - 88) / 80, 0, 1), k = this.rig.k, F = this.fin;
+        if (F === 'uppercut') tgt.y += k * (-0.3 + 0.42 * p); else if (F === 'hammer') tgt.y += k * (0.4 - 0.5 * p);
+        else if (F === 'hook') tgt.x += m * k * 0.34 * (1 - p); else if (F === 'backfist') tgt.x -= m * k * 0.34 * (1 - p);
+      }
       this._toWorld(tgt, _fistW);
       _fistW.x += this.punchDir.x * P.reach * this.rig.k; _fistW.z += this.punchDir.z * P.reach * this.rig.k;
       this._toLocal(_fistW, tgt);
@@ -545,14 +625,17 @@ export class Fighter {
     const linear = Math.hypot(torsoSpeed.x, torsoSpeed.y, torsoSpeed.z) < 0.01 ? 0 : this.pmLin;
     const hit = (extra) => punchHit({ power, angular: this.pmAng, linear, gloves: this.buffs.gloves > 0, mult: this.def.power, ...extra });
     let first = this.punchHit.size === 0;
+    const F = this.fin;
     for (const o of g.fighters) {
       if (o === this || !o.alive || this.punchHit.has(o) || o.heldBy === this) continue;
       if (o.bodyDistance(c) > r) continue;
       this.punchHit.add(o);
       const h = hit();
+      if (F) { h.hp *= COMBO.dmg; h.koTime = Math.max(h.koTime, COMBO.ko); }
       // RigidBody::ApplyImpulse: force along the fist's motion, y doubled, x1.8, for one step, on the
       // Ballistica body mass (1.392 kg for a whole spaz)
-      const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter * TUNE.punchKnock);
+      const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter * TUNE.punchKnock * (F ? COMBO.knock : 1));
+      if (F) { const l = Math.hypot(dv.x, dv.z) || 1, s = Math.max(l, 3.6 / Math.sqrt(Math.max(0.7, o.def.mass))); dv.x *= s / l; dv.z *= s / l; dv.y = Math.max(dv.y, F === 'uppercut' ? 4.6 : F === 'hammer' ? 1 : 2.4); }
       // game feel (docs/GAME_FEEL.md, "Hits"): every landed punch visibly shoves. A standing jab used to move its
       // target 0.3 m/s, which read as the fist passing through. Floor on the horizontal push (heavier wrestlers move
       // less); shields and Kiln gifts still scale it in takeHit. Knock-outs keep the Ballistica impulse.
@@ -561,6 +644,9 @@ export class Fighter {
         if (hz < floor) { const ux = hz > 1e-4 ? dv.x / hz : this.punchDir.x, uz = hz > 1e-4 ? dv.z / hz : this.punchDir.z; dv.x = ux * floor; dv.z = uz * floor; }
       }
       o.takeHit(h.hp, dv, this, 'punch', { ko: h.koTime, at: c });
+      this.combo.t = COMBO.chain; this.combo.on = o;
+      this.anim.faces.push(F ? this.P.face.land : 'evil', F ? 1 : 0.35, 2);
+      if (F) { g.log('combo', { who: this.name, on: o.name, fin: F }); g.vfx.stars(new THREE.Vector3(c.x, c.y - 0.4, c.z), 6); g.ui?.toast?.(this, 'COMBO!', 'combo'); }
       this.lastPunch = { ms: Math.round(ms), power: +power.toFixed(3), angular: +this.pmAng.toFixed(3), linear: +linear.toFixed(2), hp: Math.round(h.hp), ko: +h.koTime.toFixed(2), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)) };
       g.hitStop(0.06 + Math.min(0.1, h.hp / 3500));   // 60 ms for a jab .. 160 ms for a heavy hit (combat-design / game-feel tiers)
       g.camera.shake(0.15 + h.hp / 1600);
@@ -612,7 +698,8 @@ export class Fighter {
 
   takeHit(dmg, dv, attacker, cause = 'hit', opts = {}) {
     const g = this.game;
-    if (!this.alive || this.invuln > 0) return;
+    if (!this.alive || this.invuln > 0 || this.sunk) return;
+    if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
     const km = this.effects?.mod('knock') ?? 1;   // Kiln Gifts: a giant shrugs hits off, a shrunk one flies
     if (km !== 1) dv = { x: dv.x * km, y: dv.y * km, z: dv.z * km };
     // shield takes the hit first (spaz.py HitMessage); a fully absorbed hit has no knock-back either
@@ -643,6 +730,7 @@ export class Fighter {
       const c = Math.cos(this.yaw), sn = Math.sin(this.yaw), hx = dv.x || 0, hz = dv.z || 0;
       const k = cause === 'punch' ? Math.min(1.4, 0.55 + dmg / 300) : Math.min(1.4, dmg > 20 ? 0.3 + dmg / 260 : dmg / 260);
       this.anim.hit(k, hx * c - hz * sn, hx * sn + hz * c);
+      this.anim.faces.push(dmg > 180 || opts.ko > 0 ? this.P.face.heavy : this.P.face.hit, 0.45 + Math.min(0.6, dmg / 400), 5);
     }
     if (this.holding) this.dropHeld();
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
@@ -804,8 +892,8 @@ export class Fighter {
     if (cause === 'ko') { g.vfx.poof(c.x, c.y, c.z); g.audio.play('eliminated', { pos: c }); }
     else { g.audio.play('fall_off', { pos: c, vol: 0.9 }); }
     // the others react: whoever earned it gloats, everyone else nearby has a laugh
-    if (credit && credit !== this && credit.alive) credit.emo.gloat = 1.8;
-    for (const o of g.fighters) if (o !== this && o !== credit && o.state === 'normal' && o.center(_v).distanceTo(c) < 10) o.emo.laugh = 1.3;
+    if (credit && credit !== this && credit.alive) { credit.emo.gloat = 1.8; credit.anim.faces.push(credit.P.face.ko, 1.8, 2); }
+    for (const o of g.fighters) if (o !== this && o !== credit && o.state === 'normal' && o.center(_v).distanceTo(c) < 10) { o.emo.laugh = 1.3; o.anim.faces.push('laugh', 1.3, 1.5); }
     this.respawnT = TUNE.respawn;
     // killed by your own blast (deathmatch.py: killing yourself costs a point)
     const selfKill = !credit && this.lastSelfHitT !== undefined && g.time - this.lastSelfHitT < 6;
@@ -829,7 +917,8 @@ export class Fighter {
       const d = _v.set(p.x, p.y, p.z).distanceTo(reach) - it.radius * 0.5;
       if (d < bd) { bd = d; best = { kind: 'item', ent: it }; }
     }
-    if (!best) { this.action = 'grabMiss'; this.actionT = 0; return; }
+    if (!best) { this.action = 'grabMiss'; this.actionT = 0; this.anim.faces.push(this.P.face.miss, 0.7, 3); return; }
+    this.anim.faces.push(this.P.face.grab, 0.6, 4);
     if (best.kind === 'fighter' && this.odeI !== undefined) {
       // spaz.py PickupMessage -> hold_body = the touched body, hold_node = them; the node makes the
       // spring joint and the picked-up spaz loses all balance (it stays awake)
@@ -985,6 +1074,19 @@ export class Fighter {
     if (!b) return null; const p = b.translation(); return new THREE.Vector3(p.x, p.y, p.z);
   }
 
+  /** the clip that owns his body now (moves.js), or null */
+  _act() {
+    const g = this.game, m = g.match, q = this.sig;
+    if (this.state !== 'normal') return null;
+    if (q.phase) return { name: q.phase, t: q.t, u: q.u };
+    if (this.taunt) return { name: 'taunt', t: this.taunt.t };
+    if (this.celebrate) { this.winT ??= g.time; return { name: 'win', t: g.time - this.winT }; }
+    this.winT = null;
+    if (this.sulkT != null && m && (m.state === 'roundEnd' || m.state === 'results') && this.grounded) return { name: 'lose', t: g.time - this.sulkT };
+    if (m?.state === 'intro' && !g.attract && this.grounded && !this.enemy) { const t = m.t - 0.55 - 0.22 * (this.slot % 4); if (t > 0 && t < this.P.taunt.dur) return { name: 'taunt', t }; }
+    return null;
+  }
+
   _animState(force = false) {
     const v = this.body.linvel();
     const sp = Math.hypot(v.x, v.z);
@@ -992,10 +1094,15 @@ export class Fighter {
     const e = this.emo, gr = e.grudgeOn && e.grudge > 0 && e.grudgeOn.alive ? e.grudgeOn : null;
     const tgt = gr || this.game.nearestEnemy?.(this);       // glare at whoever hit us last
     if (tgt) { const c = tgt.center(_v); const t = this.body.translation(); lookYaw = angleDiff(this.yaw, Math.atan2(c.x - t.x, c.z - t.z)); }
+    const ned = this.game.nearestEnemy?.(this), nd = ned ? ned.center(_v).distanceTo(this.center(_v2)) : 9, hb = this.holding?.ent?.kind === 'bomb' ? this.holding.ent : null;
+    const c0 = this.body.translation(), over = !this.grounded && v.y < -3 && this.state === 'normal' && this.game.arena && !this.game.arena.inside(c0.x, c0.z, 0);
     return {
+      act: this._act(), fin: this.fin, fight: this.state === 'normal' ? clamp((3.6 - nd) / 1.4, 0, 1) : 0,
+      frozen: this.buffs.frozen > 0, burning: this.effects.has('burn'), bubble: !!this.bubble, dazed: this.effects.has('spores') || this.stun > 0.3, falling: over ? 2 : 0,
+      holdingBomb: !!hb, fuse: hb ? hb.fuse : 9,
       speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,
       action: this.action, actionT: this.actionT, side: this.side, holding: !!this.holding,
-      celebrate: this.celebrate, hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
+      hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
       accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),
       // for the Ballistica limb targets (spaz_pose.cc)
       yaw: this.yaw, headTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.head) : 0, hipTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.pelvis) : 0, rig: this.visRig, runGas: this.runGas, stick: Math.min(1, Math.hypot(this.input.mx, this.input.mz)),
@@ -1043,8 +1150,7 @@ export class Fighter {
     if (this.hitFlash > 0 || this._flashOn) this._flash(dt);
     if ((this.state === 'ko' && this.odeI === undefined) || this.ragdoll.pinned) {
       this.ragdoll.drive();
-      const as = this._animState(); this.anim.eyes(dt, as); this.anim.compose(as);   // face keeps acting while ragdolled
-      this.anim.apply();
+      const as = this._animState(); this.anim.limp(dt, as);   // face, eyes and loose clay keep acting while ragdolled
       const c = this.ragdoll.center(_v);
       this._placeDecals(c.x, c.z, c.y);
       this._fx(c.x, c.y - 0.9, c.z);
@@ -1072,7 +1178,9 @@ export class Fighter {
       _v.set(0, h, 0).applyQuaternion(this.model.quaternion);
       this.model.position.set(t.x, t.y - TUNE.centerY + h, t.z).sub(_v);
     }
+    if (this.sink > 0) this.model.position.y -= 1.75 * this.sink;       // under the sand
     this.anim.update(dt, this._animState());
+    { const id = this.anim.idle, C = id && clipOf(this.P, 'idle' + id.i); if (C?.sfx && !this.game.attract) { const it = this.anim.t - id.t0; this._clipSfx(C, it - dt, it); } }
     // footsteps land on a foot plant (half turn of the gait circle), but that circle spins fast (BombSquad-style run,
     // 10+ plants/s), so only voice a plant once a running cadence has passed: at most ~3.5 steps/s per wrestler
     // (mizan/footsteps.mjs measured 30-115 steps/s in a round before, a constant clatter under the fight)
@@ -1085,7 +1193,7 @@ export class Fighter {
         this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9), pitch: this.def.mass > 1 ? 0.85 : 1.1 });
       }
     }
-    this.model.visible = this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 ? Math.floor(this.invuln * 12) % 2 === 0 : true;
+    this.model.visible = this.sink >= 1 ? false : this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 ? Math.floor(this.invuln * 12) % 2 === 0 : true;
     this._fx(t.x, t.y - TUNE.centerY, t.z);
     this._placeDecals(t.x, t.z, t.y - TUNE.centerY);
     if (this.odeI !== undefined) {   // squash about the lowest point of the spaz (feet standing, back lying)
@@ -1116,7 +1224,12 @@ export class Fighter {
     this.blob.scale.setScalar(s);
     this.blob.material.opacity = 0.5 * s;
     this.ring.position.set(x, gy + 0.005, z);
-    this.ring.visible = this.state === 'normal';
+    this.ring.visible = this.state === 'normal' && !this.sunk;
+    {   // the ring says it: it beats when the signature is ready, and swells while it winds up
+      const q = this.sig, T = this.game.time, w = q.phase === 'charge' ? 1.05 + 0.45 * q.u + 0.05 * Math.sin(T * 40) : 1;
+      this.ring.scale.set(w, w, q.phase === 'charge' ? 1.6 : 1);
+      this.ring.material.emissiveIntensity = q.phase === 'charge' ? 1.2 + q.u : q.ready && !this.enemy ? 0.6 + 0.45 * Math.sin(T * 6) : 0.2;
+    }
   }
 
   dispose() {

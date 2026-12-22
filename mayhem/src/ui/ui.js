@@ -1,4 +1,5 @@
 // HTML/CSS UI driven by the game: title (attract mode), lobby/join, HUD, banners, pause, settings, results.
+import { SIG, SIGNATURES } from '../game/signature.js';
 import * as THREE from 'three';
 import { TRAITS, THEFT } from '../game/traits.js';
 import { CHARACTERS } from '../game/assets.js';
@@ -125,11 +126,13 @@ export class UI {
     p.innerHTML = `<h2>HOW TO BRAWL</h2><div class="help">
       Knock everyone off the mesa — or wallop them until they go <b>poof</b>. Last wrestler standing takes the round.<br>
       <b>Run</b> builds speed: <b>running or spinning punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>. Being carried? <b>Punch</b> to break free.<br>
+      <b>Combo</b>: three punches that land in a row. The third is your fighter's own <b>finisher</b> and puts them down.<br>
+      <b>Signature move</b>: when your ring glows, <b>keep holding PUNCH</b> to wind up, <b>let go</b> to fire. Thirteen fighters, thirteen different moves. Getting hit cancels it. <b>TAUNT</b> all the way through and it comes back 3 seconds sooner.<br>
       <b>Bombs</b>: press to pull one out, press again to throw (3-second fuse). Punch or grab also throws whatever you hold; push the stick to aim, run for distance. Crates and barrels can be thrown too. Bounce on the giant mushroom! Cross the plank bridges to the side islets for power-ups. Run at the ring ropes and they fling you back in.<br>
       <b>Shape the clay</b>: <b>jump, then jump again at the top</b> to <b>SLAM</b> down and shove everyone near you. Slam a soft <b>clay bed</b> and it becomes a <b>spring</b>; a bomb on a bed splatters it into <b>mud</b> (no running, bombs stop in it). Shapes slump back after a few seconds.<br><br>
       <b>Steal their clay</b>: every wrestler has a <b>trait</b> (Rayo <b>RUBBER</b>: springs, ropes and your slam bounce you higher; Titan <b>HEAVY</b>: bigger, wider slams). <b>Grab someone and throw them</b> and their trait pops out as a glowing blob: <b>touch it to steal it for 12 s</b> and fight with both. Got thrown? <b>Run to your blob</b> to take it back. Knock the thief off the island and it comes home.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
-      <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · Start pause
+      <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB taunt · Start pause
       <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Bot AI ported from Ballistica by Eric Froemling (MIT) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
       "Cartoony jump and bounce" YoFrankie! © 2008 Blender Foundation (CC-BY 3.0); "2 High Quality Explosions" Michel Baradari (CC-BY 3.0);
       "Free Crowd Cheering Sounds" Gregor Quendel (CC-BY 4.0); "Breeze" Sharm (CC-BY 3.0); "Fleshy Fight Sounds" Snabisch (OGA-BY 3.0) — all modified. No music.</div></div>`;
@@ -158,7 +161,7 @@ export class UI {
     cyc('Bot level', () => Object.keys(BL).find((k) => BL[k] === g.settings.botSkill) || 'normal', Object.keys(BL), (v) => { g.settings.botSkill = BL[v]; g.saveFeel(); });
     cyc('Vibration', () => (g.settings.rumble ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.rumble = v === 'on'; g.saveFeel(); });
     cyc('Run', () => (CONTROLS.runMode === 'hold' ? 'hold RUN button' : 'always'), ['always', 'hold RUN button'], (v) => { CONTROLS.runMode = v === 'always' ? 'always' : 'hold'; saveControls(); });
-    for (const a of ['jump', 'punch', 'grab', 'bomb', 'run']) cyc('Pad ' + a.toUpperCase(), () => PAD_NAMES[CONTROLS.pad[a]], PAD_NAMES, (v) => { CONTROLS.pad[a] = PAD_NAMES.indexOf(v); saveControls(); });
+    for (const a of ['jump', 'punch', 'grab', 'bomb', 'run', 'taunt']) cyc('Pad ' + a.toUpperCase(), () => PAD_NAMES[CONTROLS.pad[a]], PAD_NAMES, (v) => { CONTROLS.pad[a] = PAD_NAMES.indexOf(v); saveControls(); });
     cyc('Volume', () => Math.round(g.audio.volume * 100) + '%', ['100%', '70%', '40%', '0%'], (v) => g.audio.setVolume(parseInt(v) / 100));
     const row = el('div', 'row-btns'); const back = this.button('BACK', () => (from === 'pause' ? this.pause(true) : this.title())); row.append(back); p.append(row); rows.push(back);
     L.append(p); this.setNav(rows); this.show('settings', from === 'pause' ? 'hud' : 'title'); this.layers.title.classList.remove('on'); this.mode = 'settings';
@@ -182,7 +185,7 @@ export class UI {
       if (s) {
         const ck = CHAR_KEYS[s.char], C = CHARACTERS[ck];
         const img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img);
-        d.append(el('div', 'cname', C.name), el('div', 'tag', C.tagline), el('div', 'arrows', '◀ fighter ▶ · ▲ colour ▼'),
+        d.append(el('div', 'cname', C.name), el('div', 'tag', C.tagline), el('div', 'sigline', `<b>${SIGNATURES[ck].name}</b><small>${SIGNATURES[ck].tip}</small>`), el('div', 'arrows', '◀ ▶ fighter &nbsp; ▲ ▼ colour'),
           el('div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : 'press JUMP/PUNCH'), el('div', 'dev', s.dev.startsWith('kb') ? KB_LAYOUTS[s.dev].label : s.dev.startsWith('gp') ? 'Gamepad ' + (+s.dev.slice(2) + 1) : s.dev));
         d.classList.add('interactive');
         d.onclick = () => { s.char = (s.char + 1) % CHAR_KEYS.length; this.renderLobby(); };
@@ -207,7 +210,7 @@ export class UI {
     L.append(el('div', 'modehint', (this.lobbyOpts.mode === -1 ? 'A different mini game every round · first to 5 stars wins' : MODES[MODE_KEYS[this.lobbyOpts.mode]].short)));
     L.append(el('div', 'hint', touch ? 'Tap a card to change fighter · FIGHT! plays against bots' : 'Join with any button · everyone READY starts the brawl · mouse: click a card to change fighter (or just press FIGHT!)'), grid, bar);
     L.querySelector('.hint').style.bottom = 'auto'; L.querySelector('.hint').style.top = '6%';
-    L.querySelector('.hint').style.fontSize = '20px';
+    L.querySelector('.hint').style.fontSize = '20px'; L.classList.add('lobby');
   }
   _lobbyInput(E) {
     let dirty = false;
@@ -263,7 +266,7 @@ export class UI {
       const c = el('div', 'card');
       c.style.setProperty('--pcol', hex(f.color)); c.style.setProperty('--r', (i % 2 ? 0.8 : -0.8) + 'deg');
       const img = el('img'); img.src = this.portrait(f.charKey, players[i].pal ?? 0);
-      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'), el('div', 'traits'));
+      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'), el('div', 'traits'), el('div', 'sig', `<i></i><b>${SIGNATURES[f.charKey]?.name || ''}</b>`));
       top.append(c);
       return c;
     });
@@ -403,6 +406,13 @@ export class UI {
         c.dataset.tr = key;
         const chip = (t, cls, extra = '') => `<span class="tchip ${cls}" style="--tc:#${TRAITS[t].color.toString(16).padStart(6, '0')}">${TRAITS[t].label}${extra}</span>`;
         c.querySelector('.traits').innerHTML = own ? chip(own.trait, own.lost ? 'lost' : '') + (st ? chip(st.trait, 'stolen', ` <i style="--p:${(st.t / THEFT.stealDur * 100).toFixed(0)}%"></i>`) : '') : '';
+      }
+      {   // the signature: fills up while he waits, shines when it is there, swells while he winds up
+        const q = f.sig, s = c.querySelector('.sig'), p = q.phase === 'charge' ? 1 : q.phase ? 0 : 1 - Math.min(1, q.cd / SIG.cd);
+        s.firstChild.style.width = (p * 100).toFixed(0) + '%';
+        s.className = 'sig' + (q.phase === 'charge' ? ' wind' : q.ready ? ' on' : '');
+        if (q.ready && c.dataset.sg !== '1') { c.dataset.sg = '1'; if (!f.isBot && m.state === 'fight') g.audio.play('powerup_pickup', { vol: 0.35, pitch: 1.5 }); } else if (!q.ready) c.dataset.sg = '';
+        if (f.dev === 'touch' || (!f.isBot && g.input.touch.active)) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); }
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive);
     });

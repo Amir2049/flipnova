@@ -88,6 +88,7 @@ export class Assets {
     const fx = makeClayFxUniforms();   // per character: dents + squash (game/clayDamage.js)
     clayify(root, overrides, { fx });
     root.userData.clayFx = fx;
+    root.getObjectByName('tongue')?.scale.setScalar(1e-3);   // rolled up until a face sticks it out (animator.js)
     return root;
   }
   prop(name) {

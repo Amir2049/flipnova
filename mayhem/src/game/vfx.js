@@ -15,6 +15,26 @@ function starGeometry() {
   return g;
 }
 
+const extrude = (shape, d = 0.3) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.09, bevelSegments: 3, curveSegments: 10 }); g.center(); return g; };
+const poly = (pts) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); return s; };
+function merge(list) {   // a symbol made of two pieces (! and ?)
+  const pos = [], nor = [], uv = [];
+  for (const g0 of list) { const g = g0.index ? g0.toNonIndexed() : g0; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+}
+/** the comic signs, modelled as little clay pieces */
+const SIGNS = {
+  drop: () => { const g = new THREE.LatheGeometry([[0, -0.5], [0.24, -0.42], [0.36, -0.2], [0.33, 0.02], [0.16, 0.34], [0.02, 0.62]].map(([x, y]) => new THREE.Vector2(x, y)), 12); return g; },
+  heart: () => { const s = new THREE.Shape(); s.moveTo(0, -0.75); s.bezierCurveTo(-1.35, 0.15, -0.75, 1.0, 0, 0.42); s.bezierCurveTo(0.75, 1.0, 1.35, 0.15, 0, -0.75); return extrude(s, 0.35); },
+  zed: () => extrude(poly([[-0.5, 0.55], [0.5, 0.55], [0.5, 0.3], [-0.12, -0.3], [0.5, -0.3], [0.5, -0.55], [-0.5, -0.55], [-0.5, -0.3], [0.12, 0.3], [-0.5, 0.3]]), 0.2),
+  bang: () => merge([extrude(poly([[-0.2, 0.9], [0.2, 0.9], [0.11, -0.2], [-0.11, -0.2]]), 0.25).translate(0, 0.35, 0), new THREE.SphereGeometry(0.21, 10, 8).translate(0, -0.55, 0)]),
+  quest: () => { const c = new THREE.CatmullRomCurve3([[-0.36, 0.45], [-0.2, 0.78], [0.16, 0.82], [0.36, 0.5], [0.18, 0.18], [0, 0], [0, -0.2]].map(([x, y]) => new THREE.Vector3(x, y, 0))); return merge([new THREE.TubeGeometry(c, 20, 0.15, 8), new THREE.SphereGeometry(0.19, 10, 8).translate(0, -0.6, 0)]); },
+};
+const SIGN = {   // colour, size, life, rise, gravity
+  drop: [0x58b8f0, 0.13, 0.7, 1.6, 9], sweat: [0x8fd4ff, 0.11, 0.6, 1.9, 9], heart: [0xf0466e, 0.13, 1.2, 1.1, 0], zed: [0xf4f0ff, 0.17, 1.9, 0.6, 0],
+  bang: [0xff4a3a, 0.3, 0.75, 0.5, 0], quest: [0xffd23a, 0.3, 0.95, 0.4, 0],
+};
+
 class Pool {
   constructor(scene, geo, mat, max) {
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
@@ -45,6 +65,7 @@ export class VFX {
       disc: new Pool(scene, new THREE.CylinderGeometry(0.5, 0.5, 0.12, 10), clay, 400),
     };
     this.pools.fire.mesh.castShadow = false;
+    for (const [k, make] of Object.entries(SIGNS)) { this.pools[k] = new Pool(scene, make(), k === 'drop' ? this.pools.star.mesh.material : clay, 40); this.pools[k].mesh.castShadow = false; }
   }
 
   emit(type, o) {
@@ -57,6 +78,14 @@ export class VFX {
       rot: o.rot ? new THREE.Vector3(o.rot.x, o.rot.y, o.rot.z) : new THREE.Vector3(r.range(0, 6), r.range(0, 6), r.range(0, 6)), spin: new THREE.Vector3(...(o.spin || [r.range(-6, 6), r.range(-6, 6), r.range(-6, 6)])),
       color: new THREE.Color(o.color ?? 0xffffff), grow: o.grow ?? 0.25, sx: o.sx ?? 1, sy: o.sy ?? 1, bounce: o.bounce,
     });
+  }
+
+  /** a comic sign off somebody's head; (ox, oz) = the side it flies to */
+  symbol(kind, x, y, z, ox = 0, oz = 0) {
+    const r = this.rng;
+    if (kind === 'steam') { this.emit('blob', { x, y, z, vx: ox * r.range(1.6, 2.6), vy: r.range(0.6, 1.4), vz: oz * r.range(1.6, 2.6), size: r.range(0.14, 0.24), life: 0.5, drag: 3, grav: -1, color: 0xf6f2ec, grow: 0.5 }); return; }
+    const [color, size, life, up, grav] = SIGN[kind], wet = kind === 'drop' || kind === 'sweat', still = kind === 'bang' || kind === 'quest';
+    this.emit(kind === 'sweat' ? 'drop' : kind, { x, y, z, vx: wet ? ox * r.range(0.7, 1.6) : ox * 0.25, vy: up * r.range(0.85, 1.15), vz: wet ? oz * r.range(0.7, 1.6) : oz * 0.25, size: size * r.range(0.85, 1.15), life, drag: wet ? 0.4 : 1.6, grav, color, grow: still ? 0.12 : 0.25, rot: { x: -0.55, y: 0, z: r.range(-0.25, 0.25) }, spin: [0, 0, wet ? 0 : r.range(-0.6, 0.6)] });
   }
 
   puff(x, y, z, { count = 8, color = 0xe8dcc0, size = 0.3, speed = 2, flat = false } = {}) {

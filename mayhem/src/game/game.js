@@ -18,6 +18,8 @@ import { Input } from '../core/input.js';
 import { RNG, clamp } from '../core/rng.js';
 import { Audio } from '../audio/audio.js';
 import { Traits } from './traits.js';
+import { Signatures } from './signature.js';
+import { Emotes } from './emotes.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
 import { ModeWorld } from './modeWorld.js';
 // the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
@@ -68,6 +70,7 @@ export class Game {
     this._buildWorld();
     this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
+    this.sigs = new Signatures(this.scene); this.emotes = new Emotes(this.scene);
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
     this._last = performance.now();
@@ -151,7 +154,7 @@ export class Game {
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear();
-    this.traits.reset();
+    this.traits.reset(); this.sigs.clear(); this.emotes.clear();
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
@@ -219,12 +222,16 @@ export class Game {
       let inp;
       if (this.bots.has(f)) inp = this.bots.get(f).step(dt);
       else inp = this.input.read(this.devices.get(f) || '');
-      if (f.celebrate && f.state === 'normal' && (m.state === 'roundEnd' || m.state === 'results')) inp = { mx: 0, mz: 0, jump: Math.floor(this.time * 2.4) % 2 === 0 };   // victory hops until the next round
+      if (f.celebrate && f.state === 'normal' && (m.state === 'roundEnd' || m.state === 'results')) inp = { mx: 0, mz: 0, jump: (this.time - (f.winT ?? this.time)) % 3.2 > 2.95 };   // his victory dance (moves.js), a hop between turns
       else if (frozen) inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
       else if (m.rules) inp = m.rules.mask({ ...inp });
-      Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb, walk: !!inp.walk });
+      Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb, walk: !!inp.walk, taunt: !!inp.taunt });
       // effects (effects.js) bend the input, not the physics: the same rule works on both engines
       const mm = f.effects.mod('move'); f.input.mx *= mm; f.input.mz *= mm; if (f.effects.flag('noRun')) f.input.walk = true;
+      if (f.effects.flag('spores')) { f.input.mx *= -1; f.input.mz *= -1; }          // Hongo's cloud: left is right
+      if (f.effects.flag('burn')) {                                                    // on fire: he cannot stand still
+        const l = Math.hypot(f.input.mx, f.input.mz), a = l > 0.2 ? Math.atan2(f.input.mx, f.input.mz) : f.yaw + 0.8 * Math.sin(this.time * 5); f.input.mx = Math.sin(a); f.input.mz = Math.cos(a); f.input.walk = false; f.input.grab = f.input.bomb = false;
+      }
       f.effects.tick(dt);
       f.step(dt);
       if (f.state === 'dead' && f.lives > 0 && m.state === 'fight' && !f.enemy && m.rules.canRespawn(f)) {
@@ -238,6 +245,7 @@ export class Game {
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
     this.traits.step(dt, this);
+    this.sigs.step(dt, this);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
@@ -288,6 +296,7 @@ export class Game {
       m.wins.set(w, m.wins.get(w) + 1); w.celebrate = true; this.vfx.confetti(w.center(), 70); this.camera.focus = w.center();
       for (const o of this.fighters) if (o !== w && o.state === 'normal') { o.emo.grudge = 9; o.emo.grudgeOn = w; }   // the losers glare at the winner
     }
+    if (!this.attract) for (const f of this.fighters) if (!f.celebrate && !f.enemy) f.sulkT = this.time + 0.3 * (f.slot % 3);   // everyone loses his own way
     this.log('round_end', { winner: w?.name, round: m.round });
     this.ui?.roundEnd?.(w, m);
     if (!this.attract) this.audio.play('round_win', { vol: 0.9 });
@@ -501,6 +510,7 @@ export class Game {
     this.kiln?.update(this.time);
     this.modeWorld?.update(dt);
     this.traits.update();
+    this.sigs.update(dt, this); this.emotes.update(dt, this);
     this.vfx.update(dt);
     this.arena.update(dt, this.time);
     const pts = this.fighters.filter((f) => f.alive).map((f) => f.center(new THREE.Vector3()));

@@ -36,6 +36,7 @@ function build(game, ui) {
       <div class="tb act bomb" data-k="bomb"><b>BOMB</b></div>
       <div class="tb act jump" data-k="jump"><b>JUMP</b></div>
     </div>
+    <div class="tb taunt" data-k="taunt"><b>TAUNT</b></div>
     <div class="tb pause" data-k="start"><b>II</b></div></div>`;
   const pad = L.querySelector('.pad'), stick = L.querySelector('.stick'), knob = stick.querySelector('i');
   const R = 58;   // stick travel in px
@@ -76,6 +77,6 @@ function build(game, ui) {
     const off = (e) => { ids.delete(e.pointerId); up(); };
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off);
   });
-  addEventListener('blur', () => { release(); for (const k of ['jump', 'punch', 'grab', 'bomb', 'start']) T[k] = false; });
+  addEventListener('blur', () => { release(); for (const k of ['jump', 'punch', 'grab', 'bomb', 'taunt', 'start']) T[k] = false; });
   if (ui.current === 'hud') ui.show('hud');   // already in a match: show the controls now
 }

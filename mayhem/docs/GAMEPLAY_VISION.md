@@ -411,3 +411,39 @@ Judged with `.claude/skills/gameplay-design-review`.
   | footsteps heard per second | 29–86 | 5.6–9.9 |
   | footsteps under everything else (integrated) | 12–19 LU | 22–28 LU |
   | 100 ms windows where footsteps are the loudest sound | 5–11 % | 3–4 % (the quiet gaps) |
+
+## Combo, signature moves, taunts (2026-12-22)
+Asked for by the player: "teach them animation, hitting, lots of facial expressions". Code: `signature.js` (rules and the thirteen moves), `moves.js` (each fighter's stance, run, idles, taunt, win and lose), `expressions.js` (41 faces), `dangle.js` (loose clay), `emotes.js` (signs off the head).
+
+| You do | What happens |
+|---|---|
+| **Three punches that land in a row** | Hands alternate, you step in after them, and the third is the fighter's own finisher (uppercut, hook, hammer, backfist or headbutt): 60 ms more wind-up, 1.6x damage, a 0.6 s knock-down. The next punch must come within 0.65 s. The first two keep Ballistica's numbers. |
+| **Keep holding PUNCH** (ring glowing, bar full) | Wind-up of at least 0.35 s, stronger up to 0.9 s, at 40 % speed. Let go to fire. A hit cancels it. 7 s wait, 2.5 s at the start of a life. |
+| **TAUNT** (T / O / LB / touch button) | The fighter's own act. Finished undisturbed, it takes 3 s off the wait. Moving or being hit breaks it. |
+
+A punch pressed up to 0.18 s before the arm is back now counts, once. Before, it was lost: found because the second punch of a combo never came out.
+
+| Fighter | Signature | Verb | Answer |
+|---|---|---|---|
+| Titan | Thunderclap | pushes a cone, bombs too | stay out of the front |
+| Rayo | Flying Crossbody | leaps; a miss leaves him flat 0.55 s | step aside |
+| Cacto | Spine Burst | all round, short | keep 3 m away |
+| Yeti | Snowball | rolls, grows, slows | side-step it early, while it is small |
+| Tornillo | Rocket Fist | straight line, long | get off the line |
+| Hueso | Bonerang | hits out and back; a catch gives 2 s back | watch your back |
+| Croco | Tail Sweep | a full turn, knocks down | jump, or stay out |
+| Gallo | Peck Flurry | seven pecks, the last knocks down | leave sideways |
+| Hongo | Spore Cloud | reverses your stick inside | walk the wrong way on purpose |
+| Pulpo | Tentacle Yank | pulls a fighter or an item in | get off the line |
+| Buzo | Big Bubble | floats you away | mash; or have a friend hit you |
+| Faraon | Sand Dive | digs, comes up under you | the mound stops 0.2 s before he does |
+| Calabaza | Fire Breath | burning people cannot stand still; lights bomb fuses | get behind him |
+
+**Checklist.** Read: shape and motion say it (ring swells, body winds up), the HUD bar only repeats it. Interactions: bombs, crates, clay beds, power theft, effects (snow puts fire out and the other way round). Engines: only velocities, `takeHit` and effects, so ODE and Rapier play it the same.
+
+**Measured in the game**
+- Scenarios for every move, the combo, cancelling, taunting, mashing out of the bubble, catching the bone and lighting a bomb pass on ODE and on Rapier.
+- Bots (three 90 s runs, all thirteen fighters, ODE): every signature is used, 11 finishers landed, self-falls 0 to 0.7 a minute (the range before was 0 to 0.7).
+- Sim time, same machine, one after the other, four bots: 2.38 ms average, p95 4.0 (before this change 3.03 and 6.7). Not slower, but over the 2 ms p95 target on this machine, as it was before.
+- `hand_steady_run` failed on the new runs: arms swung at the legs' rate and shook. Arm swing is now capped at about two swings a second.
+- Not done: nobody has played it by hand, or on a phone or a real GPU. The numbers for damage and waits are a first guess.

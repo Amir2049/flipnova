@@ -10,6 +10,133 @@ const shots = arg('shots', '1') === '1';
 
 // Each scenario runs inside the page. `S` = helpers defined in setup().
 const SCENARIOS = {
+  // ---- signature moves, combo, taunt (signature.js, moves.js)
+  sig_croco_jump: `
+    S.fresh({ chars: ['croco', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, -0.8, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const hp = S.f(1).hp; MIZAN.input('v0', {}); MIZAN.input('v1', { jump: true });      // he jumps the moment the tail starts
+    let y = 0, at = ''; for (let i = 0; i < 45; i++) { S.run(1 / 60); y = Math.max(y, S.pos(1)[1]); if (i % 4 === 0) at += S.pos(1)[1] + ' '; if (i === 6) MIZAN.input('v1', {}); }
+    return { ok: S.events().some((e) => e.type === 'sig') && S.f(1).hp === hp, detail: 'jumped to y ' + y + ', damage ' + Math.round(hp - S.f(1).hp) + ' (' + at + ')' };`,
+  combo_finisher: `
+    S.fresh(); S.place(0, 0, 5.6, Math.PI / 2); S.place(1, 0.8, 5.6, -Math.PI / 2);
+    const hp = [S.f(1).hp]; let ko = 0;
+    // played as a person would: keep walking at him and punch again as soon as the arm is back
+    for (let k = 0; k < 3; k++) { S.hold(0, { mx: 0.5, punch: true }, 0.05); for (let i = 0; i < 24; i++) { S.hold(0, { mx: S.pos(1)[0] - S.pos(0)[0] > 0.75 ? 1 : 0.05 }, 1 / 60); if (S.f(1).state === 'ko' && !ko) ko = k + 1; } hp.push(S.f(1).hp); }
+    const d = hp.slice(1).map((h, i) => Math.round(hp[i] - h)), c = S.events().find((e) => e.type === 'combo');
+    return { ok: !!c && c.fin === 'uppercut' && ko === 3 && d[2] > Math.max(d[0], d[1]) * 1.2, detail: 'damage ' + d + ' finisher ' + (c && c.fin) + ' knocked out on punch ' + ko };`,
+  sig_cancel: `
+    S.fresh(); S.place(0, 0, 5.6, Math.PI / 2); S.place(1, 0.85, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.65); const was = S.f(0).sig.phase; S.f(0).takeHit(150, { x: -2, y: 1, z: 0 }, S.f(1), 'punch', {}); S.run(0.1);
+    const ph = S.f(0).sig.phase, cd = S.f(0).sig.cd; MIZAN.input('v0', {}); S.run(0.6);
+    return { ok: was === 'charge' && ph === null && cd > 1 && !S.events().some((e) => e.type === 'sig'), detail: 'phase ' + was + ' -> ' + ph + ', wait ' + cd.toFixed(2) };`,
+  taunt_hype: `
+    S.fresh(); S.place(0, -3, 5.6, 0); S.place(1, 6, -3); S.f(0).sig.reset(6);
+    S.hold(0, { taunt: true }, 0.05); const T = S.f(0).P.taunt.dur; S.run(T + 0.1); const done = S.events().some((e) => e.type === 'taunt_done'), cd = S.f(0).sig.cd;
+    S.f(0).sig.reset(6); S.hold(0, { taunt: true }, 0.05); S.run(0.3); S.hold(0, { mx: 1 }, 0.1); const off = S.f(0).taunt, n = S.events().filter((e) => e.type === 'taunt_done').length;
+    return { ok: done && cd < 6 - T - 2.5 && !off && n === 1, detail: 'finished: wait ' + cd.toFixed(2) + ' (from 6, ' + T + ' s taunt); moving breaks it: ' + !off };`,
+  bubble_mash: `
+    S.fresh({ chars: ['buzo', 'titan'] }); const t = [];
+    for (const mash of [false, true]) { S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 0, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0; S.f(1).bubbleT = -9; MIZAN.input('v0', { punch: true }); S.run(0.8); MIZAN.input('v0', {});
+      let n = 0, y = 0; for (let i = 0; i < 260; i++) { if (S.f(1).bubble) { n++; y = Math.max(y, S.pos(1)[1]); } MIZAN.input('v1', { punch: mash && i % 12 < 6 }); S.run(1 / 60); } t.push(n / 60, y); MIZAN.input('v1', {}); S.run(0.5); }
+    return { ok: t[0] > 1.8 && t[1] > 1.4 && t[2] > 0.3 && t[2] < t[0] - 0.4, detail: 'floating ' + t[0].toFixed(2) + ' s up to y ' + t[1].toFixed(2) + '; mashing ' + t[2].toFixed(2) + ' s' };`,
+  bonerang_catch: `
+    S.fresh({ chars: ['hueso', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 6, -3); S.f(0).sig.cd = 0;
+    S.hold(0, { punch: true }, 0.9); S.run(2.2); const c = S.events().some((e) => e.type === 'bone_caught');
+    return { ok: c && S.f(0).sig.cd < 4.2, detail: 'caught ' + c + ', wait left ' + S.f(0).sig.cd.toFixed(2) };`,
+  fire_lights_bomb: `
+    S.fresh({ chars: ['calabaza', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 7, -3); S.f(0).sig.cd = 0;
+    const b = MIZAN.game.items.spawnBomb(S.f(1), 'normal', { pos: [-0.6, 0.5, 5.6] }); const f0 = b.fuse; S.hold(0, { punch: true }, 0.8); let t = 0; while (!S.audio().some((a) => a.event === 'explosion') && t < 3) { S.run(1 / 60); t += 1 / 60; }
+    return { ok: f0 > 2 && t < 1.0, detail: 'fuse ' + f0.toFixed(1) + ' s, blew up ' + t.toFixed(2) + ' s after the breath began' };`,
+  sig_titan: `
+    S.fresh({ chars: ['titan', 'relampago'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, -0.2, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'titan'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    
+    return { ok, detail: det };`,
+  sig_relampago: `
+    S.fresh({ chars: ['relampago', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 0.4, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'relampago'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    
+    return { ok, detail: det };`,
+  sig_cacto: `
+    S.fresh({ chars: ['cacto', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, -0.6, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'cacto'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    
+    return { ok, detail: det };`,
+  sig_yeti: `
+    S.fresh({ chars: ['yeti', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 1.0, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'yeti'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    ok = ok && slow; det += ', slowed ' + slow;
+    return { ok, detail: det };`,
+  sig_robot: `
+    S.fresh({ chars: ['robot', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 1.0, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'robot'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    
+    return { ok, detail: det };`,
+  sig_hueso: `
+    S.fresh({ chars: ['hueso', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 0.8, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'hueso'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    
+    return { ok, detail: det };`,
+  sig_croco: `
+    S.fresh({ chars: ['croco', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, -0.8, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'croco'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    
+    return { ok, detail: det };`,
+  sig_gallo: `
+    S.fresh({ chars: ['gallo', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, -1.0, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'gallo'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    
+    return { ok, detail: det };`,
+  sig_hongo: `
+    S.fresh({ chars: ['hongo', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, -0.8, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'hongo'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    const x0 = S.pos(1)[0]; S.hold(1, { mx: 1 }, 0.4); const dx = S.pos(1)[0] - x0; ok = ok && dx < -0.1; det += ', pushes right, goes ' + dx.toFixed(2);
+    return { ok, detail: det };`,
+  sig_pulpo: `
+    S.fresh({ chars: ['pulpo', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 1.2, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'pulpo'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    const gap = S.pos(1)[0] - S.pos(0)[0]; ok = ok && gap < 1.6; det += ', pulled from 3.2 to ' + gap.toFixed(2) + ' m';
+    return { ok, detail: det };`,
+  sig_buzo: `
+    S.fresh({ chars: ['buzo', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 0.4, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'buzo'); let ok = tell && fired && true, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    ok = bub; det += ', in a bubble ' + bub;
+    return { ok, detail: det };`,
+  sig_faraon: `
+    S.fresh({ chars: ['faraon', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 1.0, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'faraon'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    ok = ok && S.pos(0)[0] > -0.6 && !S.f(0).sunk; det += ', came up at x ' + S.pos(0)[0];
+    return { ok, detail: det };`,
+  sig_calabaza: `
+    S.fresh({ chars: ['calabaza', 'titan'] }); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, -0.4, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0;
+    MIZAN.input('v0', { punch: true }); S.run(0.75); const tell = S.f(0).sig.phase === 'charge', hp = S.f(1).hp; MIZAN.input('v0', {});
+    let slow = false, burn = false, bub = false; for (let i = 0; i < 84; i++) { S.run(1 / 60); slow ||= S.f(1).effects.has('snow'); burn ||= S.f(1).effects.has('burn'); bub ||= !!S.f(1).bubble; }
+    const dmg = Math.round(hp - S.f(1).hp), fired = S.events().some((e) => e.type === 'sig' && e.move === 'calabaza'); let ok = tell && fired && dmg > 20, det = 'wind-up ' + tell + ', fired ' + fired + ', damage ' + dmg;
+    ok = ok && burn; det += ', on fire ' + burn;
+    return { ok, detail: det };`,
   ring_climb: `
     S.fresh(); S.place(0, 0, 4.6, Math.PI); S.place(1, -7, -4);
     let maxY = 0, onRing = 0;
@@ -521,9 +648,9 @@ const setup = () => {
     posOf: (f) => { const c = f.center(); return [c.x, c.y, c.z].map((v) => +v.toFixed(2)); },
     pos: (i) => S.posOf(G.fighters[i]),
     events: () => MIZAN.events(), audio: () => MIZAN.audioLog(),
-    fresh({ bots = false, lives = 2, four = false, mode = 'elimination' } = {}) {
+    fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'] } = {}) {
       G.settings.lives = lives; G.settings.mode = mode;
-      const ps = [{ char: 'titan', bot: bots, dev: 'v0' }, { char: 'relampago', bot: bots, dev: 'v1' }];
+      const ps = [{ char: chars[0], bot: bots, dev: 'v0' }, { char: chars[1], bot: bots, dev: 'v1' }];
       if (four) ps.push({ char: 'titan', bot: true, pal: 1 }, { char: 'relampago', bot: true, pal: 1 });
       MIZAN.manual(true); MIZAN.start(ps); MIZAN.skipIntro(); MIZAN.step(2);
       for (const it of [...G.items.list]) if (it.kind !== 'bomb') G.items.remove(it);   // clean stage for physics tests

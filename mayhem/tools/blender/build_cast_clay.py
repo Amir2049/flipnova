@@ -337,7 +337,7 @@ def eyes(C, x, z, r, iris="#5a3a22", lid="skin", tilt=12, cover=0.34, look=(0.0,
     for S, s in SIDES:
         p = C.face.front(x * s, z) + V((0, r * out, 0))
         C.eye[S] = p
-        w = uv_sphere("w", p, r, (1, 0.95, 1.1), 28, 18, white); apply_transform(w); C.add(w, "head")
+        w = uv_sphere("w", p, r, (1, 0.95, 1.1), 28, 18, white); apply_transform(w); C.add(w, f"ball.{S}")
         d = V((look[0] - 0.1 * s, -1, look[1])).normalized()
         q = V((0, -1, 0)).rotation_difference(d).to_euler()
         for mt, k, fl, dep in ((ir, 0.6, 0.26, 0.82), (black, 0.4, 0.2, 0.965)):
@@ -435,7 +435,7 @@ def bead(C, x, z, r, tall=1.45, lid="skin", color="#15100f", out=0.55):
     for S, s in SIDES:
         p = C.face.front(x * s, z) + V((0, r * out, 0))
         C.eye[S] = p
-        o = uv_sphere("e", p, r, (1, 0.95, tall), 26, 18, black); apply_transform(o); C.add(o, "head")
+        o = uv_sphere("e", p, r, (1, 0.95, tall), 26, 18, black); apply_transform(o); C.add(o, f"ball.{S}")
         for dx, dz, k in ((-0.3, 0.55, 0.24), (0.28, -0.4, 0.12)):
             y = -math.sqrt(max(0.05, 1 - dx * dx - dz * dz)) * r * 0.97
             g = uv_sphere("g", p + V((dx * r, y, dz * r * tall)), r * k, (1, 0.5, 1.2), 10, 8, shine); apply_transform(g); C.add(g, f"eye.{S}")
@@ -468,7 +468,7 @@ def tufts(place, n, L, r, phase=0.0, out=0.05, jitter=0.012):
     return pr
 
 
-HEAD_BONES = ("head", "eye", "lid", "brow", "mouth")
+HEAD_BONES = ("head", "ball", "eye", "lid", "brow", "mouth")
 
 
 def reshape(C, pivot, k, shift=(0, 0, 0), only_head=None, since=0):
@@ -706,7 +706,7 @@ def yeti():
     r, p = 0.092, C.face.front(0, 0.925) + V((0, 0.03, 0))
     C.eye = {"L": p, "R": p}
     white, black = clay_material("eye_white", "#f4f0e4", 0.26, "gloss"), clay_material("pupil", "#120e10", 0.2, "gloss")
-    o = uv_sphere("w", p, r, (1.05, 0.95, 1), 36, 24, white); apply_transform(o); C.add(o, "head")
+    o = uv_sphere("w", p, r, (1.05, 0.95, 1), 36, 24, white); apply_transform(o); C.add(o, "ball.L")
     for m, k, fl, d in ((clay_material("yeti_iris", C.c["iris"], 0.25, "gloss"), 0.56, 0.26, 0.84), (black, 0.32, 0.2, 0.985), (white, 0.1, 0.4, 1.07)):
         o = uv_sphere("i", p + V((-0.02 if k < 0.2 else 0, -r * d, 0.025 if k < 0.2 else 0)), r * k, (1, fl, 1), 28, 14, m); apply_transform(o); C.add(o, "eye.L")
     L = uv_sphere("l", (0, 0, 0), r * 1.09, (1.05, 1, 1), 36, 24, None, keep=lambda co: co.z > r * 0.42)
@@ -1227,6 +1227,9 @@ def faraon():
     q = V((0, -0.2, 1.14))
     C.clay("cobra", "gold", [tube("c", [q, q + V((0, -0.035, 0.03)), q + V((0, -0.03, 0.075)), q + V((0, -0.035, 0.115)), q + V((0, -0.068, 0.12))], [0.02, 0.022, 0.02, 0.021, 0.012], None, segs=12), ellipsoid("h", q + V((0, -0.026, 0.07)), (0.044, 0.016, 0.042), None)], "head", voxel=0.0048, soft=1, lump=0.2, thumbs=0, faces=1700, **METAL)
     dots(C, "ceyes", "red", [q + V((0.016 * s, -0.056, 0.125)) for s in (1, -1)], 0.0075, "head", kind="gloss", rough=0.2)
+    # one bandage came undone behind him
+    q = C.body.back(0.06, 0.5, 0.012)
+    C.clay("strip", "wrap", [tube("s", [q, q + V((0.02, 0.07, -0.05)), q + V((-0.03, 0.13, -0.17)), q + V((0.02, 0.18, -0.29)), q + V((-0.05, 0.27, -0.4))], [0.026, 0.03, 0.032, 0.03, 0.018], None, segs=10, flat=0.3, up=(0, 1, 0.3))], "hips", voxel=0.0048, soft=1, lump=0.5, thumbs=0, faces=1300, flat=0)
     return C
 
 
@@ -1309,8 +1312,102 @@ def bones(C):
         q, e, b = c + V((s * hw * 0.8, 0, 0)), C.eye[S], C.brow[S]
         B += [(f"upperarm.{S}", P["sh"], P["el"], "chest", True), (f"forearm.{S}", P["el"], P["wr"], f"upperarm.{S}", True), (f"hand.{S}", P["wr"], P["ha"], f"forearm.{S}", True),
               (f"thigh.{S}", P["hip"], P["kn"], "hips", True), (f"shin.{S}", P["kn"], P["an"], f"thigh.{S}", True), (f"foot.{S}", P["an"], P["toe"], f"shin.{S}", True),
-              (f"eye.{S}", e, e + V((0, -0.05, 0)), "head", True), (f"lid.{S}", e, e + V((0, -0.05, 0)), "head", True), (f"brow.{S}", b, b + up, "head", True), (f"mouth.{S}", q, q + up, "head", True)]
+              (f"ball.{S}", e, e + V((0, -0.05, 0)), "head", True), (f"eye.{S}", e, e + V((0, -0.05, 0)), f"ball.{S}", True), (f"lid.{S}", e, e + V((0, -0.05, 0)), f"ball.{S}", True), (f"brow.{S}", b, b + up, "head", True), (f"mouth.{S}", q, q + up, "head", True)]
+    if C.tongue is not None:
+        B.append(("tongue", C.tongue, C.tongue + V((0, -0.05, 0)), "head", True))
+    for name, parent, pts in C.loose:               # loose clay: chains the game swings (src/game/dangle.js)
+        for i in range(len(pts) - 1):
+            B.append((f"sp_{name}{i}", pts[i], pts[i + 1], f"sp_{name}{i - 1}" if i else parent, True))
     return [(n, tuple(h), tuple(t), p, d) for n, h, t, p, d in B]
+
+
+# ------------------------------------------------------------------------------------------------ loose clay
+def dangle(C, name, parts, parent, path, keep=None, rigid=False):
+    """hang finished pieces on a chain of bones. path(lo, hi) -> points, from the box of the kept clay; keep(p): which of it"""
+    on = lambda o: o.name.split(".")[0] in {f"{C.who}_{x}" for x in parts}
+    q = [v.co for o, _ in C.parts if on(o) for v in o.data.vertices if keep is None or keep(v.co)]
+    assert q, (C.who, name, [o.name for o, _ in C.parts])
+    lo, hi = (V([f(p[i] for p in q) for i in range(3)]) for f in (min, max))
+    pts = [V(x) for x in path(lo, hi)]
+    n = len(pts) - 1
+
+    def along(p):
+        """how far down the chain a point is, in bones (below 0 = before the root)"""
+        best = (1e9, 0.0)
+        for i in range(n):
+            d = pts[i + 1] - pts[i]
+            t = (p - pts[i]).dot(d) / d.length_squared
+            u = max(0.0 if i else -1.0, min(1.0 if i < n - 1 else 2.0, t))
+            best = min(best, ((p - pts[i] - d * u).length, i + u))
+        return best[1]
+
+    def weigh(b):
+        def w(p):
+            base = {b: 1.0} if isinstance(b, str) else b(p)
+            if keep is not None and not keep(p):
+                return base
+            if rigid:
+                return {f"sp_{name}0": 1.0}
+            t = along(p)
+            s0 = smooth(-0.12, 0.3, t)
+            out = {k: x * (1 - s0) for k, x in base.items()}
+            for i in range(n):
+                a = 1.0 if i == 0 else smooth(i - 0.35, i + 0.35, t)
+                z = 0.0 if i == n - 1 else smooth(i + 0.65, i + 1.35, t)
+                out[f"sp_{name}{i}"] = s0 * max(0.0, a - z)
+            return dict(sorted(out.items(), key=lambda kv: -kv[1])[:4])
+        return w
+    for i, (o, b) in enumerate(C.parts):
+        if on(o):
+            C.parts[i] = (o, weigh(b))
+    C.loose.append((name, parent, pts))
+
+
+def tongue(C):
+    """a tongue rolled up behind the lips: the game keeps it shrunk to nothing until someone sticks it out"""
+    c, hw = C.mouth
+    k = {"croco": 0.62, "gallo": 0.55, "yeti": 0.5, "calabaza": 0.42, "titan": 0.5}.get(C.who, 0.62) * hw
+    C.c["bleh"] = {"hueso": "#e0508a", "calabaza": "#f0902a", "faraon": "#6a9a5a", "pulpo": "#7a3aa0"}.get(C.who, "#e0607a")
+    C.tongue = c + V((0, 0.012, 0))
+    q = c + V((0, 0.02, 0))
+    ob = C.clay("tongue2", "bleh", [tube("t", [q, q + V((0, -0.045, 0.004)), q + V((0, -0.045 - 0.5 * k, -0.35 * k)), q + V((0, -0.045 - 0.62 * k, -1.35 * k))], [k * 0.62, k * 0.72, k * 0.78, k * 0.5], None, segs=16, flat=0.36, up=(0, -0.7, 1), level=1)],
+                "tongue", voxel=0.0042, soft=2, lump=0.3, thumbs=0, faces=1100, kind="gloss", rough=0.4)
+    return ob
+
+
+def loosen(C):
+    """what swings on whom"""
+    C.loose = []
+    mid = lambda a, b, t=0.5: tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+    drop = lambda lo, hi: [(0, lo.y + 0.02, hi.z), (0, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2), (0, hi.y - 0.01, lo.z)]
+    up = lambda lo, hi: [((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z), ((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, hi.z)]
+    w = C.who
+    if w == "titan":
+        dangle(C, "band", ["band"], "head", drop, keep=lambda p: p.z < 1.082 and p.y > 0)
+    elif w == "relampago":
+        dangle(C, "ribbon", ["ribbon"], "head", drop)
+    elif w == "cacto":
+        dangle(C, "flower", ["petals", "heart"], "head", up, rigid=True)
+    elif w == "robot":
+        dangle(C, "lamp", ["spring", "lamp"], "head", lambda lo, hi: [(0, 0, lo.z), (0, 0, lo.z + 0.055), (0, 0, hi.z)])
+    elif w == "hueso":
+        dangle(C, "hat", ["hat", "hattrim", "hatband", "poms"], "head", lambda lo, hi: [(0, 0.02, lo.z + 0.05), (0, 0.02, hi.z)], rigid=True)
+    elif w == "croco":
+        dangle(C, "tail", ["tail", "spikes"], "hips", lambda lo, hi: [(0, 0.16, 0.31), (0, 0.29, 0.225), (0.03, 0.42, 0.14), (0.19, 0.56, 0.12)], keep=lambda p: p.y > 0.17 and p.z < 0.45)
+    elif w == "gallo":
+        dangle(C, "tail", ["tail", "tail2"], "hips", lambda lo, hi: [(0, 0.2, 0.4), (0, 0.38, 0.68), (0, hi.y, hi.z)])
+        dangle(C, "comb", ["comb"], "head", up)
+        dangle(C, "wattle", ["wattle"], "head", lambda lo, hi: [(0, (lo.y + hi.y) / 2, hi.z), (0, (lo.y + hi.y) / 2, lo.z)])
+    elif w == "hongo":
+        dangle(C, "cap", ["cap", "gills", "spots"], "head", lambda lo, hi: [(0, 0.012, lo.z + 0.05), (0, 0.012, hi.z)], rigid=True)
+        dangle(C, "rope", ["ropeend"], "hips", lambda lo, hi: [((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, hi.z), ((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z)])
+    elif w == "pulpo":
+        dangle(C, "beard", ["tentacles", "tsuck"], "head", lambda lo, hi: [(0, -0.17, 0.835), (0, -0.21, 0.76), (0, -0.23, lo.z)])
+        dangle(C, "feather", ["feather"], "head", lambda lo, hi: [(lo.x + 0.02, lo.y + 0.02, lo.z + 0.02), mid(lo, hi, 0.55), (hi.x - 0.02, hi.y, hi.z - 0.03)])
+    elif w == "faraon":
+        dangle(C, "strip", ["strip"], "hips", lambda lo, hi: [(hi.x - 0.03, lo.y + 0.02, hi.z - 0.02), ((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2), (lo.x + 0.03, hi.y - 0.02, lo.z + 0.01)])
+    elif w == "calabaza":
+        dangle(C, "stem", ["stem", "leaf"], "head", up)
 
 
 CAST = {f.__name__: f for f in (titan, relampago, cacto, yeti, robot, hueso, croco, gallo, hongo, pulpo, buzo, faraon, calabaza)}
@@ -1319,6 +1416,10 @@ CAST = {f.__name__: f for f in (titan, relampago, cacto, yeti, robot, hueso, cro
 def build(who):
     reset_scene()
     C = CAST[who]()
+    C.tongue = None
+    if who != "robot":                              # his mouth is a row of lamps
+        tongue(C)
+    loosen(C)
     obs = [o for o, _ in C.parts]
     bake_vertex_ao(obs, rays=14, dist=0.1, strength=0.85)
     for o in obs:                                   # rgb: occlusion, a: curvature (src/render/clayMaterial.js, CLAY_HAND)

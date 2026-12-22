@@ -16,6 +16,7 @@
 // are our own rules on top.
 import * as THREE from 'three';
 import { angleDiff } from '../core/rng.js';
+import { SIGNATURES } from './signature.js';
 
 // per-character personalities, values from Ballistica's bot classes
 const PROFILES = {
@@ -61,7 +62,7 @@ export class Bot {
     this.running = false; this.heldSince = null; this.lastJump = -9; this.throwAt = 0; this.droppedBomb = false;
     this.stick = { x: 0, z: 0 };
     this.carryT = 0;
-    this.out = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, walk: false };
+    this.out = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, walk: false, taunt: false };
   }
 
   nearEdge(x, z, running) { return this.g.arena.edgeDistance(x, z) < (running ? 2.6 : 1.6); }
@@ -82,7 +83,7 @@ export class Bot {
 
   step(dt) {
     const f = this.f, g = this.g, o = this.out, rng = g.rng;
-    o.jump = false; o.punch = false; o.grab = false;
+    o.jump = false; o.punch = false; o.grab = false; o.taunt = false;
     if (f.state !== 'normal') {                                   // held / KO: mash to escape
       o.mx = o.mz = 0; o.bomb = false;
       this.thinkT -= dt;
@@ -99,7 +100,48 @@ export class Bot {
     // difficulty: Easy bots react slower, Expert bots faster (Normal and Hard keep the base rate)
     if (this.thinkT <= 0) { this.thinkT += THINK * (this.skill < 0.6 ? 1 + (0.6 - this.skill) * 1.5 : this.skill > 0.8 ? 1 - (this.skill - 0.8) * 1.25 : 1); this._decide(o, rng); }
     this._steer(o);
+    this._sigTick(dt, o, rng);
     return o;
+  }
+
+  /** our rules (signature.js): wind up the signature when someone is where it reaches, face them, let go; fight a
+   *  bubble; and show off after a knock-out when nobody is near enough to spoil it */
+  _sigTick(dt, o, rng) {
+    const f = this.f, g = this.g, q = f.sig;
+    if (f.bubble) { o.punch = Math.floor(g.time * (2.5 + 3 * this.skill)) % 2 === 0; return; }
+    if (f.enemy) return;
+    const me = f.center(_b), mx = me.x, mz = me.z;
+    if (f.emo.gloat > 1.2 && !this.showedOff) {
+      this.showedOff = true;
+      if (rng.next() < 0.6 && !f.holding && !q.phase) this.tauntT = g.time + 0.25;
+    } else if (f.emo.gloat <= 0) this.showedOff = false;
+    if (this.tauntT && g.time > this.tauntT) {
+      const close = g.fighters.some((e) => e !== f && e.alive && e.state === 'normal' && Math.hypot(e.center(_a).x - mx, _a.z - mz) < 4.5);
+      if (close || g.time > this.tauntT + 0.2 && !f.taunt) { this.tauntT = 0; return; }
+      o.mx = o.mz = 0; o.jump = o.punch = o.grab = o.bomb = false; o.taunt = !f.taunt; return;
+    }
+    // a punch that landed asks for the next one: step after him and swing again (skill decides how often)
+    const K = f.combo;
+    if (K.t > 0 && K.on?.alive && K.on.state === 'normal' && !f.holding && !q.phase) {
+      if (K.seen !== K.on || K.t > (K.was ?? 0)) { K.seen = K.on; this.chain = rng.next() < 0.15 + 0.6 * this.skill; }
+      K.was = K.t;
+      const c = K.on.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1;
+      if (this.chain && d < 1.9 && g.arena.inside(mx + dx / d * 0.8, mz + dz / d * 0.8, 0.3)) { o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false; o.punch = f.punchCD < 0.1 && !f.prev.punch; return; }
+    } else K.was = 0;
+    const S = SIGNATURES[f.charKey]; if (!S || f.holding || this.busy) return;
+    const e = this.target(me); if (!e) return;
+    const c = e.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1, off = Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz)));
+    const [r0, r1] = S.reach, ok = e.state === 'normal' && !(e.invuln > 0) && !e.bubble && d > r0 && d < r1 && Math.abs(c.y - me.y) < 1.1;
+    // a leap must land on something
+    const safe = f.charKey !== 'relampago' || g.arena.inside(mx + dx / d * 4.6, mz + dz / d * 4.6, 0.4);
+    if (q.phase === 'charge') {
+      o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false;
+      if (!g.arena.inside(mx + dx / d * 0.7, mz + dz / d * 0.7, 0.4)) { o.mx *= 0.05; o.mz *= 0.05; }
+      const go = ok && safe && off < S.arc && q.t > 0.35 + this.sigWait;
+      o.punch = !go; return;
+    }
+    if (this.sigGo) { o.punch = true; o.mx = dx / d * 0.3; o.mz = dz / d * 0.3; o.bomb = o.grab = o.jump = false; if (g.time > this.sigGo) this.sigGo = 0; return; }
+    if (q.ready && ok && safe && f.grounded && this.mode !== 'throw' && f.stun <= 0 && rng.next() < dt * (0.7 + 2.2 * this.skill)) { this.sigGo = g.time + 0.75; this.sigWait = rng.range(0, 0.5); }
   }
 
   /** our rule (clayBeds.js): hop and slam onto an enemy who is right next to us, or onto a soft
@@ -157,6 +199,7 @@ export class Bot {
     // --- ported modes (modesObjective.js / modesCoop.js): the rules name a goal
     this.forced = null;
     const goal = g.match?.rules?.botGoal?.(f, me);
+    this.busy = !!goal && !goal.chase;                              // on an errand for the mode: no showing off
     if (this.static) { this.setStick(0, 0, 0); }
     else if (goal) {
       if (goal.chase) this.forced = goal.chase;

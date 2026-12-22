@@ -141,3 +141,31 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 @media (max-height: 500px) { .modehint { display: none; } }
 /* short screens (phones in landscape): compact panels; after the base rules so it wins */
 @media (max-height: 520px) { .panel { padding: 12px 24px 14px; min-width: 0; } .panel h2 { font-size: 26px; margin-bottom: 4px; } .setrow { font-size: 14px; gap: 12px; } .setrow .btn.small { min-width: 120px; } }
+
+/* signature move: a bar under the card that fills, then shines */
+.card .sig { position: relative; height: 15px; border-radius: 8px; background: #5a3b2a; margin: 3px 0 0 -44px; overflow: hidden; box-shadow: inset 0 2px 0 rgba(0,0,0,.25); }
+.card .sig i { position: absolute; left: 0; top: 0; bottom: 0; background: #b98d4a; }
+.card .sig b { position: absolute; inset: 0; font: 400 10px/15px 'Lilita One'; letter-spacing: .4px; text-align: center; color: #fff; opacity: .75; white-space: nowrap; }
+.card .sig.on i { background: linear-gradient(#ffe25a, #ff9f1c); } .card .sig.on b { opacity: 1; color: #3a2418; }
+.card .sig.on { animation: sigon .5s ease-in-out infinite alternate; } .card .sig.wind i { background: #e8473a; } .card .sig.wind b { opacity: 1; }
+@keyframes sigon { to { box-shadow: 0 0 0 3px #ffe25a; } }
+.toast.sig { color: #ffe25a; font-size: 30px; } .toast.combo { color: #ff8a3a; font-size: 28px; }
+.slot .sigline { font-family: 'Lilita One'; font-size: 14px; text-align: center; color: #c5481f; line-height: 1.1; min-height: 44px; padding: 0 12px; }
+.slot .sigline b { font-weight: 400; } .slot .sigline small { display: block; font: 700 11px/1.25 'Nunito'; color: var(--ink); opacity: .8; margin-top: 2px; }
+.touch .taunt { right: calc(14px + env(safe-area-inset-right)); top: 74px; width: 58px; height: 58px; background: #a35bd8; } .touch .taunt b { font-size: 12px; }
+.touch .tb.punch.sigon { box-shadow: 0 0 0 6px rgba(255,226,90,.75), var(--clay-shadow); animation: tpulse .5s ease-in-out infinite alternate; }
+@media (max-width: 900px) { .slot .sigline small { display: none; } .slot .sigline { min-height: 0; } }
+
+.slot { height: 384px; } .slot .arrows { white-space: nowrap; font-size: 14px; } .slot .tag { min-height: 0; padding: 0 12px; } .slot .sigline { min-height: 0; margin: 7px 0 4px; }
+.slot .ready { font-size: 17px; }
+/* phones in landscape: four small cards in a row, everything on one screen */
+@media (max-height: 500px) {
+  .slots { grid-template-columns: repeat(4, minmax(120px, 180px)); gap: 10px; top: 44%; }
+  .slot { height: 212px; border-radius: 22px; } .slot img { width: 72px; height: 72px; } .slot .pc { font-size: 14px; padding: 2px 12px 3px; top: -10px; }
+  .slot .cname { font-size: 19px; margin-top: 4px; } .slot .tag, .slot .dev, .slot .arrows, .slot .sigline small { display: none; }
+  .slot .sigline { font-size: 12px; margin: 4px 0; } .slot .sigline small { display: block; font-size: 10px; } .slot .ready { font-size: 13px; padding: 3px 10px 4px; margin-top: 5px; } .slot .join { font-size: 15px; }
+}
+.slot > * { flex: none; }
+@media (min-width: 1000px) and (min-height: 501px) { .slots { grid-template-columns: repeat(4, 214px); } .slot img { width: 138px; height: 138px; } }
+@media (max-height: 500px) { .slots { grid-template-columns: repeat(4, 164px); top: 46%; } .slot img { width: 66px; height: 66px; } .lobby .hint { display: none; } .slot .ready { white-space: nowrap; font-size: 12px; } .lobby-bar { bottom: 3%; } .lobby-bar .btn.small { font-size: 14px; white-space: nowrap; padding: 7px 12px 10px; } }
+@media (max-height: 500px) and (max-width: 720px) { .slots { grid-template-columns: repeat(4, 138px); gap: 6px; } }

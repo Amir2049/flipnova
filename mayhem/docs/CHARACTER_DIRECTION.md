@@ -33,6 +33,13 @@ generated detail map (`generateHandDetail`) adds thumbed facets, tool drags, sea
 same map over beaten metal (Tornillo, Buzo's helmet, Faraon's gold). `tools/blender/pack_glb.py` stores normals, colours and weights
 in fewer bits: about 30 % off each file.
 
+### How they act (2026-12-22, later)
+- **Every fighter moves his own way.** `src/game/moves.js` holds one personality each: stance, run, two idles, taunt, victory dance, losing pose, jump, finisher, and which face he makes when. Add a fighter by adding an entry there and one in `signature.js`; `tests/signature.test.mjs` checks both.
+- **41 faces, one table** (`expressions.js`). They drive the same channels on every head: brows, lids, eyeballs that pop, pupils, mouth, corners, tongue. Titan's sculpted scowl hid the happy ones, so his `soften` value makes his brows and moustache work harder.
+- **Events beat states.** A hit pushes a face for a moment; being on fire or carried is a state. The higher priority shows.
+- **Loose clay** hangs on `sp_*` bones (`loosen()` in the sculpting script, springs in `dangle.js`): headband, mask ribbon, flower, antenna, sombrero, tails, comb, wattle, mushroom cap, tentacle beard, feather, bandage, stalk.
+- **Look at it with** `node mizan/acting.mjs` (film strips), `node mizan/faces.mjs --expr all` (faces) and `node mizan/reel.mjs` (video).
+
 ## Rebuild 2026-12-18: one adult wrestler body (replaces the toy grid below)
 Playtest verdict on the toy cast: "they all look bad". From the renders: shapeless blobs with no neck or shoulders, a head as big as the body (they read as toddlers), every character in a different style, and arms that tore open at the joints when they punched.
 

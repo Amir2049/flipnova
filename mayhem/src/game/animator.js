@@ -10,15 +10,22 @@ import * as THREE from 'three';
 import { clamp, damp } from '../core/rng.js';
 import { solveTwoBone } from './limbIK.js';
 import { PUNCH } from './punch.js';
+import { PERSONA, JUMP, clipOf, ease } from './moves.js';
+import { FACES, CHANNELS, FaceDirector, stateFace } from './expressions.js';
+import { Dangle } from './dangle.js';
 
 const NAMES = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'jaw',
   'upperarmL', 'forearmL', 'handL', 'thighL', 'shinL', 'footL', 'eyeL', 'lidL', 'browL',
   'upperarmR', 'forearmR', 'handR', 'thighR', 'shinR', 'footR', 'eyeR', 'lidR', 'browR', 'cape',
-  'mouth', 'mouthL', 'mouthR'];   // face rig of the cast (tools/blender/build_cast_clay.py)
+  'mouth', 'mouthL', 'mouthR', 'ballL', 'ballR', 'tongue'];   // face rig of the cast (tools/blender/build_cast_clay.py)
 const SIDES = [['L', 1], ['R', -1]];
+// the joints a pose in moves.js names
+const SPINE = { hp: 'hips', sp: 'spine', ch: 'chest', nk: 'neck', hd: 'head' };
+const LIMB = { ua: 'upperarm', fa: 'forearm', ha: 'hand', th: 'thigh', sh: 'shin' };
 // wrestler guard (rotations added to the rest pose, per side sg: x pitch, y twist, z side)
 export const GUARD = { ua: [-1.2, -0.2, -0.45], fa: [-1.45, 0, 0] };   // boxer guard: fists in front of the chin, elbows down
 const MAX_STRETCH = 2.1;   // how far a clay arm may stretch (x its rest length) so the drawn fist is where the hit lands, even for the shortest arms (mizan/castpunch.mjs)
+const _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _right = new THREE.Vector3(1, 0, 0);
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _qp = new THREE.Quaternion();
 
 export class Animator {
@@ -43,14 +50,14 @@ export class Animator {
       const R = this.rest, loc = (n, v) => v.clone().applyQuaternion(R[n].A);
       const latX = Math.abs(new THREE.Vector3(1, 0, 0).applyQuaternion(R.mouth.B).x) >= Math.abs(new THREE.Vector3(0, 0, 1).applyQuaternion(R.mouth.B).x);
       this.face = { hw: Math.abs(R.mouthL.wp.x - R.mouth.wp.x) / 0.8, latX, dir: {} };
-      for (const n of ['mouth', 'mouthL', 'mouthR', 'browL', 'browR']) if (R[n]) this.face.dir[n] = { up: loc(n, new THREE.Vector3(0, 1, 0)), x: loc(n, new THREE.Vector3(1, 0, 0)) };
+      for (const n of ['mouth', 'mouthL', 'mouthR', 'browL', 'browR', 'tongue']) if (R[n]) this.face.dir[n] = { up: loc(n, new THREE.Vector3(0, 1, 0)), x: loc(n, new THREE.Vector3(1, 0, 0)) };
     }
     model.position.copy(saved.p); model.quaternion.copy(saved.q); model.scale.copy(saved.s);
     this.mouth = null;
     model.traverse((o) => { if (o.isMesh && o.morphTargetDictionary && 'open' in o.morphTargetDictionary) this.mouth = o; });
     this.pose = {};
     this.style = opts.style || 'brawler';
-    this.phase = 0;
+    this.phase = 0; this.armPh = 0;
     this.t = 0;
     this.blinkB = 0; this.blink = 0; this.lidTilt = 0;
     this.squash = 0; this.squashV = 0;
@@ -76,6 +83,13 @@ export class Animator {
     this.legRig = R.thighL && R.footL ? { hipX: Math.abs(R.thighL.wp.x), hipY: R.thighL.wp.y, hipZ: R.thighL.wp.z, ankleY: R.footL.wp.y } : null;
     this.armSwing = opts.style === 'flyer' ? 0.45 : 0.6;   // arm_swing_: 0.6 male, 0.3 female
     this.stepSep = 0.8;                                      // step_separation 0.08 vs hip anchor 0.1
+    // who he is when he moves (moves.js), his faces (expressions.js) and his loose clay (dangle.js)
+    this.P = PERSONA[opts.persona] || PERSONA.titan;
+    this.faces = new FaceDirector(); this.faceW = 0;
+    this.ch = Object.fromEntries(CHANNELS.map((k) => [k, 0]));
+    this.dangle = new Dangle(model);
+    this.actW = 0; this.lastAct = null; this.idle = null; this.fight = 0;
+    this.spin = 0; this.off = { hip: [0, 0, 0], L: [0, 0, 0], R: [0, 0, 0], hop: 0, tip: 0 };
   }
 
   set(name, x = 0, y = 0, z = 0) {
@@ -87,6 +101,38 @@ export class Animator {
   blendTo(name, x = 0, y = 0, z = 0, w = 1) {
     const p = this.pose[name] || (this.pose[name] = [0, 0, 0]);
     p[0] += (x - p[0]) * w; p[1] += (y - p[1]) * w; p[2] += (z - p[2]) * w;
+  }
+
+  /** lay a pose from moves.js over what is there, by weight. Returns the face it asks for */
+  layer(p, w) {
+    const O = this.off;
+    for (const k in p) {
+      const v = p[k], j = SPINE[k];
+      if (j) { this.blendTo(j, v[0], v[1], v[2], w); continue; }
+      const l = LIMB[k.slice(0, 2)];
+      if (l) { for (const [S, sg] of SIDES) if (k.length === 2 ? !((k + S) in p) : k[2] === S) this.blendTo(l + S, v[0], sg * v[1], sg * v[2], w); }
+      else if (k === 'hip') for (let i = 0; i < 3; i++) O.hip[i] += v[i] * w;
+      else if (k === 'ft') { for (const [S] of SIDES) for (let i = 0; i < 3; i++) O[S][i] += v[i] * w; }
+      else if (k === 'ftL' || k === 'ftR') for (let i = 0; i < 3; i++) O[k[2]][i] += v[i] * w;
+      else if (k === 'hop') O.hop += v * w;
+      else if (k === 'tip') O.tip += v * w;
+      else if (k === 'spin') this.spinTo = v;
+      else if (k === 'dg') for (const n in v) { const a = this.push[n] || (this.push[n] = [0, 0, 0]); for (let i = 0; i < 3; i++) a[i] += v[n][i] * w; }
+    }
+    return p.face;
+  }
+
+  /** whole-body moves: spin, tip about the hips, hop. The fighter places the model every frame; this goes on top */
+  root() {
+    const m = this.model, O = this.off;
+    if (this.spin) m.quaternion.multiply(_q.setFromAxisAngle(_up, this.spin));
+    if (O.tip) {
+      const h = (this.legRig?.hipY ?? 0.4) * this.baseScale;
+      m.position.add(_v.set(0, h, 0).applyQuaternion(m.quaternion));
+      m.quaternion.multiply(_q.setFromAxisAngle(_right, O.tip));
+      m.position.sub(_v.set(0, h, 0).applyQuaternion(m.quaternion));
+    }
+    m.position.y += O.hop;
   }
 
   apply() {
@@ -159,6 +205,34 @@ export class Animator {
     }
   }
 
+  /** the face over time: blinks, the reactive mood, the expression on top (expressions.js) */
+  feelings(dt, s) {
+    this.eyes(dt, s);
+    for (const k in this.mood) this.mood[k] = damp(this.mood[k], this.moodTarget[k] || 0, 14, dt);
+    for (const k in this.emo) this.emo[k] = damp(this.emo[k], this.emoTarget[k] || 0, 12, dt);
+    const st = stateFace({ ...s, carrying: s.holdingFighter, sleep: (s.idleT || 0) > 15 ? 2 : (s.idleT || 0) > 12.5 ? 1 : 0, sprint: this.gearAmt > 0.6, grudge: s.grudge > 0.5 }, this.P.face);
+    const cf = this.clipFace;
+    const n = this.faces.step(dt, cf && (!st || st[1] < cf[1]) ? cf : st);
+    const F = FACES[n];
+    this.faceW = damp(this.faceW, n === 'neutral' ? 0 : 1, 16, dt);
+    const soft = this.P.soften || 0;      // a face sculpted with a scowl (Titan) has to work harder to look pleased or sad
+    for (const k of CHANNELS) {
+      let v = F[k];
+      if (soft) { const c = k === 'rL' ? 'sL' : 'sR'; if (k === 'rL' || k === 'rR') { if (v <= 0) v = v * 1.6 - soft * Math.max(0, F[c]); } else if (k === 'sL' || k === 'sR') v *= 1.7; }
+      this.ch[k] = damp(this.ch[k], v, 20, dt);
+    }
+  }
+
+  /** knocked out: the ragdoll has the body, the face, eyes and loose clay keep acting */
+  limp(dt, s) {
+    this.t += dt; this._limpDt = (this._limpDt || 0) + dt;
+    this.off = { hip: [0, 0, 0], L: [0, 0, 0], R: [0, 0, 0], hop: 0, tip: 0 }; this.spin = 0; this.actW = 0; this.lastAct = null;
+    this.feelings(dt, s);
+    if (this.stepFps > 0 && this._limpDt < 1 / this.stepFps && !s.forcePose) return;
+    this.compose(s); this.apply(); this.faceRig();
+    this.dangle.step(this._limpDt, null); this._limpDt = 0;
+  }
+
   update(dt, s) {
     this.t += dt;
     // squash & stretch spring on the whole puppet (continuous for smooth contact feel)
@@ -177,6 +251,8 @@ export class Animator {
       const rg = s.runGas || 0, rollScale = rg * 0.8 + (1 - rg);
       const kLeg = this.legRig ? (this.legRig.hipY - this.legRig.ankleY) * this.baseScale / 0.4 : 1;
       this.roll -= rollScale * 0.021 * Math.max((s.grounded ? s.speed : 0) / 0.3 - 0.1, 0) * (dt / PUNCH.step) / kLeg;
+      // the legs may blur, the arms may not: above about two swings a second they shook from frame to frame
+      { let d = -this.roll - this.phase; const m = 13 * dt; this.armPh += clamp(d, -m, m); }
       this.phase = -this.roll;
     }
     this.airBlend = damp(this.airBlend, s.grounded ? 0 : 1, 14, dt);
@@ -186,21 +262,24 @@ export class Animator {
     this.skidAmt = damp(this.skidAmt, s.skid > 0 ? 1 : 0, 18, dt);
     this.strain = damp(this.strain, s.holdingFighter ? 1 : 0, 6, dt);
     this.idleAmt = damp(this.idleAmt, (s.idleT || 0) > 2.5 ? 1 : 0, 4, dt);
-    this.guard = damp(this.guard, s.holding || s.celebrate ? 0 : 1, 8, dt);
-    this.eyes(dt, s);
-    for (const k in this.mood) this.mood[k] = damp(this.mood[k], this.moodTarget[k] || 0, 14, dt);
-    for (const k in this.emo) this.emo[k] = damp(this.emo[k], this.emoTarget[k] || 0, 12, dt);
+    this.guard = damp(this.guard, s.holding || s.act ? 0 : 1, 8, dt);
+    this.fight = damp(this.fight, s.fight || 0, 5, dt);
+    this.feelings(dt, s);
 
     // stop-motion: hold poses for 1/stepFps, but never delay an action's first frame
     this._acc += dt; this._ikDt += dt;
     const step = this.stepFps > 0 ? 1 / this.stepFps : 0;
-    if (step && this._acc < step && !s.forcePose) return;
+    if (step && this._acc < step && !s.forcePose) { this.root(); return; }
     this._acc = step ? this._acc % step : 0;
     this.compose(s);
+    this.root();
     this.extras(s, this._ikDt);
     this.apply();
     this.faceRig();
-    this.limbs(s, this._ikDt); this._ikDt = 0;
+    this.limbs(s, this._ikDt);
+    if (this.hideHand) this.bones['hand' + this.hideHand]?.scale.setScalar(0.01);   // the robot's fist is out on its spring
+    this.model.updateMatrixWorld(true);
+    this.dangle.step(this._ikDt, this.push); this._ikDt = 0;
     if (this.mouth) {
       const d = this.mouth.morphTargetDictionary, inf = this.mouth.morphTargetInfluences;
       for (const k in this.mood) if (k in d) inf[d[k]] = clamp(this.mood[k], 0, 1);
@@ -211,33 +290,44 @@ export class Animator {
   faceRig() {
     const F = this.face, B = this.bones, R = this.rest;
     if (!F) return;
-    const m = this.mood, E = this.emo, hw = F.hw, d = F.dir;
-    const open = clamp(Math.max(m.open, m.ooh * 0.8), 0, 1), ooh = clamp(m.ooh, 0, 1);
-    const sm = clamp(m.smile, 0, 1) - clamp(m.frown, 0, 1);
-    // centre: taller when open, narrower for an 'ooh'
-    const sy = 1 + 1.3 * open, sx = 1 - 0.35 * ooh + 0.12 * Math.max(0, sm);
+    const m = this.mood, E = this.emo, hw = F.hw, d = F.dir, W = this.faceW, C = this.ch, mix = (a, b) => a + (b - a) * W;
+    const jit = C.jit * W * Math.sin(this.t * 61) * 0.035;
+    const open = clamp(mix(Math.max(m.open, m.ooh * 0.8), Math.max(C.open, C.ooh * 0.5)), 0, 1.1), ooh = clamp(mix(m.ooh, C.ooh), 0, 1);
+    const sm = clamp(m.smile, 0, 1) - clamp(m.frown, 0, 1), cL = mix(sm, C.sL), cR = mix(sm, C.sR), sa = (cL + cR) / 2;
+    // centre: taller when open, narrower for an 'ooh', wider when he bares his teeth; skew slides it to a side
+    const sy = 1 + 1.3 * open + Math.abs(jit), sx = 1 - 0.35 * ooh + 0.12 * Math.max(0, sa) + 0.22 * C.wide * W;
     if (F.latX) B.mouth.scale.set(sx, sy, 1); else B.mouth.scale.set(1, sy, sx);
-    B.mouth.position.copy(R.mouth.lp).addScaledVector(d.mouth.up, -0.12 * hw * open);   // the jaw drops: the mouth hangs lower
-    for (const [S, sg] of [['L', 1], ['R', -1]]) {
-      const n = 'mouth' + S, up = (sm > 0 ? 0.42 : 0.34) * sm * hw - 0.1 * hw * open, inX = -sg * hw * (0.28 * ooh - 0.1 * Math.max(0, sm));
+    B.mouth.position.copy(R.mouth.lp).addScaledVector(d.mouth.up, -0.12 * hw * open).addScaledVector(d.mouth.x, 0.2 * hw * C.skew * W);   // the jaw drops: the mouth hangs lower
+    for (const [S, sg] of SIDES) {
+      const n = 'mouth' + S, c = S === 'L' ? cL : cR, up = ((c > 0 ? 0.42 : 0.34) * c + jit) * hw - 0.1 * hw * open, inX = -sg * hw * (0.28 * ooh - 0.1 * Math.max(0, c) - 0.16 * C.wide * W) + 0.2 * hw * C.skew * W;
       B[n].position.copy(R[n].lp).addScaledVector(d[n].up, up).addScaledVector(d[n].x, inX);
     }
     // brows: up for surprise/fear/joy, down for anger and pain-squint (head-size relative)
     for (const S of ['L', 'R']) {
       const n = 'brow' + S; if (!B[n] || !d[n]) continue;
-      const lift = hw * (0.5 * E.surprise + 0.35 * E.fear + 0.18 * E.joy - 0.28 * E.angry - 0.12 * E.pain);
-      B[n].position.copy(R[n].lp).addScaledVector(d[n].up, lift);
+      const lift = mix(0.5 * E.surprise + 0.35 * E.fear + 0.18 * E.joy - 0.28 * E.angry - 0.12 * E.pain, 0.42 * C['b' + S] + 0.3 * Math.max(0, C.ball)) + jit;
+      B[n].position.copy(R[n].lp).addScaledVector(d[n].up, hw * lift);
+    }
+    // the eyes: the whole ball swells when they pop, the pupil bone (it points forward) narrows and widens
+    for (const S of ['L', 'R']) {
+      B['ball' + S]?.scale.setScalar(1 + C.ball * W);
+      const k = 1 + C.pup * W; B['eye' + S]?.scale.set(k, 1, k);
+    }
+    if (B.tongue) {
+      const k = clamp(C.tg * W, 0, 1.1);
+      B.tongue.visible = k > 0.03; B.tongue.scale.setScalar(Math.max(1e-3, k));
+      B.tongue.position.copy(R.tongue.lp).addScaledVector(d.tongue.up, -0.35 * hw * open).addScaledVector(d.tongue.x, 0.2 * hw * C.skew * W);
     }
   }
 
   // ------------------------------------------------------------------ Ballistica limb targets
   /** yaw frame at the feet -> world */
   _w(l, s, out) {
-    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), o = this.model.position;
+    const c = Math.cos(s.yaw + this.spin), sn = Math.sin(s.yaw + this.spin), o = this.model.position;
     return out.set(o.x + l.x * c + l.z * sn, o.y + l.y, o.z - l.x * sn + l.z * c);
   }
   _l(w, s, out) {
-    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw), o = this.model.position, dx = w.x - o.x, dz = w.z - o.z;
+    const c = Math.cos(s.yaw + this.spin), sn = Math.sin(s.yaw + this.spin), o = this.model.position, dx = w.x - o.x, dz = w.z - o.z;
     return out.set(dx * c - dz * sn, w.y - o.y, dx * sn + dz * c);
   }
 
@@ -254,7 +344,7 @@ export class Animator {
       const h = this._l(s.holdPos, s, new THREE.Vector3());
       want.L = { tgt: h.clone().add(new THREE.Vector3(0.14 * r.k, 0, 0)), gain: gainOf(40), w: 1 };
       want.R = { tgt: h.clone().add(new THREE.Vector3(-0.14 * r.k, 0, 0)), gain: gainOf(40), w: 1 };
-    } else if (s.punchMs < 300) {
+    } else if (s.punchMs < 300 && s.fin !== 'headbutt') {
       const m = s.punchRight ? -1 : 1, P = s.punchRight ? 'R' : 'L', O = s.punchRight ? 'L' : 'R';
       want[P] = { tgt: this._l(s.fist, s, new THREE.Vector3()), w: 1, exact: true };   // the hand IS the fist
       want[O] = { tgt: bs(-0.2 * m, 0.1, 0), gain: gainOf(30), w: 1 };                   // pull the other hand back
@@ -269,22 +359,10 @@ export class Animator {
       const v1 = Math.sin(ms * 0.05) * 0.12, v2 = Math.cos(ms * 0.04) * 0.12;
       want.L = { tgt: bs(0.4 + v2, 0.4, 0.3 + v1), gain: gainOf(30), w: 1 };
       want.R = { tgt: bs(-0.4 - v2, 0.4, 0.3 + v1), gain: gainOf(30), w: 1 };
-    } else if (s.celebrate) {
-      const v1 = Math.sin(ms * 0.04) * 0.1, v2 = Math.cos(ms * 0.03) * 0.1;
-      want.L = { tgt: bs(0.4 + v2, 0.5, 0.2 + v1), gain: gainOf(30), w: 1 };
-      want.R = { tgt: bs(-0.4 - v2, 0.5, 0.2 + v1), gain: gainOf(30), w: 1 };
-    } else if (s.stick > 0 && ground > 0.5) {
-      // sway gently when walking, vigorously when running (walking arms hang loose: stiffness 0.5)
-      const rg = s.runGas || 0, blend = rg * rg, inv = 1 - rg, wa = this.roll;
-      const v1run = Math.sin(wa + Math.PI * 0.5) * 0.2, v2run = Math.cos(wa) * 0.3;
-      const v1 = Math.sin(wa) * 0.05, v2 = Math.cos(wa) * this.armSwing;
-      const g = gainOf(14 * blend + 0.5 * inv);
-      want.L = { tgt: bs(0.2, (-v1run - 0.15) * blend + (-v1 - 0.1) * inv, (-v2run + 0.15) * blend + (-v2 + 0.1) * inv), gain: g, w: blend };
-      want.R = { tgt: bs(-0.2, (v1run - 0.15) * blend + (v1 - 0.1) * inv, (v2run + 0.15) * blend + (v2 + 0.1) * inv), gain: g, w: blend };
     }
     if (this.raised && this._raisedFree(s)) want[this.raised] = null;
     // our comedy poses win over the Ballistica arm targets while they play
-    const comedy = Math.max(this.gearAmt, this.skidAmt, this.idleAmt, s.action === 'grabMiss' ? 1 : 0, Math.min(1, this.flinch * 1.5), s.holding ? 0 : this.airBlend * (1 - (s.punchMs < 300 ? 1 : 0)));
+    const comedy = Math.max(this.gearAmt * (s.punchMs < 300 ? 0 : 1), this.skidAmt, this.idleAmt, this.actW, s.action === 'grabMiss' ? 1 : 0, Math.min(1, this.flinch * 1.5), s.holding ? 0 : this.airBlend * (1 - (s.punchMs < 300 ? 1 : 0)));
     const steps = Math.max(1, Math.round(dt / PUNCH.step));
     for (const [S, sg] of SIDES) {
       const H = this.hands[S], W = want[S];
@@ -314,7 +392,7 @@ export class Animator {
     // feet: a circle relative to the stand body (spaz_pose.cc "Update legs"), here measured from the ground
     const L = this.legRig;
     if (!L || !B.thighL || !B.footL) return;
-    const lw = ground * (1 - this.skidAmt) * (s.stick > 0 ? 1 : 1 - this.strain);
+    const O = this.off, lw = ground * (1 - this.skidAmt) * (s.stick > 0 ? 1 : 1 - this.strain) * (1 - Math.min(1, Math.abs(O.tip) * 1.5));
     this.legW = damp(this.legW, lw, 14, dt);
     if (this.legW < 0.01) return;
     const kLeg = (L.hipY - L.ankleY) * this.baseScale / 0.4, rg = s.runGas || 0;
@@ -324,7 +402,7 @@ export class Animator {
       const sn = S === 'L' ? Math.sin(this.roll) : -Math.sin(this.roll), cs = S === 'L' ? Math.cos(this.roll) : -Math.cos(this.roll);
       const lift = ss * 0.14 * sn + (S === 'L' ? 0.06 : 0.05) * rg;
       const z = 0.22 * cs * ((S === 'L' ? 1.4 : 1.3) * rg + (1 - rg));
-      const foot = new THREE.Vector3(sg * this.stepSep * L.hipX * this.baseScale, (L.ankleY * this.baseScale) * sy + Math.max(0, lift) * kLeg, L.hipZ * this.baseScale + z * kLeg);
+      const o = O[S], foot = new THREE.Vector3(sg * (this.stepSep * L.hipX + o[0]) * this.baseScale, (L.ankleY * this.baseScale) * sy + Math.max(0, lift) * kLeg + o[1], L.hipZ * this.baseScale + z * kLeg + o[2]);
       const pole = this._w(new THREE.Vector3(sg * 0.15, 0, 1), s, new THREE.Vector3()).sub(this.model.position);
       solveTwoBone(B['thigh' + S], B['shin' + S], B['foot' + S], this._w(foot, s, new THREE.Vector3()), pole, this.legW);
       // keep the foot flat (its rest orientation, turned with the body)
@@ -342,7 +420,8 @@ export class Animator {
     this.pose = {};
     const t = this.t, ra = this.runAmt, ph = this.phase, air = this.airBlend;
     const ground = 1 - air;
-    const lux = this.style === 'flyer';
+    const lux = this.style === 'flyer', P = this.P;
+    this.off = { hip: [0, 0, 0], L: [0, 0, 0], R: [0, 0, 0], hop: 0, tip: 0 }; this.push = {}; this.spinTo = null; this.clipFace = null;
     const mt = this.moodTarget;
     mt.open = 0; mt.smile = 0; mt.frown = 0; mt.ooh = 0;
 
@@ -362,14 +441,14 @@ export class Animator {
       this.set('thigh' + S, air * (up ? -0.75 : -0.35 + Math.sin(t * 16 + (S === 'L' ? 0 : 3)) * 0.4));
       this.set('shin' + S, air * (up ? 1.2 : 0.7));
     }
-    const bob = Math.abs(Math.cos(ph)) * 0.035 * ra * ground;
+    const bob = Math.abs(Math.cos(ph)) * 0.035 * P.bob * ra * ground;
     // the ragdoll owns the hips while it is active (it places them in the world): never reset them here
     if (!(this.frozenBones && this.frozenBones.has('hips'))) {
       this.bones.hips.position.copy(this.rest.hips.lp);
       this.bones.hips.position.y += (bob - crouch * 0.22) / this.baseScale * 1;
     }
     // head and pelvis lag the torso on their own joints (spazTurn.js: neck 13/0.8, pelvis 1.5/0.06)
-    this.set('hips', 0, Math.sin(ph) * 0.2 * ra * ground + clamp(s.hipTwist || 0, -0.8, 0.8));
+    this.set('hips', 0, Math.sin(ph) * 0.2 * ra * ground + clamp(s.hipTwist || 0, -0.8, 0.8), Math.sin(ph) * 0.07 * P.sway * ra * ground);
     this.set('spine', 0.08 * ra + this.lean * 0.12 + crouch * 0.5 + breathe * 0.3, -Math.sin(ph) * 0.12 * ra);
     this.set('chest', 0.06 * ra + breathe, -Math.sin(ph) * 0.14 * ra);
     this.set('head', -0.05 * ra - crouch * 0.6 - breathe * 0.4, (s.lookYaw ? clamp(s.lookYaw, -0.6, 0.6) * 0.5 : 0) + clamp(s.headTwist || 0, -0.9, 0.9));
@@ -392,23 +471,22 @@ export class Animator {
         this.set('forearm' + S, air * -0.4);
       }
     }
+    // his own way to stand and to run (moves.js). Near an enemy the fists come up, but he keeps his manner
+    {
+      const rw = clamp(ra * 1.6 - 0.15, 0, 1) * ground, busy = Math.max(s.holding ? 1 : 0, this.strain);
+      this.layer(P.stand(t), (1 - rw) * ground * (1 - 0.8 * this.fight) * (1 - busy) * (1 - ra));
+      if (this.fight > 0.01 && P.guard) for (const [S] of SIDES) this.set('upperarm' + S, P.guard * this.fight * (1 - ra) * ground * (1 - busy) * 0.5);
+      if (rw > 0.01) this.layer(P.run(this.armPh), rw * (1 - busy) * (s.punchMs < 300 ? 0.4 : 1));
+    }
     if (!s.grounded && s.vy < -3) mt.ooh = 0.8;
     if (!s.grounded && s.vy > 2) mt.open = 0.6;
 
     // ---------------------------------------------------------------- comedy layer (our own)
     {
       const L = [['L', 1], ['R', -1]];
-      // full-gear "panic sprint": arms pinwheel in huge circles, body pitched way forward, mouth open
+      // full gear: the body pitches forward, the mouth opens
       const w = this.gearAmt * ground * (s.holding ? 0 : 1);
-      if (w > 0.01) {
-        for (const [S, sg] of L) {
-          const a = -(ph * 1.6 + (S === 'L' ? 0 : Math.PI));
-          this.blendTo('upperarm' + S, a, 0, sg * 0.55, w);
-          this.blendTo('forearm' + S, -0.5 + Math.sin(ph * 3.2) * 0.3, 0, 0, w);
-        }
-        this.set('spine', 0.35 * w); this.set('head', -0.3 * w);
-        mt.open = Math.max(mt.open, 0.7 * w); mt.ooh = Math.max(mt.ooh, 0.4 * w);
-      }
+      if (w > 0.01) { this.set('spine', 0.22 * w); this.set('head', -0.2 * w); mt.open = Math.max(mt.open, 0.7 * w); }
       // skid: heels dug in, leaning way back, arms windmilling for balance
       const k = this.skidAmt * ground;
       if (k > 0.01) {
@@ -431,16 +509,12 @@ export class Animator {
         this.set('spine', -0.1 * st + shake); this.set('chest', shake * 1.5); this.set('head', 0.1 * st, 0, shake * 2);
         mt.frown = Math.max(mt.frown, 0.9 * st); mt.open = Math.max(mt.open, 0.3 * st);
       }
-      // jump style: the high-flyer does a star jump at the top, the big man tucks into a cannonball
-      if (air > 0.3 && !s.holding && Math.abs(s.vy) < 3.5) {
-        const j = (air - 0.3) / 0.7 * (1 - Math.abs(s.vy) / 3.5);
-        if (lux) {
-          for (const [S, sg] of L) { this.blendTo('thigh' + S, -0.1, 0, sg * 0.7, j); this.blendTo('shin' + S, 0.1, 0, 0, j); this.blendTo('upperarm' + S, -0.6, 0, sg * 1.9, j); this.blendTo('forearm' + S, 0, 0, 0, j); }
-          mt.smile = Math.max(mt.smile, j);
-        } else {
-          for (const [S, sg] of L) { this.blendTo('thigh' + S, -1.6, 0, sg * 0.15, j); this.blendTo('shin' + S, 2.0, 0, 0, j); this.blendTo('upperarm' + S, -0.9, 0, -sg * 0.3, j); this.blendTo('forearm' + S, -2.0, 0, 0, j); }
-          this.set('spine', 0.4 * j); mt.ooh = Math.max(mt.ooh, j);
-        }
+      // his own shape at the top of a jump
+      if (air > 0.3 && !s.holding && !s.act && Math.abs(s.vy) < 3.5) {
+        const j = (air - 0.3) / 0.7 * (1 - Math.abs(s.vy) / 3.5) * (s.punchMs < 300 ? 0.3 : 1), J = JUMP[P.jump](t);
+        this.layer(J, Math.min(1, j * 1.3));
+        if (J.twirl) this.spinTo = 2 * Math.PI * ease((3.5 - s.vy) / 7);
+        for (const k of ['ooh', 'smile', 'open']) if (J[k]) mt[k] = Math.max(mt[k], J[k] * j);
       }
       // grabbed thin air: stumble forward and windmill
       if (s.action === 'grabMiss') {
@@ -448,24 +522,19 @@ export class Animator {
         for (const [S, sg] of L) this.blendTo('upperarm' + S, -1.2 + Math.sin(t * 25 + (S === 'L' ? 0 : 2)) * 0.8, 0, sg * 0.6, m2);
         this.set('spine', 0.4 * m2); this.set('head', 0.2 * m2); mt.ooh = Math.max(mt.ooh, m2);
       }
-      // bored: the big man bounces his pecs, the luchador waves the camera over ("come on!")
-      const id = this.idleAmt * ground * this.guard;
-      if (id > 0.01) {
-        if (lux) {
-          this.blendTo('upperarmR', -1.5, 0, -0.5, id); this.blendTo('forearmR', -1.2 + Math.sin(t * 9) * 0.7, 0, 0, id);
-          this.set('hips', 0, Math.sin(t * 4) * 0.15 * id); mt.smile = Math.max(mt.smile, id);
-        } else {
-          const pec = Math.max(0, Math.sin(t * 8)) * id;
-          this.blendTo('upperarmL', -0.3, 0, 0.9, id); this.blendTo('upperarmR', -0.3, 0, -0.9, id);
-          this.blendTo('forearmL', 0, 0, 1.6, id); this.blendTo('forearmR', 0, 0, -1.6, id);
-          this.set('chest', -0.12 * pec, Math.sin(t * 4) * 0.1 * id); this.set('head', -0.15 * id);
-          mt.smile = Math.max(mt.smile, 0.8 * id);
-        }
-      }
+      // bored: his own fidgets in turn, then he nods off
+      const id = this.idleAmt * ground * (1 - this.fight) * (s.act ? 0 : 1);
+      if (id > 0.01 && s.idleT < 12.5) {
+        if (!this.idle) this.idle = { i: Math.floor(Math.random() * 2), t0: t };
+        let C = clipOf(P, 'idle' + this.idle.i), it = t - this.idle.t0;
+        if (it > C.dur + 0.9) { this.idle = { i: 1 - this.idle.i, t0: t }; C = clipOf(P, 'idle' + this.idle.i); it = 0; }
+        const k = id * Math.min(1, it * 5) * clamp((C.dur - it) * 5, 0, 1);
+        if (k > 0) { const f = this.layer(C.f(Math.min(it, C.dur), it / C.dur), k); if (f && k > 0.5) this.clipFace = [f, 2.5]; }
+      } else this.idle = null;
     }
 
     // ---------------------------------------------------------------- actions
-    const a = s.action, at = s.actionT || 0;
+    const a = s.action, at = Math.max(0, s.actionT || 0);
     if (a === 'punch') {
       // wind 0.05 -> strike 0.11 -> hold -> recover 0.3
       const S = s.side > 0 ? 'L' : 'R', sg = s.side;
@@ -479,6 +548,7 @@ export class Animator {
       const O = S === 'L' ? 'R' : 'L';
       this.set('upperarm' + O, 0.3 * e);
       mt.open = 0.9 * e; mt.frown = 0.3;
+      if (s.fin) this._finisher(s.fin, sg, S, clamp((s.actionT || 0) / 0.06 + 1, 0, 1) * (1 - e), e);
     }
     if (s.holding) {
       for (const [S, sg] of SIDES) { this.set('upperarm' + S, -2.75, 0, sg * 0.18); this.set('forearm' + S, -0.55); }
@@ -490,16 +560,25 @@ export class Animator {
       this.set('spine', 0.35 * k); this.set('chest', 0.2 * k);
       mt.open = 1;
     }
-    if (s.celebrate) {
-      // double-biceps flex, alternating with a fist pump
-      const flip = Math.floor(t * 1.2) % 2 === 0;
-      for (const [S, sg] of SIDES) {
-        if (flip || S === 'L') {
-          this.set('upperarm' + S, -0.2, 0, sg * 1.45); this.set('forearm' + S, 0, 0, sg * 1.7 + Math.sin(t * 9) * 0.12 * sg);
-        } else { this.set('upperarm' + S, -2.9, 0, sg * 0.2); this.set('forearm' + S, -0.3 + Math.sin(t * 10) * 0.3); }
-      }
-      this.set('chest', -0.12); this.set('head', -0.2);
-      mt.smile = 1; mt.open = 0.35;
+    // taunts, victory dances, sulking, the signature's wind-up and release: a clip from moves.js owns the body
+    if (s.act) this.lastAct = { ...s.act };
+    this.actW = damp(this.actW, s.act ? 1 : 0, s.act?.name === 'go' ? 60 : 16, Math.max(this._ikDt, 1 / 60));
+    if (!s.act && this.actW < 0.02) { this.actW = 0; this.lastAct = null; }
+    if (this.lastAct) {
+      const A = this.lastAct, C = A.name === 'charge' ? null : clipOf(P, A.name), loop = A.name === 'win' || A.name === 'lose';
+      const pose = A.name === 'charge' ? P.charge(A.t, A.u) : C.f(loop ? A.t % C.dur : Math.min(A.t, C.dur), Math.min(1, A.t / C.dur));
+      const sp = this.spinTo, f = this.layer(pose, this.actW);
+      if (!s.act) this.spinTo = sp;
+      if (s.act && f) this.clipFace = [f, 6.5];
+    }
+    if (this.spinTo !== null) this.spin = this.spinTo;
+    else if (this.spin) {                       // a full turn is no turn; what is left unwinds
+      this.spin = Math.atan2(Math.sin(this.spin), Math.cos(this.spin)) * Math.exp(-14 * Math.max(this._ikDt, 1 / 60));
+      if (Math.abs(this.spin) < 0.01) this.spin = 0;
+    }
+    if (!(this.frozenBones && this.frozenBones.has('hips'))) {
+      const h = this.off.hip;
+      if (h[0] || h[1] || h[2]) this.bones.hips.position.add(_v.set(h[0], h[1], h[2]).applyQuaternion(this.rest.hips.A));
     }
     // ---------------------------------------------------------------- reactions
     if (this.flinch > 0) {
@@ -523,7 +602,7 @@ export class Animator {
     // emotions from what is happening to us (fighter.js passes the event timers): brows, lids, mouth
     const et = this.emoTarget, pain = clamp(this.flinch, 0, 1);
     et.angry = Math.max(a === 'punch' || s.holding ? 1 : 0, s.grudge || 0, s.holdingFighter ? 0.6 : 0);
-    et.joy = Math.max(s.celebrate ? 1 : 0, s.gloat || 0, s.laugh || 0, this.idleAmt * 0.4);
+    et.joy = Math.max(s.gloat || 0, s.laugh || 0, this.idleAmt * 0.4);
     et.fear = Math.max(s.carried ? 1 : 0, s.danger || 0, !s.grounded && s.vy < -6 ? 0.8 : 0);
     et.pain = Math.max(pain, s.hurt > 0.6 ? 0.35 : 0, s.dizzy ? 0.6 : 0);
     et.surprise = s.surprise || 0;
@@ -532,7 +611,7 @@ export class Animator {
       this.set('chest', -0.15 * L + 0.08 * bob); this.set('head', -0.12 * L + 0.1 * bob);
       mt.smile = Math.max(mt.smile, L); mt.open = Math.max(mt.open, 0.4 + 0.5 * bob);
     }
-    if (s.gloat > 0 && !s.celebrate) {   // just knocked someone out: chest puffed, chin up
+    if (s.gloat > 0 && !s.act) {   // just knocked someone out: chest puffed, chin up
       const G = s.gloat; this.set('chest', -0.15 * G); this.set('head', -0.1 * G, Math.sin(t * 3) * 0.2 * G);
       mt.smile = Math.max(mt.smile, G); mt.open = Math.max(mt.open, 0.25 * G);
     }
@@ -544,17 +623,34 @@ export class Animator {
     if (s.danger > 0.3 && !s.carried) { mt.ooh = Math.max(mt.ooh, 0.6 * s.danger); }
     if (et.surprise > 0.3) mt.open = Math.max(mt.open, et.surprise);
     if (et.angry > 0.5 && !mt.smile) mt.frown = Math.max(mt.frown, 0.5 * et.angry);
-    const E = this.emo;
+    const E = this.emo, W = this.faceW, C = this.ch, mix = (x, y) => x + (y - x) * W, jt = C.jit * W * Math.sin(t * 53) * 0.03;
+    this.set('head', C.hx * W, C.hy * W, C.hz * W + jt);
     for (const [S, sg] of SIDES) {
       // lids: blink > squint (anger, pain, dizzy) ; fear and surprise open the eyes wide (lid pulled up)
       const squint = Math.max(0.45 * E.angry, 0.6 * E.pain, s.dizzy ? 0.7 : 0, 0.35 * E.joy * mt.smile);
-      const open = squint - 0.35 * Math.max(E.fear, E.surprise);
+      const open = mix(squint - 0.35 * Math.max(E.fear, E.surprise), C['l' + S]);
       const close = open + (1.25 - open) * this.blink;           // Ballistica blink_smooth_: 0 open .. 1 shut
-      this.set('lid' + S, close, 0, -sg * (0.35 * E.angry + this.lidTilt) + sg * 0.25 * E.pain);
+      this.set('lid' + S, close, 0, -sg * (mix(0.35 * E.angry, 0.5 * C.tilt) + this.lidTilt * (1 - W)) + sg * 0.25 * E.pain * (1 - W));
       // brow roll (checked in mizan/faces.mjs): inner end down for anger, inner end up for worry / pain
-      this.set('brow' + S, 0, 0, sg * (0.4 * E.angry - 0.35 * Math.max(E.fear, E.pain)));
-      this.set('eye' + S, 0, s.lookYaw ? clamp(s.lookYaw, -0.5, 0.5) : 0, 0);
+      this.set('brow' + S, 0, 0, sg * mix(0.4 * E.angry - 0.35 * Math.max(E.fear, E.pain), 0.4 * C['r' + S]) + jt);
+      const roll = s.ko || s.dazed ? 0.35 : 0;                   // dizzy eyes swim, each its own way
+      this.set('eye' + S, -0.4 * C.ly * W + roll * Math.sin(t * 9 * sg), (s.lookYaw ? clamp(s.lookYaw, -0.5, 0.5) * (1 - 0.7 * W) : 0) + 0.5 * C.lx * W + roll * Math.cos(t * 9 * sg), 0);
     }
     this.set('jaw', mt.open * 0.12);
+    if (this.rest.tongue && C.tg > 0.03) this.set('tongue', 0.12 * Math.sin(t * 13) * C.tg, 0.18 * Math.sin(t * 8.5) * C.tg, 0);
+  }
+
+  /** the third punch of a combo is his own. a: how wound up he still is, e: how far the blow is out */
+  _finisher(kind, sg, S, a, e) {
+    const B = (n, x, y, z, w) => this.blendTo(n, x, y, z, w), O = this.off;
+    if (kind === 'uppercut') { B('spine', 0.45 * a - 0.35 * e, 0, 0, 1); this.set('chest', -0.25 * e, -sg * 0.3 * e); this.set('head', -0.45 * e); O.hip[1] += -0.09 * a + 0.05 * e; O.hop += 0.08 * e; }
+    else if (kind === 'hook') { this.set('chest', 0, sg * 0.7 * a - sg * 0.6 * e); this.set('hips', 0, -sg * 0.35 * e); this.set('head', 0, -sg * 0.5 * a + sg * 0.5 * e); O.hip[1] -= 0.04; }
+    else if (kind === 'hammer') { B('spine', -0.4 * a + 0.55 * e, 0, 0, 1); this.set('head', 0.2 * a - 0.3 * e); O.hop += 0.06 * a; O.hip[1] -= 0.1 * e; B('upperarm' + (S === 'L' ? 'R' : 'L'), -2.4 * a - 0.5 * e, 0, -sg * 0.3, 1); }
+    else if (kind === 'backfist') { this.set('chest', 0, -sg * 0.8 * a + sg * 1.3 * e); this.set('hips', 0, sg * 0.4 * e); this.set('head', 0, sg * 0.6 * a - sg * 0.7 * e); O[S][2] += 0.07 * e; }
+    else if (kind === 'headbutt') {
+      B('spine', -0.5 * a + 0.75 * e, 0, 0, 1); B('neck', -0.3 * a + 0.35 * e, 0, 0, 1); B('head', -0.4 * a + 0.35 * e, 0, 0, 1);
+      for (const [Q, q] of SIDES) { B('upperarm' + Q, 0.75, 0, q * 0.45, 1); B('forearm' + Q, -0.5, 0, 0, 1); }
+      O.hip[2] += -0.05 * a + 0.12 * e; O.hip[1] -= 0.03 * e;
+    }
   }
 }
