@@ -63,3 +63,43 @@ Not done yet:
 - Nobody has played it by hand.
 - The pupils barely show inside the irises.
 - The old cast script (`build_cast_proto.py`) stays as the toolbox the new one imports.
+
+## Second pass (2026-12-22): modelled, not sculpted
+
+The user rejected the toy cast above ("very ugly"). Asked what was wrong, they picked all four answers:
+- the faces;
+- bodies like dough;
+- flat colour with no detail;
+- the character ideas.
+
+They chose to change the method, and picked a new theme: sports champions.
+
+Why it looked like dough: the cast was made of metaball lumps fused into one blob per part, so no edge was ever crisp. BombSquad's game models are modelled pieces with tight edges and painted detail (point 4 above).
+
+The new method is `tools/blender/toy_kit.py` plus `tools/blender/build_cast_sport.py`:
+- **Modelled pieces.** Each piece is a low-poly cage (a lathe profile, a rounded box, a swept tube, a cut sphere or a scalp between two smooth hairlines), smoothed by Subdivision Surface, with creases where a hem, sole, brim or belt edge must be crisp.
+- **Rigid limbs.** Every limb part is its own rigid piece on its bone, as Ballistica draws a spaz: shoulder ball, upper arm, elbow ball, forearm, hand or glove, thigh, knee ball, shin and boot. Only the torso bends.
+- **Painted detail, per vertex**, multiplied into the AO colour:
+  - eyes: iris, pupil and eyeliner;
+  - face: stubble, cheeks, nostrils and wrinkles;
+  - clothes and body: seams, laces, plaid, stripes and abs.
+
+  The iris is painted on the eyeball itself, so it turns with the eye bone.
+- **Shader:** a new `toy` kind in `src/render/clayMaterial.js` gives firm, smooth clay with a soft sheen and far less bump.
+
+| Slot | Character | Look |
+| --- | --- | --- |
+| relampago | **DUQUE**, boxer | Big red gloves, satin trunks with a white band, high laced boots, short hair, a plaster on a broken nose |
+| titan | **YAMA**, sumo | Topknot, purple belt with a gold fringe, a big firm trunk, bare feet |
+| doble | **SENSEI**, karate master | Bald with grey sides, red headband with tails, long white moustache and goatee, white gi, black belt |
+| sonrisa | **TEX**, rodeo cowboy | Big hat, a lasso twirled in the raised left hand, plaid shirt, leather vest, buckle, jeans, heeled boots |
+| casco | **BLOQUE**, hockey enforcer | Helmet and cage, mullet, missing tooth, scar, padded orange jersey, gloves, shin pads, skates |
+
+Checks run in the game:
+- `mizan/castshot.mjs` (front, face, back) and `mizan/heroes.mjs`: 0 page errors.
+- `mizan/punchstrip.mjs`: hand 0.52 m forward at contact, damage 41, hit-stop 0.072 s.
+- `mizan/gameshot.mjs`: a real match screenshot.
+- `npm test`: 82/82.
+- `mizan:smoke`: exit 0.
+
+Nobody has played it by hand yet.

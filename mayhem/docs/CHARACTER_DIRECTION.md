@@ -268,3 +268,11 @@ Checked: the five rendered in game (out/audit/heroes_slim), 0 page errors.
 ## New toy cast (2026-12-21)
 
 The wrestler cast above is replaced by five new characters in the toy style studied in `docs/research/bombsquad-style-study.md`: COCO, BRUNO, DOÑA PEPA, DJ BAJO and CHISPA (`tools/blender/build_cast_toy.py`). Each keeps the gameplay of its old roster slot. The sections above document the earlier cast.
+
+## Sports cast, modelled (2026-12-22)
+
+The toy cast is replaced by five sports champions: DUQUE, YAMA, SENSEI, TEX and BLOQUE, from `tools/blender/build_cast_sport.py`.
+- They are modelled from crisp subdivided pieces (`toy_kit.py`) instead of metaball clay, with detail painted per vertex.
+- Every limb part is a rigid piece on its bone.
+
+Why, and how, is in `docs/research/bombsquad-style-study.md` under "Second pass". The sections above document the earlier casts.

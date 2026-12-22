@@ -39,6 +39,7 @@ const KINDS = {
   clay: { roughness: 0.74, bump: 1.0, micro: 1.0, sheen: 0.35, wrap: 0.32, diffuseRoughness: 0.55, mottle: 0.07, clearcoat: 0 },
   gloss: { roughness: 0.28, bump: 0.12, micro: 0.25, sheen: 0.0, wrap: 0.15, diffuseRoughness: 0.2, mottle: 0.02, clearcoat: 0.6 },
   glass: { roughness: 0.12, bump: 0.05, micro: 0.05, sheen: 0.0, wrap: 0.1, diffuseRoughness: 0.0, mottle: 0.0, clearcoat: 1.0 },
+  toy: { roughness: 0.5, bump: 0.22, micro: 0.3, sheen: 0.25, wrap: 0.3, diffuseRoughness: 0.35, mottle: 0.025, clearcoat: 0.12 },   // the modelled cast (tools/blender/toy_kit.py): firm, smooth, a soft sheen
   ground: { roughness: 0.82, bump: 1.25, micro: 1.3, sheen: 0.25, wrap: 0.25, diffuseRoughness: 0.7, mottle: 0.1, clearcoat: 0 },
 };
 
