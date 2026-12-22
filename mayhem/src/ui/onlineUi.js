@@ -10,7 +10,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export const onlineUi = {
   /** draws whatever the connection is doing now */
   onlineRoom() {
-    const N = this.g.net, L = this.layers.lobby, S = N.state; this.mode = 'online'; L.innerHTML = ''; let bs = [];
+    const N = this.g.net, L = this.layers.lobby, S = N.state; this.mode = 'online'; const was = this._drew === S && this.nav ? this.nav.i : -1; L.innerHTML = ''; let bs = [], mineBs = []; if (this._drew !== S) { this._drew = S; this.deafUntil = performance.now() + 900; }      // a punch still being thrown must not press anything here
     const typing = document.activeElement?.classList?.contains('netin') ? document.activeElement.dataset.k : null;
     if (S === 'off') {
       const p = el('div', 'panel netpanel'); p.append(el('h2', '', 'PLAY ONLINE')); if (N.error) p.append(el('div', 'neterr', N.error));
@@ -27,20 +27,20 @@ export const onlineUi = {
         const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'FRIEND'));
         if (s) {
           const ck = KEYS[s.char], C = CHARACTERS[ck], img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', SIGNATURES[ck].name), el('small', '', SIGNATURES[ck].tip)); d.append(sg);
-          if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ [k]: (s[k] + by + n) % n, ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ['🎨', 'pal', 4, 1, 'colour']]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); } d.append(r); }
-          const rd = el(mine ? 'button' : 'div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : mine ? 'PRESS WHEN READY' : 'choosing…'); if (mine) rd.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: !s.ready }); }; d.append(rd);
+          if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ [k]: (s[k] + by + n) % n, ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ['🎨', 'pal', 4, 1, 'colour']]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); mineBs.push(b); } d.append(r); }
+          const rd = el(mine ? 'button' : 'div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : mine ? 'PRESS WHEN READY' : 'choosing…'); if (mine) rd.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: !s.ready }); }; if (mine) mineBs.unshift(rd); d.append(rd);
         }
         grid.append(d);
       });
       const o = N.opts, M = o.mode < 0 ? null : MODES[MODE_KEYS[o.mode]], bar = el('div', 'lobby-bar'), both = N.slots.every((s) => s?.ready);
       const host = !N.me, opt = (t, fn) => { const b = this.button(t, host ? fn : () => {}, 'small'); if (!host) b.classList.add('locked'); return b; };
       bs = [this.button('◀ LEAVE', () => { N.leave(true); this.onlineRoom(); }, 'small'), opt(M ? `MODE: ${M.label}` : 'MODE: ★ PARTY', () => N.setOpts({ mode: o.mode + 1 >= MODE_KEYS.length ? -1 : o.mode + 1 })), opt(`BOTS: ${o.bots}`, () => N.setOpts({ bots: (o.bots + 1) % 3 })), opt(`ROUNDS: ${o.rounds}`, () => N.setOpts({ rounds: o.rounds % 3 + 1 }))];
-      const go = this.button(host ? (both ? 'START! ▶' : 'WAITING FOR READY') : both ? 'STARTING SOON…' : 'YOUR FRIEND STARTS', () => { if (host && both) N.start(); }, 'small'); if (host && both) { go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); } else go.classList.add('locked'); bs.push(go); bar.append(...bs);
+      const go = this.button(host ? (both ? 'START! ▶' : 'WAITING FOR READY') : both ? 'STARTING SOON…' : 'YOUR FRIEND STARTS', () => { if (host && both) N.start(); }, 'small'); if (host && both) { go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); } else go.classList.add('locked'); bs.push(go); bar.append(...bs); bs = [...mineBs, ...bs.slice(1), bs[0]];       // READY first, LEAVE last
       const h = el('div', 'hint', ''); h.style.cssText = 'bottom:auto;top:5%;font-size:20px'; h.append(el('span', '', M ? M.short : 'A different mini game every round · first to 5 stars wins'), this.pingEl = el('span', 'netping')); L.append(h, grid, bar); this.onlinePing();
     }
-    this.setNav(bs); this.show('lobby'); if (typing) L.querySelector(`.netin[data-k="${typing}"]`)?.focus();
+    this.setNav(bs); if (was > 0 && was < bs.length) { this.nav.i = was; this._focus(); } this.show('lobby'); if (typing) L.querySelector(`.netin[data-k="${typing}"]`)?.focus();
   },
-  onlinePing() { if (!this.pingEl) return; const ms = Math.round(this.g.net.rtt * 1000); this.pingEl.textContent = `  ·  ${ms} ms`; this.pingEl.style.color = ms < 90 ? '#7ee07a' : ms < 180 ? '#ffe25a' : '#ff8a6a'; },
+  onlinePing() { if (!this.pingEl) return; const ms = Math.round(this.g.net.rtt * 1000); this.pingEl.textContent = `  ·  ${ms} ms${this.g.net.w?.kind === 'relay' ? ' · backup route' : ''}`; this.pingEl.style.color = ms < 90 ? '#7ee07a' : ms < 180 ? '#ffe25a' : '#ff8a6a'; },
   _name() { const N = this.g.net, I = el('input', 'netin'); I.placeholder = 'YOUR NAME'; I.maxLength = 10; I.dataset.k = 'name'; I.autocomplete = 'off'; I.value = N._slot().name; I.onkeydown = (e) => e.stopPropagation(); I.oninput = () => { try { localStorage.setItem('mayhem.online', JSON.stringify({ ...N._slot(), name: cleanName(I.value) })); } catch { /* private mode */ } }; return I; },
   _share(b) {
     const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', this.g.net.code); const url = u.href, done = () => { b.textContent = 'COPIED ✓'; this.g.later && setTimeout(() => { b.textContent = navigator.share ? 'SEND THE LINK' : 'COPY THE LINK'; }, 1600); };

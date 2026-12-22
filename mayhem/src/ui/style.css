@@ -237,3 +237,4 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 #ui .slots.two ~ .lobby-bar .btn, .slots.two ~ .lobby-bar .btn { white-space: nowrap; }
 @media (max-height: 500px) { .netb { height: 34px; } .slots.two .netpick { margin-top: 0; } .slots.two img { flex-shrink: 1; min-height: 0; } }
 @media (max-height: 500px) { .logo ~ .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; bottom: 13%; } .logo ~ .menu .btn { min-width: 230px; font-size: 22px; padding: 9px 18px 12px; } .logo ~ .menu .btn.focus::before { display: none; } }
+.netb.focus, .slot button.ready.focus { outline: 4px solid var(--gold); outline-offset: 2px; }

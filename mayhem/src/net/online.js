@@ -10,7 +10,7 @@ import { PLAYER_COLORS } from '../game/game.js';
 import { MODES, MODE_KEYS } from '../game/modeCatalog.js';
 import { Bot } from '../game/ai.js';
 
-const CHAR_KEYS = Object.keys(CHARACTERS), DT = 1 / 60, CHECK = 30, BUILD = import.meta.url.split('/').pop().split('?')[0];
+const CHAR_KEYS = Object.keys(CHARACTERS), DT = 1 / 60, CHECK = 30, BUILD = import.meta.env?.VITE_SOURCE || 'dev';      // the same source on both sides (vite.config.js)
 const RULES = ['mode', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'replays', 'fistsOnly', 'stopMotion'];
 export const cleanName = (s) => String(s || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 10);
 const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
@@ -36,7 +36,7 @@ export class Online {
     this._ui();
   }
   _ctl(m) { this.w?.send('ctl', m); }
-  _ping() { clearInterval(this.pinger); this.pinger = setInterval(() => { this._ctl({ k: 'ping', t: performance.now() }); if (performance.now() - this.lastHeard > 20000) this._lost(); }, 1000); }
+  _ping() { clearInterval(this.pinger); let was = performance.now(); this.pinger = setInterval(() => { const now = performance.now(); if (now - was > 4000) this.lastHeard = Math.max(this.lastHeard, now - 5000); was = now; this._ctl({ k: 'ping', t: now }); if (now - this.lastHeard > (this.on ? 20000 : 120000)) this._lost(); }, 1000); /* in the room somebody may be away in the chat app, sending the link; a page that slept itself has not lost anybody */ }
   _hear(m) {
     if (!m || typeof m !== 'object') return; const host = !this.me;
     switch (m.k) {
@@ -73,7 +73,7 @@ export class Online {
   // ------------------------------------------------------------------ a match
   _config() {
     const o = this.opts, S = this.g.settings, party = o.mode < 0; let list; if (party) { this.g.newParty(); list = this.g.party.slice(); }
-    return { m: Date.now() % 1e9, seed: crypto.getRandomValues(new Uint32Array(1))[0], delay: Math.max(3, Math.min(14, Math.ceil(this.rtt / 2 / DT) + 2)), slots: this.slots.map((s) => this._cleanSlot(s)), bots: o.bots, list,
+    return { m: Date.now() % 1e9, seed: crypto.getRandomValues(new Uint32Array(1))[0], delay: Math.max(3, Math.min(20, Math.ceil(this.rtt / 2 / DT) + (this.w?.kind === 'relay' ? 5 : 2))), slots: this.slots.map((s) => this._cleanSlot(s)), bots: o.bots, list,
       rules: { mode: party ? list[0] : MODE_KEYS[o.mode], party, lives: o.lives, roundsToWin: party ? 5 : o.rounds, roundTime: 120, botSkill: S.botSkill, twists: S.twists, replays: S.replays, fistsOnly: false, stopMotion: 24 } };
   }
   /** the host's START */

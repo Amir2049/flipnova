@@ -14,3 +14,7 @@ test('net: over a line that loses a third and shuffles the rest, both play exact
     [A, Z].forEach((L, i) => { if (now % 97 === 0 && i === 0) L.cmd({ k: 'x', n: now }); L.sample({ mx: r.range(-1, 1), jump: r.next() < 0.3 }); if (L.ready) log[i].push(JSON.stringify(L.take())); else L.flush(); }); }
   const n = Math.min(log[0].length, log[1].length); assert.ok(n > 1500, 'played ' + n); assert.deepEqual(log[0].slice(0, n), log[1].slice(0, n)); assert.ok(log[0].join('').includes('"k":"x"'));
 });
+test('net: the backup route cuts its packets right, however the socket slices them', async () => {
+  const { publishPacket, reader, readPublish, packet } = await import('../src/net/relay.js'); const got = [], big = 'é'.repeat(9000), r = new RNG(3); const all = [publishPacket('a/b', 'hi'), packet(0xd0, []), publishPacket('a/b', big), publishPacket('t', '{"x":1}')], one = new Uint8Array(all.reduce((n, p) => n + p.length, 0)); let k = 0; for (const p of all) { one.set(p, k); k += p.length; }
+  const read = reader((type, b) => got.push(type === 0x30 ? readPublish(b) : type)); for (let i = 0; i < one.length;) { const n = 1 + Math.floor(r.next() * 700); read(one.slice(i, i + n)); i += n; } assert.deepEqual(got, [['a/b', 'hi'], 0xd0, ['a/b', big], ['t', '{"x":1}']]);
+});

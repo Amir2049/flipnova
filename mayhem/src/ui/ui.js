@@ -101,9 +101,10 @@ export class UI {
   _navStep(E) {
     if (!this.nav) return;
     for (const e of E) {
-      if (e.up) { this.nav.i = (this.nav.i + this.nav.buttons.length - 1) % this.nav.buttons.length; this._focus(); this.g.audio.play('ui_hover'); }
-      if (e.down) { this.nav.i = (this.nav.i + 1) % this.nav.buttons.length; this._focus(); this.g.audio.play('ui_hover'); }
-      if (e.ok) { this.nav.buttons[this.nav.i].click(); return true; }
+      const flat = this.mode === 'online';                       // the room's buttons lie side by side
+      if (e.up || (flat && e.left)) { this.nav.i = (this.nav.i + this.nav.buttons.length - 1) % this.nav.buttons.length; this._focus(); this.g.audio.play('ui_hover'); }
+      if (e.down || (flat && e.right)) { this.nav.i = (this.nav.i + 1) % this.nav.buttons.length; this._focus(); this.g.audio.play('ui_hover'); }
+      if (e.ok && performance.now() > (this.deafUntil || 0)) { this.nav.buttons[this.nav.i].click(); return true; }
     }
   }
   button(label, fn, cls = '') {
@@ -126,7 +127,7 @@ export class UI {
     const bs = [this.button('PLAY', () => this.lobby()), this.button('PLAY ONLINE', () => this.onlineRoom()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
     menu.append(...bs);
     L.append(logo, menu, el('div', 'hint', 'Up to 4 players here · or a friend online'));
-    this.setNav(bs);
+    this._drew = null; this.setNav(bs);
     this.show('title');
     this.mode = 'title';
   }

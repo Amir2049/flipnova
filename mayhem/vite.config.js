@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
+import { sourceName } from './tools/source_name.mjs';
+process.env.VITE_SOURCE ||= sourceName();
 export default defineConfig({
   base: './',
   server: { host: '127.0.0.1', port: 5173 },
