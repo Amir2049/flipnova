@@ -15,6 +15,7 @@
 //   slamBounce  your slam bounces you back up     (clayBeds.js)
 //   knock       how hard slams shove YOU          (clayBeds.js)
 // So no pair of traits needs special code: RUBBER + HEAVY simply multiplies out.
+import { partOf } from './mix.js';
 import * as THREE from 'three';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { G, groups } from './world.js';
@@ -122,7 +123,7 @@ export class Traits {
       for (const f of [...L.own.keys()]) if (!game.fighters.includes(f)) { L.own.delete(f); L.stolen.delete(f); }
       for (const b of [...L.blobs]) if (!game.fighters.includes(b.owner)) L._kill(b);
     }
-    for (const f of game.fighters) L.register(f, NATIVE[f.charKey] || 'heavy');
+    for (const f of game.fighters) L.register(f, NATIVE[partOf(f.charKey, 'b')] || 'heavy');
     // the thief eliminated: the trait goes home
     for (const f of game.fighters) if (!f.alive && L.stolen.has(f)) this._home(f, L.returnStolen(f), 'thief out', game);
     // blobs fly, land, get picked up

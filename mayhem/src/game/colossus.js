@@ -6,6 +6,7 @@
 // well gives it back on a fixed beat. docs/specs/2026-12-23-colossus-design.md; numbers tuned with mizan/colossus.mjs.
 // Render-free (tests/colossus.test.mjs): the world is asked through `env` (modeWorld.js), colossusView.js draws it.
 import { RulesBase } from './modesObjective.js';
+import { Heads } from './heads.js';
 
 export const COL = {
   start: 10, min: 4, target: 20, cap: 25,        // lumps. target = you rise
@@ -37,8 +38,9 @@ export function bodyOf(n) {
 
 /** one fighter's clay: his own, and the lumps stuck on top of it (each remembers whose it was) */
 export class Clay {
-  constructor(slot, n = COL.start) { this.slot = slot; this.own = n; this.skin = []; this.loose = 0; }
-  get n() { return this.own + this.skin.length; }
+  constructor(slot, n = COL.start) { this.slot = slot; this.own = n; this.skin = []; this.loose = 0; this.hats = 0; }      // hats: the clay in the heads he wears (heads.js)
+  get base() { return this.own + this.skin.length; }
+  get n() { return this.base + this.hats; }
   /** a lump sticks. His own colour melts back in */
   add(from) { if (from === this.slot) this.own++; else this.skin.push(from); }
   /** the last thing that stuck comes off first; his own clay last. Returns whose clay it was */
@@ -51,6 +53,7 @@ export class Colossus extends RulesBase {
     this.clay = new Map(fighters.map((f, i) => [f, new Clay(f.slot ?? i)]));
     this.lumps = []; this.id = 0; this.pot = 0; this.wellT = 4;
     this.giant = null; this.rising = null; this.hold = 0; this.holdMax = 0; this.falls = 0; this.rest = 0; this.final = false; this.lead = null; this.leads = 0;
+    this.heads = new Heads(this);
     for (const f of fighters) { if (f.colossus) { f.colossus = false; f.mega?.(false); } f.colossus = false; f.clayN = COL.start; }
   }
   get respawns() { return true; }
@@ -81,7 +84,7 @@ export class Colossus extends RulesBase {
     C.loose += dmg * pw / (COL.per * (f.colossus ? COL.armor : 1));
     if (C.loose < 1 && !f.colossus && dmg >= COL.clean) C.loose = 1;              // every clean blow shows: at least one lump
     let n = Math.min(COL.maxHit, Math.floor(C.loose)); C.loose = n === COL.maxHit ? 0 : C.loose - n;
-    n = Math.min(n, C.n - this._least(f)); if (n <= 0) return;
+    n = Math.min(n, C.base - this._least(f)); if (n <= 0) return;
     const c = f.center(), a = by && by !== f ? by.center() : null, dx = a ? c.x - a.x : 0, dz = a ? c.z - a.z : 0;
     this._spill(f, n, c, a && Math.hypot(dx, dz) > 0.05 ? Math.atan2(dx, dz) : null, 1);
     if (by && by !== f && by.stats) by.stats.chips = (by.stats.chips || 0) + n;
@@ -89,10 +92,14 @@ export class Colossus extends RulesBase {
   }
   /** hits never take the last few */
   _least() { return COL.min; }
+  least(f) { return Math.max(0, this._least(f) - 1); }                    // a head may cost him one more
+  /** a blow that puts him on the ground may take his head with it (heads.js) */
+  onKnock(f, by, dv) { if (this.rising?.f !== f && !f.colossus) this.heads.knock(f, by, dv); }
+  onExplode(c) { this.heads.kick(c.x, c.z, 2.6, 5); }
   /** jumping on people (clayBeds.js) knocks clay off them too */
   onSlam(o, by, k) { this.onHit(o, by, 90 + 110 * k, 'slam'); }
   /** a bomb is a lump of yourself. Down to the last of it, it is on the house */
-  onBomb(f) { const C = this.clay.get(f); if (!C || C.n <= COL.min) return; const from = C.pop(); this.pot++; this._fit(f); this.events.push({ type: 'spent', f, from }); }
+  onBomb(f) { const C = this.clay.get(f); if (!C || C.base <= COL.min) return; const from = C.pop(); this.pot++; this._fit(f); this.events.push({ type: 'spent', f, from }); }
 
   /** n lumps leave him and fly: ahead of the blow (yaw), or all round (null) */
   _spill(f, n, at, yaw, k) {
@@ -113,7 +120,7 @@ export class Colossus extends RulesBase {
 
   /** he had the fist: some of the other one's clay stays in his hands (catch.js) */
   onCatch(f, from, n) {
-    const A = this.clay.get(f), B = this.clay.get(from); if (!A || !B) return 0; let k = 0; while (k < n && B.n > COL.min && A.n < COL.cap) { const c = B.pop(); A.add(c < 0 ? from.slot : c); k++; }
+    const A = this.clay.get(f), B = this.clay.get(from); if (!A || !B) return 0; let k = 0; while (k < n && B.base > COL.min && A.n < COL.cap) { const c = B.pop(); A.add(c < 0 ? from.slot : c); k++; }
     this._fit(from); this._fit(f); return k;
   }
   /** a crate or a barrel broke: there was clay in it */
@@ -122,8 +129,8 @@ export class Colossus extends RulesBase {
     const C = this.clay.get(f); if (!C) return;
     if (f.colossus) return this._topple(f, killer, true);
     if (this.rising?.f === f) this.rising = null;
-    const n = Math.min(Math.ceil(C.n / 2), C.n - 1);
-    this._splash(f, n); if (C.n < COL.back) C.own += COL.back - C.n;
+    this.heads.died(f); const n = Math.min(Math.ceil(C.base / 2), C.base - 1);
+    this._splash(f, n); if (C.base < COL.back) C.own += COL.back - C.base;
     this._fit(f); this.events.push({ type: 'splash', f, by: killer && killer !== f ? killer : null, n });
   }
   /** what the drop took from him splashes back over the rim, where he went over */
@@ -134,7 +141,7 @@ export class Colossus extends RulesBase {
 
   // ------------------------------------------------------------------ the colossus
   _rise(f, final = false) {
-    this.final ||= final; this.rising = { f, t: 0 }; const C = this.clay.get(f);
+    this.final ||= final; this.rising = { f, t: 0 }; const C = this.clay.get(f); this.heads.mend(f);
     if (final) while (C.n < COL.min0) C.own++;                // whatever he has, the last stand is a stand
     f.invuln = Math.max(f.invuln || 0, COL.rise + 0.1); f.heldBy?.dropHeld?.(); if (f.holding) f.dropHeld?.();
     this._fit(f); this.events.push({ type: 'rise', f, final: this.final });
@@ -147,11 +154,12 @@ export class Colossus extends RulesBase {
     this.events.push({ type: 'colossus', f, hold: this.hold, final: this.final });
   }
   _topple(f, by, fell) {
-    const C = this.clay.get(f), n = Math.max(0, C.n - COL.left); by = by && by !== f ? by : null;
+    const C = this.clay.get(f); by = by && by !== f ? by : null; if (fell) this.heads.died(f);
     this.giant = null; f.colossus = false; f.mega?.(false); f.gripN = 0; this.falls++; this.rest = COL.rest; C.loose = 0;
     if (by?.stats) by.stats.toppled = (by.stats.toppled || 0) + 1;
     if (by?.sig) by.sig.cd = 0;                                // and his signature is ready
-    if (fell) this._splash(f, n); else { this._spill(f, n, f.center(), null, 1.7); this.env.fall?.(f, by); }
+    if (!fell) { const c = f.center(), x = c.x, z = c.z, b = by?.center(), a = b ? Math.atan2(x - b.x, z - b.z) : 6.2832 * this.rng.next(); if (f.hats.length) this.heads.shower(f, by, a + 2.2); this.heads.pop(f, by, a + 1.1, true); }
+    const n = Math.max(0, C.base - COL.left); if (fell) this._splash(f, n); else { this._spill(f, n, f.center(), null, 1.7); this.env.fall?.(f, by); }
     this._fit(f); this.toppled = { f, by, final: this.final };
     this.events.push({ type: 'toppled', f, by, n, fell, final: this.final });
   }
@@ -159,7 +167,7 @@ export class Colossus extends RulesBase {
   step(dt, ctx = {}) {
     this.clock += dt; this.rest -= dt;
     for (const f of this.fighters) if (f.alive && f.hp < 1000) f.hp = Math.min(1000, f.hp + 500 * dt);      // a face stays battered for a moment, no more
-    this._well(dt); this._lumps(dt);
+    this._well(dt); this._lumps(dt); this.heads.step(dt);
     if (this.rising) { const R = this.rising; R.t += dt; if (!R.f.alive) this.rising = null; else if (R.t >= COL.rise) this._crown(R.f); else this._fit(R.f, PULSE[Math.min(5, Math.floor(R.t / COL.rise * 6))]); return; }
     const G = this.giant;
     if (G) {
@@ -240,12 +248,15 @@ export class Colossus extends RulesBase {
       const e = this.env.edge?.(c.x, c.z) ?? 9; if (e < 2.1) { const h = this.env.home?.(c.x, c.z) || [0, 0]; return { to: { x: h[0], z: h[1] }, speed: 1, jump: fd < 2.4 }; }   // away from the rim
       return foe ? { chase: foe, stomp: fd < 2.5 } : null;
     }
+    const H = this.heads.goal(f, c);
     if (G) {
       if (this.rising) { const g = G.center(); if (Math.hypot(g.x - c.x, g.z - c.z) < COL.roar.r + 0.5) return { flee: true, from: G }; }
+      if (H && H.cost < 3.5) return H;
       if (L && L.cost < (mine >= 14 ? 3 : 1.7)) return { to: L, speed: 1 };
       return { chase: G };
     }
     if (f.holding) return null;
+    if (H && (!L || H.cost < L.cost + 2) && (H.chase || H.cost < (fd < 1.5 ? 1.8 : 9))) return H;
     // clay on the floor, unless somebody is in his face
     if (L && L.cost < (fd < 1.5 ? 1.2 : fd < 3 ? 2.6 : 6.5)) return { to: L, speed: 1 };
     const W = this.well, wd = Math.hypot(W.x - c.x, W.z - c.z);
@@ -269,7 +280,7 @@ export class Colossus extends RulesBase {
     let best = null, bc = 1e9;
     for (const o of this.fighters) {
       if (o === f || !o.alive || (o.invuln > 0.3 && !o.colossus)) continue; const p = o.center(); if (!this.env.inside(p.x, p.z, -0.3)) continue;
-      const k = Math.hypot(p.x - c.x, p.z - c.z) - 0.3 * (this.n(o) - 10) - ((this.env.edge?.(p.x, p.z) ?? 9) < 1.8 ? 1 : 0);
+      const k = Math.hypot(p.x - c.x, p.z - c.z) - 0.3 * (this.n(o) - 10) - 0.5 * (o.hats?.length || 0) - ((this.env.edge?.(p.x, p.z) ?? 9) < 1.8 ? 1 : 0);
       if (k < bc) { bc = k; best = o; }
     }
     return best;

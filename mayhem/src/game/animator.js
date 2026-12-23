@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { clamp, damp, rnd } from '../core/rng.js';
 import { solveTwoBone } from './limbIK.js';
 import { PUNCH } from './punch.js';
-import { PERSONA, JUMP, clipOf, ease } from './moves.js';
+import { JUMP, clipOf, ease } from './moves.js';
+import { personaOf } from './mix.js';
 import { FACES, CHANNELS, FaceDirector, stateFace } from './expressions.js';
 import { Dangle } from './dangle.js';
 
@@ -84,7 +85,7 @@ export class Animator {
     this.armSwing = opts.style === 'flyer' ? 0.45 : 0.6;   // arm_swing_: 0.6 male, 0.3 female
     this.stepSep = 0.8;                                      // step_separation 0.08 vs hip anchor 0.1
     // who he is when he moves (moves.js), his faces (expressions.js) and his loose clay (dangle.js)
-    this.P = PERSONA[opts.persona] || PERSONA.titan;
+    this.P = personaOf(opts.persona);
     this.faces = new FaceDirector(); this.faceW = 0;
     this.ch = Object.fromEntries(CHANNELS.map((k) => [k, 0]));
     this.dangle = new Dangle(model);
@@ -581,6 +582,14 @@ export class Animator {
     if (!(this.frozenBones && this.frozenBones.has('hips'))) {
       const h = this.off.hip;
       if (h[0] || h[1] || h[2]) this.bones.hips.position.add(_v.set(h[0], h[1], h[2]).applyQuaternion(this.rest.hips.A));
+    }
+    // no head (heads.js): he cannot see. Slowly: arms out in front, feeling for it; running: both hands in the air
+    this.blindW = damp(this.blindW || 0, s.headless && !s.hang && !s.holding && !a && !s.act ? 1 : 0, 9, Math.max(this._ikDt, 1 / 60));
+    if (this.blindW > 0.02) {
+      const w = this.blindW; for (const [S, sg] of SIDES) {
+        const p = t * (4 + 9 * ra) + (S === 'L' ? 0 : 2.1); this.blendTo('upperarm' + S, -1.42 + 0.24 * Math.sin(p) - 1.1 * ra, 0, sg * (0.12 + 0.2 * Math.sin(p * 0.7) + 0.35 * ra), w); this.blendTo('forearm' + S, -0.2 - 0.25 * Math.sin(p + 1), 0, 0, w); this.blendTo('hand' + S, -0.35 + 0.3 * Math.sin(p * 1.7), 0, 0, w);
+      }
+      this.set('spine', 0.1 * w, 0.16 * Math.sin(t * 2.3) * w * (1 - ra), 0.1 * Math.sin(t * 3.1) * w);
     }
     // hanging off the rim: arms up, legs pedalling for a hold that is not there, faster as the fingers go; the climb hauls the chest over
     this.hangW = damp(this.hangW || 0, s.hang ? 1 : 0, 22, Math.max(this._ikDt, 1 / 60));

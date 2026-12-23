@@ -28,6 +28,7 @@ import { ModeWorld } from './modeWorld.js';
 import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
 import { CHARACTERS } from './assets.js';
+import { partOf } from './mix.js';
 import { TWISTS, TWIST, Pick, picker, deal, applyTwist, swapMoves } from './twists.js';
 import { Hype, HYPE, CrownMesh } from './hype.js';
 import { ColossusFx } from './colossusFx.js';
@@ -390,7 +391,7 @@ export class Game {
     if (this.attract || this.training) return; const N = this.net?.on ? this.net : null; if (match && res.boss !== undefined) { this.road.tried(res.boss, res.won); this.roadNews = res.won ? this.road.won(res.boss, res.medal, res.left) : {}; } if (match) { this.album.match(); if (!res.coop) N?.scored(w, this.match.champTeam); }
     for (const f of this.fighters) {
       if (f.isBot || f.enemy || (N && f.slot !== N.me)) continue; const won = res.coop ? !!res.won : res.team !== undefined ? f.team === res.team : f === w;
-      if (match) { if (won) this.album.win(f.charKey); } else this.album.round(f.charKey, f.stats, won);
+      if (match) { if (won) this.album.win(partOf(f.charKey, 'h')); } else this.album.round(partOf(f.charKey, 'h'), f.stats, won);
     }
   }
 
@@ -440,7 +441,7 @@ export class Game {
     const rules = this.match?.rules;
     if (!rules) return;
     for (const e of rules.drain()) {
-      this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state, team: e.team, pts: e.pts, n: e.n, left: e.left, place: e.place, lap: e.lap });
+      this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state, team: e.team, pts: e.pts, n: e.n, left: e.left, place: e.place, lap: e.lap, how: e.how });
       if ((e.type === 'toppled' || e.type === 'beaten') && e.by) this.lastKO = { v: e.f, by: e.by, hitT: e.f.lastHitT, t: this.time };
       if (this.colo?.event(e) || this._portedEvent(e)) continue;
       if (e.type === 'kill') { this.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.3 }); this.ui?.toast?.(e.f, `${e.score}/${e.of}`, 'score'); }   // _dingsound + set_score_text

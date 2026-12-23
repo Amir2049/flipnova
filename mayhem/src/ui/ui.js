@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TRAITS, THEFT } from '../game/traits.js';
 import { COL } from '../game/colossus.js';
 import { CHARACTERS } from '../game/assets.js';
+import { charDef, partOf } from '../game/mix.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
@@ -63,15 +64,15 @@ export class UI {
     scene.environment = g.stage.envTex; scene.environmentIntensity = 0.4;
     const key1 = new THREE.DirectionalLight(0xfff0d8, 3.2); key1.position.set(-1.5, 2.5, 3); scene.add(key1, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1.0));
     const rim = new THREE.DirectionalLight(0xbfd8ff, 1.6); rim.position.set(2, 1, -2); scene.add(rim);
-    const m = g.assets.character(charKey, CHARACTERS[charKey].palettes[pal]);
-    m.scale.setScalar(CHARACTERS[charKey].scale);
+    const m = g.assets.character(charKey, charDef(charKey).palettes[pal]);
+    m.scale.setScalar(charDef(charKey).scale);
     scene.add(m);
     const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
     // aim at the face, wherever this body keeps it, and step back from a big one
     m.updateMatrixWorld(true);
     const at = (n) => m.getObjectByName(n)?.getWorldPosition(new THREE.Vector3());
     const eye = at('eyeL'), mouth = at('mouth');
-    const y = eye && mouth ? (eye.y + mouth.y) / 2 + 0.04 : 0.98, far = eye && mouth ? Math.min(1.35, Math.max(1, (eye.y - mouth.y) / 0.15)) * (charKey === 'croco' ? 0.74 : 1) : 1;
+    const y = eye && mouth ? (eye.y + mouth.y) / 2 + 0.04 : 0.98, far = eye && mouth ? Math.min(1.35, Math.max(1, (eye.y - mouth.y) / 0.15)) * (partOf(charKey, 'h') === 'croco' ? 0.74 : 1) : 1;
     cam.position.set(0.55 * far, y + 0.2 * far, 1.7 * far); cam.lookAt(0, y, 0);
     const rt = new THREE.WebGLRenderTarget(256, 256, { samples: 4 });
     const prev = R.getRenderTarget(), ptm = R.toneMapping;
@@ -313,7 +314,7 @@ export class UI {
       const c = el('div', 'card');
       c.style.setProperty('--pcol', hex(f.color)); c.style.setProperty('--r', (i % 2 ? 0.8 : -0.8) + 'deg');
       const img = el('img'); img.src = this.portrait(f.charKey, players[i].pal ?? 0);
-      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'), el('div', 'traits'), el('div', 'sig', `<i></i><b>${SIGNATURES[f.charKey]?.name || ''}</b>`));
+      c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'), el('div', 'traits'), el('div', 'sig', `<i></i><b>${SIGNATURES[f.ownSig]?.name || ''}</b>`));
       top.append(c);
       return c;
     });

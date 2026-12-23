@@ -10,7 +10,7 @@ function world(n = 4, seed = 3) {
     rim: (x, z) => { const l = Math.hypot(x, z) || 1; return { x: x / l * R, z: z / l * R, nx: x / l, nz: z / l }; }, shock: (f, S) => calls.push(['shock', f.slot, S.what]), fall: (f) => calls.push(['fall', f.slot]) };
   const g = new Colossus('colossus', F, new RNG(seed)); g.setup(env);
   const run = (s, each) => { for (let t = 0; t < s; t += dt) { each?.(); const r = g.step(dt); if (r) return r; } return null; };
-  const total = () => F.reduce((a, f) => a + g.n(f), 0) + g.lumps.length + g.pot;
+  const total = () => F.reduce((a, f) => a + g.n(f), 0) + g.lumps.length + g.pot + g.heads.list.reduce((a, h) => a + (h.on ? 0 : h.k), 0);
   return { g, F, env, calls, run, total, give: (f, n) => { while (g.n(f) < n) g.clay.get(f).add(-1); g._fit(f); } };
 }
 const ev = (g, t) => g.drain().filter((e) => e.type === t);

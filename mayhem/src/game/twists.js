@@ -67,6 +67,6 @@ export function applyTwist(key, st, fighters, dt, env) {
 /** STOLEN MOVES: the next different character's move for everybody -> Map fighter -> charKey */
 export function swapMoves(fighters) {
   const out = new Map(), n = fighters.length;
-  fighters.forEach((f, i) => { let k = f.charKey; for (let j = 1; j < n && k === f.charKey; j++) k = fighters[(i + j) % n].charKey; out.set(f, k); });
+  fighters.forEach((f, i) => { const own = f.ownSig ?? f.charKey; let k = own; for (let j = 1; j < n && k === own; j++) k = fighters[(i + j) % n].ownSig ?? fighters[(i + j) % n].charKey; out.set(f, k); });
   return out;
 }

@@ -18,6 +18,8 @@ export const ROAD = {
   apart: 9, bones: 0.36, enough: 0.6,                               // Hueso in pieces: seconds, the bones that lie about (of all he had), and the share of them it takes to stand up again
   front: 1, heat: 4.6,                               // thorns reach this far round (rad); the robot steams for so long
   mercy: 0.07,                                       // lost to him twice: he comes back with this much less, and again (roadBook.js)
+  head: 1, ownT: 5,                                  // lumps in a hunter's head; s the giant looks around before he goes for his own
+  own: 3,                                            // his own colossal move against him, with his own head on
   start: 1.4,                                        // before he may do anything of his own rule
 };
 
@@ -52,6 +54,9 @@ export class GiantRoad extends Colossus {
     this.giant = this.boss; this.hold = this.holdMax = ROAD.time; this.tick = 10; this.phase = 0; this.P = { ...this.B.p[0] }; this.rage = 0; this.T = {}; this.powers = new Map(); this.shell = this.P.shell || 0; this.hot = 0; this.links = 0; this.was = null; this.waves = []; this.pull = null; this.apart = null; this.upAgain = false; this.steps = 0;
   }
   get respawnTime() { return COL.respawn; }
+  get headClay() { return ROAD.head; }
+  noHats(f) { return f === this.boss; }                    // he has only the one head
+  onKnock(f, by, dv) { if (f !== this.boss) super.onKnock(f, by, dv); }
   backIn(f) { return f === this.boss ? ROAD.back : COL.respawn; }
   setup(env) { super.setup(env); this.boss.colossus = true; this.boss.mega?.(true); this.boss.gripN = 99; this._fit(this.boss); }
   spawnFor(f) { const S = this.env.layout?.spawns, i = this.hunters.indexOf(f); if (!S) return null; const p = (s, k = 1) => ({ x: s[0] * k, z: s[2] * k }); if (f === this.boss) { for (let k = 0.75; k > 0; k -= 0.15) if (this.env.inside(S[3][0] * k, S[3][2] * k, 1.7)) return p(S[3], k); return { x: 0, z: 0 }; } return this.clock > 0 ? null : i < 3 ? p(S[i]) : p(S[0], 0.6); }
@@ -80,6 +85,7 @@ export class GiantRoad extends Colossus {
       this.shell -= cause === 'punch' ? (by?.colossus ? 1 : 0.25) : cause === 'ride' ? 0.5 : 1;
       if (this.shell > 0.01) { this.events.push({ type: 'shell', f, left: this.shell, of: P.shell }); return; } this.shell = 0; f.stun = Math.max(f.stun || 0, 1.6); this.events.push({ type: 'cracked', f, by: by && by !== f ? by : null }); return;
     }
+    if (cause === 'sig' && by && this.heads.t < by.bigT) dmg *= ROAD.own;      // his own big move, with his own head
     if (P.heat) dmg *= this.hot > 0 ? 1.8 : 0.55;
     super.onHit(f, by, cause === 'ride' ? dmg : dmg * ROAD.soft, cause); if (by && by !== f) this.last = by;
   }
@@ -89,7 +95,7 @@ export class GiantRoad extends Colossus {
   onDied(f, killer) {
     if (f.enemy) return this._mobDied(f, killer);
     if (f === this.boss) {                                                // over the edge: that costs him, and he comes back angry
-      const n = Math.min(this.n(f), Math.max(2, Math.round(this.max * ROAD.fall))); this._splash(f, n); f.colossus = false; if (killer && killer !== f) this.last = killer;
+      this.heads.died(f); const n = Math.min(this.n(f), Math.max(2, Math.round(this.max * ROAD.fall))); this._splash(f, n); f.colossus = false; if (killer && killer !== f) this.last = killer;
       this._fit(f); this.events.push({ type: 'over', f, by: killer && killer !== f ? killer : null, n }); return;
     }
     if (this.powers.has(f)) this._unpower(f, false);
@@ -102,7 +108,7 @@ export class GiantRoad extends Colossus {
     this.env.shock?.(f, { ...COL.roar, r: 3.2, dmg: 0, what: 'roar' }); this.events.push({ type: 'power', f, t: ROAD.power });
   }
   _unpower(f, say = true) {
-    this.powers.delete(f); f.colossus = false; f.mega?.(false); f.gripN = 0; const C = this.clay.get(f); while (C.n > ROAD.after) { C.pop(); this.pot++; } C.loose = 0; this._fit(f); if (say) this.events.push({ type: 'unpower', f });
+    this.powers.delete(f); f.colossus = false; f.mega?.(false); f.gripN = 0; const C = this.clay.get(f); while (C.base > ROAD.after) { C.pop(); this.pot++; } C.loose = 0; this._fit(f); if (say) this.events.push({ type: 'unpower', f });
   }
 
   // ------------------------------------------------------------------ his clay goes home
@@ -161,9 +167,14 @@ export class GiantRoad extends Colossus {
     this.phase++; Object.assign(this.P, this.B.p[this.phase]); this.rage = ROAD.rage; this.shell = this.B.p[this.phase].shell || 0; this.phaseNew = true; this.hot = 0; this.pull = null; const B = this.boss; B.invuln = Math.max(B.invuln || 0, ROAD.rage); B.stun = 0;
     this._fit(B); this.env.shock?.(B, { ...COL.roar, dmg: 0, what: 'roar' }); this.events.push({ type: 'phase', f: B, i: this.phase, line: this.P.line });
   }
+  /** the last third: his own head comes off, and whoever puts it on has his colossal move, once */
+  _lose() {
+    this.lost = true; const B = this.boss, c = B.center(), x = c.x, z = c.z, h = this.env.home?.(x, z) || [0, 0], far = Math.hypot(h[0] - x, h[1] - z) > 1.5; const H = this.heads.pop(B, null, far ? Math.atan2(h[0] - x, h[1] - z) : 6.2832 * this.rng.next(), true, 0);
+    if (H) { H.vx *= 1.5; H.vz *= 1.5; }
+  }
   /** Hueso: in pieces, small and quick, and looking for his bones */
   _apart() {
-    const B = this.boss; const c = B.center(), n = Math.round(this.max * ROAD.bones); this.apart = { t: ROAD.apart, n }; this.upAgain = true; B.colossus = false; B.mega?.(false);
+    const B = this.boss; this.heads.mend(B); const c = B.center(), n = Math.round(this.max * ROAD.bones); this.apart = { t: ROAD.apart, n }; this.upAgain = true; B.colossus = false; B.mega?.(false);
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, s = 3 + 2.4 * this.rng.next(); this._throw(B.slot, c.x, c.y + 0.4, c.z, Math.sin(a) * s, 6 + this.rng.next() * 2, Math.cos(a) * s); }
     this._fit(B); this.env.fall?.(B, this.last); this.events.push({ type: 'apart', f: B, t: ROAD.apart });
   }
@@ -180,12 +191,13 @@ export class GiantRoad extends Colossus {
   step(dt) {
     this.clock += dt; this.steps++; this.rest -= dt; const B = this.boss;
     for (const f of this.fighters) if (f.alive && f.hp < 1000) f.hp = Math.min(1000, f.hp + 500 * dt);
-    this._well(dt); this._lumps(dt); this._crawl(dt); this._thieves();
+    this._well(dt); this._lumps(dt); this.heads.step(dt); this._crawl(dt); this._thieves();
     // hunters growing up
     if (this.rising) { const Q = this.rising; Q.t += dt; if (!Q.f.alive) this.rising = null; else if (Q.t >= ROAD.grow) this._crown(Q.f); }
     else { const f = this.hunters.find((h) => h.alive && h.state === 'normal' && !h.heldBy && h.grounded !== false && !this.powers.has(h) && this.n(h) >= COL.target); if (f) this._rise(f); }
     for (const [f, t] of [...this.powers]) { if (t - dt <= 0 || this.n(f) < COL.line) this._unpower(f); else { this.powers.set(f, t - dt); if (f.alive) { this._stomp(f); this.env.smash?.(f); } } }
     if (B.alive && B.colossus) { this._stomp(B); this.env.smash?.(B); }
+    if (this.phase === 2 && !this.lost && this.rage <= 0 && B.alive && B.colossus && B.state === 'normal' && B.grounded !== false && !B.sig?.phase) this._lose();
     if (this.rage > 0) this.rage -= dt; else if (this.clock > ROAD.start) this._rules(dt);
     if (this.apart) { this.apart.t -= dt; if (this.apart.t <= 0 && !this._together()) return this._over(true); }
     else {
@@ -204,9 +216,10 @@ export class GiantRoad extends Colossus {
     if (f === B) {
       const e = this.env.edge?.(c.x, c.z) ?? 9; if (e < 2.1 && f.colossus) { const h = this.env.home?.(c.x, c.z) || [0, 0]; return { to: { x: h[0], z: h[1] }, speed: 1 }; }
       if (this.apart) { const L = lump(true, 12); if (L) return { to: L, speed: 1 }; return { flee: true, from: near(this.hunters)?.o }; }
+      const own = this.heads.of(B); if (own && !own.on && !own.going && own.age > ROAD.ownT) return { to: { x: own.x, z: own.z }, speed: 0.8 };
       const h = near(this.hunters); if (this.P.hungry && !(h?.d < 1.9)) { const L = lump(true, 6); if (L) return { to: L, speed: 1 }; } return h ? { chase: h.o, stomp: h.d < 2.5 } : null;
     }
-    if (f.colossus) return B.alive ? { chase: B } : null; if (f.holding) return null;
+    if (f.colossus) return B.alive ? { chase: B } : null; if (f.holding) return null; const H = this.heads.goal(f, c), big = this.heads.of(B); if (f.bigMove) return { chase: B, speed: 1 }; if (big && !big.on && !big.going && this.env.inside(big.x, big.z, 0.5)) return { to: { x: big.x, z: big.z }, speed: 1 }; if (H && !H.chase && H.cost < 6) return H;
     const mine = this.n(f), bd = B.alive ? Math.hypot(B.center().x - c.x, B.center().z - c.z) : 99, L = mine < COL.cap ? lump(false, mine >= 15 ? 7 : 5) : null, m = near(this.env.mobs?.() || [], 2.6);
     const off = (r) => { const p = B.center(), px = p.x, pz = p.z, k = r / Math.max(0.3, bd); let x = px + (c.x - px) * k, z = pz + (c.z - pz) * k; if (!this.env.inside(x, z, 2)) { const h = this.env.home?.(x, z) || [0, 0]; const s = this.env.inside(px, pz, 4) ? 1 : 0; x = s ? px - (z - pz) * 0.9 : h[0]; z = s ? pz + (x - px) * 0.9 : h[1]; } return { to: { x, z }, speed: 1 }; };      // away from him, never over the edge
     if (this.pull && bd < 7) return off(8);

@@ -14,6 +14,7 @@
 // ours uses the real arena shape, so near an edge bots walk instead of run and never step off.
 // Grabbing dazed wrestlers and tossing them off the island, power-up pickup and lit-bomb dodging
 // are our own rules on top.
+import { partOf } from './mix.js';
 import * as THREE from 'three';
 import { angleDiff } from '../core/rng.js';
 import { SIGNATURES } from './signature.js';
@@ -54,7 +55,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export class Bot {
   constructor(fighter, game, skill = 0.6, index = 0) {
     this.f = fighter; this.g = game; this.skill = skill;
-    this.P = { ...(PROFILES[fighter.charKey] || PROFILES.titan) };
+    this.P = { ...(PROFILES[partOf(fighter.charKey, 'a')] || PROFILES.titan) };
     this.P.punchiness *= 0.6 + 0.4 * skill;                       // lower skill = fewer punches
     this.thinkT = (index % 5) * 0.05;                              // staggered like BotSet's 5 lists
     this.mode = 'wait';
@@ -107,7 +108,7 @@ export class Bot {
     this._sigTick(dt, o, rng);
     this._fingerTick(o, rng); this._reach(o, rng);
     this._catchTick(o, rng); this._dodge(o, rng);
-    if (f.colossus) this._giantHand(dt, o, rng); else this._mountTick(dt, o, rng);
+    if (f.colossus) this._giantHand(dt, o, rng); else if (!f.bigMove) this._mountTick(dt, o, rng);
     return o;
   }
 
@@ -124,7 +125,7 @@ export class Bot {
   _dodge(o, rng) {
     const f = this.f, g = this.g; if (f.colossus || f.enemy || f.stun > 0) return; let T = g.sigs.threat(f, g);
     if (!T && !f.colossus) for (const G of g.fighters) {                 // still winding up: step out of the drawing
-      if (!G.colossus || G === f || G.sig.phase !== 'charge' || (f.team !== undefined && f.team === G.team) || !['behind', 'move'].includes(G.S.answer)) continue;
+      if (!G.isMega || G === f || G.sig.phase !== 'charge' || (f.team !== undefined && f.team === G.team) || !['behind', 'move'].includes(G.S.answer)) continue;
       const c = G.center(_a), me = f.center(_b), dx = me.x - c.x, dz = me.z - c.z, d = Math.hypot(dx, dz) || 1;
       if (G.S.answer === 'behind' && d < 8 && Math.abs(angleDiff(G.yaw, Math.atan2(dx, dz))) < 1.15) { const s = angleDiff(G.yaw, Math.atan2(dx, dz)) > 0 ? 1 : -1, b = Math.atan2(dx, dz) + s * 1.2; T = { h: G, x: Math.sin(b), z: Math.cos(b), n: Math.floor(g.time / 3) }; }
       else if (G.sigSpot) { const x = me.x - G.sigSpot.x, z = me.z - G.sigSpot.z, r = Math.hypot(x, z) || 1; if (r < 2.4) T = { h: G, x: x / r, z: z / r, n: Math.floor(g.time / 3) }; }
@@ -216,7 +217,7 @@ export class Bot {
       const c = K.on.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1;
       if (this.chain && !(f.colossus && (q.ready || q.phase)) && d < 1.9 && g.arena.inside(mx + dx / d * 0.8, mz + dz / d * 0.8, 0.3)) { o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false; o.punch = f.punchCD < 0.1 && !f.prev.punch; return; }
     } else K.was = 0;
-    const S = f.S; if (!S || f.holding || (this.busy && !f.colossus)) return;
+    const S = f.S; if (!S || (f.headless && !f.hats?.length) || f.holding || (this.busy && !f.colossus)) return;
     const e = this.target(me); if (!e) return;
     const c = e.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1, off = Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz)));
     const [r0, r1] = S.reach, ok = e.state === 'normal' && !(e.invuln > 0) && !e.bubble && d > r0 && d < r1 && Math.abs(c.y - me.y) < 1.1;
@@ -230,7 +231,7 @@ export class Bot {
       o.punch = !go; return;
     }
     if (this.sigGo) { o.punch = true; o.mx = dx / d * 0.3; o.mz = dz / d * 0.3; o.bomb = o.grab = o.jump = false; if (g.time > this.sigGo) this.sigGo = 0; return; }
-    if (q.ready && ok && safe && f.grounded && this.mode !== 'throw' && f.stun <= 0 && !(f.colossus && f.reach?.phase) && rng.next() < dt * (0.7 + 2.2 * this.skill) * (f.colossus ? 2 : 1)) { this.sigGo = g.time + 0.75; this.sigWait = rng.range(0, 0.5); }
+    if (q.ready && ok && safe && f.grounded && this.mode !== 'throw' && f.stun <= 0 && !(f.colossus && f.reach?.phase) && rng.next() < dt * (0.7 + 2.2 * this.skill) * (f.colossus ? 2 : f.hats?.length ? 4 : 1)) { this.sigGo = g.time + 0.75; this.sigWait = f.hats?.length ? 0 : rng.range(0, 0.5); }
   }
 
   /** our rule (clayBeds.js): hop and slam onto an enemy who is right next to us, or onto a soft

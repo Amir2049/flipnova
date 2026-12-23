@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RAPIER, GROUPS, G, groups } from './world.js';
 import { Animator } from './animator.js';
 import { Ragdoll } from './ragdoll.js';
-import { CHARACTERS } from './assets.js';
+import { charDef, personaOf, partOf } from './mix.js';
 const BODY = { k: 0.375 * 1.1 / 0.53, kx: 0.26 / 0.2, sh: [0.26, 0.86] };   // arm reach and shoulder of the first skeleton
 import { clamp, angleDiff, rnd } from '../core/rng.js';
 import { PUNCH, punchPower, punchHit } from './punch.js';
@@ -15,7 +15,7 @@ import { newTurnState, turnStep, resetTurn } from './spazTurn.js';
 import { ClayDamage, FLAT } from './clayDamage.js';
 import { EffectSet } from './effects.js';
 import { SIG, SigState, SIGNATURES, BUBBLE, land } from './signature.js';
-import { PERSONA, clipOf } from './moves.js';
+import { clipOf } from './moves.js';
 import { Reach } from './climb.js';
 import { MEGA, MEGAS } from './mega.js';
 import { Hands, catches, caught } from './catch.js';
@@ -67,7 +67,7 @@ export class Fighter {
     this.slot = o.slot ?? o.id;
     this.name = o.name;
     this.charKey = o.charKey;
-    this.def = CHARACTERS[o.charKey];
+    this.def = charDef(o.charKey); this.ownSig = partOf(o.charKey, 'h');      // whose big move he was born with: the head knows it
     this.color = new THREE.Color(o.color ?? 0xffffff);
     this.isBot = !!o.isBot;
     this.palette = o.palette || {};
@@ -79,8 +79,8 @@ export class Fighter {
     model.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; } });
     game.scene.add(model);
     this.clay = new ClayDamage(model, model.userData.clayFx);
-    this.anim = new Animator(model, { scale: this.scale, style: this.charKey === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion, raised: this.def.raised, persona: this.charKey });
-    this.P = PERSONA[this.charKey] || PERSONA.titan; this.borrowMove(null);
+    this.anim = new Animator(model, { scale: this.scale, style: partOf(this.charKey, 'l') === 'relampago' ? 'flyer' : 'brawler', stepFps: game.settings.stopMotion, raised: this.def.raised, persona: this.charKey });
+    this.P = personaOf(this.charKey); this.borrowMove(null);
     this.sig = new SigState(); this.taunt = null; this.combo = { n: 0, t: 0 }; this.fin = null; this.sunk = false; this.sink = 0; this.bubble = null;
     this.ragdoll = new Ragdoll(game.phys, this.anim, this, { girth: this.def.girth ?? 0.95 });
     this._measureRig();
@@ -274,12 +274,17 @@ export class Fighter {
 
   /** STOLEN MOVES (twists.js): fight with another fighter's signature, wind-up and all; null = your own again */
   borrowMove(key) {
-    const own = PERSONA[this.charKey] || PERSONA.titan, k = key && PERSONA[key] && SIGNATURES[key] ? key : this.charKey, Q = PERSONA[k] || own;
-    this.sigKey = k; this.S = (this.colossus ? MEGAS : SIGNATURES)[k] || SIGNATURES.titan; this.anim.P = k === this.charKey ? own : { ...own, charge: Q.charge, go: Q.go };
+    const own = this.P, k = key && SIGNATURES[key] ? key : this.ownSig, Q = personaOf(k);
+    this.sigKey = k; this.S = (this.colossus || this.bigMove ? MEGAS : SIGNATURES)[k] || SIGNATURES.titan; this.anim.P = k === this.ownSig ? own : { ...own, charge: Q.charge, go: Q.go };
   }
 
+  /** somebody's head is on him (heads.js): that one's big move is his; big: the colossal one. null: his own again */
+  wearMove(key, big = false) { const was = !!this.bigMove; this.bigMove = !!key && big; if (was !== this.bigMove && !this.colossus) this.mega(this.bigMove); this.borrowMove(key); }
+  /** his move is a colossal one: he is a giant, or wears a giant's head */
+  get isMega() { return !!(this.colossus || this.bigMove); }
   /** he became a giant, or stopped being one: his signature becomes the colossal one and back (mega.js) */
   mega(on) {
+    on = on || !!this.bigMove;
     const q = this.sig, u = q.u; if (q.phase === 'go') { q.end(); this.S.end?.(this, this.game, u); } q.k = on ? MEGA : SIG; q.reset(on ? MEGA.first : 3); this.sigSpot = null; this.sigTo = null;
     this.S = (on ? MEGAS : SIGNATURES)[this.sigKey] || this.S; this.anim.hideHand = null;
   }
@@ -334,14 +339,14 @@ export class Fighter {
     if (this.bubble) { const m = inp.jump || inp.punch; if (m && !this.bubble.held) { this.bubble.mash++; this.anim.squashV += 1.5; } this.bubble.held = m; Object.assign(inp, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, taunt: false }); }
     const can = this.stun <= 0 && !this.holding && !this.heldBy && !this.bubble && this.buffs.frozen <= 0;
     const was = q.phase, t0 = q.t; q.cd -= dt * (this.effects.mod('sigRate') - 1);   // SHOWTIME: the wait runs faster
-    const ev = q.step(dt, { held: inp.punch && !this.enemy, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0), can, dur: S.dur });
-    if (ev === 'charge') { this.sigYaw = null; g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 0.9, pitch: 1.5 }); this.anim.faces.push(this.P.face.charge, SIG.max, 6); if (this.colossus) { this.sigSpot = null; g.ui?.toast?.(this, S.name + '!', 'mega'); g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 1, pitch: 0.7 }); g.log('mega_wind', { who: this.name, move: this.sigKey }); } }
+    const ev = q.step(dt, { held: inp.punch && !this.enemy, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0) && !(this.headless && !this.hats?.length), can, dur: S.dur });
+    if (ev === 'charge') { this.sigYaw = null; g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 0.9, pitch: 1.5 }); this.anim.faces.push(this.P.face.charge, SIG.max, 6); if (this.isMega) { this.sigSpot = null; g.ui?.toast?.(this, S.name + '!', 'mega'); g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 1, pitch: 0.7 }); g.log('mega_wind', { who: this.name, move: this.sigKey }); } }
     else if (ev === 'cancel') { this.anim.faces.clear(); g.log('sig_cancel', { who: this.name }); }
     else if (ev === 'fire') {
       this.anim.faces.clear(); this.anim.faces.push(this.P.face.go, S.dur + 0.2, 6);
-      this.stats.sigs = (this.stats.sigs || 0) + 1; g.sigs.counts[this.charKey] = (g.sigs.counts[this.charKey] || 0) + 1;
+      this.stats.sigs = (this.stats.sigs || 0) + 1; g.sigs.counts[this.sigKey] = (g.sigs.counts[this.sigKey] || 0) + 1;
       if (this.colossus) g.climbs.shake(this, MEGA.shake); else g.ui?.toast?.(this, S.name + '!', 'sig');
-      g.log('sig', { who: this.name, move: this.sigKey, u: +q.u.toFixed(2), mega: !!this.colossus });
+      g.log('sig', { who: this.name, move: this.sigKey, u: +q.u.toFixed(2), mega: this.isMega });
       this.action = null; S.start?.(this, g, q.u);
     } else if (ev === 'end') S.end?.(this, g, q.u);
     if (q.phase === 'charge') S.aim?.(this, g, dt);
@@ -488,7 +493,7 @@ export class Fighter {
     if (pressed('jump')) this.jumpBuf = TUNE.jumpBuffer;
     this.jumpBuf -= dt;
     if (this.jumpBuf > 0 && this.jumpCD <= 0 && this.airT < TUNE.coyote && this.stun <= 0) {
-      vy = TUNE.jumpV * (this.charKey === 'relampago' ? 1.1 : 1.0);
+      vy = TUNE.jumpV * (partOf(this.charKey, 'l') === 'relampago' ? 1.1 : 1.0);
       this.jumpBuf = 0; this.jumpCD = TUNE.jumpCD; this.airT = 1;
       this.anim.jumped();
       g.audio.play('jump', { pos: t, vol: 0.7 });
@@ -785,7 +790,7 @@ export class Fighter {
     if (this.colossus) {                          // a giant keeps his feet: a blow rocks him, only a big one stops his arm
       const v = this.body.linvel(); this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.4), z: v.z + dv.z * 0.75 }, true);
       if (dmg > 320) { this.stun = Math.max(this.stun, 0.16); this.action = null; }
-    } else if (koTime > 0) this.knockout(dv, koTime);
+    } else if (koTime > 0) { g.match?.rules?.onKnock?.(this, attacker, dv, cause); this.knockout(dv, koTime); }
     else {
       const v = this.body.linvel();
       this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.6), z: v.z + dv.z * 0.75 }, true);
@@ -1145,7 +1150,7 @@ export class Fighter {
     const ned = this.game.nearestEnemy?.(this), nd = ned ? ned.center(_v).distanceTo(this.center(_v2)) : 9, hb = this.holding?.ent?.kind === 'bomb' ? this.holding.ent : null;
     const c0 = this.body.translation(), over = !this.grounded && v.y < -3 && this.state === 'normal' && this.game.arena && !this.game.arena.inside(c0.x, c0.z, 0);
     return {
-      act: this._act(), fin: this.fin, fight: this.state === 'normal' ? clamp((3.6 - nd) / 1.4, 0, 1) : 0,
+      act: this._act(), fin: this.fin, headless: !!this.headless && !this.hats?.length, fight: this.state === 'normal' ? clamp((3.6 - nd) / 1.4, 0, 1) : 0,
       frozen: this.buffs.frozen > 0, burning: this.effects.has('burn'), bubble: !!this.bubble, dazed: this.effects.has('spores') || this.stun > 0.3, falling: over ? 2 : 0,
       holdingBomb: !!hb, fuse: hb ? hb.fuse : 9,
       speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,
@@ -1300,7 +1305,7 @@ export class Fighter {
     {   // the ring says it: it beats when the signature is ready, and swells while it winds up
       const q = this.sig, T = this.game.time, w = q.phase === 'charge' ? 1.05 + 0.45 * q.u + 0.05 * Math.sin(T * 40) : 1;
       this.ring.scale.set(w * big, w * big, q.phase === 'charge' ? 1.6 : 1); if (this.colossus) this.ring.scale.setScalar(0.001);      // (his ring is the clock: colossusFx.js)
-      this.ring.material.emissiveIntensity = q.phase === 'charge' ? 1.2 + q.u : q.ready && !this.enemy ? 0.6 + 0.45 * Math.sin(T * 6) : 0.2;
+      this.ring.material.emissiveIntensity = q.phase === 'charge' ? 1.2 + q.u : q.ready && !this.enemy && !(this.headless && !this.hats?.length) ? 0.6 + 0.45 * Math.sin(T * 6) : 0.2;
     }
   }
 

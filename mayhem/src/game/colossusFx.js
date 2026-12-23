@@ -5,6 +5,7 @@ import { makeClayMaterial } from '../render/clayMaterial.js';
 import { CrownMesh } from './hype.js';
 import { COL } from './colossus.js';
 import { RoadFx } from './roadFx.js';
+import { HeadsFx } from './headsFx.js';
 
 const RAW = 0xc07a4a, _v = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
 const clay = (color, kind) => makeClayMaterial({ color, scale: 6, boil: false, ...(kind ? { kind } : {}) });
@@ -38,6 +39,7 @@ export class ColossusFx {
     this._well(); this.crown = new CrownMesh(g.scene); this.crown.big = true;
     this.disc = new THREE.Mesh(new THREE.RingGeometry(0.7, 1, 72), clockMat(0xffffff)); this.disc.rotation.x = -Math.PI / 2; this.disc.visible = false; this.disc.renderOrder = 2; this.root.add(this.disc);
     this.road = rules.boss ? new RoadFx(this, lumpGeo(), clockMat) : null;
+    this.heads = new HeadsFx(this);
     for (const f of rules.fighters) this.skin(f);
   }
   colorOf(slot) { return slot < 0 ? RAW : this.R.fighters.find((f) => f.slot === slot)?.color.getHex() ?? RAW; }
@@ -79,7 +81,7 @@ export class ColossusFx {
         if (!g.attract) { ui?.colossus?.('off', f); ui?.hype?.({ p: 14, key: 'toppled', text: 'COLOSSUS DOWN!', sub: e.by ? `${e.by.def.name} did it · clay for everyone` : 'clay for everyone' }, e.by || f); } if (e.by && !e.by.isBot) g.rumble?.(e.by, 1, 260); return true; }
       case 'reign': if (!g.attract) ui?.colossus?.('off', f); return true;
     }
-    return this.road?.event(e) || false;
+    return this.heads.event(e) || this.road?.event(e) || false;
   }
   /** a ring of clay dust rolls out (the roar, a footfall) */
   shock(f, S) {
@@ -90,7 +92,7 @@ export class ColossusFx {
 
   // ------------------------------------------------------------------ once a drawn frame
   update(dt) {
-    const g = this.g, R = this.R; this.t += dt; this._lumps(dt); this.road?.update(dt);
+    const g = this.g, R = this.R; this.t += dt; this._lumps(dt); this.heads.update(dt); this.road?.update(dt);
     // the well swells up in the last second and a half
     const w = R.wellT, near = w < 1.5 && g.match?.state === 'fight' ? 1 - w / 1.5 : 0, pot = Math.min(1, R.pot / 10); this.spit = Math.max(0, (this.spit || 0) - dt * 2.5);
     const want = 0.2 + 0.35 * pot + near * (0.5 + 0.12 * Math.sin(this.t * 26)) - 0.3 * this.spit; this.bel += (want - this.bel) * Math.min(1, dt * 14); this.belly.scale.set(1 - 0.12 * near, Math.max(0.06, this.bel), 1 - 0.12 * near); this.glow.material.opacity = near * 0.75; this.glow.scale.setScalar(1 + 0.5 * (1 - near));
@@ -117,6 +119,6 @@ export class ColossusFx {
     for (const id of this.look.keys()) if (!seen.has(id)) this.look.delete(id);
     this.mesh.count = k; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
   }
-  dispose() { this.road?.dispose(); this.g.scene.remove(this.root, this.crown.group); for (const f of this.R.fighters) f.clay?.patches([]); this.mesh.dispose(); this.disc.geometry.dispose(); this.disc.material.dispose(); }
+  dispose() { this.heads.dispose(); this.road?.dispose(); this.g.scene.remove(this.root, this.crown.group); for (const f of this.R.fighters) f.clay?.patches([]); this.mesh.dispose(); this.disc.geometry.dispose(); this.disc.material.dispose(); }
 }
 const _v2 = new THREE.Color(0xb9a68c);

@@ -69,7 +69,7 @@ export function awards(rows) {
 
 const _h = new THREE.Vector3(), _m = new THREE.Matrix4(), _tops = new WeakMap();
 /** how far the top of the head (hat, comb, mushroom cap) is above the head bone, in the bind pose, metres on the drawn fighter */
-function headTop(f) {
+export function headTop(f) {
   if (_tops.has(f)) return _tops.get(f);
   let top = 0.45;
   f.model.traverse((o) => {
@@ -94,6 +94,6 @@ export class CrownMesh {
     const seen = f && f.model.visible && f.alive && !f.sunk; this.group.visible = !!seen; if (!seen) { this.on = null; return; }
     if (this.on !== f) { this.on = f; this.pop = 0; }
     this.pop = Math.min(1, this.pop + dt * 3); const k = 1 + 0.6 * Math.sin(this.pop * Math.PI);
-    f.headPos(_h); this.group.position.set(_h.x, _h.y + headTop(f) * f.effects.mod('size') + 0.1 + 0.03 * Math.sin(t * 3), _h.z); this.group.rotation.set(0.08 * Math.sin(t * 2.1), t * 1.3, 0.08 * Math.cos(t * 1.7)); this.group.scale.setScalar(k * 1.05 * f.effects.mod('size'));
+    f.headPos(_h); this.group.position.set(_h.x, _h.y + (f.towerH || 0) + headTop(f) * f.effects.mod('size') + 0.1 + 0.03 * Math.sin(t * 3), _h.z); this.group.rotation.set(0.08 * Math.sin(t * 2.1), t * 1.3, 0.08 * Math.cos(t * 1.7)); this.group.scale.setScalar(k * 1.05 * f.effects.mod('size'));
   }
 }

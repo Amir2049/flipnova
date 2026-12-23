@@ -1,6 +1,6 @@
 // MIZAN cast shots: each real in-game character, posed by the game's own animator (idle stance), rendered
 // alone with heroes.mjs's light: front, a face close-up and a three-quarter view from behind. Used to judge the models.
-//   node mizan/castshot.mjs [--chars relampago,titan] [--out out/castshot]
+//   node mizan/castshot.mjs [--chars relampago,titan,mix:croco.titan.gallo.cacto:0000] [--out out/castshot]
 // Nothing is painted or generated: each PNG is a render of the game model in the pose the game put it in.
 import path from 'path'; import fs from 'fs';
 import { ensureServer, launch, arg, ROOT } from './lib.mjs';
@@ -52,7 +52,7 @@ await page.evaluate((chars) => {
 }, chars);
 for (let i = 0; i < chars.length; i++) {
   const d = await page.evaluate((i) => { const f = MIZAN.game.fighters[i]; __hero(f, 0); return [__hero(f, 0), __hero(f, 0, true), __hero(f, -0.6, true), __hero(f, 2.4)]; }, i);
-  ['front', 'face', 'face34', 'back'].forEach((k, j) => save(`${chars[i]}_${k}`, d[j]));
+  ['front', 'face', 'face34', 'back'].forEach((k, j) => save(`${chars[i].replace(/[:.]/g, '_')}_${k}`, d[j]));
 }
 const errs = logs.filter((l) => /\[error\]|pageerror/i.test(l)); console.log('page errors: ' + errs.length); if (errs.length) console.log(errs.slice(0, 5).join('\n'));
 await browser.close(); srv.close?.(); process.exit(0);

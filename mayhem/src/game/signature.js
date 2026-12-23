@@ -51,7 +51,7 @@ export function land(g, f, o, { dmg, dir, push = 0, up = 0, ko = 0, at = null, q
   o.hitFlash = 0.8;
   if (!quiet) { g.hitStop(0.05 + Math.min(0.08, dmg / 2500)); g.camera.shake(0.2 + dmg / 900); g.camera.kick(new THREE.Vector3(dir.x, 0, dir.z), 0.9); g.rumble(o, 0.6, 140); }
   g.audio.play(dmg >= 100 ? 'punch_hit_heavy' : 'punch_hit', { pos: c, vol: quiet ? 0.5 : 0.9, pitch: quiet ? 1.4 : 1 });
-  g.log('sig_hit', { who: f.name, on: o.name, move: f.charKey, dmg: Math.round(was - o.hp) });
+  g.log('sig_hit', { who: f.name, on: o.name, move: f.sigKey, dmg: Math.round(was - o.hp) });
   return true;
 }
 /** throw loose things about: fn(item, {d, x, z}) -> velocity or null */
@@ -271,7 +271,7 @@ export class Signatures {
       const e = h.eta(x, z); if (!h.high && e > 0.02 && e < 0.24) return { h, jump: true };
     }
     for (const f of g.fighters) {
-      if (f === o || !f.colossus || f.sig.phase !== 'go' || (o.team !== undefined && f.team === o.team)) continue; const c = mid(f), dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz);
+      if (f === o || !f.isMega || f.sig.phase !== 'go' || (o.team !== undefined && f.team === o.team)) continue; const c = mid(f), dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz);
       if (f.sigKey === 'calabaza' && d < 5.6) { const a = angleDiff(f.yaw, Math.atan2(dx, dz)); if (a > 0.1 && a < 0.95) return { h: Math.floor((f.sig.t + a / 4.1) * 1.4) + f.slot * 100, jump: true }; }
       if (f.sigKey === 'croco' && f.sig.t < 2.1 && d < 4.3) return d < 3.1 ? { h: Math.floor(f.sig.t * 1.6) + f.slot * 100, jump: true } : { h: f, x: dx / d, z: dz / d };
     }
@@ -384,7 +384,7 @@ export class Signatures {
   /** what a giant is about to hit, drawn on the ground: the outline is there at once, the inside fills up until it goes */
   _marks(dt, g) {
     const want = []; for (const s of [...this.spots]) { s.t += dt; if (s.t >= s.dur) this.spots.splice(this.spots.indexOf(s), 1); else want.push([s, s.t / s.dur]); }
-    for (const f of g.fighters) if (f.colossus && f.sig.phase === 'charge' && f.S.mark) for (const s of f.S.mark(f, g)) want.push([s, Math.min(1, f.sig.t / f.sig.k.min)]);
+    for (const f of g.fighters) if (f.isMega && f.sig.phase === 'charge' && f.S.mark) for (const s of f.S.mark(f, g)) want.push([s, Math.min(1, f.sig.t / f.sig.k.min)]);
     for (let i = 0; i < Math.max(want.length, this.marks.length); i++) {
       let m = this.marks[i]; const W = want[i]; if (!W) { m.group.visible = false; continue; }
       if (!m) { const G = new THREE.Group(), mk = (o) => { const q = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xff4d2e, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide })); q.renderOrder = 3; G.add(q); return q; }; m = { group: G, back: mk(0.2), fill: mk(0.42), rim: mk(0.95), key: '' }; this.group.add(G); this.marks.push(m); }
