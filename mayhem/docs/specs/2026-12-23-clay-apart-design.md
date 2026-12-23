@@ -42,3 +42,8 @@ no other fighter can is come apart and be put together again. Until now it only 
 
 ## 3. The Giant Road gives parts
 Beating a giant opens his head, body, arms and legs in the workshop.
+
+## As built
+Numbers: `HEAD` in `src/game/heads.js`, `ROAD.head/ownT/own` in `road.js`, part rules in `mix.js`. What was measured and what was
+changed because of it: `docs/GAMEPLAY_VISION.md`, section 4.0. Two things differ from the plan: on the Giant Road a hunter's head costs
+one lump instead of three, and a giant's head never rolls off the island.

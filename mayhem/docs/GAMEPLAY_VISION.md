@@ -578,3 +578,29 @@ Around them: ten lessons instead of eight (catch a fist, climb the giant), two m
 **Checked on the final rules:** 166 unit tests; 108 scenarios on each engine: all on ODE, 107 on Rapier (`crate_footing`, failing since before 2.0); the ten lessons by buttons only on desktop, phone and Rapier; COLOSSUS and the last giant online between two browsers over a bad line, every fingerprint equal; the single file and the files inside the Android app playing online with each other. Simulation per 1/60 s (headless CPU): COLOSSUS 0.8 ms average, p95 1.2; Giant Road 1.1 ms, p95 2.1, a little over our 2 ms line. Fights against the giants: `docs/specs/2026-12-23-giant-road-design.md`.
 
 **Not known:** the same as before, and it matters more now: whether it is fun, whether the first giant is too easy and the last too hard for people. Bots stood in for players in every number here. Nobody has played it by hand, on a phone, or on a real GPU.
+
+## 4.0: the clay comes apart and goes together (2026-12-23)
+
+The request: "radical changes, and honestly I don't know what to tell you to change". So the question was what this game can do that no other brawler can. Its people are clay, and until now they only lost crumbs. Design: `docs/specs/2026-12-23-clay-apart-design.md`.
+
+| Added | Verb | Read | Counterplay |
+|---|---|---|---|
+| **Heads off** (`heads.js`) | knock somebody down, run over his head, hold PUNCH: his big move is yours, once | a body feeling its way without a head; a head rolling and shouting on the grass; two heads on one neck | get there first; floor the wearer and all he borrowed comes off; it always comes home |
+| **A giant's head** | bring a colossus down (or a road giant to his last third) and put it on | a head as big as you are, on you | everybody runs for it; on the road he comes for it himself after five seconds |
+| **Clay Workshop** (`workshop.js`, `mix.js`) | tap a face: that head, body, arms or legs is on him at once | he turns on a table, taunts with a new head, runs with new legs | heavy bodies slow light legs down, strong arms on a light body hit softer: a clever build is a little better, never twice |
+| **The road pays in parts** | beat a giant | "his parts are yours" | five fighters are open from the start |
+
+Around them: an eleventh lesson (wear his head, use it), a hint while you wear one, a missing or borrowed head on the cards at the top, HOLD! on the phone's button, three awards, bots who come as somebody nobody has seen before, and your own fighter brawling behind the title.
+
+**Found by looking and measuring, and fixed**
+- Heads hovered over bodies whose own head hides that there is no neck: such a pair now gets a short one. Wide trousers poked through robes: they are tucked in, in sixteen directions.
+- Bots used a borrowed move one time in five: they are four times as eager now.
+- The road got harder with heads (one bot won 14 of 26) and nobody wore the giant's: a hunter's head costs one lump there, the giant waits before he fetches his own, and it cannot roll off the island. Now 19 of 26 (3.0: 25 of 38).
+- The first mixes were better than anybody from the cast: legs now have to carry the body, and a body the arms.
+- On a small phone the title's eight buttons and the bar under the cards ran out of the window (the title did already in 3.0).
+- Two new scenarios failed, and both were wrong themselves: one pushed the headless man onto his own head, one threw the head off the island.
+
+**Checked on the final rules:** 185 unit tests; 114 scenarios on each engine: all on ODE, 113 on Rapier (`crate_footing`, failing since before 2.0); all eleven lessons by buttons only on desktop and phone; the workshop by clicks at five window sizes; every head, every pair of arms and every pair of legs on every body looked at; the fists of five mixes on their hitboxes; an online match with a built fighter, every fingerprint equal. Simulation costs the same as 3.0 on the same machine (COLOSSUS 1.6 ms against 1.5 a frame, Giant Road 1.8 against 2.1, with the profiler on).
+**Bots, 20 rounds of COLOSSUS:** 66 s a round, 2.7 giants a round of which one in three survives, 7.7 heads off, 1.4 fetched by their owner, 3.1 worn by somebody else, 0.9 moves used from them. **36 rounds with random mixes:** every part took between 21 and 33 % of the clay (25 would be even); 5 to 18 rounds a part, so the order says little.
+
+**Not known:** whether it is fun. Bots and scripts stood in for players in every number here; nobody has played 4.0 by hand, on a real phone, or on a real GPU.

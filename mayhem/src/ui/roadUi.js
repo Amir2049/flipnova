@@ -54,7 +54,7 @@ export const roadUi = {
     p.innerHTML = ''; p.append(el('h2', R.won ? 'won' : 'lost', R.won ? `${n} IS DOWN!` : `${n} GOT AWAY`)); const t = el('div');
     if (R.won) { t.append(el('b', '', MEDAL[R.medal]), el('p', '', `${R.left} seconds left` + (R.medal < 3 ? ` · ${Math.ceil(ROAD.time * ROAD.medals[2 - R.medal])} for ${MEDAL[R.medal + 1].toLowerCase()}` : ''))); if (N.night) t.append(el('p', 'new', `NEW: ${n} in midnight clay`)); else if (N.first && R.boss + 1 < BOSSES.length) t.append(el('p', 'new', `NEXT: ${CHARACTERS[BOSSES[R.boss + 1].char].name}`)); }
     else { const bar = el('div', 'fill still'), i = el('i'); i.style.width = 100 * R.rest / R.of + '%'; bar.append(i); t.append(el('b', '', `${R.rest} clay left on him`), bar, el('p', '', b.how)); }
-    if (R.won && N.first && !START.includes(b.char)) t.append(el('p', 'new', `His head, body, arms and legs are yours: CLAY WORKSHOP`)); box.append(I, t); if (R.won) box.append(medal(R.medal, true)); p.append(box); if (R.won && R.boss === BOSSES.length - 1 && N.first) p.append(el('div', 'champ', 'THE ROAD IS YOURS. Now all of them in gold?'));
+    if (R.won && N.first && !START.includes(b.char)) t.append(el('p', 'new', 'His parts are yours: CLAY WORKSHOP')); box.append(I, t); if (R.won) box.append(medal(R.medal, true)); p.append(box); if (R.won && R.boss === BOSSES.length - 1 && N.first) p.append(el('div', 'champ', 'THE ROAD IS YOURS. Now all of them in gold?'));
   },
   roadButtons(R) {
     const g = this.g, again = (i) => () => { g.settings.boss = i; this.lobbyOpts.boss = i; g.startMatch(g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }, L = [], more = R.won && R.boss + 1 < BOSSES.length;

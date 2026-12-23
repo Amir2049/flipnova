@@ -1,4 +1,4 @@
-// The phone's buttons say what they do right now. A real touch page, five moments of the real game, words checked and photographed.
+// The phone's buttons say what they do right now. A real touch page, six moments of the real game, words checked and photographed.
 //   node mizan/touchwords.mjs [--port 5173]      -> out/touch/*.png
 import path from 'path'; import fs from 'fs'; import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 const out = path.join(ROOT, 'out/touch'); fs.mkdirSync(out, { recursive: true }); const srv = await ensureServer(+arg('port', 5173)), { browser } = await launch({ width: 64, height: 64 });
@@ -11,7 +11,8 @@ await page.evaluate(() => {
 });
 let ok = true; const see = async (name, want) => { const w = await page.evaluate(() => T.words()); await page.screenshot({ path: path.join(out, name + '.png'), animations: 'disabled' }); const good = w === want; ok &&= good; console.log(good ? 'ok  ' : 'FAIL', name.padEnd(8), w, good ? '' : '(wanted ' + want + ')'); };
 await see('plain', 'GRAB PUNCH JUMP');
-await page.evaluate(() => { const G = MIZAN.game; G.match.rules.clay.get(G.fighters[1]).own = 25; T.run(3.4); const p = G.fighters[1].body.translation(); T.put(0, p.x, p.z + 1.5, Math.PI); T.run(0.1); }); await see('giant', 'CLIMB PUNCH JUMP');
+await page.evaluate(() => { const G = MIZAN.game, H = G.match.rules.heads, [a, b] = G.fighters; H.t = 20; const h = H.pop(b, a, 0, false, 0); h.x = 0; h.y = 0.3; h.z = 4.5; h.vx = h.vy = h.vz = 0; h.landed = true; h.age = 1; T.run(0.3); }); await see('hat', 'GRAB HOLD! JUMP');
+await page.evaluate(() => { const G = MIZAN.game, H = G.match.rules.heads; H.died(G.fighters[0]); H.mend(G.fighters[1]); G.match.rules.clay.get(G.fighters[1]).own = 25; T.run(3.4); const p = G.fighters[1].body.translation(); T.put(0, p.x, p.z + 1.5, Math.PI); T.run(0.1); }); await see('giant', 'CLIMB PUNCH JUMP');
 await page.evaluate(() => { const G = MIZAN.game; G.input.touch.grab = true; T.run(0.1); G.input.touch.grab = false; T.run(0.4); }); await see('ride', '- HIT LEAP');
 await page.evaluate(() => { const G = MIZAN.game; G.input.touch.jump = true; T.run(0.1); G.input.touch.jump = false; T.run(1.5); const f = G.fighters[0], L = G.arena.layout; T.put(0, 0, 8.4); f.stun = 0; G.input.touch.mz = 1; T.run(0.7); G.input.touch.mz = 0; T.run(0.05); }); await see('rim', '- PULL CLIMB');
 console.log(ok && !bad.length ? 'PASS' : 'FAIL', bad.slice(0, 2)); await browser.close(); srv.stop?.(); process.exit(ok && !bad.length ? 0 : 1);
