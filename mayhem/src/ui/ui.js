@@ -479,7 +479,7 @@ export class UI {
       data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${data.mode === 'colossus' ? `${r.lumps || 0} clay · ${r.giants ? 'giant ×' + r.giants : r.kos + ' KO'}` : `${r.kos} KO · ${r.falls} falls`}</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
       p.append(pod);
     }
-    if (this.g.net?.on && !R.coop) { const q = el('div', 'netscore'); q.textContent = this._score(); p.append(q); }
+    if (this.g.net?.on && !R.coop && R.boss === undefined) { const q = el('div', 'netscore'); q.textContent = this._score(); p.append(q); }
     const row = el('div', 'row-btns');
     const bs = this.g.net?.on ? this.netResults() : R.boss !== undefined ? this.roadButtons(R) : [this.button('REMATCH', () => { if (this.g.settings.party) this.g.settings.mode = this.g.newParty(); this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
       this.button('CHANGE FIGHTERS', () => this.lobby()), this.button('TITLE', () => { this.slots = [null, null, null, null]; this.g.match = null; this.title(); })];

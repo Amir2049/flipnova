@@ -53,7 +53,7 @@ export class Replay {
     const at = F.find((x) => x.t >= hitT) || last, cv = at.who.find((w) => w.f === victim)?.c || victim.lastPos, ca = at.who.find((w) => w.f === by)?.c || cv;
     // stand to the side of the blow, on the near side of the arena, and look straight at it
     const d = _a.set(cv.x - ca.x, 0, cv.z - ca.z); if (d.lengthSq() < 0.02) d.set(1, 0, 0); d.normalize(); const look = cv.clone().lerp(ca, 0.45), side = clearSide(g, look, Math.atan2(-d.z, d.x), at.who.filter((w) => w.c && w.f !== victim && w.f !== by).map((w) => [w.c.x, w.c.z, 0.7]));
-    this.playing = { t: t0, t0, t1, hitT, victim, by, side, real: 0, i: 0, base: g.fighters.map((f) => [f, this._snap(f)]), look, hid: [], added: [], held: true, fxI: this.fx.findIndex((e) => e[0] >= t0), sI: this.sfx.findIndex((e) => e[0] >= t0), fov: g.stage.camera.fov, near: g.stage.camera.near };
+    this.playing = { big: Math.max(1, victim?.anim?.sizeK || 1, by?.anim?.sizeK || 1) - 1, t: t0, t0, t1, hitT, victim, by, side, real: 0, i: 0, base: g.fighters.map((f) => [f, this._snap(f)]), look, hid: [], added: [], held: true, fxI: this.fx.findIndex((e) => e[0] >= t0), sI: this.sfx.findIndex((e) => e[0] >= t0), fov: g.stage.camera.fov, near: g.stage.camera.near };
     const things = new Set(this._things()); this.playing.live = [...things].map((m) => [m, m.position.clone(), m.quaternion.clone(), m.scale.clone(), m.visible]);
     for (const o of [g.ghosts.group, g.emotes.group, g.crown.group, g.ledges.group]) { this.playing.hid.push([o, o.visible]); o.visible = false; }
     g.vfx.clear(); g.ui?.replay?.(true, by, victim); g.log('replay', { who: by.name, on: victim.name });
@@ -73,8 +73,8 @@ export class Replay {
     const v = A.who.find((w) => w.f === P.victim)?.c, T = P.look, a = A.who.find((w) => w.f === P.by)?.c || v;
     let far = P.far ?? 0; if (v) { const after = P.t > P.hitT; _b.copy(v).lerp(a, after ? 0.35 : 0.45); _b.y = Math.max(_b.y, -1); T.lerp(_b, 1 - Math.exp(-dt * 8)); far += (Math.min(3.5, Math.max(0, v.distanceTo(a) - 1.6) * 0.8) - far) * (1 - Math.exp(-dt * 6)); }   // both stay in the picture
     P.far = far;
-    const cam = g.stage.camera, k = Math.min(1, P.real / 2.6), dist = 4.7 - 1.3 * k + far, orbit = -0.28 + 0.5 * k, c = Math.cos(orbit), s = Math.sin(orbit), sx = P.side.x * c - P.side.z * s, sz = P.side.x * s + P.side.z * c;
-    cam.position.set(T.x + sx * dist, Math.max(0.9, T.y + 0.75 - 0.25 * k), T.z + sz * dist); cam.up.set(0, 1, 0); cam.fov = 42; cam.updateProjectionMatrix(); cam.lookAt(T.x, T.y + 0.15, T.z);
+    const cam = g.stage.camera, k = Math.min(1, P.real / 2.6), dist = (4.7 - 1.3 * k) * (1 + 0.75 * P.big) + far /* a giant needs room: crown to feet */, orbit = -0.28 + 0.5 * k, c = Math.cos(orbit), s = Math.sin(orbit), sx = P.side.x * c - P.side.z * s, sz = P.side.x * s + P.side.z * c;
+    cam.position.set(T.x + sx * dist, Math.max(0.9, T.y + 0.75 - 0.25 * k + 0.5 * P.big), T.z + sz * dist); cam.up.set(0, 1, 0); cam.fov = 42; cam.updateProjectionMatrix(); cam.lookAt(T.x, T.y + 0.15 + 0.55 * P.big, T.z);
   }
   /** one real frame of playback; returns false when it is over */
   update(real) {

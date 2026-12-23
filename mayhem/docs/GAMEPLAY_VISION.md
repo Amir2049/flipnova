@@ -567,6 +567,14 @@ The request: "add a lot, and take the fun as high as it goes". What a player wou
 
 Around them: ten lessons instead of eight (catch a fist, climb the giant), two more first-time tips, phone buttons that say what they do at this moment (CLIMB, PULL, LEAP, THROW), two awards, the whole giant kept in the picture.
 
-VERIFIED_30
+**Found by looking and measuring, and fixed**
+- An arm that reeled in a crate while it broke stopped the whole game. The skeleton could never stand up again against one hunter.
+- The fourth giant (Yeti) beat a lone bot both times: less ice and two lumps fewer, and it is 4 of 8.
+- With two people on one phone (thumbs and a gamepad) every fighter wrote on the touch buttons. They now belong to whoever plays by touch.
+- On windows between a phone and a laptop two of the four result buttons were cut off; `mizan/results.mjs` now checks the road's endings at five sizes, alone, as host and as guest.
+- The winning blow's replay cut off a giant's head: the camera now steps back by his size.
+- A scenario pressed jump twice in the air, which is a slam into the very wave it should clear, and blamed the game. The scenario was wrong.
+
+**Checked on the final rules:** 166 unit tests; 108 scenarios on each engine: all on ODE, 107 on Rapier (`crate_footing`, failing since before 2.0); the ten lessons by buttons only on desktop, phone and Rapier; COLOSSUS and the last giant online between two browsers over a bad line, every fingerprint equal; the single file and the files inside the Android app playing online with each other. Simulation 0.9 ms average, p95 1.5 per 1/60 s (headless CPU). Fights against the giants: `docs/specs/2026-12-23-giant-road-design.md`.
 
 **Not known:** the same as before, and it matters more now: whether it is fun, whether the first giant is too easy and the last too hard for people. Bots stood in for players in every number here. Nobody has played it by hand, on a phone, or on a real GPU.

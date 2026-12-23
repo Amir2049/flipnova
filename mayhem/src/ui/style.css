@@ -292,6 +292,7 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 /* the results on a short window (a small laptop): the buttons stay on the screen */
 @media (max-height: 640px) and (min-height: 501px) { .podium { margin-top: 20px; } .pl .ks { display: none; } .pl img { width: 76px; height: 76px; } .pl.first img { width: 88px; height: 88px; } .pl.first { padding-bottom: 14px; } .results h2 { font-size: 32px; margin-bottom: 4px; } }
 .results .row-btns { flex-wrap: nowrap; } .results .row-btns .btn { white-space: nowrap; }
+@media (max-width: 1240px) { .results .row-btns { gap: 10px; } .results .row-btns .btn { min-width: 0; font-size: clamp(13px, 1.75vw, 21px); padding: 9px clamp(12px, 1.7vw, 22px) 12px; } }
 .results .row-btns .btn.focus::before { content: none; }
 
 /* COLOSSUS: a card is a face, the clay he is made of (each lump in the colour of who lost it) and a crown to reach */
@@ -352,3 +353,4 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 @media (max-height: 500px) { .medal { width: 17px; height: 17px; font-size: 10px; } .medal.big { width: 54px; height: 54px; font-size: 34px; } .rinfo b { font-size: 19px; } .rinfo p { font-size: 14px; margin: 0; } .rinfo small { font-size: 12px; } .rcard em { font-size: 11px; } .rcard .face { width: 48px; height: 48px; } .bosscard { gap: 16px; padding: 10px 26px 12px 14px; } .bosscard img { width: 104px; height: 104px; } .bosscard small { font-size: 13px; } .bosscard h1 { font-size: 38px; } .bosscard b { font-size: 18px; } .bosscard p { font-size: 14.5px; margin-top: 3px; max-width: 340px; } .fill { height: 10px; } .roadres { gap: 14px; margin: 2px 0; } .roadres > img { width: 86px; height: 86px; } .roadres b { font-size: 22px; } .roadres p { font-size: 14px; margin: 1px 0; } }
 .toast.tell { color: #ff5a3a; font-size: 58px; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
 .touch .tb.now { box-shadow: 0 0 0 5px rgba(255,255,255,.9), var(--clay-shadow); } .touch .tb.off { opacity: .35; }
+.roadres > * { flex: none; } .roadres > div { flex: 0 1 auto; }
