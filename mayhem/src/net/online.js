@@ -16,10 +16,10 @@ export const cleanName = (s) => String(s || '').replace(/[^\p{L}\p{N} _-]/gu, ''
 const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 
 export class Online {
-  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.q = new URLSearchParams(location.search); this.slots = [this._slot(), null]; this.opts = { mode: -1, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
+  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.q = new URLSearchParams(location.search); this.slots = [this._slot(), null]; this.opts = { mode: 0, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
   _slot() { let s = {}; try { s = JSON.parse(localStorage.getItem('mayhem.online') || '{}'); } catch { /* private mode */ } return this._cleanSlot(s); }
   _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), pal: int(s.pal, 5), name: cleanName(s.name), ready: !!s.ready }; }
-  _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -1 && o.mode < MODE_KEYS.length ? o.mode : -1, bots: int(o.bots, 3), lives: Math.max(1, int(o.lives, 5)), rounds: Math.max(1, int(o.rounds, 4)) }; }
+  _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -1 && o.mode < MODE_KEYS.length ? o.mode : 0, bots: int(o.bots, 3), lives: Math.max(1, int(o.lives, 5)), rounds: Math.max(1, int(o.rounds, 4)) }; }
   get mine() { return this.slots[this.me]; }
 
   // ------------------------------------------------------------------ the room
@@ -130,7 +130,7 @@ export class Online {
   }
   fingerprint() {
     const g = this.g; let h = 2166136261; const F = new Float64Array(1), U = new Uint32Array(F.buffer), mix = (v) => { F[0] = v; h = Math.imul(h ^ U[0], 16777619); h = Math.imul(h ^ U[1], 16777619); };
-    mix(g.rng.s); mix(dice.s); mix(g.time); mix(g.match?.round || 0); for (const f of g.fighters) { const t = f.body.translation(), v = f.body.linvel(); mix(t.x); mix(t.y); mix(t.z); mix(v.x); mix(v.z); mix(f.hp); mix(f.lives); mix(f.yaw); } return h >>> 0;
+    mix(g.rng.s); mix(dice.s); mix(g.time); mix(g.match?.round || 0); for (const f of g.fighters) { const t = f.body.translation(), v = f.body.linvel(); mix(t.x); mix(t.y); mix(t.z); mix(v.x); mix(v.z); mix(f.hp); mix(f.clayN || 0); mix(f.lives); mix(f.yaw); } return h >>> 0;
   }
   _compare(t) {
     const a = this.sums?.get(t), b = this.theirs?.get(t); if (a === undefined || b === undefined || a === b || (this.mute || 0) > t) return; const m = this.g.match; this.resyncs++; this.mute = t + 240; console.warn('online: worlds differ at tick', t);

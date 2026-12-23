@@ -1,7 +1,7 @@
 # Project Mayhem: Clay World
 
-A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamepads, bots) in the browser.
-Knock the other wrestlers off the **Luchador Mesa**, or wallop them until they go *poof*.
+A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamepads, bots) or two friends online, in the browser.
+In **COLOSSUS**, the main game, your clay is everything: hit people and lumps fly off, run over the lumps and they stick to you, reach 20 and you grow into a giant everybody hunts. Survive the clock and the round is yours. Mini games and 27 classic modes are one button away.
 
 ```bash
 cd mayhem

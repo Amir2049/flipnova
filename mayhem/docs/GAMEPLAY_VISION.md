@@ -526,3 +526,29 @@ The plan came from the weaknesses we could name, not from a wish list: a new pla
 **Found by looking and measuring, and fixed:** wins, rounds and knock-outs were counted twice in the album; a device with every frame over 0.3 s was taken for a sleeping tab, so the slowest devices never got lighter graphics; the results buttons were cut off in a 562-pixel-high window; the score badge covered a fighter's name.
 
 **Not known:** whether the lessons are clear to somebody new, whether the feats are fun or a chore, and how it runs on a real phone or GPU. Everything above was driven by scripts and bots.
+
+## COLOSSUS: one rule instead of twenty (2026-12-23)
+
+The player's verdict on 1.3: "the game itself is random, and there are things in it that feel like filler". True: 27 modes in a random playlist, power-ups every 8 s, gift jars, stolen traits, twist cards, and none of it talked to the rest. So the new main game has one rule and removes the others: **your clay is your size, your strength, your life and your score.** The full design with its review is in `docs/specs/2026-12-23-colossus-design.md`.
+
+| Question | Answer |
+|---|---|
+| Verb | The same buttons. Hit people, run over what falls off them, reach 20 lumps and become the giant; survive 14 s (12, 10, 8 after each giant that fell) and the round is yours |
+| Read | Size, patches in the colour of whoever lost the clay, a crown, a clock ring on the ground, the last five seconds over his head |
+| Decision | Fight or scoop. Throw a bomb (a lump of yourself) or keep it. Go for the giant, or for the clay that falls off him, because you may be next |
+| Counterplay | The size warns you long before; he grows for 1.25 s in full view; every hit shrinks him; no ledge holds a giant |
+| Interactions | Bombs, throws, slams, combos, signatures, ropes, springs, ledge. Off in this mode: power-ups, gift jars, traits, twists, ghosts, lives |
+| Agency | Nothing is drawn at random. Lost clay comes back out of the well in the middle on a fixed beat |
+
+**Files:** `colossus.js` (rules, render-free), `colossusFx.js` (lumps, well, clock, headlines), `clayDamage.js` and `clayMaterial.js` (patches), `ui.js` (`_clayHud`, `_clayTip`, the giant's bar). The other modes are still there: MINI GAMES (a playlist) and CLASSIC (pick one).
+
+**Found by looking and measuring, and fixed**
+- The size of a body had been computed but never drawn since the animator was written: giants, shrink gifts and the rolling-pin pancake all came out at normal size.
+- The giant never fell in the first measurements (100 % of stands), because he ate the clay that was knocked off him. A giant no longer picks anything up.
+- Two punches in three showed nothing (43 damage a jab, 125 a lump). Now every clean blow costs a lump.
+- An inline comment swallowed the end of a line and the screen announced "COLOSSUS DOWN!" on every tick of the clock. The rules were right; `mizan/colossusui.mjs` now checks what the screen says.
+- Seat 2 did better than seat 4 (28 against 22.5 % of the clay); the starting corners now go round, one place a round.
+
+**Measured:** the numbers are in the design document. Simulation with four bots in COLOSSUS: 0.8 ms average, p95 1.3 per 1/60 s (headless CPU). Scenarios 96 of 96 on ODE and 95 of 96 on Rapier (`crate_footing`, failing since before), seven of them new. Two browsers played it online over a bad line and over the backup route with every fingerprint equal.
+
+**Not known:** whether it is fun. Bots cannot say. Nobody has played it by hand, on a phone, or on a real GPU.

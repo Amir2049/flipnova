@@ -8,17 +8,19 @@
 // space before skinning, the squash in world space about the ground point under the wrestler.
 import * as THREE from 'three';
 
-export const MAX_DENTS = 12;
+export const MAX_DENTS = 12, MAX_PATCHES = 12;
 const DENT_BONES = new Set(['hips', 'spine', 'chest', 'upperarmL', 'upperarmR', 'thighL', 'thighR']);
 // landing speeds measured in bot fights (ODE): walking off the ring 5-7 m/s, thrown or blown-up
 // fighters 5.7-9 m/s, the respawn drop 12 m/s. Splat from 7.5; stunned flat only from 9.5.
 export const FLAT = { minSpeed: 7.5, stunSpeed: 9.5, fullSpeed: 15, height: 0.42, holdMin: 0.3, holdMax: 0.9 };
 
+const ANCHORS = new WeakMap();
 export function makeClayFxUniforms() {
   return {
     uDents: { value: Array.from({ length: MAX_DENTS }, () => new THREE.Vector4(0, -99, 0, 0)) },
     uDentR: { value: new Array(MAX_DENTS).fill(0.1) },
     uSquashW: { value: new THREE.Matrix4() },
+    uPatch: { value: Array.from({ length: MAX_PATCHES }, () => new THREE.Vector4(0, -99, 0, 0.1)) }, uPatchC: { value: Array.from({ length: MAX_PATCHES }, () => new THREE.Color(1, 1, 1)) }, uPatchN: { value: 0 },
     uDentTop: { value: 99 },   // bind-space height where dents stop (the neck): the face's thin layers
   };                           // (eyes, mask, brows) would push through each other
 }
@@ -105,6 +107,20 @@ export class ClayDamage {
     return d;
   }
 
+  /** spots for stuck-on clay: well apart, all over the trunk and the limbs (the same for every copy of a character) */
+  _anchors() {
+    const key = this.meshes[0]?.geometry; if (!key) return []; if (ANCHORS.has(key)) return ANCHORS.get(key);
+    const P = []; for (const m of this.meshes) { const a = m.geometry.attributes.position, K = this.allowed.get(m); for (let i = 0; i < K.length; i += 5) P.push(new THREE.Vector3().fromBufferAttribute(a, K[i]).applyMatrix4(m.bindMatrix)); }
+    const out = []; if (P.length) { let c = P.reduce((a, b) => (b.z > a.z ? b : a)); for (let n = 0; n < MAX_PATCHES; n++) { out.push(c); let bd = -1; for (const p of P) { const d = Math.min(...out.map((o) => o.distanceToSquared(p))) * (p.z > 0 ? 1.5 : 1); if (d > bd) { bd = d; c = p; } } } }
+    ANCHORS.set(key, out); return out;
+  }
+  /** other people's clay on him, oldest first (hex colours). The newest one swells into place */
+  patches(cols) {
+    const A = this._anchors(), n = Math.min(cols.length, A.length); this.u.uPatchN.value = n;
+    for (let i = 0; i < n; i++) { const k = cols.length > A.length ? cols.length - 1 - ((cols.length - 1 - i) % A.length) : i, V = this.u.uPatch.value[i]; const same = V.y > -90 && i < (this._pn || 0); V.set(A[i].x, A[i].y, A[i].z, same ? V.w : 0.02); this.u.uPatchC.value[i].set(cols[k]); }
+    this._pn = n;
+  }
+
   /** health pack: the clay smooths back out */
   heal() { for (const d of this.dents) d.target = 0; }
   clear() { this.dents = []; this.flat = 0; this.flatV = 0; this.hold = 0; this._write(); }
@@ -115,6 +131,7 @@ export class ClayDamage {
 
   update(dt, pivot) {
     this.t += dt;
+    for (let i = 0; i < (this._pn || 0); i++) { const V = this.u.uPatch.value[i], w = 0.098 + 0.022 * ((i * 7) % 3); V.w += (w - V.w) * Math.min(1, 9 * dt); }
     for (const d of this.dents) {
       const rate = d.target > d.depth ? 14 : 4;   // press in fast, smooth out slowly
       d.depth += (d.target - d.depth) * Math.min(1, rate * dt);

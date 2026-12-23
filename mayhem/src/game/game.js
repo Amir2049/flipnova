@@ -27,6 +27,7 @@ import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
 import { ModeWorld } from './modeWorld.js';
 import { TWISTS, TWIST, Pick, picker, deal, applyTwist, swapMoves } from './twists.js';
 import { Hype, HYPE, CrownMesh } from './hype.js';
+import { ColossusFx } from './colossusFx.js';
 import { Ghosts } from './ghosts.js';
 import { Ledges } from './ledge.js';
 import { Replay, REPLAY } from './replay.js';
@@ -90,7 +91,7 @@ export class Game {
   }
 
   _buildWorld(mapId = 'gran') {
-    this.modeWorld?.clear(); this.modeWorld = null; this.replay?.clear(); this.ghosts?.clear(); this.ledges?.clear();
+    this.colo?.dispose(); this.colo = null; this.modeWorld?.clear(); this.modeWorld = null; this.replay?.clear(); this.ghosts?.clear(); this.ledges?.clear();
     if (this.phys) {
       for (const f of this.fighters) f.dispose();
       this.items?.clear();
@@ -148,7 +149,7 @@ export class Game {
   startMatch(players, { attract = false, carry = null, training = false } = {}) {
     this.training?.dispose(); this.training = training ? new Training(this) : null;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
-    this._buildWorld(MODES[mode].map);
+    const maps = MODES[mode].maps; this._buildWorld(maps ? maps[(carry?.round || 0) % maps.length] : MODES[mode].map);      // COLOSSUS: a new world every round
     this.timers = [];
     this.timeScale = 1;
     this.attract = attract;
@@ -181,26 +182,27 @@ export class Game {
     // co-op bots of the last round go (their ODE spazzes stay allocated until the next match rebuilds the world)
     for (const f of this.fighters.filter((x) => x.enemy)) { f.dispose(); this.bots.delete(f); }
     this.fighters = this.fighters.filter((x) => !x.enemy);
+    this.colo?.dispose(); this.colo = null;
     this.modeWorld?.clear();
     this.modeWorld = new ModeWorld(this);
     m.rules = this.training ? new TrainingRules(this.fighters, this.rng) : makeRules(this.settings.mode, this.fighters, this.rng);
     m.rules.L = this.arena.layout.points || {};      // the map's mode points (spawnFor reads them before setup)
     this._hill(m.rules.key === 'koth');
     if (!this.training) for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot));
-    m.rules.setup(this.modeWorld);
+    m.rules.setup(this.modeWorld); if (m.rules.clayRules) this.colo = new ColossusFx(this, m.rules);
     const spawns = [...this.arena.spawns];
     this.fighters.forEach((f, i) => {
       f.lives = m.rules.lives ?? this.settings.lives;
       f.celebrate = false;
-      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0, saves: 0, yanks: 0 }; f.borrowMove(null); f.outT = 0;
-      const sp = m.rules.spawnFor(f), p = sp ? new THREE.Vector3(sp.x, 0, sp.z) : spawns[i % spawns.length];
+      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0, saves: 0, yanks: 0, lumps: 0, chips: 0, giants: 0, toppled: 0 }; f.borrowMove(null); f.outT = 0;
+      const sp = m.rules.spawnFor(f), p = sp ? new THREE.Vector3(sp.x, 0, sp.z) : spawns[(i + (m.rules.clayRules ? m.round - 1 : 0)) % spawns.length];      // COLOSSUS: the corners go round, one place a round
       f.spawn(p, Math.atan2(-p.x, -p.z));
       m.rules.onSpawned?.(f);
     });
     this.camera.update(0, this.fighters.map((f) => f.center()), { snap: true });
     this.log('round_start', { round: m.round });
     m.twist = null; m.sudden = false; m.tw = {}; m.pick = null; if (this.training) { m.introT = 0.6; this.training.begin(); }
-    if (!this.attract && this.settings.twists && m.round > 1 && !m.rules.coop) {
+    if (!this.attract && this.settings.twists && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
       const who = picker(this.fighters, m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0), cards = who ? deal(m.rules, this.rng, m.lastTwist) : [];
       if (cards.length > 1) { m.pick = new Pick(who, cards, this.rng, who.isBot); this.ui?.twistPick?.(m.pick); }
     }
@@ -235,6 +237,7 @@ export class Game {
     if (this.attract || this.training || this.match?.state !== 'fight' || f.enemy || by?.enemy) return;
     if (self) f.stats.selfs++;
     if (by) this.lastKO = { v: f, by, hitT: f.lastHitT, t: this.time };
+    if (this.colo) return;                                      // COLOSSUS tells its own story (colossusFx.js)
     const H = this.hype, r = H.ko({ slot: f.slot }, by && { slot: by.slot, hp: by.alive ? by.hp : 0, ghost: !!by.ghost }, this.time, { self, how: f.lastHow });
     if (r.crownFell && by) {
       by.sig.cd = 0; if (by.alive) by.hp = Math.min(TUNE.hp, by.hp + HYPE.heal);
@@ -274,7 +277,7 @@ export class Game {
       else inp = this.input.read(this.devices.get(f) || '');
       if (f.celebrate && f.state === 'normal' && (m.state === 'roundEnd' || m.state === 'results')) inp = { mx: 0, mz: 0, jump: (this.time - (f.winT ?? this.time)) % 3.2 > 2.95 };   // his victory dance (moves.js), a hop between turns
       else if (frozen) inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false };
-      else if (m.rules) inp = m.rules.mask({ ...inp });
+      else if (m.rules) inp = m.rules.mask({ ...inp }, f);
       Object.assign(f.input, { mx: inp.mx || 0, mz: inp.mz || 0, jump: !!inp.jump, punch: !!inp.punch, grab: !!inp.grab, bomb: !!inp.bomb, walk: !!inp.walk, taunt: !!inp.taunt });
       // effects (effects.js) bend the input, not the physics: the same rule works on both engines
       const mm = f.effects.mod('move'); f.input.mx *= mm; f.input.mz *= mm; if (f.effects.flag('noRun')) f.input.walk = true;
@@ -303,7 +306,7 @@ export class Game {
     this._bouncers();
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
-    this.traits.step(dt, this);
+    if (m.rules?.clayRules) this.modeWorld.crowd(dt); else this.traits.step(dt, this);
     this.sigs.step(dt, this);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
@@ -327,7 +330,7 @@ export class Game {
         if (m.result?.coop && !this.attract) champ = [m.result.winner, 0];   // co-op: one game, then the results
         if (m.result?.team !== undefined && champ) m.champTeam = m.result.team;
         if (champ && !this.attract) { m.state = 'results'; m.champion = champ[0]; this._count(m.result || {}, champ[0], true); this.ui?.results?.(this.resultsData()); if (champ[0]) { this.audio.play('match_win'); this.vfx.confetti(champ[0].center(), 120); } this.log('match_end', { champion: champ[0]?.name ?? null, coop: m.result?.coop, won: m.result?.won, score: m.result?.score }); }
-        else if (this.settings.party && !this.attract) this._nextParty();
+        else if ((this.settings.party || MODES[this.settings.mode].maps) && !this.attract) this._nextParty();
         else { if (this.attract && champ) for (const k of m.wins.keys()) m.wins.set(k, 0); this.startRound(); }
       }
     }
@@ -339,9 +342,8 @@ export class Game {
   /** PARTY: every round is a different mini game on its own map; stars carry over between them */
   _nextParty() {
     const list = this.party || (this.party = PARTY_MODES.slice());
-    const i = list.indexOf(this.settings.mode);
-    this.settings.mode = list[(i + 1) % list.length];
-    const m = this.match;
+    const i = list.indexOf(this.settings.mode), m = this.match;
+    if (this.settings.party) this.settings.mode = list[(i + 1) % list.length];      // COLOSSUS stays itself and changes the map
     this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist } });
   }
 
@@ -432,7 +434,8 @@ export class Game {
     if (!rules) return;
     for (const e of rules.drain()) {
       this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state, team: e.team, pts: e.pts, n: e.n, left: e.left, place: e.place, lap: e.lap });
-      if (this._portedEvent(e)) continue;
+      if (e.type === 'toppled' && e.by) this.lastKO = { v: e.f, by: e.by, hitT: e.f.lastHitT, t: this.time };
+      if (this.colo?.event(e) || this._portedEvent(e)) continue;
       if (e.type === 'kill') { this.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.3 }); this.ui?.toast?.(e.f, `${e.score}/${e.of}`, 'score'); }   // _dingsound + set_score_text
       else if (e.type === 'selfkill') this.ui?.toast?.(e.f, '-1', 'dmg');
       else if (e.type === 'tick') {
@@ -595,10 +598,10 @@ export class Game {
     for (const f of this.fighters) f.update(dt);
     this.items.update();
     this.kiln?.update(this.time);
-    this.modeWorld?.update(dt);
+    this.modeWorld?.update(dt); this.colo?.update(dt);
     this.traits.update();
     this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this);
-    this.crown.update(dt, this.attract || this.hype.crown === null ? null : this.fighters.find((f) => f.slot === this.hype.crown && !f.enemy), this.time);
+    this.crown.update(dt, this.attract || this.colo || this.hype.crown === null ? null : this.fighters.find((f) => f.slot === this.hype.crown && !f.enemy), this.time);
     this.vfx.update(dt);
     this.arena.update(dt, this.time);
     const pts = this.fighters.filter((f) => f.alive).map((f) => f.center(new THREE.Vector3()));

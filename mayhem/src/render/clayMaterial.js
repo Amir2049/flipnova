@@ -5,7 +5,8 @@
 //  * wrap diffuse with a warm sub-surface terminator (light bleeding through plasticine)
 //  * optional stop-motion "boil": vertices shimmer at 12 fps like re-handled clay between frames
 //  * optional `fx` (characters, game/clayDamage.js): dents pressed into the bind-pose clay, and a
-//    world-space squash matrix (flattened on hard landings)
+//    world-space squash matrix (flattened on hard landings), and patches: other people's clay stuck
+//    on top of his own (COLOSSUS), each a flat lump in its owner's colour
 import * as THREE from 'three';
 import { sharedClayDetail, sharedHandDetail } from './clayTextures.js';
 
@@ -88,18 +89,19 @@ export function makeClayMaterial(o = {}) {
   m.userData.clay = u;
   m.userData.kind = o.kind || 'clay';
   const fx = o.fx || null, craters = !!o.craters && !!o.worldSpace;
-  m.customProgramCacheKey = () => 'clay-v4-' + (k.cavity ? 'h' : '') + (o.worldSpace ? 'w' : 'o') + (o.boil === false ? 'nb' : 'b') + (fx ? 'fx' : '') + (craters ? 'cr' : '');
+  m.customProgramCacheKey = () => 'clay-v5-' + (k.cavity ? 'h' : '') + (o.worldSpace ? 'w' : 'o') + (o.boil === false ? 'nb' : 'b') + (fx ? 'fx' : '') + (craters ? 'cr' : '');
   const boil = o.boil !== false;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, clayGlobals, fx || {});
     if (k.cavity) sh.defines = { ...(sh.defines || {}), CLAY_HAND: '' };
     m.userData.shader = sh;   // for tools (lookdev / MIZAN inspection)
-    if (fx) sh.defines = { ...(sh.defines || {}), CLAY_FX: '', CLAY_DENTS: fx.uDents.value.length };
+    if (fx) sh.defines = { ...(sh.defines || {}), CLAY_FX: '', CLAY_DENTS: fx.uDents.value.length, CLAY_PATCHES: fx.uPatch.value.length };
     if (craters) { Object.assign(sh.uniforms, clayCraters); sh.defines = { ...(sh.defines || {}), CLAY_CRATERS: MAX_CRATERS }; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         varying vec3 vClayPos; varying vec3 vClayNrm; varying float vClayDent;
         #ifdef CLAY_FX
+          varying vec3 vClayBP; uniform vec4 uPatch[CLAY_PATCHES]; uniform int uPatchN;
           uniform vec4 uDents[CLAY_DENTS]; uniform float uDentR[CLAY_DENTS]; uniform mat4 uSquashW; uniform float uDentTop;
         #endif
         uniform float uClayTime; uniform float uBoilAmp; uniform float uWorldSpace;
@@ -133,6 +135,10 @@ export function makeClayMaterial(o = {}) {
           }
           vClayDent *= 1.0 - smoothstep(uDentTop - 0.05, uDentTop + 0.01, clayBP.y);   // none on the head
           transformed -= objectNormal * vClayDent;
+          vClayBP = clayBP; float clayUpq = 0.0;                                        // stuck-on lumps stand proud of the skin
+          for (int i = 0; i < CLAY_PATCHES; i++) { if (i >= uPatchN) break; vec3 dp = clayBP - uPatch[i].xyz; float rp = uPatch[i].w;
+            clayUpq = max(clayUpq, clamp(1.35 * (1.0 - dot(dp, dp) / (rp * rp)), 0.0, 1.0)); }
+          transformed += objectNormal * 0.032 * clayUpq;
         }
         #endif`)
       .replace('#include <project_vertex>', THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;',
@@ -151,6 +157,9 @@ export function makeClayMaterial(o = {}) {
         varying vec3 vClayPos; varying vec3 vClayNrm; varying float vClayDent;
         uniform sampler2D uClayTex; uniform float uClayScale, uClayBump, uClayMicro, uClayMottle, uClayWrap, uClaySpecks, uDetailMul, uClayCavity;
         uniform vec3 uClaySSS;
+        #ifdef CLAY_FX
+          varying vec3 vClayBP; uniform vec4 uPatch[CLAY_PATCHES]; uniform vec3 uPatchC[CLAY_PATCHES]; uniform int uPatchN;
+        #endif
         #ifdef CLAY_CRATERS
           uniform vec4 uCraters[CLAY_CRATERS];
           // height (m) of the crater field at a world xz; hollow = how far inside a bowl (0..1)
@@ -196,6 +205,12 @@ export function makeClayMaterial(o = {}) {
                                          : diffuseColor.rgb * pow(vec3(0.42), -clayE * uClayCavity * (1.25 - diffuseColor.rgb));
         #else
           #include <color_fragment>
+        #endif
+        #ifdef CLAY_FX   // newest on top; a thumbed edge, a dark seam where it meets his own clay
+          for (int i = 0; i < CLAY_PATCHES; i++) { if (i >= uPatchN) break;
+            vec3 dp = vClayBP - uPatch[i].xyz; float ap = atan(dp.y, dp.x + dp.z) * 3.0 + float(i) * 1.7;
+            float dq = length(dp) / uPatch[i].w * (1.0 + 0.07 * sin(ap) + 0.05 * sin(ap * 1.9 + 1.0));
+            if (dq < 1.12) diffuseColor.rgb = dq < 1.0 ? uPatchC[i] * (1.06 - 0.22 * dq * dq) : diffuseColor.rgb * mix(0.62, 1.0, (dq - 1.0) / 0.12); }
         #endif
         vec3 clayW = pow(abs(normalize(vClayNrm)), vec3(4.0)); clayW /= dot(clayW, vec3(1.0));
         vec4 clayA = clayTri(vClayPos * uClayScale, clayW);

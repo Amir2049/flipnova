@@ -43,6 +43,41 @@ const SCENARIOS = {
     S.fresh(); S.place(1, 6, -3); S.place(0, 0, 8.5, 0); S.f(0).takeHit(50, { x: 0, y: 2.5, z: 5 }, S.f(1), 'punch', { ko: 1.5 }); S.run(3); const a = S.events().some((e) => e.type === 'ledge_grab'), la = S.f(0).lives;
     S.fresh({ lives: 3 }); S.place(1, 6, -3); let c = 0; for (let i = 0; i < 4; i++) { S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (S.f(0).state !== 'ledge' && S.f(0).alive && n++ < 200) S.run(1 / 60); MIZAN.input('v0', {}); if (S.f(0).state !== 'ledge') break; c++; S.run(0.2); S.hold(0, { jump: true }, 0.1); S.run(1); if (S.f(0).state !== 'normal') { c = -9; break; } }
     return { ok: !a && la === 1 && c === 3, detail: 'asleep: caught ' + a + ', lives ' + la + '; catches in one life ' + c };`,
+  // ---- COLOSSUS (colossus.js, colossusFx.js)
+  colossus_chip: `
+    // real punches knock clay off; running over it makes you bigger, the drawn body too
+    S.fresh({ mode: 'colossus' }); const R = MIZAN.game.match.rules, a = S.f(0), b = S.f(1); S.place(1, 3, 6, -1.57); S.place(0, 2.2, 6, 1.57); const s0 = a.anim.model.scale.y;
+    for (let i = 0; i < 6 && a.stats.chips < 4; i++) { const p = S.pos(1); S.place(0, p[0] - 0.75, p[2], 1.57); S.hold(0, { punch: true }, 0.05); S.run(0.4); } const lost = a.stats.chips, fl = R.lumps.length; let n = 0;
+    while (R.n(a) < 12 && n++ < 12) { const L = R.lumps.filter((l) => l.landed)[0]; if (!L) { S.run(0.3); continue; } S.walkTo(0, L.x, L.z, 1.5); } S.run(1);
+    return { ok: lost >= 2 && R.n(a) >= 12 && a.effects.mod('size') > 1.05 && a.anim.model.scale.y / s0 > 1.04, detail: 'he lost ' + lost + ', lying ' + fl + '; I have ' + R.n(a) + ', size ' + a.effects.mod('size').toFixed(2) + ', drawn ' + (a.anim.model.scale.y / s0).toFixed(2) };`,
+  colossus_rise: `
+    // twenty lumps: he grows (nothing touches him), roars everyone away, is drawn twice the size and cannot be carried
+    S.fresh({ mode: 'colossus' }); const R = MIZAN.game.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, 4.2, 6, -1.57); R.clay.get(a).own = 20; S.run(0.1); const rising = R.rising?.f === a, c0 = R.n(a); a.takeHit(300, { x: 3, y: 1, z: 0 }, b, 'punch', {}); S.run(0.6); const safe = R.n(a) === c0;
+    const x0 = S.pos(1)[0]; S.run(0.85); const big = a.colossus; S.run(0.6); const far = S.pos(1)[0] - x0; S.run(0.8); S.place(0, 0, 6, 0); S.place(1, 0.9, 6, -1.57); S.hold(1, { grab: true }, 0.1); S.run(0.5); const held = b.holding?.ent === a;
+    return { ok: rising && safe && big && far > 1 && !held && a.anim.model.scale.y > 1.8, detail: 'rising ' + rising + ', safe ' + safe + ', colossus ' + big + ', the other one flew ' + far.toFixed(1) + ' m, carried ' + held + ', drawn ' + a.anim.model.scale.y.toFixed(2) };`,
+  colossus_topple: `
+    // hits take a colossus apart; under the line he falls over, small again, and his clay is for everybody
+    S.fresh({ mode: 'colossus' }); const R = MIZAN.game.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, 6, 6, -1.57); R.clay.get(a).own = 20; S.run(1.6); if (!a.colossus) return { ok: false, detail: 'no colossus' }; b.sig.cd = 5;
+    let hits = 0; while (a.colossus && hits < 60) { a.takeHit(150, { x: 0.5, y: 0.5, z: 0 }, b, 'punch', {}); hits++; S.run(0.15); } S.run(0.2); const down = a.state !== 'normal', left = R.n(a), free = R.lumps.length; S.run(2);
+    return { ok: !a.colossus && hits >= 5 && down && left === 8 && free >= 6 && b.stats.toppled === 1 && b.sig.cd <= 0 && a.anim.model.scale.y < 1.5, detail: hits + ' hits of 150; lying ' + down + ', he keeps ' + left + ', on the floor ' + free + '; slayer ' + b.stats.toppled + '; drawn ' + a.anim.model.scale.y.toFixed(2) };`,
+  colossus_stand: `
+    // nobody brings him down: the round is his
+    S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 22; S.run(1.4); const t0 = G.time; let n = 0; while (G.match.state === 'fight' && n++ < 1200) S.run(1 / 60);
+    return { ok: G.match.state === 'roundEnd' && G.match.winner === a && Math.abs(G.time - t0 - 14) < 0.5, detail: 'won by ' + G.match.winner?.name + ' (' + G.match.result?.how + ') after ' + (G.time - t0).toFixed(1) + ' s' };`,
+  colossus_last: `
+    // time is up: the biggest makes a last stand, and whoever brings him down takes the round
+    S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 14; R.clock = 89.9; S.run(0.3); const up = R.rising?.f === a && R.final; S.run(1.4); let hits = 0; while (G.match.state === 'fight' && hits < 60) { a.takeHit(150, { x: 0.5, y: 0.5, z: 0 }, b, 'punch', {}); hits++; S.run(0.1); }
+    return { ok: up && G.match.winner === b && G.match.result?.how === 'slayer', detail: 'last stand ' + up + ', won by ' + G.match.winner?.name + ' (' + G.match.result?.how + ') with ' + hits + ' hits' };`,
+  colossus_fall: `
+    // over the edge: half of it splashes back onto the island, and he is back in two seconds
+    S.fresh({ mode: 'colossus' }); const R = MIZAN.game.match.rules, a = S.f(0); a.gripN = 99; S.place(1, 6, -3); R.clay.get(a).own = 16; S.run(0.1); S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (a.alive && n++ < 400) S.run(1 / 60); MIZAN.input('v0', {}); const kept = R.n(a), t0 = MIZAN.game.time; S.run(1.7); const ashore = R.lumps.filter((l) => l.landed && l.y > 0).length; n = 0; while (!a.alive && n++ < 400) S.run(1 / 60);
+    return { ok: kept === 8 && ashore >= 6 && Math.abs(MIZAN.game.time - t0 - 2) < 0.2, detail: 'kept ' + kept + ' of 16, on the island again ' + ashore + ', back after ' + (MIZAN.game.time - t0).toFixed(1) + ' s' };`,
+  colossus_well: `
+    // the well gives back what was lost, on its beat, and the lumps lie on the floor of every map
+    const bad = [], seen = []; for (const map of ['gran', 'crown', 'dojo', 'gridiron']) {
+      S.fresh({ mode: 'colossus' }); const G = MIZAN.game; for (let k = 0; k < 4 && G.arena.layout !== undefined && k < ['gran', 'crown', 'dojo', 'gridiron'].indexOf(map); k++) { G._nextParty(); MIZAN.skipIntro(); } S.run(0.2); for (const f of G.fighters) { f.invuln = 0; } const R = G.match.rules; S.place(0, R.well.x - 6, R.well.z); S.place(1, R.well.x + 6, R.well.z);
+      R.lumps.length = 0; R.pot = 6; R.wellT = 0.05; S.run(2.2); const L = R.lumps, on = L.filter((l) => l.landed && l.y > -0.1).length; seen.push(map + ' ' + on + '/' + L.length + ' at ' + (L[0]?.y ?? 0).toFixed(2)); if (L.length !== 4 || on !== 4 || R.pot !== 3) bad.push(map); }
+    return { ok: !bad.length, detail: seen.join(', ') };`,
   ice_mash: `
     S.fresh(); const t = []; for (const mash of [0, 1]) { S.place(0, 0, 5.6, 0); S.place(1, 6, -3); S.f(0).buffs.frozen = 0; S.f(0).freeze(5); let n = 0; while (S.f(0).buffs.frozen > 0 && n < 400) { MIZAN.input('v0', { jump: !!mash && n % 12 < 6 }); S.run(1 / 60); n++; } MIZAN.input('v0', {}); t.push(n / 60); S.run(0.5); }
     S.f(0).freeze(999); for (let n = 0; n < 60; n++) { MIZAN.input('v0', { jump: n % 12 < 6 }); S.run(1 / 60); } const tag = S.f(0).buffs.frozen; MIZAN.input('v0', {}); S.f(0).buffs.frozen = 0;

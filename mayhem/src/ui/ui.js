@@ -3,12 +3,14 @@ import { LEVELS } from '../render/levels.js';
 import { SIG, SIGNATURES } from '../game/signature.js';
 import * as THREE from 'three';
 import { TRAITS, THEFT } from '../game/traits.js';
+import { COL } from '../game/colossus.js';
 import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
 import { CONTROLS, saveControls, PAD_NAMES } from '../core/input.js';
 import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
+import { gameLabel, nextGame, modeLabel, nextClassic } from '../game/modeCatalog.js';
 import { TWISTS } from '../game/twists.js';
 import { awards } from '../game/hype.js';
 import { GHOST, RETURNS } from '../game/ghosts.js';
@@ -20,6 +22,7 @@ const hex = (c) => '#' + new THREE.Color(c).getHexString();
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
 /** why he went, in a few words: A did it, B went */
+/** the lobby offers three games: COLOSSUS (the game), the mini games one after another, and the classic modes one at a time */
 export function howLine(f, by, cause) {
   const how = by ? f.lastHow : '', fell = cause === 'fall';
   if (!by) return fell ? ['🕳️', '{b} took a tumble!'] : ['💨', '{b} went poof!'];
@@ -39,7 +42,7 @@ export class UI {
     this.portraits = new Map();
     this.nav = null;
     this.slots = [null, null, null, null];
-    this.lobbyOpts = { fill: true, lives: 2, rounds: 2, mode: -1 };   // PARTY first: the game is a mini-game playlist for friends
+    this.lobbyOpts = { fill: true, lives: 2, rounds: 2, mode: 0 };   // COLOSSUS first (modeCatalog.js)
     this.layers.loading.innerHTML = `<div class="loading">SCULPTING THE CLAY…<div class="pb"><i></i></div></div>`;
     this.show('loading');
   }
@@ -126,6 +129,7 @@ export class UI {
   // ------------------------------------------------------------------ title
   title() {
     const g = this.g;
+    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mode = 'colossus'; }      // behind the title the bots play the main game
     if (!g.match || !g.attract) g.startMatch([0, 1, 2, 3].map((i) => ({ name: 'BOT', charKey: CHAR_KEYS[i % CHAR_KEYS.length], palette: CHARACTERS[CHAR_KEYS[i % CHAR_KEYS.length]].palettes[i >> 1], isBot: true, skill: 0.75 })), { attract: true });
     const L = this.layers.title;
     L.innerHTML = '';
@@ -148,16 +152,15 @@ export class UI {
     const L = this.layers.help;
     L.innerHTML = '';
     const p = el('div', 'panel');
-    p.innerHTML = `<h2>HOW TO BRAWL</h2><div class="help">
-      Knock everyone off the mesa — or wallop them until they go <b>poof</b>. Last wrestler standing takes the round.<br>
-      <b>Run</b> builds speed: <b>running or spinning punches hit much harder</b>. <b>Grab</b> dazed opponents, carry them to the edge and <b>throw</b>. Being carried? <b>Punch</b> to break free.<br>
-      <b>Going over the edge?</b> If you are awake your hands catch it; <b>push back toward the land</b> as you fall to reach further. <b>JUMP</b> to climb back, <b>PUNCH</b> to pull down whoever stands over you. Up there? <b>Punch their fingers</b> or <b>jump on them</b>. Every catch holds for less time than the last, and nobody catches anything while knocked out.<br>
-      <b>Combo</b>: three punches that land in a row. The third is your fighter's own <b>finisher</b> and puts them down.<br>
-      <b>Signature move</b>: when your ring glows, <b>keep holding PUNCH</b> to wind up, <b>let go</b> to fire. Thirteen fighters, thirteen different moves. Getting hit cancels it. <b>TAUNT</b> all the way through and it comes back 3 seconds sooner.<br>
-      <b>Knocked out?</b> You are a <b>ghost</b>: fly over them and <b>drop pies</b>. Four hits and you are back in, once a round. <b>Three knock-outs in a row</b> and you wear the <b>crown</b>; knock the crown out and your signature is ready at once, with health back. <b>Last place</b> picks the next round's <b>twist</b>. Frozen in ice or in a bubble? <b>Mash</b>.<br>
-      <b>Bombs</b>: press to pull one out, press again to throw (3-second fuse). Punch or grab also throws whatever you hold; push the stick to aim, run for distance. Crates and barrels can be thrown too. Bounce on the giant mushroom! Cross the plank bridges to the side islets for power-ups. Run at the ring ropes and they fling you back in.<br>
-      <b>Shape the clay</b>: <b>jump, then jump again at the top</b> to <b>SLAM</b> down and shove everyone near you. Slam a soft <b>clay bed</b> and it becomes a <b>spring</b>; a bomb on a bed splatters it into <b>mud</b> (no running, bombs stop in it). Shapes slump back after a few seconds.<br><br>
-      <b>Steal their clay</b>: every wrestler has a <b>trait</b> (Rayo <b>RUBBER</b>: springs, ropes and your slam bounce you higher; Titan <b>HEAVY</b>: bigger, wider slams). <b>Grab someone and throw them</b> and their trait pops out as a glowing blob: <b>touch it to steal it for 12 s</b> and fight with both. Got thrown? <b>Run to your blob</b> to take it back. Knock the thief off the island and it comes home.<br><br>
+    p.innerHTML = `<h2>HOW TO PLAY</h2><div class="help">
+      <b class="hh">COLOSSUS</b> Your clay is your size, your strength and your life.<br>
+      <b>1. Hit</b> somebody and lumps of clay fly off. <b>2. Run over them</b> and they stick to you. <b>3. Get to 20</b> and you grow into the <b>COLOSSUS</b>.<br>
+      Survive until the ring under you runs out and the round is yours. Everybody else: hit the giant till it falls apart, there is clay for all of you.<br>
+      Big hits hard and is hard to move, but slow. Small is quick and flies far. A <b>bomb</b> is made of your own clay. Falling off costs <b>half</b> of it. The <b>well</b> in the middle throws the lost clay back every few seconds.<br><br>
+      <b class="hh">FIGHTING</b> Three punches in a row end in your fighter's <b>finisher</b>. Punches hit harder at a <b>run</b>. <b>Grab</b>, run, press again to <b>throw</b>; punch to break free. <b>Jump, then jump again at the top</b> to <b>slam</b>.<br>
+      <b>Signature move</b>: when your ring glows, <b>hold PUNCH</b> and let go. Thirteen fighters, thirteen moves. A <b>TAUNT</b> all the way through brings it back sooner.<br>
+      <b>The edge</b>: awake hands catch it. <b>JUMP</b> climbs, <b>PUNCH</b> pulls down whoever stands over you. Up there? Punch their fingers.<br><br>
+      <b class="hh">MINI GAMES</b> A different game every round, first to 5 stars. Last place picks a <b>twist</b> for the next one. <b class="hh">CLASSIC</b> Twenty-seven modes, pick one.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB taunt · Start pause
       <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Bot AI ported from Ballistica by Eric Froemling (MIT) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
@@ -237,13 +240,13 @@ export class UI {
     const bs = [
       this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); }, 'small'),
       this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
-      this.button(this.lobbyOpts.mode === -1 ? 'MODE: ★ PARTY (all mini games)' : `MODE: ${MODES[MODE_KEYS[this.lobbyOpts.mode]].label} ${{ ffa: '', team: '· TEAMS', coop: '· CO-OP' }[MODES[MODE_KEYS[this.lobbyOpts.mode]].kind]}`, () => { this.lobbyOpts.mode = this.lobbyOpts.mode + 1 >= MODE_KEYS.length ? -1 : this.lobbyOpts.mode + 1; this.renderLobby(); }, 'small'),
-      this.button(`LIVES: ${this.lobbyOpts.lives}`, () => { this.lobbyOpts.lives = this.lobbyOpts.lives % 4 + 1; this.renderLobby(); }, 'small'),
-      this.button(`ROUNDS TO WIN: ${this.lobbyOpts.rounds}`, () => { this.lobbyOpts.rounds = this.lobbyOpts.rounds % 3 + 1; this.renderLobby(); }, 'small'),
+      this.button(gameLabel(this.lobbyOpts.mode), () => { this.lobbyOpts.mode = nextGame(this.lobbyOpts.mode); this.renderLobby(); }, 'small'),
+      ...(this.lobbyOpts.mode > 0 ? [this.button(modeLabel(this.lobbyOpts.mode), () => { this.lobbyOpts.mode = nextClassic(this.lobbyOpts.mode); this.renderLobby(); }, 'small')] : []),
+      ...(MODE_KEYS[this.lobbyOpts.mode] === 'elimination' ? [this.button(`LIVES: ${this.lobbyOpts.lives}`, () => { this.lobbyOpts.lives = this.lobbyOpts.lives % 4 + 1; this.renderLobby(); }, 'small')] : []),
+      ...(this.lobbyOpts.mode >= 0 ? [this.button(`ROUNDS TO WIN: ${this.lobbyOpts.rounds}`, () => { this.lobbyOpts.rounds = this.lobbyOpts.rounds % 3 + 1; this.renderLobby(); }, 'small')] : []),
       this.button('FIGHT! ▶', () => this.startFromLobby(), 'small'),
     ];
-    bs[5].style.setProperty('--bg', '#4ad15a'); bs[5].style.setProperty('--fg', '#fff');
-    if (this.lobbyOpts.mode === -1 || MODE_KEYS[this.lobbyOpts.mode] !== 'elimination') bs[3].style.opacity = '0.45';   // lives only count in Elimination
+    { const go = bs[bs.length - 1]; go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); }
     bar.append(...bs);
     const touch = this.g.input.touch.active || document.documentElement.classList.contains('touchdev');
     L.append(el('div', 'modehint', (this.lobbyOpts.mode === -1 ? 'A different mini game every round · first to 5 stars wins' : MODES[MODE_KEYS[this.lobbyOpts.mode]].short)));
@@ -312,7 +315,46 @@ export class UI {
     this.timerEl = el('div', 'timer', '2:00');
     this.bannerEl = el('div', 'banner');
     this.feedEl = el('div', 'feed'); this.hypeEl = el('div', 'hype'); this.hypeT = 0; this.hypeP = 0; this.twistEl = el('div', 'twistchip'); this.pickEl = null; this.pals = players.map((p) => p.pal ?? 0);
-    L.append(top, this.timerEl, this.twistEl, this.bannerEl, this.hypeEl, this.feedEl);
+    this.giantEl = el('div', 'giantbar', '<img><div class="gw"><b></b><div class="pips"></div></div><em></em>'); this.giantOn = null;
+    const big = MODES[this.g.settings.mode]?.maps && !this.g.training; L.classList.toggle('clayhud', !!big);
+    if (big) this.cards.forEach((c) => { c.querySelector('.bar').className = 'claybar'; c.querySelector('.claybar').innerHTML = '<i></i>'.repeat(COL.target); });
+    L.append(top, this.timerEl, this.twistEl, this.giantEl, this.bannerEl, this.hypeEl, this.feedEl);
+  }
+  /** COLOSSUS: while one stands, one bar says it all: who, how much clay is left on him, how long he still has to last */
+  colossus(state, f) {
+    const E = this.giantEl; if (!E || this.g.attract) return;
+    if (state === 'off') { E.className = 'giantbar on bye'; this.giantOn = null; this.giantBye = 0.5; return; }
+    this.giantOn = f; this.giantBye = 0; E.className = 'giantbar on' + (state === 'rise' ? ' rise' : ''); E.style.setProperty('--pcol', hex(f.color)); E.querySelector('img').src = this.portrait(f.charKey, this.pals?.[f.slot] ?? 0);
+    E.querySelector('b').textContent = state === 'rise' ? `${f.def.name} is growing` : this._onlyMe() === f ? 'SURVIVE!' : `BRING DOWN ${f.def.name.toUpperCase()}`; E.dataset.k = '';
+  }
+  /** the one person playing on this screen, if there is exactly one */
+  _onlyMe() { const g = this.g; if (g.net?.on) return g.fighters.find((f) => f.slot === g.net.me && !f.enemy) || null; const P = g.fighters.filter((f) => !f.isBot && !f.enemy); return P.length === 1 ? P[0] : null; }
+  /** the first time somebody plays it: one line at the bottom, gone when the thing is done, once per device */
+  _clayTip(m, dt) {
+    if (this.tipStep === undefined) { try { this.tipStep = Math.min(4, Math.max(0, parseInt(localStorage.getItem('mayhem.clay')) || 0)); } catch { this.tipStep = 0; } }
+    const me = this._onlyMe(), R = m.rules, S = me?.stats; if (this.tipStep >= 4 || !me || this.g.attract || m.state !== 'fight') { if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } return; }
+    if (this.tipFor !== me) { this.tipFor = me; this.tipT = 0; this.tipBase = null; } const B = (this.tipBase ||= { chips: S.chips || 0, lumps: S.lumps || 0 }); this.tipT += dt; const n = R.n(me), G = R.giant;
+    const done = [() => (S.chips || 0) - B.chips >= 2, () => (S.lumps || 0) - B.lumps >= 3, () => me.colossus || R.rising || G || this.tipT > 14, () => !G && this.tipSaw][this.tipStep]();
+    if (this.tipStep === 3 && G) this.tipSaw = true;
+    if (done) { this.tipStep++; this.tipT = 0; this.tipBase = null; this.tipSaw = !!G; try { localStorage.setItem('mayhem.clay', String(this.tipStep)); } catch { /* private mode */ } if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } if (this.tipStep < 3) this.g.audio.play('powerup_pickup', { vol: 0.5, pitch: 1.3 }); return; }
+    const text = [`<kbd>${this.keyFor('punch')}</kbd> HIT THEM: THEIR CLAY FLIES OFF`, 'RUN OVER THE CLAY: IT STICKS TO YOU', `20 CLAY AND YOU TURN INTO A GIANT <i>${n}/20</i>`, !G ? '' : G === me ? 'SURVIVE UNTIL THE CLOCK RUNS OUT' : 'HIT THE GIANT TILL THE BAR IS EMPTY'][this.tipStep];
+    if (!text) { if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } return; }
+    if (!this.tipEl?.isConnected) { this.tipEl = el('div', 'claytip'); this.layers.hud.append(this.tipEl); } if (this.tipEl.dataset.t !== text) { this.tipEl.dataset.t = text; this.tipEl.innerHTML = text; }
+  }
+  _clayHud(m, dt) {
+    const R = m.rules; this._clayTip(m, dt);
+    this.g.fighters.forEach((f, i) => {
+      const c = this.cards[i], C = R.clay.get(f); if (!c || !C) return; const key = C.own + '|' + C.skin.join(',');
+      if (c.dataset.cl !== key) {
+        const was = +(c.dataset.n || 0), n = C.n; c.dataset.cl = key; c.dataset.n = n; const P = c.querySelector('.claybar').children;
+        for (let k = 0; k < P.length; k++) { const on = k < n, s = k < C.own ? f.slot : C.skin[k - C.own]; P[k].className = on ? 'on' : ''; P[k].style.background = on ? hex(s < 0 ? 0xc07a4a : this.g.fighters.find((x) => x.slot === s)?.color ?? 0xc07a4a) : ''; }
+        c.classList.remove('up', 'down'); void c.offsetWidth; if (was) c.classList.add(n > was ? 'up' : 'down'); c.classList.toggle('near', n >= COL.target - 3 && !f.colossus);
+      }
+      c.classList.toggle('giant', !!f.colossus);
+    });
+    const E = this.giantEl, G = this.giantOn; if (this.giantBye > 0 && (this.giantBye -= dt) <= 0) E.className = 'giantbar'; this.timerEl.style.visibility = E.classList.contains('on') ? 'hidden' : '';
+    if (!G) return; const left = Math.max(0, R.n(G) - COL.line + 1), of = Math.max(left, COL.target - COL.line + 1), sec = R.giant ? Math.max(0, Math.ceil(R.hold)) : Math.round(R.final ? COL.final : COL.hold[Math.min(R.falls, COL.hold.length - 1)]), k = left + '/' + of + '/' + sec + (R.giant ? 1 : 0);
+    if (E.dataset.k !== k) { E.dataset.k = k; E.querySelector('.pips').innerHTML = Array.from({ length: of }, (_, j) => `<i class="${j < left ? 'on' : ''}"></i>`).join(''); const T = E.querySelector('em'); if (T.textContent !== String(sec)) { T.textContent = sec; T.classList.remove('t'); void T.offsetWidth; T.classList.add('t'); } E.classList.toggle('hot', !!R.giant && sec <= 5); }
   }
   banner(text, color = '#ffc22e', sub = '', dur = 1.2) {
     if (!this.bannerEl) return;
@@ -354,16 +396,17 @@ export class UI {
   }
   /** a toast at a place in the world instead of over a fighter (ghosts) */
   toastAt(p, text, cls = '') { this.toast({ center: (o) => o.set(p.x, p.y - 0.6, p.z) }, text, cls); }
-  roundIntro(r) { if (this.g.attract || this.g.training) return; const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
+  roundIntro(r) { this.layers.hud.classList.remove('over'); if (this.g.attract || this.g.training) return; const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
     const need = this.g.settings.roundsToWin - 1, mp = need > 0 && !M.rules?.coop ? this.g.fighters.filter((f) => (M.wins.get(f) || 0) === need) : [];
     if (mp.length) this.g.later(1.55, () => { if (this.g.match === M && M.state === 'intro') this.hype({ p: 1, text: 'MATCH POINT!', sub: mp.length > 1 ? mp.map((f) => f.name).join(' and ') + ' need one more' : 'one more star and it is over' }, mp.length === 1 ? mp[0] : null); });
  const w = this.g.arena?.world?.label; this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
   fight() { if (this.g.attract || this.g.training) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
-    const R = m.result || {};
+    const R = m.result || {}; this.layers.hud.classList.toggle('over', !!R.how);
     if (R.team !== undefined) this.banner(`${TEAM_NAMES[R.team]} TEAM WINS`, hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
     else if (R.coop) this.banner(R.won ? 'VICTORY!' : 'GAME OVER', R.won ? '#7ee07a' : '#e8473a', `score ${R.score}`, 3);
+    else if (w && R.how) this.banner(`${w.def.name.toUpperCase()} WINS`, hex(w.color), R.how === 'stand' ? (w.isBot ? 'nobody could bring it down' : `nobody could bring ${w.name} down`) : 'took down the last giant', 3);
     else if (w) this.banner(`${w.name} WINS`, hex(w.color), `${w.def.name} takes round ${m.round}`, 3);
     else this.banner('DRAW!', '#ffffff', '', 3);
   }
@@ -410,7 +453,7 @@ export class UI {
       p.append(t);
     } else {
       const A = awards(data.rows), pod = el('div', 'podium');
-      data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${r.kos} KO · ${r.falls} falls</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
+      data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${data.mode === 'colossus' ? `${r.lumps || 0} clay · ${r.giants ? 'giant ×' + r.giants : r.kos + ' KO'}` : `${r.kos} KO · ${r.falls} falls`}</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
       p.append(pod);
     }
     if (this.g.net?.on && !R.coop) { const q = el('div', 'netscore'); q.textContent = this._score(); p.append(q); }
@@ -490,15 +533,14 @@ export class UI {
       if (!c || f.enemy) return;                 // co-op bots have no card
       const hp = Math.max(0, f.state === 'dead' ? 0 : f.hp / 1000);
       const bar = c.querySelector('.bar i');
-      bar.style.width = (hp * 100).toFixed(0) + '%';
-      bar.className = hp < 0.3 ? 'low' : hp < 0.6 ? 'mid' : '';
+      if (bar) { bar.style.width = (hp * 100).toFixed(0) + '%'; bar.className = hp < 0.3 ? 'low' : hp < 0.6 ? 'mid' : ''; }
       const rules = m.rules, txt = rules?.cardText(f);
       const G = f.ghost, back = G && RETURNS.has(rules?.key) && !g.ghosts.back.has(f), lv = G ? `<span class="gst">👻${back ? '●'.repeat(Math.min(GHOST.need, G.hits)) + '○'.repeat(Math.max(0, GHOST.need - G.hits)) : ''}</span>` : txt ? `<span class="mscore">${txt}</span>` : Array.from({ length: rules?.lives ?? g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
       if (c.dataset.lv !== lv) { c.dataset.lv = lv; c.querySelector('.lives').innerHTML = lv; }
       c.querySelector('.wins').textContent = '★'.repeat(m.wins.get(f) || 0);
       c.querySelector('.buffs').textContent = (f.buffs.gloves > 0 ? '🥊' : '') + (f.buffs.bombs > 0 ? '💣×3' : '');
       // power theft: your trait chip (struck through while someone has it), plus a stolen one with its timer
-      const tr = g.traits?.L, own = tr?.own.get(f), st = tr?.stolen.get(f);
+      const tr = m.rules?.clayRules ? null : g.traits?.L, own = tr?.own.get(f), st = tr?.stolen.get(f);
       const key = own ? own.trait + (own.lost ? '-' : '') + (st ? '|' + st.trait + Math.ceil(st.t) : '') : '';
       if (c.dataset.tr !== key) {
         c.dataset.tr = key;
@@ -515,6 +557,7 @@ export class UI {
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
       if (c.dataset.sk !== f.sigKey) { c.dataset.sk = f.sigKey; c.querySelector('.sig b').textContent = f.S.name; }
     });
+    if (m.rules?.clayRules) this._clayHud(m, dt);
     const left = Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
     this.timerEl.textContent = m.rules?.coop ? m.rules.cardText() : m.rules?.teams ? `${m.rules.teamScore[0]} : ${m.rules.teamScore[1]}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     this.timerEl.classList.toggle('hurry', left < 15);

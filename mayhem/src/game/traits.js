@@ -99,7 +99,7 @@ export class Traits {
   }
 
   /** fighter.throwHeld calls this when a wrestler (not an item) is thrown */
-  onThrow(thrower, victim, game) {
+  onThrow(thrower, victim, game) { if (arguments[2]?.match?.rules?.clayRules) return;
     const c = victim.center();
     const b = this.L.drop(victim, { x: c.x, y: c.y + 0.4, z: c.z });
     if (!b) return;

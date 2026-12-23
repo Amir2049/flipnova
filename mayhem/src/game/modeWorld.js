@@ -3,7 +3,7 @@
 // procedural geometry (no image assets); every piece is removed when the round ends (clear()).
 import * as THREE from 'three';
 import { Balloons, Gems } from './partyFx.js';
-import { RAPIER, GROUPS } from './world.js';
+import { RAPIER, GROUPS, G, groups } from './world.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { applyPowerup } from './powerups.js';
 import { Fighter } from './fighter.js';
@@ -47,6 +47,43 @@ export class ModeWorld {
   _add(o) { this.g.scene.add(o); this.meshes.push(o); return o; }
   inside(x, z, m = 0) { return this.g.arena.inside(x, z, m); }
   count(kind) { return this.g.items.list.filter((i) => (kind === 'mine' ? i.kind === 'bomb' && i.T?.mine : i.kind === kind)).length; }
+
+  // ------------------------------------------------------------------ COLOSSUS (colossus.js)
+  /** the ground under a point, or null over the drop */
+  floor(x, y, z, len) { const h = this.g.phys.rayDown(x, y, z, len, groups(G.SENSOR, G.WORLD)); return h ? y - h.toi : null; }
+  home(x, z) { return this.g.arena.homeFor(x, z); }
+  edge(x, z) { return this.g.arena.edgeDistance(x, z); }
+  rim(x, z) { return this.g.arena.shape.edgePoint(x, z); }
+  /** the well stands in the middle of the main island, on whatever is there (the ring's canvas, the ground) */
+  well() { const L = this.g.arena.lands[0], R = this.layout.ring; return R ? { x: R.pos[0], y: R.pos[1] + R.h, z: R.pos[2] } : { x: L.cx, y: 0, z: L.cz }; }
+  /** a blow all round somebody: the roar of a new colossus, his footfall when he lands */
+  shock(f, S) {
+    const g = this.g, c = f.center(); let hits = 0;
+    for (const o of g.fighters) {
+      if (o === f || !o.alive || o.heldBy || o.invuln > 0) continue;
+      const p = o.center(), dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz); if (d > S.r || Math.abs(p.y - c.y) > 1.7) continue;
+      const k = 1 - d / S.r, nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0, q = S.push * (0.45 + 0.55 * k), v = { x: nx * q, y: S.up, z: nz * q }; hits++;
+      if (S.dmg) { o.takeHit(S.dmg * (0.55 + 0.45 * k), v, f, S.what); continue; }
+      const kn = o.effects.mod('knock'); if (o.state === 'ledge') continue;
+      if (o.ragdoll?.active && !o.ragdoll.pinned) o.ragdoll.applyImpulseAll({ x: v.x * kn, y: v.y * kn, z: v.z * kn }); else { const w = o.body.linvel(); o.body.setLinvel({ x: w.x + v.x * kn, y: Math.max(w.y, 0) + v.y * kn, z: w.z + v.z * kn }, true); }
+      if (o.state === 'normal') o.stun = Math.max(o.stun || 0, 0.3); o.lastHitBy = f; o.lastHitT = g.time;
+    }
+    for (const it of g.items.list) { if (it.dead || it.heldBy) continue; const p = it.body.translation(), dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1; if (d < S.r) { const v = it.body.linvel(); it.body.setLinvel({ x: v.x + dx / d * S.push * 0.6, y: v.y + 3.5, z: v.z + dz / d * S.push * 0.6 }, true); } }
+    this.g.log('shock', { who: f.name, what: S.what, hits }); this.g.colo?.shock(f, S);
+  }
+  /** big bodies take up room: everyone's physics body is the same size, so the rest of him is pushed apart here */
+  crowd(dt) {
+    const F = this.g.fighters;
+    for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+      const a = F[i], b = F[j]; if (!a.alive || !b.alive || a.heldBy || b.heldBy || a.state !== 'normal' || b.state !== 'normal') continue;
+      const sa = a.effects.mod('size'), sb = b.effects.mod('size'), r = 0.31 * (sa + sb); if (sa + sb < 2.2) continue;
+      const p = a.center(), px = p.x, pz = p.z, py = p.y, q = b.center(), dx = q.x - px, dz = q.z - pz, d = Math.hypot(dx, dz); if (d >= r || Math.abs(q.y - py) > 1.1) continue;
+      const nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0, s = (r - d) * 90 * dt, wa = sb / (sa + sb), wb = sa / (sa + sb), v = a.body.linvel(), w = b.body.linvel();
+      a.body.setLinvel({ x: v.x - nx * s * wa, y: v.y, z: v.z - nz * s * wa }, true); b.body.setLinvel({ x: w.x + nx * s * wb, y: w.y, z: w.z + nz * s * wb }, true);
+    }
+  }
+  /** a colossus comes down: away from whoever did it */
+  fall(f, by) { const c = f.center(), b = by?.alive ? by.center() : null, dx = b ? c.x - b.x : 0, dz = b ? c.z - b.z : 1, d = Math.hypot(dx, dz) || 1; if (f.state !== 'dead') f.knockout({ x: dx / d * 2.2, y: 3.2, z: dz / d * 2.2 }, 1.4); }
 
   // ------------------------------------------------------------------ static pieces
   region(p, r, color, style) { const m = ringMesh(r, color, style === 'faint' ? 0.45 : 0.8); m.position.x = p.x; m.position.z = p.z; return { mesh: this._add(m), setColor: (c) => m.userData.mats.forEach((x) => x.color.setHex(c)), setRadius: (R) => m.scale.set(R / r, 1, R / r) }; }

@@ -30,6 +30,7 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 | AI | `ai.js` (port of SpazBot plus our own rules, including slams) |
 | UI | `ui/ui.js`, `ui/touch.js`, `ui/style.css` |
 | Render | `render/clayMaterial.js` (clay shader, craters), `render/stage.js` |
+| COLOSSUS (the main game) | `colossus.js` (all rules, render-free; a body of n lumps is an entry `clay` in the `EffectSet`: size, knock, power, move, reach), `colossusFx.js` (draws and announces the rules' events), helpers in `modeWorld.js` (`floor`, `rim`, `shock`, `fall`, `crowd`) |
 | Tests | `tests/*.test.mjs` (node), `mizan/*.mjs` (Playwright: scenarios, smoke, bots, shots) |
 
 ## How a new system plugs in

@@ -279,6 +279,7 @@ export class Fighter {
     const gr = this.effects.mod('grav');                      // MOON CLAY: part of the pull is given back while he is in the air
     if (gr < 1 && this.alive && !this.grounded && !this.heldBy && !this.bubble && !(this.ragdoll.active && !this.ragdoll.pinned)) { const v = this.body.linvel(), up = 20 * (1 - gr) * dt; if (Math.abs(v.y) > 0.3) { if (this.odeI !== undefined) g.ode.addVel(this.odeI, 0, up, 0); else this.body.setLinvel({ x: v.x, y: v.y + up, z: v.z }, true); } }
     this.punchCD -= dt; this.jumpCD -= dt; this.invuln -= dt; this.stun -= dt;
+    this.reachK = this.effects.mod('reach'); this.bodyPad = Math.max(0, this.effects.mod('size') - 1) * 0.3;      // how far his arms go, how much more of him there is to hit
     { const e = this.emo; e.grudge = Math.max(0, e.grudge - dt); e.gloat = Math.max(0, e.gloat - dt); e.laugh = Math.max(0, e.laugh - dt); e.surprise = Math.max(0, e.surprise - dt); }
     const B = this.buffs;
     B.gloves -= dt; B.bombs -= dt;
@@ -419,7 +420,7 @@ export class Fighter {
         if (type === 'land_mine') this.buffs.mines--;
         const bomb = g.items.spawnBomb(this, type);
         this.hold({ kind: 'item', ent: bomb });   // in hand; press again (or punch/grab) to throw
-        this.stats.bombs++;
+        this.stats.bombs++; g.match?.rules?.onBomb?.(this, bomb);
       }
     }
   }
@@ -577,7 +578,7 @@ export class Fighter {
     this.rig = { k: kb, kx: BODY.kx * s, sh: new THREE.Vector3(BODY.sh[0] * s, BODY.sh[1] * s, 0), torsoY: BODY.sh[1] * s - PUNCH.shoulder[1] * kb, shZ: 0 };
   }
   /** Ballistica torso-space point -> our yaw-frame local point (metres) */
-  _bsLocal(x, y, z, out) { const r = this.rig; return out.set(x * r.kx, r.torsoY + y * r.k, r.shZ + z * r.k); }
+  _bsLocal(x, y, z, out) { const r = this.rig, q = this.reachK ?? 1; return out.set(x * r.kx * q, r.torsoY * Math.min(q, 1.25) + y * r.k, r.shZ + z * r.k * q); }   // reachK: a big body has long arms (COLOSSUS)
   /** yaw-frame local -> world */
   _toWorld(l, out) {
     const t = this.body.translation(), c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
@@ -615,7 +616,7 @@ export class Fighter {
         else if (F === 'hook') tgt.x += m * k * 0.34 * (1 - p); else if (F === 'backfist') tgt.x -= m * k * 0.34 * (1 - p);
       }
       this._toWorld(tgt, _fistW);
-      _fistW.x += this.punchDir.x * P.reach * this.rig.k; _fistW.z += this.punchDir.z * P.reach * this.rig.k;
+      { const q = P.reach * this.rig.k * (this.reachK ?? 1); _fistW.x += this.punchDir.x * q; _fistW.z += this.punchDir.z * q; }
       this._toLocal(_fistW, tgt);
     } else this._bsLocal(P.rest[0] * m, P.rest[1], P.rest[2], tgt);
     if (!this.fistValid) { this.fistL.copy(tgt); this.fistV.set(0, 0, 0); this.fistValid = true; }
@@ -637,7 +638,7 @@ export class Fighter {
     const power = punchPower(ms);
     if (power <= 0) return;   // after 200 ms the region still exists but carries no force
     const c = _v3.copy(this.fist); c.y -= P.regionDrop * k;
-    const r = P.regionR * k;
+    const r = P.regionR * k * (this.reachK > 1 ? 1 + (this.reachK - 1) * 0.9 : 1); if (this.reachK > 1.25) c.y -= 0.3 * (this.reachK - 1);
     const fdir = _v4.copy(this.fistVel); if (fdir.lengthSq() < 1e-6) fdir.set(this.punchDir.x, 0, this.punchDir.z); fdir.normalize();
     const torsoSpeed = this.body.linvel();
     const linear = Math.hypot(torsoSpeed.x, torsoSpeed.y, torsoSpeed.z) < 0.01 ? 0 : this.pmLin;
@@ -646,7 +647,7 @@ export class Fighter {
     const F = this.fin;
     for (const o of g.fighters) {
       if (o === this || !o.alive || this.punchHit.has(o) || o.heldBy === this) continue;
-      if (o.bodyDistance(c) > r) continue;
+      if (o.bodyDistance(c) - (o.bodyPad ?? 0) > r) continue;
       this.punchHit.add(o);
       const h = hit();
       if (F) { h.hp *= COMBO.dmg; h.koTime = Math.max(h.koTime, COMBO.ko); }
@@ -678,7 +679,7 @@ export class Fighter {
       else if (h.hp >= 100) g.audio.play('punch_hit', { pos: c, vol: clamp(0.5 + h.hp / 600, 0.5, 1) });
       else g.audio.play('punch_hit', { pos: c, vol: 0.4, pitch: 1.35 });
       if (this.buffs.gloves > 0) g.audio.play('punch_hit_heavy', { pos: c, vol: 0.55, pitch: 1.25 });   // super_punch: always the extra stronger sound
-      if (h.hp >= 350) g.ui?.damageCount?.('-' + Math.floor(h.hp / 10) + '%', c, fdir, !o.alive || o.hp <= 0);   // show_damage_count
+      if (h.hp >= 350 && !g.match?.rules?.clayRules) g.ui?.damageCount?.('-' + Math.floor(h.hp / 10) + '%', c, fdir, !o.alive || o.hp <= 0);   // show_damage_count
       if (first) {   // kick back on ourself for the first hit only: -400 along the punch, one step
         const kb = P.kickback * P.step / BS_MASS.fighter, bv = this.body.linvel();
         this.body.setLinvel({ x: bv.x + fdir.x * kb, y: bv.y, z: bv.z + fdir.z * kb }, true);
@@ -720,7 +721,8 @@ export class Fighter {
     if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
     if (this.state === 'ledge') this.game.ledges.drop(this, this.game, cause);        // a real blow (a bomb, a signature) takes him off the rim (ledge.js)
     dmg *= this.effects?.mod('hurt') ?? 1;        // GLASS JAWS
-    const km = this.effects?.mod('knock') ?? 1;   // Kiln Gifts: a giant shrugs hits off, a shrunk one flies
+    let km = this.effects?.mod('knock') ?? 1;     // Kiln Gifts: a giant shrugs hits off, a shrunk one flies. COLOSSUS: so does a big body
+    if (attacker && attacker !== this && cause !== 'blast') km *= attacker.effects?.mod('power') ?? 1;      // and a big one hits harder
     if (km !== 1) dv = { x: dv.x * km, y: dv.y * km, z: dv.z * km };
     // shield takes the hit first (spaz.py HitMessage); a fully absorbed hit has no knock-back either
     if (this.buffs.shield > 0) {
@@ -740,7 +742,7 @@ export class Fighter {
     // spaz.py: if we're cursed, *any* damage blows us up (0.05 s later)
     if (dmg > 0 && this.buffs.curseT > 0 && !this._curseFuse) { this._curseFuse = true; g.later(0.05, () => { this._curseFuse = false; if (this.buffs.curseT > 0) this.curseExplode(); }); }
     this.stats.taken = (this.stats.taken || 0) + Math.min(this.hp, dmg);
-    this.hp = Math.max(0, this.hp - dmg);
+    this.hp = Math.max(g.match?.rules?.clayRules ? 1 : 0, this.hp - dmg);      // COLOSSUS: a hit costs clay (onHit above), never the round
     if (this.hp > 0) this.oneHit = false;   // spazbot.get_death_points: a kill in one hit is worth double
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
     // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
@@ -762,7 +764,10 @@ export class Fighter {
       this.koT = Math.max(this.koT, 0.6); return;
     }
     const koTime = opts.ko !== undefined ? opts.ko : (dmg >= TUNE.koThreshold || cause === 'blast' ? TUNE.koBase + dmg / 700 : 0);
-    if (koTime > 0) this.knockout(dv, koTime);
+    if (this.colossus) {                          // a giant keeps his feet: a blow rocks him, only a big one stops his arm
+      const v = this.body.linvel(); this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.4), z: v.z + dv.z * 0.75 }, true);
+      if (dmg > 320) { this.stun = Math.max(this.stun, 0.16); this.action = null; }
+    } else if (koTime > 0) this.knockout(dv, koTime);
     else {
       const v = this.body.linvel();
       this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.6), z: v.z + dv.z * 0.75 }, true);
@@ -929,7 +934,7 @@ export class Fighter {
     const reach = new THREE.Vector3(t.x, t.y, t.z).addScaledVector(f, 0.6);
     let best = null, bd = TUNE.grabReach;
     for (const o of g.fighters) {
-      if (o === this || !o.alive || o.heldBy || o.holding?.ent === this) continue;
+      if (o === this || !o.alive || o.heldBy || o.holding?.ent === this || o.colossus) continue;
       const d = o.center(_v).distanceTo(reach);
       if (d < bd) { bd = d; best = { kind: 'fighter', ent: o }; }
     }
@@ -1207,11 +1212,8 @@ export class Fighter {
     // Kiln Gifts: size eases in and out with a little overshoot (claymation pop), mud and rocket leave marks
     const want = this.effects?.mod('size') ?? 1;
     this._sz = this._sz ?? 1; this._szV = (this._szV ?? 0) + ((want - this._sz) * 90 - (this._szV ?? 0) * 9) * Math.min(dt, 0.05); this._sz += this._szV * Math.min(dt, 0.05);
-    this.model.scale.setScalar(this._sz);
-    if (this.squashT > 0) {   // Rolling Pin: flattened into a clay pancake (a quick squash with a wobble)
-      this.squashT -= dt; const k = Math.min(1, (0.9 - this.squashT) * 12), w = 1 + Math.sin(this.squashT * 30) * 0.06 * (1 - k * 0.5);
-      this.model.scale.set(this._sz * (1 + 0.7 * k) * w, this._sz * Math.max(0.12, 1 - 0.88 * k), this._sz * (1 + 0.7 * k) / w);
-    }
+    this.anim.sizeK = Math.max(0.3, this._sz); this.anim.flatK = 0;      // the animator owns model.scale
+    if (this.squashT > 0) { this.squashT -= dt; this.anim.flatK = Math.min(1, (0.9 - this.squashT) * 12) * (1 + Math.sin(this.squashT * 30) * 0.05); }      // Rolling Pin: flattened into a clay pancake
     if (this.effects?.flag('trail') && rnd() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
     if (this.effects?.has('kiln_mud') && rnd() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
     if (this.odeI !== undefined && this.state !== 'ledge') {     // (on the ledge the ODE body is parked and his yaw says where he faces)
@@ -1221,6 +1223,7 @@ export class Fighter {
       const h = this.visRig.torsoY;
       _v.set(0, h, 0).applyQuaternion(this.model.quaternion);
       this.model.position.set(t.x, t.y - TUNE.centerY + h, t.z).sub(_v);
+      if (this._sz > 1.02) this.model.position.y += 0.26 * (this._sz - 1) * (1 - _v.y / h);      // a big body lying down is thicker than the floor allows for
     }
     if (this.sink > 0) this.model.position.y -= 1.75 * this.sink;       // under the sand
     if (this.jolt) this._shiver();
@@ -1236,10 +1239,11 @@ export class Fighter {
       const lv = this.body.linvel(), sp = Math.hypot(lv.x, lv.z), gap = 0.42 - 0.14 * clamp(sp / 6.5, 0, 1);
       if (this.grounded && sp > 1.2 && this.game.time - (this._stepT ?? -9) >= gap) {
         this._stepT = this.game.time;
-        this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9), pitch: this.def.mass > 1 ? 0.85 : 1.1 });
+        if (this.colossus) { this.game.audio.play('land_heavy', { pos: t, vol: 0.55, pitch: 0.62 }); this.game.camera.shake(0.09); this.game.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.34, speed: 2, flat: true }); }      // you feel him walk
+        else this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9), pitch: (this.def.mass > 1 ? 0.85 : 1.1) * (big => big > 1 ? 1 - 0.3 * (big - 1) : 1 + 0.6 * (1 - big))(this._sz || 1) });
       }
     }
-    this.model.visible = this.sink >= 1 ? false : this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 ? Math.floor(this.invuln * 12) % 2 === 0 : true;
+    this.model.visible = this.sink >= 1 ? false : this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 && this.game.match?.rules?.rising?.f !== this ? Math.floor(this.invuln * 12) % 2 === 0 : true;
     this._fx(t.x, t.y - TUNE.centerY, t.z);
     this._placeDecals(t.x, t.z, t.y - TUNE.centerY);
     if (this.odeI !== undefined) {   // squash about the lowest point of the spaz (feet standing, back lying)
@@ -1267,14 +1271,14 @@ export class Fighter {
     const h = clamp(y - gy, 0, 6);
     this.blob.visible = true;
     this.blob.position.set(x, gy, z);
-    const s = clamp(1 - h * 0.12, 0.4, 1);
-    this.blob.scale.setScalar(s);
+    const s = clamp(1 - h * 0.12, 0.4, 1), big = this._sz > 0 ? this._sz : 1;
+    this.blob.scale.setScalar(s * big);
     this.blob.material.opacity = 0.5 * s;
     this.ring.position.set(x, gy + 0.005, z);
     this.ring.visible = this.state === 'normal' && !this.sunk;
     {   // the ring says it: it beats when the signature is ready, and swells while it winds up
       const q = this.sig, T = this.game.time, w = q.phase === 'charge' ? 1.05 + 0.45 * q.u + 0.05 * Math.sin(T * 40) : 1;
-      this.ring.scale.set(w, w, q.phase === 'charge' ? 1.6 : 1);
+      this.ring.scale.set(w * big, w * big, q.phase === 'charge' ? 1.6 : 1); if (this.colossus) this.ring.scale.setScalar(0.001);      // (his ring is the clock: colossusFx.js)
       this.ring.material.emissiveIntensity = q.phase === 'charge' ? 1.2 + q.u : q.ready && !this.enemy ? 0.6 + 0.45 * Math.sin(T * 6) : 0.2;
     }
   }

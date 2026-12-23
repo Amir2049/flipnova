@@ -74,7 +74,7 @@ export class Animator {
     this.moodTarget = { ...this.mood };
     this.enabled = true;
     this.frozenBones = null;   // set by ragdoll: bones it drives
-    this.baseScale = opts.scale ?? 1;
+    this.baseScale = opts.scale ?? 1; this.sizeK = 1; this.flatK = 0;      // sizeK: how big he is right now (COLOSSUS, Kiln Gifts); flatK: rolled into a pancake
     this.raised = opts.raised || null;   // a hand held up at rest (Sonrisa's foam finger)
     // Ballistica limb targets (spaz_pose.cc): hand springs in the torso frame, the feet's run circle
     this.hands = { L: { p: new THREE.Vector3(), v: new THREE.Vector3(), w: 0 }, R: { p: new THREE.Vector3(), v: new THREE.Vector3(), w: 0 } };
@@ -240,7 +240,7 @@ export class Animator {
     this.squash += this.squashV * dt;
     const sq = clamp(this.squash, -0.35, 0.3);
     const sy = 1 + sq, sxz = 1 - sq * 0.45;
-    this.model.scale.set(this.baseScale * sxz, this.baseScale * sy, this.baseScale * sxz);
+    { const b = this.baseScale * this.sizeK, w = 1 + 0.7 * this.flatK; this.model.scale.set(b * sxz * w, b * sy * Math.max(0.12, 1 - 0.88 * this.flatK), b * sxz * w); }
 
     // continuous state integration
     const runTarget = clamp(s.speed / (s.maxSpeed || 6.5), 0, 1);
@@ -324,11 +324,11 @@ export class Animator {
   /** yaw frame at the feet -> world */
   _w(l, s, out) {
     const c = Math.cos(s.yaw + this.spin), sn = Math.sin(s.yaw + this.spin), o = this.model.position;
-    return out.set(o.x + l.x * c + l.z * sn, o.y + l.y, o.z - l.x * sn + l.z * c);
+    const k = this.sizeK; return out.set(o.x + (l.x * c + l.z * sn) * k, o.y + l.y * k, o.z + (l.z * c - l.x * sn) * k);      // the targets are written for his normal size
   }
   _l(w, s, out) {
     const c = Math.cos(s.yaw + this.spin), sn = Math.sin(s.yaw + this.spin), o = this.model.position, dx = w.x - o.x, dz = w.z - o.z;
-    return out.set(dx * c - dz * sn, w.y - o.y, dx * sn + dz * c);
+    const k = 1 / this.sizeK; return out.set((dx * c - dz * sn) * k, (w.y - o.y) * k, (dx * sn + dz * c) * k);
   }
 
   /** hand and foot targets from spaz_pose.cc, solved with two-bone IK on top of the FK pose */
@@ -399,7 +399,7 @@ export class Animator {
     if (this.legW < 0.01) return;
     const kLeg = (L.hipY - L.ankleY) * this.baseScale / 0.4, rg = s.runGas || 0;
     const ss = Math.min(1, (s.stick || 0) * 2);
-    const sy = this.model.scale.y / this.baseScale;
+    const sy = this.model.scale.y / (this.baseScale * this.sizeK);
     for (const [S, sg] of SIDES) {
       const sn = S === 'L' ? Math.sin(this.roll) : -Math.sin(this.roll), cs = S === 'L' ? Math.cos(this.roll) : -Math.cos(this.roll);
       const lift = ss * 0.14 * sn + (S === 'L' ? 0.06 : 0.05) * rg;

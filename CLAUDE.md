@@ -19,6 +19,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - `node mizan/acting.mjs --what taunt,sig,combo,stand,win,lose,run,ko` (film strips), `node mizan/faces.mjs --expr all` (faces), `node mizan/reel.mjs` (video) show how the fighters act, from the real game.
 - `node mizan/fun.mjs --mode elimination|party --rounds N` (how long knocked-out players wait, quiet gaps), `node mizan/highlights.mjs --part ghost|replay|yank|stomp|fingers|save` (films an unstaged bot match with the HUD).
 - `node mizan/training.mjs [--phone 1] [--ode 0]` (a scripted pupil does every lesson, then photographs the menus), `node mizan/series.mjs` (score between two friends, gold online), `node mizan/results.mjs` (results screen at four window sizes), `node mizan/simprofile.mjs [--throttle 4]` (what the simulation costs, by function).
+- `node mizan/colossus.mjs --rounds N --seed S` (bots play it, numbers), `node mizan/castbalance.mjs` (is every fighter worth picking), `node mizan/colossusshot.mjs [--phone 1]` and `node mizan/colossusui.mjs [--phone 1]` (pictures and the screens around it), `node mizan/patches.mjs` (clay patches close up).
 - `node mizan/online.mjs [--net peer] [--break 1] [--again 1] [--leave 1]`: two pages play one online match and are compared tick by tick.
 - `npm run build:file` (one double-click .html) and `bash tools/app/build_apk.sh SDK_DIR KEYSTORE OUT.apk` (Android app, WebView, no Gradle); check both with `node mizan/packaged.mjs --html f | --www dir`. They play online with the published site, so rebuild them whenever the site is republished.
 - `npm run build:arena`, `build:characters`: Blender 5.3 headless. Each takes about 2 minutes and writes `public/models/*.glb` plus the `.blend` sources.
@@ -28,6 +29,7 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 
 ## Layout
 - `src/game/arenaLayout.json` is the single source of truth for the main arena (Elimination); every other mode has its own map in `src/game/maps/<id>.json` (`modeCatalog.js` names it). Blender, the colliders and the AI all read the layout.
+- **COLOSSUS is the main game** (first in `modeCatalog.js`; the lobby counts on index 0): `colossus.js` holds the rules and all numbers (`COL`, `GIANT`), `colossusFx.js` draws and announces them. Under `rules.clayRules` there are no power-ups, gifts, traits, twists, ghosts or lives. Design and measurements: `docs/specs/2026-12-23-colossus-design.md`.
 - Modes: `modeCatalog.js` (list), `modes.js` (factory + the first four), `modesObjective.js` (flag/ball/egg/target/race modes), `modesCoop.js` (bot waves). Rules are render-free; `modeWorld.js` is their game-side `env`.
 - Acting and moves: `src/game/moves.js` (each fighter's stance, run, taunt, win, finisher), `expressions.js` (the faces), `signature.js` (hold-PUNCH signature moves), `dangle.js` (loose clay on `sp_*` bones), `emotes.js` (stars, tears, hearts).
 - The ledge: `ledge.js` (awake fighters catch the rim: climb, pull down, punched or stomped off; fighter state `'ledge'`, body parked). Edge scenarios that need a real fall set `gripN = 99`.
@@ -39,6 +41,8 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 - Coordinates: game is Y-up and the camera looks from +Z. Blender = (x, −z, y).
 
 ## Gotchas
+- `anim.sizeK` is the only way to draw a body bigger or smaller: the animator owns `model.scale` and overwrites anything else.
+- Many methods sit on one line: never add a `//` comment in the middle of one, it swallows the rest of the line.
 - Headless Chromium renders through SwiftShader, so it's CPU WebGL: render timings there say nothing about GPU performance. `simMs` is valid.
 - GLTFLoader strips dots from bone names: `upperarm.L` becomes `upperarmL`.
 - Use `game.later()` for game timers, never `setTimeout`, because sim time can be paused or slowed.

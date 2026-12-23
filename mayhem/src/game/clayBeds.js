@@ -176,7 +176,7 @@ export class ClayBeds {
       if (o.ragdoll?.active && !o.ragdoll.pinned) o.ragdoll.applyImpulseAll(dv);
       else { const v = o.body.linvel(); o.body.setLinvel({ x: v.x + dv.x, y: Math.max(v.y, 0) + dv.y, z: v.z + dv.z }, true); }
       if (o.state === 'normal') o.stun = Math.max(o.stun || 0, S.stun);
-      o.lastHitBy = f; o.lastHitT = game.time;
+      o.lastHitBy = f; o.lastHitT = game.time; game.match?.rules?.onSlam?.(o, f, k);
       hits++;
     }
     for (const it of game.items.list) {

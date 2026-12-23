@@ -30,7 +30,7 @@ export const clubUi = {
   _want(keys) { const K = new Set(keys.map((k) => (k === 'hold' ? 'punch' : k))); this.layers.touch.querySelectorAll('.tb.act').forEach((b) => b.classList.toggle('want', K.has(b.dataset.k))); this.layers.touch.querySelector('.stick')?.classList.toggle('want', K.has('move')); },
   _graduated() {
     const L = this.layers.pause; L.innerHTML = ''; const p = el('div', 'panel'); p.append(el('h2', '', 'READY FOR A REAL ONE?')); const col = el('div', 'menu'); col.style.cssText = 'position:static;transform:none';
-    const bs = [this.button('FIGHT THE BOTS', () => { this.lobbyOpts.mode = -1; this.lobbyOpts.fill = true; this.lobby(); }), this.button('PLAY A FRIEND ONLINE', () => { this.g.match = null; this.title(); this.onlineRoom(); }), this.button('TITLE', () => { this.g.match = null; this.title(); })];
+    const bs = [this.button('FIGHT THE BOTS', () => { this.lobbyOpts.mode = 0; this.lobbyOpts.fill = true; this.lobby(); }), this.button('PLAY A FRIEND ONLINE', () => { this.g.match = null; this.title(); this.onlineRoom(); }), this.button('TITLE', () => { this.g.match = null; this.title(); })];
     bs[0].style.setProperty('--bg', '#4ad15a'); bs[0].style.setProperty('--fg', '#fff'); col.append(...bs); p.append(col); L.append(p); this.setNav(bs); this.deafUntil = performance.now() + 700; this.show('pause', 'hud'); this.mode = 'graduated';
   },
   startTraining() {

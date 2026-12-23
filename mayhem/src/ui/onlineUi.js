@@ -1,7 +1,7 @@
 // PLAY ONLINE, the screens: open a room or type a code, the room with both fighters, the small menu during a match.
 import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
-import { MODES, MODE_KEYS } from '../game/modeCatalog.js';
+import { MODES, MODE_KEYS, gameLabel, nextGame, modeLabel, nextClassic } from '../game/modeCatalog.js';
 import { SIGNATURES } from '../game/signature.js';
 import { cleanCode, cleanName } from '../net/online.js';
 const KEYS = Object.keys(CHARACTERS), hex = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -34,7 +34,7 @@ export const onlineUi = {
       });
       const o = N.opts, M = o.mode < 0 ? null : MODES[MODE_KEYS[o.mode]], bar = el('div', 'lobby-bar'), both = N.slots.every((s) => s?.ready);
       const host = !N.me, opt = (t, fn) => { const b = this.button(t, host ? fn : () => {}, 'small'); if (!host) b.classList.add('locked'); return b; };
-      bs = [this.button('◀ LEAVE', () => { N.leave(true); this.onlineRoom(); }, 'small'), opt(M ? `MODE: ${M.label}` : 'MODE: ★ PARTY', () => N.setOpts({ mode: o.mode + 1 >= MODE_KEYS.length ? -1 : o.mode + 1 })), opt(`BOTS: ${o.bots}`, () => N.setOpts({ bots: (o.bots + 1) % 3 })), opt(`ROUNDS: ${o.rounds}`, () => N.setOpts({ rounds: o.rounds % 3 + 1 }))];
+      bs = [this.button('◀ LEAVE', () => { N.leave(true); this.onlineRoom(); }, 'small'), opt(gameLabel(o.mode), () => N.setOpts({ mode: nextGame(o.mode) })), ...(o.mode > 0 ? [opt(modeLabel(o.mode), () => N.setOpts({ mode: nextClassic(o.mode) }))] : []), opt(`BOTS: ${o.bots}`, () => N.setOpts({ bots: (o.bots + 1) % 3 })), ...(o.mode >= 0 ? [opt(`ROUNDS: ${o.rounds}`, () => N.setOpts({ rounds: o.rounds % 3 + 1 }))] : [])];
       const go = this.button(host ? (both ? 'START! ▶' : 'WAITING FOR READY') : both ? 'STARTING SOON…' : 'YOUR FRIEND STARTS', () => { if (host && both) N.start(); }, 'small'); if (host && both) { go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); } else go.classList.add('locked'); bs.push(go); bar.append(...bs); bs = [...mineBs, ...bs.slice(1), bs[0]];       // READY first, LEAVE last
       const h = el('div', 'hint', ''); h.style.cssText = 'bottom:auto;top:5%;font-size:20px'; h.append(el('span', '', M ? M.short : 'A different mini game every round · first to 5 stars wins'), this.pingEl = el('span', 'netping')); L.append(h, grid, bar); if (N.score[0] + N.score[1]) { const q = el('div', 'netscore roomscore', this._score()); grid.append(q); } this.onlinePing();
     }

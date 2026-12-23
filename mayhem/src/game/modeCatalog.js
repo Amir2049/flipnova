@@ -1,6 +1,8 @@
 // The mode list: label, one-line rule, kind and map. No imports, so every rules file can read it.
 // every mode, its kind (free-for-all / two teams / co-op against bots) and its own map (src/game/maps/<map>.json)
 export const MODES = {
+  // the main game. A new world every round, always in this order
+  colossus: { label: 'COLOSSUS', short: 'Punch clay off them · scoop it up · become the giant', kind: 'ffa', map: 'gran', maps: ['gran', 'crown', 'dojo', 'gridiron'] },
   elimination: { label: 'ELIMINATION', short: 'Last one standing wins the round', kind: 'ffa', map: 'gran' },
   deathmatch: { label: 'DEATHMATCH', short: 'First to 5 KOs · instant respawn', kind: 'ffa', map: 'pines' },
   koth: { label: 'KING OF THE RING', short: 'Hold the ring alone for 30 s', kind: 'ffa', map: 'summit' },
@@ -30,3 +32,8 @@ export const MODES = {
   runaround: { label: 'RUNAROUND', short: 'Stop the bots reaching the end · 10 lives', kind: 'coop', map: 'road' },
 };
 export const MODE_KEYS = Object.keys(MODES);
+// What the lobby and the online room offer: COLOSSUS (0), a playlist of mini games (-1), or one classic mode of your choice (1 and up).
+export const gameLabel = (m) => (m === 0 ? 'GAME: COLOSSUS' : m < 0 ? 'GAME: ★ MINI GAMES' : 'GAME: CLASSIC');
+export const nextGame = (m) => (m === 0 ? -1 : m < 0 ? 1 : 0);
+export const modeLabel = (m) => `${MODES[MODE_KEYS[m]].label}${{ ffa: '', team: ' · TEAMS', coop: ' · CO-OP' }[MODES[MODE_KEYS[m]].kind]}`;
+export const nextClassic = (m) => (m + 1 >= MODE_KEYS.length ? 1 : m + 1);
