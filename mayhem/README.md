@@ -2,7 +2,7 @@
 
 A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamepads, bots) or up to four friends online, in the browser.
 **Take THE BELT, keep it, send it to a friend.** Win one fight and you wear it; then everybody comes for it, and a link lets a friend fight your fighter for it.
-**Break the world.** Six stages of clay slabs that crack, fall and grow back: a cake, a volcano, a jelly, an iceberg, the moon, a worm's desert.
+**Break the world.** Six stages of clay slabs that crack, fall and grow back: a cake, a volcano, a jelly, an iceberg, the moon, a worm's desert. Eight of the classic modes travel through them too, a new one every round.
 In **COLOSSUS**, the main game, your clay is everything: hit people and lumps fly off, run over the lumps and they stick to you, reach 20 and you grow into a giant everybody hunts. Survive the clock and the round is yours. GRAB a giant to climb him and punch his head; GRAB just before a fist lands to catch it.
 A blow that floors you can take your **head** off: it flies, rolls and goes on shouting, and whoever puts it on has your big move, once.
 In the **CLAY WORKSHOP** you build your own fighter from the head, body, arms and legs of any of the thirteen (28,561 of them before colours), keep three, and play them anywhere, online too.
@@ -35,7 +35,7 @@ npm run build      # static build in dist/
 - **Ported from Ballistica (MIT code only, no assets)**: the bot AI, the group camera, the five bomb types (normal, ice, sticky, impact, land mine) and all nine power-ups (triple bombs, ice/sticky/impact bombs, land mines, boxing gloves, shield, health, curse) with their original numbers. Details in `docs/ENGINE_DECISION.md`.
 - **Physics** (Rapier at 120 Hz): ragdoll knock-outs, carrying and throwing, bomb blasts, hit-stop, and slow motion on the final knock-out.
 - **Sound**: 33 licensed SFX events with variants, built from CC0/CC-BY recordings by `tools/audio/build_audio.py`. **There is no music.** Sources are listed in `docs/AUDIO_LICENSES.md`.
-- **MIZAN** (`mizan/`): automated play and inspection: smoke matches, 114 gameplay scenarios, the Clay Visual Inspector, and video recording with the game's real audio.
+- **MIZAN** (`mizan/`): automated play and inspection: smoke matches, 119 gameplay scenarios, the Clay Visual Inspector, and video recording with the game's real audio.
 
 ## Docs
 - `docs/ENGINE_DECISION.md`: why Three.js + Rapier and not Ballistica.

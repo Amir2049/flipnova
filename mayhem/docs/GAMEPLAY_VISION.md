@@ -635,3 +635,8 @@ The floor is made of slabs that crack, fall and grow back; six stages with a rul
 **Drawing:** a stage takes 54 to 62 draw calls and about 0.3 million triangles; the first map takes 315 and 1.65 million. A match no longer leaves shapes on the graphics card (16 matches: 423 before, 119 now).
 **Not known:** whether it is fun by hand; how it runs on a real phone.
 
+## 6.1: ONE GAME (2026-12-23)
+Eight classic modes and three road giants moved onto the breaking floor, the thirteen fighters were evened out by bot matches, and every world got its own small life. Design, numbers and
+what is not known: `docs/specs/2026-12-23-one-world-design.md`.
+
+**Checked:** 211 unit tests; ODE (the engine everybody plays on) 119/119 scenarios after one was repaired (the Yeti held a bomb of his own in the test); Rapier (the reserve) 117/119: `crate_footing`, an old failure, and `floor_run`, 13 cm of bump on the moon where 12 are allowed; `mode_meteor` failed once there and passed on its own. The belt start to finish at 1280x720, 844x390 and 667x375; the eleven lessons; two players online in COLOSSUS, Elimination and Hot Clay across a change of map, three with a cut line and a late friend, four in a room: every fingerprint equal. Simulation at a quarter of the speed of this machine: 5.3 ms a frame on average, 7.7 at p95. A stage costs 63 to 74 draw calls. Sixteen matches in a row leave no more on the graphics card than one or two. Not played by hand, not tried on a real phone.
