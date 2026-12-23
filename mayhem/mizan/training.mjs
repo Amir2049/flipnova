@@ -24,7 +24,7 @@ await page.evaluate(() => {
     } return null;
   };
 });
-await shot('title'); await page.evaluate(() => { [...document.querySelectorAll('.layer.title .btn')].find((b) => /LEARN/.test(b.textContent)).click(); MIZAN.step(50); });
+await shot('title'); await page.evaluate(() => { MIZAN.ui.more(); [...document.querySelectorAll('.layer.title .btn')].find((b) => /TRAINING/.test(b.textContent)).click(); MIZAN.step(50); });
 let ok = true; const t0 = await page.evaluate(() => MIZAN.game.time); for (let k = 0; k < 11; k++) {
   await page.evaluate(() => MIZAN.step(24)); const id = await page.evaluate(() => MIZAN.game.training.C.lesson?.id); await shot(`lesson${k + 1}_${id}`); const at = await page.evaluate(() => MIZAN.game.time), r = await page.evaluate(() => pupil(40)); const now = await page.evaluate(() => MIZAN.game.time); console.log(`${id}: ${r === null ? 'NOT LEARNED in 40 s' : 'learned in ' + (now - at).toFixed(1) + ' s'}`); if (r === null) { ok = false; await shot('stuck_' + id); await page.evaluate(() => MIZAN.game.training.skip()); }
 }

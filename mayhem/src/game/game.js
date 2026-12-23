@@ -28,8 +28,10 @@ import { ModeWorld } from './modeWorld.js';
 import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
 import { Workshop } from './workshop.js';
+import { Belt, passBelt } from './belt.js';
+import { BeltMesh } from './beltMesh.js';
 import { CHARACTERS } from './assets.js';
-import { partOf } from './mix.js';
+import { partOf, PARTS } from './mix.js';
 import { TWISTS, TWIST, Pick, picker, deal, applyTwist, swapMoves } from './twists.js';
 import { Hype, HYPE, CrownMesh } from './hype.js';
 import { ColossusFx } from './colossusFx.js';
@@ -64,6 +66,7 @@ export class Game {
     this.manual = false;
     this.perf = { frames: [], sim: [], render: [] };
     this.album = new Album(); this.road = new RoadBook(); this.album.road = this.road; this.workshop = new Workshop(this.album, this.road);
+    this.belt = new Belt(); this.belt.open = (c) => this.workshop.open(c); this.workshop.belt = this.belt; this.beltMesh = new BeltMesh(); this.couch = null;      // couch: who wears it among the people on this screen
   }
 
   async init(onProgress) {
@@ -75,7 +78,7 @@ export class Game {
     this.stage = new Stage(this.canvas, { level: this._firstLevel(), keep: this.opts.keep }); this.setGraphics(this.settings.graphics, false);
     this.stage.applyPreset(this.settings.preset);
     this.scene = this.stage.scene;
-    this.assets = await new Assets().load(onProgress);
+    this.assets = await new Assets().load(onProgress, this.opts.quick ? this._firstCast() : null);
     this.audio = new Audio();
     const audioRng = new RNG(((this.opts.seed ?? 1234) ^ 0x5bd1e995) >>> 0);   // separate from gameplay draws: how many sounds play never changes a round
     this.audio.rand = () => audioRng.next();
@@ -97,7 +100,13 @@ export class Game {
     return this;
   }
 
+  /** who has to be here before the first fight can start: you, whoever has the belt, and a few more */
+  _firstCast() { const s = this.net?._slot(), me = s ? s.mix || Object.keys(CHARACTERS)[s.char] : 'titan', L = new Set([me, this.belt.rival.key].flatMap((k) => PARTS.map((p) => partOf(k, p)))); for (const k of ['titan', 'croco', 'robot', 'relampago']) if (L.size < 4) L.add(k); return [...L]; }
+  /** a moment when a hiccup hurts nobody: not in the middle of somebody's fight */
+  calm(hurry) { return new Promise((ok) => { const look = () => (hurry() || !(this.match?.state === 'fight' && !this.attract) ? ok() : setTimeout(look, 250)); setTimeout(look, 30); }); }
+
   _buildWorld(mapId = 'gran') {
+    this.beltMesh.take();
     this.colo?.dispose(); this.colo = null; this.modeWorld?.clear(); this.modeWorld = null; this.replay?.clear(); this.ghosts?.clear(); this.ledges?.clear();
     if (this.phys) {
       for (const f of this.fighters) f.dispose();
@@ -153,11 +162,11 @@ export class Game {
 
   // ------------------------------------------------------------------ match setup
   /** players: [{ name, charKey, palette, color, device | null, isBot, skill }] */
-  startMatch(players, { attract = false, carry = null, training = false } = {}) {
+  startMatch(players, { attract = false, carry = null, training = false, title = false } = {}) {
     this.training?.dispose(); this.training = training ? new Training(this) : null;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
-    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? maps[(carry?.round || 0) % maps.length] : MODES[mode].map);      // COLOSSUS: a new world every round
+    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? maps[title && this.assets.whole ? this.belt.d.fights % maps.length : (carry?.round || 0) % maps.length] : MODES[mode].map);      // COLOSSUS: a new world every round
     this.timers = [];
     this.timeScale = 1;
     this.attract = attract;
@@ -165,12 +174,12 @@ export class Game {
       const team = kind === 'team' ? i % 2 : kind === 'coop' ? 0 : B ? (p.boss ? 1 : 0) : undefined;   // two teams alternate by slot (blue, red)
       const f = new Fighter(this, { id: i, slot: i, name: p.name, charKey: p.charKey, palette: p.palette, color: team !== undefined && kind === 'team' ? TEAM_COLORS[team] : p.color ?? PLAYER_COLORS[i], isBot: p.isBot });
       f.team = team; f.boss = !!p.boss;
-      if (p.isBot) this.bots.set(f, new Bot(f, this, p.skill ?? this.settings.botSkill, this.bots.size));
+      if (p.isBot) { const b = new Bot(f, this, p.skill ?? this.settings.botSkill, this.bots.size); b.easy = p.easy || 0; this.bots.set(f, b); }
       else this.devices.set(f, p.device);
       return f;
     });
     // carry: what a party keeps from one mini game to the next (stars, round number, totals for the awards)
-    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, state: 'intro', t: 0, puT: 6, players };
+    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
     this.mode = 'match';
     if (!carry) this.hype.newMatch();
     if (!attract) this.ui?.buildHUD?.(players);          // before the round: its banner lives in the HUD
@@ -353,7 +362,7 @@ export class Game {
     const list = this.party || (this.party = PARTY_MODES.slice());
     const i = list.indexOf(this.settings.mode), m = this.match;
     if (this.settings.party) this.settings.mode = list[(i + 1) % list.length];      // COLOSSUS stays itself and changes the map
-    this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist } });
+    this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist, title: m.title } });
   }
 
   /** the card is chosen: the whole round is played by it (twists.js) */
@@ -382,7 +391,7 @@ export class Game {
       for (const o of this.fighters) if (o !== w && o.state === 'normal') { o.emo.grudge = 9; o.emo.grudgeOn = w; }   // the losers glare at the winner
     }
     if (!this.attract) for (const f of this.fighters) if (!f.celebrate && !f.enemy) f.sulkT = this.time + 0.3 * (f.slot % 3);   // everyone loses his own way
-    this.log('round_end', { winner: w?.name, round: m.round }); this._count(res, w);
+    this.log('round_end', { winner: w?.name, round: m.round }); this._count(res, w); if (!this.attract && !this.training) this._beltTo(w, res);
     this.ui?.roundEnd?.(w, m);
     if (!this.attract) this.audio.play('round_win', { vol: 0.9 });
   }
@@ -394,6 +403,15 @@ export class Game {
       if (f.isBot || f.enemy || (N && f.slot !== N.me)) continue; const won = res.coop ? !!res.won : res.team !== undefined ? f.team === res.team : f === w;
       if (match) { if (won) this.album.win(partOf(f.charKey, 'h')); } else this.album.round(partOf(f.charKey, 'h'), f.stats, won);
     }
+  }
+
+  /** the match is won: the belt goes to the winner, on his body before the crowd is quiet (belt.js) */
+  _beltTo(w, res) {
+    const m = this.match, solo = w && !res.coop && res.team === undefined; if (!solo || m.wins.get(w) < this.settings.roundsToWin) return; const P = m.players[w.slot]; let b = m.belt || null;
+    if (m.title) { m.beltNews = this.belt.finish(!w.isBot ? 'me' : { name: P.name, key: w.charKey, pal: P.pal, friend: P.friend }); b = { seat: w.slot, n: w.isBot ? this.belt.rival.n : this.belt.n }; }
+    else { const people = this.net?.on ? this.net.slots.length : this.fighters.filter((f) => !f.isBot).length; if (people < 2) return; b = passBelt(b, w.isBot ? null : w.slot); if (this.net?.on) this.net.belt = b; else this.couch = b; }
+    const new_ = b && (b.seat !== m.belt?.seat || b.n !== m.belt?.n); m.belt = b; m.players = m.players.map((p, i) => ({ ...p, belt: b?.seat === i ? b.n : undefined })); if (!new_) return;
+    this.beltMesh.put(this.fighters.find((f) => f.slot === b.seat), b.n); this.audio.play('bell', { vol: 0.8 }); this.log('belt', { to: w.name, n: b.n });
   }
 
   // ------------------------------------------------------------------ modes (modes.js)

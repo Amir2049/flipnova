@@ -1,6 +1,7 @@
 // Asset loading: GLBs -> clay materials; prototypes for instancing; character clones keep skeletons.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { clayify } from '../render/clayMaterial.js';
 import { worldOf } from './worlds.js';
@@ -22,16 +23,23 @@ function gilded(src, night) {
     const c = new THREE.Color().setHSL(0.112 - 0.03 * (1 - _hsl.l), 0.88, 0.2 + 0.36 * Math.min(1, _hsl.l * 1.25)); O[k] = { color: c, metalness: 0.62, roughness: 0.34, clearcoat: 0.35, sheen: 0 }; } }); return O;
 }
 
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
+/** the built game's models are packed (tools/squeeze.mjs) and zipped; in development they are as Blender wrote them */
+async function fetchGLB(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); if (h[0] !== 0x1f || h[1] !== 0x8b) return b;
+  if (typeof DecompressionStream !== 'undefined') return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); const { gunzipSync } = await import('three/addons/libs/fflate.module.js'); return gunzipSync(new Uint8Array(b)).buffer;
+}
+const bytes = new Map(), fetched = (url) => { if (!bytes.has(url)) { const p = fetchGLB(url); bytes.set(url, p); p.catch(() => bytes.delete(url)); } return bytes.get(url); };
 export async function loadGLB(url) {
-  if (!cache.has(url)) cache.set(url, loader.loadAsync(url));
+  if (!cache.has(url)) { const p = fetched(url).then((b) => loader.parseAsync(b, '')).then((g) => { bytes.delete(url); return g; }); cache.set(url, p); p.catch(() => cache.delete(url)); }      // a line that dropped may try again
   return cache.get(url);
 }
 
 export class Assets {
-  async load(onProgress = () => {}) {
-    const files = ['models/arena.glb', 'models/props.glb', ...Object.values(CHARACTERS).map((c) => c.file)];
+  /** first: the fighters the first fight needs (null: all, and every map). The rest comes behind it: see all() */
+  async load(onProgress = () => {}, first = null) {
+    const keys = first || Object.keys(CHARACTERS), files = ['models/arena.glb', 'models/props.glb', ...keys.map((k) => CHARACTERS[k].file)];
     let n = 0;
     const res = await Promise.all(files.map(async (f) => { const g = await loadGLB(f); onProgress(++n / files.length, f); return g; }));
     this.arena = res[0];
@@ -44,18 +52,28 @@ export class Assets {
     try { const wp = await loadGLB('models/world_props.glb'); clayify(wp.scene); wp.scene.children.slice().forEach((o) => { o.position.set(0, 0, 0); this.props[o.name] = o; }); }
     catch (e) { console.warn('world props missing: ' + e.message); }
     this.chars = {};
-    Object.keys(CHARACTERS).forEach((k, i) => { this.chars[k] = res[2 + i]; });
+    keys.forEach((k, i) => { this.chars[k] = res[2 + i]; });
+    this.maps = {}; if (!first) await this.all(); return this;
+  }
+  /** whose models are here */
+  get here() { return Object.keys(this.chars); }
+  /** the other fighters and the maps. calm: () => a promise for a moment when a hiccup hurts nobody. Asking a second time hurries it */
+  all(calm = null) {
+    if (!calm) this.hurry = true; return (this._all ||= this._rest(calm).then(() => { this.whole = true; return this; }, (e) => { this._all = null; throw e; }));
+  }
+  async _rest(calm) {
+    const chars = Object.keys(CHARACTERS).filter((k) => !this.chars[k]), rest = [...chars.map((k) => CHARACTERS[k].file), ...MAP_IDS.map((id) => `models/maps/${id}.glb`)]; for (const f of rest) fetched(f).catch(() => {}); const ease = async () => { if (calm && !this.hurry) await calm(() => this.hurry); };
+    for (const k of chars) { await fetched(CHARACTERS[k].file); await ease(); this.chars[k] = await loadGLB(CHARACTERS[k].file); }
     // per-mode maps (models/maps/<id>.glb): same clay ground; a map that is missing falls back to the main arena
-    this.maps = {};
-    await Promise.all(MAP_IDS.map(async (id) => {
-      try {
+    for (const id of MAP_IDS) {
+      if (this.maps[id]) continue; try {
+        await fetched(`models/maps/${id}.glb`).catch(() => {}); await ease();
         const g = await loadGLB(`models/maps/${id}.glb`);
         const w = worldOf(id), tint = (c) => (c != null ? { color: c } : {});   // the map's world recolours its clay
         clayify(g.scene, { grass: { kind: 'ground', worldSpace: true, scale: 1.2, craters: true, ...tint(w.grass) }, earth: { kind: 'ground', worldSpace: true, scale: 0.9, craters: true, ...tint(w.earth) } });
         this.maps[id] = g;
       } catch (e) { console.warn('map ' + id + ' missing: ' + e.message); }
-    }));
-    return this;
+    }
   }
   /** what a palette of his does to his materials: { "titan_trunks": { color }, … } */
   _paint(key, palette = {}) {

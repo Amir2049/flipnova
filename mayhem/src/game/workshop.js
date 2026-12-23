@@ -14,7 +14,7 @@ export class Workshop {
   save() { try { const was = this.S.getItem(KEY); if (was) this.S.setItem(KEY + '.bak', was); this.S.setItem(KEY, JSON.stringify(this.d)); } catch { /* private mode: it lasts as long as the page */ } }
   /** the fighters that were built, in order */
   get mine() { return this.d.keys.filter(Boolean); }
-  open(c) { return START.includes(c) || this.road.medal(BOSSES.findIndex((b) => b.char === c)) > 0; }
+  open(c) { return START.includes(c) || !!this.belt?.has(c) || this.road.medal(BOSSES.findIndex((b) => b.char === c)) > 0; }
   get parts() { return ALL.filter((c) => this.open(c)); }
   random(rnd = Math.random) { return randomMix(rnd, this.parts, (c) => this.album.palsOf(c)); }
   /** the one on the table; an empty place gets somebody to start with */
@@ -27,7 +27,7 @@ export class Workshop {
   drop(i) { this.d.keys[i] = null; if (this.d.at === i) this.d.at = Math.max(0, this.d.keys.findIndex(Boolean)); this.save(); }
 }
 
-/** who the bots come as: somebody else every time, and one in three is somebody nobody has ever seen */
-export function botLook(rnd, taken = []) {
-  if (rnd() < 0.36) return { char: mixKey(randomMix(rnd)), pal: 0 }; const L = ALL.filter((c) => !taken.includes(c)); return { char: L[Math.min(L.length - 1, Math.floor(rnd() * L.length))], pal: Math.floor(rnd() * 4) % 4 };
+/** who the bots come as: somebody else every time, and one in three is somebody nobody has ever seen. from: who has been loaded */
+export function botLook(rnd, taken = [], from = ALL) {
+  if (rnd() < 0.36) return { char: mixKey(randomMix(rnd, from)), pal: 0 }; let L = from.filter((c) => !taken.includes(c)); if (!L.length) L = from; return { char: L[Math.min(L.length - 1, Math.floor(rnd() * L.length))], pal: Math.floor(rnd() * 4) % 4 };
 }

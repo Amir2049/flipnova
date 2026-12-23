@@ -1,15 +1,15 @@
 // COLOSSUS measured: bots play whole rounds of the real game and the numbers that decide whether it is fun come out.
-//   node mizan/colossus.mjs [--rounds 8] [--seed 1] [--ode 1] [--players 4] [--skills 0.6,0.6,0.6,0.6] [--shots 1]
+//   node mizan/colossus.mjs [--rounds 8] [--seed 1] [--ode 1] [--players 4] [--skills 0.6,0.6,0.6,0.6] [--easy 0,0.5,0.5,0] [--shots 1]
 import path from 'path'; import fs from 'fs';
 import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 const rounds = +arg('rounds', 8), seed = +arg('seed', 1), ode = arg('ode', '1'), n = +arg('players', 4), shots = arg('shots', '0') !== '0', skills = arg('skills', '').split(',').filter(Boolean).map(Number);
 const out = path.join(ROOT, 'out/colossus'); fs.mkdirSync(out, { recursive: true });
 const srv = await ensureServer(+arg('port', 5173)), { browser, page, logs } = await launch({ width: 1280, height: 720 });
 await page.goto(`${srv.url}?mizan=1&quality=${shots ? 'high' : 'low'}&ode=${ode}&seed=${seed}`); await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
-await page.evaluate(([n, skills]) => {
+await page.evaluate(([n, skills, easy]) => {
   const G = MIZAN.game; MIZAN.manual(true); Object.assign(G.settings, { mode: 'colossus', party: false, roundsToWin: 99, replays: false });
-  MIZAN.start(['titan', 'croco', 'pulpo', 'yeti'].slice(0, n).map((c, i) => ({ char: c, bot: true, skill: skills[i] ?? 0.6 }))); MIZAN.skipIntro();
-}, [n, skills]);
+  MIZAN.start(['titan', 'croco', 'pulpo', 'yeti'].slice(0, n).map((c, i) => ({ char: c, bot: true, skill: skills[i] ?? 0.6, easy: easy[i] || 0 }))); MIZAN.skipIntro();
+}, [n, skills, arg('easy', '').split(',').map(Number)]);
 const rows = [];
 for (let r = 0; r < rounds; r++) {
   const res = await page.evaluate(() => {

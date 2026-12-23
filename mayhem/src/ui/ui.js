@@ -19,6 +19,7 @@ import { onlineUi } from './onlineUi.js';
 import { clubUi } from './clubUi.js';
 import { roadUi } from './roadUi.js';
 import { workshopUi } from './workshopUi.js';
+import { beltUi } from './beltUi.js';
 import { botLook } from '../game/workshop.js';
 import { BOSSES } from '../game/road.js';
 
@@ -61,7 +62,7 @@ export class UI {
   portrait(charKey, pal = 0) {
     const key = charKey + ':' + pal;
     if (this.portraits.has(key)) return this.portraits.get(key);
-    const g = this.g, R = g.stage.renderer;
+    const g = this.g;
     const scene = new THREE.Scene();
     scene.environment = g.stage.envTex; scene.environmentIntensity = 0.4;
     const key1 = new THREE.DirectionalLight(0xfff0d8, 3.2); key1.position.set(-1.5, 2.5, 3); scene.add(key1, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1.0));
@@ -76,20 +77,25 @@ export class UI {
     const eye = at('eyeL'), mouth = at('mouth');
     const y = eye && mouth ? (eye.y + mouth.y) / 2 + 0.04 : 0.98, far = eye && mouth ? Math.min(1.35, Math.max(1, (eye.y - mouth.y) / 0.15)) * (partOf(charKey, 'h') === 'croco' ? 0.74 : 1) : 1;
     cam.position.set(0.55 * far, y + 0.2 * far, 1.7 * far); cam.lookAt(0, y, 0);
-    const rt = new THREE.WebGLRenderTarget(256, 256, { samples: 4 });
+    const url = this._snap(scene, cam, 256, 256);
+    this.portraits.set(key, url);
+    return url;
+  }
+  /** a scene of its own, rendered once into a picture for the screens */
+  _snap(scene, cam, w, h) {
+    const R = this.g.stage.renderer, rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 });
     const prev = R.getRenderTarget(), ptm = R.toneMapping;
     R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam); R.setRenderTarget(prev);
-    const px = new Uint8Array(256 * 256 * 4);
-    R.readRenderTargetPixels(rt, 0, 0, 256, 256, px);
-    const c = document.createElement('canvas'); c.width = c.height = 256;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(256, 256);
-    for (let y = 0; y < 256; y++) img.data.set(px.subarray((255 - y) * 1024, (256 - y) * 1024), y * 1024);
+    const px = new Uint8Array(w * h * 4);
+    R.readRenderTargetPixels(rt, 0, 0, w, h, px);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), row = w * 4;
+    for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * row, (h - y) * row), y * row);
     // to sRGB (render target is linear)
     for (let i = 0; i < img.data.length; i += 4) for (let k = 0; k < 3; k++) { const v = img.data[i + k] / 255; img.data[i + k] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); }
     ctx.putImageData(img, 0, 0);
     const url = c.toDataURL();
     rt.dispose(); R.toneMapping = ptm;
-    this.portraits.set(key, url);
     return url;
   }
 
@@ -138,22 +144,20 @@ export class UI {
 
   // ------------------------------------------------------------------ title
   title() {
-    const g = this.g;
+    const g = this.g; if (!g.net?.on) g.couch = null;
     if (!g.match || !g.attract) { g.settings.party = false; g.settings.mode = 'colossus'; }      // behind the title the bots play the main game
-    if (!g.match || !g.attract) { const seen = [], mine = g.workshop.mine; g.startMatch([0, 1, 2, 3].map((i) => { const b = i === 1 && mine.length ? { char: mine[Math.floor(Math.random() * mine.length)], pal: 0 } : i === 0 ? { char: 'titan', pal: 0 } : botLook(Math.random, seen); seen.push(b.char); return { name: 'BOT', charKey: b.char, palette: charDef(b.char).palettes[b.pal], pal: b.pal, isBot: true, skill: 0.75 }; }), { attract: true }); }      // your own fighter is among them
+    if (!g.match || !g.attract) {      // behind the title: you and whoever wants the belt, one of them wears it
+      const B = g.belt, r = B.rival, me = this._self(), here = g.assets.whole ? undefined : g.assets.here, seen = [], ok = (k) => ['h', 'b', 'a', 'l'].every((p) => g.assets.chars[partOf(k, p)]), as = (o) => (ok(o.key) ? { char: o.key, pal: o.pal } : botLook(Math.random, seen, here));
+      g.startMatch([0, 1, 2, 3].map((i) => { const b = i === 0 ? as(me) : i === 1 ? as(r) : botLook(Math.random, seen, here); seen.push(b.char); return { name: 'BOT', charKey: b.char, palette: charDef(b.char).palettes[b.pal], pal: b.pal, isBot: true, skill: 0.75, belt: i === (B.mine ? 0 : 1) ? (B.mine ? B.n : r.n) : undefined }; }), { attract: true });
+    }
     const L = this.layers.title;
     L.innerHTML = '';
     const logo = el('div', 'logo');
     const word = (txt, cols) => { const w = el('div', 'word'); [...txt].forEach((ch, i) => { const s = el('span', 'ch', ch === ' ' ? '&nbsp;' : ch); s.style.setProperty('--c', cols[i % cols.length]); s.style.setProperty('--r', ((i * 37) % 9 - 4) + 'deg'); s.style.setProperty('--y', ((i * 53) % 7 - 3) + 'px'); s.style.animationDelay = (-i * 0.07) + 's'; w.appendChild(s); }); return w; };
     logo.append(word('PROJECT', ['#ffc22e', '#ff7a3d', '#ffc22e']), el('br'), word('MAYHEM', ['#e8473a', '#3d8bff', '#4ad15a', '#ffc22e', '#e8473a', '#3d8bff']), el('br'), el('div', 'sub', 'CLAY WORLD · ARENA BRAWL'));
-    const menu = el('div', 'menu');
-    const A = g.album, fresh = !A.d.trained && !A.d.played;          // never played: the training comes first
-    const play = this.button('PLAY', () => this.lobby()), learn = this.button(fresh ? 'LEARN TO FIGHT' : 'TRAINING', () => this.startTraining());
-    const bs = [...(fresh ? [learn, play] : [play, learn]), this.button(g.road.beaten ? `GIANT ROAD ${g.road.beaten}/${BOSSES.length}` : 'GIANT ROAD', () => this.roadScreen()), this.button('CLAY WORKSHOP', () => this.workshop()), this.button('PLAY ONLINE', () => this.onlineRoom()), this.button(A.total ? `CLAY ALBUM ★ ${A.total}` : 'CLAY ALBUM', () => this.album()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
-    bs[0].classList.add('first');
-    menu.append(...bs);
-    L.append(logo, menu, el('div', 'hint', fresh ? 'First time here? Two minutes and you know every move' : 'Up to 4 players, here or online'));
-    this._drew = null; this.setNav(bs, matchMedia('(max-height: 500px)').matches ? 3 : 2);
+    const [menu, bs, hint] = this._titleMenu();
+    L.append(logo, menu, el('div', 'hint', hint));
+    this._drew = null; this.setNav(bs);
     this.show('title');
     this.mode = 'title';
   }
@@ -302,7 +306,7 @@ export class UI {
     { const m = this.slots.find(Boolean); try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this.g.net._slot(), char: m.char, mix: m.mix || '', pal: m.pal, ready: false })); } catch { /* private mode */ } }
     const players = [], taken = this.slots.filter(Boolean).map((s) => this.slotKey(s)), look = () => { const b = botLook(Math.random, taken); taken.push(b.char); return b; }, road = this.lobbyOpts.mode === -2; let pals = road ? this.lobbyOpts.pals : 0;
     this.slots.forEach((s, i) => {
-      if (s) { const ck = this.slotKey(s); players.push({ name: 'P' + (i + 1), charKey: ck, palette: charDef(ck).palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false }); }
+      if (s) { const ck = this.slotKey(s); players.push({ name: 'P' + (i + 1), charKey: ck, palette: charDef(ck).palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false, ...(joined.length > 1 && this.g.couch?.seat === i ? { belt: this.g.couch.n } : {}) }); }
       else if (road ? pals-- > 0 : this.lobbyOpts.fill || (joined.length === 1 && players.length + (3 - i) < 2)) {
         const { char: ck, pal } = look(); players.push({ name: 'BOT ' + (i + 1), charKey: ck, palette: charDef(ck).palettes[pal], pal, color: PLAYER_COLORS[i], isBot: true });
       }
@@ -325,6 +329,7 @@ export class UI {
       c.style.setProperty('--pcol', hex(f.color)); c.style.setProperty('--r', (i % 2 ? 0.8 : -0.8) + 'deg');
       const img = el('img'); img.src = this.portrait(f.charKey, players[i].pal ?? 0);
       c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'), el('div', 'traits'), el('div', 'sig', `<i></i><b>${SIGNATURES[f.ownSig]?.name || ''}</b>`));
+      if (players[i].belt !== undefined) { const b = el('img', 'cbelt'); b.src = this.beltPic(players[i].belt); c.append(b); }
       top.append(c);
       return c;
     });
@@ -378,7 +383,7 @@ export class UI {
     const done = [() => (S.chips || 0) - B.chips >= 2, () => (S.lumps || 0) - B.lumps >= 3, () => me.colossus || R.rising || G || this.tipT > 14, () => (S.rideHits || 0) > B.ride || (!G && this.tipSaw) || this.tipT > 18, () => (S.catches || 0) > B.got || this.tipT > 20][this.tipStep]();
     if (this.tipStep === 3 && G) this.tipSaw = true;
     if (done) { this.tipStep++; this.tipT = 0; this.tipBase = null; this.tipSaw = !!G; try { localStorage.setItem('mayhem.clay', String(this.tipStep)); } catch { /* private mode */ } if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } if (this.tipStep < 5) this.g.audio.play('powerup_pickup', { vol: 0.5, pitch: 1.3 }); return; }
-    const text = [`<kbd>${this.keyFor('punch')}</kbd> HIT THEM: THEIR CLAY FLIES OFF`, 'RUN OVER THE CLAY: IT STICKS TO YOU', `20 CLAY AND YOU TURN INTO A GIANT <i>${n}/20</i>`, !G ? '' : G === me ? 'SURVIVE UNTIL THE CLOCK RUNS OUT' : `<kbd>${this.keyFor('grab')}</kbd> AT THE GIANT: CLIMB HIM, PUNCH HIS HEAD`, `<kbd>${this.keyFor('grab')}</kbd> JUST BEFORE A FIST LANDS: IT IS YOURS`][this.tipStep];
+    const text = [`<kbd>${this.keyFor('move')}</kbd> MOVE <kbd>${this.keyFor('punch')}</kbd> HIT THEM: THEIR CLAY FLIES OFF`, 'RUN OVER THE CLAY: IT STICKS TO YOU', `20 CLAY AND YOU TURN INTO A GIANT <i>${n}/20</i>`, !G ? '' : G === me ? 'SURVIVE UNTIL THE CLOCK RUNS OUT' : `<kbd>${this.keyFor('grab')}</kbd> AT THE GIANT: CLIMB HIM, PUNCH HIS HEAD`, `<kbd>${this.keyFor('grab')}</kbd> JUST BEFORE A FIST LANDS: IT IS YOURS`][this.tipStep];
     if (!text) { if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } return; }
     if (!this.tipEl?.isConnected) { this.tipEl = el('div', 'claytip'); this.layers.hud.append(this.tipEl); } if (this.tipEl.dataset.t !== text) { this.tipEl.dataset.t = text; this.tipEl.innerHTML = text; }
   }
@@ -442,7 +447,7 @@ export class UI {
   roundIntro(r) { this.layers.hud.classList.remove('over'); if (this.g.attract || this.g.training) return; const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
     const need = this.g.settings.roundsToWin - 1, mp = need > 0 && !M.rules?.coop ? this.g.fighters.filter((f) => (M.wins.get(f) || 0) === need) : [];
     if (mp.length) this.g.later(1.55, () => { if (this.g.match === M && M.state === 'intro') this.hype({ p: 1, text: 'MATCH POINT!', sub: mp.length > 1 ? mp.map((f) => f.name).join(' and ') + ' need one more' : 'one more star and it is over' }, mp.length === 1 ? mp[0] : null); });
- if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } const w = this.g.arena?.world?.label; this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
+ if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } const w = this.g.arena?.world?.label; if (M?.title) { this.banner('TITLE FIGHT', '#ffc22e', '20 clay makes you the giant · the giant takes the belt', 1.7); this.countdown = 2.6; return; } this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
   fight() { if (this.g.attract || this.g.training) return; if (this.g.match?.rules?.boss) this.bossFight(this.g.match.rules); this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
@@ -450,6 +455,7 @@ export class UI {
     if (R.team !== undefined) this.banner(`${TEAM_NAMES[R.team]} TEAM WINS`, hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
     else if (R.boss !== undefined) this.banner(R.won ? 'GIANT DOWN!' : 'HE GOT AWAY', R.won ? '#7ee07a' : '#e8473a', R.won ? `${R.left} seconds left` : `${R.rest} clay left on him`, 3);
     else if (R.coop) this.banner(R.won ? 'VICTORY!' : 'GAME OVER', R.won ? '#7ee07a' : '#e8473a', `score ${R.score}`, 3);
+    else if (w && this.beltBanner(w)) { /* a title fight says what it was about */ }
     else if (w && R.how) this.banner(`${w.def.name.toUpperCase()} WINS`, hex(w.color), R.how === 'stand' ? (w.isBot ? 'nobody could bring it down' : `nobody could bring ${w.name} down`) : 'took down the last giant', 3);
     else if (w) this.banner(`${w.name} WINS`, hex(w.color), `${w.def.name} takes round ${m.round}`, 3);
     else this.banner('DRAW!', '#ffffff', '', 3);
@@ -487,8 +493,9 @@ export class UI {
     const L = this.layers.results;
     L.innerHTML = '';
     const p = el('div', 'panel results');
-    const c = data.champion, R = data.result || {};
+    const c = data.champion, R = data.result || {}; let bs0 = null;
     if (R.boss !== undefined) this.roadResults(p, R);
+    else if (this.g.match?.beltNews) { bs0 = this.beltResults(p, this.g.match.beltNews); p.classList.remove('results'); }
     else if (R.coop) p.innerHTML = `<h2 style="color:${R.won ? '#7ee07a' : '#e8473a'};text-shadow:0 3px 0 #3a2418">${R.won ? 'VICTORY!' : 'GAME OVER'}</h2><div class="champ">${MODES[data.mode]?.label || ''} · score ${R.score}</div>`;
     else if (data.team !== undefined) p.innerHTML = `<h2 style="color:${hex(TEAM_COLORS[data.team])};text-shadow:0 3px 0 #3a2418">${TEAM_NAMES[data.team]} TEAM WINS!</h2><div class="champ">${MODES[data.mode]?.label || ''}</div>`;
     else p.innerHTML = `<h2 style="color:${hex(c.color)};text-shadow:0 3px 0 #3a2418">${c.name} IS CHAMPION!</h2><div class="champ">${c.def.name}</div>`;
@@ -497,16 +504,17 @@ export class UI {
       t.innerHTML = '<tr><th></th><th>KOs</th><th>Falls</th><th>Damage</th><th>Throws</th></tr>' +
         data.rows.map((r) => `<tr class="row"><td><b style="color:${hex(r.f.color)}">●</b> ${r.f.name} · ${r.f.def.name}</td><td>${r.kos}</td><td>${r.falls}</td><td>${Math.round(r.damage)}</td><td>${r.throws}</td></tr>`).join('');
       p.append(t);
-    } else if (R.boss === undefined) {
+    } else if (R.boss === undefined && !bs0) {
       const A = awards(data.rows), pod = el('div', 'podium');
       data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${data.mode === 'colossus' ? `${r.lumps || 0} clay · ${r.giants ? 'giant ×' + r.giants : r.kos + ' KO'}` : `${r.kos} KO · ${r.falls} falls`}</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
       p.append(pod);
     }
     if (this.g.net?.on && !R.coop && R.boss === undefined) { const q = el('div', 'netscore'); q.textContent = this._score(); p.append(q); }
+    if (!bs0 && this.beltLine()) p.append(el('div', 'netscore beltscore', this.beltLine()));
     const row = el('div', 'row-btns');
-    const bs = this.g.net?.on ? this.netResults() : R.boss !== undefined ? this.roadButtons(R) : [this.button('REMATCH', () => { if (this.g.settings.party) this.g.settings.mode = this.g.newParty(); this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
-      this.button('CHANGE FIGHTERS', () => this.lobby()), this.button('TITLE', () => { this.slots = [null, null, null, null]; this.g.match = null; this.title(); })];
-    row.append(...bs); p.append(row); L.append(p);
+    const bs = bs0 || (this.g.net?.on ? this.netResults() : R.boss !== undefined ? this.roadButtons(R) : [this.button('REMATCH', () => { if (this.g.settings.party) this.g.settings.mode = this.g.newParty(); this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
+      this.button('CHANGE FIGHTERS', () => this.lobby()), this.button('TITLE', () => { this.slots = [null, null, null, null]; this.g.match = null; this.title(); })]);
+    row.append(...bs); p.append(row); L.append(p); if (bs0) { bs[0].style.setProperty('--bg', '#4ad15a'); bs[0].style.setProperty('--fg', '#fff'); } this.hushUntil = performance.now() + 1900;      // hands still fighting press nothing
     this.setNav(bs);
     setTimeout(() => { if (this.mode === 'results' || this.mode === 'netmenu') { this.mode = 'results'; this.show('results', 'hud'); } }, 1400);
     this.mode = 'results';
@@ -561,7 +569,8 @@ export class UI {
       else this._hud(dt);
     } else if (this.mode === 'netmenu') { this._hud(dt); if (E.some((e) => e.start || e.back)) this.closeNetMenu(); else this._navStep(E); }
     else if (this.mode === 'pause' && E.some((e) => e.start || e.back)) this.pause(false);
-    else if (this.mode === 'title' && E.some((e) => e.start)) this.lobby();
+    else if (this.mode === 'title' && E.some((e) => e.start)) this.nav.buttons[0].click();
+    else if (this.mode === 'sub' && E.some((e) => e.back)) this.title();
     else if (this.mode === 'workshop') { this._wsUpdate(dt); if (E.some((e) => e.start || e.back)) this._wsBack(); else this._navStep(E); }
     else if (this.mode === 'album' && E.some((e) => e.start || e.back)) this.title();
     else this._navStep(E);
@@ -616,4 +625,4 @@ export class UI {
     } else this._lastCount = null;
   }
 }
-Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi);
+Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi);

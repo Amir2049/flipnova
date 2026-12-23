@@ -6,6 +6,7 @@
 import { Lockstep } from './lockstep.js';
 import { hostHub, joinWire, localHub, localJoin, newCode, cleanCode } from './transport.js';
 import { dice } from '../core/rng.js';
+import { cleanName } from '../core/names.js';
 import { loadOdeSpaz } from '../game/odeSpaz.js';
 import { CHARACTERS } from '../game/assets.js';
 import { mixOf, charDef } from '../game/mix.js';
@@ -17,7 +18,7 @@ import { BOSSES } from '../game/road.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS), DT = 1 / 60, CHECK = 30, BUILD = import.meta.env?.VITE_SOURCE || 'dev';      // the same source on both sides (vite.config.js)
 const RULES = ['mode', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'replays', 'fistsOnly', 'stopMotion'];
-export const cleanName = (s) => String(s || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 10);
+export { cleanName };
 const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 
 export const SEATS = 4, QUIET = 8, PATIENCE = 28, ROOM_PATIENCE = 120, STUCK = 45;        // seconds: silence that means a cut line, how long a match and a room wait, how long for somebody who is there but not playing
@@ -25,7 +26,7 @@ const ERRORS = { 'peer-unavailable': 'No open room with this code. Is your frien
 const token = () => newCode() + newCode() + newCode();
 
 export class Online {
-  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.links = []; this.out = new Set(); this.q = new URLSearchParams(location.search); this.own = this._slot(); this.slots = [this.own]; this.score = [0]; this.opts = { mode: 0, boss: 0, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
+  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.links = []; this.out = new Set(); this.q = new URLSearchParams(location.search); this.own = this._slot(); this.slots = [this.own]; this.score = [0]; this.belt = null; this.opts = { mode: 0, boss: 0, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
   _slot() { let s = {}; try { s = JSON.parse(localStorage.getItem('mayhem.online') || '{}'); } catch { /* private mode */ } return this._cleanSlot(s); }
   _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), mix: mixOf(s.mix) ? s.mix : '', pal: int(s.pal, 6), name: cleanName(s.name), ready: !!s.ready, away: !!s.away }; }
   _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -2 && o.mode < MODE_KEYS.length ? o.mode : 0, boss: int(o.boss, BOSSES.length), bots: int(o.bots, 3), lives: Math.max(1, int(o.lives, 5)), rounds: Math.max(1, int(o.rounds, 4)) }; }
@@ -41,7 +42,7 @@ export class Online {
   nameOf(seat) { return this.slots[seat]?.name || (seat ? 'P' + (seat + 1) : 'YOUR FRIEND'); }
 
   // ------------------------------------------------------------------ the room
-  _fresh(guest) { this.leave(true); this.guest = guest; this.me = guest ? 1 : 0; this.own = { ...this._slot(), ready: false }; this.notice = ''; this.lostT = 0; this.pendRoom = this.pendLoad = null; this.score = [0]; clearInterval(this.beat); let was = performance.now(); this.beat = setInterval(() => { const now = performance.now(), slept = now - was > 4000; was = now; if (!slept) this._second(); }, 1000); /* a page that slept itself has not lost anybody */ }
+  _fresh(guest) { this.leave(true); this.guest = guest; this.me = guest ? 1 : 0; this.own = { ...this._slot(), ready: false }; this.notice = ''; this.lostT = 0; this.pendRoom = this.pendLoad = null; this.score = [0]; this.belt = null; clearInterval(this.beat); let was = performance.now(); this.beat = setInterval(() => { const now = performance.now(), slept = now - was > 4000; was = now; if (!slept) this._second(); }, 1000); /* a page that slept itself has not lost anybody */ }
   _bad() { return { lag: +(this.q.get('lag') || 0), loss: +(this.q.get('loss') || 0) }; }
   get _local() { return this.q.get('net') === 'local'; }
   host() {
@@ -107,14 +108,14 @@ export class Online {
   /** what the host says the room looks like */
   _room(m) {
     if (!Array.isArray(m.slots) || !(m.you > 0 && m.you < m.slots.length && m.slots.length <= SEATS)) return; const first = this.state === 'joining' || this.state === 'queue', n = this.slots.length; if (this.state === 'loading') { this._stop(); this.ui.netNote('', 0); } this.lostT = 0; this.me = m.you; this.own.away = false;
-    this.slots = m.slots.map((s, i) => (i === this.me ? this.own : this._cleanSlot(s))); this.opts = this._cleanOpts(m.opts); this.score = this.slots.map((_, i) => int(m.score?.[i], 1000)); this.state = 'room'; if (first || n < this.slots.length) this.g.audio.play('round_start', { vol: 0.6 }); this._ui();
+    this.slots = m.slots.map((s, i) => (i === this.me ? this.own : this._cleanSlot(s))); this.opts = this._cleanOpts(m.opts); this.score = this.slots.map((_, i) => int(m.score?.[i], 1000)); this.belt = m.belt && m.belt.seat >= 0 && m.belt.seat < this.slots.length ? { seat: int(m.belt.seat, SEATS), n: int(m.belt.n, 1000) } : null; this.state = 'room'; if (first || n < this.slots.length) this.g.audio.play('round_start', { vol: 0.6 }); this._ui();
   }
   _fromGuest(l, m) {
     switch (m.k) {
       case 'hi': {
         if (m.v !== BUILD || typeof m.token !== 'string') { this.notice = 'Somebody with a different version knocked. Both: refresh the page.'; this._ui(); setTimeout(() => this._unlink(l), 1500); return; }
         const old = this.links.find((x) => x !== l && x.token === m.token); if (old && old.seat > 0 && this.state === 'loading') this._abort(); l.token = m.token; l.slot = this._cleanSlot(m.slot); l.slot.ready = false;
-        if (old) { const live = this.on && old.seat > 0, same = m.m === this.matchId; l.seat = old.seat; l.score = old.score; l.sums = old.sums; this.links = this.links.filter((x) => x !== l); this.links[this.links.indexOf(old)] = l; const dead = old.w; old.w = null; if (dead) setTimeout(() => dead.close(), 200); /* his old chair, not a new one at the end */ if (live && same) { this._ctl({ k: 'back', m: m.m }, l); this.ls.flush(); this._setDelay(true); this.ui.netNote(`${this.nameOf(l.seat)} IS BACK`, 2); return; } if (live) { this._drop(l, true); return; } }
+        if (old) { const live = this.on && old.seat > 0, same = m.m === this.matchId; l.seat = old.seat; l.score = old.score; l.wore = old.wore; l.sums = old.sums; this.links = this.links.filter((x) => x !== l); this.links[this.links.indexOf(old)] = l; const dead = old.w; old.w = null; if (dead) setTimeout(() => dead.close(), 200); /* his old chair, not a new one at the end */ if (live && same) { this._ctl({ k: 'back', m: m.m }, l); this.ls.flush(); this._setDelay(true); this.ui.netNote(`${this.nameOf(l.seat)} IS BACK`, 2); return; } if (live) { this._drop(l, true); return; } }
         else if (this.links.filter((x) => x.token).length > SEATS - 1) { l.token = null; this._ctl({ k: 'full' }, l); setTimeout(() => this._unlink(l), 1500); return; }
         if (this.on || this.state === 'loading') { l.seat = -1; this._ctl({ k: 'queue' }, l); this.ui.netNote(`${l.slot.name || 'A FRIEND'} WAITS FOR THE NEXT MATCH`, 3); return; }
         this.notice = ''; if (!old) this.g.audio.play('round_start', { vol: 0.6 }); this._seat(); this._sync(); return;
@@ -126,14 +127,16 @@ export class Online {
     }
   }
   /** everybody who is here sits down, in the order they came */
-  _seat() { const L = this.links.filter((l) => l.token); L.forEach((l, i) => { l.seat = i + 1; }); this.slots = [this.own, ...L.map((l) => l.slot)]; this.score = [this.score[0] || 0, ...L.map((l) => l.score)]; this.state = L.length ? 'room' : 'waiting'; }
-  _sync() { if (this.guest || this.on || !['room', 'waiting'].includes(this.state)) return; for (const l of this.links) l.slot.away = !!l.away || !l.w; for (const l of this.links) if (l.seat > 0) this._ctl({ k: 'room', you: l.seat, slots: this.slots, opts: this.opts, score: this.score }, l); this._ui(); }
+  _seat() { const b = this.belt, L = this.links.filter((l) => l.token), h = b?.seat > 0 ? L.find((l) => l.wore) : null; if (b?.seat > 0) this.belt = h ? { seat: L.indexOf(h) + 1, n: b.n } : null;      /* who wears the belt keeps it on another chair; who leaves the room leaves it */ L.forEach((l, i) => { l.seat = i + 1; }); this.slots = [this.own, ...L.map((l) => l.slot)]; this.score = [this.score[0] || 0, ...L.map((l) => l.score)]; this.state = L.length ? 'room' : 'waiting'; }
+  _sync() { if (this.guest || this.on || !['room', 'waiting'].includes(this.state)) return; for (const l of this.links) l.slot.away = !!l.away || !l.w; for (const l of this.links) if (l.seat > 0) this._ctl({ k: 'room', you: l.seat, slots: this.slots, opts: this.opts, score: this.score, belt: this.belt }, l); this._ui(); }
   /** one more match for whoever won it (a bot's win is nobody's, nor is one they won together) */
   scored(w, team) {
-    const F = this.g.fighters, P = this.slots.map((_, i) => i).filter((i) => !this.out.has(i)), up = (i) => { this.score[i] = (this.score[i] || 0) + 1; const l = !this.guest && this.at(i); if (l) l.score = this.score[i]; };
+    for (const l of this.links) l.wore = this.belt?.seat === l.seat; const F = this.g.fighters, P = this.slots.map((_, i) => i).filter((i) => !this.out.has(i)), up = (i) => { this.score[i] = (this.score[i] || 0) + 1; const l = !this.guest && this.at(i); if (l) l.score = this.score[i]; };
     if (team === undefined) { if (P.includes(w?.slot)) up(w.slot); } else { const T = P.filter((i) => F[i]?.team === team); if (T.length < P.length) T.forEach(up); }
   }
   setSlot(p) { Object.assign(this.own, p); this.own.pal = this.g.album.turn(CHAR_KEYS[this.own.char], this.own.pal); try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this.own, ready: false })); } catch { /* private mode */ } if (this.guest) this._ctl({ k: 'slot', slot: this.own }); else this._sync(); this._ui(); }
+  /** the fighter this device plays from now on, everywhere */
+  keep(s) { try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this._slot(), char: s.char, mix: s.mix || '', pal: s.pal, ready: false })); } catch { /* private mode */ } }
   setOpts(p) { if (this.guest) return; Object.assign(this.opts, p); this._sync(); this._ui(); }
   _ui() { if (!this.on && this.state !== 'loading') this.ui.onlineRoom(); }
   _close() { const L = this.links, H = this.hub; this.links = []; this.hub = null; clearInterval(this.beat); setTimeout(() => { for (const l of L) l.w?.close(); H?.close(); }, 150); }
@@ -172,7 +175,7 @@ export class Online {
   start() { if (this.guest || this.state !== 'room' || this.slots.length < 2) return; for (const l of this.links) l.ready = null; const cfg = this._config(); this._all({ k: 'load', cfg }); this._load(cfg); }
   async _load(cfg) {
     if (!cfg?.rules || !MODES[cfg.rules.mode] || !Array.isArray(cfg.slots) || cfg.slots.length > SEATS || this.me >= cfg.slots.length || this.state !== 'room') return; this.cfg = cfg; this.matchId = cfg.m; this.state = 'loading'; this.loadT = 0; this.ready = false; this.ui.netNote('GET READY…', 60);
-    let ode; try { this.wasm ||= await fetch(`${import.meta.env?.BASE_URL ?? '/'}ode/ode.wasm`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); ode = await loadOdeSpaz(this.wasm.slice(0)); } catch { if (this.matchId === cfg.m && this.state === 'loading') { if (this.guest) this._fail('The game could not finish loading. Try again.'); else this._abort(); } return; }
+    let ode; try { await this.g.assets.all(); this.wasm ||= await fetch(`${import.meta.env?.BASE_URL ?? '/'}ode/ode.wasm`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); ode = await loadOdeSpaz(this.wasm.slice(0)); } catch { if (this.matchId === cfg.m && this.state === 'loading') { if (this.guest) this._fail('The game could not finish loading. Try again.'); else this._abort(); } return; }
     if (this.matchId !== cfg.m || this.state !== 'loading') return; for (const l of this.links) l.sums = new Map();
     this.freshOde = ode; this.ls = new Lockstep(this.me, Math.max(2, Math.min(24, cfg.delay | 0)), (p, to) => this.at(to)?.w?.send('in', { ...p, m: this.matchId }), cfg.slots.length); this.ready = true; if (this.guest) this._ctl({ k: 'ready', m: cfg.m }); else this._go();
   }
@@ -188,7 +191,7 @@ export class Online {
   _deal(cfg, carry = null) {
     const g = this.g, C = (s, i, bot) => { const ck = s.mix || CHAR_KEYS[s.char]; return { name: s.name || (bot ? 'BOT ' + (i + 1) : 'P' + (i + 1)), charKey: ck, palette: charDef(ck).palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], isBot: bot, device: bot ? null : 'net' + i }; };
     const players = cfg.slots.map((s, i) => C(this._cleanSlot(s), i, this.out.has(i))), n = players.length; for (let b = 0; b < Math.min(int(cfg.bots, 3), SEATS - n); b++) { const i = n + b; let s = ((cfg.seed >>> 0) % 2147483646 + 1 + b * 7919) % 2147483646 + 1; const look = botLook(() => ((s = (s * 48271) % 2147483647) / 2147483647), players.map((p) => p.charKey)); players.push(C({ char: Math.max(0, CHAR_KEYS.indexOf(look.char)), mix: mixOf(look.char) ? look.char : '', pal: look.pal }, i, true)); }      // from the seed: all see the same ones
-    players.forEach((p, i) => { if (players.some((x, j) => j < i && x.name === p.name)) p.name += ' ' + (i + 1); });
+    if (this.belt && players[this.belt.seat]?.isBot === false) players[this.belt.seat].belt = this.belt.n; players.forEach((p, i) => { if (players.some((x, j) => j < i && x.name === p.name)) p.name += ' ' + (i + 1); });
     for (const k of RULES) if (k in cfg.rules) g.settings[k] = cfg.rules[k]; g.setStopMotion(24); if (cfg.list) g.party = cfg.list.slice();
     g.rng.s = cfg.seed >>> 0 || 1; dice.s = (cfg.seed ^ 0x9e3779b9) >>> 0 || 1; g.time = 0; g.clock = 0; g._acc = 0; g._odeAcc = 0; g.hitStopT = 0; g.paused = false; g.events.length = 0; g.match = null; g.attract = false; g.bench = null;
     g.input.net = cfg.slots.map(() => ({ mx: 0, mz: 0 })); g.startMatch(players, { carry }); this.ui.mode = 'match'; this.ui.nav = null; this.ui.show('hud');

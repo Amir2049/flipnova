@@ -1,6 +1,7 @@
 // MIZAN in-game API (window.MIZAN): lets automated tools drive, observe and measure the real game.
 import * as THREE from 'three';
 import { charDef } from '../game/mix.js';
+import { wear } from '../game/beltMesh.js';
 import { resetTurn } from '../game/spazTurn.js';
 import { BOMB } from '../game/items.js';
 import { applyPowerup, pickPowerup } from '../game/powerups.js';
@@ -13,11 +14,12 @@ export function installMizan(game, ui) {
     THREE,
     manual(on = true) { game.manual = on; },
     /** advance n render frames of dt seconds each (sim + render), deterministic */
-    step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) game.frame(dt, i === n - 1); return M.state(); },
+beltTools: { wear, charDef, shoot(U, m) { const S = new THREE.Scene(); S.environment = game.stage.envTex; S.environmentIntensity = 0.5; const a = new THREE.DirectionalLight(0xfff0d8, 3); a.position.set(-1.5, 2.5, 3); S.add(a, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1), m); const c = new THREE.PerspectiveCamera(30, 1, 0.1, 20); c.position.set(0.9, 1.25, 3.1); c.lookAt(0, 0.72, 0); return U._snap(S, c, 300, 300); } },
+        step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) game.frame(dt, i === n - 1); return M.state(); },
     renderMs() { const t = performance.now(); game.render(1 / 60); game.stage.renderer.getContext().finish(); return performance.now() - t; },
     input(dev, s) { game.input.virtual.set(dev, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, ...s }); },
     start(players) {
-      game.startMatch(players.map((p, i) => ({ name: p.name || 'P' + (i + 1), charKey: p.char || 'titan', palette: charDef(p.char || 'titan').palettes[p.pal || 0], pal: p.pal || 0, isBot: !!p.bot, skill: p.skill, device: p.dev || 'v' + i })));
+      game.startMatch(players.map((p, i) => ({ name: p.name || 'P' + (i + 1), charKey: p.char || 'titan', palette: charDef(p.char || 'titan').palettes[p.pal || 0], pal: p.pal || 0, isBot: !!p.bot, skill: p.skill, easy: p.easy, device: p.dev || 'v' + i })));
       ui.show('hud'); ui.mode = 'match';
     },
     place(i, x, z, yaw = 0) { const f = game.fighters[i]; f.yaw = yaw; f.body.setTranslation({ x, y: 0.7, z }, true); f.body.setLinvel({ x: 0, y: 0, z: 0 }, true); resetTurn(f.turn, yaw); },

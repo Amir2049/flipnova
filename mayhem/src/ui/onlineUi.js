@@ -28,7 +28,7 @@ export const onlineUi = {
     } else {
       const grid = el('div', 'slots net'), room = N.slots.length < 4; grid.style.setProperty('--n', N.slots.length + (room ? 1 : 0));
       N.slots.forEach((s, i) => {
-        const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'P' + (i + 1))); if (N.score.some(Boolean)) d.append(el('div', 'stars', '★ ' + (N.score[i] || 0))); if (s?.away) d.classList.add('away');
+        const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'P' + (i + 1))); if (N.score.some(Boolean)) d.append(el('div', 'stars', '★ ' + (N.score[i] || 0))); if (s?.away) d.classList.add('away'); if (N.belt?.seat === i) { const I = el('img', 'cbelt'); I.src = this.beltPic(N.belt.n); I.alt = 'wears the belt'; d.append(I); }
         if (s) {
           const ck = this.slotKey(s), C = charDef(ck), sig = SIGNATURES[partOf(ck, 'h')], img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', sig.name), el('small', '', sig.tip)); d.append(sg);
           if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ ...(k === 'char' ? this.turnChar(s, by) : this.turnPal(s, by)), ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ...(s.mix ? [] : [['🎨', 'pal', 4, 1, 'colour']])]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); mineBs.push(b); } const w = el('button', 'netb', '🛠'); w.setAttribute('aria-label', 'build a fighter'); w.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: false }); this.workshop('online'); }; r.append(w); mineBs.push(w); d.append(r); }
@@ -51,9 +51,11 @@ export const onlineUi = {
   _leaveBtn() { const N = this.g.net, b = this.button('◀ LEAVE', () => { if (performance.now() < (this._sure || 0)) { this._sure = 0; N.leave(true); this.onlineRoom(); return; } this._sure = performance.now() + 3000; b.textContent = N.guest ? 'SURE?' : 'CLOSE THE ROOM?'; }, 'small'); return b; },
   _lastRoom() { try { return cleanCode(localStorage.getItem('mayhem.room')); } catch { return ''; } },
   _name() { const N = this.g.net, I = el('input', 'netin'); I.placeholder = 'YOUR NAME'; I.maxLength = 10; I.dataset.k = 'name'; I.autocomplete = 'off'; I.value = N._slot().name; I.onkeydown = (e) => e.stopPropagation(); I.oninput = () => { try { localStorage.setItem('mayhem.online', JSON.stringify({ ...N._slot(), name: cleanName(I.value) })); } catch { /* private mode */ } }; return I; },
-  _share(b) {
-    const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('room', this.g.net.code); const url = u.href, done = () => { b.textContent = 'COPIED ✓'; this.g.later && setTimeout(() => { b.textContent = navigator.share ? 'SEND THE LINK' : 'COPY THE LINK'; }, 1600); };
-    if (navigator.share) navigator.share({ title: 'Project Mayhem', text: 'Fight me in the clay!', url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt('Send this link:', url)); else prompt('Send this link:', url);
+  _link(k, v) { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set(k, v); return u.href; },
+  _share(b) { this._send(b, this._link('room', this.g.net.code), 'Fight me in the clay!', navigator.share ? 'SEND THE LINK' : 'COPY THE LINK'); },
+  _send(b, url, text, label) {
+    const done = () => { b.textContent = 'COPIED ✓'; setTimeout(() => { b.textContent = label; }, 1600); };
+    if (navigator.share) navigator.share({ title: 'Project Mayhem', text, url }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt('Send this link:', url)); else prompt('Send this link:', url);
   },
   /** one line over the match: waiting, a friend who left */
   netNote(text, sec) { clearTimeout(this._noteT); if (!this.noteEl) { this.noteEl = el('div', 'netnote'); this.root.append(this.noteEl); } this.noteEl.textContent = text; this.noteEl.classList.toggle('on', !!text); if (text && sec) this._noteT = setTimeout(() => this.noteEl.classList.remove('on'), sec * 1000); },

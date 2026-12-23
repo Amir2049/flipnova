@@ -3,5 +3,6 @@ import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
 export function sourceName() {
   const root = path.resolve(import.meta.dirname, '..'), h = crypto.createHash('sha256');
   for (const d of ['src', 'public']) for (const f of fs.readdirSync(path.join(root, d), { recursive: true }).map(String).sort()) { const p = path.join(root, d, f); if (fs.statSync(p).isFile()) { h.update(f); h.update(fs.readFileSync(p)); } }
+  h.update(fs.readFileSync(path.join(root, 'tools/squeeze.mjs')));      // how the models are packed: everybody must have the same ones
   return h.digest('hex').slice(0, 12);
 }

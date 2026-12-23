@@ -617,3 +617,9 @@ Online was for two, and one dropped line ended the match. A party game is played
 
 **Checked:** 190 unit tests; three and four real pages in one room, every fingerprint equal in every run: a line cut and back, a fourth who came late, a page closed, a friend who stopped playing, the host gone; three over the real meeting server, by the direct and the backup route. All on one computer with random buttons: **not** tried between real phones on real networks. If the host leaves, the group does not stay together.
 
+## 5.0: THE BELT, a goal for the whole game
+One belt. Win a title fight and wear it, defend it, send it to a friend as a challenge link. Design, measurements and what is not known: `docs/specs/2026-12-23-the-belt-design.md`.
+- **Verb:** no new button. **Read:** the belt is on the body and on the card at the top. **Decision:** defend with this fighter or another; now or send it. **Counterplay:** whoever wins the fight wears it.
+- The title has one big button instead of eight equal ones; first press, first fight.
+- Early rivals show off and can be hit; the first fight went from 5/12 to 11/12 wins for a bot of ordinary skill.
+- 12.9 MB until the title instead of 40.1.

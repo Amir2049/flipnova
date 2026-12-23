@@ -50,6 +50,13 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 - `game/album.js`: reads the stats of a finished round and match and never touches them. Saved as `mayhem.album` (v 1) with `mayhem.album.bak`. Gold is palette index 4 and midnight 5 (a gold medal on the road), checked against the player's own album before it is sent.
 - `net/online.js` `score`: matches won by each side since the two connected. Each page counts for itself from the same simulation.
 
+## The belt and the two-step download
+- `belt.js` (rules, saved in `mayhem.belt` with a backup copy, render-free), `beltMesh.js` (measures the waist in the bind pose, hangs on the hips bone), `src/ui/beltUi.js` (title menu, card, results, link). `startMatch(players, { title: true })`; `players[i].belt = n` marks who wears it; `game._beltTo` moves it when the match is won. Looks only: the simulation never reads it.
+- `Bot.easy` (0..1): the bot taunts and stands still from time to time. Uses `g.rng`; only title fights set it.
+- In a room: `net.belt = { seat, n }`, sent by the host in the `room` message, follows the person when seats move.
+- `tools/squeeze.mjs` packs every `.glb` of a build (meshopt, then gzip in the same file name); `assets.fetchGLB` looks at the first bytes, so packed and plain files both load. `public/` stays unpacked.
+- `assets.load(progress, first)` brings the maps' common set and the fighters named in `first`; `assets.all(calm)` the rest, each piece in a calm moment. Screens that need everything go through `ui.whole(fn)`, online waits for it before a match. `?whole=1` or `?mizan=1` loads all at once.
+
 ## Online play (`src/net/`)
 Two to four friends, plus up to 2 bots while there is room. No server of ours. Whoever opens the room is the middle (seat 0): the others talk only to it (`hostHub`), it keeps the seats and passes on what each one pressed.
 

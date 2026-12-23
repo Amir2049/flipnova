@@ -83,6 +83,15 @@ export class Bot {
     return best;
   }
 
+  /** easy (0..1, the first title fights): every few seconds he plays to the crowd instead of fighting, and stands there to be hit */
+  _showOff(o, rng) {
+    const t = this.g.time; this.showAt ??= t + 1.5 + 2 * rng.next();
+    if (t < this.showAt) return false;
+    if (t >= this.showAt + 0.4 + 2.2 * this.easy) { this.showAt = t + 1.8 + 2.2 * (1 - this.easy) + 1.2 * rng.next(); this.shown = false; return false; }
+    if (!this.f.grounded && !this.shown) return false;
+    o.mx = o.mz = 0; o.bomb = false; if (!this.shown) { this.shown = true; o.taunt = !this.f.prev.taunt; } return true;
+  }
+
   step(dt) {
     const f = this.f, g = this.g, o = this.out, rng = g.rng;
     o.jump = false; o.punch = false; o.grab = false; o.taunt = false;
@@ -98,6 +107,7 @@ export class Bot {
       if (this.thinkT <= 0) { this.thinkT = THINK * 0.5; o.punch = true; }
       return o;
     }
+    if (this.easy > 0 && this._showOff(o, rng)) return o;
     // things that cannot wait for the next decision
     this.thinkT -= dt;
     if (this.mode === 'throw') this._throwTick(o);
