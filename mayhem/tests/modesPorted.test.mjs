@@ -1,6 +1,7 @@
 // Ported mode rules (modesObjective.js, modesCoop.js) against a fake world: no three.js, no physics.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { RNG } from '../src/core/rng.js';
 import { makeRules, MODES, MODE_KEYS } from '../src/game/modes.js';
 import { TARGET } from '../src/game/modesObjective.js';
 import { BOTS, deathPoints } from '../src/game/modesCoop.js';
@@ -82,7 +83,7 @@ test('Hockey: the puck in goal t scores for team t; score to win 1', () => {
 
 test('Egg Hunt: max eggs grows 1 / 0.5 / 0.3; a touch scores 1; 60 s ends it', () => {
   const a = fighter('a', undefined, 100, 100);
-  const R = makeRules('egghunt', [a]); const E = env({ eggBox: [[-9, 9], [-6, 6]] }); R.setup(E);
+  const R = makeRules('egghunt', [a], new RNG(7)); const E = env({ eggBox: [[-9, 9], [-6, 6]] }); R.setup(E);
   run(R, 1.1);
   assert.ok(R.maxEggs > 4 && R.maxEggs < 6.5, String(R.maxEggs));
   const e = R.eggs[0]; a.pos = { ...e.pos(), y: 1 }; R.step(1 / 120, {});

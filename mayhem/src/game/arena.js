@@ -11,7 +11,8 @@ export const MAPS = { gran: LAYOUT };
 for (const [p, L] of Object.entries(MAP_FILES)) MAPS[p.split('/').pop().replace('.json', '')] = L;
 
 import { superellipse, ArenaShape } from './arenaShape.js';
-import { worldOf } from './worlds.js';
+import { worldOf, worldKey } from './worlds.js';
+import { MapBits } from '../render/stageBits.js';
 import { STAGES, layoutOf } from './stages.js';
 import { SlabWorld } from './slabWorld.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
@@ -49,6 +50,7 @@ export class Arena {
     this.killY = this.layout.killY;
     this.spawns = this.layout.spawns.map((p) => new THREE.Vector3(...p));
     this._ambience();
+    if (!S) this.bits = new MapBits(worldKey(mapId), Math.max(...(this.lands || []).map((l) => l.b - l.cz), 6), this.root);
     this._colliders();
     this._interactive(assets);
     this._scatter(assets);
@@ -297,7 +299,7 @@ export class Arena {
 
   update(dt, t) {
     this._ambienceStep(dt, t);
-    this.clay?.update(dt); this.slabs?.update(dt, this.game);
+    this.clay?.update(dt); this.slabs?.update(dt, this.game); this.bits?.update(dt, this.game);
     if (this.blades) this.blades.rotation.z -= dt * 0.7;
     for (const b of this.bouncers) {
       // spring-damped squash after a bounce (claymation wobble)

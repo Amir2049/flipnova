@@ -114,7 +114,7 @@ export class Game {
     if (this.phys) {
       for (const f of this.fighters) f.dispose();
       this.items?.clear();
-      this.scene.remove(this.arena.root); this.arena.slabs?.dispose();
+      this.scene.remove(this.arena.root); this.arena.slabs?.dispose(); this.arena.bits?.dispose();
       this.vfx?.clear();
     }
     clearCraters();   // a fresh lump of arena clay

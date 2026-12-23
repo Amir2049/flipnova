@@ -874,7 +874,7 @@ const setup = () => {
       MIZAN.input('v0', {}); MIZAN.input('v1', {});
     },
     /** a giant of the road (road.js) against two who stand still; he does nothing by himself */
-    road(boss) { G.settings.boss = boss; S.fresh({ mode: 'giantroad' }); const B = G.match.rules.boss; B.isBot = false; G.bots.delete(B); B.invuln = 0; S.run(0.2); },
+    road(boss) { G.settings.boss = boss; S.fresh({ mode: 'giantroad' }); const B = G.match.rules.boss; B.isBot = false; G.bots.delete(B); B.invuln = 0; for (const it of [...G.items.list]) if (it.kind === 'bomb') G.items.remove(it); S.run(0.2); },
     place(i, x, z, yaw = 0) { MIZAN.place(i, x, z, yaw); S.run(0.1); },
     run(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let k = 0; k < n; k++) G.frame(1 / 60, false); },
     hold(i, inp, sec) { MIZAN.input('v' + i, inp); S.run(sec); MIZAN.input('v' + i, {}); },

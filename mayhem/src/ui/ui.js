@@ -179,7 +179,7 @@ export class UI {
       <b>The edge</b>: awake hands catch it. <b>JUMP</b> climbs, <b>PUNCH</b> pulls down whoever stands over you. Up there? Punch their fingers.<br><br>
       <b class="hh">GIANT ROAD</b> Thirteen giants, one after the other, alone or with friends. Knock his clay off and <b>pick it up before it crawls back to him</b>. With 20 you are a giant too, for ten seconds. Each of them has a rule of his own, and it gets worse. The faster, the better the medal.<br><br>
       <b class="hh">CLAY WORKSHOP</b> Build your own: a head, a body, arms and legs of anybody you like. The head brings the big move, the body the weight, the arms the punch, the legs the speed. Beat a giant and his parts are yours.<br><br>
-      <b class="hh">MINI GAMES</b> A different game every round, first to 5 stars. Last place picks a <b>twist</b> for the next one. <b class="hh">CLASSIC</b> Twenty-seven modes, pick one.<br><br>
+      <b class="hh">MINI GAMES</b> A different game every round, first to 5 stars. Last place picks a <b>twist</b> for the next one. <b class="hh">CLASSIC</b> Twenty-seven modes, pick one. In eight of them every round after the first is on a floor that breaks.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB taunt · Start pause
       <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Bot AI ported from Ballistica by Eric Froemling (MIT) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
@@ -387,6 +387,12 @@ export class UI {
     const text = [`<kbd>${this.keyFor('move')}</kbd> MOVE <kbd>${this.keyFor('punch')}</kbd> HIT THEM: THEIR CLAY FLIES OFF`, 'RUN OVER THE CLAY: IT STICKS TO YOU', `20 CLAY AND YOU TURN INTO A GIANT <i>${n}/20</i>`, !G ? '' : G === me ? 'SURVIVE UNTIL THE CLOCK RUNS OUT' : `<kbd>${this.keyFor('grab')}</kbd> AT THE GIANT: CLIMB HIM, PUNCH HIS HEAD`, `<kbd>${this.keyFor('grab')}</kbd> JUST BEFORE A FIST LANDS: IT IS YOURS`][this.tipStep];
     if (!text) { if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } return; }
     if (!this.tipEl?.isConnected) { this.tipEl = el('div', 'claytip'); this.layers.hud.append(this.tipEl); } if (this.tipEl.dataset.t !== text) { this.tipEl.dataset.t = text; this.tipEl.innerHTML = text; }
+  }
+  /** the little portrait lives: it flinches, sees stars, swings when he hangs, and a won round drops its star in */
+  _face(c, f) {
+    const s = !f.alive ? 'gone' : f.state === 'ledge' ? 'hang' : f.state === 'ko' ? 'dizzy' : ''; if (c.dataset.fs !== s) { c.classList.remove('gone', 'hang', 'dizzy'); if (s) c.classList.add(s); c.dataset.fs = s; }
+    const h = f.hp; if (h < (c._hp ?? h) - 12) { c.classList.remove('ouch'); void c.offsetWidth; c.classList.add('ouch'); } c._hp = h;
+    const w = this.g.match.wins.get(f) || 0; if (w > (c._w ?? w)) { const W = c.querySelector('.wins'); W.classList.remove('new'); void W.offsetWidth; W.classList.add('new'); } c._w = w;
   }
   _clayHud(m, dt) {
     const R = m.rules; this._clayTip(m, dt);
@@ -612,13 +618,14 @@ export class UI {
         if (g.input.touch.active && f === this._thumbs()) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); this._touchWords(f); }
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
-      this._headCard(c, f);
+      this._headCard(c, f); this._face(c, f);
       if (c.dataset.sk !== f.S.name) { c.dataset.sk = f.S.name; c.querySelector('.sig b').textContent = f.S.name; }
     });
     if (m.rules?.clayRules) this._clayHud(m, dt);
     const left = Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
     this.timerEl.textContent = m.rules?.coop ? m.rules.cardText() : m.rules?.teams ? `${m.rules.teamScore[0]} : ${m.rules.teamScore[1]}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-    this.timerEl.classList.toggle('hurry', left < 15);
+    this.timerEl.classList.toggle('hurry', left < 15); const sec = Math.ceil(left);
+    if (left < 10 && left > 0 && m.state === 'fight' && sec !== this._lastSec) { this.timerEl.classList.remove('beat'); void this.timerEl.offsetWidth; this.timerEl.classList.add('beat'); if (sec <= 5 && !g.attract && this.timerEl.style.visibility !== 'hidden') g.audio.play('countdown_tick', { vol: 0.5, pitch: 1.35 - sec * 0.05 }); } this._lastSec = sec;
     if (g.training) this.coach(g.training);
     if (m.state === 'intro' && !g.attract && !g.training && !m.pick && !m.rules?.boss) {
       const n = Math.ceil(m.introT - m.t);

@@ -408,3 +408,13 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .starnews.top { top: 8px; bottom: auto; pointer-events: none; }
 @media (max-height: 500px) { .starnews.top { left: auto; right: 6px; top: 6px; transform: none; padding: 3px 10px 4px 4px; gap: 5px; animation: none; } .starnews.top > div { display: none; } .starnews.top img { width: 32px; height: 32px; } .starnews.top .ast i { font-size: 15px; } }
 @media (min-height: 501px) { .stageline span { display: block; } .stageline b { margin: 0; } }
+
+/* the little portraits live (ui.js _face) */
+.card.ouch > img:first-child { animation: ouch .28s steps(6); } @keyframes ouch { 20% { transform: translate(-7px, -50%) rotate(-14deg) scale(.9, 1.12); } 60% { transform: translate(5px, -50%) rotate(9deg) scale(1.1, .92); } }
+.card.dizzy > img:first-child { animation: dizzy .7s ease-in-out infinite alternate; filter: saturate(.6); } @keyframes dizzy { from { transform: translateY(-50%) rotate(-13deg); } to { transform: translateY(-46%) rotate(13deg); } }
+.card.dizzy::after { content: '★ ★'; position: absolute; left: 13px; top: -4px; color: var(--gold); font-size: 13px; text-shadow: 0 1px 0 var(--ink); animation: stars .5s steps(4) infinite alternate; z-index: 2; } @keyframes stars { from { transform: translateX(-6px) rotate(-8deg); } to { transform: translateX(6px) rotate(8deg); } }
+.card.hang { transform-origin: 30px -6px; animation: hangcard .5s ease-in-out infinite alternate; } @keyframes hangcard { from { transform: rotate(-3.5deg) translateY(3px); } to { transform: rotate(3.5deg) translateY(3px); } }
+.card.gone > img:first-child { filter: grayscale(1) brightness(.8); transform: translateY(-42%) scale(.86); }
+.card .wins { display: inline-block; } .card .wins.new { animation: starin .5s cubic-bezier(.2, 1.7, .5, 1); } @keyframes starin { from { transform: translateY(-26px) scale(2.6) rotate(-40deg); } }
+.timer.beat { animation: beat .35s ease-out; } @keyframes beat { 30% { transform: translateX(-50%) rotate(-2deg) scale(1.22); } }
+@media (prefers-reduced-motion: reduce) { .card.ouch > img:first-child, .card.dizzy > img:first-child, .card.dizzy::after, .card.hang, .card .wins.new, .timer.beat { animation: none; } }
