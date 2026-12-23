@@ -94,12 +94,13 @@ export class Bot {
 
   step(dt) {
     const A = this.g.arena; if (!A.slabs) return this._step(dt);
-    A.shape.heavy = this.f.colossus; A.eyes = true; const o = this._step(dt); if (this.f.state === 'normal') this._footing(o); A.eyes = false; A.shape.heavy = false; return o;
+    this.f.clumsy = this.easy > 0.35; A.shape.heavy = this.f.colossus && !this.f.clumsy; A.eyes = true;      // an easy giant forgets how heavy he is: he walks wherever you are, and the floor gives way
+    const o = this._step(dt); if (this.f.state === 'normal') this._footing(o); A.eyes = false; A.shape.heavy = false; return o;
   }
   /** the floor of a stage (floor.js): off a slab that shakes; a giant off a cracked one. It takes him a moment to notice */
   _footing(o) {
     const f = this.f, g = this.g, t = f.body.translation(), S = g.arena.shape; if (!f.grounded || f.stun > 0 || S.safeDistance(t.x, t.z) > 0) { this.shookAt = null; return; }
-    this.shookAt ??= g.time + (f.colossus ? 0.3 + 0.7 * (1 - this.skill) : 0.2 + 0.5 * (1 - this.skill)) * (0.5 + g.rng.next()); if (g.time < this.shookAt) return;
+    this.shookAt ??= g.time + (f.colossus ? (f.clumsy ? 1.2 : 0.3) + 0.7 * (1 - this.skill) : 0.2 + 0.5 * (1 - this.skill)) * (0.5 + g.rng.next()); if (g.time < this.shookAt) return;
     const R = S.refuge(t.x, t.z), dx = R.x - t.x, dz = R.z - t.z, d = Math.sqrt(dx * dx + dz * dz) || 1; o.mx = dx / d; o.mz = dz / d; o.walk = false; o.punch = o.grab = o.bomb = false; if (S.edgeDistance(t.x + dx / d * 0.7, t.z + dz / d * 0.7) < 0) o.jump = !f.prev.jump;
   }
   _step(dt) {

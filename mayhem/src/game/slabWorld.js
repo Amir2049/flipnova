@@ -16,7 +16,7 @@ export class SlabWorld {
     this.arena = arena; this.id = id; this.S = STAGES[id]; this.F = new Floor(slabsOf(id), this.S.floor); this.shape = this.F.shape; this.life = new Life(id, this.S, this.F); this.mesh = new SlabMesh(this.F, id); this.set = new StageSet(id, this);
     arena.root.add(this.mesh.mesh, this.set.root); this.ode = null; this.idx = []; this.air = new Map(); this.said = {}; this.g = null;
     const W = arena.phys.world; W.gravity = { x: 0, y: this.S.gravity ?? -20, z: 0 };
-    this.cols = this.F.cells.map((c) => { const pts = []; for (const [y, s] of [[0, 1], [-1.4, 0.96]]) for (const [x, z] of c.poly) pts.push(c.cx + (x - c.cx) * s, y, c.cz + (z - c.cz) * s); return arena.phys.own(W.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setFriction(0.9).setCollisionGroups(GROUPS.world), arena.groundBody), { kind: 'ground' }); });
+    this.cols = this.F.cells.map((c) => { const pts = []; for (const [y, s] of [[0, 1], [-1.4, 0.96]]) for (const [x, z] of c.poly) pts.push(c.cx + (x - c.cx) * s, y, c.cz + (z - c.cz) * s); return arena.phys.own(W.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setFriction(0.9 * this.grip).setCollisionGroups(GROUPS.world), arena.groundBody), { kind: 'ground' }); });
   }
   /** how much of his grip somebody keeps (the iceberg) */
   get grip() { return this.S.slip ?? 1; }
@@ -30,6 +30,8 @@ export class SlabWorld {
 
   /** somebody's blow on the ground at c (feet or blast, world) */
   blow(c, what, by = null) { const f = this.g?.match; if (!f || f.state !== 'fight' || Math.abs(c.y) > 1.9) return 0; return this.F.hit(c.x, c.z, BLOWS[what], by); }
+  /** a body comes down like a bomb: thrown or blown that hard, it cracks what it lands on */
+  thump(f, vy) { if (vy > -9) return; const t = f.center(_p); this.blow({ x: t.x, y: 0, z: t.z }, 'body', f.lastHitBy || f); }
   /** a colossal move leaves its drawing in the floor: at most four slabs, never the one he stands on */
   mega(f, marks) {
     const m = this.g?.match; if (m?.state !== 'fight') return; const under = this.shape.cellAt(f.body.translation().x, f.body.translation().z), done = new Set(under ? [under.id] : []); let n = 0;
@@ -80,7 +82,8 @@ export class SlabWorld {
   _event(e, g) {
     const c = e.c, at = c && { x: c.cx, y: 0, z: c.cz }, A = g.audio;
     switch (e.type) {
-      case 'crack': A.play('crate_break', { pos: at, vol: 0.55, pitch: 0.7 }); this._dust(c, 5, g, 0.18); g.camera.shake(0.12); break;
+      case 'mend': this._dust(c, 3, g, 0.14); break;
+      case 'crack': this._dust(c, 5, g, 0.18); if (this.crackT === g.time) break; this.crackT = g.time; A.play('crate_break', { pos: at, vol: 0.55, pitch: 0.7 }); g.camera.shake(0.12); break;
       case 'shake': A.play('crate_hit', { pos: at, vol: 0.7, pitch: 0.55 }); A.play('ledge_slip', { pos: at, vol: 0.6, pitch: 0.6 }); this._dust(c, 7, g); if (e.by?.colossus && c.load > this.F.o.heavy) this._say('heavy', 11, 'TOO HEAVY!', 'the floor cannot carry a colossus', g, e.by); break;
       case 'cut': if (e.cells.length > 2) this._say('cut', 11, 'CUT OFF!', 'nothing holds that piece any more', g, null, 9); break;
       case 'drop': A.play('land_heavy', { pos: at, vol: 0.85, pitch: 0.55 }); A.play('crate_break', { pos: at, vol: 0.6, pitch: 0.5 }); this._dust(c, 10, g, 0.34); g.camera.shake(0.3); g.log('slab', { id: c.id, left: +this.F.left.toFixed(2), by: e.by?.name }); if (e.by) { const S = e.by.stats; if (S) S.slabs = (S.slabs || 0) + 1; } this.set.cheer(0.5); break;

@@ -476,7 +476,7 @@ export class Fighter {
     const dx = this.turn.nx * maxSpd, dz = this.turn.nz * maxSpd;
     // motor (ground only); idle brakes add (1 - min(1, 5|stick|)^3) * (1 - runGas) of brake force
     const idle = 1 - Math.pow(Math.min(1, mag * 5), 3);
-    const acc = (this.grounded ? (g.arena.slabs?.grip ?? 1) * TUNE.motorAccel + TUNE.brakeIdle * idle * (1 - this.runGas) : TUNE.accelAir) * dt;
+    const acc = (this.grounded ? (g.arena.slabs?.grip ?? 1) * (TUNE.motorAccel + TUNE.brakeIdle * idle * (1 - this.runGas)) : TUNE.accelAir) * dt;
     let ex = dx - v.x, ez = dz - v.z;
     const el = Math.hypot(ex, ez);
     if (this.stun <= 0 && el > acc) { ex *= acc / el; ez *= acc / el; }
@@ -842,6 +842,7 @@ export class Fighter {
     {   // thrown or blown up and coming down hard: splat
       const foot = this.os.footing > 0, vy = this.os.vel[1];
       if (foot && !this._koFoot && -this._koVy > 3.5) this.game.log('land', { who: this.name, speed: +(-this._koVy).toFixed(1), ko: true, thrown: !!this.lastHitT && this.game.time - this.lastHitT < 3 });
+      if (foot && !this._koFoot) this.game.arena.slabs?.thump(this, this._koVy);
       if (foot && !this._koFoot && -this._koVy >= FLAT.minSpeed) this._flatten(-this._koVy);
       this._koFoot = foot; this._koVy = vy;
     }
@@ -861,7 +862,7 @@ export class Fighter {
     // ragdoll thumps: a sharp upward change in velocity means the body just hit something
     const rv = this.ragdoll.velocity(_v2);
     if (this._ragVy !== undefined && this._ragVy < -3.5 && rv.y - this._ragVy > 3 && g.time - (this._thumpT || 0) > 0.18) {
-      this._thumpT = g.time;
+      this._thumpT = g.time; g.arena.slabs?.thump(this, this._ragVy);
       g.audio.play('body_impact', { pos: this.ragdoll.center(), vol: clamp(-this._ragVy / 10, 0.35, 1) });
     }
     this._ragVy = rv.y;

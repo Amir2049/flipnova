@@ -46,6 +46,7 @@ export class Hype {
 const n1 = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
 export const AWARDS = [
   ['toppled', 1, 'GIANT SLAYER', (n) => `brought down ${n === 1 ? 'a colossus' : n + ' giants'}`, 1.6], ['giants', 2, 'GROWING BOY', (n) => `was the colossus ${n} times`, 1.35], ['lumps', 25, 'CLAY HOARDER', (n) => `picked up ${n} lumps`, 1.0],
+  ['slabs', 5, 'DEMOLITION CREW', (n) => `broke ${n} pieces off the world`, 1.1],
   ['kos', 2, 'WRECKING BALL', (n) => n1(n, 'knock-out'), 1.3], ['falls', 2, "GRAVITY'S BEST FRIEND", (n) => `fell off ${n} times`, 1.2], ['ghost', 3, 'HAUNTED HOUSE', (n) => n1(n, 'pie') + ' from the other side', 1.25],
   ['taken', 700, 'PUNCHBAG', (n) => `took ${Math.round(n)} damage`, 1], ['bombs', 4, 'BOMB COLLECTOR', (n) => n1(n, 'bomb') + ' thrown', 1], ['throws', 2, 'BAGGAGE HANDLER', (n) => n1(n, 'throw'), 1.05],
   ['heads', 3, 'THE BARBER', (n) => `took ${n} heads clean off`, 1.4], ['worn', 2, 'TOTEM POLE', (n) => `wore ${n} heads that were not his`, 1.35], ['headless', 3, 'WHERE IS MY HEAD?', (n) => `lost it ${n} times`, 1.25],

@@ -245,7 +245,7 @@ export class Colossus extends RulesBase {
     const c = me || f.center(), G = this.giant || this.rising?.f, mine = this.n(f);
     const L = this._bestLump(f, c), foe = this._prey(f, c), fd = foe ? Math.hypot(foe.center().x - c.x, foe.center().z - c.z) : 99;
     if (f.colossus) {
-      const e = this.env.edge?.(c.x, c.z) ?? 9; if (e < 2.1) { const h = this.env.home?.(c.x, c.z) || [0, 0]; return { to: { x: h[0], z: h[1] }, speed: 1, jump: fd < 2.4 }; }   // away from the rim
+      const e = this.env.edge?.(c.x, c.z) ?? 9; if (e < (f.clumsy ? 0.5 : 2.1)) { const h = this.env.home?.(c.x, c.z) || [0, 0]; return { to: { x: h[0], z: h[1] }, speed: 1, jump: fd < 2.4 }; }   // away from the rim
       return foe ? { chase: foe, stomp: fd < 2.5 } : null;
     }
     const H = this.heads.goal(f, c);

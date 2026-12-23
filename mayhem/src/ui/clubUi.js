@@ -57,7 +57,7 @@ export const clubUi = {
   /** a star was earned: told at the end of the round, one at a time, over nothing that needs reading */
   _news(dt) {
     if (this.newsT > 0) { if ((this.newsT -= dt) <= 0) { this.newsEl?.remove(); this.newsEl = null; } return; } const A = this.g.album, s = this.g.match?.state; if (!A.news.length || this.g.replay?.playing || !(s === 'roundEnd' || s === 'results' || (s === 'intro' && !this.g.match.pick)) || this.g.attract) return;
-    const x = A.news.shift(), g = A.progress(x.c, x.i), E = (this.newsEl = el('div', 'starnews' + (x.gold ? ' gold' : ''))), I = el('img'), t = el('div'); I.src = this.portrait(x.c, x.gold ? GOLD : 0); const st = el('span', 'ast'); for (let k = 0; k < 3; k++) st.append(el('i', A.has(x.c, k) ? 'on' + (k === x.i ? ' new' : '') : '', '★'));
+    const x = A.news.shift(), g = A.progress(x.c, x.i), E = (this.newsEl = el('div', 'starnews' + (x.gold ? ' gold' : '') + (s === 'results' ? ' top' : ''))), I = el('img'), t = el('div'); I.src = this.portrait(x.c, x.gold ? GOLD : 0); const st = el('span', 'ast'); for (let k = 0; k < 3; k++) st.append(el('i', A.has(x.c, k) ? 'on' + (k === x.i ? ' new' : '') : '', '★'));
     t.append(el('b', '', x.gold ? `GOLD ${CHARACTERS[x.c].name} IS YOURS!` : `${CHARACTERS[x.c].name}: NEW STAR`), el('small', '', x.gold ? 'pick it like any other colour' : g.line)); E.append(I, t, st); this.root.append(E); this.newsT = x.gold ? 4.2 : 2.6;
     if (x.gold) this.g.audio.play('match_win', { vol: 0.9 }); else this.g.audio.play('powerup_pickup', { vol: 0.9, pitch: 1.3 });
   },

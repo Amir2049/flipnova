@@ -4,9 +4,12 @@
 // Render-free, kept on this device. A friend's link carries his fighter, not him: the game plays it.
 import { CHARACTERS } from './cast.js';
 import { mixOf, charDef, partOf } from './mix.js';
+import { MODES } from './modeCatalog.js';
 import { cleanName } from '../core/names.js';
 import { botLook, START } from './workshop.js';
 
+/** every title fight is on the next stage (stages.js), won or lost */
+export const TOUR = MODES.colossus.maps;
 /** three in the ring and one round: with four, or longer, the better one wins less often (measured, docs/specs/2026-12-23-the-belt-design.md) */
 export const TITLE = { fighters: 3, rounds: 1, plates: 10 };
 /** the straps: how many defences each one takes */
@@ -24,12 +27,14 @@ export class Belt {
   _load(k) { try { const v = JSON.parse(this.S.getItem(k)); return v && typeof v === 'object' && v.v === 1 ? this._clean(v) : null; } catch { return null; } }
   _clean(v) {
     const holder = who(v.holder) || { name: 'CROCO', key: 'croco', pal: 0, n: 0, friend: false }, mine = !!v.mine;
-    return { v: 1, mine, n: mine ? int(v.n, 999) : 0, best: int(v.best, 999), got: int(v.got, 9999), fights: int(v.fights, 99999), lost: int(v.lost, 99), holder, next: who(v.next), dare: who(v.dare), faces: (Array.isArray(v.faces) ? v.faces : []).map(who).filter(Boolean).slice(-TITLE.plates), beat: (Array.isArray(v.beat) ? v.beat : []).filter((c) => ALL.includes(c)) };
+    return { v: 1, mine, n: mine ? int(v.n, 999) : 0, best: int(v.best, 999), got: int(v.got, 9999), fights: int(v.fights, 99999), lost: int(v.lost, 99), holder, next: who(v.next), dare: who(v.dare), faces: (Array.isArray(v.faces) ? v.faces : []).map(who).filter(Boolean).slice(-TITLE.plates), beat: (Array.isArray(v.beat) ? v.beat : []).filter((c) => ALL.includes(c)), tour: TOUR.filter((s) => Array.isArray(v.tour) && v.tour.includes(s)) };
   }
   save() { try { const was = this.S.getItem(KEY); if (was) this.S.setItem(KEY + '.bak', was); this.S.setItem(KEY, JSON.stringify(this.d)); } catch { /* private mode: it lasts as long as the page */ } }
   get mine() { return this.d.mine; }
   get n() { return this.d.n; }
   get fresh() { return this.d.fights === 0; }
+  /** where the next title fight is */
+  get stage() { return TOUR[this.d.fights % TOUR.length]; }
   has(c) { return this.d.beat.includes(c); }
   /** who stands between you and the belt: a friend's fighter from his link, the next challenger, or the one who wears it */
   get rival() { const d = this.d; if (d.dare) return d.dare; if (!d.mine) return d.holder; if (!d.next) { d.next = this._pick(); this.save(); } return d.next; }
@@ -42,10 +47,10 @@ export class Belt {
   /** how good the rival is (0..1, ai.js): the first one is gentle, every defence is harder, losing several in a row softens it */
   get level() {
     const d = this.d, r = this.rival, up = r.friend ? 0.5 + 0.04 * Math.min(10, r.n) : d.mine ? 0.36 + 0.06 * d.n : 0.34 + 0.05 * Math.min(8, r.n);
-    return clamp((d.fights ? up : 0.26) - 0.08 * Math.min(4, d.lost), 0.2, 0.94);
+    return clamp((d.fights ? up : 0.22) - 0.08 * Math.min(4, d.lost), 0.2, 0.94);
   }
   /** how much the others play to the crowd instead of fighting (0..1, ai.js): a lot until you have won once, a little for the first defences, more after every fight you lose in a row */
-  get easy() { const d = this.d, base = d.got ? (d.mine ? 0.4 - 0.1 * d.n : 0.25) : 0.5; return clamp(Math.max(0, base) + 0.17 * Math.min(4, d.lost), 0, 1) * (d.best >= 6 ? 0.5 : 1); }
+  get easy() { const d = this.d, base = d.got ? (d.mine ? 0.4 - 0.1 * d.n : 0.25) : 0.72; return clamp(Math.max(0, base) + 0.17 * Math.min(4, d.lost), 0, 1) * (d.best >= 6 ? 0.5 : 1); }
   /** the third one in the ring: in the way, never better than the rival */
   get third() { return clamp(this.level - 0.2, 0.15, 0.6); }
   /**
@@ -53,9 +58,10 @@ export class Belt {
    * Returns { kind: 'won' | 'kept' | 'lost' | 'missed', n, was, rival, by, part, strap, record }
    */
   finish(winner) {
-    const d = this.d, rival = this.rival, prize = this.prize, was = d.n, wasMine = d.mine, wasStrap = strapOf(d.n); d.fights++; const N = { rival, by: null, part: null, strap: null, record: false, was };
+    const d = this.d, rival = this.rival, prize = this.prize, stage = this.stage, was = d.n, wasMine = d.mine, wasStrap = strapOf(d.n); d.fights++; const N = { rival, by: null, part: null, strap: null, record: false, was, stage, stamp: null, world: false };
     if (winner === 'me') {
       d.lost = 0; if (wasMine) d.n++; else { d.mine = true; d.n = 0; d.got++; d.faces = []; } d.faces = [...d.faces, rival].slice(-TITLE.plates);
+      if (!d.tour.includes(stage)) { d.tour.push(stage); N.stamp = stage; N.world = d.tour.length === TOUR.length; }
       if (prize) { d.beat.push(prize); N.part = prize; } N.kind = wasMine ? 'kept' : 'won'; if (strapOf(d.n) !== wasStrap && wasMine) N.strap = strapOf(d.n).name; if (d.n > d.best) { d.best = d.n; N.record = d.n > 1; } d.next = null;
     } else if (!winner) { N.kind = wasMine ? 'kept' : 'missed'; N.by = wasMine ? null : d.holder; N.draw = true; d.next = null; }
     else {

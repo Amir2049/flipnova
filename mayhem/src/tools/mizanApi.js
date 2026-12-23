@@ -1,4 +1,5 @@
 // MIZAN in-game API (window.MIZAN): lets automated tools drive, observe and measure the real game.
+import { STAGE_KEYS } from '../game/stages.js';
 import * as THREE from 'three';
 import { charDef } from '../game/mix.js';
 import { wear } from '../game/beltMesh.js';
@@ -14,7 +15,7 @@ export function installMizan(game, ui) {
     THREE,
     manual(on = true) { game.manual = on; },
     /** advance n render frames of dt seconds each (sim + render), deterministic */
-beltTools: { wear, charDef, shoot(U, m) { const S = new THREE.Scene(); S.environment = game.stage.envTex; S.environmentIntensity = 0.5; const a = new THREE.DirectionalLight(0xfff0d8, 3); a.position.set(-1.5, 2.5, 3); S.add(a, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1), m); const c = new THREE.PerspectiveCamera(30, 1, 0.1, 20); c.position.set(0.9, 1.25, 3.1); c.lookAt(0, 0.72, 0); return U._snap(S, c, 300, 300); } },
+stages: STAGE_KEYS, beltTools: { wear, charDef, shoot(U, m) { const S = new THREE.Scene(); S.environment = game.stage.envTex; S.environmentIntensity = 0.5; const a = new THREE.DirectionalLight(0xfff0d8, 3); a.position.set(-1.5, 2.5, 3); S.add(a, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1), m); const c = new THREE.PerspectiveCamera(30, 1, 0.1, 20); c.position.set(0.9, 1.25, 3.1); c.lookAt(0, 0.72, 0); return U._snap(S, c, 300, 300); } },
         step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) game.frame(dt, i === n - 1); return M.state(); },
     renderMs() { const t = performance.now(); game.render(1 / 60); game.stage.renderer.getContext().finish(); return performance.now() - t; },
     input(dev, s) { game.input.virtual.set(dev, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, ...s }); },

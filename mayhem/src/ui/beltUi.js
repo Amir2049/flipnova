@@ -2,7 +2,8 @@
 // before a title fight; what happened to the belt afterwards; the link a friend gets. Everything else the game has is one
 // step behind, under PLAY WITH FRIENDS and MORE.
 import * as THREE from 'three';
-import { TITLE, strapOf, nextStrap } from '../game/belt.js';
+import { TITLE, TOUR, strapOf, nextStrap } from '../game/belt.js';
+import { STAGES } from '../game/stages.js';
 import { makeBelt } from '../game/beltMesh.js';
 import { charDef, partOf } from '../game/mix.js';
 import { SIGNATURES } from '../game/signature.js';
@@ -11,7 +12,7 @@ import { PLAYER_COLORS } from '../game/game.js';
 import { BOSSES } from '../game/road.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 /** after a lost fight: one thing to try */
-const TIPS = ['Crates are full of clay. Break one early.', 'Somebody is a giant? {grab} at their back and hit the head from up there.', 'Ring glowing? Hold {punch} and let go: your big move.', 'Hit whoever has the most clay, before they get to 20.', 'A head on the ground? Pick it up: its big move is yours, once.', 'Falling off costs half your clay. Fight away from the edge.'];
+const TIPS = ['Cracked floor under a giant? He cannot stand on it. Slam or bomb what he walks on.', 'The middle of the floor never breaks. Everything else does.', 'Crates are full of clay. Break one early.', 'Somebody is a giant? {grab} at their back and hit the head from up there.', 'Ring glowing? Hold {punch} and let go: your big move.', 'Hit whoever has the most clay, before they get to 20.', 'A head on the ground? Pick it up: its big move is yours, once.', 'Falling off costs half your clay. Fight away from the edge.'];
 const times = (n, s) => `${n} ${s}${n === 1 ? '' : 'S'}`, up = (s) => String(s).toUpperCase();
 
 export const beltUi = {
@@ -29,6 +30,8 @@ export const beltUi = {
     if (B.d.dare) return ['TITLE FIGHT!', `${name} sent you a challenge`]; if (B.mine) return ['DEFEND THE BELT', `${B.n ? `It is yours, defended ${B.n}×` : 'It is yours'}. ${name} is coming for it.`];
     return B.d.got ? ['TAKE IT BACK', `${name} has your belt`] : ['FIGHT FOR THE BELT', `${name} has it. One won fight and it is yours.`];
   },
+  /** the world tour: one stamp for every stage you have won on. now: where the next fight is */
+  _tour(now, fresh) { const T = el('div', 'tour'), d = this.g.belt.d; for (const s of TOUR) { const i = el('i', d.tour.includes(s) ? 'on' : ''); i.style.setProperty('--c', STAGES[s].color); if (s === now) i.classList.add('now'); if (s === fresh) i.classList.add('new'); i.title = STAGES[s].name; T.append(i); } return T; },
   _titleMenu() {
     const g = this.g, B = g.belt, [big, line] = this._beltWords(), W = el('div', 'menu beltmenu'), pic = el('img', 'beltpic'); pic.src = this.beltPic(B.mine ? B.n : B.rival.n); pic.alt = '';
     const go = this.button(big, () => (B.fresh && !B.d.dare ? this.startTitle() : this.beltCard())), fr = this.button('PLAY WITH FRIENDS', () => this.friends()), more = this.button('MORE', () => this.more()); go.classList.add('hero');
@@ -58,6 +61,7 @@ export const beltUi = {
     const pick = el('div', 'netpick'), turn = (by) => () => { this.g.audio.play('ui_hover'); const s = this._mine('all'); Object.assign(s, this.turnChar(s, by)); g.net.keep(s); this.beltCard(); this.nav.i = by < 0 ? 1 : 2; this._focus(); }, mini = (t, label, fn) => { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = fn; pick.append(b); return b; };
     const ps = [mini('◀', 'previous fighter', () => this.whole(turn(-1))), mini('▶', 'next fighter', () => this.whole(turn(1))), mini('🛠', 'build a fighter', () => this.whole(() => { this.g.audio.play('ui_click'); this.workshop('belt'); }))]; a.append(pick);
     row.append(a, mid, side(r.key, r.pal, up(r.name), r.friend ? `${R.name}, played by the game` : SIGNATURES[partOf(r.key, 'h')].name, 'him')); p.append(row);
+    const S = STAGES[B.stage], at = el('div', 'stageline'); at.style.setProperty('--c', S.color); at.append(el('b', '', S.name), el('span', '', S.rule), this._tour(B.stage)); p.append(at);
     const prize = B.prize, st = B.mine ? nextStrap(B.n) : null; p.append(el('div', 'stake', B.mine ? 'Win and it stays yours. Whoever wins this fight wears the belt.' : 'Win this fight and the belt is yours.')); if (prize || st) p.append(el('div', 'prize', [prize ? `Win: ${charDef(prize).name}'s parts for your workshop` : '', st ? `${times(st.n - B.n, 'more defence').toLowerCase()}: the ${st.name.toLowerCase()} strap` : ''].filter(Boolean).join('  ·  ')));
     const go = this.button('FIGHT! ▶', () => this.startTitle()), no = this.button(dare ? 'NOT NOW' : '◀ BACK', () => { if (dare) B.refuse(); this.title(); }, 'small'); go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); const bar = el('div', 'row-btns'); bar.append(no, go); p.append(bar); L.append(p); this.setNav([go, ...ps, no]); this.show('title'); this.mode = 'sub';
   },
@@ -81,8 +85,8 @@ export const beltUi = {
     p.classList.add('beltres', good ? 'good' : 'bad'); const h = el('h2', '', H), pic = el('img', 'beltpic'); pic.src = this.beltPic(good ? B.n : N.by?.n ?? 0); p.append(h, pic);
     if (good) { const F = el('div', 'faces'); for (const f of B.d.faces.slice(-7)) { const I = el('img'); I.src = this.portrait(f.key, f.pal); I.title = f.name; F.append(I); } p.append(F); } else if (N.kind === 'lost') p.append(el('div', 'stake', N.was ? `You held it for ${times(N.was, 'defence').toLowerCase()}. Your record: ${B.d.best}` : 'It was yours for one fight.'));
     if (!good) p.append(el('div', 'tryit', TIPS[(B.d.fights - 1) % TIPS.length].replace('{grab}', this.keyFor('grab')).replace('{punch}', this.keyFor('punch'))));
-    for (const t of [N.record && `NEW RECORD: ${B.n} IN A ROW`, N.strap && `THE ${N.strap} STRAP!`, N.part && `${charDef(N.part).name}'S PARTS ARE YOURS`]) if (t) p.append(el('div', 'won', t));
-    const row = el('div', 'nextup'), I = el('img'); I.src = this.portrait(next.key, next.pal); const t = el('div'); t.append(el('small', '', B.mine ? 'NEXT CHALLENGER' : 'WEARS IT NOW'), el('b', '', up(next.name))); row.append(I, t); p.append(row);
+    if (good) p.append(this._tour(null, N.stamp)); const news = el('div', 'wons'); p.append(news); for (const t of [N.world && 'WORLD CHAMPION! YOU WON ON ALL SIX', N.stamp && !N.world && `${STAGES[N.stamp].name}: CONQUERED (${B.d.tour.length} OF ${TOUR.length})`, N.record && `NEW RECORD: ${B.n} IN A ROW`, N.strap && `THE ${N.strap} STRAP!`, N.part && `${charDef(N.part).name}'S PARTS ARE YOURS`]) if (t) news.append(el('div', 'won', t));
+    const row = el('div', 'nextup'), I = el('img'); I.src = this.portrait(next.key, next.pal); const t = el('div'); t.append(el('small', '', B.mine ? 'NEXT CHALLENGER' : 'WEARS IT NOW'), el('b', '', up(next.name)), el('small', 'where', `at ${STAGES[B.stage].name}`)); t.lastChild.style.setProperty('--c', STAGES[B.stage].color); row.append(I, t); p.append(row);
     const send = B.mine ? [this.button('SEND IT TO A FRIEND', () => this.sendBelt(send[0]))] : []; return [this.button(B.mine ? 'DEFEND IT ▶' : B.d.got ? 'TAKE IT BACK ▶' : 'TRY AGAIN ▶', () => this.startTitle()), ...send, this.button('TITLE', () => { this.g.match = null; this.title(); })];
   },
   sendBelt(b) { const m = this._self(), B = this.g.belt; this._send(b, this._link('belt', B.code(m.name, m.key, m.pal)), 'I have the belt. Come and take it!', 'SEND IT TO A FRIEND'); },

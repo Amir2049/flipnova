@@ -8,8 +8,8 @@ export class Life {
   /** folk: [{ x, z, n (clay), up (standing somewhere it could reach him) }] */
   step(dt, folk) {
     if (!this.S) return; this.t -= dt; const S = this.S, G = this.F.shape;
-    if (this.phase === 'hunt') {                                       // a bump runs under the floor after him, slower than he runs
-      const q = this._pick(folk); if (q) { const dx = q.x - this.at.x, dz = q.z - this.at.z, d = Math.sqrt(dx * dx + dz * dz), k = Math.min(1, 5.4 * dt / (d || 1)); this.at.x += dx * k; this.at.z += dz * k; }
+    if (this.phase === 'hunt') {                                       // a bump runs under the floor after him, from one side to the other in the time it has
+      const q = this._pick(folk); if (q) { const dx = q.x - this.at.x, dz = q.z - this.at.z, d = Math.sqrt(dx * dx + dz * dz), k = Math.min(1, 7 * dt / (d || 1)); this.at.x += dx * k; this.at.z += dz * k; }
     }
     if (this.t > 0) return;
     if (this.phase === 'wait') { const q = this._pick(folk); if (!q) { this.t = 0.5; return; } this.n++; if (S.hunt) { const e = this._far(q); this.at = { x: e.x, z: e.z }; this._go('hunt', S.hunt); } else { this.at = { x: q.x, z: q.z }; this._go('aim', S.warn); } }

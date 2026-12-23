@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { cutSlabs, lump, Floor, SlabShape, BLOWS, FLOOR } from '../src/game/floor.js'; import { RNG } from '../src/core/rng.js';
+import { cutSlabs, lump, Floor, SlabShape, BLOWS, FLOOR } from '../src/game/floor.js'; import { Life } from '../src/game/stageLife.js'; import { STAGES, slabsOf } from '../src/game/stages.js'; import { RNG } from '../src/core/rng.js';
 const make = (seed = 3, o) => { const r = new RNG(seed); return new Floor(cutSlabs(lump(8, 6.3, 20, 0.05, r), 2.25, r, 2.6), o); };
 const outer = (F) => F.cells.filter((c) => !c.solid && c.nb.includes(-1)).sort((a, b) => b.cx - a.cx)[0];
 const run = (F, s) => { for (let i = 0; i < s * 120; i++) F.step(1 / 120); };
@@ -31,4 +31,17 @@ test('clay grows back from the heart outwards, and ice by itself', () => {
 test('bots are led round a hole', () => {
   const F = make(9), S = F.shape; const mid = F.cells.filter((c) => !c.solid && !c.nb.includes(-1)).sort((a, b) => b.cx - a.cx)[0]; F.hit(mid.cx, mid.cz, { r: 0.01, core: 1 }); run(F, 1); const far = outer(F); let x = 0, z = 0, n = 0; const to = [far.cx, far.cz];
   while (Math.hypot(to[0] - x, to[1] - z) > 0.3 && n++ < 900) { const w = S.route(x, z, ...to) || { x: to[0], z: to[1] }, d = Math.hypot(w.x - x, w.z - z) || 1; x += (w.x - x) / d * 0.05; z += (w.z - z) / d * 0.05; assert.ok(S.inside(x, z), `fell at ${x} ${z}`); } assert.ok(n < 900);
+});
+
+test('a colossus is born: the floor around him cracks but holds; he comes apart: it closes again', () => {
+  const F = make(), n = F.quake(0, 0, 5.4, 'him'); assert.ok(n > 5); assert.equal(F.cells.filter((c) => c.state === 'crack').length, n); assert.ok(F.cells.every((c) => !c.solid || c.state === 'ok')); assert.equal(F.quake(0, 0, 5.4), 0, 'a crack is not cracked twice'); run(F, 3); assert.equal(F.left, 1, 'nothing falls by itself');
+  const c = F.cells.find((c) => c.state === 'crack'); assert.equal(F.mend(), n); assert.equal(c.state, 'ok'); F.hit(c.cx, c.cz, { r: 0.01 }); assert.equal(c.state, 'crack', 'as good as new');
+});
+
+test('the volcano aims at whoever has the most clay, the worm at whoever is nearest the edge, on a beat and never without a warning', () => {
+  const run = (id, folk, T = 40) => { const F = new Floor(slabsOf(id), STAGES[id].floor), L = new Life(id, STAGES[id], F), ev = []; for (let t = 0; t < T; t += 1 / 120) { L.step(1 / 120, folk); for (const e of L.drain()) ev.push({ ...e, t }); } return ev; };
+  const folk = [{ x: 1, z: 0, n: 9, up: true }, { x: -5, z: 0, n: 4, up: true }, { x: 7, z: 0, n: 30, up: false }];
+  const V = run('volcano', folk), aim = V.filter((e) => e.type === 'aim'), hit = V.filter((e) => e.type === 'hit'); assert.ok(aim.length >= 4); assert.ok(aim.every((e) => e.x === 1 && e.z === 0)); hit.forEach((h, i) => { assert.ok(h.t - aim[i].t > 1.5, 'time to walk away'); assert.equal(h.x, aim[i].x); });
+  const W = run('desert', folk), w = W.find((e) => e.type === 'hit'); assert.ok(w && w.x < -3, 'the one at the edge'); assert.equal(run('cake', folk).length, 0); assert.deepEqual(run('desert', folk), W, 'no dice');
+  assert.equal(run('volcano', [{ x: 0, z: 0, n: 9, up: false }]).length, 0, 'nobody there, nothing to shoot at');
 });

@@ -1,4 +1,5 @@
 // Game orchestrator: fixed-step simulation (120 Hz), render at display rate, match/round flow.
+import { FLOOR } from './floor.js';
 import { pickPowerup } from './powerups.js';
 import { KilnJars } from './kiln.js';
 import * as THREE from 'three';
@@ -166,7 +167,7 @@ export class Game {
     this.training?.dispose(); this.training = training ? new Training(this) : null;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
-    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? this.forceStage || maps[(title ? this.belt.d.fights : carry?.round || 0) % maps.length] : MODES[mode].map);      // COLOSSUS: a new world every round
+    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? this.forceStage || (title ? this.belt.stage : maps[(carry?.round || 0) % maps.length]) : MODES[mode].map);      // COLOSSUS: a new world every round
     this.timers = [];
     this.timeScale = 1;
     this.attract = attract;
@@ -463,6 +464,7 @@ export class Game {
     for (const e of rules.drain()) {
       this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state, team: e.team, pts: e.pts, n: e.n, left: e.left, place: e.place, lap: e.lap, how: e.how });
       if ((e.type === 'toppled' || e.type === 'beaten') && e.by) this.lastKO = { v: e.f, by: e.by, hitT: e.f.lastHitT, t: this.time };
+      if (this.arena.slabs && e.f) { const F = this.arena.slabs.F, p = e.f.center(); if (e.type === 'colossus') F.quake(p.x, p.z, FLOOR.quake, e.f); else if (e.type === 'toppled') { F.mend(); F.heal(FLOOR.heal); } }      // he is born and the world cracks; he falls apart and it closes again
       if (this.colo?.event(e) || this.training?.event(e) || this._portedEvent(e)) continue;
       if (e.type === 'kill') { this.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.3 }); this.ui?.toast?.(e.f, `${e.score}/${e.of}`, 'score'); }   // _dingsound + set_score_text
       else if (e.type === 'selfkill') this.ui?.toast?.(e.f, '-1', 'dmg');

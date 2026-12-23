@@ -7,7 +7,7 @@
 // No powers, no dice of its own: every browser must cut and break the same floor to the last bit.
 import { ArenaShape } from './arenaShape.js';
 
-export const FLOOR = { warn: 0.7, cut: 1.15, heavy: 0.55, wear: 1.3, rise: 0.9, heal: 5, credit: 3, depth: 1.5 };
+export const FLOOR = { quake: 5.2, warn: 0.7, cut: 1.15, heavy: 0.55, wear: 1.3, rise: 0.9, heal: 5, credit: 3, depth: 1.5 };
 /** what cracks it. r: how far round the blow; core: extra on the slab right under it */
 export const BLOWS = { bomb: { r: 1.05, core: 1 }, slam: { r: 0.25 }, heavySlam: { r: 0.9 }, stomp: { r: 0.8 }, mega: { r: 1.5 }, body: { r: 0.1 }, life: { r: 0.2, core: 1 } };
 
@@ -103,6 +103,10 @@ export class Floor {
   }
   /** a giant's weight: a whole slab cracks under him after a moment, and a cracked one does not hold him for long. Only the heart carries him */
   weigh(x, z, dt, by) { const c = this.shape.cellAt(x, z); if (this.frozen || !c || c.solid || !firm(c)) return; c.load += dt; if (c.state === 'ok') { if (c.load > this.o.wear) this._hurt(c, 1, by); return; } if (c.load > this.o.heavy) { this._shake(c, this.o.warn * 0.6, by); this._holds(by); } }
+  /** a colossus is born: every whole slab around him cracks, none of them falls */
+  quake(x, z, r, by) { let n = 0; if (this.frozen) return 0; for (const c of this.cells) if (!c.solid && c.state === 'ok' && (c.cx - x) * (c.cx - x) + (c.cz - z) * (c.cz - z) < r * r) { this._hurt(c, 1, by); n++; } return n; }
+  /** and when he comes apart his clay closes the cracks */
+  mend() { let n = 0; for (const c of this.cells) if (c.state === 'crack') { c.state = 'ok'; c.load = 0; c.by = null; this.events.push({ type: 'mend', c }); n++; } if (n) this.shape.refresh(); return n; }
   /** clay grows back next to what is left, nearest the heart first */
   heal(n) {
     const L = this.cells.filter((c) => c.state === 'gone' && c.nb.some((k) => k >= 0 && firm(this.cells[k]))).sort((a, b) => a.cx * a.cx + a.cz * a.cz - b.cx * b.cx - b.cz * b.cz || a.id - b.id).slice(0, n);

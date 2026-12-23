@@ -4,12 +4,12 @@ import { RNG } from '../core/rng.js';
 import { cutSlabs, lump } from './floor.js';
 
 export const STAGES = {
-  cake: { name: 'THE CAKE', rule: 'Big blows break the floor', seed: 11, a: 8.4, b: 6.5, n: 26, wob: 0.03, size: 2.35 },
-  volcano: { name: 'THE VOLCANO', rule: 'It shoots at whoever has the most clay', seed: 5, a: 8.7, b: 6.7, n: 13, wob: 0.12, size: 2.4, life: { first: 7, beat: 8, warn: 1.6, r: 1.25, dmg: 95 } },
-  ice: { name: 'THE ICEBERG', rule: 'Slippery! Broken ice freezes over again', seed: 8, a: 8.8, b: 6.8, n: 11, wob: 0.14, size: 2.3, floor: { back: 9 }, slip: 0.16 },
-  moon: { name: 'THE MOON', rule: 'Low gravity: everybody flies', seed: 4, a: 8.8, b: 6.7, n: 22, wob: 0.04, size: 2.5, gravity: -9 },
-  jelly: { name: 'THE JELLY', rule: 'It bounces. Slam to throw them sky high', seed: 21, a: 8.4, b: 6.5, n: 24, wob: 0.04, size: 2.5, bounce: { min: 3, k: 0.72, add: 2.4, max: 8.6 }, lift: 2.1 },
-  desert: { name: "THE WORM'S DESERT", rule: 'He comes up under whoever is nearest the edge', seed: 15, a: 8.8, b: 6.8, n: 15, wob: 0.1, size: 2.4, life: { first: 8, beat: 10, hunt: 1.5, warn: 0.7, r: 1.2, dmg: 90 } },
+  cake: { color: '#ff8fb8', name: 'THE CAKE', rule: 'Big blows break the floor', seed: 11, a: 8.4, b: 6.5, n: 26, wob: 0.03, size: 2.35 },
+  volcano: { color: '#ff7a33', name: 'THE VOLCANO', rule: 'It shoots at whoever has the most clay', seed: 5, a: 8.7, b: 6.7, n: 13, wob: 0.12, size: 2.4, life: { first: 7, beat: 8, warn: 1.6, r: 1.25, dmg: 95 } },
+  ice: { color: '#7fd0ff', name: 'THE ICEBERG', rule: 'Slippery! Broken ice freezes over again', seed: 8, a: 8.8, b: 6.8, n: 11, wob: 0.14, size: 2.3, floor: { back: 9 }, slip: 0.16 },
+  moon: { color: '#cfc6ff', name: 'THE MOON', rule: 'Low gravity: everybody flies', seed: 4, a: 8.8, b: 6.7, n: 22, wob: 0.04, size: 2.5, gravity: -9 },
+  jelly: { color: '#b98cff', name: 'THE JELLY', rule: 'It bounces. Slam to throw them sky high', seed: 21, a: 8.4, b: 6.5, n: 24, wob: 0.04, size: 2.5, bounce: { min: 3, k: 0.72, add: 2.4, max: 8.6 }, lift: 2.1 },
+  desert: { color: '#ffc24a', name: "THE WORM'S DESERT", rule: 'He comes up under whoever is nearest the edge', seed: 15, a: 8.8, b: 6.8, n: 15, wob: 0.1, size: 2.4, life: { first: 8, beat: 10, hunt: 1.5, warn: 0.7, r: 1.2, dmg: 90 } },
 };
 export const STAGE_KEYS = Object.keys(STAGES);
 export const HEART = 2.7;       // everything this near the middle never breaks
