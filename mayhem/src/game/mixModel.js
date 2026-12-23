@@ -38,6 +38,10 @@ function cut(scene, key, part) {
   const R = { list: out, loose, top: TOP[part].map((n) => B.get(n).getWorldPosition(new THREE.Vector3())) }; _cut.set(id, R); return R;
 }
 
+/** the materials of a part, the biggest first: [name, triangles, colour] */
+export function partMats(chars, key, part) {
+  const N = new Map(); for (const q of cut(chars[key].scene, key, part).list) { const n = q.mat.name.replace(/^clay_/, ''), o = N.get(n) || [n, 0, q.mat.color]; o[1] += q.index.count / 3; N.set(n, o); } return [...N.values()].sort((a, b) => b[1] - a[1]);
+}
 /** only his head: a group with its neck at the origin, his face bones under it (headsFx.js moves them) */
 export function buildHead(chars, key) {
   const neck = bonesOf(SkeletonUtils.clone(chars[key].scene)).get('neck'), root = new THREE.Group(), K = cut(chars[key].scene, key, 'h'); neck.removeFromParent(); neck.position.set(0, 0, 0);

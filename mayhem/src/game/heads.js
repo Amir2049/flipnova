@@ -32,7 +32,7 @@ export class Heads {
     if (f.headless || this.of(f)) return null; const C = this.R.clay.get(f), k = Math.max(0, Math.min(most, C.base - this.R.least(f))), c = f.center(), r = this.R.rng;
     for (let i = 0; i < k; i++) C.pop(); f.headless = true;
     const s = HEAD.out * (0.8 + 0.5 * r.next()), h = { id: this.id++, owner: f, k, big, size: sizeOf(f), x: c.x, y: c.y + 0.7 * sizeOf(f), z: c.z, vx: Math.sin(yaw) * s, vy: HEAD.up * (0.9 + 0.25 * r.next()), vz: Math.cos(yaw) * s, landed: false, age: 0, lie: 0, on: null, t: 0, going: false, bumps: 0 };
-    this.list.push(h); this.R._fit(f); if (by?.stats && by !== f) by.stats.heads = (by.stats.heads || 0) + 1; this.R.events.push({ type: 'headoff', f, by: by && by !== f ? by : null, big, k }); return h;
+    this.list.push(h); this.R._fit(f); if (f.stats) f.stats.headless = (f.stats.headless || 0) + 1; if (by?.stats && by !== f) by.stats.heads = (by.stats.heads || 0) + 1; this.R.events.push({ type: 'headoff', f, by: by && by !== f ? by : null, big, k }); return h;
   }
   shower(f, by, yaw) {
     const c = f.center(), n = f.hats.length, r = this.R.rng; for (const h of [...f.hats]) { this._leave(h, false); const a = yaw + (r.next() - 0.5) * 1.8, s = HEAD.out * (0.7 + 0.6 * r.next()); Object.assign(h, { x: c.x, y: c.y + 0.9 * sizeOf(f), z: c.z, vx: Math.sin(a) * s, vy: HEAD.up * (0.85 + 0.3 * r.next()), vz: Math.cos(a) * s, landed: false, age: 0, lie: 0, from: f }); }

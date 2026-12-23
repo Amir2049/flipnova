@@ -6,6 +6,8 @@ import { hostWire, joinWire, localWire, newCode, cleanCode } from './transport.j
 import { dice } from '../core/rng.js';
 import { loadOdeSpaz } from '../game/odeSpaz.js';
 import { CHARACTERS } from '../game/assets.js';
+import { mixOf, charDef } from '../game/mix.js';
+import { botLook } from '../game/workshop.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { MODES, MODE_KEYS } from '../game/modeCatalog.js';
 import { Bot } from '../game/ai.js';
@@ -19,7 +21,7 @@ const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 export class Online {
   constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.q = new URLSearchParams(location.search); this.slots = [this._slot(), null]; this.opts = { mode: 0, boss: 0, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
   _slot() { let s = {}; try { s = JSON.parse(localStorage.getItem('mayhem.online') || '{}'); } catch { /* private mode */ } return this._cleanSlot(s); }
-  _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), pal: int(s.pal, 6), name: cleanName(s.name), ready: !!s.ready }; }
+  _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), mix: mixOf(s.mix) ? s.mix : '', pal: int(s.pal, 6), name: cleanName(s.name), ready: !!s.ready }; }
   _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -2 && o.mode < MODE_KEYS.length ? o.mode : 0, boss: int(o.boss, BOSSES.length), bots: int(o.bots, 3), lives: Math.max(1, int(o.lives, 5)), rounds: Math.max(1, int(o.rounds, 4)) }; }
   get mine() { return this.slots[this.me]; }
 
@@ -93,11 +95,11 @@ export class Online {
   }
   /** a clean table, the same on both sides, and the cards from one seed */
   _deal(cfg, carry = null) {
-    const g = this.g, C = (s, i, bot) => { const ck = CHAR_KEYS[s.char]; return { name: s.name || (bot ? 'BOT ' + (i + 1) : 'P' + (i + 1)), charKey: ck, palette: CHARACTERS[ck].palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], isBot: bot, device: bot ? null : 'net' + i }; };
-    const players = cfg.slots.map((s, i) => C(this._cleanSlot(s), i, false)); for (let b = 0; b < int(cfg.bots, 3); b++) { const i = 2 + b; players.push(C({ char: (cfg.seed + 5 * b + 3) % CHAR_KEYS.length, pal: i % 4 }, i, true)); }
+    const g = this.g, C = (s, i, bot) => { const ck = s.mix || CHAR_KEYS[s.char]; return { name: s.name || (bot ? 'BOT ' + (i + 1) : 'P' + (i + 1)), charKey: ck, palette: charDef(ck).palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], isBot: bot, device: bot ? null : 'net' + i }; };
+    const players = cfg.slots.map((s, i) => C(this._cleanSlot(s), i, false)); for (let b = 0; b < int(cfg.bots, 3); b++) { const i = 2 + b; let s = ((cfg.seed >>> 0) % 2147483646 + 1 + b * 7919) % 2147483646 + 1; const look = botLook(() => ((s = (s * 48271) % 2147483647) / 2147483647), players.map((p) => p.charKey)); players.push(C({ char: Math.max(0, CHAR_KEYS.indexOf(look.char)), mix: mixOf(look.char) ? look.char : '', pal: look.pal }, i, true)); }      // from the seed: both see the same ones
     if (players[0].name === players[1].name) players[1].name += ' 2';
     for (const k of RULES) if (k in cfg.rules) g.settings[k] = cfg.rules[k]; g.setStopMotion(24); if (cfg.list) g.party = cfg.list.slice();
-    g.rng.s = cfg.seed >>> 0 || 1; dice.s = (cfg.seed ^ 0x9e3779b9) >>> 0 || 1; g.time = 0; g.clock = 0; g._acc = 0; g._odeAcc = 0; g.hitStopT = 0; g.paused = false; g.events.length = 0; g.match = null; g.attract = false;
+    g.rng.s = cfg.seed >>> 0 || 1; dice.s = (cfg.seed ^ 0x9e3779b9) >>> 0 || 1; g.time = 0; g.clock = 0; g._acc = 0; g._odeAcc = 0; g.hitStopT = 0; g.paused = false; g.events.length = 0; g.match = null; g.attract = false; g.bench = null;
     g.input.net = [{ mx: 0, mz: 0 }, { mx: 0, mz: 0 }]; g.startMatch(players, { carry }); this.ui.mode = 'match'; this.ui.nav = null; this.ui.show('hud');
   }
   _stop(goOn) {

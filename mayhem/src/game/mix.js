@@ -30,7 +30,7 @@ const _defs = new Map(), r2 = (v) => Math.round(v * 100) / 100;
 export function charDef(key) {
   const own = CHARACTERS[key]; if (own) return own; const M = mixOf(key); if (!M) return CHARACTERS.titan;
   let d = _defs.get(key); if (d) return d; const [h, b, a, l] = PARTS.map((p) => CHARACTERS[M[p]]);
-  d = { name: mixName(M), tagline: `${h.name} head, ${b.name} body, ${a.name} arms, ${l.name} legs`, speed: r2(Math.max(0.9, l.speed - 0.45 * Math.max(0, b.mass - l.mass))), power: r2(a.power - 0.55 * Math.max(0, a.mass - b.mass)), mass: b.mass, girth: b.girth, scale: 1, palettes: Array(PALS).fill(Object.freeze({})), mix: M };
+  d = { name: mixName(M), tagline: [...new Set([h.name, b.name, a.name, l.name])].join(' + '), speed: r2(Math.max(0.9, l.speed - 0.45 * Math.max(0, b.mass - l.mass))), power: r2(a.power - 0.55 * Math.max(0, a.mass - b.mass)), mass: b.mass, girth: b.girth, scale: 1, palettes: Array(PALS).fill(Object.freeze({})), mix: M };
   if (_defs.size > 400) _defs.clear(); _defs.set(key, d); return d;
 }
 const _per = new Map();

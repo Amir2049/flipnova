@@ -33,6 +33,9 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 | COLOSSUS (the main game) | `colossus.js` (all rules, render-free; a body of n lumps is an entry `clay` in the `EffectSet`: size, knock, power, move, reach), `colossusFx.js` (draws and announces the rules' events), helpers in `modeWorld.js` (`floor`, `rim`, `shock`, `fall`, `crowd`) |
 | GIANT ROAD | `road.js` (`GiantRoad extends Colossus`: `BOSSES`, `ROAD`, render-free), `roadBook.js` (medals, saved as `mayhem.road` with a copy), `roadFx.js` (ice, steam, whirlpool, sounds, headlines), `ui/roadUi.js` (the road, the card, the bar, the result). The giant is the last fighter, `f.boss`, team 1; his bot has the `skill` of `BOSSES`; the small ones are `modeWorld.mob` |
 | Climb and catch | `climb.js` (`Ride`, `Reach`; state `'ride'`, body parked like on the ledge: ask `f.parked`), `catch.js` (`Hands`), `mega.js` (the thirteen signatures of a giant: waves, cracks, traps) |
+| Heads off | `heads.js` (`Heads`, numbers in `HEAD`, render-free: off, flying, worn, used, on the way home; its clay is `Clay.hats` / the head's `k`), `headsFx.js` (the loose heads, which copy the face bones of their body every frame, the tower, the stump, headlines). `fighter.wearMove(key, big)` lends a big move, `f.isMega` says whether it is a colossal one |
+| Mixed fighters | `cast.js` (the thirteen), `mix.js` (key, stats, persona, name), `mixModel.js` (cuts each model by bone weights into head, body, arms, legs, and joins four of them on the body's skeleton, with a short neck where one is missing and trousers tucked in) |
+| Clay Workshop | `workshop.js` (three fighters, saved as `mayhem.workshop` with a copy; which parts are open), `render/turntable.js` (its own small scene, drawn instead of the game while `game.bench` is set), `ui/workshopUi.js` |
 | Tests | `tests/*.test.mjs` (node), `mizan/*.mjs` (Playwright: scenarios, smoke, bots, shots) |
 
 ## How a new system plugs in

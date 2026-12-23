@@ -18,6 +18,8 @@ import { GHOST, RETURNS } from '../game/ghosts.js';
 import { onlineUi } from './onlineUi.js';
 import { clubUi } from './clubUi.js';
 import { roadUi } from './roadUi.js';
+import { workshopUi } from './workshopUi.js';
+import { botLook } from '../game/workshop.js';
 import { BOSSES } from '../game/road.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS);
@@ -111,6 +113,11 @@ export class UI {
   _navStep(E) {
     if (!this.nav) return;
     for (const e of E) {
+      if (this.nav.rows) {                                           // rows of different lengths (the workshop)
+        const N = this.nav, R = N.rows, b = N.buttons[N.i]; let r = R.findIndex((x) => x.includes(b)), c = R[r].indexOf(b); const n = R[r].length, r0 = r, c0 = c;
+        if (e.left) c = (c + n - 1) % n; else if (e.right) c = (c + 1) % n; else if (e.up || e.down) { r = (r + (e.up ? R.length - 1 : 1)) % R.length; c = Math.round(c / Math.max(1, n - 1) * (R[r].length - 1)); }
+        if (r !== r0 || c !== c0) { N.i = N.buttons.indexOf(R[r][c]); this._focus(); this.g.audio.play('ui_hover'); } if (e.ok && performance.now() > (this.deafUntil || 0)) { N.buttons[N.i].click(); return true; } continue;
+      }
       if (this.nav.cols) {
         const c = this.nav.cols, n = this.nav.buttons.length, i = this.nav.i, j = e.left ? i - 1 : e.right ? i + 1 : e.up ? i - c : e.down ? (i === n - 1 ? i : Math.min(n - 1, i + c)) : i;
         if (j !== i) { this.nav.i = (j + n) % n; this._focus(); this.g.audio.play('ui_hover'); }
@@ -133,7 +140,7 @@ export class UI {
   title() {
     const g = this.g;
     if (!g.match || !g.attract) { g.settings.party = false; g.settings.mode = 'colossus'; }      // behind the title the bots play the main game
-    if (!g.match || !g.attract) g.startMatch([0, 1, 2, 3].map((i) => ({ name: 'BOT', charKey: CHAR_KEYS[i % CHAR_KEYS.length], palette: CHARACTERS[CHAR_KEYS[i % CHAR_KEYS.length]].palettes[i >> 1], isBot: true, skill: 0.75 })), { attract: true });
+    if (!g.match || !g.attract) { const seen = [], mine = g.workshop.mine; g.startMatch([0, 1, 2, 3].map((i) => { const b = i === 1 && mine.length ? { char: mine[Math.floor(Math.random() * mine.length)], pal: 0 } : i === 0 ? { char: 'titan', pal: 0 } : botLook(Math.random, seen); seen.push(b.char); return { name: 'BOT', charKey: b.char, palette: charDef(b.char).palettes[b.pal], pal: b.pal, isBot: true, skill: 0.75 }; }), { attract: true }); }      // your own fighter is among them
     const L = this.layers.title;
     L.innerHTML = '';
     const logo = el('div', 'logo');
@@ -142,7 +149,7 @@ export class UI {
     const menu = el('div', 'menu');
     const A = g.album, fresh = !A.d.trained && !A.d.played;          // never played: the training comes first
     const play = this.button('PLAY', () => this.lobby()), learn = this.button(fresh ? 'LEARN TO FIGHT' : 'TRAINING', () => this.startTraining());
-    const bs = [...(fresh ? [learn, play] : [play, learn]), this.button(g.road.beaten ? `GIANT ROAD ${g.road.beaten}/${BOSSES.length}` : 'GIANT ROAD', () => this.roadScreen()), this.button('PLAY ONLINE', () => this.onlineRoom()), this.button(A.total ? `CLAY ALBUM ★ ${A.total}` : 'CLAY ALBUM', () => this.album()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
+    const bs = [...(fresh ? [learn, play] : [play, learn]), this.button(g.road.beaten ? `GIANT ROAD ${g.road.beaten}/${BOSSES.length}` : 'GIANT ROAD', () => this.roadScreen()), this.button('CLAY WORKSHOP', () => this.workshop()), this.button('PLAY ONLINE', () => this.onlineRoom()), this.button(A.total ? `CLAY ALBUM ★ ${A.total}` : 'CLAY ALBUM', () => this.album()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
     bs[0].classList.add('first');
     menu.append(...bs);
     L.append(logo, menu, el('div', 'hint', fresh ? 'First time here? Two minutes and you know every move' : 'Up to 4 players here · or a friend online'));
@@ -158,6 +165,7 @@ export class UI {
     p.innerHTML = `<h2>HOW TO PLAY</h2><div class="help">
       <b class="hh">COLOSSUS</b> Your clay is your size, your strength and your life.<br>
       <b>1. Hit</b> somebody and lumps of clay fly off. <b>2. Run over them</b> and they stick to you. <b>3. Get to 20</b> and you grow into the <b>COLOSSUS</b>.<br>
+      <b>Heads come off</b>: knock somebody down and his head flies. Put it on and <b>hold PUNCH</b>: his big move is yours, once. Lost your own? Run, without it you have no big move. A giant's head has his <b>colossal</b> one.<br>
       Survive until the ring under you runs out and the round is yours. Everybody else: hit the giant till it falls apart, there is clay for all of you.<br>
       <b>Climb him</b>: <b>GRAB</b> next to a giant puts you on his back. From the top of his head one punch takes <b>two</b> lumps and spoils his big move. He can pluck you off and throw you: <b>JUMP</b> before he does.<br>
       Big hits hard and is hard to move, but slow. Small is quick and flies far. A <b>bomb</b> is made of your own clay. Falling off costs <b>half</b> of it. <b>Crates</b> are full of it. The <b>well</b> in the middle throws the lost clay back every few seconds.<br><br>
@@ -165,6 +173,7 @@ export class UI {
       <b>Signature move</b>: when your ring glows, <b>hold PUNCH</b> and let go. Thirteen fighters, thirteen moves. A <b>TAUNT</b> all the way through brings it back sooner.<br>
       <b>The edge</b>: awake hands catch it. <b>JUMP</b> climbs, <b>PUNCH</b> pulls down whoever stands over you. Up there? Punch their fingers.<br><br>
       <b class="hh">GIANT ROAD</b> Thirteen giants, one after the other, alone or with friends. Knock his clay off and <b>pick it up before it crawls back to him</b>. With 20 you are a giant too, for ten seconds. Each of them has a rule of his own, and it gets worse. The faster, the better the medal.<br><br>
+      <b class="hh">CLAY WORKSHOP</b> Build your own: a head, a body, arms and legs of anybody you like. The head brings the big move, the body the weight, the arms the punch, the legs the speed. Beat a giant and his parts are yours.<br><br>
       <b class="hh">MINI GAMES</b> A different game every round, first to 5 stars. Last place picks a <b>twist</b> for the next one. <b class="hh">CLASSIC</b> Twenty-seven modes, pick one.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB taunt · Start pause
@@ -214,9 +223,9 @@ export class UI {
     this.show('lobby');
   }
   /** the fighter this device played last (the online room remembers the same one) */
-  _mine(dev, ready = false) { const s = this.g.net._slot(); return { dev, char: s.char, pal: this.g.album.turn(CHAR_KEYS[s.char], s.pal), ready }; }
+  _mine(dev, ready = false) { const s = this.g.net._slot(); return { dev, ...this.turnPal(s, 0), ready }; }
   /** one step through the fighters or the colours; gold only for those who earned it */
-  _turnSlot(s, k, by) { if (k === 'char') s.char = (s.char + by + CHAR_KEYS.length) % CHAR_KEYS.length; s.pal = this.g.album.turn(CHAR_KEYS[s.char], s.pal, k === 'pal' ? by : 0); this.g.audio.play('ui_hover'); }
+  _turnSlot(s, k, by) { Object.assign(s, k === 'char' ? this.turnChar(s, by) : this.turnPal(s, by)); this.g.audio.play('ui_hover'); }
   renderLobby() {
     const L = this.layers.lobby, O = this.lobbyOpts, road = O.mode === -2; let pals = road ? O.pals : 0;
     L.innerHTML = '';
@@ -226,14 +235,14 @@ export class UI {
       d.style.setProperty('--pcol', hex(PLAYER_COLORS[i]));
       d.append(el('div', 'pc', 'P' + (i + 1)));
       if (s) {
-        const ck = CHAR_KEYS[s.char], C = CHARACTERS[ck];
+        const ck = this.slotKey(s), C = charDef(ck), sg = SIGNATURES[partOf(ck, 'h')];
         const img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img);
-        d.append(el('div', 'cname', C.name), el('div', 'tag', C.tagline), el('div', 'sigline', `<b>${SIGNATURES[ck].name}</b><small>${SIGNATURES[ck].tip}</small>`), el('div', 'arrows', '◀ ▶ fighter &nbsp; ▲ ▼ colour'),
+        d.append(el('div', 'cname', C.name), el('div', 'tag', C.tagline), el('div', 'sigline', `<b>${sg.name}</b><small>${sg.tip}</small>`), el('div', 'arrows', s.mix ? '◀ ▶ fighter' : '◀ ▶ fighter &nbsp; ▲ ▼ colour'),
           el('div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : 'press JUMP/PUNCH'), el('div', 'dev', s.dev.startsWith('kb') ? KB_LAYOUTS[s.dev].label : s.dev.startsWith('gp') ? 'Gamepad ' + (+s.dev.slice(2) + 1) : s.dev));
         d.classList.add('interactive');
         d.onclick = () => { this._turnSlot(s, 'char', 1); this.renderLobby(); };
         if (s.dev === 'touch') {
-          const r = el('div', 'netpick'); for (const [t, k, by, label] of [['◀', 'char', -1, 'previous fighter'], ['▶', 'char', 1, 'next fighter'], ['🎨', 'pal', 1, 'colour']]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = (e) => { e.stopPropagation(); this._turnSlot(s, k, by); this.renderLobby(); }; r.append(b); }
+          const r = el('div', 'netpick'); for (const [t, k, by, label] of [['◀', 'char', -1, 'previous fighter'], ['▶', 'char', 1, 'next fighter'], ...(s.mix ? [] : [['🎨', 'pal', 1, 'colour']])]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = (e) => { e.stopPropagation(); this._turnSlot(s, k, by); this.renderLobby(); }; r.append(b); }
           d.querySelector('.ready').remove(); d.querySelector('.dev').remove(); d.querySelector('.arrows').remove(); d.append(r);
         }
       } else {
@@ -241,6 +250,7 @@ export class UI {
       }
       grid.append(d);
     });
+    const touch = this.g.input.touch.active || document.documentElement.classList.contains('touchdev');
     const bar = el('div', 'lobby-bar');
     const bs = [
       this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); if (road) this.roadScreen(O.boss); }, 'small'),
@@ -250,11 +260,11 @@ export class UI {
       ...(this.lobbyOpts.mode > 0 ? [this.button(modeLabel(this.lobbyOpts.mode), () => { this.lobbyOpts.mode = nextClassic(this.lobbyOpts.mode); this.renderLobby(); }, 'small')] : []),
       ...(MODE_KEYS[this.lobbyOpts.mode] === 'elimination' ? [this.button(`LIVES: ${this.lobbyOpts.lives}`, () => { this.lobbyOpts.lives = this.lobbyOpts.lives % 4 + 1; this.renderLobby(); }, 'small')] : []),
       ...(this.lobbyOpts.mode >= 0 ? [this.button(`ROUNDS TO WIN: ${this.lobbyOpts.rounds}`, () => { this.lobbyOpts.rounds = this.lobbyOpts.rounds % 3 + 1; this.renderLobby(); }, 'small')] : []),
+      this.button(touch ? 'BUILD' : 'BUILD A FIGHTER', () => this.workshop('lobby'), 'small'),
       this.button('FIGHT! ▶', () => this.startFromLobby(), 'small'),
     ];
     { const go = bs[bs.length - 1]; go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); }
     bar.append(...bs);
-    const touch = this.g.input.touch.active || document.documentElement.classList.contains('touchdev');
     L.append(el('div', 'modehint', (road ? `${BOSSES[O.boss].name}: ${BOSSES[O.boss].how}` : this.lobbyOpts.mode === -1 ? 'A different mini game every round · first to 5 stars wins' : MODES[MODE_KEYS[this.lobbyOpts.mode]].short)));
     L.append(el('div', 'hint', touch ? 'Tap a card to change fighter · FIGHT! plays against bots' : 'Join with any button · everyone READY starts the brawl · mouse: click a card to change fighter (or just press FIGHT!)'), grid, bar);
     L.querySelector('.hint').style.bottom = 'auto'; L.querySelector('.hint').style.top = '6%';
@@ -289,15 +299,15 @@ export class UI {
       this.slots[0] = this._mine(this.g.input.touch.active ? 'touch' : 'kbA', true);
       joined = [[this.slots[0], 0]];
     }
-    { const m = this.slots.find(Boolean); try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this.g.net._slot(), char: m.char, pal: m.pal, ready: false })); } catch { /* private mode */ } }
-    const players = [], road = this.lobbyOpts.mode === -2; let pals = road ? this.lobbyOpts.pals : 0;
+    { const m = this.slots.find(Boolean); try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this.g.net._slot(), char: m.char, mix: m.mix || '', pal: m.pal, ready: false })); } catch { /* private mode */ } }
+    const players = [], taken = this.slots.filter(Boolean).map((s) => this.slotKey(s)), look = () => { const b = botLook(Math.random, taken); taken.push(b.char); return b; }, road = this.lobbyOpts.mode === -2; let pals = road ? this.lobbyOpts.pals : 0;
     this.slots.forEach((s, i) => {
-      if (s) { const ck = CHAR_KEYS[s.char]; players.push({ name: 'P' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false }); }
+      if (s) { const ck = this.slotKey(s); players.push({ name: 'P' + (i + 1), charKey: ck, palette: charDef(ck).palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false }); }
       else if (road ? pals-- > 0 : this.lobbyOpts.fill || (joined.length === 1 && players.length + (3 - i) < 2)) {
-        const ck = CHAR_KEYS[(i + 1) % CHAR_KEYS.length], pal = (i + 1) % 4; players.push({ name: 'BOT ' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[pal], pal, color: PLAYER_COLORS[i], isBot: true });
+        const { char: ck, pal } = look(); players.push({ name: 'BOT ' + (i + 1), charKey: ck, palette: charDef(ck).palettes[pal], pal, color: PLAYER_COLORS[i], isBot: true });
       }
     });
-    if (players.length < 2 && !road) { const ck = CHAR_KEYS[1]; players.push({ name: 'BOT', charKey: ck, palette: CHARACTERS[ck].palettes[1], pal: 1, color: PLAYER_COLORS[1], isBot: true }); }
+    if (players.length < 2 && !road) { const { char: ck, pal } = look(); players.push({ name: 'BOT', charKey: ck, palette: charDef(ck).palettes[pal], pal, color: PLAYER_COLORS[1], isBot: true }); }
     this.g.settings.party = this.lobbyOpts.mode === -1; this.g.settings.mode = this.g.settings.party ? this.g.newParty() : road ? 'giantroad' : MODE_KEYS[this.lobbyOpts.mode]; this.g.settings.boss = this.lobbyOpts.boss; this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = this.g.settings.party ? 5 : road ? 1 : this.lobbyOpts.rounds;
     this.g.startMatch(players);
     this.mode = 'match';
@@ -343,13 +353,25 @@ export class UI {
   /** on a phone the buttons say what they do right now: CLIMB next to a giant, PULL on the rim, HIT on his back */
   _touchWords(f) {
     const g = this.g, s = g.training ? 'normal' : f.state /* a lesson names the plain buttons */, near = !g.training && !f.colossus && !f.holding && s === 'normal' && g.fighters.some((G) => G !== f && G.colossus && G.alive && G.state === 'normal' && !(f.team !== undefined && G.team === f.team) && Math.hypot(G.body.translation().x - f.body.translation().x, G.body.translation().z - f.body.translation().z) < 2);
-    const W = { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : 'PUNCH', jump: s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
-    for (const k in W) { const b = this.layers.touch.querySelector('.tb.' + k); if (!b) { this._words = null; continue; } b.querySelector('b').textContent = W[k]; b.classList.toggle('now', /CLIMB|LEAP|PULL|HIT|THROW/.test(W[k])); b.classList.toggle('off', !W[k]); const h = b.querySelector('small'); if (h) h.style.display = W[k] === 'GRAB' ? '' : 'none'; }
+    const W = { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : f.hats?.length && f.sig.ready && !g.training ? 'HOLD!' : 'PUNCH', jump: s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
+    for (const k in W) { const b = this.layers.touch.querySelector('.tb.' + k); if (!b) { this._words = null; continue; } b.querySelector('b').textContent = W[k]; b.classList.toggle('now', /CLIMB|LEAP|PULL|HIT|THROW|HOLD/.test(W[k])); b.classList.toggle('off', !W[k]); const h = b.querySelector('small'); if (h) h.style.display = W[k] === 'GRAB' ? '' : 'none'; }
   }
   /** the one person playing on this screen, if there is exactly one */
   _onlyMe() { const g = this.g; if (g.net?.on) return g.fighters.find((f) => f.slot === g.net.me && !f.enemy) || null; const P = g.fighters.filter((f) => !f.isBot && !f.enemy); return P.length === 1 ? P[0] : null; }
+  /** heads (heads.js) on a card: his own is gone, or somebody else's sits on it */
+  _headCard(c, f) {
+    const k = (f.headless ? '-' : '+') + (f.hats || []).map((h) => h.owner.slot + (h.big ? 'b' : '')).join(); if (c.dataset.hd === k || (k === '+' && !c.dataset.hd)) return; c.dataset.hd = k; c.classList.toggle('nohead', !!f.headless); c.querySelectorAll('.hat').forEach((e) => e.remove());
+    (f.hats || []).forEach((h, i) => { const I = el('img', 'hat' + (h.big ? ' big' : '')); I.src = this.portrait(h.owner.charKey, this.pals[this.g.fighters.indexOf(h.owner)] ?? 0); I.style.setProperty('--i', i); c.append(I); });
+  }
+  /** a borrowed head: what to do with it, until he has done it a few times */
+  _hatTip() {
+    if (this.hatSeen === undefined) { try { this.hatSeen = parseInt(localStorage.getItem('mayhem.hats')) || 0; } catch { this.hatSeen = 0; } } const g = this.g, me = this._onlyMe(), on = !!me && !g.attract && !g.training && this.hatSeen < 6 && me.alive && me.hats?.length > 0 && me.sig.ready;
+    if (!on) { if (this.hatEl) { this.hatEl.remove(); this.hatEl = null; if (me?.hatGo) { this.hatSeen++; try { localStorage.setItem('mayhem.hats', String(this.hatSeen)); } catch { /* private mode */ } } } return false; }
+    if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } if (!this.hatEl?.isConnected) { this.hatEl = el('div', 'claytip'); this.layers.hud.append(this.hatEl); } const t = `<kbd>HOLD ${this.keyFor('punch')}</kbd> ${me.S.name} <i>${me.hats.length > 1 ? 'once' : 'once, then the head goes home'}</i>`; if (this.hatEl.dataset.t !== t) { this.hatEl.dataset.t = t; this.hatEl.innerHTML = t; } return true;
+  }
   /** the first time somebody plays it: one line at the bottom, gone when the thing is done, once per device */
   _clayTip(m, dt) {
+    if (this._hatTip()) return;
     if (this.tipStep === undefined) { try { this.tipStep = Math.min(5, Math.max(0, parseInt(localStorage.getItem('mayhem.clay')) || 0)); } catch { this.tipStep = 0; } }
     const me = this._onlyMe(), R = m.rules, S = me?.stats; if (this.tipStep >= 5 || !me || this.g.attract || m.state !== 'fight') { if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } return; }
     if (this.tipFor !== me) { this.tipFor = me; this.tipT = 0; this.tipBase = null; } const B = (this.tipBase ||= { chips: S.chips || 0, lumps: S.lumps || 0, ride: S.rideHits || 0, got: S.catches || 0 }); this.tipT += dt; const n = R.n(me), G = R.giant; if (this.tipStep === 3 && (!G || G === me)) this.tipT = 0; if (this.tipStep === 4 && R.boss) return;
@@ -540,6 +562,7 @@ export class UI {
     } else if (this.mode === 'netmenu') { this._hud(dt); if (E.some((e) => e.start || e.back)) this.closeNetMenu(); else this._navStep(E); }
     else if (this.mode === 'pause' && E.some((e) => e.start || e.back)) this.pause(false);
     else if (this.mode === 'title' && E.some((e) => e.start)) this.lobby();
+    else if (this.mode === 'workshop') { this._wsUpdate(dt); if (E.some((e) => e.start || e.back)) this._wsBack(); else this._navStep(E); }
     else if (this.mode === 'album' && E.some((e) => e.start || e.back)) this.title();
     else this._navStep(E);
     if (this.bannerT > 0) {
@@ -579,6 +602,7 @@ export class UI {
         if (g.input.touch.active && f === this._thumbs()) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); this._touchWords(f); }
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
+      this._headCard(c, f);
       if (c.dataset.sk !== f.S.name) { c.dataset.sk = f.S.name; c.querySelector('.sig b').textContent = f.S.name; }
     });
     if (m.rules?.clayRules) this._clayHud(m, dt);
@@ -592,4 +616,4 @@ export class UI {
     } else this._lastCount = null;
   }
 }
-Object.assign(UI.prototype, onlineUi, clubUi, roadUi);
+Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi);

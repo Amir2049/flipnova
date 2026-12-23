@@ -27,6 +27,7 @@ import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
 import { ModeWorld } from './modeWorld.js';
 import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
+import { Workshop } from './workshop.js';
 import { CHARACTERS } from './assets.js';
 import { partOf } from './mix.js';
 import { TWISTS, TWIST, Pick, picker, deal, applyTwist, swapMoves } from './twists.js';
@@ -62,7 +63,7 @@ export class Game {
     this.match = null;
     this.manual = false;
     this.perf = { frames: [], sim: [], render: [] };
-    this.album = new Album(); this.road = new RoadBook(); this.album.road = this.road;
+    this.album = new Album(); this.road = new RoadBook(); this.album.road = this.road; this.workshop = new Workshop(this.album, this.road);
   }
 
   async init(onProgress) {
@@ -443,7 +444,7 @@ export class Game {
     for (const e of rules.drain()) {
       this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state, team: e.team, pts: e.pts, n: e.n, left: e.left, place: e.place, lap: e.lap, how: e.how });
       if ((e.type === 'toppled' || e.type === 'beaten') && e.by) this.lastKO = { v: e.f, by: e.by, hitT: e.f.lastHitT, t: this.time };
-      if (this.colo?.event(e) || this._portedEvent(e)) continue;
+      if (this.colo?.event(e) || this.training?.event(e) || this._portedEvent(e)) continue;
       if (e.type === 'kill') { this.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.3 }); this.ui?.toast?.(e.f, `${e.score}/${e.of}`, 'score'); }   // _dingsound + set_score_text
       else if (e.type === 'selfkill') this.ui?.toast?.(e.f, '-1', 'dmg');
       else if (e.type === 'tick') {
@@ -594,6 +595,7 @@ export class Game {
     this.perf.frames.push(real * 1000); if (this.perf.frames.length > 600) this.perf.frames.shift();
     this.ui?.update?.(real);
     this.stage.flash = Math.max(0, (this.stage.flash || 0) - real * 6);
+    if (this.bench) { this.bench.update(Math.min(real, 0.05)); if (draw) this.bench.render(); return; }      // the workshop: the world behind it waits
     if (this.paused) { if (draw) this.render(real); return; }
     if (this.replay.playing) { this.replay.update(real); if (draw) this.render(real); return; }
     let dt = real * this.timeScale;
@@ -606,7 +608,7 @@ export class Game {
     for (const f of this.fighters) f.update(dt);
     this.items.update();
     this.kiln?.update(this.time);
-    this.modeWorld?.update(dt); this.colo?.update(dt);
+    this.modeWorld?.update(dt); this.colo?.update(dt); this.training?.draw(dt);
     this.traits.update();
     this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this);
     this.crown.update(dt, this.attract || this.colo || this.hype.crown === null ? null : this.fighters.find((f) => f.slot === this.hype.crown && !f.enemy), this.time);

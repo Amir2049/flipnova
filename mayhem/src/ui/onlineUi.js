@@ -3,6 +3,7 @@ import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { MODES, MODE_KEYS, gameLabel, nextGame, modeLabel, nextClassic } from '../game/modeCatalog.js';
 import { SIGNATURES } from '../game/signature.js';
+import { charDef, partOf } from '../game/mix.js';
 import { BOSSES } from '../game/road.js';
 import { cleanCode, cleanName } from '../net/online.js';
 const KEYS = Object.keys(CHARACTERS), hex = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -11,7 +12,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export const onlineUi = {
   /** draws whatever the connection is doing now */
   onlineRoom() {
-    const N = this.g.net, L = this.layers.lobby, S = N.state; this.mode = 'online'; const was = this._drew === S && this.nav ? this.nav.i : -1; L.innerHTML = ''; let bs = [], mineBs = []; if (this._drew !== S) { this._drew = S; this.deafUntil = performance.now() + 900; }      // a punch still being thrown must not press anything here
+    const N = this.g.net, L = this.layers.lobby, S = N.state; if (this.mode === 'workshop' && S === 'room') return; if (this.mode === 'workshop') this._wsClose(); this.mode = 'online'; const was = this._drew === S && this.nav ? this.nav.i : -1; L.innerHTML = ''; let bs = [], mineBs = []; if (this._drew !== S) { this._drew = S; this.deafUntil = performance.now() + 900; }      // a punch still being thrown must not press anything here
     const typing = document.activeElement?.classList?.contains('netin') ? document.activeElement.dataset.k : null;
     if (S === 'off') {
       const p = el('div', 'panel netpanel'); p.append(el('h2', '', 'PLAY ONLINE')); if (N.error) p.append(el('div', 'neterr', N.error));
@@ -27,8 +28,8 @@ export const onlineUi = {
       N.slots.forEach((s, i) => {
         const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'FRIEND'));
         if (s) {
-          const ck = KEYS[s.char], C = CHARACTERS[ck], img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', SIGNATURES[ck].name), el('small', '', SIGNATURES[ck].tip)); d.append(sg);
-          if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ ...(k === 'char' ? { char: (s.char + by + n) % n } : { pal: this.g.album.turn(ck, s.pal, by) }), ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ['🎨', 'pal', this.g.album.pals(ck), 1, 'colour']]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); mineBs.push(b); } d.append(r); }
+          const ck = this.slotKey(s), C = charDef(ck), sig = SIGNATURES[partOf(ck, 'h')], img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', sig.name), el('small', '', sig.tip)); d.append(sg);
+          if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ ...(k === 'char' ? this.turnChar(s, by) : this.turnPal(s, by)), ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ...(s.mix ? [] : [['🎨', 'pal', 4, 1, 'colour']])]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); mineBs.push(b); } const w = el('button', 'netb', '🛠'); w.setAttribute('aria-label', 'build a fighter'); w.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: false }); this.workshop('online'); }; r.append(w); mineBs.push(w); d.append(r); }
           const rd = el(mine ? 'button' : 'div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : mine ? 'PRESS WHEN READY' : 'choosing…'); if (mine) rd.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: !s.ready }); }; if (mine) mineBs.unshift(rd); d.append(rd);
         }
         grid.append(d);

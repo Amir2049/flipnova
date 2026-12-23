@@ -7,7 +7,7 @@ import { worldOf } from './worlds.js';
 import { makeClayFxUniforms } from './clayDamage.js';
 import { CHARACTERS } from './cast.js';
 import { mixOf } from './mix.js';
-import { buildMix, buildHead, PARTS } from './mixModel.js';
+import { buildMix, buildHead, partMats, PARTS } from './mixModel.js';
 export { CHARACTERS };
 
 // per-mode map sets (tools/blender/build_maps.py); the ids come from src/game/maps/*.json (Vite only: node tests load no art)
@@ -71,6 +71,11 @@ export class Assets {
     root.userData.clayFx = fx;
     root.getObjectByName('tongue')?.scale.setScalar(1e-3);   // rolled up until a face sticks it out (animator.js)
     return root;
+  }
+  /** the colours a part of his comes in: [{ pal, css, same }]. Colours that change nothing on this part are left out */
+  swatches(key, part, pals) {
+    const mats = partMats(this.chars, key, part), P = pals.map((p) => [p, this._paint(key, CHARACTERS[key].palettes[p])]), col = (O, m) => new THREE.Color(O[m[0]]?.color ?? m[2]).getHexString(); const lead = mats.find((m) => P.some(([p, O]) => p < 4 && col(O, m) !== col(P[0][1], m))) || mats[0], out = [], seen = new Map();
+    for (const [pal, O] of P) { const id = mats.map((m) => col(O, m)).join(); const s = seen.get(id); if (s) { s.same.push(pal); continue; } const e = { pal, css: '#' + col(O, lead), same: [pal] }; seen.set(id, e); out.push(e); } return out;
   }
   /** his head alone (heads.js), in his colours. userData: top, low, r = its size over and round the neck */
   head(key, palette = {}) {

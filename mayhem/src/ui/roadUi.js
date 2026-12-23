@@ -1,6 +1,7 @@
 // The Giant Road's screens: the road itself, the card before a fight, the bar while it lasts, and what it earned.
 import { CHARACTERS } from '../game/assets.js';
 import { BOSSES, ROAD } from '../game/road.js';
+import { START } from '../game/workshop.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const MEDAL = ['', 'BRONZE', 'SILVER', 'GOLD'], COLS = 7, NIGHT = 5;
 const medal = (m, big) => { const e = el('i', `medal m${m}${big ? ' big' : ''}`, m ? '★' : ''); e.setAttribute('aria-label', m ? MEDAL[m].toLowerCase() : 'not beaten yet'); return e; };
@@ -23,7 +24,7 @@ export const roadUi = {
   _roadInfo(box, i) {
     if (box.dataset.c === String(i)) return; box.dataset.c = i; box.innerHTML = ''; const B = this.g.road, b = BOSSES[i], open = B.open(i), m = B.medal(i), T = el('div', 'rinfo');
     if (!open) { T.append(el('b', '', 'LOCKED'), el('p', '', `Bring down ${CHARACTERS[BOSSES[i - 1].char].name} first.`)); box.append(T); return; }
-    T.append(el('b', '', b.name), el('p', '', b.how), el('small', '', m ? `Best: ${MEDAL[m]}, ${B.d.left[i]} s left on the clock` : 'Silver and gold: be quick')); box.append(T);
+    T.append(el('b', '', b.name), el('p', '', b.how), el('small', '', m ? `Best: ${MEDAL[m]}, ${B.d.left[i]} s left on the clock` : START.includes(b.char) ? 'Silver and gold: be quick' : 'Beat him and his parts are yours in the CLAY WORKSHOP')); box.append(T);
     const got = B.night(b.char), im = el('div', 'aprize' + (got ? ' got' : '')), I = el('img'); I.src = this.portrait(b.char, NIGHT); im.append(I, el('small', '', got ? 'MIDNIGHT!' : 'for GOLD')); box.append(im);
     const go = this.button('FIGHT ▶', () => this.roadLobby(i), 'small'); go.onmouseenter = null; go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); box.append(go);
   },
@@ -53,7 +54,7 @@ export const roadUi = {
     p.innerHTML = ''; p.append(el('h2', R.won ? 'won' : 'lost', R.won ? `${n} IS DOWN!` : `${n} GOT AWAY`)); const t = el('div');
     if (R.won) { t.append(el('b', '', MEDAL[R.medal]), el('p', '', `${R.left} seconds left` + (R.medal < 3 ? ` · ${Math.ceil(ROAD.time * ROAD.medals[2 - R.medal])} for ${MEDAL[R.medal + 1].toLowerCase()}` : ''))); if (N.night) t.append(el('p', 'new', `NEW: ${n} in midnight clay`)); else if (N.first && R.boss + 1 < BOSSES.length) t.append(el('p', 'new', `NEXT: ${CHARACTERS[BOSSES[R.boss + 1].char].name}`)); }
     else { const bar = el('div', 'fill still'), i = el('i'); i.style.width = 100 * R.rest / R.of + '%'; bar.append(i); t.append(el('b', '', `${R.rest} clay left on him`), bar, el('p', '', b.how)); }
-    box.append(I, t); if (R.won) box.append(medal(R.medal, true)); p.append(box); if (R.won && R.boss === BOSSES.length - 1 && N.first) p.append(el('div', 'champ', 'THE ROAD IS YOURS. Now all of them in gold?'));
+    if (R.won && N.first && !START.includes(b.char)) t.append(el('p', 'new', `His head, body, arms and legs are yours: CLAY WORKSHOP`)); box.append(I, t); if (R.won) box.append(medal(R.medal, true)); p.append(box); if (R.won && R.boss === BOSSES.length - 1 && N.first) p.append(el('div', 'champ', 'THE ROAD IS YOURS. Now all of them in gold?'));
   },
   roadButtons(R) {
     const g = this.g, again = (i) => () => { g.settings.boss = i; this.lobbyOpts.boss = i; g.startMatch(g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }, L = [], more = R.won && R.boss + 1 < BOSSES.length;
