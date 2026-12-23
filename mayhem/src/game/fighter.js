@@ -347,7 +347,7 @@ export class Fighter {
       this.stats.sigs = (this.stats.sigs || 0) + 1; g.sigs.counts[this.sigKey] = (g.sigs.counts[this.sigKey] || 0) + 1;
       if (this.colossus) g.climbs.shake(this, MEGA.shake); else g.ui?.toast?.(this, S.name + '!', 'sig');
       g.log('sig', { who: this.name, move: this.sigKey, u: +q.u.toFixed(2), mega: this.isMega });
-      this.action = null; S.start?.(this, g, q.u);
+      this.action = null; if (this.isMega && g.arena.slabs) g.arena.slabs.mega(this, S.mark?.(this, g) || []); S.start?.(this, g, q.u);
     } else if (ev === 'end') S.end?.(this, g, q.u);
     if (q.phase === 'charge') S.aim?.(this, g, dt);
     if (was === 'go' && ev !== 'end') {
@@ -476,7 +476,7 @@ export class Fighter {
     const dx = this.turn.nx * maxSpd, dz = this.turn.nz * maxSpd;
     // motor (ground only); idle brakes add (1 - min(1, 5|stick|)^3) * (1 - runGas) of brake force
     const idle = 1 - Math.pow(Math.min(1, mag * 5), 3);
-    const acc = (this.grounded ? TUNE.motorAccel + TUNE.brakeIdle * idle * (1 - this.runGas) : TUNE.accelAir) * dt;
+    const acc = (this.grounded ? (g.arena.slabs?.grip ?? 1) * TUNE.motorAccel + TUNE.brakeIdle * idle * (1 - this.runGas) : TUNE.accelAir) * dt;
     let ex = dx - v.x, ez = dz - v.z;
     const el = Math.hypot(ex, ez);
     if (this.stun <= 0 && el > acc) { ex *= acc / el; ez *= acc / el; }

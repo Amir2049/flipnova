@@ -36,7 +36,7 @@ export function ringsToMesh(rings) {
 
 export function buildOdeArena(ode, layout, shape) {
   const mesh = (rings) => { const { verts, idx } = ringsToMesh(rings); ode.addTriMesh(verts, idx, TERRAIN, 1); };
-  for (const L of shape.lands) {
+  for (const L of layout.slabs ? [] : shape.lands) {      // (the slabs of a stage: slabWorld.js)
     mesh([[0, 1.0], [-0.8, 0.95], [-1.6, 0.84]].map(([y, s]) => {
       const r = [];
       for (let i = 0; i < 64; i++) { const [x, z] = superellipse(L.a * s, L.b * s, L.n, (i / 64) * Math.PI * 2); r.push([L.cx + x, y, L.cz + z]); }

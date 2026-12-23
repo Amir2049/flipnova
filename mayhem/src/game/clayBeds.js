@@ -165,14 +165,14 @@ export class ClayBeds {
   _impact(f, c, feet, game) {
     const S = CLAY.slam, E = f.effects;
     const R = S.radius * (E?.mod('slamRadius') ?? 1), push = S.push * (E?.mod('slamPush') ?? 1);   // traits (traits.js)
-    const b = this.at(c.x, c.z, feet, 0.15);
-    let hits = 0;
+    const b = this.at(c.x, c.z, feet, 0.15), lift = S.lift * (game.arena.slabs?.S.lift ?? 1);      // (jelly throws higher)
+    let hits = 0; if (feet < 0.5) game.arena.slabs?.blow({ x: c.x, y: 0, z: c.z }, f.colossus ? 'stomp' : (E?.mod('size') ?? 1) > 1.2 ? 'heavySlam' : 'slam', f);
     for (const o of game.fighters) {
       if (o === f || !o.alive || o.heldBy) continue;
       const p = o.center(), dx = p.x - c.x, dz = p.z - c.z, dist = Math.hypot(dx, dz);
       if (dist > R || Math.abs(p.y - c.y) > 1.2) continue;
       const k = 1 - dist / R, nx = dist > 1e-3 ? dx / dist : 1, nz = dist > 1e-3 ? dz / dist : 0, kn = o.effects?.mod('knock') ?? 1;
-      const dv = { x: nx * push * (0.4 + k) * kn, y: S.lift * kn, z: nz * push * (0.4 + k) * kn };
+      const dv = { x: nx * push * (0.4 + k) * kn, y: lift * kn, z: nz * push * (0.4 + k) * kn };
       if (o.ragdoll?.active && !o.ragdoll.pinned) o.ragdoll.applyImpulseAll(dv);
       else { const v = o.body.linvel(); o.body.setLinvel({ x: v.x + dv.x, y: Math.max(v.y, 0) + dv.y, z: v.z + dv.z }, true); }
       if (o.state === 'normal') o.stun = Math.max(o.stun || 0, S.stun);

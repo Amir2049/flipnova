@@ -85,6 +85,7 @@ struct GeomInfo {
   int prop = -1;         // >= 0: index of a prop (PropNode) body
   int body_id = -1;
   unsigned flags = 0;
+  bool off = false;   // a slab of floor that has fallen: nothing touches it (bsStaticEnable; ODE's own hash space ignores its enable flag)
   float friction = 1.0f, stiffness = 1.0f, damping = 1.0f, bounce = 0.0f;
 };
 
@@ -986,7 +987,7 @@ static void NearCallback(void*, dGeomID o1, dGeomID o2) {
   if (!dGeomGetBody(o1) && dGeomGetBody(o2)) { dGeomID t = o1; o1 = o2; o2 = t; }
   auto* r1 = static_cast<GeomInfo*>(dGeomGetData(o1));
   auto* r2 = static_cast<GeomInfo*>(dGeomGetData(o2));
-  if (!r1 || !r2) return;
+  if (!r1 || !r2 || r1->off || r2->off) return;
   dBodyID b1 = dGeomGetBody(o1), b2 = dGeomGetBody(o2);
   if (!b1 && !b2) return;  // landscapes never collide against landscapes
   if (r1->spaz && r1->spaz == r2->spaz) return;  // one node's parts: PreFilter says no for every core pair
@@ -1083,7 +1084,8 @@ static GeomInfo* NewStatic(unsigned flags, float friction) {
 int bsAddPlane(float nx, float ny, float nz, float d, unsigned flags, float friction) {
   GeomInfo* g = NewStatic(flags, friction);
   if (!g) return -1;
-  dGeomSetData(dCreatePlane(g_world.space, nx, ny, nz, d), g);
+  dGeomID geom = dCreatePlane(g_world.space, nx, ny, nz, d);
+  dGeomSetData(geom, g);
   return g_world.static_count - 1;
 }
 int bsAddBox(float x, float y, float z, float lx, float ly, float lz, float yaw, unsigned flags, float friction) {
@@ -1128,6 +1130,15 @@ int bsAddTriMesh(const float* verts, int nverts, const int* idx, int nidx, unsig
   dGeomSetData(geom, g);
   return g_world.static_count - 1;
 }
+
+// a piece of ground that is not there any more (or is back). Bodies asleep on it are woken by the caller
+void bsStaticEnable(int i, int on) {
+  World* w = &g_world;
+  if (i < 0 || i >= w->static_count) return;
+  w->statics[i].off = !on;
+}
+void bsSetGravity(float y) { dWorldSetGravity(g_world.world, 0, y, 0); }
+void bsStaticFriction(int i, float friction) { if (i >= 0 && i < g_world.static_count) g_world.statics[i].friction = friction; }
 
 int bsSpazCreate(float x, float y, float z, float angle_deg) {
   World* w = &g_world;

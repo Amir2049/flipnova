@@ -12,12 +12,16 @@ for (const [p, L] of Object.entries(MAP_FILES)) MAPS[p.split('/').pop().replace(
 
 import { superellipse, ArenaShape } from './arenaShape.js';
 import { worldOf } from './worlds.js';
+import { STAGES, layoutOf } from './stages.js';
+import { SlabWorld } from './slabWorld.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 export { superellipse };
 
+for (const id of Object.keys(STAGES)) MAPS[id] = layoutOf(id);
+
 export class Arena {
   constructor(assets, phys, scene, rng, mapId = 'gran') {
-    if (!MAPS[mapId] || (mapId !== 'gran' && !assets.maps?.[mapId])) mapId = 'gran';
+    if (!MAPS[mapId] || (mapId !== 'gran' && !MAPS[mapId].slabs && !assets.maps?.[mapId])) mapId = 'gran';
     this.mapId = mapId;
     const LAYOUT = this.layout = MAPS[mapId];
     this.phys = phys;
@@ -26,7 +30,7 @@ export class Arena {
     this.root = new THREE.Group();
     this.root.name = 'arena';
     scene.add(this.root);
-    const vis = mapId === 'gran' ? assets.arena.scene.clone() : this._mapVisual(assets, LAYOUT, mapId);
+    const S = LAYOUT.slabs, vis = S ? new THREE.Group() : mapId === 'gran' ? assets.arena.scene.clone() : this._mapVisual(assets, LAYOUT, mapId);
     this.root.add(vis);
     vis.traverse((o) => {
       if (!o.isMesh) return;
@@ -38,7 +42,8 @@ export class Arena {
     this.clay = new ClayBeds(LAYOUT, this.root);
     this.island = this.layout.island || { a: 12, b: 7 };
     this.world = worldOf(mapId);
-    this.shape = new ArenaShape(LAYOUT);
+    if (S) { this.groundBody = phys.world.createRigidBody(RAPIER.RigidBodyDesc.fixed()); this.slabs = new SlabWorld(this, mapId); }
+    this.shape = S ? this.slabs.shape : new ArenaShape(LAYOUT);
     this.lands = this.shape.lands;
     this.bridges = this.shape.bridges;
     this.killY = this.layout.killY;
@@ -81,16 +86,15 @@ export class Arena {
     return g;
   }
 
-  inside(x, z, margin = 0) { return this.shape.inside(x, z, margin); }
-  edgeDistance(x, z) { return this.shape.edgeDistance(x, z); }
+  inside(x, z, margin = 0) { return this.eyes ? this.shape.safeDistance(x, z) >= margin : this.shape.inside(x, z, margin); }
+  edgeDistance(x, z) { return this.eyes ? this.shape.safeDistance(x, z) : this.shape.edgeDistance(x, z); }      // eyes: a bot is looking (ai.js): what is about to fall counts as gone
   homeFor(x, z) { return this.shape.homeFor(x, z); }
 
   _colliders() {
     const W = this.phys.world;
-    const ground = W.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    this.groundBody = ground;
+    const ground = (this.groundBody ??= W.createRigidBody(RAPIER.RigidBodyDesc.fixed()));
     const hull = (pts, kind = 'ground') => this.phys.own(W.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setFriction(0.9).setCollisionGroups(GROUPS.world), ground), { kind });
-    for (const L of this.lands) {        // each land piece is convex on its own
+    for (const L of this.slabs ? [] : this.lands) {        // each land piece is convex on its own
       const pts = [];
       for (const [y, s] of [[0, 1.0], [-0.8, 0.95], [-1.6, 0.84]]) for (let i = 0; i < 64; i++) {
         const [x, z] = superellipse(L.a * s, L.b * s, L.n, (i / 64) * Math.PI * 2);
@@ -188,6 +192,7 @@ export class Arena {
       for (const im of insts) { im.count = k; im.instanceMatrix.needsUpdate = true; this.root.add(im); }
       return insts;
     };
+    if (this.slabs) return;      // a stage brings its own scenery (render/stageSets.js)
     const L0 = this.lands[0], { a, b } = L0;
     const anywhere = () => { const Lp = rng.pick(this.lands); return [Lp.cx + rng.range(-Lp.a, Lp.a), Lp.cz + rng.range(-Lp.b, Lp.b)]; };
     const rim = () => { const L = rng.chance(0.75) ? L0 : rng.pick(this.lands); const t = rng.range(0, Math.PI * 2); const s = rng.range(0.82, 0.97); const [x, z] = superellipse(L.a * s, L.b * s, L.n, t); return [L.cx + x, L.cz + z]; };
@@ -292,7 +297,7 @@ export class Arena {
 
   update(dt, t) {
     this._ambienceStep(dt, t);
-    this.clay?.update(dt);
+    this.clay?.update(dt); this.slabs?.update(dt, this.game);
     if (this.blades) this.blades.rotation.z -= dt * 0.7;
     for (const b of this.bouncers) {
       // spring-damped squash after a bounce (claymation wobble)

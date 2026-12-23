@@ -338,6 +338,7 @@ export class Items {
     g.vfx.explosion(c.x, c.y, c.z);
     // a blast at ground level presses a crater into the clay (shading only, render/clayMaterial.js; the island top is y 0)
     if (c.y < 1.0 && g.arena.edgeDistance(c.x, c.z) > 0.3) addCrater(c.x, c.z, 0.75 * T.rMul, 0.16 * Math.min(T.magMul, 1.5));
+    g.arena.slabs?.blow(c, 'bomb', owner);        // and cracks the floor of a stage (floor.js)
     if (T.freeze) g.vfx.burst(c.x, c.y, c.z, 0xbfe8ff);
     if (T.sticky) g.vfx.burst(c.x, c.y, c.z, 0x6fbf3a);
     g.arena.clay?.onExplosion(c, g);   // blasts splatter clay beds into mud (clayBeds.js)

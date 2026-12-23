@@ -70,7 +70,7 @@ export class ModeWorld {
       if (o.state === 'normal') o.stun = Math.max(o.stun || 0, 0.3); o.lastHitBy = f; o.lastHitT = g.time;
     }
     for (const it of g.items.list) { if (it.dead || it.heldBy) continue; const p = it.body.translation(), dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1; if (d < S.r) { const v = it.body.linvel(); it.body.setLinvel({ x: v.x + dx / d * S.push * 0.6, y: v.y + 3.5, z: v.z + dz / d * S.push * 0.6 }, true); } }
-    this.g.match?.rules?.heads?.kick(c.x, c.z, S.r, S.push * 0.7); this.g.log('shock', { who: f.name, what: S.what, hits }); this.g.colo?.shock(f, S);
+    this.g.match?.rules?.heads?.kick(c.x, c.z, S.r, S.push * 0.7); if (S.what === 'stomp') this.g.arena.slabs?.blow({ x: c.x, y: 0, z: c.z }, 'stomp', f); this.g.log('shock', { who: f.name, what: S.what, hits }); this.g.colo?.shock(f, S);
   }
   shake(f) { this.g.climbs.shake(f); }
   /** crates do not stop a giant */

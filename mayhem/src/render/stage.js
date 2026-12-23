@@ -110,6 +110,10 @@ export const LIGHT_PRESETS = {
   dunes: { key: [0xffd49a, 3.4], keyDir: [-7, 8, 4], fill: [0xa8b8ff, 0.5], fillDir: [7, 3, -6], hemi: [0xffe2b8, 0xb4733f, 0.6], env: 0.28, exposure: 1.0, bg: 0xf2c88f, fog: 0xf0cf9a, sky: [0x6aa8d8, 0xf8dcae, 0x9a6a3a] },
   lava: { key: [0xffb08a, 2.2], keyDir: [-6, 9, 5], fill: [0xff5a2a, 1.2], fillDir: [4, -3, 3], hemi: [0x8a5a5a, 0xff5a1a, 0.7], env: 0.2, exposure: 1.0, bg: 0x3a1a18, fog: 0x4a2018, sky: [0x1e0e10, 0x8a2a14, 0xff4a10] },
   candy: { key: [0xfff0f6, 3.0], keyDir: [-5, 11, 6], fill: [0xb8a0ff, 0.7], fillDir: [6, 4, -5], hemi: [0xffe0f0, 0xc98aa8, 0.65], env: 0.32, exposure: 1.0, bg: 0xf9d2e6, fog: 0xf6dcea, sky: [0xb89aff, 0xffe0ef, 0x7a5ab8] },
+  // the stages (game/stages.js)
+  party: { key: [0xfff0da, 3.1], keyDir: [-5, 11, 6], fill: [0x9fd0ff, 0.6], fillDir: [6, 4, -5], hemi: [0xe4f2ff, 0xe8b8c8, 0.62], env: 0.32, exposure: 1.0, bg: 0x9fdcf4, fog: 0xb8e6f6, sky: [0x4fb4ea, 0xd4f2fb, 0x3a9ac8] },
+  forge: { key: [0xffc6a0, 3.0], keyDir: [-6, 9, 5], fill: [0xff6a2a, 1.3], fillDir: [4, -3, 3], hemi: [0xb88a90, 0xff6a2a, 0.75], env: 0.24, exposure: 1.05, bg: 0x4a1f26, fog: 0x7a2f22, sky: [0x2c1630, 0xc2481e, 0xff5a14] },
+  space: { key: [0xfff6e4, 3.4], keyDir: [-6, 9, 5], fill: [0x7a8cff, 1.0], fillDir: [6, 3, -5], hemi: [0x9aa0e0, 0x8a6a3a, 0.55], env: 0.26, exposure: 1.0, bg: 0x0d0a26, fog: 0x140f33, sky: [0x070518, 0x2c1f63, 0x0b0820] },
   dusk: { key: [0xff9e7a, 2.2], keyDir: [-9, 4, -2], fill: [0x6f7dff, 1.1], fillDir: [8, 5, 4], hemi: [0x8e8fd8, 0x5a4a55, 0.7], env: 0.25, exposure: 1.0, bg: 0x6e6aa8, fog: 0x8c84b4, sky: [0x3d3a78, 0xe59a8a, 0x272545] },
 };
 

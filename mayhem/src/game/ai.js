@@ -93,6 +93,16 @@ export class Bot {
   }
 
   step(dt) {
+    const A = this.g.arena; if (!A.slabs) return this._step(dt);
+    A.shape.heavy = this.f.colossus; A.eyes = true; const o = this._step(dt); if (this.f.state === 'normal') this._footing(o); A.eyes = false; A.shape.heavy = false; return o;
+  }
+  /** the floor of a stage (floor.js): off a slab that shakes; a giant off a cracked one. It takes him a moment to notice */
+  _footing(o) {
+    const f = this.f, g = this.g, t = f.body.translation(), S = g.arena.shape; if (!f.grounded || f.stun > 0 || S.safeDistance(t.x, t.z) > 0) { this.shookAt = null; return; }
+    this.shookAt ??= g.time + (f.colossus ? 0.3 + 0.7 * (1 - this.skill) : 0.2 + 0.5 * (1 - this.skill)) * (0.5 + g.rng.next()); if (g.time < this.shookAt) return;
+    const R = S.refuge(t.x, t.z), dx = R.x - t.x, dz = R.z - t.z, d = Math.sqrt(dx * dx + dz * dz) || 1; o.mx = dx / d; o.mz = dz / d; o.walk = false; o.punch = o.grab = o.bomb = false; if (S.edgeDistance(t.x + dx / d * 0.7, t.z + dz / d * 0.7) < 0) o.jump = !f.prev.jump;
+  }
+  _step(dt) {
     const f = this.f, g = this.g, o = this.out, rng = g.rng;
     o.jump = false; o.punch = false; o.grab = false; o.taunt = false;
     if (f.state === 'ledge') return this._hang(dt, o, rng);
@@ -256,7 +266,8 @@ export class Bot {
     if (f.grounded && this.airT === 0 && this.g.time - this.lastJump > 0.3) { this.slammed = false; this.bedSlam = false; }
     if (!f.grounded || this.g.time - this.lastJump < 1.2) return;
     const bed = this.g.arena.clay?.at(me.x, me.z, me.y - 0.65, -0.3);
-    const want = (d < 1.4 && rng.next() < 0.6 * this.skill * dt) || (bed?.L.state === 'soft' && rng.next() < 1.2 * this.skill * dt);
+    const under = e && this.g.arena.slabs && this.g.arena.shape.cellAt(_a.x, _a.z), loose = under?.state === 'crack' ? 4 : 1;      // he stands on a cracked slab: jump on it!
+    const want = (d < 1.4 && rng.next() < 0.6 * loose * this.skill * dt) || (bed?.L.state === 'soft' && rng.next() < 1.2 * this.skill * dt);
     if (want) { o.jump = true; this.lastJump = this.g.time; this.slammed = false; this.bedSlam = !!bed && bed.L.state === 'soft'; }
   }
 

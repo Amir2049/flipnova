@@ -111,18 +111,18 @@ export class Game {
     if (this.phys) {
       for (const f of this.fighters) f.dispose();
       this.items?.clear();
-      this.scene.remove(this.arena.root);
+      this.scene.remove(this.arena.root); this.arena.slabs?.dispose();
       this.vfx?.clear();
     }
     clearCraters();   // a fresh lump of arena clay
     this.phys = new PhysicsWorld();
-    this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7), mapId);
+    this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7), mapId); this.arena.game = this;
     this.stage.applyPreset(this.arena.world.preset || this.settings.preset);   // each world brings its own sky and light
     this.stage.setGrade(this.arena.world.grade);
     if (this._odeWorld) {
       this.ode = this._odeWorld;
       this.ode.reset();
-      buildOdeArena(this.ode, this.arena.layout, this.arena.shape);
+      buildOdeArena(this.ode, this.arena.layout, this.arena.shape); this.arena.slabs?.buildOde(this.ode);
       this._odeAcc = 0;
     }
     // particles are cosmetic: their own seeded generator, so how many sparks a hit throws never changes a round
@@ -135,8 +135,8 @@ export class Game {
   }
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
   _cameraBounds() {
-    if (this.arena.mapId === 'gran') { this.camera.bounds = { x: [-20, 20], y: [-3, 8], z: [-10, 10] }; return; }
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    if (this.arena.mapId === 'gran') { this.camera.aoiRadius = 3.4; this.camera.bounds = { x: [-20, 20], y: [-3, 8], z: [-10, 10] }; return; }
+    this.camera.aoiRadius = this.arena.slabs ? 2.9 : 3.4; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const L of this.arena.lands) { x0 = Math.min(x0, L.cx - L.a); x1 = Math.max(x1, L.cx + L.a); z0 = Math.min(z0, L.cz - L.b); z1 = Math.max(z1, L.cz + L.b); }
     this.camera.bounds = { x: [x0 - 3, x1 + 3], y: [-3, 8], z: [z0 - 2.5, z1 + 2.5] };
   }
@@ -166,7 +166,7 @@ export class Game {
     this.training?.dispose(); this.training = training ? new Training(this) : null;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
-    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? maps[title && this.assets.whole ? this.belt.d.fights % maps.length : (carry?.round || 0) % maps.length] : MODES[mode].map);      // COLOSSUS: a new world every round
+    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? this.forceStage || maps[(title ? this.belt.d.fights : carry?.round || 0) % maps.length] : MODES[mode].map);      // COLOSSUS: a new world every round
     this.timers = [];
     this.timeScale = 1;
     this.attract = attract;
@@ -191,7 +191,7 @@ export class Game {
     const m = this.match;
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.settings.mode === 'giantroad' ? 3.4 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
-    this.items.clear();
+    this.items.clear(); this.arena.slabs?.reset();
     this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
     this.audio.stopAll();
@@ -317,6 +317,7 @@ export class Game {
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
     this.training?.step(dt);
+    this.arena.slabs?.step(dt, this);
     this.ledges.step(dt, this); this.climbs.step(dt, this);
     this.ghosts.step(dt, this, (f) => this.input.read(this.devices.get(f) || ''));
     this.items.step(dt);

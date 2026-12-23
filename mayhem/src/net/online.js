@@ -235,7 +235,7 @@ export class Online {
   }
   fingerprint() {
     const g = this.g; let h = 2166136261; const F = new Float64Array(1), U = new Uint32Array(F.buffer), mix = (v) => { F[0] = v; h = Math.imul(h ^ U[0], 16777619); h = Math.imul(h ^ U[1], 16777619); };
-    mix(g.rng.s); mix(dice.s); mix(g.time); mix(g.match?.round || 0); for (const f of g.fighters) { const t = f.body.translation(), v = f.body.linvel(); mix(t.x); mix(t.y); mix(t.z); mix(v.x); mix(v.z); mix(f.hp); mix(f.clayN || 0); mix(f.lives); mix(f.yaw); } return h >>> 0;
+    mix(g.rng.s); mix(dice.s); mix(g.time); mix(g.match?.round || 0); for (const f of g.fighters) { const t = f.body.translation(), v = f.body.linvel(); mix(t.x); mix(t.y); mix(t.z); mix(v.x); mix(v.z); mix(f.hp); mix(f.clayN || 0); mix(f.lives); mix(f.yaw); } if (g.arena.slabs) mix(g.arena.slabs.F.print); return h >>> 0;
   }
   _compare(l, t) {
     const a = this.sums?.get(t), b = l.sums.get(t); if (a === undefined || b === undefined || a === b || (this.mute || 0) > t) return; const m = this.g.match; this.resyncs++; this.mute = t + 240; console.warn('online: worlds differ at tick', t);

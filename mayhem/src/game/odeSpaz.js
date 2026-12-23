@@ -34,6 +34,10 @@ export class OdeSpazWorld {
     new Int32Array(e.memory.buffer, ip, idx.length).set(idx);
     return e.bsAddTriMesh(vp, verts.length / 3, ip, idx.length, flags, friction);
   }
+  /** a static (the index addBox, addTriMesh … returned) is there, or is not */
+  enableStatic(k, on) { this.e.bsStaticEnable(k, on ? 1 : 0); }
+  staticFriction(k, f) { this.e.bsStaticFriction(k, f); }
+  gravity(y) { this.e.bsSetGravity(y); }
   addVel(i, dx, dy, dz) { this.e.bsSpazAddVel(i, dx, dy, dz); }
   turnMult(i, m) { this.e.bsSpazSetTurnMult?.(i, m); }   // game-feel: stiffer stand joint = faster facing (spaz_core.cpp)
   setEnabled(i, on) { this.e.bsSpazSetEnabled(i, on ? 1 : 0); }

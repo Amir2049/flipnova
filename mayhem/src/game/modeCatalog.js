@@ -2,7 +2,7 @@
 // every mode, its kind (free-for-all / two teams / co-op against bots) and its own map (src/game/maps/<map>.json)
 export const MODES = {
   // the main game. A new world every round, always in this order
-  colossus: { label: 'COLOSSUS', short: 'Punch clay off them · scoop it up · become the giant', kind: 'ffa', map: 'gran', maps: ['gran', 'crown', 'dojo', 'gridiron'] },
+  colossus: { label: 'COLOSSUS', short: 'Punch clay off them · scoop it up · become the giant', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   elimination: { label: 'ELIMINATION', short: 'Last one standing wins the round', kind: 'ffa', map: 'gran' },
   deathmatch: { label: 'DEATHMATCH', short: 'First to 5 KOs · instant respawn', kind: 'ffa', map: 'pines' },
   koth: { label: 'KING OF THE RING', short: 'Hold the ring alone for 30 s', kind: 'ffa', map: 'summit' },

@@ -5,6 +5,13 @@ export const WORLDS = {
   frost: { label: 'FROST PEAKS', grade: { sat: 1.0, warm: -0.05, contrast: 1.06, bloom: 0.25, threshold: 0.96 }, grass: 0xeef4fb, earth: 0x8fa6bf, preset: 'frost', plants: false, fall: { color: 0xffffff, n: 500, speed: 1.2, size: 0.09, drift: 0.6 }, under: { color: 0x9fd8ff, emissive: 0x1d4a6e } },
   dunes: { label: 'SUN DUNES', grade: { sat: 1.12, warm: 0.1, contrast: 1.1, bloom: 0.3, threshold: 0.92 }, grass: 0xe8c27a, earth: 0xb4733f, preset: 'dunes', fall: { color: 0xf2d39a, n: 260, speed: 0.5, size: 0.06, drift: 2.2 }, under: { color: 0xd9a35c, emissive: 0x3a2410 } },
   lava: { label: 'LAVA FORGE', grade: { sat: 1.22, warm: 0.08, contrast: 1.14, vignette: 0.42, bloom: 0.35, threshold: 0.88 }, grass: 0x5a4a48, earth: 0x2e2422, preset: 'lava', plants: false, fall: { color: 0xff8a3a, n: 320, speed: -0.9, size: 0.07, drift: 0.4, glow: true }, under: { color: 0x5a1406, emissive: 0xc8360a } },
+  // the stages of COLOSSUS (stages.js, stageSets.js) bring their own scenery: only sky, light, what falls and the sea
+  cake: { label: 'THE CAKE', grade: { sat: 1.2, warm: 0.03, contrast: 1.06, bloom: 0.3, threshold: 0.93 }, preset: 'party', plants: false, fall: { color: 0xffffff, n: 220, speed: 1.0, size: 0.09, drift: 0.6, rainbow: true }, under: { color: 1, emissive: 1 }, sea_look: { a: 0x6fc9e8, b: 0xc8f2ff, glow: 0xffffff, flow: 0.18, scale: 0.07, glowAmt: 0.35 } },
+  volcano: { label: 'THE VOLCANO', grade: { sat: 1.2, warm: 0.06, contrast: 1.12, vignette: 0.4, bloom: 0.35, threshold: 0.88 }, preset: 'forge', plants: false, fall: { color: 0xff8a3a, n: 320, speed: -0.9, size: 0.07, drift: 0.4, glow: true }, under: { color: 1, emissive: 1 }, sea_look: { a: 0x5a1004, b: 0xe8500e, glow: 0xffc04a, flow: 0.35, scale: 0.11, glowAmt: 1.4 } },
+  ice: { label: 'THE ICEBERG', grade: { sat: 1.1, warm: -0.04, contrast: 1.08, bloom: 0.25, threshold: 0.96 }, preset: 'frost', plants: false, fall: { color: 0xffffff, n: 420, speed: 1.2, size: 0.09, drift: 0.6 }, under: { color: 1, emissive: 1 }, sea_look: { a: 0x0f5f96, b: 0x3fa8d8, glow: 0xe8f8ff, flow: 0.25, scale: 0.09, glowAmt: 0.55 } },
+  moon: { label: 'THE MOON', grade: { sat: 1.18, warm: 0, contrast: 1.12, vignette: 0.42, bloom: 0.35, threshold: 0.9 }, preset: 'space', plants: false, fall: { color: 0xfff2c0, n: 120, speed: 0.15, size: 0.06, drift: 0.3, glow: true }, under: null },
+  jelly: { label: 'THE JELLY', grade: { sat: 1.28, warm: 0.02, contrast: 1.06, bloom: 0.35, threshold: 0.92 }, preset: 'candy', plants: false, fall: { color: 0xffffff, n: 200, speed: 0.8, size: 0.08, drift: 0.5, rainbow: true }, under: { color: 1, emissive: 1 }, sea_look: { a: 0x7a3fd0, b: 0xc79bff, glow: 0xffe0ff, flow: 0.2, scale: 0.08, glowAmt: 0.5 } },
+  desert: { label: "THE WORM'S DESERT", grade: { sat: 1.16, warm: 0.08, contrast: 1.1, bloom: 0.3, threshold: 0.92 }, preset: 'dunes', plants: false, fall: { color: 0xf2d39a, n: 240, speed: 0.5, size: 0.06, drift: 2.2 }, under: { color: 1, emissive: 1 }, sea_look: { a: 0xc98a4a, b: 0xf0c27a, glow: 0xfff0c8, flow: 0.12, scale: 0.06, glowAmt: 0.25 } },
   candy: { label: 'CANDY CLAY', grade: { sat: 1.24, warm: 0.02, contrast: 1.05, bloom: 0.35, threshold: 0.92 }, grass: 0xf7a6c8, earth: 0x8a5a3c, preset: 'candy', plants: false, fall: { color: 0xffffff, n: 300, speed: 1.0, size: 0.08, drift: 0.5, rainbow: true }, under: { color: 0xff9ad0, emissive: 0x5a1a40 } },
 };
 // set dressing (tools/blender/build_world_props.py → world_props.glb): rim = small pieces on the island rims,
@@ -27,6 +34,7 @@ export const MAP_WORLD = {
   road: 'dunes', forts: 'dunes', bastion: 'dunes', range: 'dunes',
   pan: 'lava', dojo: 'lava', corners: 'lava',
   loop: 'candy', gridiron: 'candy',
+  cake: 'cake', volcano: 'volcano', ice: 'ice', moon: 'moon', jelly: 'jelly', desert: 'desert',
 };
 export function worldOf(mapId) { return WORLDS[MAP_WORLD[mapId] || 'meadow']; }
 export function worldKey(mapId) { return MAP_WORLD[mapId] || 'meadow'; }
