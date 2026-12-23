@@ -60,17 +60,20 @@ export class ModeWorld {
   shock(f, S) {
     const g = this.g, c = f.center(); let hits = 0;
     for (const o of g.fighters) {
-      if (o === f || !o.alive || o.heldBy || o.invuln > 0) continue;
+      if (o === f || !o.alive || o.heldBy || o.invuln > 0 || (f.team !== undefined && o.team === f.team) || (o.state === 'ride' && o.ride?.on === f)) continue;      /* whoever is on him is shaken instead (climb.js) */
       const p = o.center(), dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz); if (d > S.r || Math.abs(p.y - c.y) > 1.7) continue;
       const k = 1 - d / S.r, nx = d > 1e-3 ? dx / d : 1, nz = d > 1e-3 ? dz / d : 0, q = S.push * (0.45 + 0.55 * k), v = { x: nx * q, y: S.up, z: nz * q }; hits++;
       if (S.dmg) { o.takeHit(S.dmg * (0.55 + 0.45 * k), v, f, S.what); continue; }
-      const kn = o.effects.mod('knock'); if (o.state === 'ledge') continue;
+      const kn = o.effects.mod('knock'); if (o.parked) continue;
       if (o.ragdoll?.active && !o.ragdoll.pinned) o.ragdoll.applyImpulseAll({ x: v.x * kn, y: v.y * kn, z: v.z * kn }); else { const w = o.body.linvel(); o.body.setLinvel({ x: w.x + v.x * kn, y: Math.max(w.y, 0) + v.y * kn, z: w.z + v.z * kn }, true); }
       if (o.state === 'normal') o.stun = Math.max(o.stun || 0, 0.3); o.lastHitBy = f; o.lastHitT = g.time;
     }
     for (const it of g.items.list) { if (it.dead || it.heldBy) continue; const p = it.body.translation(), dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1; if (d < S.r) { const v = it.body.linvel(); it.body.setLinvel({ x: v.x + dx / d * S.push * 0.6, y: v.y + 3.5, z: v.z + dz / d * S.push * 0.6 }, true); } }
     this.g.log('shock', { who: f.name, what: S.what, hits }); this.g.colo?.shock(f, S);
   }
+  shake(f) { this.g.climbs.shake(f); }
+  /** crates do not stop a giant */
+  smash(f) { const g = this.g, c = f.center(), R = 0.31 * f.effects.mod('size') + 0.12; for (const it of [...g.items.list]) if ((it.kind === 'crate' || it.kind === 'barrel') && !it.dead && !it.heldBy) { const p = it.body.translation(); if (Math.hypot(p.x - c.x, p.z - c.z) < R + it.radius && Math.abs(p.y - c.y) < 1.2) { g.items.shatter(it); g.camera.shake(0.2); } } }
   /** big bodies take up room: everyone's physics body is the same size, so the rest of him is pushed apart here */
   crowd(dt) {
     const F = this.g.fighters;

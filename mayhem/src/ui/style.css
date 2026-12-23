@@ -314,6 +314,9 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .giantbar img { width: 54px; height: 54px; margin: -12px 0 -12px -4px; border-radius: 50%; border: 4px solid var(--pcol); background: #f3dfbd; }
 .giantbar b { display: block; font-weight: 400; font-size: 19px; line-height: 1; white-space: nowrap; letter-spacing: .5px; }
 .giantbar .pips { display: flex; gap: 3px; margin-top: 5px; } .giantbar .pips i { flex: 1; min-width: 14px; height: 12px; border-radius: 5px; background: rgba(255,255,255,.14); } .giantbar .pips i.on { background: var(--pcol); box-shadow: inset 0 -4px 0 rgba(0,0,0,.22), inset 0 3px 0 rgba(255,255,255,.35); }
+.giantbar.mega { background: #a81f12; } .giantbar.mega b { color: #ffe25a; animation: gbt .25s ease-out; }
+.toast.catch { color: #7ef0c0; font-size: 34px; -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; }
+.toast.mega { color: #ff5a3a; font-size: 34px; -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; }
 .giantbar em { font-style: normal; font-size: 44px; line-height: .9; min-width: 54px; text-align: center; color: var(--gold); } .giantbar em.t { animation: gbt .25s ease-out; } .giantbar.hot em { color: #ff6a4a; } .giantbar.rise em { opacity: .5; }
 @keyframes gbt { 0% { transform: scale(1.45); } } @keyframes gbin { 0% { transform: translateX(-50%) scale(.3); } 60% { transform: translateX(-50%) scale(1.14); } }
 @keyframes gbout { 20% { transform: translateX(-50%) rotate(-4deg) scale(1.1); } 100% { transform: translate(-50%, 120px) rotate(16deg) scale(.7); opacity: 0; } }

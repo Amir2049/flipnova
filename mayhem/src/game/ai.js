@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { angleDiff } from '../core/rng.js';
 import { SIGNATURES } from './signature.js';
+import { CLIMB } from './climb.js';
 
 // per-character personalities, values from Ballistica's bot classes
 const PROFILES = {
@@ -85,6 +86,7 @@ export class Bot {
     const f = this.f, g = this.g, o = this.out, rng = g.rng;
     o.jump = false; o.punch = false; o.grab = false; o.taunt = false;
     if (f.state === 'ledge') return this._hang(dt, o, rng);
+    if (f.state === 'ride') return this._ride(o, rng);
     this.hangAt = 0;
     if (f.state !== 'normal') {                                   // held / KO: mash to escape
       o.mx = o.mz = 0; o.bomb = false;
@@ -104,7 +106,57 @@ export class Bot {
     this._steer(o);
     this._sigTick(dt, o, rng);
     this._fingerTick(o, rng); this._reach(o, rng);
+    this._catchTick(o, rng); this._dodge(o, rng);
+    if (f.colossus) this._giantHand(dt, o, rng); else this._mountTick(dt, o, rng);
     return o;
+  }
+
+  /** a fist on its way: GRAB it (catch.js). One look at every punch; the slow last one of a combo is the easy one */
+  _catchTick(o, rng) {
+    const f = this.f, g = this.g; if (f.colossus || f.holding || f.sig.phase || f.stun > 0 || f.enemy || f.grabCD > 0) return; const me = f.center(_b);
+    for (const e of g.fighters) {
+      if (e === f || !(e.punchSteps > 0) || e.colossus || (f.team !== undefined && e.team === f.team)) continue; const c = e.center(_a), dx = c.x - me.x, dz = c.z - me.z; if (Math.hypot(dx, dz) > 1.7 || Math.abs(angleDiff(e.yaw, Math.atan2(-dx, -dz))) > 0.6 || Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz))) > 1.1) continue;
+      if (this.sawFist !== e.punchStartT) { this.sawFist = e.punchStartT; this.takeFist = rng.next() < (e.fin ? 0.08 + 0.3 * this.skill : 0.02 + 0.09 * this.skill); }
+      if (this.takeFist && g.time - e.punchStartT > 0.03) { this.takeFist = false; o.grab = !f.prev.grab; o.punch = o.bomb = false; return; }
+    }
+  }
+  /** something colossal is coming along the ground (mega.js): over it, or out of it. One look at each, the quick ones see more of them */
+  _dodge(o, rng) {
+    const f = this.f, g = this.g; if (f.colossus || f.enemy || f.stun > 0) return; let T = g.sigs.threat(f, g);
+    if (!T && !f.colossus) for (const G of g.fighters) {                 // still winding up: step out of the drawing
+      if (!G.colossus || G === f || G.sig.phase !== 'charge' || (f.team !== undefined && f.team === G.team) || !['behind', 'move'].includes(G.S.answer)) continue;
+      const c = G.center(_a), me = f.center(_b), dx = me.x - c.x, dz = me.z - c.z, d = Math.hypot(dx, dz) || 1;
+      if (G.S.answer === 'behind' && d < 8 && Math.abs(angleDiff(G.yaw, Math.atan2(dx, dz))) < 1.15) { const s = angleDiff(G.yaw, Math.atan2(dx, dz)) > 0 ? 1 : -1, b = Math.atan2(dx, dz) + s * 1.2; T = { h: G, x: Math.sin(b), z: Math.cos(b), n: Math.floor(g.time / 3) }; }
+      else if (G.sigSpot) { const x = me.x - G.sigSpot.x, z = me.z - G.sigSpot.z, r = Math.hypot(x, z) || 1; if (r < 2.4) T = { h: G, x: x / r, z: z / r, n: Math.floor(g.time / 3) }; }
+    }
+    if (!T) return; const k = T.n !== undefined ? T.n : T.h; if (this.sawIt !== k) { this.sawIt = k; this.saw = rng.next() < 0.15 + 0.6 * this.skill; } if (!this.saw) return;
+    if (T.jump) { if (f.grounded) o.jump = !f.prev.jump; o.punch = o.grab = o.bomb = false; return; }
+    const p = f.center(_b); if (g.arena.inside(p.x + T.x * 1.2, p.z + T.z * 1.2, 0.35)) { o.mx = T.x; o.mz = T.z; }
+  }
+  /** a giant within arm's reach: up we go (climb.js) */
+  _mountTick(dt, o, rng) {
+    const f = this.f, g = this.g; if (f.holding || f.sig.phase || f.stun > 0 || f.enemy || (f.climbT ?? -9) > g.time) return;
+    const G = g.fighters.find((e) => e !== f && e.colossus && e.state === 'normal' && !(f.team !== undefined && e.team === f.team)); if (!G) return;
+    const c = G.center(_a), me = f.center(_b), dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz), full = g.climbs.riders(G).length >= 3;
+    if (!full && d < 1.55 && f.grabCD <= 0 && Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz))) < 1.5 && rng.next() < dt * (1.1 + 3.4 * this.skill)) { o.grab = !f.prev.grab; o.punch = o.bomb = false; }
+  }
+  /** on his back: some go for the head, some hit at once; the quick ones see the hand coming */
+  _ride(o, rng) {
+    const f = this.f, g = this.g, q = f.ride; o.mx = o.mz = 0; o.jump = o.punch = o.grab = o.bomb = o.taunt = false; if (!q?.on || q.fist) return o;
+    if (this.rideOf !== q) { this.rideOf = q; this.goTop = rng.next() < 0.4 + 0.55 * this.skill; this.quick = rng.next() < 0.1 + 0.55 * this.skill; this.seenAt = 0; this.hitAt = 0; }
+    if (q.on.reach?.phase === 'wind') { if (this.quick) { if (!this.seenAt) this.seenAt = g.time + 0.14 + 0.22 * (1 - this.skill) + 0.1 * rng.next(); if (g.time >= this.seenAt) o.jump = !f.prev.jump; } } else this.seenAt = 0;
+    if (q.left < 0.3) o.jump = !f.prev.jump;
+    if (!o.jump && q.hitT < 0 && (q.top || !this.goTop) && g.time >= this.hitAt) { o.punch = !f.prev.punch; if (o.punch) this.hitAt = g.time + CLIMB.beat + 0.05 + 0.5 * (1 - this.skill) * rng.next(); }
+    return o;
+  }
+  /** the giant: feels them on his back after a moment, reaches, and throws them where it hurts */
+  _giantHand(dt, o, rng) {
+    const f = this.f, g = this.g, H = f.reach;
+    if (H?.phase === 'hold') { if (this.fist !== H.who) { this.fist = H.who; const c = f.center(new THREE.Vector3()); this.aimAt = this.voidDir(c); } o.mx = this.aimAt.x; o.mz = this.aimAt.z; o.jump = o.punch = o.bomb = false; return; }
+    this.fist = null; const on = g.climbs.riders(f).length;
+    if (!on) this.itch = 0; else { this.itch ||= g.time + 0.45 + 0.9 * (1 - this.skill) + 0.7 * rng.next(); if (g.time >= this.itch && !(H?.cd > 0) && !H?.phase && !f.sig.phase) { o.grab = !f.prev.grab; o.punch = false; if (o.grab) this.itch = 0; } else if (H?.cd > 0 && f.grounded && rng.next() < dt * 1.1 * this.skill) o.jump = true; return; }
+    if (H?.phase || H?.cd > 0 || f.sig.phase || f.stun > 0) return; const e = this.target(f.center(_b)); if (!e) return; const c = e.center(_a), me = f.center(_b), dx = c.x - me.x, dz = c.z - me.z;
+    if (Math.hypot(dx, dz) < 1.45 && Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz))) < 0.9 && rng.next() < dt * (0.25 + 0.9 * this.skill)) { o.grab = !f.prev.grab; o.punch = false; }
   }
 
   /** hanging (ledge.js): a moment to understand it, then up; or, if somebody has come to stand on his hands, pull them down */
@@ -162,22 +214,23 @@ export class Bot {
       if (K.seen !== K.on || K.t > (K.was ?? 0)) { K.seen = K.on; this.chain = rng.next() < 0.15 + 0.6 * this.skill; }
       K.was = K.t;
       const c = K.on.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1;
-      if (this.chain && d < 1.9 && g.arena.inside(mx + dx / d * 0.8, mz + dz / d * 0.8, 0.3)) { o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false; o.punch = f.punchCD < 0.1 && !f.prev.punch; return; }
+      if (this.chain && !(f.colossus && (q.ready || q.phase)) && d < 1.9 && g.arena.inside(mx + dx / d * 0.8, mz + dz / d * 0.8, 0.3)) { o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false; o.punch = f.punchCD < 0.1 && !f.prev.punch; return; }
     } else K.was = 0;
-    const S = f.S; if (!S || f.holding || this.busy) return;
+    const S = f.S; if (!S || f.holding || (this.busy && !f.colossus)) return;
     const e = this.target(me); if (!e) return;
     const c = e.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1, off = Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz)));
     const [r0, r1] = S.reach, ok = e.state === 'normal' && !(e.invuln > 0) && !e.bubble && d > r0 && d < r1 && Math.abs(c.y - me.y) < 1.1;
     // a leap must land on something
-    const safe = f.sigKey !== 'relampago' || g.arena.inside(mx + dx / d * 4.6, mz + dz / d * 4.6, 0.4);
+    if (f.colossus && !q.phase && !this.sigGo && g.climbs.riders(f).some((r) => r.ride.top)) return;      // with somebody on his head he would only be spoiled: the hand first
+    const safe = f.colossus || f.sigKey !== 'relampago' || g.arena.inside(mx + dx / d * 4.6, mz + dz / d * 4.6, 0.4);
     if (q.phase === 'charge') {
       o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false;
       if (!g.arena.inside(mx + dx / d * 0.7, mz + dz / d * 0.7, 0.4)) { o.mx *= 0.05; o.mz *= 0.05; }
-      const go = ok && safe && off < S.arc && q.t > 0.35 + this.sigWait;
+      const go = ok && safe && off < S.arc && q.t > q.k.min + (f.colossus ? 0.05 : this.sigWait);
       o.punch = !go; return;
     }
     if (this.sigGo) { o.punch = true; o.mx = dx / d * 0.3; o.mz = dz / d * 0.3; o.bomb = o.grab = o.jump = false; if (g.time > this.sigGo) this.sigGo = 0; return; }
-    if (q.ready && ok && safe && f.grounded && this.mode !== 'throw' && f.stun <= 0 && rng.next() < dt * (0.7 + 2.2 * this.skill)) { this.sigGo = g.time + 0.75; this.sigWait = rng.range(0, 0.5); }
+    if (q.ready && ok && safe && f.grounded && this.mode !== 'throw' && f.stun <= 0 && !(f.colossus && f.reach?.phase) && rng.next() < dt * (0.7 + 2.2 * this.skill) * (f.colossus ? 2 : 1)) { this.sigGo = g.time + 0.75; this.sigWait = rng.range(0, 0.5); }
   }
 
   /** our rule (clayBeds.js): hop and slam onto an enemy who is right next to us, or onto a soft

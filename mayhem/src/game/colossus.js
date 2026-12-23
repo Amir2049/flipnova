@@ -11,15 +11,15 @@ export const COL = {
   start: 10, min: 4, target: 20, cap: 25,        // lumps. target = you rise
   back: 6,                                       // the least anybody comes back with after a fall
   per: 125, clean: 30, maxHit: 5,                // damage that knocks one lump off; a blow this hard always does; the most one blow can take
-  armor: 1.05,                                   // the colossus: so much more damage per lump
-  hold: [14, 12, 10, 8], final: 12,              // seconds to survive: shorter after every colossus that fell; the last stand
+  armor: 1.25,                                   // the colossus: so much more damage per lump
+  hold: [15, 13, 11, 10], final: 13,              // seconds to survive: shorter after every colossus that fell; the last stand
   rise: 1.25, rest: 2.5,                         // growing (nothing touches him); how long the clay settles after a fall
   line: 13, left: 8, min0: 18,                   // under the line he topples and keeps `left`; the last stand starts with at least min0
   length: 90,                                    // seconds, then the biggest one makes the last stand
   beat: 7, spit: 1, more: 3,                     // the well: seconds between beats, lumps every beat, and at most so many from the pot
   lie: 15, grace: 0.3, mine: 1.2,                // a lump dries up; nobody may touch it at first, and whoever lost it even later
   mag: 1.35, take: 0.55, zip: 7.5, max: 48,      // clay jumps to whoever is near; how near is taken; m/s; lumps in the world
-  grav: 18, respawn: 2,
+  grav: 18, respawn: 2, crate: 2,                // clay in a crate
   stomp: { air: 0.16, r: 2.7, push: 6, up: 3, dmg: 150 }, roar: { r: 5, push: 8.5, up: 4 },
 };
 
@@ -51,7 +51,7 @@ export class Colossus extends RulesBase {
     this.clay = new Map(fighters.map((f, i) => [f, new Clay(f.slot ?? i)]));
     this.lumps = []; this.id = 0; this.pot = 0; this.wellT = 4;
     this.giant = null; this.rising = null; this.hold = 0; this.holdMax = 0; this.falls = 0; this.rest = 0; this.final = false; this.lead = null; this.leads = 0;
-    for (const f of fighters) { f.colossus = false; f.clayN = COL.start; }
+    for (const f of fighters) { if (f.colossus) { f.colossus = false; f.mega?.(false); } f.colossus = false; f.clayN = COL.start; }
   }
   get respawns() { return true; }
   get respawnTime() { return COL.respawn; }
@@ -64,8 +64,7 @@ export class Colossus extends RulesBase {
   setup(env) { super.setup(env); this.well = env.well?.() || { x: 0, y: 0, z: 0 }; for (const f of this.fighters) this._fit(f); }
   spawnFor() { return null; }
   onSpawned(f) { this._fit(f); }
-  /** the colossus is too big to carry anybody (and nobody carries him) */
-  mask(inp, f) { if (f?.colossus) inp.grab = false; if (this.rising?.f === f) { inp.mx = inp.mz = 0; inp.jump = inp.punch = inp.grab = inp.bomb = inp.taunt = false; } return inp; }
+  mask(inp, f) { if (this.rising?.f === f) { inp.mx = inp.mz = 0; inp.jump = inp.punch = inp.grab = inp.bomb = inp.taunt = false; } return inp; }
 
   /** the body follows the clay: one effect that fighter.js, clayBeds.js and signature.js already know how to read */
   _fit(f, size = 0) {
@@ -78,6 +77,7 @@ export class Colossus extends RulesBase {
   onHit(f, by, dmg, cause) {
     const C = this.clay.get(f); if (!C || dmg <= 0 || this.rising?.f === f) return;
     const pw = by && by !== f && cause !== 'blast' ? by.effects?.mod('power') ?? 1 : 1;
+    if (cause === 'ride') C.loose += dmg / COL.per; else                          // from his back every blow counts whole: one lump, two from the top (climb.js)
     C.loose += dmg * pw / (COL.per * (f.colossus ? COL.armor : 1));
     if (C.loose < 1 && !f.colossus && dmg >= COL.clean) C.loose = 1;              // every clean blow shows: at least one lump
     let n = Math.min(COL.maxHit, Math.floor(C.loose)); C.loose = n === COL.maxHit ? 0 : C.loose - n;
@@ -109,6 +109,13 @@ export class Colossus extends RulesBase {
     this.lumps.push({ id: this.id++, from, lost, x, y, z, vx, vy, vz, landed: false, bounced: false, age: 0, lie: 0, to: null });
   }
 
+  /** he had the fist: some of the other one's clay stays in his hands (catch.js) */
+  onCatch(f, from, n) {
+    const A = this.clay.get(f), B = this.clay.get(from); if (!A || !B) return 0; let k = 0; while (k < n && B.n > COL.min && A.n < COL.cap) { const c = B.pop(); A.add(c < 0 ? from.slot : c); k++; }
+    this._fit(from); this._fit(f); return k;
+  }
+  /** a crate or a barrel broke: there was clay in it */
+  onShatter(p) { const r = this.rng; for (let i = 0; i < COL.crate; i++) { const a = r.next() * 6.2832; this._throw(-1, p.x, Math.max(p.y, 0.3) + 0.2, p.z, Math.sin(a) * 1.9, 5 + r.next(), Math.cos(a) * 1.9); } this.events.push({ type: 'crate', x: p.x, z: p.z, n: COL.crate }); }
   onDied(f, killer) {
     const C = this.clay.get(f); if (!C) return;
     if (f.colossus) return this._topple(f, killer, true);
@@ -131,7 +138,7 @@ export class Colossus extends RulesBase {
     this._fit(f); this.events.push({ type: 'rise', f, final: this.final });
   }
   _crown(f) {
-    this.rising = null; this.giant = f; f.colossus = true; f.gripN = 99;      // a colossus holds no ledge
+    this.rising = null; this.giant = f; f.colossus = true; f.mega?.(true); f.gripN = 99;      // a colossus holds no ledge
     this.hold = this.holdMax = this.final ? COL.final : COL.hold[Math.min(this.falls, COL.hold.length - 1)]; this.tick = Math.ceil(this.hold);
     f.stats && (f.stats.giants = (f.stats.giants || 0) + 1); f.stun = 0; this._fit(f);
     this.env.shock?.(f, { ...COL.roar, dmg: 0, what: 'roar' });
@@ -139,7 +146,7 @@ export class Colossus extends RulesBase {
   }
   _topple(f, by, fell) {
     const C = this.clay.get(f), n = Math.max(0, C.n - COL.left); by = by && by !== f ? by : null;
-    this.giant = null; f.colossus = false; f.gripN = 0; this.falls++; this.rest = COL.rest; C.loose = 0;
+    this.giant = null; f.colossus = false; f.mega?.(false); f.gripN = 0; this.falls++; this.rest = COL.rest; C.loose = 0;
     if (by?.stats) by.stats.toppled = (by.stats.toppled || 0) + 1;
     if (by?.sig) by.sig.cd = 0;                                // and his signature is ready
     if (fell) this._splash(f, n); else { this._spill(f, n, f.center(), null, 1.7); this.env.fall?.(f, by); }
@@ -154,7 +161,7 @@ export class Colossus extends RulesBase {
     if (this.rising) { const R = this.rising; R.t += dt; if (!R.f.alive) this.rising = null; else if (R.t >= COL.rise) this._crown(R.f); else this._fit(R.f, PULSE[Math.min(5, Math.floor(R.t / COL.rise * 6))]); return; }
     const G = this.giant;
     if (G) {
-      this._stomp(G);
+      this._stomp(G); this.env.smash?.(G);
       if (this.giant && this.n(G) < COL.line) this._topple(G, G.lastHitBy, false);
       else if (this.giant && G.alive) {
         this.hold -= dt; const s = Math.ceil(this.hold); if (s < this.tick) { this.tick = s; if (s > 0) this.events.push({ type: 'clock', f: G, left: s }); }
@@ -175,7 +182,7 @@ export class Colossus extends RulesBase {
 
   /** every landing of a colossus is a blow */
   _stomp(f) {
-    const S = COL.stomp, air = f.airT || 0; if (f.state === 'normal' && f.grounded && (this.air || 0) > S.air) this.env.shock?.(f, { ...S, what: 'stomp' });
+    const S = COL.stomp, air = f.airT || 0; if (f.state === 'normal' && f.grounded && (this.air || 0) > S.air) { this.env.shock?.(f, { ...S, what: 'stomp' }); this.env.shake?.(f); }
     this.air = f.grounded ? 0 : air;
   }
 

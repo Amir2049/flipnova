@@ -14,8 +14,11 @@ import { shieldAbsorb } from './powerups.js';
 import { newTurnState, turnStep, resetTurn } from './spazTurn.js';
 import { ClayDamage, FLAT } from './clayDamage.js';
 import { EffectSet } from './effects.js';
-import { SIG, SigState, SIGNATURES, BUBBLE } from './signature.js';
+import { SIG, SigState, SIGNATURES, BUBBLE, land } from './signature.js';
 import { PERSONA, clipOf } from './moves.js';
+import { Reach } from './climb.js';
+import { MEGA, MEGAS } from './mega.js';
+import { Hands, catches, caught } from './catch.js';
 
 export const TUNE = {
   hp: 1000,
@@ -236,7 +239,9 @@ export class Fighter {
   }
 
   get pos() { const t = this.body.translation(); return _v.set(t.x, t.y - TUNE.centerY, t.z); }
-  get alive() { return this.state === 'normal' || this.state === 'ko' || this.state === 'ledge'; }
+  get alive() { return this.state === 'normal' || this.state === 'ko' || this.state === 'ledge' || this.state === 'ride'; }
+  /** hanging on the rim or on a giant: the body is parked and placed by hand (ledge.js, climb.js) */
+  get parked() { return this.state === 'ledge' || this.state === 'ride'; }
   get footY() { return TUNE.centerY; }
   center(out = new THREE.Vector3()) {
     if (this.ragdoll.active && !this.ragdoll.pinned) return this.ragdoll.center(out);
@@ -246,7 +251,7 @@ export class Fighter {
   setVisible(v) { this.model.visible = v; this.ring.visible = v; this.blob.visible = v; this.fx.visible = v; }
 
   spawn(p, yaw = 0) {
-    this.grip = null; this.gripN = 0; this.edge = null; this.lastHow = null; this.jolt = null; this.trailT = 0;
+    this.grip = null; this.gripN = 0; this.edge = null; this.ride = null; this.reach = null; this.climbT = -9; this.hands = new Hands(); this.lastHow = null; this.jolt = null; this.trailT = 0;
     this.state = 'normal';
     this.hp = TUNE.hp;
     this.ragdoll.deactivate();
@@ -258,7 +263,7 @@ export class Fighter {
     this.invuln = TUNE.invuln;
     this.clay.clear();
     this.holding = null; this.heldBy = null;
-    this.sig.reset(); this.taunt = null; this.combo = { n: 0, t: 0 }; this.fin = null; this.sunk = false; this.sink = 0; this.bubble = null; this.sulkT = null; this.anim.hideHand = null; this.anim.faces.clear(); this.anim.dangle.reset();
+    if (!this.colossus && this.sig.k !== SIG) this.mega(false); this.sig.reset(); this.taunt = null; this.combo = { n: 0, t: 0 }; this.fin = null; this.sunk = false; this.sink = 0; this.bubble = null; this.sulkT = null; this.anim.hideHand = null; this.anim.faces.clear(); this.anim.dangle.reset();
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
     this.effects.clear();
     this.setVisible(true);
@@ -270,7 +275,13 @@ export class Fighter {
   /** STOLEN MOVES (twists.js): fight with another fighter's signature, wind-up and all; null = your own again */
   borrowMove(key) {
     const own = PERSONA[this.charKey] || PERSONA.titan, k = key && PERSONA[key] && SIGNATURES[key] ? key : this.charKey, Q = PERSONA[k] || own;
-    this.sigKey = k; this.S = SIGNATURES[k] || SIGNATURES.titan; this.anim.P = k === this.charKey ? own : { ...own, charge: Q.charge, go: Q.go };
+    this.sigKey = k; this.S = (this.colossus ? MEGAS : SIGNATURES)[k] || SIGNATURES.titan; this.anim.P = k === this.charKey ? own : { ...own, charge: Q.charge, go: Q.go };
+  }
+
+  /** he became a giant, or stopped being one: his signature becomes the colossal one and back (mega.js) */
+  mega(on) {
+    const q = this.sig, u = q.u; if (q.phase === 'go') { q.end(); this.S.end?.(this, this.game, u); } q.k = on ? MEGA : SIG; q.reset(on ? MEGA.first : 3); this.sigSpot = null; this.sigTo = null;
+    this.S = (on ? MEGAS : SIGNATURES)[this.sigKey] || this.S; this.anim.hideHand = null;
   }
 
   // ------------------------------------------------------------------ fixed-step update
@@ -324,19 +335,21 @@ export class Fighter {
     const can = this.stun <= 0 && !this.holding && !this.heldBy && !this.bubble && this.buffs.frozen <= 0;
     const was = q.phase, t0 = q.t; q.cd -= dt * (this.effects.mod('sigRate') - 1);   // SHOWTIME: the wait runs faster
     const ev = q.step(dt, { held: inp.punch && !this.enemy, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0), can, dur: S.dur });
-    if (ev === 'charge') { this.sigYaw = null; g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 0.9, pitch: 1.5 }); this.anim.faces.push(this.P.face.charge, SIG.max, 6); }
+    if (ev === 'charge') { this.sigYaw = null; g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 0.9, pitch: 1.5 }); this.anim.faces.push(this.P.face.charge, SIG.max, 6); if (this.colossus) { this.sigSpot = null; g.ui?.toast?.(this, S.name + '!', 'mega'); g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 1, pitch: 0.7 }); g.log('mega_wind', { who: this.name, move: this.sigKey }); } }
     else if (ev === 'cancel') { this.anim.faces.clear(); g.log('sig_cancel', { who: this.name }); }
     else if (ev === 'fire') {
       this.anim.faces.clear(); this.anim.faces.push(this.P.face.go, S.dur + 0.2, 6);
       this.stats.sigs = (this.stats.sigs || 0) + 1; g.sigs.counts[this.charKey] = (g.sigs.counts[this.charKey] || 0) + 1;
-      g.ui?.toast?.(this, S.name + '!', 'sig'); g.log('sig', { who: this.name, move: this.sigKey, u: +q.u.toFixed(2) });
+      if (this.colossus) g.climbs.shake(this, MEGA.shake); else g.ui?.toast?.(this, S.name + '!', 'sig');
+      g.log('sig', { who: this.name, move: this.sigKey, u: +q.u.toFixed(2), mega: !!this.colossus });
       this.action = null; S.start?.(this, g, q.u);
     } else if (ev === 'end') S.end?.(this, g, q.u);
+    if (q.phase === 'charge') S.aim?.(this, g, dt);
     if (was === 'go' && ev !== 'end') {
       if (!can && !this.sunk) { q.end(); S.end?.(this, g, q.u); }       // hit out of it
       else {
-        if (S.beats) S.beats.forEach((b, i) => { if (t0 < b && q.t >= b) S.beat(this, g, i, q.u); });
-        if (S.step?.(this, g, dt, q.t, q.u)) { q.end(); S.end?.(this, g, q.u); }
+        if (S.beats) S.beats.forEach((b, i) => { if (t0 < b && q.t >= b) S.beat(this, g, i, q.u, land); });
+        if (S.step?.(this, g, dt, q.t, q.u, land)) { q.end(); S.end?.(this, g, q.u); }
       }
     }
     if (q.phase) {
@@ -410,7 +423,8 @@ export class Fighter {
     // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
     // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
     this.grabCD -= dt;
-    if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.grabCD <= 0) { this.grabPressT = g.time; this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
+    if (this.colossus) { if (pressed('grab') && !this.sig.phase) (this.reach ??= new Reach()).start(); }        /* a giant's hand is another thing: it plucks people off him (climb.js) */
+    else if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.grabCD <= 0) { this.hands.press(g.time); this.grabPressT = g.time; this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
     if (this.grabT >= 0) { this.grabT -= dt; if (this.grabT < 0 && !this.holding) this._tryGrab(); }
     if (pressed('bomb')) {
       if (this.holding) this.throwHeld(true);
@@ -649,6 +663,7 @@ export class Fighter {
       if (o === this || !o.alive || this.punchHit.has(o) || o.heldBy === this) continue;
       if (o.bodyDistance(c) - (o.bodyPad ?? 0) > r) continue;
       this.punchHit.add(o);
+      if (catches(o, this, g.time)) { caught(g, o, this, F, this.punchDir); return; }        // he has my fist (catch.js)
       const h = hit();
       if (F) { h.hp *= COMBO.dmg; h.koTime = Math.max(h.koTime, COMBO.ko); }
       // RigidBody::ApplyImpulse: force along the fist's motion, y doubled, x1.8, for one step, on the
@@ -694,6 +709,7 @@ export class Fighter {
       const h = hit(), m = it.body.mass(), bm = BS_MASS[it.T?.mine ? 'land_mine' : it.kind] ?? 1.2;
       const s = h.force * P.step / bm * m;
       it.body.applyImpulse({ x: fdir.x * s, y: fdir.y * s * 2, z: fdir.z * s }, true);
+      if (g.match?.rules?.clayRules && (it.kind === 'crate' || it.kind === 'barrel') && (it.crack = (it.crack || 0) + Math.max(80, h.hp)) >= 160) { g.items.shatter(it); g.hitStop(0.05); continue; }      // clay inside (colossus.js)
       g.vfx.impact(c.x, c.y, c.z, 120);
       g.audio.play(it.kind === 'barrel' || it.kind === 'crate' ? 'crate_hit' : 'bomb_bounce', { pos: c });
       g.hitStop(0.03);
@@ -719,10 +735,11 @@ export class Fighter {
     const g = this.game;
     if (!this.alive || this.invuln > 0 || this.sunk) return;
     if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
+    if (this.state === 'ride') this.game.climbs.knocked(this);                        // and off a giant's back (climb.js)
     if (this.state === 'ledge') this.game.ledges.drop(this, this.game, cause);        // a real blow (a bomb, a signature) takes him off the rim (ledge.js)
     dmg *= this.effects?.mod('hurt') ?? 1;        // GLASS JAWS
     let km = this.effects?.mod('knock') ?? 1;     // Kiln Gifts: a giant shrugs hits off, a shrunk one flies. COLOSSUS: so does a big body
-    if (attacker && attacker !== this && cause !== 'blast') km *= attacker.effects?.mod('power') ?? 1;      // and a big one hits harder
+    if (attacker && attacker !== this && cause !== 'blast' && cause !== 'hurl') km *= attacker.effects?.mod('power') ?? 1;      // and a big one hits harder
     if (km !== 1) dv = { x: dv.x * km, y: dv.y * km, z: dv.z * km };
     // shield takes the hit first (spaz.py HitMessage); a fully absorbed hit has no knock-back either
     if (this.buffs.shield > 0) {
@@ -903,7 +920,7 @@ export class Fighter {
   eliminate(cause) {
     const g = this.game;
     const c = this.center(new THREE.Vector3());
-    this.lastPos = c.clone();
+    this.lastPos = c.clone(); this.ride = null; this.reach = null;
     if (this.heldBy) this.heldBy.dropHeld();
     if (this.holding) this.dropHeld();
     this.ragdoll.deactivate();
@@ -929,6 +946,7 @@ export class Fighter {
 
   // ------------------------------------------------------------------ hold / throw
   _tryGrab() {
+    if (this.game.climbs.tryMount(this)) return;
     const g = this.game, f = this.forward(_v2).clone();
     const t = this.body.translation();
     const reach = new THREE.Vector3(t.x, t.y, t.z).addScaledVector(f, 0.6);
@@ -945,6 +963,7 @@ export class Fighter {
       if (d < bd) { bd = d; best = { kind: 'item', ent: it }; }
     }
     if (!best) { this.action = 'grabMiss'; this.actionT = 0; this.anim.faces.push(this.P.face.miss, 0.7, 3); return; }
+    if (best.kind === 'fighter' && best.ent.punchSteps > 0 && catches(this, best.ent, g.time)) { const o = best.ent; caught(g, this, o, o.fin, o.punchDir); return; }      // his arm is out: that is what the hands close on
     this.anim.faces.push(this.P.face.grab, 0.6, 4);
     if (best.kind === 'fighter' && this.odeI !== undefined) {
       // spaz.py PickupMessage -> hold_body = the touched body, hold_node = them; the node makes the
@@ -1095,7 +1114,8 @@ export class Fighter {
 
   // ------------------------------------------------------------------ render-rate update
   _holdPos() {
-    const h = this.holding; if (!h) return null;
+    const h = this.holding, r = this.reach?.who; if (r?.state === 'ride') { const t = r.body.translation(); return new THREE.Vector3(t.x, t.y - 0.25, t.z); }
+    if (!h) return null;
     if (h.ode && h.kind === 'fighter') { const p = h.ent.os.torso.p; return new THREE.Vector3(p[0], p[1], p[2]); }
     const b = h.kind === 'fighter' ? h.ent.ragdoll.bodies.spine : h.ent.body;
     if (!b) return null; const p = b.translation(); return new THREE.Vector3(p.x, p.y, p.z);
@@ -1105,7 +1125,7 @@ export class Fighter {
   _act() {
     const g = this.game, m = g.match, q = this.sig;
     if (this.state !== 'normal') return null;
-    if (q.phase) return { name: q.phase, t: q.t, u: q.u };
+    if (q.phase) return { name: q.phase, t: q.phase === 'go' && this.S.clip ? this.S.clip(q.t) : q.t, u: q.u };
     if (this.taunt) return { name: 'taunt', t: this.taunt.t };
     if (this.celebrate) { this.winT ??= g.time; return { name: 'win', t: g.time - this.winT }; }
     this.winT = null;
@@ -1128,7 +1148,7 @@ export class Fighter {
       frozen: this.buffs.frozen > 0, burning: this.effects.has('burn'), bubble: !!this.bubble, dazed: this.effects.has('spores') || this.stun > 0.3, falling: over ? 2 : 0,
       holdingBomb: !!hb, fuse: hb ? hb.fuse : 9,
       speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,
-      action: this.action, actionT: this.actionT, side: this.side, holding: !!this.holding,
+      action: this.action, actionT: this.actionT, side: this.side, holding: !!this.holding || this.reach?.who?.state === 'ride',
       hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
       accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),
       // for the Ballistica limb targets (spaz_pose.cc)
@@ -1137,7 +1157,7 @@ export class Fighter {
       holdPos: this._holdPos(), grabMs: (this.game.time - (this.grabPressT ?? -9)) * 1000,
       throwMs: (this.game.time - (this.lastThrow?.t ?? -9)) * 1000, cursed: this.buffs.curseT > 0,
       grudge: Math.min(1, e.grudge), gloat: Math.min(1, e.gloat), laugh: Math.min(1, e.laugh * 1.5), surprise: Math.min(1, e.surprise * 2),
-      hang: this.state === 'ledge' && this.grip ? { ...this.game.ledges.hands(this), u: this.grip.u, phase: this.grip.phase, t: this.grip.t } : null, teeter: this._teeter(sp),
+      hang: this.state === 'ledge' && this.grip ? { ...this.game.ledges.hands(this), u: this.grip.u, phase: this.grip.phase, t: this.grip.t } : this.state === 'ride' && this.ride?.on ? { ...this.game.climbs.hands(this), u: this.ride.u, phase: this.ride.fist ? 'fist' : 'ride', t: this.ride.age } : null, teeter: this._teeter(sp),
       carried: !!this.heldBy, danger: this._danger(), ko: this.state === 'ko' || this.state === 'dead',
     };
   }
@@ -1216,7 +1236,7 @@ export class Fighter {
     if (this.squashT > 0) { this.squashT -= dt; this.anim.flatK = Math.min(1, (0.9 - this.squashT) * 12) * (1 + Math.sin(this.squashT * 30) * 0.05); }      // Rolling Pin: flattened into a clay pancake
     if (this.effects?.flag('trail') && rnd() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
     if (this.effects?.has('kiln_mud') && rnd() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
-    if (this.odeI !== undefined && this.state !== 'ledge') {     // (on the ledge the ODE body is parked and his yaw says where he faces)
+    if (this.odeI !== undefined && !this.parked) {     // (on the ledge the ODE body is parked and his yaw says where he faces)
       // the whole puppet leans with the ODE torso (stand-body tilt, sway), pivoting at torso height
       const q = this.os.torso.q;
       this.model.quaternion.set(q[1], q[2], q[3], q[0]);
@@ -1264,7 +1284,7 @@ export class Fighter {
 
   _placeDecals(x, z, y) {
     // ground height under the fighter (decals sit on the island top or props)
-    if (this.state === 'ledge') { this.blob.visible = false; this.ring.visible = false; return; }
+    if (this.parked) { this.blob.visible = false; this.ring.visible = false; return; }
     const hit = this.game.phys.world.castRay(new RAPIER.Ray({ x, y: y + 0.6, z }, { x: 0, y: -1, z: 0 }), 12, true, undefined, groups(G.SENSOR, G.WORLD | G.PROP));
     if (!hit) { this.blob.visible = false; this.ring.visible = false; return; }
     const gy = y + 0.6 - (hit.timeOfImpact ?? hit.toi) + 0.012;

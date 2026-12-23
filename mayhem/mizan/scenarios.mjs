@@ -63,7 +63,7 @@ const SCENARIOS = {
   colossus_stand: `
     // nobody brings him down: the round is his
     S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 22; S.run(1.4); const t0 = G.time; let n = 0; while (G.match.state === 'fight' && n++ < 1200) S.run(1 / 60);
-    return { ok: G.match.state === 'roundEnd' && G.match.winner === a && Math.abs(G.time - t0 - 14) < 0.5, detail: 'won by ' + G.match.winner?.name + ' (' + G.match.result?.how + ') after ' + (G.time - t0).toFixed(1) + ' s' };`,
+    return { ok: G.match.state === 'roundEnd' && G.match.winner === a && Math.abs(G.time - t0 - 14.9) < 0.6, detail: 'won by ' + G.match.winner?.name + ' (' + G.match.result?.how + ') after ' + (G.time - t0).toFixed(1) + ' s' };`,
   colossus_last: `
     // time is up: the biggest makes a last stand, and whoever brings him down takes the round
     S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 14; R.clock = 89.9; S.run(0.3); const up = R.rising?.f === a && R.final; S.run(1.4); let hits = 0; while (G.match.state === 'fight' && hits < 60) { a.takeHit(150, { x: 0.5, y: 0.5, z: 0 }, b, 'punch', {}); hits++; S.run(0.1); }
@@ -72,6 +72,37 @@ const SCENARIOS = {
     // over the edge: half of it splashes back onto the island, and he is back in two seconds
     S.fresh({ mode: 'colossus' }); const R = MIZAN.game.match.rules, a = S.f(0); a.gripN = 99; S.place(1, 6, -3); R.clay.get(a).own = 16; S.run(0.1); S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (a.alive && n++ < 400) S.run(1 / 60); MIZAN.input('v0', {}); const kept = R.n(a), t0 = MIZAN.game.time; S.run(1.7); const ashore = R.lumps.filter((l) => l.landed && l.y > 0).length; n = 0; while (!a.alive && n++ < 400) S.run(1 / 60);
     return { ok: kept === 8 && ashore >= 6 && Math.abs(MIZAN.game.time - t0 - 2) < 0.2, detail: 'kept ' + kept + ' of 16, on the island again ' + ashore + ', back after ' + (MIZAN.game.time - t0).toFixed(1) + ' s' };`,
+  climb_top: `
+    // GRAB by a giant puts you on his back; you climb by yourself, and from the top one blow is two lumps
+    S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 25; S.run(1.5); if (!a.colossus) return { ok: false, detail: 'no colossus' }; S.run(0.8);
+    { const p = S.pos(0); S.place(1, p[0], p[2] - 1.35, 0); } S.hold(1, { grab: true }, 0.1); S.run(0.15); const on = b.state === 'ride', y0 = S.pos(1)[1]; const n0 = R.n(a); S.run(1.3); const top = b.ride?.top, up = S.pos(1)[1] - y0; S.hold(1, { punch: true }, 0.1); S.run(0.25); const lost = n0 - R.n(a);
+    S.hold(1, { jump: true }, 0.05); S.run(0.1); const off = b.state === 'normal'; S.run(1.2);
+    return { ok: on && top && up > 1 && lost === 2 && off && S.pos(1)[1] > -1, detail: 'on ' + on + ', top ' + top + ' (' + up.toFixed(2) + ' m up), one blow took ' + lost + ', leapt off ' + off };`,
+  climb_pluck: `
+    // the giant's GRAB takes the rider off his back and throws him; seen in time, a JUMP gets away
+    const one = (dodge) => { S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 25; S.run(2.3); if (!a.colossus) return null;
+      const p = S.pos(0); S.place(1, p[0], p[2] - 1.35, 0); S.hold(1, { grab: true }, 0.1); S.run(0.6); if (b.state !== 'ride') return null; S.hold(0, { grab: true }, 0.1); S.run(0.1); if (dodge) S.hold(1, { jump: true }, 0.05); S.run(0.25); const held = b.ride?.fist === true, x0 = S.pos(1); S.run(0.75); const x1 = S.pos(1); return { held, far: Math.hypot(x1[0] - x0[0], x1[2] - x0[2]), log: G.events.slice(-12).map((e) => e.type).join(' ') }; };
+    const a = one(false), b = one(true); if (!a || !b) return { ok: false, detail: 'nobody got on' };
+    return { ok: a.held && a.far > 2 && !b.held, detail: 'held ' + a.held + ', thrown ' + a.far.toFixed(1) + ' m; who jumped in time was held: ' + b.held };`,
+  climb_spoil: `
+    // a blow on the head spoils what he winds up; when he goes down everybody comes off him alive
+    S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 16; R.clay.get(a).skin = [1, 1, 1, 1]; S.run(2.3); if (!a.colossus) return { ok: false, detail: 'no colossus' };
+    const p = S.pos(0); S.place(1, p[0], p[2] - 1.35, 0); S.hold(1, { grab: true }, 0.1); S.run(1.5); if (!b.ride?.top) return { ok: false, detail: 'not at the top: ' + b.state }; a.sig.cd = 0; MIZAN.input('v0', { punch: true }); S.run(0.45); const wind = a.sig.phase; S.hold(1, { punch: true }, 0.05); S.run(0.2); const after = a.sig.phase; MIZAN.input('v0', {});
+    b.ride.left = 9; let n = 0; while (a.colossus && n++ < 40) { S.hold(1, { punch: true }, 0.05); S.run(0.4); if (b.ride) b.ride.left = 9; } S.run(0.3); return { ok: wind === 'charge' && after !== 'charge' && after !== 'go' && !a.colossus && b.state !== 'ride' && b.stats.toppled === 1, detail: 'winding up: ' + wind + ' -> ' + after + '; toppled by the rider ' + (b.stats.toppled === 1) + ' in ' + n + ' more blows; he is ' + b.state };`,
+  catch_fist: `
+    // GRAB just before the fist lands: no damage, he flies past, dazed, and two of his lumps are yours. Too early, and it is only a grab at nothing
+    const one = (wait, press) => { S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 1.57); S.place(1, 4.15, 6, -1.57); S.run(0.3); if (press) S.hold(1, { grab: true }, 0.03); S.run(wait); S.hold(0, { punch: true }, 0.05); S.run(0.2); const c = b.stats.catches || 0, st = a.stun; S.run(0.6); return { c, st, a: R.n(a), b: R.n(b), hp: b.hp }; };
+    const y = one(0.02, true), n = one(0.45, true), z = one(0.02, false); return { ok: y.c === 1 && y.st > 0.3 && y.a <= 8 && y.b >= 12 && n.c === 0 && z.c === 0 && z.b <= 10, detail: 'caught ' + y.c + ' (he ' + y.a + ', me ' + y.b + ', dazed ' + y.st.toFixed(2) + ' s); too early ' + n.c + '; no grab ' + z.c };`,
+  crate_clay: `
+    // two punches open a crate, and there is clay in it; a giant just walks through
+    S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules; const it = G.items.spawnCrate([-4, 0.5, 5], 0, { x: -4, z: 5, rot: 0 }), jt = G.items.spawnBarrel([4, 0.5, 5], 0, { x: 4, z: 5, rot: 0 }); S.place(1, -6, -6); S.run(0.5); let hits = 0; const n0 = R.lumps.length; let most = 0;
+    while (!it.dead && hits < 6) { const q = it.body.translation(); S.place(0, q.x, q.z - 0.78, 0); S.run(0.05); S.hold(0, { punch: true }, 0.05); hits++; S.run(0.2); S.run(0.2); } const lumps = R.events.length + R.lumps.length + R.n(S.f(0)) - 10 - n0; const q = jt.body.translation(), a = S.f(0); S.place(0, q.x * 0.6, q.z * 0.6); R.clay.get(a).own = 25; S.run(2.4); const w = jt.body.translation(); S.place(0, w.x, w.z); S.run(0.1);
+    return { ok: hits <= 3 && lumps >= 1 && a.colossus && jt.dead, detail: hits + ' punches, ' + lumps + ' lumps on the ground; the giant walks through: ' + !!jt.dead };`,
+  mega_jump: `
+    // the giant's ring runs along the ground: who stands is hit, who jumps is not, and whoever rides him is safe
+    const G = MIZAN.game; S.fresh({ mode: 'colossus', chars: ['cacto', 'titan', 'croco', 'gallo'] }); const R = MIZAN.game.match.rules, a = S.f(0); S.place(1, -6, 6); S.place(2, 6, 6); S.place(3, 6, -6); S.place(0, 0, 1.5, 0); R.clay.get(a).own = 25; S.run(3.4); if (!a.colossus) return { ok: false, detail: 'no colossus' };
+    const q = S.pos(0); S.place(1, q[0] + 2.6, q[2], -1.57); S.place(2, q[0] - 2.6, q[2], 1.57); S.place(3, q[0], q[2] - 1.35, 0); S.run(0.2); S.hold(3, { grab: true }, 0.08); a.sig.cd = 0; const from = MIZAN.game.events.length; MIZAN.input('v0', { punch: true }); S.run(1.12); MIZAN.input('v0', {}); let n = 0; const T = S.f(2); while (n++ < 260) { const e = MIZAN.game.sigs.threat(T, MIZAN.game); MIZAN.input('v2', { jump: !!e?.jump && n % 4 < 2 }); S.run(1 / 120); } MIZAN.input('v2', {});
+    const H = MIZAN.game.events.slice(from).filter((e) => e.type === 'sig_hit').map((e) => e.on), c = (f) => H.filter((x) => x === f.name).length; return { ok: c(S.f(1)) >= 1 && c(T) === 0 && c(S.f(3)) === 0, detail: 'who stood was hit ' + c(S.f(1)) + ' times, who jumped ' + c(T) + ', who rode ' + c(S.f(3)) };`,
   colossus_well: `
     // the well gives back what was lost, on its beat, and the lumps lie on the floor of every map
     const bad = [], seen = []; for (const map of ['gran', 'crown', 'dojo', 'gridiron']) {

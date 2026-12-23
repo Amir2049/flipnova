@@ -201,7 +201,7 @@ export class Items {
         else if (it.kind !== 'powerup') g.audio.play('crate_hit', { pos: p, vol: clamp(jolt / 14, 0.2, 0.9) });
         else if (!it.landed) { it.landed = true; g.audio.play('land', { pos: p, vol: 0.6 }); g.vfx.puff(p.x, p.y - 0.25, p.z, { count: 6, color: 0xd9c49a, size: 0.2, speed: 1.2, flat: true }); }
         // thrown crates/barrels hurt whoever they hit
-        if ((it.kind === 'crate' || it.kind === 'barrel') && jolt > 7) this._impactDamage(it, jolt);
+        if ((it.kind === 'crate' || it.kind === 'barrel') && jolt > 7) { this._impactDamage(it, jolt); if (g.match?.rules?.clayRules && jolt > 8 && it.thrownBy && g.time - (it.thrownT || 0) < 2) { this.shatter(it); continue; } }
       }
       it.prevV.copy(nv);
       if (it.kind === 'bomb') { this._stepBomb(it, dt, jolt); if (it.dead) continue; }
@@ -380,8 +380,8 @@ export class Items {
     const g = this.game, t = it.body.translation();
     g.vfx.chunks(t.x, t.y, t.z, it.kind === 'crate' ? 0xc98c4a : 0x9c5b32, 14);
     g.audio.play('crate_break', { pos: t });
-    this.remove(it);
-    this.respawns.push({ t: 9, home: it.home, kind: it.kind });
+    const R = g.match?.rules; R?.onShatter?.({ x: t.x, y: t.y, z: t.z }); this.remove(it);
+    this.respawns.push({ t: R?.clayRules ? 18 : 9, home: it.home, kind: it.kind });
   }
 
   update() { for (const it of this.list) it.sync(); }

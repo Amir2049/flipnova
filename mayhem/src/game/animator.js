@@ -586,6 +586,15 @@ export class Animator {
     this.hangW = damp(this.hangW || 0, s.hang ? 1 : 0, 22, Math.max(this._ikDt, 1 / 60));
     if (this.hangW > 0.02) {
       const H = s.hang || { u: 1, phase: 'climb', t: 1 }, w = this.hangW, tired = 1 - H.u, c = H.phase === 'climb' ? clamp(H.t / 0.5, 0, 1) : 0, hz = 7 + 9 * tired;
+      if (H.phase === 'ride' || H.phase === 'fist') {       // on a giant (climb.js): knees round him, hand over hand; at the top he sits astride. In his fist: everything kicks
+        const top = H.phase === 'ride' ? clamp((H.u - 0.7) / 0.3, 0, 1) : 0, kick = H.phase === 'fist' ? 1 : 0;
+        for (const [S, sg] of SIDES) {
+          const p = S === 'L' ? 0 : Math.PI, k = Math.sin(t * (kick ? 21 : 17) + p) * (1 - top);
+          this.blendTo('upperarm' + S, kick ? -2.6 + 0.5 * k : -1.7, 0, sg * (kick ? 0.7 : 0.25), w); this.blendTo('forearm' + S, -0.5, 0, 0, w);
+          this.blendTo('thigh' + S, kick ? -0.5 - 0.8 * k : -1.05 - 0.4 * k - 0.35 * top, 0, sg * (0.45 + 0.3 * top), w); this.blendTo('shin' + S, kick ? 0.7 + 0.6 * k : 1.5 - 0.2 * top, 0, 0, w); this.blendTo('foot' + S, 0.35, 0, 0, w);
+        }
+        this.blendTo('spine', kick ? 0.2 * Math.sin(t * 17) : 0.2, 0, 0.1 * Math.sin(t * 8.5) * (1 - top), w); this.blendTo('chest', kick ? 0 : 0.12, 0, 0, w); this.blendTo('head', kick ? -0.2 : -0.28 + 0.4 * top, 0, 0, w);
+      } else {
       for (const [S, sg] of SIDES) {
         const k = Math.sin(t * hz + (S === 'L' ? 0 : Math.PI)), flail = H[S] === null ? Math.sin(t * 23) * 0.7 : 0;
         this.blendTo('upperarm' + S, -2.9 + 1.5 * c + flail, 0, sg * (0.12 + (H[S] === null ? 0.6 : 0)), w); this.blendTo('forearm' + S, -0.2 - 0.6 * c, 0, 0, w);
@@ -593,6 +602,7 @@ export class Animator {
       }
       this.blendTo('spine', -0.08 + 0.55 * Math.sin(Math.PI * c), 0, 0.09 * Math.sin(t * 4.2) * (1 - c), w); this.blendTo('chest', H.phase === 'pull' ? 0.35 : 0, H.phase === 'pull' ? 0.5 : 0, 0, w);
       this.blendTo('head', -0.42 + 0.3 * c, 0.3 * Math.sin(t * 2.7) * (1 - tired) * (1 - c), tired > 0.6 ? 0.07 * Math.sin(t * 37) : 0, w);
+      }
     }
     // toes over the drop: leaning back from it, arms going round like a windmill
     this.teeW = damp(this.teeW || 0, s.act || s.hang ? 0 : s.teeter || 0, 9, Math.max(this._ikDt, 1 / 60));

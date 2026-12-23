@@ -30,6 +30,7 @@ import { Hype, HYPE, CrownMesh } from './hype.js';
 import { ColossusFx } from './colossusFx.js';
 import { Ghosts } from './ghosts.js';
 import { Ledges } from './ledge.js';
+import { Climbs } from './climb.js';
 import { Replay, REPLAY } from './replay.js';
 // the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
 export const PARTY_MODES = ['gemrush', 'meltdown', 'balloons', 'rollingpin', 'matrush', 'paint', 'hotclay', 'sumo', 'freezetag', 'elimination'];   // our own mini games only
@@ -81,7 +82,7 @@ export class Game {
     this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.sigs = new Signatures(this.scene); this.emotes = new Emotes(this.scene);
-    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.replay = new Replay(this);
+    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this);
     this._tapReplay();
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -175,7 +176,7 @@ export class Game {
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear();
-    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.ghosts.clear(); this.replay.clear(); this.hype.newRound(); this.lastKO = null;
+    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
@@ -299,7 +300,7 @@ export class Game {
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
     this.training?.step(dt);
-    this.ledges.step(dt, this);
+    this.ledges.step(dt, this); this.climbs.step(dt, this);
     this.ghosts.step(dt, this, (f) => this.input.read(this.devices.get(f) || ''));
     this.items.step(dt);
     this.kiln?.step(dt);

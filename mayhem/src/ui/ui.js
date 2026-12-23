@@ -325,7 +325,12 @@ export class UI {
     const E = this.giantEl; if (!E || this.g.attract) return;
     if (state === 'off') { E.className = 'giantbar on bye'; this.giantOn = null; this.giantBye = 0.5; return; }
     this.giantOn = f; this.giantBye = 0; E.className = 'giantbar on' + (state === 'rise' ? ' rise' : ''); E.style.setProperty('--pcol', hex(f.color)); E.querySelector('img').src = this.portrait(f.charKey, this.pals?.[f.slot] ?? 0);
-    E.querySelector('b').textContent = state === 'rise' ? `${f.def.name} is growing` : this._onlyMe() === f ? 'SURVIVE!' : `BRING DOWN ${f.def.name.toUpperCase()}`; E.dataset.k = '';
+    E.querySelector('b').textContent = this._giantLine(f, state); E.dataset.k = '';
+  }
+  _giantLine(f, state) {
+    if (state === 'rise') return `${f.def.name} is growing`; const me = this._onlyMe() === f, q = f.sig;
+    if (f.colossus && q.phase && f.S.answer) return me ? f.S.name + '!' : `${f.S.name}! ${{ jump: 'JUMP!', behind: 'GET BEHIND!', move: 'KEEP MOVING!', side: 'FIND THE GAP!' }[f.S.answer]}`;      // the bar is where everybody looks: say what is coming, and what to do about it
+    return me ? 'SURVIVE!' : `BRING DOWN ${f.def.name.toUpperCase()}`;
   }
   /** the one person playing on this screen, if there is exactly one */
   _onlyMe() { const g = this.g; if (g.net?.on) return g.fighters.find((f) => f.slot === g.net.me && !f.enemy) || null; const P = g.fighters.filter((f) => !f.isBot && !f.enemy); return P.length === 1 ? P[0] : null; }
@@ -354,6 +359,7 @@ export class UI {
     });
     const E = this.giantEl, G = this.giantOn; if (this.giantBye > 0 && (this.giantBye -= dt) <= 0) E.className = 'giantbar'; this.timerEl.style.visibility = E.classList.contains('on') ? 'hidden' : '';
     if (!G) return; const left = Math.max(0, R.n(G) - COL.line + 1), of = Math.max(left, COL.target - COL.line + 1), sec = R.giant ? Math.max(0, Math.ceil(R.hold)) : Math.round(R.final ? COL.final : COL.hold[Math.min(R.falls, COL.hold.length - 1)]), k = left + '/' + of + '/' + sec + (R.giant ? 1 : 0);
+    if (R.giant) { const t = this._giantLine(G, 'on'), b = E.querySelector('b'); if (b.textContent !== t) { b.textContent = t; E.classList.toggle('mega', !!G.sig.phase); } }
     if (E.dataset.k !== k) { E.dataset.k = k; E.querySelector('.pips').innerHTML = Array.from({ length: of }, (_, j) => `<i class="${j < left ? 'on' : ''}"></i>`).join(''); const T = E.querySelector('em'); if (T.textContent !== String(sec)) { T.textContent = sec; T.classList.remove('t'); void T.offsetWidth; T.classList.add('t'); } E.classList.toggle('hot', !!R.giant && sec <= 5); }
   }
   banner(text, color = '#ffc22e', sub = '', dur = 1.2) {
@@ -423,12 +429,13 @@ export class UI {
   hang(f, on) {
     this.hangs ??= new Map(); const old = this.hangs.get(f); if (old) { old.classList.add('bye'); this.hangs.delete(f); setTimeout(() => old.remove(), 160); }
     if (!on || f.isBot || this.g.attract || (this.g.net?.on && f.slot !== this.g.net.me)) return;
+    if (f.state === 'ride') { this.rideSeen = (this.rideSeen || 0) + 1; if (this.rideSeen > 4) return; const E = el('div', 'hangtip', '<b>PUNCH</b> hit him <b>JUMP</b> leap off'); this.layers.hud.append(E); this.hangs.set(f, E); this._hangs(); return; }
     this.hangSeen = (this.hangSeen || 0) + 1; if (this.hangSeen > 3 * (this.g.fighters.filter((x) => !x.isBot && !x.enemy).length || 1)) { this.toast(f, 'HANG ON!', 'score'); return; }
     const E = el('div', 'hangtip', '<b>JUMP</b> climb <b>PUNCH</b> pull them down'); this.layers.hud.append(E); this.hangs.set(f, E); this._hangs();
   }
   _hangs() {
     if (!this.hangs?.size) return; const q = new THREE.Vector3();
-    for (const [f, E] of this.hangs) { if (f.state !== 'ledge') { this.hang(f, false); continue; } f.headPos(q); q.add((this._up3 ??= new THREE.Vector3()).set(0, 1.45, 0).applyQuaternion(this.g.stage.camera.quaternion)); q.project(this.g.stage.camera); E.style.left = Math.min(84, Math.max(16, (q.x * 0.5 + 0.5) * 100)) + '%'; E.style.top = Math.min(92, Math.max(20, (-q.y * 0.5 + 0.5) * 100)) + '%'; }
+    for (const [f, E] of this.hangs) { if (!f.parked) { this.hang(f, false); continue; } f.headPos(q); q.add((this._up3 ??= new THREE.Vector3()).set(0, 1.45, 0).applyQuaternion(this.g.stage.camera.quaternion)); q.project(this.g.stage.camera); E.style.left = Math.min(84, Math.max(16, (q.x * 0.5 + 0.5) * 100)) + '%'; E.style.top = Math.min(92, Math.max(20, (-q.y * 0.5 + 0.5) * 100)) + '%'; }
   }
   toast(f, text, cls = '') {
     if (this.g.attract || !text) return;
@@ -555,7 +562,7 @@ export class UI {
         if (f.dev === 'touch' || (!f.isBot && g.input.touch.active && (!g.net?.on || f.slot === g.net.me))) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); }
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
-      if (c.dataset.sk !== f.sigKey) { c.dataset.sk = f.sigKey; c.querySelector('.sig b').textContent = f.S.name; }
+      if (c.dataset.sk !== f.S.name) { c.dataset.sk = f.S.name; c.querySelector('.sig b').textContent = f.S.name; }
     });
     if (m.rules?.clayRules) this._clayHud(m, dt);
     const left = Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));

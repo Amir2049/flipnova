@@ -48,7 +48,7 @@ test('colossus: the well gives back what was lost, on the beat', () => {
 });
 test('colossus: reach the target, rise untouchable, roar, and survive the clock to win', () => {
   const { g, F, run, give, calls } = world(); give(F[2], COL.target); run(0.05); assert.equal(ev(g, 'rise')[0].f, F[2]); g.onHit(F[2], F[0], 900, 'punch'); assert.equal(g.n(F[2]), COL.target, 'nothing touches him while he grows');
-  run(COL.rise + 0.05); assert.ok(F[2].colossus); assert.deepEqual(calls[0], ['shock', 2, 'roar']); assert.equal(F[2].effects.mod('size'), GIANT.size); assert.equal(g.mask({ grab: true }, F[2]).grab, false);
+  run(COL.rise + 0.05); assert.ok(F[2].colossus); assert.deepEqual(calls[0], ['shock', 2, 'roar']); assert.equal(F[2].effects.mod('size'), GIANT.size); assert.equal(g.mask({ grab: true }, F[2]).grab, true, 'his hand is free: it reaches for people (climb.js)');
   const r = run(COL.hold[0] + 0.2); assert.equal(r.winner, F[2]); assert.equal(ev(g, 'clock').length, COL.hold[0] - 1);
 });
 test('colossus: hit him under the line and he bursts; the next clock is shorter', () => {

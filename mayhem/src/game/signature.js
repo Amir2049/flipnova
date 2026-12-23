@@ -10,13 +10,14 @@ import { G, groups } from './world.js';
 import { angleDiff, clamp, rnd } from '../core/rng.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { ease } from './moves.js';
+import { MEGA, MEGAS, prey, Ripple, Crack } from './mega.js';
 
 export const SIG = { hold: 0.3, min: 0.35, full: 0.9, max: 1.6, cd: 7, first: 2.5, cancelCd: 1.5, slow: 0.4, taunt: 3 };
 
 /** the button, the wind-up and the wait, render-free (tests/signature.test.mjs) */
 export class SigState {
-  constructor() { this.reset(); }
-  reset(cd = SIG.first) { this.cd = cd; this.phase = null; this.t = 0; this.u = 0; this.heldT = 0; }
+  constructor() { this.k = SIG; this.reset(); }           // k: the clock he runs on; a giant's is another one (mega.js)
+  reset(cd = this.k.first) { this.cd = cd; this.phase = null; this.t = 0; this.u = 0; this.heldT = 0; }
   get ready() { return this.cd <= 0 && !this.phase; }
   /** ok: he may use it now (on his feet, hands free); can: the wind-up may go on (not hit). Returns what happened */
   step(dt, { held, ok, can, dur }) {
@@ -24,15 +25,15 @@ export class SigState {
     this.heldT = held ? this.heldT + dt : 0;
     if (this.phase === 'charge') {
       if (!can) { this.phase = null; this.cd = SIG.cancelCd; return 'cancel'; }
-      this.t += dt; this.u = clamp((this.t - SIG.min) / (SIG.full - SIG.min), 0, 1);
-      if ((!held && this.t >= SIG.min) || this.t >= SIG.max) { this.phase = 'go'; this.t = 0; return 'fire'; }
+      this.t += dt; this.u = clamp((this.t - this.k.min) / (this.k.full - this.k.min), 0, 1);
+      if ((!held && this.t >= this.k.min) || this.t >= this.k.max) { this.phase = 'go'; this.t = 0; return 'fire'; }
     } else if (this.phase === 'go') {
       this.t += dt;
       if (this.t >= dur) return this.end();
     } else if (this.cd <= 0 && ok && this.heldT >= SIG.hold) { this.phase = 'charge'; this.t = 0; this.u = 0; return 'charge'; }
     return null;
   }
-  end() { if (this.phase !== 'go') return null; this.phase = null; this.cd = SIG.cd; return 'end'; }
+  end() { if (this.phase !== 'go') return null; this.phase = null; this.cd = this.k.cd; return 'end'; }
   hype(s = SIG.taunt) { this.cd = Math.max(0, this.cd - s); }
 }
 
@@ -191,15 +192,16 @@ export class Signatures {
     this.geo = { ball: new THREE.IcosahedronGeometry(1, 3), cap, knob, coil: new THREE.TorusGeometry(0.1, 0.028, 6, 14), fist: new THREE.SphereGeometry(0.2, 18, 14), bead: new THREE.SphereGeometry(1, 12, 10) };
     this.mat = { snow: clay({ color: 0xeef4fa, scale: 5 }), bone: clay({ color: 0xf2e8d0, scale: 8 }), steel: clay({ color: 0xb4b9c2, scale: 6, kind: 'gloss' }), sand: clay({ color: 0xdcb468, scale: 5 }), spore: clay({ color: 0xb58ae0, scale: 5 }), spore2: clay({ color: 0xe0c4ff, scale: 5 }),
       bubble: new THREE.MeshStandardMaterial({ color: 0xbfeaff, roughness: 0.08, transparent: true, opacity: 0.42, emissive: 0x3f9fe0, emissiveIntensity: 0.45, depthWrite: false }) };
-    this.bubbles = new Map(); this.mounds = new Map();
+    this.bubbles = new Map(); this.mounds = new Map(); this.haz = []; this.marks = []; this.spots = [];
   }
   clear() {
     for (const s of this.shots) this._free(s); for (const w of this.waves) this.group.remove(w.mesh); for (const c of this.clouds) this.group.remove(c.mesh);
     for (const m of [...this.bubbles.values(), ...this.mounds.values()]) this.group.remove(m);
-    this.shots = []; this.waves = []; this.clouds = []; this.bubbles.clear(); this.mounds.clear();
+    for (const h of this.haz) if (h.mesh) this.group.remove(h.mesh); for (const m of this.marks) m.group.visible = false;
+    this.shots = []; this.waves = []; this.clouds = []; this.haz = []; this.spots = []; this.bubbles.clear(); this.mounds.clear();
   }
   _mesh(geo, mat, shadow = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; this.group.add(m); return m; }
-  _free(s) { this.group.remove(s.mesh); if (s.links) for (const l of s.links) this.group.remove(l); if (s.kind === 'fist') s.f.anim.hideHand = null; }
+  _free(s) { this.group.remove(s.mesh); if (s.links) for (const l of s.links) this.group.remove(l); if (s.kind === 'fist' && !s.big) s.f.anim.hideHand = null; }
 
   /** a clay ripple running out over the ground, `arc` wide around `yaw` */
   wave(x, y, z, yaw, arc, R, color) {
@@ -217,15 +219,62 @@ export class Signatures {
     const s = { kind, f, t: 0, dist: 0, back: false, hit: new Set(), x0: o.x, z0: o.z, ...o }, M = this.mat;
     if (kind === 'snow') s.mesh = this._mesh(this.geo.ball, M.snow);
     if (kind === 'bone') { s.mesh = new THREE.Group(); this.group.add(s.mesh); const a = new THREE.Mesh(this.geo.cap, M.bone); a.rotation.z = Math.PI / 2; a.castShadow = true; s.mesh.add(a); for (const x of [-1, 1]) for (const q of [-1, 1]) { const k = new THREE.Mesh(this.geo.knob, M.bone); k.position.set(x * 0.21, 0, q * 0.055); s.mesh.add(k); } }
-    if (kind === 'fist') { s.mesh = this._mesh(this.geo.fist, M.steel); s.links = Array.from({ length: 16 }, () => this._mesh(this.geo.coil, M.steel)); f.anim.hideHand = 'R'; }
+    if (kind === 'fist') { s.mesh = this._mesh(this.geo.fist, M.steel); s.links = Array.from({ length: 16 }, () => this._mesh(this.geo.coil, M.steel)); if (!s.big) f.anim.hideHand = 'R'; }
     if (kind === 'arm') { const c = f.clayColor('body'); this.armMat = this.armMat || {}; const m = (this.armMat[c] = this.armMat[c] || clay({ color: c, scale: 6 })); s.mesh = this._mesh(this.geo.bead, m); s.links = Array.from({ length: 22 }, () => this._mesh(this.geo.bead, m)); }
     if (kind === 'bubble') s.mesh = this._mesh(this.geo.ball, M.bubble, false);
     s.gy = this._ground(g, o.x, o.y, o.z) ?? o.y - 0.65;
     this.shots.push(s); this._draw(s);
   }
+  // ---- the pieces of the colossal moves (mega.js)
+  /** is he low enough for something that runs along the ground? */
+  low(o, g) { if (o.grounded && o.state === 'normal') return true; const p = o.center(_v), x = p.x, y = p.y, z = p.z, gy = this._ground(g, x, y - 0.3, z); return gy !== null && y - 0.65 - gy < MEGA.low; }
+  ripple(g, f, o) { const h = new Ripple({ f, y: o.y, ...o }); h.kind = 'ripple'; h.mesh = this._mesh(new THREE.TorusGeometry(1, h.high ? 0.05 : 0.045, 7, Math.max(10, Math.round(h.arc * 11)), h.arc), clay({ color: h.color ?? 0xe8d3a8, scale: 5 }), false); h.mesh.position.set(h.x, h.y - 0.45, h.z); h.mesh.rotation.set(Math.PI / 2, 0, -h.yaw + Math.PI / 2 - h.arc / 2); h.mesh.visible = false; this.haz.push(h); return h; }
+  crack(g, f, o) { const h = new Crack({ f, ...o }); h.kind = 'crack'; this.haz.push(h); return h; }
+  trap(g, f, o) { this.haz.push({ kind: 'trap', f, t: 0, ...o }); this.trapMark(o.x, o.z, o.r, o.wait, o.y); }
+  /** a spot on the ground that fills up until it goes */
+  trapMark(x, z, r, dur, y = null) { this.spots.push({ x, z, y, r0: 0, r, t: 0, dur }); }
+  _hazards(dt, g) {
+    for (const h of [...this.haz]) {
+      const f = h.f; let on = true;
+      if (h.kind === 'trap') {
+        h.t += dt; on = h.t < h.wait;
+        if (!on) {
+          g.vfx.puff(h.x, h.y - 0.5, h.z, { count: 20, color: 0xe2c078, size: 0.42, speed: 4.4 }); g.vfx.chunks(h.x, h.y - 0.4, h.z, 0xd0a860, 8); g.audio.play('explosion', { pos: h, vol: 0.5, pitch: 1.3 }); g.camera.shake(0.25);
+          for (const o of prey(g, f)) { const r = to(h, o); if (r.d < h.r && Math.abs(r.dy) < 1.2) land(g, f, o, { dmg: h.dmg, dir: r, push: h.push, up: h.up, ko: h.ko }); }
+          blow(g, h, h.r, (it, r) => ({ x: r.x * 3, y: 7, z: r.z * 3 }));
+        }
+      } else {
+        on = h.step(dt);
+        if (h.kind === 'crack' && h.at > h.pop) { h.pop += 0.62; const x = h.px, z = h.pz; if (g.arena.inside(x, z, 0)) { g.vfx.chunks(x, h.y - 0.45, z, 0xb98a52, 4); g.vfx.puff(x, h.y - 0.5, z, { count: 4, color: 0xd9c49a, size: 0.34, speed: 2.2 }); g.audio.play('crate_hit', { pos: { x, y: h.y, z }, vol: 0.5, pitch: 0.6 }); } else on = false; }
+        for (const o of prey(g, f)) {
+          if (h.hit.has(o) || o.state !== 'normal') continue; const p = o.center(_v), x = p.x, y = p.y, z = p.z; if (!h.under(x, z) || Math.abs(y - h.y) > 1.7 || !(h.high || this.low(o, g))) continue; h.hit.add(o);
+          const dx = h.dx ?? x - h.x, dz = h.dz ?? z - h.z, d = Math.hypot(dx, dz) || 1; if (land(g, f, o, { dmg: h.dmg, dir: { x: dx / d, z: dz / d }, push: h.push, up: h.up, ko: h.ko || 0 }) && h.spines) o.anim.faces.push('ouch', 1.2, 5);
+        }
+        blow(g, { x: h.px ?? h.x, y: h.y, z: h.pz ?? h.z }, h.kind === 'crack' ? h.w : h.at + 0.3, (it, r) => { if (h.hit.has(it)) return null; const p = it.body.translation(); if (!h.under(p.x, p.z)) return null; h.hit.add(it); return { x: (h.dx ?? r.x) * 5, y: 4.5, z: (h.dz ?? r.z) * 5 }; });
+        if (h.spines && this.acc !== g.time) { const r0 = g.vfx.rng; if (r0.next() < dt * 60) for (let k = 0; k < 6; k++) { const a = r0.range(0, 6.283); g.vfx.emit('chunk', { x: h.x + Math.sin(a) * h.at, y: h.y - 0.4, z: h.z + Math.cos(a) * h.at, vx: Math.sin(a) * h.v, vy: 0.5, vz: Math.cos(a) * h.v, size: 0.3, sy: 0.2, sx: 0.18, life: 0.22, drag: 0.6, color: 0xf6efd2, rot: { x: 0, y: a, z: 0 }, spin: [0, 0, 0] }); } }
+      }
+      if (!on) { if (h.mesh) { this.group.remove(h.mesh); h.mesh.geometry.dispose(); } this.haz.splice(this.haz.indexOf(h), 1); }
+    }
+  }
+  /** for the bots: what is coming at him: { h, jump } or { h, x, z } = the way out */
+  threat(o, g) {
+    const p = o.center(_v), x = p.x, z = p.z;
+    for (const h of this.haz) {
+      if (h.f === o || (o.team !== undefined && h.f.team === o.team) || h.hit?.has(o)) continue;
+      if (h.kind === 'trap') { const d = Math.hypot(x - h.x, z - h.z); if (d < h.r + 0.35) return { h, x: d > 0.05 ? (x - h.x) / d : 1, z: d > 0.05 ? (z - h.z) / d : 0 }; continue; }
+      const e = h.eta(x, z); if (!h.high && e > 0.02 && e < 0.24) return { h, jump: true };
+    }
+    for (const f of g.fighters) {
+      if (f === o || !f.colossus || f.sig.phase !== 'go' || (o.team !== undefined && f.team === o.team)) continue; const c = mid(f), dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz);
+      if (f.sigKey === 'calabaza' && d < 5.6) { const a = angleDiff(f.yaw, Math.atan2(dx, dz)); if (a > 0.1 && a < 0.95) return { h: Math.floor((f.sig.t + a / 4.1) * 1.4) + f.slot * 100, jump: true }; }
+      if (f.sigKey === 'croco' && f.sig.t < 2.1 && d < 4.3) return d < 3.1 ? { h: Math.floor(f.sig.t * 1.6) + f.slot * 100, jump: true } : { h: f, x: dx / d, z: dz / d };
+    }
+    return null;
+  }
   _ground(g, x, y, z) { const h = g.phys.rayDown(x, y + 0.5, z, 2.5, groups(G.SENSOR, G.WORLD)); return h ? y + 0.5 - h.toi : null; }
 
   step(dt, g) {
+    this._hazards(dt, g);
     for (const s of [...this.shots]) if (this._fly(s, dt, g)) { this._free(s); this.shots.splice(this.shots.indexOf(s), 1); }
     for (const c of [...this.clouds]) {
       c.t -= dt;
@@ -240,14 +289,14 @@ export class Signatures {
     if (!f.alive && s.kind !== 'snow' && s.kind !== 'bubble') return true;
     const c = f.center(new THREE.Vector3());
     if (s.kind === 'snow' || s.kind === 'bubble') {
-      const snow = s.kind === 'snow'; s.r = snow ? Math.min(0.72, 0.24 + 0.34 * s.t + 0.1 * s.u) : Math.min(0.62, 0.25 + 1.6 * s.t);
+      const snow = s.kind === 'snow'; s.r = (snow ? Math.min(0.72, 0.24 + 0.34 * s.t + 0.1 * s.u) : Math.min(0.62, 0.25 + 1.6 * s.t)) * (s.big || 1);
       s.x += s.vx * dt; s.z += s.vz * dt;
       if (!snow) { s.vx *= Math.exp(-0.5 * dt); s.vz *= Math.exp(-0.5 * dt); s.y += 0.12 * dt; }
       else { const gy = this._ground(g, s.x, s.gy + 0.5, s.z); if (gy === null) { s.fall = (s.fall || 0) + 20 * dt; s.gy -= s.fall * dt; } else { s.gy = gy; s.fall = 0; } s.y = s.gy + s.r * 0.95; }
-      for (const o of foes(g, f)) {
+      for (const o of s.big ? prey(g, f) : foes(g, f)) {
         const r = to(s, o); if (r.d > s.r + 0.36 || Math.abs(r.dy) > 1 || s.hit.has(o)) continue;
         const d = { x: s.vx, z: s.vz }, l = Math.hypot(d.x, d.z) || 1; d.x /= l; d.z /= l; s.hit.add(o);
-        if (snow) { land(g, f, o, { dmg: 70 + 150 * s.r, dir: d, push: 5 + 5 * s.r, up: 2.6, ko: s.r > 0.6 ? 0.8 : 0 }); o.effects.remove('burn'); o.effects.add('snow', { dur: 2.4, tags: ['slow', 'cold'], mods: { move: 0.5, noRun: 1 }, adapt: true, src: f, now: g.time }); return this._burst(s, g); }
+        if (snow) { land(g, f, o, { dmg: 70 + 150 * Math.min(0.5, s.r), dir: d, push: 5 + 5 * Math.min(0.8, s.r), up: 2.6, ko: s.r > 0.6 ? 0.8 : 0 }); o.effects.remove('burn'); o.effects.add('snow', { dur: 2.4, tags: ['slow', 'cold'], mods: { move: 0.5, noRun: 1 }, adapt: true, src: f, now: g.time }); return this._burst(s, g); }
         if (o.state === 'normal' && !(o.invuln > 0) && !o.bubble && g.time - (o.bubbleT ?? -9) > BUBBLE.gap) {
           if (o.holding) o.dropHeld();
           o.bubble = { t: BUBBLE.dur + 0.5 * s.u, by: f, x: d.x, z: d.z, y: o.center(_v).y + BUBBLE.rise, mash: 0, held: true }; o.action = null; o.lastHitBy = f; o.lastHitT = g.time; o.sig.reset(Math.max(1, o.sig.cd)); g.audio.play('gulp', { pos: s, vol: 1 }); g.log('bubble', { who: o.name, by: f.name }); return true;
@@ -267,7 +316,7 @@ export class Signatures {
     } else {
       const dx = c.x - s.x, dz = c.z - s.z, d = Math.hypot(dx, dz); s.backT = (s.backT || 0) + dt;
       if (d < 0.65 || s.backT > 1.5) {
-        if (s.kind === 'bone' && f.state === 'normal' && d < 0.65) { f.sig.hype(2); f.anim.faces.push('wink', 0.8, 3); g.audio.play('grab', { pos: c, pitch: 1.4 }); g.log('bone_caught', { who: f.name }); }
+        if (s.kind === 'bone' && !s.big && f.state === 'normal' && d < 0.65) { f.sig.hype(2); f.anim.faces.push('wink', 0.8, 3); g.audio.play('grab', { pos: c, pitch: 1.4 }); g.log('bone_caught', { who: f.name }); }
         if (s.pull) this._letGo(s, g);
         return true;
       }
@@ -276,9 +325,9 @@ export class Signatures {
     }
     if (s.pull) {       // reeling someone (or something) in
       const o = s.pull, p = o.body ? (o.center ? o.center(_v) : o.body.translation()) : null, dx = p ? c.x - p.x : 0, dz = p ? c.z - p.z : 0, d = Math.hypot(dx, dz);
-      if (!p || (o.alive === false) || o.dead || d < 1.05 || s.backT > 0.8) { this._letGo(s, g); s.pull = null; }
+      if (!p || (o.alive === false) || o.dead || d < (s.big ? 1.5 : 1.05) || s.backT > 0.8) { this._letGo(s, g); s.pull = null; }
       else { const v = { x: dx / d * home, y: 0.9, z: dz / d * home }; if (o.ragdoll?.active && !o.ragdoll.pinned) { const rv = o.ragdoll.velocity(); o.ragdoll.applyImpulseAll({ x: v.x - rv.x, y: 0, z: v.z - rv.z }); } else { const y = o.body.linvel().y; o.body.setLinvel({ x: v.x, y: Math.max(y, v.y), z: v.z }, true); } if (o.stun !== undefined) o.stun = Math.max(o.stun, 0.12); s.x = p.x; s.z = p.z; s.y = p.y; }
-    } else for (const o of foes(g, f)) {
+    } else for (const o of s.big ? prey(g, f) : foes(g, f)) {
       const r = to(s, o); if (s.hit.has(o) || r.d > 0.62 || Math.abs(r.dy) > 1.1 || (s.back && s.kind !== 'bone')) continue;
       const l = Math.hypot(s.vx, s.vz) || 1, d = { x: s.vx / l, z: s.vz / l }; s.hit.add(o);
       if (s.kind === 'fist') { land(g, f, o, { dmg: 130 + 60 * s.u, dir: d, push: 9 + 2 * s.u, up: 2.6, ko: s.u > 0.6 ? 0.7 : 0 }); s.back = true; }
@@ -314,20 +363,34 @@ export class Signatures {
     const m = s.mesh, t = s.t; m.position.set(s.x, s.y, s.z);
     if (s.kind === 'snow') { m.scale.setScalar(s.r || 0.24); m.rotation.set(s.vz * t / (s.r || 0.3) * 0.6, 0, -s.vx * t / (s.r || 0.3) * 0.6); }
     else if (s.kind === 'bubble') { const r = s.r || 0.25, w = 0.05 * Math.sin(t * 11); m.scale.set(r * (1 + w), r * (1 - w), r * (1 + w)); }
-    else if (s.kind === 'bone') m.rotation.set(0.35, t * 22, 0);
+    else if (s.kind === 'bone') { m.rotation.set(0.35, t * 22, 0); if (s.big) m.scale.setScalar(s.big); }
     if (s.links) {
       const f = s.f, h = f.handPos('R', new THREE.Vector3()), n = s.links.length, a = Math.atan2(s.x - h.x, s.z - h.z);
-      if (s.kind === 'fist') m.rotation.y = a;
+      if (s.kind === 'fist') { m.rotation.y = a; if (s.big) m.scale.setScalar(s.big); }
       for (let i = 0; i < n; i++) {
         const k = (i + 0.5) / n, l = s.links[i], wob = s.kind === 'arm' ? 0.13 * Math.sin(k * 9 - t * 30) * k * (s.back ? 0.4 : 1) : 0;
         l.position.set(h.x + (s.x - h.x) * k + Math.cos(a) * wob, h.y + (s.y - h.y) * k + Math.abs(wob) * 0.5, h.z + (s.z - h.z) * k - Math.sin(a) * wob);
-        if (s.kind === 'fist') l.rotation.set(0, a, 0); else l.scale.setScalar(0.115 - 0.05 * k);
+        if (s.kind === 'fist') { l.rotation.set(0, a, 0); if (s.big) l.scale.setScalar(s.big); } else l.scale.setScalar((0.115 - 0.05 * k) * (s.big || 1));
       }
-      if (s.kind === 'arm') m.scale.set(0.12, 0.09, 0.12);
+      if (s.kind === 'arm') m.scale.set(0.12, 0.09, 0.12).multiplyScalar(s.big || 1);
+    }
+  }
+  /** what a giant is about to hit, drawn on the ground: the outline is there at once, the inside fills up until it goes */
+  _marks(dt, g) {
+    const want = []; for (const s of [...this.spots]) { s.t += dt; if (s.t >= s.dur) this.spots.splice(this.spots.indexOf(s), 1); else want.push([s, s.t / s.dur]); }
+    for (const f of g.fighters) if (f.colossus && f.sig.phase === 'charge' && f.S.mark) for (const s of f.S.mark(f, g)) want.push([s, Math.min(1, f.sig.t / f.sig.k.min)]);
+    for (let i = 0; i < Math.max(want.length, this.marks.length); i++) {
+      let m = this.marks[i]; const W = want[i]; if (!W) { m.group.visible = false; continue; }
+      if (!m) { const G = new THREE.Group(), mk = (o) => { const q = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xff4d2e, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide })); q.renderOrder = 3; G.add(q); return q; }; m = { group: G, back: mk(0.2), fill: mk(0.42), rim: mk(0.95), key: '' }; this.group.add(G); this.marks.push(m); }
+      const [s, u] = W, arc = s.arc ?? 6.2832, k = `${s.r0.toFixed(1)}|${s.r.toFixed(1)}|${arc.toFixed(2)}`;
+      if (m.key !== k) { m.key = k; for (const q of [m.back, m.fill, m.rim]) q.geometry.dispose(); const n = Math.max(6, Math.round(arc * 12)), ring = (a, b, w = arc, t0 = 0) => new THREE.RingGeometry(a, b, Math.max(1, Math.round(n * w / arc)), 1, t0, w); m.back.geometry = ring(s.r0, s.r); m.fill.geometry = ring(s.r0 / s.r, 1); const e = 0.075; m.rim.geometry = ring(s.r - e, s.r); if (arc < 6.2) { const P = []; for (const t of [0, arc]) { const c = Math.cos(t), v = Math.sin(t), ex = -v * e / 2, ey = c * e / 2; P.push(s.r0 * c + ex, s.r0 * v + ey, 0, s.r * c + ex, s.r * v + ey, 0, s.r * c - ex, s.r * v - ey, 0, s.r0 * c + ex, s.r0 * v + ey, 0, s.r * c - ex, s.r * v - ey, 0, s.r0 * c - ex, s.r0 * v - ey, 0); } const side = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), arcG = m.rim.geometry.toNonIndexed(), a0 = arcG.attributes.position.array, all = new Float32Array(a0.length + P.length); all.set(a0); all.set(side.attributes.position.array, a0.length); m.rim.geometry.dispose(); m.rim.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(all, 3)); } }
+      const gy = this._ground(g, s.x, (s.y ?? 0.65) + 0.2, s.z) ?? (s.y ?? 0.65) - 0.65, full = u >= 1, bl = full ? 0.5 + 0.5 * Math.sin(g.time * 30) : 1;
+      m.group.visible = true; m.group.position.set(s.x, gy + 0.05, s.z); m.group.rotation.set(-Math.PI / 2, 0, (s.yaw ?? 0) - Math.PI / 2 - arc / 2); const fr = Math.max(0.02, (s.r0 + (s.r - s.r0) * u) / 1); m.fill.scale.set(fr, fr, 1); m.fill.material.opacity = 0.3 + 0.25 * bl; m.rim.material.opacity = 0.7 + 0.3 * bl;
     }
   }
   /** render rate: waves, clouds, bubbles, mounds */
   update(dt, g) {
+    this._marks(dt, g); for (const h of this.haz) if (h.mesh) { const k = h.at, e = Math.min(1, (h.r - h.at) / (h.r * 0.3)); h.mesh.visible = true; h.mesh.scale.set(k, k, (h.high ? 5 : 3.2) * (0.35 + 0.65 * e)); }
     for (const w of [...this.waves]) { w.t += dt; const k = Math.min(1, w.t / 0.3), e = 1 - (1 - k) * (1 - k); w.mesh.scale.set(w.R * e, w.R * e, w.R * (1 - k * k) + 0.02); if (k >= 1) { this.group.remove(w.mesh); w.mesh.geometry.dispose(); this.waves.splice(this.waves.indexOf(w), 1); } }
     for (const c of this.clouds) {
       const a = Math.min(1, (c.life - c.t) * 5, c.t * 2.2), T = g.time;
