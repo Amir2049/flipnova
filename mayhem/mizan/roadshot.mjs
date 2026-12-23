@@ -1,9 +1,9 @@
 // The Giant Road photographed: the road, the lobby, the card, a fight against any giant, and both endings. Real game, real HUD.
-//   node mizan/roadshot.mjs [--boss 3] [--at 14] [--phone 1] [--menus 0|1] [--end 0|1]       -> out/road/
+//   node mizan/roadshot.mjs [--boss 3] [--at 14] [--phone 1] [--menus 0|1] [--end 0|1] [--scale 2]       -> out/road/
 import path from 'path'; import fs from 'fs'; import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 const phone = arg('phone', '0') !== '0', at = arg('at', '10,18,26').split(',').map(Number), list = arg('boss', '3').split(',').map(Number), menus = arg('menus', '0') !== '0', end = arg('end', '0') !== '0';
 const out = path.join(ROOT, 'out/road'); fs.mkdirSync(out, { recursive: true }); const tag = phone ? 'phone_' : '', errs = [];
-const srv = await ensureServer(+arg('port', 5173)), { browser, page } = await launch(phone ? { width: 844, height: 390 } : { width: 1280, height: 720 }); page.on('pageerror', (e) => errs.push(e.message));
+const srv = await ensureServer(+arg('port', 5173)), { browser, page } = await launch(phone ? { width: 844, height: 390 } : { width: 1280, height: 720, scale: +arg('scale', 1) }); page.on('pageerror', (e) => errs.push(e.message));
 await page.goto(`${srv.url}?mizan=1&quality=high&ode=1&seed=${arg('seed', 4)}`); await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 90000 });
 const snap = async (n) => { await page.waitForTimeout(700); return page.screenshot({ path: path.join(out, tag + n + '.png'), animations: 'disabled' }); };
 if (menus) {
