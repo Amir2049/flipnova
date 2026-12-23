@@ -1,4 +1,5 @@
 // Game orchestrator: fixed-step simulation (120 Hz), render at display rate, match/round flow.
+import { things, sweep } from '../render/sweep.js';
 import { FLOOR } from './floor.js';
 import { pickPowerup } from './powerups.js';
 import { KilnJars } from './kiln.js';
@@ -107,6 +108,7 @@ export class Game {
   calm(hurry) { return new Promise((ok) => { const look = () => (hurry() || !(this.match?.state === 'fight' && !this.attract) ? ok() : setTimeout(look, 250)); setTimeout(look, 30); }); }
 
   _buildWorld(mapId = 'gran') {
+    if (this.phys) { const L = things(this.scene); if (this._left) for (const t of this._left) L.add(t); this._left = L; }
     this.beltMesh.take();
     this.colo?.dispose(); this.colo = null; this.modeWorld?.clear(); this.modeWorld = null; this.replay?.clear(); this.ghosts?.clear(); this.ledges?.clear();
     if (this.phys) {
@@ -651,6 +653,7 @@ export class Game {
     this.stage.finish.uniforms.uGain.value.setScalar(1 + this.stage.flash * 0.35);
     clayGlobals.uBoilAmp.value = this.settings.boil ? 0.0012 : 0;
     this.stage.render(real, this.time, this.settings.boil ? 12 : 0);
+    if (this._left && this.match?.t > 0.3) { sweep(this._left, this.scene); this._left = null; }
   }
 
   setStopMotion(fps) {

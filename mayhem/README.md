@@ -2,6 +2,7 @@
 
 A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamepads, bots) or up to four friends online, in the browser.
 **Take THE BELT, keep it, send it to a friend.** Win one fight and you wear it; then everybody comes for it, and a link lets a friend fight your fighter for it.
+**Break the world.** Six stages of clay slabs that crack, fall and grow back: a cake, a volcano, a jelly, an iceberg, the moon, a worm's desert.
 In **COLOSSUS**, the main game, your clay is everything: hit people and lumps fly off, run over the lumps and they stick to you, reach 20 and you grow into a giant everybody hunts. Survive the clock and the round is yours. GRAB a giant to climb him and punch his head; GRAB just before a fist lands to catch it.
 A blow that floors you can take your **head** off: it flies, rolls and goes on shouting, and whoever puts it on has your big move, once.
 In the **CLAY WORKSHOP** you build your own fighter from the head, body, arms and legs of any of the thirteen (28,561 of them before colours), keep three, and play them anywhere, online too.
