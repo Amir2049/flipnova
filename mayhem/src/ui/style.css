@@ -229,13 +229,13 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .netin.code { width: 150px; letter-spacing: 3px; } .joinrow { display: flex; gap: 10px; align-items: center; }
 .neterr { max-width: 360px; font-weight: 800; text-align: center; color: #b3261e; } .netsub { font-weight: 800; opacity: .8; text-align: center; max-width: 340px; }
 .netcode { font: 64px 'Lilita One'; letter-spacing: 10px; padding-left: 10px; color: #c5481f; } .netdots { font-size: 16px; letter-spacing: 6px; color: #c5481f; animation: netdots 1.2s steps(4) infinite; } @keyframes netdots { 50% { opacity: .25; } }
-.slots.two { grid-template-columns: repeat(2, minmax(210px, 260px)); gap: 44px; } .netpick { display: flex; gap: 10px; margin-top: 4px; }
+.netpick { display: flex; gap: 10px; margin-top: 4px; }
 .netb { pointer-events: auto; cursor: pointer; width: 48px; height: 44px; border: none; border-radius: 16px; background: #ead6b0; color: var(--ink); font: 20px 'Lilita One'; } .netb:active { transform: scale(.94); } button.ready { pointer-events: auto; cursor: pointer; border: none; color: var(--ink); }
 .btn.locked { opacity: .6; cursor: default; } .netping { font-weight: 800; }
 .netnote { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -12px) scale(.92); opacity: 0; transition: opacity .18s, transform .18s; z-index: 40; pointer-events: none; font: 24px 'Lilita One'; color: var(--cream); background: rgba(58,36,24,.9); padding: 8px 22px 11px; border-radius: 20px; white-space: nowrap; } .netnote.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
 @media (max-height: 500px) { .netpanel { gap: 7px; padding-top: 12px; padding-bottom: 12px; } .netpanel h2 { font-size: 26px; } .netcode { font-size: 44px; } .netin { font-size: 20px; padding: 6px 10px 8px; } .netpanel .btn { font-size: 20px; padding: 7px 20px 10px; } }
-#ui .slots.two ~ .lobby-bar .btn, .slots.two ~ .lobby-bar .btn { white-space: nowrap; }
-@media (max-height: 500px) { .netb { height: 34px; } .slots.two .netpick { margin-top: 0; } .slots.two img { flex-shrink: 1; min-height: 0; } }
+#ui .slots.net ~ .lobby-bar .btn, .slots.net ~ .lobby-bar .btn { white-space: nowrap; }
+@media (max-height: 500px) { .netb { height: 34px; } .slots.net .netpick { margin-top: 0; } }
 @media (max-height: 500px) { .logo ~ .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; bottom: 13%; } .logo ~ .menu .btn { min-width: 230px; font-size: 22px; padding: 9px 18px 12px; } .logo ~ .menu .btn.focus::before { display: none; } }
 .netb.focus, .slot button.ready.focus { outline: 4px solid var(--gold); outline-offset: 2px; }
 
@@ -285,9 +285,9 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .slot .netpick { margin-top: 6px; } .slot .netpick + .ready { margin-top: 6px; }
 .netscore { font-family: 'Lilita One'; font-size: 24px; color: #ffe25a; text-shadow: 0 3px 0 var(--ink); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .coach, .coach.in, .coach.ok, .starnews, .starnews .ast i.new { animation: none; } }
-.roomscore { position: absolute; left: 50%; top: calc(100% - 20px); transform: translateX(-50%); white-space: pre; background: var(--ink); padding: 6px 20px 9px; border-radius: 22px; z-index: 2; box-shadow: var(--clay-shadow); } .results .netscore { color: var(--red); text-shadow: none; font-size: 26px; white-space: pre; margin-top: 8px; }
-@media (max-height: 500px) { .roomscore { font-size: 16px; padding: 3px 12px 5px; top: calc(100% + 8px); } .results .netscore { font-size: 17px; margin-top: 3px; } }
-.slots:not(.two) .netpick { gap: 6px; } .slots:not(.two) .netb { width: 42px; } @media (max-height: 500px) { .slots:not(.two) .netb { width: 40px; height: 36px; border-radius: 12px; } }
+.results .netscore { color: var(--red); text-shadow: none; font-size: 26px; white-space: pre; margin-top: 8px; }
+@media (max-height: 500px) { .results .netscore { font-size: 17px; margin-top: 3px; } }
+.slots .netpick { gap: 6px; } .slots .netb { width: 42px; } @media (max-height: 500px) { .slots .netb { width: 40px; height: 36px; border-radius: 12px; } }
 
 /* the results on a short window (a small laptop): the buttons stay on the screen */
 @media (max-height: 640px) and (min-height: 501px) { .podium { margin-top: 20px; } .pl .ks { display: none; } .pl img { width: 76px; height: 76px; } .pl.first img { width: 88px; height: 88px; } .pl.first { padding-bottom: 14px; } .results h2 { font-size: 32px; margin-bottom: 4px; } }
@@ -382,3 +382,11 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .card.nohead > img:first-child { background: none; filter: brightness(0) opacity(.35); animation: nohead .5s ease-in-out infinite alternate; } @keyframes nohead { to { filter: brightness(0) opacity(.6); } }
 .card img.hat { left: calc(-9px + var(--i) * 15px); top: -5px; transform: rotate(-12deg); width: 32px; height: 32px; border-width: 2px; z-index: 2; background: var(--gold); animation: hatin .25s cubic-bezier(.2, 1.7, .5, 1); } .card img.hat.big { width: 42px; height: 42px; top: -14px; } @keyframes hatin { from { transform: translateY(-26px) scale(.4); } }
 @media (max-height: 500px) { .card img.hat { width: 25px; height: 25px; } .card img.hat.big { width: 32px; height: 32px; } } @media (prefers-reduced-motion: reduce) { .card.nohead > img:first-child, .card img.hat { animation: none; } }
+/* the online room: two to four seats, and an empty chair with the invitation */
+.slots.net { grid-template-columns: repeat(var(--n), 214px); } .slot.away { filter: grayscale(.8); opacity: .75; } .slot .stars { position: absolute; top: 14px; right: 14px; font: 18px 'Lilita One'; color: #c98a00; }
+.slot.invite { gap: 8px; } .slot.invite .netcode { font-size: 38px; letter-spacing: 5px; padding-left: 5px; } .slot.invite button.ready { background: var(--cream); box-shadow: var(--clay-shadow); font-size: 16px; }
+.roomnote { position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%); max-width: 90vw; background: var(--cream); padding: 5px 16px 7px; border-radius: 16px; }
+@media (max-width: 999px) { .slots.net { grid-template-columns: repeat(var(--n), min(200px, calc((100vw - 60px) / var(--n)))); gap: 12px; } }
+@media (max-height: 500px) { .slots.net { grid-template-columns: repeat(var(--n), min(170px, calc((100vw - 50px) / var(--n)))); gap: 10px; } .slot.invite .netcode { font-size: 28px; } .slot.invite .netsub { font-size: 12px; } .slot .stars { font-size: 14px; top: 8px; right: 10px; } .roomnote { bottom: 14%; font-size: 13px; } }
+@media (max-height: 500px) { .slots.net .slot { padding: 14px 8px 10px; } .slots.net .slot img { width: 56px; height: 56px; } .slots.net .slot .sigline small { display: none; } .slots.net .netpick { gap: 4px; margin-top: 5px; } .slots.net .netpick + .ready { margin-top: 8px; } .slots.net .netb { width: 36px; height: 36px; font-size: 16px; } }
+@media (max-height: 500px) and (max-width: 720px) { .slots.net .netb { width: 33px; } }

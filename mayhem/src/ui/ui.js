@@ -111,7 +111,7 @@ export class UI {
   setNav(buttons, cols = 0) { this.nav = { buttons, i: 0, cols }; this._focus(); }
   _focus() { if (!this.nav) return; this.nav.buttons.forEach((b, i) => b.classList.toggle('focus', i === this.nav.i)); this.nav.buttons[this.nav.i]?.onfocusnav?.(); }
   _navStep(E) {
-    if (!this.nav) return;
+    if (!this.nav) return; const now = performance.now(); if (now < (this.hushUntil || 0)) { if (E.some((e) => e.left || e.right || e.up || e.down || e.ok)) this.hushUntil = now + 500; return; }      // hands still fighting: wait until they rest
     for (const e of E) {
       if (this.nav.rows) {                                           // rows of different lengths (the workshop)
         const N = this.nav, R = N.rows, b = N.buttons[N.i]; let r = R.findIndex((x) => x.includes(b)), c = R[r].indexOf(b); const n = R[r].length, r0 = r, c0 = c;
@@ -152,7 +152,7 @@ export class UI {
     const bs = [...(fresh ? [learn, play] : [play, learn]), this.button(g.road.beaten ? `GIANT ROAD ${g.road.beaten}/${BOSSES.length}` : 'GIANT ROAD', () => this.roadScreen()), this.button('CLAY WORKSHOP', () => this.workshop()), this.button('PLAY ONLINE', () => this.onlineRoom()), this.button(A.total ? `CLAY ALBUM ★ ${A.total}` : 'CLAY ALBUM', () => this.album()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
     bs[0].classList.add('first');
     menu.append(...bs);
-    L.append(logo, menu, el('div', 'hint', fresh ? 'First time here? Two minutes and you know every move' : 'Up to 4 players here · or a friend online'));
+    L.append(logo, menu, el('div', 'hint', fresh ? 'First time here? Two minutes and you know every move' : 'Up to 4 players, here or online'));
     this._drew = null; this.setNav(bs, matchMedia('(max-height: 500px)').matches ? 3 : 2);
     this.show('title');
     this.mode = 'title';

@@ -605,3 +605,15 @@ Around them: an eleventh lesson (wear his head, use it), a hint while you wear o
 **Bots, 20 rounds of COLOSSUS:** 66 s a round, 2.7 giants a round of which one in three survives, 7.7 heads off, 1.4 fetched by their owner, 3.1 worn by somebody else, 0.9 moves used from them. **36 rounds with random mixes:** every part took between 21 and 33 % of the clay (25 would be even); 5 to 18 rounds a part, so the order says little.
 
 **Not known:** whether it is fun. Bots and scripts stood in for players in every number here; nobody has played 4.0 by hand, on a real phone, or on a real GPU.
+
+## 4.1: four friends in one room (2026-12-23)
+
+Online was for two, and one dropped line ended the match. A party game is played by a group, so:
+- **Two to four in a room**, an empty chair in it with the code and the link; bots fill what is left.
+- **A cut line comes back** to its own fighter, colour and score; the others see whom they wait for and how long.
+- **Late is not too late**: whoever opens the link during a match waits and is in the next one.
+- **Nobody is trapped**: a friend who left, or whose page stopped playing, becomes a bot; the match goes on.
+- Hands that are still fighting when the match ends no longer press LEAVE in the room (an old test caught it), and leaving asks twice.
+
+**Checked:** 190 unit tests; three and four real pages in one room, every fingerprint equal in every run: a line cut and back, a fourth who came late, a page closed, a friend who stopped playing, the host gone; three over the real meeting server, by the direct and the backup route. All on one computer with random buttons: **not** tried between real phones on real networks. If the host leaves, the group does not stay together.
+
