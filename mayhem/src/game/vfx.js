@@ -74,7 +74,7 @@ export class VFX {
     const r = this.rng;
     pool.ps.push({
       p: new THREE.Vector3(o.x, o.y, o.z), v: new THREE.Vector3(o.vx || 0, o.vy || 0, o.vz || 0),
-      size: o.size || 0.3, life: o.life || 0.8, age: 0, grav: o.grav ?? 0, drag: o.drag ?? 2,
+      size: o.size || 0.3, life: o.life || 0.8, age: 0, grav: (o.grav ?? 0) * (this.gk ?? 1), drag: o.drag ?? 2,
       rot: o.rot ? new THREE.Vector3(o.rot.x, o.rot.y, o.rot.z) : new THREE.Vector3(r.range(0, 6), r.range(0, 6), r.range(0, 6)), spin: new THREE.Vector3(...(o.spin || [r.range(-6, 6), r.range(-6, 6), r.range(-6, 6)])),
       color: new THREE.Color(o.color ?? 0xffffff), grow: o.grow ?? 0.25, sx: o.sx ?? 1, sy: o.sy ?? 1, bounce: o.bounce,
     });
@@ -89,7 +89,7 @@ export class VFX {
   }
 
   puff(x, y, z, { count = 8, color = 0xe8dcc0, size = 0.3, speed = 2, flat = false } = {}) {
-    const r = this.rng;
+    const r = this.rng; if (this.ground && (color === 0xd9c49a || color === 0xe8dcc0)) color = this.ground;      // dust is what the place is made of (stageBits.js)
     for (let i = 0; i < count; i++) {
       const a = r.range(0, Math.PI * 2), s = r.range(0.4, 1) * speed;
       this.emit('blob', { x: x + Math.cos(a) * 0.15, y, z: z + Math.sin(a) * 0.15, vx: Math.cos(a) * s, vy: flat ? r.range(0.2, 0.9) : r.range(0.5, 2.2), vz: Math.sin(a) * s,

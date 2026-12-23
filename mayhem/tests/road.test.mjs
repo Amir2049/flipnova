@@ -1,4 +1,5 @@
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { STAGES } from '../src/game/stages.js';
+import fs from 'node:fs';
 import { GiantRoad, ROAD, BOSSES, medalOf } from '../src/game/road.js';
 import { RoadBook } from '../src/game/roadBook.js';
 import { COL } from '../src/game/colossus.js';
@@ -20,7 +21,7 @@ function world(boss = 0, hunters = 1, seed = 3) {
 
 test('road: thirteen different giants, each on his own island, each with one line that says it and three stages', () => {
   assert.equal(BOSSES.length, 13); assert.equal(new Set(BOSSES.map((b) => b.char)).size, 13); assert.equal(new Set(BOSSES.map((b) => b.map)).size, 13);
-  for (const b of BOSSES) { assert.ok(b.map === 'gran' || fs.existsSync(new URL(`../src/game/maps/${b.map}.json`, import.meta.url)), b.map); assert.equal(b.p.length, 3); assert.ok(b.how.length < 68, b.char + ': ' + b.how.length); assert.ok(b.p[1].line && b.p[2].line); }
+  for (const b of BOSSES) { assert.ok(b.map === 'gran' || STAGES[b.map] || fs.existsSync(new URL(`../src/game/maps/${b.map}.json`, import.meta.url)), b.map); assert.equal(b.p.length, 3); assert.ok(b.how.length < 68, b.char + ': ' + b.how.length); assert.ok(b.p[1].line && b.p[2].line); }
   for (let i = 1; i < 13; i++) assert.ok(BOSSES[i].skill > BOSSES[i - 1].skill, 'they get better'); assert.equal(BOSSES[12].char, 'titan');
 });
 test('road: he starts as the giant, with more clay the more of you there are', () => {

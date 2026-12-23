@@ -31,6 +31,19 @@ export const MODES = {
   ninjafight: { label: 'NINJA FIGHT', short: 'Beat the ninja chargers as fast as you can', kind: 'coop', map: 'dojo' },
   runaround: { label: 'RUNAROUND', short: 'Stop the bots reaching the end · 10 lives', kind: 'coop', map: 'road' },
 };
+// The breaking stages are not only for COLOSSUS. These modes start on their own map and then go round the stages, one a round.
+// back: seconds until a fallen piece grows again (nobody waits for his turn on a floor that has gone); none: the floor only gets smaller
+const ROUNDS = {
+  elimination: { on: ['cake', 'volcano', 'ice', 'jelly', 'desert', 'moon'] },
+  deathmatch: { on: ['volcano', 'jelly', 'moon', 'cake', 'desert', 'ice'], back: 11 },
+  meteor: { on: ['moon', 'cake', 'volcano', 'ice'] },
+  keepaway: { on: ['jelly', 'ice', 'cake', 'desert'], back: 9 },
+  chosenone: { on: ['desert', 'moon', 'volcano', 'jelly'], back: 9 },
+  hotclay: { on: ['volcano', 'ice', 'jelly', 'cake'] },
+  freezetag: { on: ['ice', 'moon', 'cake'], back: 9 },
+  balloons: { on: ['jelly', 'cake', 'moon', 'desert'], back: 12 },
+};
+for (const [k, r] of Object.entries(ROUNDS)) Object.assign(MODES[k], { maps: [MODES[k].map, ...r.on], back: r.back });
 // the road of the thirteen giants (road.js): its own screen, its own maps; not one of the classic modes
 MODES.giantroad = { label: 'GIANT ROAD', short: 'Thirteen giants, one after the other · alone or together', kind: 'boss', map: 'gran' };
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');

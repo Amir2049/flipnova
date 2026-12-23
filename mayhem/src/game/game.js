@@ -169,7 +169,8 @@ export class Game {
     this.training?.dispose(); this.training = training ? new Training(this) : null;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
-    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? this.forceStage || (title ? this.belt.stage : maps[(carry?.round || 0) % maps.length]) : MODES[mode].map);      // COLOSSUS: a new world every round
+    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? this.forceStage || (title ? this.belt.stage : maps[(carry?.round || 0) % maps.length]) : MODES[mode].map);      // a new world every round
+    if (this.arena.slabs) Object.assign(this.arena.slabs.F.o, B ? { back: 10 } : MODES[mode].back ? { back: MODES[mode].back } : {});
     this.timers = [];
     this.timeScale = 1;
     this.attract = attract;
@@ -230,7 +231,7 @@ export class Game {
     if (!m.pick) this.ui?.roundIntro?.(m.round);
     if (!this.attract) this.audio.play('round_start', { vol: 0.9 });
     this.audio.play('ambience_crowd', { loopFor: 'amb_crowd', vol: this.attract ? 0.6 : 1 });
-    this.audio.play('ambience_wind', { loopFor: 'amb_wind' });
+    this.audio.play('ambience_wind', { loopFor: 'amb_wind', vol: this.arena.slabs?.feel.wind ?? 1 });
   }
 
   onEliminated(f, credit, cause, selfKill = false) {
@@ -316,7 +317,7 @@ export class Game {
     if (m.twist && m.state === 'fight') applyTwist(m.twist, m.tw, this.fighters, dt, { rng: this.rng, rain: () => this._meteor() });
     // a knock-out round that drags on: every hit counts double, for everyone, and nobody comes back any more
     if (m.state === 'fight' && !this.attract && this.settings.mode === 'elimination' && this.fighters.length > 2 && !m.rules.coop) {
-      if (!m.sudden && m.t > TWIST.sudden) { m.sudden = true; this.log('sudden', {}); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
+      if (!m.sudden && m.t > TWIST.sudden) { m.sudden = true; this.log('sudden', {}); this.arena.slabs?.F.quake(0, 0, 99, null); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
     this.training?.step(dt);
@@ -358,6 +359,8 @@ export class Game {
     }
   }
 
+  /** the maps a mode goes round, one a round */
+  modeMaps(k) { return MODES[k].maps || [MODES[k].map]; }
   /** a new party: the ten games in a new order every time (which order is not part of the simulation) */
   newParty() { const l = PARTY_MODES.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } this.party = l; return l[0]; }
 
@@ -540,8 +543,8 @@ export class Game {
   }
 
   _respawnPoint(f) {
-    let best = this.arena.spawns[0], bs = -1;
-    for (const s of this.arena.spawns) {
+    let best = this.arena.spawns[0], bs = -1; const F = this.arena.slabs?.F, there = F ? F.spots().map(([x, z]) => new THREE.Vector3(x, 0, z)) : this.arena.spawns;      // a stage: wherever a whole slab is left
+    for (const s of there) {
       let md = 1e9;
       for (const o of this.fighters) if (o !== f && o.alive) md = Math.min(md, o.center(new THREE.Vector3()).distanceTo(s));
       if (md > bs) { bs = md; best = s; }

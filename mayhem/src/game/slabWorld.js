@@ -9,11 +9,12 @@ import { STAGES, slabsOf } from './stages.js';
 import { Life } from './stageLife.js';
 import { SlabMesh, CLAY_LOOK } from '../render/slabMesh.js';
 import { StageSet } from '../render/stageSets.js';
+import { StageBits, FEEL } from '../render/stageBits.js';
 
 const _p = new THREE.Vector3();
 export class SlabWorld {
   constructor(arena, id) {
-    this.arena = arena; this.id = id; this.S = STAGES[id]; this.F = new Floor(slabsOf(id), this.S.floor); this.shape = this.F.shape; this.life = new Life(id, this.S, this.F); this.mesh = new SlabMesh(this.F, id); this.set = new StageSet(id, this);
+    this.arena = arena; this.id = id; this.S = STAGES[id]; this.F = new Floor(slabsOf(id), this.S.floor); this.shape = this.F.shape; this.life = new Life(id, this.S, this.F); this.mesh = new SlabMesh(this.F, id); this.set = new StageSet(id, this); this.bits = new StageBits(id, this, this.set.root); this.feel = FEEL[id];
     arena.root.add(this.mesh.mesh, this.set.root); this.ode = null; this.idx = []; this.air = new Map(); this.said = {}; this.g = null;
     const W = arena.phys.world; W.gravity = { x: 0, y: this.S.gravity ?? -20, z: 0 };
     this.cols = this.F.cells.map((c) => { const pts = []; for (const [y, s] of [[0, 1], [-1.4, 0.96]]) for (const [x, z] of c.poly) pts.push(c.cx + (x - c.cx) * s, y, c.cz + (z - c.cz) * s); return arena.phys.own(W.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts)).setFriction(0.9 * this.grip).setCollisionGroups(GROUPS.world), arena.groundBody), { kind: 'ground' }); });
@@ -42,13 +43,15 @@ export class SlabWorld {
     this.g = g; const m = g.match, on = m?.state === 'fight';
     for (const f of g.fighters) {
       const t = f.body.translation();
-      if (on && f.colossus && f.state === 'normal' && f.grounded) this.F.weigh(t.x, t.z, dt, f);
+      if (on && f.colossus && !f.boss && f.state === 'normal' && f.grounded) this.F.weigh(t.x, t.z, dt, f);
       if (this.S.bounce) this._bounce(f, g);
     }
-    if (on) this.life.step(dt, g.fighters.map((f) => { const p = f.center(_p); return { x: p.x, z: p.z, n: f.clayN || 0, up: f.alive && (f.state === 'normal' || f.state === 'ko') && !(f.invuln > 0) && this.shape.edgeDistance(p.x, p.z) > 0 }; }));
+    if (on) this.life.step(dt, g.fighters.map((f) => { const p = f.center(_p); return { x: p.x, z: p.z, n: this._ahead(f, m), up: f.alive && (f.state === 'normal' || f.state === 'ko') && !(f.invuln > 0) && this.shape.edgeDistance(p.x, p.z) > 0 }; }));
     this.F.step(dt, (c, there) => { this._ground(c, there); if (!there) this._gone(c, g); else this._back(c, g); });
     for (const e of this.F.drain()) this._event(e, g); for (const e of this.life.drain()) this._life(e, g);
   }
+  /** how much somebody has that the volcano wants: clay in COLOSSUS, elsewhere points, lives and health */
+  _ahead(f, m) { const R = m.rules; return R.clayRules ? f.clayN || 0 : (R.score?.get?.(f) || 0) * 1e6 + Math.min(99, f.lives || 0) * 1e4 + Math.max(0, f.hp || 0); }
   /** jelly throws back: twice as hard if you hold JUMP */
   _bounce(f, g) {
     const B = this.S.bounce, was = this.air.get(f) || 0; if (f.state !== 'normal' && f.state !== 'ko') { this.air.delete(f); return; }
@@ -102,7 +105,13 @@ export class SlabWorld {
     }
     this.set.life?.(e);
   }
-  update(dt, g) { this.mesh.update(dt, -8.6, (c) => this._splash(c, g)); this.set.update(dt, g); }
-  _splash(c, g) { if (!g) return; const K = this.set.K; g.audio.play('splat', { pos: { x: c.cx, y: -8, z: c.cz }, vol: 0.5, pitch: 0.5 }); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = g.vfx.rng; g.vfx.emit('blob', { x: c.cx + Math.cos(a) * 1, y: -8.6, z: c.cz + Math.sin(a) * 1, vx: Math.cos(a) * r.range(1, 3), vy: r.range(6, 11), vz: Math.sin(a) * r.range(1, 3), size: r.range(0.25, 0.5), life: 1.1, grav: 14, drag: 0.4, grow: 0, color: K.splash }); } }
-  dispose() { this.mesh.dispose(); this.set.dispose(); }
+  /** the colour of a slab's clay */
+  color(c) { const K = CLAY_LOOK[this.id]; return c.solid ? K.heart : K.layers ? K.layers[c.id % K.layers.length][1] : K.top[c.id % K.top.length]; }
+  /** a foot comes down here (fighter.js): the print, the dust; returns how it sounds */
+  foot(f, t, sp, g) { return this.bits.foot(f, t, sp, g); }
+  /** he lands: the slab gives a little */
+  dip(x, z, v, k = 1) { const c = this.shape.cellAt(x, z); if (c && v > 3.5) this.mesh.poke(c, Math.min(1.1, (v - 2.5) * 0.09) * k * (this.S.bounce ? 0 : 1)); }
+  update(dt, g) { if (g?.vfx && g.vfx.ground !== this.feel.dust) { g.vfx.ground = this.feel.dust; g.vfx.gk = this.feel.slow || 1; } this.mesh.update(dt, -8.6, (c) => this._splash(c, g)); this.set.update(dt, g); this.bits.update(dt, g); }
+  _splash(c, g) { if (!g?.vfx) return; this.bits.fell(c, this.color(c), g); const K = this.set.K; g.audio.play('splat', { pos: { x: c.cx, y: -8, z: c.cz }, vol: 0.5, pitch: 0.5 }); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = g.vfx.rng; g.vfx.emit('blob', { x: c.cx + Math.cos(a) * 1, y: -8.6, z: c.cz + Math.sin(a) * 1, vx: Math.cos(a) * r.range(1, 3), vy: r.range(6, 11), vz: Math.sin(a) * r.range(1, 3), size: r.range(0.25, 0.5), life: 1.1, grav: 14, drag: 0.4, grow: 0, color: K.splash }); } }
+  dispose() { this.mesh.dispose(); this.bits.dispose(); this.set.dispose(); if (this.g?.vfx) { this.g.vfx.ground = null; this.g.vfx.gk = 1; } }
 }

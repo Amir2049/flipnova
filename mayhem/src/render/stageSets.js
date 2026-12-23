@@ -4,21 +4,9 @@
 import * as THREE from 'three';
 import { makeClayMaterial } from './clayMaterial.js';
 import { RNG } from '../core/rng.js';
+import { Pile, ball, cyl, cone, lathe } from './shapes.js';
 
-const V = (x, y) => new THREE.Vector2(x, y), TAU = Math.PI * 2, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
-/** many small shapes baked into one mesh, each with its own colour */
-class Pile {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.idx = []; }
-  add(geo, color, { at = [0, 0, 0], rot = [0, 0, 0], scale = 1, dark = 0 } = {}) {
-    const S = Array.isArray(scale) ? scale : [scale, scale, scale], M = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...S)), N = new THREE.Matrix3().getNormalMatrix(M), p = geo.attributes.position, n = geo.attributes.normal, o = this.pos.length / 3; _c.set(color);
-    let lo = 1e9, hi = -1e9; if (dark) { geo.computeBoundingBox(); lo = geo.boundingBox.min.y; hi = geo.boundingBox.max.y; }
-    for (let i = 0; i < p.count; i++) { const k = dark ? 1 - dark * (1 - (p.getY(i) - lo) / (hi - lo || 1)) : 1; _p.fromBufferAttribute(p, i).applyMatrix4(M); this.pos.push(_p.x, _p.y, _p.z); _p.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); this.nor.push(_p.x, _p.y, _p.z); this.col.push(_c.r * k, _c.g * k, _c.b * k); }
-    if (geo.index) for (const i of geo.index.array) this.idx.push(o + i); else for (let i = 0; i < p.count; i++) this.idx.push(o + i); return this;
-  }
-  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); g.setIndex(this.idx); return g; }
-  mesh(o = {}) { const m = new THREE.Mesh(this.geo(), makeClayMaterial({ color: 0xffffff, kind: 'toy', vertexColors: true, scale: o.scale ?? 0.6, boil: false, ...o })); m.castShadow = false; m.receiveShadow = !!o.shadow; return m; }
-}
-const ball = (r = 1, w = 18, h = 12) => new THREE.SphereGeometry(r, w, h), cyl = (a, b, h, n = 22) => new THREE.CylinderGeometry(a, b, h, n, 3), cone = (r, h, n = 18) => new THREE.ConeGeometry(r, h, n, 4), lathe = (P, n = 40) => { const g = new THREE.LatheGeometry(P.map(([x, y]) => V(x, y)), n); return g; };
+const V = (x, y) => new THREE.Vector2(x, y), TAU = Math.PI * 2, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
 /** a hand-pressed lump: a ball pushed about */
 function rock(rng, r = 1, k = 0.24, d = 2) { const g = new THREE.IcosahedronGeometry(r, d), a = g.attributes.position, f = [rng.range(1, 3), rng.range(1, 3), rng.range(1, 3), rng.range(0, 6)]; for (let i = 0; i < a.count; i++) { _p.fromBufferAttribute(a, i); const u = 1 + k * Math.sin(_p.x / r * f[0] * 2 + f[3]) * Math.cos(_p.z / r * f[1] * 2 + _p.y / r * f[2]); a.setXYZ(i, _p.x * u, _p.y * u, _p.z * u); } g.computeVertexNormals(); return g; }
 const around = (n, r0, r1, rng, fn, back = 0.12) => { for (let i = 0; i < n; i++) { const a = Math.PI * (1 + back) + (i + rng.range(0.15, 0.85)) / n * Math.PI * (1 - 2 * back), r = rng.range(r0, r1); fn(Math.cos(a) * r, Math.sin(a) * r * 0.8, rng, i); } };
@@ -56,7 +44,7 @@ const SETS = {
     around(11, 20, 44, r, (x, z, q) => { const h = q.range(5, 15), w = h * q.range(0.35, 0.6); G.add(new THREE.ConeGeometry(w, h, q.int(5, 7), 2), 0xbfe4f8, { at: [x, SEA + h * 0.42, z], rot: [q.range(-0.12, 0.12), q.range(0, 6), q.range(-0.12, 0.12)], dark: 0.35 }); P.add(new THREE.ConeGeometry(w * 0.5, h * 0.46, 6, 2), 0xffffff, { at: [x, SEA + h * 0.74, z], rot: [0, q.range(0, 6), 0] }); });
     for (const [x, z, s] of [[-14, 1, 2.2], [14.5, -1, 2.6], [-12, 8.6, 1.5], [12.6, 8.2, 1.7], [-18, -6, 2.4], [18, -7, 2.8]]) P.add(rock(r, s, 0.1), 0xf6fbff, { at: [x, SEA + 0.2, z], scale: [1.25, 0.28, 1], dark: 0.25 });
     P.add(cyl(0.12, 0.12, 5, 8), 0x8a5a32, { at: [0, -6.4, -13.5] }).add(ball(1.4, 18, 10), 0xe8e2d4, { at: [0, SEA + 0.6, -13.5], scale: [1.6, 0.5, 1] }).add(ball(1.4, 18, 10), 0xc0392b, { at: [0, SEA + 0.4, -13.5], scale: [1.7, 0.45, 1.05] });
-    P.add(new THREE.PlaneGeometry(2.4, 1.5, 8, 4), 0xffffff, { at: [1.3, -4.7, -13.5] });
+    S.banner(1.3, -4.7, -13.5);
   },
   moon(S, P, G, r) {
     P.add(ball(9.5, 48, 30), 0xf2c94a, { at: [0, -16.2, 0], scale: [1.35, 1, 1.05], dark: 0.45 }); for (let i = 0; i < 15; i++) { const a = r.range(0, TAU), e = r.range(0.42, 1.15), x = Math.cos(a) * Math.cos(e), z = Math.sin(a) * Math.cos(e), y = Math.sin(e), s = r.range(0.5, 1.3); P.add(ball(s, 14, 8), 0xd09f2c, { at: [x * 9.45 * 1.35, -16.2 + y * 9.45, z * 9.45 * 1.05], scale: [1, 0.55, 1] }); }
@@ -91,14 +79,50 @@ export class StageSet {
   }
   /** what the stage grows out of: an outline turned round, coloured by height */
   pillar(P, bands, shiny = false) { const q = new THREE.CatmullRomCurve3(P.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'catmullrom', 0.15).getPoints(P.length * 5).map((p) => V(Math.max(0, p.x), p.y)), g = new THREE.LatheGeometry(q.reverse(), 56), a = g.attributes.position, C = []; for (let i = 0; i < a.count; i++) { const y = a.getY(i), n = 1 + 0.018 * Math.sin(a.getX(i) * 2.3 + y * 3) * Math.cos(a.getZ(i) * 2.1), b = bands.find(([h]) => y > h) || bands.at(-1); a.setX(i, a.getX(i) * n); a.setZ(i, a.getZ(i) * n); _c.set(b[1]).multiplyScalar(0.62 + 0.38 * Math.min(1, Math.max(0, (y + 9) / 7))); C.push(_c.r, _c.g, _c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, makeClayMaterial({ color: 0xffffff, kind: shiny ? 'gloss' : 'ground', vertexColors: true, scale: 0.9, boil: false })); m.receiveShadow = true; m.scale.set(1.12, 1, 0.9); this.root.add(m); }
+  /** a cloth that waves */
+  banner(x, y, z) { const g = new THREE.PlaneGeometry(2.4, 1.5, 12, 3); this.flag = new THREE.Mesh(g, makeClayMaterial({ color: 0xffffff, kind: 'toy', scale: 1, boil: false, side: THREE.DoubleSide })); this.flag.position.set(x, y, z); this.root.add(this.flag); }
   flame(x, y, z, s) { this.flames.push([x, y, z, s]); }
   _flames() { const g = lathe([[0, 1.3], [0.12, 0.95], [0.34, 0.45], [0.36, 0.15], [0.2, -0.12], [0, -0.2]], 12); this.fire = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffc93a }), this.flames.length); this.fire.frustumCulled = false; this.root.add(this.fire); }
   stars(n) { const p = []; for (let i = 0; i < n; i++) { const a = this.r.range(0, TAU), y = this.r.range(-0.75, 0.85), k = Math.sqrt(1 - y * y); p.push(Math.cos(a) * k * 150, y * 150, Math.sin(a) * k * 150); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff6dc, size: 0.75, fog: false, sizeAttenuation: true })); m.frustumCulled = false; this.root.add(m); }
   /** three stands of little folk behind and beside the stage */
   _seats(P) { const L = [], c = seatOf[this.id]; for (const [x, z, n, y, w] of [[-9.4, -12.2, 7, -1.5, 3.6], [0, -13.4, 9, -1.1, 4.6], [9.4, -12.2, 7, -1.5, 3.6]]) { P.add(ball(1, 26, 14), c, { at: [x, y - 0.8, z], scale: [w, 0.85, 1.5], dark: 0.45 }).add(cone(w * 0.62, 6, 18), c, { at: [x, y - 4.1, z], rot: [Math.PI, 0, 0], scale: [1, 1, 0.45], dark: -0.5 }); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1; L.push({ x: x + u * w * 0.86, y: y - 0.05 - 0.36 * u * u, z: z + (i & 1 ? 0.45 : -0.35), s: this.r.range(0.72, 0.95), ph: this.r.range(0, 6), hop: 0, v: 0 }); } } return L; }
-  _folk() { const P = new Pile(); FOLK[this.id](P); const n = this.folkSeats.length; this.folk = new THREE.InstancedMesh(P.geo(), makeClayMaterial({ color: 0xffffff, kind: 'toy', vertexColors: true, scale: 3, boil: false }), n); this.folk.castShadow = false; this.folk.frustumCulled = false; const T = { cake: [0xffffff, 0xf4d8c0, 0xd8b090], volcano: [0xffffff, 0xffc890, 0xd890c0], ice: [0xffffff, 0xe4ecff, 0xffffff], moon: [0xffffff, 0xc8f0ff, 0xffe0ff], jelly: [0xffffff, 0xffff90, 0xb0ffd0, 0xc8b0ff], desert: [0xffffff, 0xffe8c8, 0xe0c0a0] }[this.id]; for (let i = 0; i < n; i++) this.folk.setColorAt(i, _c.set(T[i % T.length])); this.root.add(this.folk); }
+  _folk() { const P = new Pile(); FOLK[this.id](P); const n = this.folkSeats.length; this.folk = new THREE.InstancedMesh(P.geo(), makeClayMaterial({ color: 0xffffff, kind: 'toy', vertexColors: true, scale: 3, boil: false }), n); this.folk.castShadow = false; this.folk.frustumCulled = false; const T = { cake: [0xffffff, 0xf4d8c0, 0xd8b090], volcano: [0xffffff, 0xffc890, 0xd890c0], ice: [0xffffff, 0xe4ecff, 0xffffff], moon: [0xffffff, 0xc8f0ff, 0xffe0ff], jelly: [0xffffff, 0xffff90, 0xb0ffd0, 0xc8b0ff], desert: [0xffffff, 0xffe8c8, 0xe0c0a0] }[this.id]; for (let i = 0; i < n; i++) this.folk.setColorAt(i, _c.set(T[i % T.length])); this.root.add(this.folk);
+    const F = new Pile(); F.add(cyl(0.022, 0.022, 0.95, 5), 0xf4ecd8, { at: [0, 0.47, 0] }); const g = F.geo(); this.poles = new THREE.InstancedMesh(g, makeClayMaterial({ color: 0xffffff, kind: 'toy', vertexColors: true, scale: 3, boil: false }), 9); const c = new THREE.PlaneGeometry(0.62, 0.36, 5, 1); c.translate(0.32, 0.75, 0); this.cloth = new THREE.InstancedMesh(c, makeClayMaterial({ color: 0xffffff, kind: 'toy', scale: 3, boil: false, side: THREE.DoubleSide }), 9); this.cloth0 = c.attributes.position.array.slice(); for (const m of [this.poles, this.cloth]) { m.frustumCulled = false; m.castShadow = false; m.count = 0; this.root.add(m); }
+    this.eye = { x: 0, z: 0 }; this.mood = { duck: 0, oh: 0, blow: 0, wave: -1, party: 0, flag: 0, bored: 0 }; this.colour = new THREE.Color(0xffffff); }
   /** something happened: they jump */
-  cheer(k = 1) { this.joy = Math.min(1.6, this.joy + k); for (const s of this.folkSeats) if (Math.random() < 0.35 + 0.5 * k && s.hop <= 0.01) s.v = 2.4 + 2.2 * Math.random() * k; }
+  cheer(k = 1) { this.joy = Math.min(1.6, this.joy + k); this.mood.bored = 0; for (const s of this.folkSeats) if (Math.random() < 0.35 + 0.5 * k && s.hop <= 0.01) s.v = 2.4 + 2.2 * Math.random() * k; }
+  /** they go down behind the edge of their stand (the worm!) */
+  duck(t) { this.mood.duck = t; this.mood.bored = 0; }
+  /** somebody fell: everybody stretches and holds his breath */
+  oh() { this.mood.oh = 0.9; this.mood.bored = 0; }
+  /** a blast: candles go out, folk lean back */
+  blow(k) { this.mood.blow = Math.max(this.mood.blow, k); if (k > 0.5) for (const f of this.flames) f.out = Math.random() < 0.75 ? 1.2 + Math.random() * 3.5 : 0; }
+  /** the wave goes round, from one end to the other; party: with clay confetti in the winner's colour */
+  wave(party = false) { this.mood.wave = 0; if (party) this.mood.party = 2.6; this.mood.bored = 0; }
+  /** one of them cannot take it */
+  faint() { const s = this.folkSeats[Math.floor(Math.random() * this.folkSeats.length)]; s.out = 3.4; }
+  /** little flags in somebody's colour */
+  flags(f) { this.mood.flag = f ? 1 : 0; if (f) this.colour.set(f.color?.getHex ? f.color.getHex() : f.color ?? 0xffffff); }
+  /** whom they look at: the giant, else whoever hangs on by his fingers, else the middle of the fight */
+  _watch(dt, g) {
+    let x = 0, z = 0, n = 0, best = null; for (const f of g?.fighters || []) { if (!f.alive) continue; const t = f.body.translation(); if (f.colossus || (f.state === 'ledge' && !best)) best = t; x += t.x; z += t.z; n++; if (f.state === 'ledge') this.mood.oh = Math.max(this.mood.oh, 0.15); }
+    if (best) { x = best.x; z = best.z; } else if (n) { x /= n; z /= n; } const k = 1 - Math.exp(-3.5 * dt); this.eye.x += (x - this.eye.x) * k; this.eye.z += (z - this.eye.z) * k;
+    if (g?.match?.rules?.clayRules && this.mood.flag < 1 && g.match.state === 'fight') { let l = null; for (const f of g.fighters) if ((f.clayN || 0) >= 15 && (!l || f.clayN > l.clayN)) l = f; if (l) { this.mood.flag = 0.6; this.colour.set(l.color?.getHex ? l.color.getHex() : l.color ?? 0xffffff); } else this.mood.flag = 0; }
+  }
+  _people(dt, g) {
+    const M = this.mood, V = g?.vfx, live = dt > 0 && V; this._watch(dt, g); for (const k of ['duck', 'oh', 'blow', 'party']) M[k] = Math.max(0, M[k] - dt * (k === 'blow' ? 1.6 : 1)); if (M.wave >= 0 && (M.wave += dt) > 3.4) M.wave = M.party > 0 ? 0 : -1; M.bored += dt; let nf = 0; const slow = this.id === 'moon' ? 0.4 : 1;
+    this.folkSeats.forEach((s, i) => {
+      const w = M.wave >= 0 && Math.abs(M.wave * 9 - 14 - s.x) < 0.8; if (w && s.hop <= 0.01) s.v = 4.2 * Math.sqrt(slow);
+      s.v -= 15 * slow * dt; s.hop = Math.max(0, s.hop + s.v * dt); if (s.hop <= 0) { s.v = this.joy > 0.25 && !s.out && Math.sin(this.t * 3 + s.ph) > 0.6 ? 2 + 2 * this.joy : 0; if (s.up) { s.sq = 0.3; s.up = false; } } else s.up = true;
+      s.sq = Math.max(0, (s.sq || 0) - dt * 2); s.low = (s.low || 0) + ((M.duck > 0 ? 1 : 0) - (s.low || 0)) * Math.min(1, dt * (M.duck > 0 ? 9 : 2.5 + (i % 4))); s.out = Math.max(0, (s.out || 0) - dt); s.fall = (s.fall || 0) + ((s.out > 0 ? 1 : 0) - (s.fall || 0)) * Math.min(1, dt * 6);
+      const still = M.oh > 0, b = (still ? 0.16 : 0.05 * Math.sin(this.t * 2.2 + s.ph)) + (s.hop > 0 ? 0.12 : 0) - s.sq - 0.06 * s.fall, yaw = Math.atan2(this.eye.x - s.x, this.eye.z - s.z) + (still ? 0 : 0.1 * Math.sin(this.t * 0.9 + s.ph));
+      _q.setFromEuler(_e.set(-0.34 * M.blow - 1.35 * s.fall, yaw, still ? 0 : 0.07 * Math.sin(this.t * 1.7 + s.ph), 'YXZ')); _m.compose(_p.set(s.x, s.y + s.hop - 1.15 * s.low * s.s, s.z), _q, _s.set(s.s * (1 - b * 0.5), s.s * (1 + b), s.s * (1 - b * 0.5))); this.folk.setMatrixAt(i, _m);
+      if (M.flag > 0 && i % 3 === 1 && nf < 9 && s.fall < 0.3) { const a = 0.35 * Math.sin(this.t * (3 + 3 * M.flag) + s.ph) * (0.5 + M.flag * 0.5); _q.setFromEuler(_e.set(0, yaw * 0.4, a)); _m.compose(_p.set(s.x + 0.42 * s.s, s.y + s.hop + 0.55 * s.s - 1.15 * s.low * s.s, s.z + 0.12), _q, _s.setScalar(s.s * (0.9 + 0.35 * M.flag))); this.poles.setMatrixAt(nf, _m); this.cloth.setMatrixAt(nf, _m); nf++; }
+      if (live && M.party > 0 && Math.random() < dt * 1.6) V.emit('disc', { x: s.x, y: s.y + 1.6, z: s.z, vx: (Math.random() - 0.5) * 3, vy: 5 + 3 * Math.random(), vz: 2 + 3 * Math.random(), size: 0.12 + 0.08 * Math.random(), life: 1.9, drag: 1.1, grav: 5 * slow, color: Math.random() < 0.6 ? this.colour.getHex() : 0xffffff });
+    });
+    if (live && M.bored > 9 && this.joy < 0.05) { M.bored = 7.2; const s = this.folkSeats[Math.floor(this.t * 7) % this.folkSeats.length]; V.symbol('zed', s.x, s.y + 1.7, s.z, 0.6, 0); }      // nothing happens: one of them nods off
+    this.folk.instanceMatrix.needsUpdate = true; this.poles.count = this.cloth.count = nf; if (nf) { this.poles.instanceMatrix.needsUpdate = this.cloth.instanceMatrix.needsUpdate = true; this.cloth.material.color.copy(this.colour); const A = this.cloth.geometry.attributes.position; for (let i = 0; i < A.count; i++) { const x = this.cloth0[i * 3]; A.array[i * 3 + 2] = 0.1 * x / 0.6 * Math.sin(this.t * 9 - x * 9); } A.needsUpdate = true; }
+  }
 
   // ------------------------------------------------------------------ the creatures
   _worm() {
@@ -109,11 +133,12 @@ export class StageSet {
     this.bump = new THREE.Mesh(ball(1, 22, 12), makeClayMaterial({ color: 0xe6b86c, kind: 'ground', scale: 1.6, boil: false })); this.bump.visible = false; this.bump.castShadow = true; this.root.add(this.bump);
   }
   _lava() { this.blob = new THREE.Mesh(rock(this.r, 0.85, 0.12), new THREE.MeshBasicMaterial({ color: 0xff8a24 })); this.blob.visible = false; this.root.add(this.blob); }
-  life(e) { if (e.type === 'hit' && this.worm) { this.worm.position.set(e.x, 0, e.z); this.worm.rotation.y = Math.atan2(-e.x * 0.3, 6 - e.z); this.wormT = 0; } }
+  life(e) { if (e.type === 'hunt') this.duck(3.2); if (e.type === 'aim' && this.id === 'volcano') this.cheer(0.8); if (e.type === 'hit' && this.worm) { this.worm.position.set(e.x, 0, e.z); this.worm.rotation.y = Math.atan2(-e.x * 0.3, 6 - e.z); this.wormT = 0; } }
   update(dt, g) {
     this.t += dt; this.joy = Math.max(0, this.joy - dt * 0.5); const L = this.w.life;
-    this.folkSeats.forEach((s, i) => { s.v -= 15 * dt; s.hop = Math.max(0, s.hop + s.v * dt); if (s.hop <= 0) { s.v = this.joy > 0.25 && Math.sin(this.t * 3 + s.ph) > 0.6 ? 2 + 2 * this.joy : 0; } const b = 0.05 * Math.sin(this.t * 2.2 + s.ph) + (s.hop > 0 ? 0.12 : 0); _q.setFromEuler(new THREE.Euler(0, -Math.atan2(s.x, 13 - s.z * 0) * 0.7 + 0.12 * Math.sin(this.t * 0.9 + s.ph), 0.07 * Math.sin(this.t * 1.7 + s.ph))); _m.compose(_p.set(s.x, s.y + s.hop, s.z), _q, _s.set(s.s * (1 - b * 0.5), s.s * (1 + b), s.s * (1 - b * 0.5))); this.folk.setMatrixAt(i, _m); }); this.folk.instanceMatrix.needsUpdate = true;
-    if (this.fire) { this.flames.forEach(([x, y, z, s], i) => { const f = 1 + 0.16 * Math.sin(this.t * 11 + i * 2) + 0.08 * Math.sin(this.t * 23 + i); _q.setFromEuler(new THREE.Euler(0.12 * Math.sin(this.t * 7 + i), 0, 0.12 * Math.cos(this.t * 6 + i * 1.4))); _m.compose(_p.set(x, y, z), _q, _s.set(s * (2 - f), s * f * 1.2, s * (2 - f))); this.fire.setMatrixAt(i, _m); }); this.fire.instanceMatrix.needsUpdate = true; }
+    this._people(dt, g);
+    if (this.fire) { this.flames.forEach((F, i) => { const [x, y, z, s] = F, was = F.out > 0; if (was) { F.out -= dt; if (g?.vfx && dt > 0 && Math.random() < dt * 5) g.vfx.emit('blob', { x, y, z, vx: 0.2, vy: 1.5, vz: 0, size: 0.22, life: 1.1, drag: 0.5, grow: 0.8, color: 0xd8d4d8 }); } F.k = (F.k ?? 1) + ((F.out > 0 ? 0 : 1) - (F.k ?? 1)) * Math.min(1, dt * (F.out > 0 ? 18 : 5)); const f = 1 + 0.16 * Math.sin(this.t * 11 + i * 2) + 0.08 * Math.sin(this.t * 23 + i), k = Math.max(0.001, F.k * s); _q.setFromEuler(_e.set(0.12 * Math.sin(this.t * 7 + i), 0, 0.12 * Math.cos(this.t * 6 + i * 1.4))); _m.compose(_p.set(x, y, z), _q, _s.set(k * (2 - f), k * f * 1.2, k * (2 - f))); this.fire.setMatrixAt(i, _m); }); this.fire.instanceMatrix.needsUpdate = true; }
+    if (this.flag) { const A = this.flag.geometry.attributes.position; for (let i = 0; i < A.count; i++) { const u = (A.getX(i) + 1.2) / 2.4; A.setZ(i, 0.34 * u * Math.sin(this.t * 5 - u * 6)); } A.needsUpdate = true; this.flag.geometry.computeVertexNormals(); }
     if (this.blob) { const on = L.phase === 'aim' && L.at; this.blob.visible = !!on; if (on) { const u = 1 - Math.max(0, L.t) / L.t0, C = this.crater; this.blob.position.set(C[0] + (L.at.x - C[0]) * u, C[1] + (0 - C[1]) * u + 52 * u * (1 - u), C[2] + (L.at.z - C[2]) * u); this.blob.rotation.set(this.t * 7, this.t * 5, 0); this.blob.scale.setScalar(2.6 - 1.7 * u); if (g && dt > 0) g.vfx.emit('fire', { x: this.blob.position.x, y: this.blob.position.y, z: this.blob.position.z, vx: 0, vy: 1, vz: 0, size: 0.9 - 0.3 * u, life: 0.5, drag: 1, grow: -0.4, color: 0xff7a1c }); } }
     if (this.worm) {
       const hunt = L.at && (L.phase === 'hunt' || L.phase === 'aim'); this.bump.visible = !!hunt; if (hunt) { const k = L.phase === 'aim' ? 1.15 + 0.25 * Math.abs(Math.sin(this.t * 24)) : 1; this.bump.position.set(L.at.x, -0.16, L.at.z); this.bump.scale.set(0.95 * k, 0.5 * k, 0.85 * k); if (g && dt > 0 && g.vfx.rng.next() < dt * 22) g.vfx.puff(L.at.x, 0.1, L.at.z, { count: 1, color: 0xe2c078, size: 0.3, speed: 2.4, flat: true }); }

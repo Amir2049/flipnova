@@ -392,7 +392,7 @@ export class Fighter {
     this.grounded = this.odeI !== undefined ? this.os.footing > 0 : !!hit && v.y < 4.5;
     this.airT = this.grounded ? 0 : this.airT + dt;
     if (this.grounded && !wasGrounded && this.prevVy < -3.5) {
-      this.anim.landed(-this.prevVy);
+      this.anim.landed(-this.prevVy); g.arena.slabs?.dip(t.x, t.z, -this.prevVy, this._sz || 1);
       g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: Math.min(14, 4 + (-this.prevVy | 0)), color: 0xd9c49a, size: 0.22, speed: 1.6, flat: true });
       g.audio.play(this.prevVy < -9 ? 'land_heavy' : 'land', { pos: t, vol: clamp(-this.prevVy / 12, 0.3, 1) });
       g.log('land', { who: this.name, speed: +(-this.prevVy).toFixed(1), ko: false, spawn: this.invuln > 0 });
@@ -1265,9 +1265,9 @@ export class Fighter {
       this._stepIx = stepIx;
       const lv = this.body.linvel(), sp = Math.hypot(lv.x, lv.z), gap = 0.42 - 0.14 * clamp(sp / 6.5, 0, 1);
       if (this.grounded && sp > 1.2 && this.game.time - (this._stepT ?? -9) >= gap) {
-        this._stepT = this.game.time;
+        this._stepT = this.game.time; const [fp, fv] = this.game.arena.slabs?.foot(this, t, sp, this.game) || [1, 1];
         if (this.colossus) { this.game.audio.play('land_heavy', { pos: t, vol: 0.55, pitch: 0.62 }); this.game.camera.shake(0.09); this.game.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.34, speed: 2, flat: true }); }      // you feel him walk
-        else this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9), pitch: (this.def.mass > 1 ? 0.85 : 1.1) * (big => big > 1 ? 1 - 0.3 * (big - 1) : 1 + 0.6 * (1 - big))(this._sz || 1) });
+        else this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9) * fv, pitch: fp * (this.def.mass > 1 ? 0.85 : 1.1) * (big => big > 1 ? 1 - 0.3 * (big - 1) : 1 + 0.6 * (1 - big))(this._sz || 1) });
       }
     }
     this.model.visible = this.sink >= 1 ? false : this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 && this.game.match?.rules?.rising?.f !== this ? Math.floor(this.invuln * 12) % 2 === 0 : true;

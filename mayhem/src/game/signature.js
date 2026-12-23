@@ -42,6 +42,8 @@ const _v = new THREE.Vector3();
 const dirOf = (yaw) => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
 const foes = (g, f) => g.fighters.filter((o) => o !== f && o.alive && !o.sunk && o.heldBy !== f && (f.team === undefined || o.team !== f.team));
 const to = (a, o) => { const c = o.center(_v), dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz); return { d, x: d > 1e-3 ? dx / d : 0, z: d > 1e-3 ? dz / d : 1, dy: c.y - a.y }; };
+/** a move that does not hit costs clay all the same: the bubble squeezes it out, the spores are sneezed out (COLOSSUS only) */
+function squeeze(g, f, o, dmg) { const R = g.match?.rules; if (!R?.clayRules || o.invuln > 0) return; R.onHit(o, f, dmg, 'sig'); g.log('sig_hit', { who: f.name, on: o.name, move: f.sigKey, dmg }); }
 /** one blow of a signature. dir: which way, push / up in m/s, ko in seconds */
 export function land(g, f, o, { dmg, dir, push = 0, up = 0, ko = 0, at = null, quiet = false }) {
   const m = 1 / Math.sqrt(Math.max(0.7, o.def.mass)), k = ko > 0 ? 1 : 1 / 0.75, ky = ko > 0 ? 1 : 1 / 0.6, was = o.hp, c = at || o.center(new THREE.Vector3());
@@ -96,7 +98,7 @@ export const SIGNATURES = {
       for (let k = 0; k < 26; k++) { const a = k / 26 * 6.283 + r0.range(-0.1, 0.1), e = r0.range(-0.05, 0.5), s = R * 5.5; g.vfx.emit('chunk', { x: c.x + Math.sin(a) * 0.35, y: c.y + r0.range(-0.2, 0.4), z: c.z + Math.cos(a) * 0.35, vx: Math.sin(a) * s, vy: e * 4, vz: Math.cos(a) * s, size: 0.24, sy: 0.2, sx: 0.16, life: 0.32, drag: 3.5, grow: 0.05, color: 0xf6efd2, rot: { x: -e * 0.5, y: a, z: 0 }, spin: [0, 0, 0] }); }
       g.sigs.wave(c.x, c.y - 0.2, c.z, 0, 6.283, R, 0x7fc04a);
       g.audio.play('punch_swing', { pos: c, vol: 1, pitch: 1.6 }); g.audio.play('crate_break', { pos: c, vol: 0.5, pitch: 1.9 });
-      for (const o of foes(g, f)) { const r = to(c, o); if (r.d < R && Math.abs(r.dy) < 1.4 && land(g, f, o, { dmg: 110 + 50 * u, dir: r, push: 6.5, up: 3, ko: u > 0.6 ? 0.5 : 0 })) o.anim.faces.push('ouch', 1.2, 5); }
+      for (const o of foes(g, f)) { const r = to(c, o); if (r.d < R && Math.abs(r.dy) < 1.4 && land(g, f, o, { dmg: 108 + 48 * u, dir: r, push: 6.4, up: 3, ko: u > 0.6 ? 0.5 : 0 })) o.anim.faces.push('ouch', 1.2, 5); }
       blow(g, c, R, (it, r) => ({ x: r.x * 6, y: 2.5, z: r.z * 6 }));
     } },
   yeti: { name: 'SNOWBALL', tip: 'grows as it rolls, slows who it hits', dur: 0.6, reach: [1.5, 6.5], arc: 0.3, root: true,
@@ -112,7 +114,7 @@ export const SIGNATURES = {
       const c = mid(f), a = f.yaw + Math.PI - 1 + (2 * Math.PI + 1) * ease(t / 0.42), R = 1.7 + 0.35 * u;
       const swept = (r) => Math.abs(angleDiff(a, Math.atan2(r.x, r.z))) < 0.75;
       if (t % 0.05 < dt) g.vfx.puff(c.x + Math.sin(a) * 1.1, c.y - 0.55, c.z + Math.cos(a) * 1.1, { count: 2, color: 0xd9c49a, size: 0.22, speed: 1.4, flat: true });
-      for (const o of foes(g, f)) { const r = to(c, o); if (!f.sigHits.has(o) && r.d < R && Math.abs(r.dy) < 0.3 && swept(r)) { f.sigHits.add(o); land(g, f, o, { dmg: 110 + 50 * u, dir: { x: (r.x + Math.cos(a)) * 0.7, z: (r.z - Math.sin(a)) * 0.7 }, push: 5, up: 3.6, ko: 0.9 }); } }
+      for (const o of foes(g, f)) { const r = to(c, o); if (!f.sigHits.has(o) && r.d < R && Math.abs(r.dy) < 0.3 && swept(r)) { f.sigHits.add(o); land(g, f, o, { dmg: 98 + 46 * u, dir: { x: (r.x + Math.cos(a)) * 0.7, z: (r.z - Math.sin(a)) * 0.7 }, push: 5, up: 3.6, ko: 0.8 }); } }
       blow(g, c, R, (it, r) => { if (f.sigHits.has(it) || !swept(r)) return null; f.sigHits.add(it); return { x: r.x * 7.5, y: 3.5, z: r.z * 7.5 }; });
       return false;
     } },
@@ -124,7 +126,7 @@ export const SIGNATURES = {
       const s = i * 1.7; g.vfx.emit('blob', { x: c.x + Math.sin(s) * 0.4, y: c.y + 0.2, z: c.z + Math.cos(s) * 0.4, vx: Math.sin(s) * 1.4, vy: 1.8, vz: Math.cos(s) * 1.4, size: 0.12, sy: 0.35, life: 1, grav: 2.5, drag: 3, color: 0xf4ecd8 });
     },
     step(f, g, dt) { const d = dirOf(f.yaw), v = f.body.linvel(), a = v.x * d.x + v.z * d.z; if (f.grounded && a < 2.4) f.body.setLinvel({ x: v.x + d.x * 14 * dt, y: v.y, z: v.z + d.z * 14 * dt }, true); return false; } },
-  hongo: { name: 'SPORE CLOUD', tip: 'in the cloud, left is right', dur: 0.7, reach: [0, 2.0], arc: 9, root: true,
+  hongo: { name: 'SPORE CLOUD', tip: 'left is right, and they sneeze out clay', dur: 0.7, reach: [0, 2.0], arc: 9, root: true,
     beats: [0.08], beat(f, g, i, u) {
       const c = mid(f); g.sigs.cloud(g, f, c.x, c.y - 0.6, c.z, 1.8 + 0.5 * u, 3.2 + 1.2 * u);
       g.vfx.puff(c.x, c.y + 0.5, c.z, { count: 16, color: 0xc9a2f0, size: 0.3, speed: 3.2 }); g.audio.play('pop', { pos: c, vol: 1, pitch: 0.6 }); g.audio.play('gulp', { pos: c, vol: 0.8, pitch: 0.7 });
@@ -132,7 +134,7 @@ export const SIGNATURES = {
     } },
   pulpo: { name: 'TENTACLE YANK', tip: 'grabs from afar and reels in', dur: 0.95, reach: [1.6, 4.6], arc: 0.22, root: true,
     beats: [0.08], beat(f, g, i, u) { const c = mid(f), d = dirOf(f.yaw); g.sigs.shoot(g, f, 'arm', { x: c.x + d.x * 0.5, z: c.z + d.z * 0.5, y: c.y + 0.1, vx: d.x * 21, vz: d.z * 21, u, max: 4.2 + 1.0 * u }); g.audio.play('punch_swing', { pos: c, pitch: 0.55, vol: 1 }); g.audio.play('splat', { pos: c, vol: 0.4, pitch: 1.4 }); } },
-  buzo: { name: 'BIG BUBBLE', tip: 'they float away. Mash to pop it', dur: 0.75, reach: [1.0, 4.5], arc: 0.35, root: true,
+  buzo: { name: 'BIG BUBBLE', tip: 'squeezes clay out. Mash to pop it', dur: 0.75, reach: [1.0, 4.5], arc: 0.35, root: true,
     beats: [0.14], beat(f, g, i, u) { const c = mid(f), d = dirOf(f.yaw); g.sigs.shoot(g, f, 'bubble', { x: c.x + d.x * 0.7, z: c.z + d.z * 0.7, y: c.y + 0.2, vx: d.x * (4 + 1.8 * u), vz: d.z * (4 + 1.8 * u), u }); g.audio.play('gulp', { pos: c, vol: 1, pitch: 0.8 }); } },
   faraon: { name: 'SAND DIVE', tip: 'digs, and comes up under someone', dur: 1.05, reach: [1.6, 5.5], arc: 9, root: true,
     start(f, g, u) {
@@ -284,7 +286,7 @@ export class Signatures {
     for (const s of [...this.shots]) if (this._fly(s, dt, g)) { this._free(s); this.shots.splice(this.shots.indexOf(s), 1); }
     for (const c of [...this.clouds]) {
       c.t -= dt;
-      for (const o of foes(g, c.f)) { const p = o.center(_v); if (Math.hypot(p.x - c.x, p.z - c.z) < c.r && Math.abs(p.y - c.y - 0.6) < 1.2 && !(o.buffs.shield > 0)) { if (!o.effects.has('spores')) { g.log('spores', { who: o.name, by: c.f.name }); o.lastHitBy = c.f; o.lastHitT = g.time; } o.effects.add('spores', { dur: 0.7, tags: ['dizzy'], mods: { spores: 1, move: 0.8 } }); } }
+      for (const o of foes(g, c.f)) { const p = o.center(_v); if (Math.hypot(p.x - c.x, p.z - c.z) < c.r && Math.abs(p.y - c.y - 0.6) < 1.2 && !(o.buffs.shield > 0)) { if (!o.effects.has('spores')) { g.log('spores', { who: o.name, by: c.f.name }); o.lastHitBy = c.f; o.lastHitT = g.time; } if (g.match?.rules?.clayRules) { const w = (c.sneeze ||= new Map()), t = (w.get(o) ?? 0.35) - dt; w.set(o, t > 0 ? t : 0.85); if (t <= 0) { squeeze(g, c.f, o, 70); g.audio.play('pop', { pos: p, vol: 0.7, pitch: 1.5 }); o.anim.squashV += 4; o.anim.faces.push('shock', 0.3, 7); g.vfx.puff(p.x, p.y + 0.4, p.z, { count: 4, color: 0xc9a2f0, size: 0.16, speed: 2.4 }); } } o.effects.add('spores', { dur: 0.7, tags: ['dizzy'], mods: { spores: 1, move: 0.8 } }); } }
       if (c.t <= 0) { this.group.remove(c.mesh); this.clouds.splice(this.clouds.indexOf(c), 1); }
     }
     for (const f of g.fighters) if (f.bubble) this._bubble(f, dt, g);
@@ -305,7 +307,7 @@ export class Signatures {
         if (snow) { land(g, f, o, { dmg: 70 + 150 * Math.min(0.5, s.r), dir: d, push: 5 + 5 * Math.min(0.8, s.r), up: 2.6, ko: s.r > 0.6 ? 0.8 : 0 }); o.effects.remove('burn'); o.effects.add('snow', { dur: 2.4, tags: ['slow', 'cold'], mods: { move: 0.5, noRun: 1 }, adapt: true, src: f, now: g.time }); return this._burst(s, g); }
         if (o.state === 'normal' && !(o.invuln > 0) && !o.bubble && g.time - (o.bubbleT ?? -9) > BUBBLE.gap) {
           if (o.holding) o.dropHeld();
-          o.bubble = { t: BUBBLE.dur + 0.5 * s.u, by: f, x: d.x, z: d.z, y: o.center(_v).y + BUBBLE.rise, mash: 0, held: true }; o.action = null; o.lastHitBy = f; o.lastHitT = g.time; o.sig.reset(Math.max(1, o.sig.cd)); g.audio.play('gulp', { pos: s, vol: 1 }); g.log('bubble', { who: o.name, by: f.name }); return true;
+          o.bubble = { t: BUBBLE.dur + 0.5 * s.u, by: f, x: d.x, z: d.z, y: o.center(_v).y + BUBBLE.rise, mash: 0, held: true }; o.action = null; o.lastHitBy = f; o.lastHitT = g.time; o.sig.reset(Math.max(1, o.sig.cd)); g.audio.play('gulp', { pos: s, vol: 1 }); g.log('bubble', { who: o.name, by: f.name }); squeeze(g, f, o, 250); return true;
         }
         return this._burst(s, g);
       }
