@@ -31,6 +31,7 @@ export class Turntable {
   /** a kick for the disc: full turns come from changing everything at once */
   whirl(v = 9) { this.spin = v; }
   _pose(dt) {
+    this.model.position.set(0, 0, 0); this.model.quaternion.identity();      // the animator adds hops and spins to where he stands
     const s = this.show, run = s?.name === 'run', k = run ? Math.min(1, s.t * 5, (s.dur - s.t) * 4) : 0;
     this.anim.update(dt, { act: s && !run ? { name: s.name, t: s.t } : null, speed: 7 * k, maxSpeed: 6.5, grounded: true, vy: 0, gear: k, runGas: k, stick: k, skid: 0, idleT: 0, fight: 0, hurt: 0, accel: k, alive: true, side: 1, lookYaw: 0, yaw: 0, headTwist: 0, hipTwist: 0, punchMs: 1e6, grabMs: 1e6, throwMs: 1e6, falling: 0, fuse: 9, laugh: 0, gloat: 0, grudge: 0, surprise: 0 });
   }

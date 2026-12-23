@@ -598,6 +598,7 @@ Around them: an eleventh lesson (wear his head, use it), a hint while you wear o
 - The road got harder with heads (one bot won 14 of 26) and nobody wore the giant's: a hunter's head costs one lump there, the giant waits before he fetches his own, and it cannot roll off the island. Now 19 of 26 (3.0: 25 of 38).
 - The first mixes were better than anybody from the cast: legs now have to carry the body, and a body the arms.
 - On a small phone the title's eight buttons and the bar under the cards ran out of the window (the title did already in 3.0).
+- On the workshop's table every hop of a dance was added to the last one, until the man left the picture: found in the picture meant for the owner. `mizan/workshop.mjs` now watches all thirteen.
 - Two new scenarios failed, and both were wrong themselves: one pushed the headless man onto his own head, one threw the head off the island.
 
 **Checked on the final rules:** 185 unit tests; 114 scenarios on each engine: all on ODE, 113 on Rapier (`crate_footing`, failing since before 2.0); all eleven lessons by buttons only on desktop and phone; the workshop by clicks at five window sizes; every head, every pair of arms and every pair of legs on every body looked at; the fists of five mixes on their hitboxes; an online match with a built fighter, every fingerprint equal. Simulation costs the same as 3.0 on the same machine (COLOSSUS 1.6 ms against 1.5 a frame, Giant Road 1.8 against 2.1, with the profiler on).
