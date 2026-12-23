@@ -552,3 +552,21 @@ The player's verdict on 1.3: "the game itself is random, and there are things in
 **Measured:** the numbers are in the design document. Simulation with four bots in COLOSSUS: 0.8 ms average, p95 1.3 per 1/60 s (headless CPU). Scenarios 96 of 96 on ODE and 95 of 96 on Rapier (`crate_footing`, failing since before), seven of them new. Two browsers played it online over a bad line and over the backup route with every fingerprint equal.
 
 **Not known:** whether it is fun. Bots cannot say. Nobody has played it by hand, on a phone, or on a real GPU.
+
+## 3.0: climb him, catch it, walk the road (2026-12-23)
+
+The request: "add a lot, and take the fun as high as it goes". What a player would have said against 2.0: the giant is only a bigger punchbag, everybody's giant is the same, a fist cannot be answered, and there is nothing to come back for alone. One answer for each.
+
+| Added | Verb | Read | Counterplay |
+|---|---|---|---|
+| **Climb the colossus** (`climb.js`) | GRAB next to a giant: up his back, PUNCH from the top of his head takes two lumps and spoils his big move | he is on him, everybody sees it | he reaches for you (0.36 s to see it), lifts you and throws you; his landings shake you; your arms tire |
+| **Thirteen giant signatures** (`mega.js`) | hold PUNCH as a giant: waves, cracks, traps, rolling and falling things | marks on the ground, and the bar says the answer: JUMP, GET BEHIND, KEEP MOVING, FIND THE GAP | the answer; or a rider's fist |
+| **Catch** (`catch.js`) | GRAB just before a fist lands: he flies past, dazed, and you keep two or three of his lumps | a bell, a freeze, green CAUGHT! | a press at nothing leaves you open for 0.8 s; a giant cannot be caught |
+| **Crates full of clay** | two punches or one bomb | lumps fly out | whoever stands there gets them |
+| **Giant Road** (`road.js`) | the same buttons against thirteen giants, each with a rule of his own | one line before the fight, one line on his bar | see `docs/specs/2026-12-23-giant-road-design.md` |
+
+Around them: ten lessons instead of eight (catch a fist, climb the giant), two more first-time tips, phone buttons that say what they do at this moment (CLIMB, PULL, LEAP, THROW), two awards, the whole giant kept in the picture.
+
+VERIFIED_30
+
+**Not known:** the same as before, and it matters more now: whether it is fun, whether the first giant is too easy and the last too hard for people. Bots stood in for players in every number here. Nobody has played it by hand, on a phone, or on a real GPU.

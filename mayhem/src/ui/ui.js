@@ -337,6 +337,14 @@ export class UI {
     if (f.colossus && q.phase && f.S.answer) return me ? f.S.name + '!' : `${f.S.name}! ${{ jump: 'JUMP!', behind: 'GET BEHIND!', move: 'KEEP MOVING!', side: 'FIND THE GAP!' }[f.S.answer]}`;      // the bar is where everybody looks: say what is coming, and what to do about it
     if (road) return this.bossLine(road); return me ? 'SURVIVE!' : `BRING DOWN ${f.def.name.toUpperCase()}`;
   }
+  /** whose thumbs are on the glass: the seat that plays by touch, or the only person here */
+  _thumbs() { const g = this.g, P = g.fighters.filter((f) => !f.isBot && !f.enemy); return (g.net?.on ? P.find((f) => f.slot === g.net.me) : P.find((f) => g.devices.get(f) === 'touch') || P.find((f) => g.devices.get(f) === 'all') || (P.length === 1 ? P[0] : null)) || null; }
+  /** on a phone the buttons say what they do right now: CLIMB next to a giant, PULL on the rim, HIT on his back */
+  _touchWords(f) {
+    const g = this.g, s = g.training ? 'normal' : f.state /* a lesson names the plain buttons */, near = !g.training && !f.colossus && !f.holding && s === 'normal' && g.fighters.some((G) => G !== f && G.colossus && G.alive && G.state === 'normal' && !(f.team !== undefined && G.team === f.team) && Math.hypot(G.body.translation().x - f.body.translation().x, G.body.translation().z - f.body.translation().z) < 2);
+    const W = { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : 'PUNCH', jump: s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
+    for (const k in W) { const b = this.layers.touch.querySelector('.tb.' + k); if (!b) { this._words = null; continue; } b.querySelector('b').textContent = W[k]; b.classList.toggle('now', /CLIMB|LEAP|PULL|HIT|THROW/.test(W[k])); b.classList.toggle('off', !W[k]); const h = b.querySelector('small'); if (h) h.style.display = W[k] === 'GRAB' ? '' : 'none'; }
+  }
   /** the one person playing on this screen, if there is exactly one */
   _onlyMe() { const g = this.g; if (g.net?.on) return g.fighters.find((f) => f.slot === g.net.me && !f.enemy) || null; const P = g.fighters.filter((f) => !f.isBot && !f.enemy); return P.length === 1 ? P[0] : null; }
   /** the first time somebody plays it: one line at the bottom, gone when the thing is done, once per device */
@@ -436,13 +444,13 @@ export class UI {
   hang(f, on) {
     this.hangs ??= new Map(); const old = this.hangs.get(f); if (old) { old.classList.add('bye'); this.hangs.delete(f); setTimeout(() => old.remove(), 160); }
     if (!on || f.isBot || this.g.attract || (this.g.net?.on && f.slot !== this.g.net.me)) return;
-    if (f.state === 'ride') { this.rideSeen = (this.rideSeen || 0) + 1; if (this.rideSeen > 4) return; const E = el('div', 'hangtip', '<b>PUNCH</b> hit him <b>JUMP</b> leap off'); this.layers.hud.append(E); this.hangs.set(f, E); this._hangs(); return; }
+    if (f.state === 'ride') { this.rideSeen = (this.rideSeen || 0) + 1; if (this.rideSeen > 4) return; const E = el('div', 'hangtip', this.g.input.touch.active ? '<b>HIT</b> his head <b>LEAP</b> off' : '<b>PUNCH</b> hit him <b>JUMP</b> leap off'); this.layers.hud.append(E); this.hangs.set(f, E); this._hangs(); return; }
     this.hangSeen = (this.hangSeen || 0) + 1; if (this.hangSeen > 3 * (this.g.fighters.filter((x) => !x.isBot && !x.enemy).length || 1)) { this.toast(f, 'HANG ON!', 'score'); return; }
-    const E = el('div', 'hangtip', '<b>JUMP</b> climb <b>PUNCH</b> pull them down'); this.layers.hud.append(E); this.hangs.set(f, E); this._hangs();
+    const E = el('div', 'hangtip', this.g.input.touch.active ? '<b>CLIMB</b> up <b>PULL</b> them down' : '<b>JUMP</b> climb <b>PUNCH</b> pull them down'); this.layers.hud.append(E); this.hangs.set(f, E); this._hangs();
   }
   _hangs() {
     if (!this.hangs?.size) return; const q = new THREE.Vector3();
-    for (const [f, E] of this.hangs) { if (!f.parked) { this.hang(f, false); continue; } f.headPos(q); q.add((this._up3 ??= new THREE.Vector3()).set(0, 1.45, 0).applyQuaternion(this.g.stage.camera.quaternion)); q.project(this.g.stage.camera); const w = 1 + 50 * (E.offsetWidth || 260) / (window.innerWidth || 1280); E.style.left = Math.min(100 - w, Math.max(w, (q.x * 0.5 + 0.5) * 100)) + '%'; E.style.top = Math.min(92, Math.max(20, (-q.y * 0.5 + 0.5) * 100)) + '%'; }
+    for (const [f, E] of this.hangs) { if (!f.parked) { this.hang(f, false); continue; } f.headPos(q); q.add((this._up3 ??= new THREE.Vector3()).set(0, 1.45, 0).applyQuaternion(this.g.stage.camera.quaternion)); q.project(this.g.stage.camera); const w = 1 + 50 * (E.offsetWidth || 260) / (window.innerWidth || 1280); E.style.left = Math.min(100 - w, Math.max(w, (q.x * 0.5 + 0.5) * 100)) + '%'; E.style.top = Math.min(92, Math.max(this.giantEl?.classList.contains('on') ? 5 + 100 * (this.giantEl.getBoundingClientRect().bottom + E.offsetHeight) / (window.innerHeight || 720) : 20, (-q.y * 0.5 + 0.5) * 100)) + '%'; }
   }
   toast(f, text, cls = '') {
     if (this.g.attract || !text) return;
@@ -567,7 +575,7 @@ export class UI {
         s.firstChild.style.width = (p * 100).toFixed(0) + '%';
         s.className = 'sig' + (q.phase === 'charge' ? ' wind' : q.ready ? ' on' : '');
         if (q.ready && c.dataset.sg !== '1') { c.dataset.sg = '1'; if (!f.isBot && m.state === 'fight') g.audio.play('powerup_pickup', { vol: 0.35, pitch: 1.5 }); } else if (!q.ready) c.dataset.sg = '';
-        if (f.dev === 'touch' || (!f.isBot && g.input.touch.active && (!g.net?.on || f.slot === g.net.me))) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); }
+        if (g.input.touch.active && f === this._thumbs()) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); this._touchWords(f); }
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
       if (c.dataset.sk !== f.S.name) { c.dataset.sk = f.S.name; c.querySelector('.sig b').textContent = f.S.name; }

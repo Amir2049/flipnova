@@ -1,5 +1,5 @@
 // CLIMBING, close up, from the real game: on the back, at the top, a blow on the head, in his fist, thrown, and three at once.
-//   node mizan/climbshot.mjs [--giant titan] [--rider rosa..] [--ode 1] [--phone 1]      -> out/climb/<giant>_*.png
+//   node mizan/climbshot.mjs [--giant titan] [--riders hueso,croco,gallo] [--ode 1] [--phone 1]      -> out/climb/<giant>_*.png
 import path from 'path'; import fs from 'fs'; import { ensureServer, launch, arg, ROOT } from './lib.mjs';
 const out = path.join(ROOT, 'out/climb'); fs.mkdirSync(out, { recursive: true }); const srv = await ensureServer(+arg('port', 5173)), { browser, page, logs } = await launch({ width: 960, height: 720 }), G0 = arg('giant', 'titan'), who = arg('riders', 'hueso,croco,gallo').split(',');
 await page.goto(`${srv.url}?mizan=1&quality=high&ode=${arg('ode', '1')}&seed=3`); await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 90000 });

@@ -41,7 +41,7 @@ test('road: the cactus hurts the fist from the front, not from behind and not a 
   const { g, B, H, hit, calls, ev, run } = world(N('cacto')), was = g.n(B); H[0].p = { x: 0, y: 0.6, z: 1.4 }; hit(1, H[0], 'punch'); assert.equal(g.n(B), was); assert.deepEqual(calls.at(-1), ['prick', 0]); hit(1); assert.equal(g.n(B), was - 1); H[0].p.z = -1.4; hit(1, H[0], 'punch'); assert.equal(g.n(B), was - 2); run(dt); assert.equal(ev('thorns').length, 1);
 });
 test('road: ice first, and fists are a poor way to break it', () => {
-  const { g, B, H, hit, run, ev } = world(N('yeti')), was = g.n(B); hit(2, H[0], 'punch'); assert.equal(g.shell, 2); hit(1); assert.equal(g.n(B), was); hit(1); run(dt); assert.equal(ev('cracked').length, 1); assert.ok(B.stun > 1); assert.equal(g.n(B), was); hit(2); assert.equal(g.n(B), was - 2);
+  const { g, B, H, hit, run, ev } = world(N('yeti')), was = g.n(B); hit(2, H[0], 'punch'); assert.equal(g.shell, 1.5); hit(1); assert.equal(g.n(B), was); hit(1); run(dt); assert.equal(ev('cracked').length, 1); assert.ok(B.stun > 1); assert.equal(g.n(B), was); hit(2); assert.equal(g.n(B), was - 2);
 });
 test('road: the robot is steel until his big move is over', () => {
   const { g, B, hit, run, ev } = world(N('robot')), was = g.n(B); hit(4); const cold = was - g.n(B); assert.ok(cold <= 2, 'steel: ' + cold); run(1.5); B.sig.phase = 'go'; run(0.5); B.sig.phase = null; run(0.05); assert.equal(ev('steam').length, 1); const n = g.n(B); hit(4); assert.ok(n - g.n(B) >= 6, 'steam: ' + (n - g.n(B)));

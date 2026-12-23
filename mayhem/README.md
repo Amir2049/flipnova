@@ -1,7 +1,8 @@
 # Project Mayhem: Clay World
 
 A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamepads, bots) or two friends online, in the browser.
-In **COLOSSUS**, the main game, your clay is everything: hit people and lumps fly off, run over the lumps and they stick to you, reach 20 and you grow into a giant everybody hunts. Survive the clock and the round is yours. Mini games and 27 classic modes are one button away.
+In **COLOSSUS**, the main game, your clay is everything: hit people and lumps fly off, run over the lumps and they stick to you, reach 20 and you grow into a giant everybody hunts. Survive the clock and the round is yours. GRAB a giant to climb him and punch his head; GRAB just before a fist lands to catch it.
+**GIANT ROAD** is for one to four players against thirteen giants in a row, each with a rule of his own, with medals to better. Mini games and 27 classic modes are one button away.
 
 ```bash
 cd mayhem

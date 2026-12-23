@@ -31,6 +31,8 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 | UI | `ui/ui.js`, `ui/touch.js`, `ui/style.css` |
 | Render | `render/clayMaterial.js` (clay shader, craters), `render/stage.js` |
 | COLOSSUS (the main game) | `colossus.js` (all rules, render-free; a body of n lumps is an entry `clay` in the `EffectSet`: size, knock, power, move, reach), `colossusFx.js` (draws and announces the rules' events), helpers in `modeWorld.js` (`floor`, `rim`, `shock`, `fall`, `crowd`) |
+| GIANT ROAD | `road.js` (`GiantRoad extends Colossus`: `BOSSES`, `ROAD`, render-free), `roadBook.js` (medals, saved as `mayhem.road` with a copy), `roadFx.js` (ice, steam, whirlpool, sounds, headlines), `ui/roadUi.js` (the road, the card, the bar, the result). The giant is the last fighter, `f.boss`, team 1; his bot has the `skill` of `BOSSES`; the small ones are `modeWorld.mob` |
+| Climb and catch | `climb.js` (`Ride`, `Reach`; state `'ride'`, body parked like on the ledge: ask `f.parked`), `catch.js` (`Hands`), `mega.js` (the thirteen signatures of a giant: waves, cracks, traps) |
 | Tests | `tests/*.test.mjs` (node), `mizan/*.mjs` (Playwright: scenarios, smoke, bots, shots) |
 
 ## How a new system plugs in
@@ -42,7 +44,7 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 ## Graphics levels, training and the album
 - `render/levels.js`: `LEVELS` and `AutoLevel.feed(dt)`, fed with real frame times by `game._watch()`. `stage.setLevel(i)` rebuilds the composer while playing. Settings > Graphics fixes a level; `?quality=high|medium|light|low|lowest` does it for tests. Rules must never read the level.
 - `game/training.js`: `Course` (render-free list of lessons), `Training` (the marker, the scarecrow, and what counts as done, seen through `game.log` and fighter state). `mizan/training.mjs` plays it with buttons only.
-- `game/album.js`: reads the stats of a finished round and match and never touches them. Saved as `mayhem.album` (v 1) with `mayhem.album.bak`. Gold is palette index 4, checked against the player's own album before it is sent.
+- `game/album.js`: reads the stats of a finished round and match and never touches them. Saved as `mayhem.album` (v 1) with `mayhem.album.bak`. Gold is palette index 4 and midnight 5 (a gold medal on the road), checked against the player's own album before it is sent.
 - `net/online.js` `score`: matches won by each side since the two connected. Each page counts for itself from the same simulation.
 
 ## Online play (`src/net/`)
