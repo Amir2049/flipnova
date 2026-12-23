@@ -623,3 +623,5 @@ One belt. Win a title fight and wear it, defend it, send it to a friend as a cha
 - The title has one big button instead of eight equal ones; first press, first fight.
 - Early rivals show off and can be hit; the first fight went from 5/12 to 11/12 wins for a bot of ordinary skill.
 - 12.9 MB until the title instead of 40.1.
+
+**Checked:** 198 unit tests; 114/114 scenarios on ODE, 113/114 on Rapier (`crate_footing`, an old failure); three title fights to their natural end (48 to 66 s, a bot's brain on the player's body); on the live site: the whole belt story, a friend's link on a second device, three friends with a cut line, the .html and the .apk against the site. Title after 8.6 MB there. All on one computer with scripts: no real people, no real phones.
