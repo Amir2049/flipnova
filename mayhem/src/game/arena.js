@@ -292,6 +292,7 @@ export class Arena {
 
   update(dt, t) {
     this._ambienceStep(dt, t);
+    this.clay?.update(dt);
     if (this.blades) this.blades.rotation.z -= dt * 0.7;
     for (const b of this.bouncers) {
       // spring-damped squash after a bounce (claymation wobble)

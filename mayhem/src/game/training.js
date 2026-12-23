@@ -1,0 +1,102 @@
+// TRAINING: eight lessons against a scarecrow, one move at a time, learned by doing it. A lesson ends when the player
+// has really done the thing, never after a timer; falling off costs nothing. Two minutes or so, once, and it can be
+// played again from the title. Everything uses the real fight: the same buttons, the same physics, the same blows.
+import * as THREE from 'three';
+import { ModeRules } from './modes.js';
+
+/** keys: the buttons to show (and to light up on a phone). how: said again, longer, to somebody who is stuck */
+export const LESSONS = [
+  { id: 'move', text: 'RUN THROUGH THE RINGS', keys: ['move'], need: 3, how: 'The longer you run, the faster you go' },
+  { id: 'punch', text: 'PUNCH HIM THREE TIMES', keys: ['punch'], need: 3, how: 'Stand close and face him. Three hits in a row are a combo' },
+  { id: 'throw', text: 'GRAB HIM, THEN THROW HIM', keys: ['grab', 'grab'], need: 1, how: 'Walk right up to him, press once to lift, run, press again to throw' },
+  { id: 'bomb', text: 'BOMB HIM FROM A FEW STEPS AWAY', keys: ['bomb', 'bomb'], need: 1, how: 'Too close and it flies over his head. It goes off three seconds after you take it out' },
+  { id: 'slam', text: 'JUMP, AND JUMP AGAIN UP THERE', keys: ['jump', 'jump'], need: 1, how: 'The second press at the top of the jump slams you down on everyone near' },
+  { id: 'sig', text: 'HOLD PUNCH… AND LET GO', keys: ['hold'], need: 1, how: 'Every fighter has his own signature move. Your ring glows when it is ready' },
+  { id: 'ledge', text: 'STEP OFF THE EDGE, THEN CLIMB BACK', keys: ['move', 'jump'], need: 1, how: 'Your hands catch the rim by themselves. JUMP climbs back up' },
+  { id: 'edge', text: 'NOW KNOCK HIM OFF THE ISLAND', keys: ['punch', 'grab', 'hold'], need: 1, how: 'He stands with his back to the drop: run at him and punch, or throw him over' },
+];
+export const RINGS = [[4.4, 5.4], [-4.4, 4.6], [0.4, 7.2]], SPOT = { me: [-2.6, 5.8], him: [2, 5.8], brink: [0, 7.9], rim: [-3.4, 8.3] };
+export const STUCK = 14, SKIP = 28, PRAISE = 0.9;
+
+/** which lesson, how far, how long: no game in it (tests/training.test.mjs) */
+export class Course {
+  constructor(lessons = LESSONS) { this.L = lessons; this.i = 0; this.n = 0; this.t = 0; this.quiet = 0; this.praise = 0; this.skipped = 0; }
+  get lesson() { return this.L[this.i] || null; }
+  get done() { return this.i >= this.L.length; }
+  get stuck() { return !this.praise && this.quiet > STUCK; }
+  get canSkip() { return !this.praise && this.quiet > SKIP; }
+  /** the player did it once (more): returns 'more', 'learned' or null (he is being praised, or it is another lesson's move) */
+  did(id) { const l = this.lesson; if (!l || l.id !== id || this.praise) return null; this.n++; this.quiet = 0; if (this.n < l.need) return 'more'; this.praise = PRAISE; return 'learned'; }
+  skip() { if (this.done || this.praise) return; this.skipped++; this._next(); return this.done ? 'done' : 'next'; }
+  _next() { this.i++; this.n = 0; this.t = 0; this.quiet = 0; this.praise = 0; }
+  /** 'next' when a new lesson begins, 'done' at the very end */
+  step(dt) { if (this.done) return null; this.t += dt; this.quiet += dt; if (this.praise > 0 && (this.praise -= dt) <= 0) { this._next(); return this.done ? 'done' : 'next'; } return null; }
+}
+
+/** the round that nobody wins */
+export class TrainingRules extends ModeRules {
+  constructor(fighters, rng) { super('elimination', fighters, rng); this.key = 'training'; }
+  get lives() { return 99; }
+  get powerups() { return false; }
+  get respawnTime() { return 1.1; }
+  spawnFor(f) { const [x, z] = f.isBot ? SPOT.him : SPOT.me; return { x, z }; }
+  onDied() {}
+  step() {}
+  cardText() { return ''; }
+}
+
+/** a scarecrow with manners: goes back to his place, looks at you, never hits */
+class Scarecrow {
+  constructor(f, T) { this.f = f; this.T = T; }
+  step() {
+    const f = this.f, p = f.center(new THREE.Vector3()), [x, z] = this.T.spot, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), I = { mx: 0, mz: 0, walk: true };
+    if (d > 0.5) { I.mx = 0.7 * dx / d; I.mz = 0.7 * dz / d; return I; }
+    const q = this.T.me.center(new THREE.Vector3()), a = Math.atan2(q.x - p.x, q.z - p.z); let e = Math.abs(a - f.yaw) % (2 * Math.PI); if (e > Math.PI) e = 2 * Math.PI - e;
+    if (e > 0.6) { I.mx = 0.25 * Math.sin(a); I.mz = 0.25 * Math.cos(a); } return I;
+  }
+}
+
+export class Training {
+  constructor(g) { this.g = g; this.C = new Course(); this.over = false; }
+  /** after the fighters are made */
+  begin() {
+    const g = this.g; this.C = new Course(); [this.me, this.him] = g.fighters; g.bots.set(this.him, new Scarecrow(this.him, this)); this.was = {}; this._mark(); g.ui?.coach?.(this);
+  }
+  get spot() { return this.C.lesson?.id === 'edge' ? SPOT.brink : SPOT.him; }
+  /** the glowing ring on the ground: where to go now */
+  _mark() {
+    const l = this.C.lesson, at = l?.id === 'move' ? RINGS[Math.min(this.C.n, RINGS.length - 1)] : l?.id === 'ledge' ? SPOT.rim : null;
+    if (!this.ring) {
+      const M = (o) => new THREE.MeshBasicMaterial({ color: 0xffe25a, transparent: true, opacity: o, depthWrite: false }), R = (this.ring = new THREE.Group());
+      const a = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.85, 40), M(0.95)), b = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40), M(0.25)); a.rotation.x = b.rotation.x = -Math.PI / 2; R.add(a, b); this.g.scene.add(R);
+    }
+    this.ring.visible = !!at; if (at) { this.ring.position.set(at[0], 0.06, at[1]); this.at = at; }
+  }
+  dispose() { if (this.ring) { this.g.scene.remove(this.ring); this.ring.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); this.ring = null; } this.g.ui?.coach?.(null); }
+  skip() { if (this.C.skip()) this._turn(); }
+  _turn() {
+    const g = this.g, id = this.C.lesson?.id; this._mark(); if (this.him.alive) this.him.hp = 1000; this.me.hp = 1000;
+    if (id === 'sig') this.me.sig.cd = 0; if (this.C.done) { this.over = true; this.me.celebrate = true; g.match.state = 'roundEnd'; g.match.endT = 1e9; g.vfx.confetti(this.me.center(new THREE.Vector3()), 110); g.audio.play('match_win'); g.log('trained', { skipped: this.C.skipped }); g.album?.train(); }
+    g.ui?.coach?.(this);
+  }
+  _did(id) {
+    const r = this.C.did(id); if (!r) return; const g = this.g; if (r === 'learned') g.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.2 }); else g.audio.play('ui_click', { vol: 0.8 });
+    if (r === 'learned') { g.vfx.stars(this.me.center(new THREE.Vector3()), 8); g.log('lesson', { id, t: +this.C.t.toFixed(1) }); } this._mark(); g.ui?.coach?.(this);
+  }
+  step(dt) {
+    const { me, him, was, C } = this; if (this.over || this.g.match.state !== 'fight') return;
+    if (C.step(dt)) this._turn(); if (this.over) return; const id = C.lesson.id, p = me.center(new THREE.Vector3());
+    him.gripN = 99; me.gripN = 0; if (him.alive && him.hp < 450) him.hp = 700; if (me.alive && me.hp < 500) me.hp = 800;        // nobody goes poof in class
+    if (id === 'move' && me.state === 'normal' && Math.hypot(p.x - this.at[0], p.z - this.at[1]) < 0.95) this._did('move');
+    if (him.lastHitBy === me && him.lastHitT !== was.hitT) {                                       // a new blow, and what it was
+      if (was.hitT !== undefined || him.lastHitT > 0) { if (him.lastHow === 'punch') this._did('punch'); if (him.lastHow === 'blast' || him.lastHow === 'hit') this._did('bomb'); } was.hitT = him.lastHitT;
+    }
+    if (me.stats.throws > (was.throws ?? 0) && was.held === him) this._did('throw'); was.throws = me.stats.throws; was.held = me.holding?.ent;
+    if (me.stats.sigs > (was.sigs ?? 0)) this._did('sig'); was.sigs = me.stats.sigs; if (id === 'sig' && !me.sig.phase && me.sig.cd > 0) me.sig.cd = 0;
+    if (him.state === 'dead' && was.him !== 'dead') this._did('edge');       // (a shove with the shoulder counts too)
+    was.him = him.state;
+    if (this.ring?.visible) this.ring.scale.setScalar(1 + 0.08 * Math.sin(this.g.time * 6));
+  }
+  /** what the log of the game says about me (game.log) */
+  see(type, d) { if (this.me && d.who === this.me.name) { if (type === 'slam') this._did('slam'); if (type === 'ledge_up') this._did('ledge'); } }
+}

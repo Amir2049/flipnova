@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clayGlobals } from './clayMaterial.js';
+import { LEVELS } from './levels.js';
 
 // "Miniature set" final pass: tilt-shift focus band, colour grade, vignette, film grain.
 // 4x-MSAA silhouettes throw one-pixel fireflies (NaN, or a grazing highlight far over 1). Tone mapping turns both into
@@ -113,11 +114,9 @@ export const LIGHT_PRESETS = {
 };
 
 export class Stage {
-  constructor(canvas, { quality = 'high', width, height } = {}) {
-    this.canvas = canvas;
-    this.quality = quality;
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }));
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality === 'high' ? 2 : 1));
+  constructor(canvas, { level = 0, width, height, keep = false } = {}) {
+    this.canvas = canvas; this.level = level; const { shadow: sm } = LEVELS[level];
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: keep }));      // (keeping the last picture is for screenshots; it costs phones a copy per frame)
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -131,7 +130,6 @@ export class Stage {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x886644, 0.7);
     this.key = new THREE.DirectionalLight(0xffffff, 3);
     this.key.castShadow = true;
-    const sm = quality === 'low' ? 1024 : 2048;
     this.key.shadow.mapSize.set(sm, sm);
     this.key.shadow.bias = -0.0004;
     this.key.shadow.normalBias = 0.02;
@@ -143,23 +141,28 @@ export class Stage {
     this.scene.add(this.sky);
     this.setShadowBounds(14);
 
-    this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'low' ? 0 : 4 }));
-    this.renderPass = new RenderPass(this.scene, this.camera);
-    this.composer.addPass(this.renderPass);
-    if (quality !== 'low') this.composer.addPass(new ShaderPass(DespeckleShader));
-    if (quality !== 'low') {
-      this.gtao = new GTAOPass(this.scene, this.camera, 1, 1);
-      this.gtao.blendIntensity = 0.85;
-      this.gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: quality === 'high' ? 16 : 8 });
-      this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
-      this.composer.addPass(this.gtao);
-    }
-    this.composer.addPass(new OutputPass());
-    this.finish = new ShaderPass(FinishShader);
-    this.composer.addPass(this.finish);
+    this.finish = new ShaderPass(FinishShader); this.grade = {};
+    this.setLevel(this.level);
     this.post = true;
     this.applyPreset('studio');
     this.resize(width, height);
+  }
+
+  /** build the picture for one of LEVELS; can change in the middle of a match */
+  setLevel(i) {
+    const L = LEVELS[i], r = this.renderer, K = this.key.shadow; this.level = i; r.setPixelRatio(Math.min(window.devicePixelRatio || 1, L.ratio));
+    if (K.mapSize.x !== L.shadow) { K.mapSize.set(L.shadow, L.shadow); K.map?.dispose(); K.map = null; }
+    this.gtao?.dispose(); this.gtao = null; this.composer?.dispose();
+    const C = (this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: L.msaa })));
+    C.addPass(this.renderPass ||= new RenderPass(this.scene, this.camera));
+    if (L.clean) C.addPass(this.clean ||= new ShaderPass(DespeckleShader));
+    if (L.ao) {
+      const G = (this.gtao = new GTAOPass(this.scene, this.camera, 1, 1)); G.blendIntensity = 0.85;
+      G.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: L.ao });
+      G.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); C.addPass(G);
+    }
+    C.addPass(this.output ||= new OutputPass()); C.addPass(this.finish); this.setGrade(this.grade);
+    if (this.w) this.resize(this.w, this.h);
   }
 
   setShadowBounds(half, center = new THREE.Vector3()) {
@@ -188,9 +191,9 @@ export class Stage {
 
   /** a world's colour grade on top of the lighting preset (worlds.js): saturation, warmth, contrast, bloom */
   setGrade(gr = {}) {
-    const U = this.finish?.uniforms; if (!U) return;
+    const U = this.finish?.uniforms; if (!U) return; this.grade = gr;
     U.uSat.value = gr.sat ?? 1.16; U.uWarm.value = gr.warm ?? 0.04; U.uContrast.value = gr.contrast ?? 1.09; U.uVignette.value = gr.vignette ?? 0.32;
-    if (this.gtao) { U.uBloom.value = gr.bloom ?? 0.3; U.uBloomTh.value = gr.threshold ?? 0.9; }   // glow only above low quality
+    U.uBloom.value = LEVELS[this.level].bloom ? gr.bloom ?? 0.3 : 0; U.uBloomTh.value = gr.threshold ?? 0.9;
   }
 
   updateKey(center = this._shadowCenter) {

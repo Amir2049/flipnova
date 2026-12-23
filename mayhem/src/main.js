@@ -12,7 +12,7 @@ import { Online } from './net/online.js';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('game');
-const game = new Game(canvas, { quality: q.get('quality') || (matchMedia('(pointer: coarse)').matches ? 'medium' : 'high'), seed: +(q.get('seed') || 1234), settings: { fistsOnly: q.get('fists') === '1', ode: q.get('ode') === '1' || location.hash === '#ode' || (!q.get('mizan') && q.get('ode') !== '0' && location.hash !== '#rapier') } });
+const game = new Game(canvas, { graphics: q.get('quality') || (q.get('mizan') ? matchMedia('(pointer: coarse)').matches ? 'medium' : 'high' : null), keep: !!q.get('mizan'), seed: +(q.get('seed') || 1234), settings: { fistsOnly: q.get('fists') === '1', ode: q.get('ode') === '1' || location.hash === '#ode' || (!q.get('mizan') && q.get('ode') !== '0' && location.hash !== '#rapier') } });
 const ui = new UI(game, document.getElementById('ui'));
 new Online(game, ui);
 installMizan(game, ui);

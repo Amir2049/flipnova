@@ -1,0 +1,12 @@
+// MIZAN results: the results screen with four players and the longest names, at four window sizes; does every button stay inside?
+//   node mizan/results.mjs → out/results_<w>x<h>.png
+import path from 'path'; import { ensureServer, launch, arg, OUT } from './lib.mjs';
+const srv = await ensureServer(+arg('port', 5173)), { browser, page } = await launch({ width: 1280, height: 720 }); await page.goto(`${srv.url}?mizan=1&quality=low&seed=5&ode=1`); await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 60000 });
+let ok = true;
+await page.evaluate(() => { MIZAN.manual(true); const g = MIZAN.game; MIZAN.start(['titan', 'calabaza', 'tornillo', 'hueso'].map((c, i) => ({ char: ['titan', 'calabaza', 'robot', 'hueso'][i], bot: true, name: ['YOU', 'MOHAMED-ALI', 'BOT 3', 'BOT 4'][i] }))); MIZAN.step(60); const rows = g.fighters.map((f, i) => ({ f, wins: i ? 1 : 3, kos: 12 - i, falls: 3 + i, damage: 5400, throws: 9 })); window.D = { champion: g.fighters[0], rows, mode: 0, result: {} }; });
+for (const [w, h] of [[1280, 720], [1000, 562], [1366, 650], [844, 390]]) {
+  await page.setViewportSize({ width: w, height: h }); await page.evaluate(() => { const u = MIZAN.game.ui; u._score = () => 'YOU  12 : 10  MOHAMED-ALI'; MIZAN.game.net.on = true; const n = u.netResults; u.netResults = () => ['REMATCH', 'CHANGE FIGHTERS', 'LEAVE'].map((t) => u.button(t, () => {})); try { u.results(D); } finally { MIZAN.game.net.on = false; u.netResults = n; } });
+  await page.waitForTimeout(3000); const bad = await page.evaluate(() => { const P = document.querySelector('.panel.results'), p = P.getBoundingClientRect(), out = []; if (p.top < 0 || p.bottom > innerHeight || p.left < 0 || p.right > innerWidth) out.push('panel ' + [p.left, p.top, p.right, p.bottom].map(Math.round)); if (P.scrollHeight > P.clientHeight + 2) out.push('scrolls ' + P.scrollHeight + '/' + P.clientHeight); for (const e of P.querySelectorAll('.btn, .pl, .netscore')) { const r = e.getBoundingClientRect(); if (r.bottom > p.bottom + 1 || r.right > p.right + 1 || r.left < p.left - 1) out.push(e.className + ' ' + e.textContent.slice(0, 20)); } return out; });
+  if (bad.length) ok = false; console.log(`${w}x${h}`, bad.length ? 'OUTSIDE: ' + bad.join(' | ') : 'all inside'); await page.screenshot({ path: path.join(OUT, `results_${w}x${h}.png`) });
+}
+console.log(ok ? 'PASS' : 'FAIL'); await browser.close(); srv.stop(); process.exit(ok ? 0 : 1);

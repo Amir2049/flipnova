@@ -1,0 +1,14 @@
+// MIZAN simprofile: what one simulated second costs, and which functions cost it. No drawing, so the numbers are the CPU's.
+//   node mizan/simprofile.mjs [--players 4] [--seconds 30] [--ode 1] [--throttle 1] [--mode elimination] [--top 30]
+import { ensureServer, launch, arg } from './lib.mjs';
+const srv = await ensureServer(+arg('port', 5173)), { browser, page, logs } = await launch({ width: 320, height: 180 });
+await page.goto(`${srv.url}?mizan=1&quality=low&seed=7${arg('ode', '1') === '1' ? '&ode=1' : ''}`); await page.waitForFunction(() => window.MIZAN?.ready); await page.evaluate(() => MIZAN.ready);
+const cdp = await page.context().newCDPSession(page); if (+arg('throttle', 1) > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +arg('throttle') });
+await page.evaluate(([n, mode]) => { const g = MIZAN.game; MIZAN.manual(true); g.settings.mode = mode; g.settings.replays = false; g.render = () => {}; const K = ['titan', 'gallo', 'buzo', 'yeti', 'cacto', 'robot']; g.rng.s = 77; MIZAN.start(Array.from({ length: n }, (_, i) => ({ name: 'B' + i, charKey: K[i], isBot: true, skill: 0.7 }))); for (let i = 0; i < 240; i++) g.frame(1 / 60, false); }, [+arg('players', 4), arg('mode', 'elimination')]);
+await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start');
+const T = await page.evaluate((s) => { const g = MIZAN.game, a = []; for (let i = 0; i < s * 60; i++) { const t = performance.now(); g.frame(1 / 60, false); a.push(performance.now() - t); } a.sort((x, y) => x - y); const q = (p) => +a[Math.floor(p * (a.length - 1))].toFixed(2); return { avg: +(a.reduce((x, y) => x + y) / a.length).toFixed(2), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1) }; }, +arg('seconds', 30));
+const { profile } = await cdp.send('Profiler.stop'); const N = new Map(profile.nodes.map((n) => [n.id, n])), self = new Map(), all = new Map(), par = new Map(); for (const n of profile.nodes) for (const c of n.children || []) par.set(c, n.id); const dt = profile.timeDeltas; let tot = 0;
+const name = (n) => { const c = n.callFrame, f = c.url.split('/').pop().split('?')[0]; return `${c.functionName || '(anon)'} ${f}:${c.lineNumber + 1}`; };
+profile.samples.forEach((id, i) => { const d = dt[i] / 1000; tot += d; const s = name(N.get(id)); self.set(s, (self.get(s) || 0) + d); const seen = new Set(); for (let k = id; k; k = par.get(k)) { const m = name(N.get(k)); if (!seen.has(m)) { seen.add(m); all.set(m, (all.get(m) || 0) + d); } } });
+const show = (M, t) => { console.log(`\n${t}`); [...M].sort((a, b) => b[1] - a[1]).slice(0, +arg('top', 30)).forEach(([k, v]) => console.log(`${(100 * v / tot).toFixed(1).padStart(5)}%  ${k}`)); };
+console.log('ms per 1/60 s of game:', JSON.stringify(T), 'errors', logs.filter((l) => /error/i.test(l)).length); show(self, 'own time'); show(all, 'with everything it calls'); await browser.close(); srv.stop(); process.exit(0);

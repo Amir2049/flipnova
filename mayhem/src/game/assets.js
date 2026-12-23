@@ -42,6 +42,14 @@ export const CHARACTERS = {
     palettes: [{}, { skin: 0xe8dcc0, shirt: 0x4a3a6a, glow: 0x9aff70 }, { skin: 0x7a9a48, shirt: 0xb8702a }, { skin: 0xd8502a, shirt: 0x3a5a4a, denim: 0x5a4030 }] },
 };
 
+// the fifth colour of everyone, for three stars in the album: the same clay beaten out of gold. Face and deep holes stay
+const GOLD = { gold: true }, KEEP = /eye_white|pupil|iris|mouth|teeth|tongue|bleh|glass|screen|glow|hole|dark|cheek|heart|nostril/, _hsl = {};
+for (const c of Object.values(CHARACTERS)) c.palettes.push(GOLD);
+/** every part its own gold, as light or dark as it was, so the drawing of the body survives */
+function gilded(src) {
+  const O = {}; src.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { const k = m.name.replace(/^clay_/, ''); if (O[k] || KEEP.test(k)) continue;
+    m.color.getHSL(_hsl); const c = new THREE.Color().setHSL(0.112 - 0.03 * (1 - _hsl.l), 0.88, 0.2 + 0.36 * Math.min(1, _hsl.l * 1.25)); O[k] = { color: c, metalness: 0.62, roughness: 0.34, clearcoat: 0.35, sheen: 0 }; } }); return O;
+}
 
 const loader = new GLTFLoader();
 const cache = new Map();
@@ -84,7 +92,7 @@ export class Assets {
     const root = SkeletonUtils.clone(src);
     const overrides = {};
     const pre = CHARACTERS[key].mat || key;
-    for (const [k, v] of Object.entries(palette)) overrides[k === 'tint' ? '*' : `${pre}_${k}`] = { color: v };   // tint: every material
+    if (palette.gold) Object.assign(overrides, (this.gilt ||= {})[key] ||= gilded(src)); else for (const [k, v] of Object.entries(palette)) overrides[k === 'tint' ? '*' : `${pre}_${k}`] = { color: v };   // tint: every material
     const fx = makeClayFxUniforms();   // per character: dents + squash (game/clayDamage.js)
     clayify(root, overrides, { fx });
     root.userData.clayFx = fx;

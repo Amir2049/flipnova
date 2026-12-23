@@ -504,3 +504,25 @@ Asked for by the player: "what makes it fun? Search for it, build it, mind the s
 | Party, 6 rounds | 0 → 1.3 | 0.8 | 0.3 | 31.2 → 33.1 s | 6.7 → 6.9 s (6.5) |
 
 So the ledge adds drama at the rim; it does **not** shorten the quiet gaps, and rounds got a little longer. Five rounds is a small sample. Pulling somebody down is still rare among bots. Nobody has played this by hand, or on a phone or a real GPU.
+
+## Growing the game: learn it, keep playing it, run it anywhere (2026-12-23)
+
+The plan came from the weaknesses we could name, not from a wish list: a new player got no help beyond a page of text; nothing was left over after a match; two friends had no score between them; and the simulation alone cost 2.5 ms a frame with fixed, expensive graphics.
+
+| Piece | What it is | Files |
+|---|---|---|
+| Learn to fight | Eight lessons, each learned by doing it to a scarecrow: move, punch, throw, bomb, slam, signature, climb the ledge, knock him off. The prompt names the real key or touch button; help text and SKIP appear only when somebody is stuck. First button on the title until it has been done once | `training.js`, `clubUi.js` |
+| Clay album | Three stars per fighter: win a match, ten knock-outs, and one feat of his own (a different one for all thirteen). Three stars give his **gold** version, also online. Nothing earned is taken back; versioned save with a backup | `album.js` |
+| Score of the evening | Two friends in one room see `YOU 3 : 2 Omar` in the room and on the results. Co-op does not count; a new room starts at 0 : 0 | `online.js` |
+| Cheaper simulation | Clay beds are rebuilt once per drawn frame instead of every physics step, and sleep when at rest | `clayBeds.js` |
+| Graphics that fit the device | Five levels; steps down when frames are slow, back up when calm, stops trying if it does not help. Never read by the rules, so two friends may sit on different levels | `levels.js`, `stage.js` |
+| Smaller things | On a phone the lobby lets you choose your fighter (it was always Titan before); room codes have no look-alike letters; the results fit a short laptop window | `ui.js`, `transport.js` |
+
+**Measured**
+- Simulation, four bots, 30 s, headless CPU, no other load, before → after: average 2.47 → 1.12 ms, p95 3.3 → 1.8, p99 4.1 → 2.9 per 1/60 s. With the CPU slowed four times: average 4.7, p95 6.7. (`mizan:smoke` gave p95 2.2 while another test was running beside it, so the 2 ms target is met only just.)
+- Training: a scripted pupil that uses only the buttons learned all eight lessons in 32 to 38 s of game time, on both physics engines and at phone size (`mizan/training.mjs`). A person will need longer; no person has tried it.
+- Bots, 60 s, ODE: self-falls 0.0 a minute, 6.4 knocked off by others.
+
+**Found by looking and measuring, and fixed:** wins, rounds and knock-outs were counted twice in the album; a device with every frame over 0.3 s was taken for a sleeping tab, so the slowest devices never got lighter graphics; the results buttons were cut off in a 562-pixel-high window; the score badge covered a fighter's name.
+
+**Not known:** whether the lessons are clear to somebody new, whether the feats are fun or a chore, and how it runs on a real phone or GPU. Everything above was driven by scripts and bots.

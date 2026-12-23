@@ -38,6 +38,12 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 3. Change fighters through **effects** (input/channel modifiers) or velocity. These work identically on ODE and Rapier.
 4. Log events, and add MIZAN scenarios on **both** engines.
 
+## Graphics levels, training and the album
+- `render/levels.js`: `LEVELS` and `AutoLevel.feed(dt)`, fed with real frame times by `game._watch()`. `stage.setLevel(i)` rebuilds the composer while playing. Settings > Graphics fixes a level; `?quality=high|medium|light|low|lowest` does it for tests. Rules must never read the level.
+- `game/training.js`: `Course` (render-free list of lessons), `Training` (the marker, the scarecrow, and what counts as done, seen through `game.log` and fighter state). `mizan/training.mjs` plays it with buttons only.
+- `game/album.js`: reads the stats of a finished round and match and never touches them. Saved as `mayhem.album` (v 1) with `mayhem.album.bak`. Gold is palette index 4, checked against the player's own album before it is sent.
+- `net/online.js` `score`: matches won by each side since the two connected. Each page counts for itself from the same simulation.
+
 ## Online play (`src/net/`)
 Two players, one each side, plus 0 to 2 bots. No server of ours.
 

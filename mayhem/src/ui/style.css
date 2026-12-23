@@ -238,3 +238,58 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 @media (max-height: 500px) { .netb { height: 34px; } .slots.two .netpick { margin-top: 0; } .slots.two img { flex-shrink: 1; min-height: 0; } }
 @media (max-height: 500px) { .logo ~ .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; bottom: 13%; } .logo ~ .menu .btn { min-width: 230px; font-size: 22px; padding: 9px 18px 12px; } .logo ~ .menu .btn.focus::before { display: none; } }
 .netb.focus, .slot button.ready.focus { outline: 4px solid var(--gold); outline-offset: 2px; }
+
+/* the title: two columns, PLAY first */
+.logo ~ .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; bottom: 11%; }
+.logo ~ .menu .btn.first { --bg: #4ad15a; --fg: #fff; } .logo ~ .menu .btn.first.focus, .logo ~ .menu .btn.first:hover { --bg: var(--gold); --fg: var(--ink); }
+.logo ~ .menu .btn.focus::before { display: none; } .logo ~ .menu .btn.focus { box-shadow: 0 0 0 5px var(--cream), var(--clay-shadow); }
+@media (max-height: 500px) { .logo ~ .menu { grid-template-columns: repeat(3, 1fr); gap: 10px 12px; } .logo ~ .menu .btn { min-width: 210px; font-size: 20px; padding: 9px 12px 12px; } }
+@media (max-height: 500px) and (max-width: 720px) { .logo ~ .menu .btn { min-width: 180px; font-size: 17px; } }
+
+/* training: one line at the top, its buttons shine */
+.hud.class .hud-top, .hud.class .timer, .hud.class .feed, .hud.class .twistchip { display: none; }
+.coach { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); max-width: min(760px, 76vw); padding: 10px 24px 14px; text-align: center; background: var(--cream); border-radius: 26px 30px 24px 32px; box-shadow: var(--clay-shadow); font-family: 'Lilita One'; }
+.coach.in { animation: coachin .28s cubic-bezier(.2, 1.5, .5, 1); } @keyframes coachin { from { transform: translate(-50%, -120%); } to { transform: translate(-50%, 0); } }
+.coach.ok { background: var(--green); color: #fff; animation: coachok .3s cubic-bezier(.2, 1.6, .5, 1); } @keyframes coachok { from { transform: translateX(-50%) scale(1.18); } to { transform: translateX(-50%) scale(1); } }
+.coach .cl { display: flex; gap: 14px; align-items: baseline; justify-content: center; font-size: 28px; white-space: nowrap; } .coach .cl b { font-weight: 400; } .coach .cn { font-size: 17px; opacity: .6; } .coach .cp { color: #c5481f; letter-spacing: 3px; font-size: 22px; }
+.coach.ok .cp { color: #fff; } .coach .ck { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 7px; font-size: 16px; } .coach .ck i { font-style: normal; opacity: .65; }
+.coach kbd { font: 20px 'Lilita One'; padding: 4px 14px 7px; border-radius: 12px; background: var(--gold); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 3px 0 rgba(58,36,24,.35); }
+.coach small { display: block; margin-top: 9px; font: 800 15px/1.3 'Nunito'; } .coach .btn { margin-top: 10px; }
+.touch .tb.want { box-shadow: 0 0 0 7px rgba(255,255,255,.95), var(--clay-shadow); animation: tpulse .45s ease-in-out infinite alternate; } .touch.class .tb.act:not(.want) { opacity: .45; } .touch.class .taunt { display: none; }
+.touch .stick.want:not(.live) { opacity: 1; border-color: #fff; animation: tpulse .45s ease-in-out infinite alternate; }
+@media (max-height: 500px) { .coach { top: 8px; padding: 6px 16px 9px; max-width: 74vw; } .coach .cl { font-size: 20px; gap: 10px; } .coach .cn { font-size: 13px; } .coach .cp { font-size: 16px; } .coach .ck { margin-top: 4px; font-size: 13px; } .coach kbd { font-size: 15px; padding: 2px 11px 4px; } .coach small { font-size: 12.5px; margin-top: 5px; } .coach .btn.small { font-size: 14px; margin-top: 5px; padding: 4px 12px 7px; } }
+
+/* the album */
+.albumpanel { width: min(1080px, 94vw); padding: 20px 28px 22px; } .albumpanel h2 { margin-bottom: 10px; } .atot { color: #c98a00; }
+.agrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+.acard { pointer-events: auto; cursor: pointer; border: none; font-family: 'Lilita One'; color: var(--ink); background: var(--cream2); border-radius: 20px 24px 18px 22px; padding: 8px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.1); transition: transform .12s; }
+.acard img { width: 82px; height: 82px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff6e4, #e2c795); object-fit: cover; } .acard img:not([src]) { visibility: hidden; } .acard b { font-weight: 400; font-size: 15px; }
+.acard.gold { background: linear-gradient(#ffe89a, #f3bd3c); } .acard.focus { transform: scale(1.06); box-shadow: 0 0 0 4px var(--red), inset 0 -4px 0 rgba(0,0,0,.1); }
+.ast { letter-spacing: 1px; } .ast i { font-style: normal; font-size: 17px; color: rgba(58,36,24,.22); } .ast i.on { color: #f0a400; text-shadow: 0 2px 0 rgba(58,36,24,.55); }
+.ainfo { display: flex; gap: 20px; align-items: center; margin-top: 14px; padding: 10px 18px; background: var(--cream2); border-radius: 24px; min-height: 124px; }
+.aprize { flex: none; width: 104px; text-align: center; font: 14px 'Lilita One'; } .aprize img { width: 88px; height: 88px; filter: brightness(0) opacity(.55); } .aprize.got img { filter: none; } .aprize small { display: block; }
+.agoals { flex: 1; display: flex; flex-direction: column; gap: 7px; } .agoal { display: grid; grid-template-columns: 24px 1fr 220px; gap: 10px; align-items: center; font: 800 16px 'Nunito'; } .agoal > i { font-style: normal; font-size: 20px; color: rgba(58,36,24,.25); } .agoal.done > i { color: #f0a400; }
+.abar { position: relative; height: 22px; border-radius: 11px; background: #5a3b2a; overflow: hidden; } .abar u { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ffd34a, #f0a020); } .agoal.done .abar u { background: linear-gradient(#8ff07c, #45b83a); } .abar em { position: absolute; inset: 0; text-align: center; font: normal 14px/20px 'Lilita One'; color: #fff; text-shadow: 0 1px 0 #3a2418, 0 0 3px #3a2418; }
+@media (max-height: 500px) { .albumpanel { padding: 8px 16px 10px; } .albumpanel h2 { font-size: 22px; margin-bottom: 4px; } .agrid { gap: 6px; } .acard { padding: 3px 2px 3px; border-radius: 14px; gap: 0; } .acard img { width: 48px; height: 48px; } .acard b { font-size: 12px; } .ast i { font-size: 13px; line-height: 1; }
+  .ainfo { margin-top: 7px; padding: 5px 12px; min-height: 78px; gap: 12px; border-radius: 16px; } .aprize { width: 76px; font-size: 11px; } .aprize img { width: 52px; height: 52px; } .agoals { gap: 3px; } .agoal { font-size: 13px; grid-template-columns: 18px 1fr 170px; } .agoal > i { font-size: 15px; } .abar { height: 17px; } .abar em { font-size: 11.5px; line-height: 16px; } .albumpanel .row-btns { position: absolute; right: 14px; top: 6px; margin: 0; } .albumpanel .btn.small { font-size: 14px; padding: 4px 12px 6px; } }
+@media (min-width: 1000px) and (min-height: 501px) { .albumpanel .row-btns { margin-top: 12px; } }
+
+/* a new star */
+.starnews { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 24px 12px 12px; background: var(--cream); border-radius: 40px; box-shadow: var(--clay-shadow); font-family: 'Lilita One'; white-space: nowrap; z-index: 5; animation: starin .3s cubic-bezier(.2, 1.5, .5, 1); }
+@keyframes starin { from { transform: translate(-50%, 200%); } to { transform: translate(-50%, 0); } }
+.starnews img { width: 62px; height: 62px; border-radius: 50%; background: #e9d2aa; } .starnews b { display: block; font-weight: 400; font-size: 22px; } .starnews small { font: 800 14px 'Nunito'; } .starnews .ast i { font-size: 28px; display: inline-block; } .starnews .ast i.new { animation: starpop .5s .25s cubic-bezier(.2, 1.8, .4, 1) backwards; } @keyframes starpop { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1); } }
+.starnews.gold { background: linear-gradient(#ffe89a, #f3bd3c); } .starnews.gold b { font-size: 26px; }
+@media (max-height: 500px) { .starnews { bottom: 4%; padding: 5px 16px 7px 7px; gap: 10px; } .starnews img { width: 42px; height: 42px; } .starnews b, .starnews.gold b { font-size: 16px; } .starnews small { font-size: 12px; } .starnews .ast i { font-size: 20px; } }
+
+/* choosing with a finger or a mouse, here as in the online room */
+.slot .netpick { margin-top: 6px; } .slot .netpick + .ready { margin-top: 6px; }
+.netscore { font-family: 'Lilita One'; font-size: 24px; color: #ffe25a; text-shadow: 0 3px 0 var(--ink); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .coach, .coach.in, .coach.ok, .starnews, .starnews .ast i.new { animation: none; } }
+.roomscore { position: absolute; left: 50%; top: calc(100% - 20px); transform: translateX(-50%); white-space: pre; background: var(--ink); padding: 6px 20px 9px; border-radius: 22px; z-index: 2; box-shadow: var(--clay-shadow); } .results .netscore { color: var(--red); text-shadow: none; font-size: 26px; white-space: pre; margin-top: 8px; }
+@media (max-height: 500px) { .roomscore { font-size: 16px; padding: 3px 12px 5px; top: calc(100% + 8px); } .results .netscore { font-size: 17px; margin-top: 3px; } }
+.slots:not(.two) .netpick { gap: 6px; } .slots:not(.two) .netb { width: 42px; } @media (max-height: 500px) { .slots:not(.two) .netb { width: 40px; height: 36px; border-radius: 12px; } }
+
+/* the results on a short window (a small laptop): the buttons stay on the screen */
+@media (max-height: 640px) and (min-height: 501px) { .podium { margin-top: 20px; } .pl .ks { display: none; } .pl img { width: 76px; height: 76px; } .pl.first img { width: 88px; height: 88px; } .pl.first { padding-bottom: 14px; } .results h2 { font-size: 32px; margin-bottom: 4px; } }
+.results .row-btns { flex-wrap: nowrap; } .results .row-btns .btn { white-space: nowrap; }
+.results .row-btns .btn.focus::before { content: none; }

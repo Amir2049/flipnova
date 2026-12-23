@@ -1,4 +1,5 @@
 // HTML/CSS UI driven by the game: title (attract mode), lobby/join, HUD, banners, pause, settings, results.
+import { LEVELS } from '../render/levels.js';
 import { SIG, SIGNATURES } from '../game/signature.js';
 import * as THREE from 'three';
 import { TRAITS, THEFT } from '../game/traits.js';
@@ -12,6 +13,7 @@ import { TWISTS } from '../game/twists.js';
 import { awards } from '../game/hype.js';
 import { GHOST, RETURNS } from '../game/ghosts.js';
 import { onlineUi } from './onlineUi.js';
+import { clubUi } from './clubUi.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS);
 const hex = (c) => '#' + new THREE.Color(c).getHexString();
@@ -30,7 +32,7 @@ export class UI {
     this.g = game; this.root = root;
     game.ui = this;
     this.layers = {};
-    for (const n of ['loading', 'title', 'lobby', 'hud', 'pause', 'settings', 'help', 'results', 'touch']) {
+    for (const n of ['loading', 'title', 'lobby', 'hud', 'pause', 'settings', 'help', 'album', 'results', 'touch']) {
       const l = el('div', 'layer ' + n); root.appendChild(l); this.layers[n] = l;
     }
     this.prevDev = new Map();
@@ -91,16 +93,23 @@ export class UI {
       const e = { dev: d, s,
         up: s.mz < -0.5 && !(p.mz < -0.5), down: s.mz > 0.5 && !(p.mz > 0.5), left: s.mx < -0.5 && !(p.mx < -0.5), right: s.mx > 0.5 && !(p.mx > 0.5),
         ok: (s.jump && !p.jump) || (s.punch && !p.punch), back: (s.bomb && !p.bomb), start: s.start && !p.start, any: s.any && !p.any };
+      if (e.any || e.up || e.down || e.left || e.right) this.lastDev = d;
       this.prevDev.set(d, s);
       out.push(e);
     }
     return out;
   }
-  setNav(buttons) { this.nav = { buttons, i: 0 }; this._focus(); }
-  _focus() { if (!this.nav) return; this.nav.buttons.forEach((b, i) => b.classList.toggle('focus', i === this.nav.i)); }
+  /** cols: how many stand side by side (a grid); without it, one column */
+  setNav(buttons, cols = 0) { this.nav = { buttons, i: 0, cols }; this._focus(); }
+  _focus() { if (!this.nav) return; this.nav.buttons.forEach((b, i) => b.classList.toggle('focus', i === this.nav.i)); this.nav.buttons[this.nav.i]?.onfocusnav?.(); }
   _navStep(E) {
     if (!this.nav) return;
     for (const e of E) {
+      if (this.nav.cols) {
+        const c = this.nav.cols, n = this.nav.buttons.length, i = this.nav.i, j = e.left ? i - 1 : e.right ? i + 1 : e.up ? i - c : e.down ? (i === n - 1 ? i : Math.min(n - 1, i + c)) : i;
+        if (j !== i) { this.nav.i = (j + n) % n; this._focus(); this.g.audio.play('ui_hover'); }
+        if (e.ok && performance.now() > (this.deafUntil || 0)) { this.nav.buttons[this.nav.i].click(); return true; } continue;
+      }
       const flat = this.mode === 'online';                       // the room's buttons lie side by side
       if (e.up || (flat && e.left)) { this.nav.i = (this.nav.i + this.nav.buttons.length - 1) % this.nav.buttons.length; this._focus(); this.g.audio.play('ui_hover'); }
       if (e.down || (flat && e.right)) { this.nav.i = (this.nav.i + 1) % this.nav.buttons.length; this._focus(); this.g.audio.play('ui_hover'); }
@@ -124,10 +133,13 @@ export class UI {
     const word = (txt, cols) => { const w = el('div', 'word'); [...txt].forEach((ch, i) => { const s = el('span', 'ch', ch === ' ' ? '&nbsp;' : ch); s.style.setProperty('--c', cols[i % cols.length]); s.style.setProperty('--r', ((i * 37) % 9 - 4) + 'deg'); s.style.setProperty('--y', ((i * 53) % 7 - 3) + 'px'); s.style.animationDelay = (-i * 0.07) + 's'; w.appendChild(s); }); return w; };
     logo.append(word('PROJECT', ['#ffc22e', '#ff7a3d', '#ffc22e']), el('br'), word('MAYHEM', ['#e8473a', '#3d8bff', '#4ad15a', '#ffc22e', '#e8473a', '#3d8bff']), el('br'), el('div', 'sub', 'CLAY WORLD · ARENA BRAWL'));
     const menu = el('div', 'menu');
-    const bs = [this.button('PLAY', () => this.lobby()), this.button('PLAY ONLINE', () => this.onlineRoom()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
+    const A = g.album, fresh = !A.d.trained && !A.d.played;          // never played: the training comes first
+    const play = this.button('PLAY', () => this.lobby()), learn = this.button(fresh ? 'LEARN TO FIGHT' : 'TRAINING', () => this.startTraining());
+    const bs = [...(fresh ? [learn, play] : [play, learn]), this.button('PLAY ONLINE', () => this.onlineRoom()), this.button(A.total ? `CLAY ALBUM ★ ${A.total}` : 'CLAY ALBUM', () => this.album()), this.button('HOW TO PLAY', () => this.help()), this.button('SETTINGS', () => this.settingsPanel('title'))];
+    bs[0].classList.add('first');
     menu.append(...bs);
-    L.append(logo, menu, el('div', 'hint', 'Up to 4 players here · or a friend online'));
-    this._drew = null; this.setNav(bs);
+    L.append(logo, menu, el('div', 'hint', fresh ? 'First time here? Two minutes and you know every move' : 'Up to 4 players here · or a friend online'));
+    this._drew = null; this.setNav(bs, matchMedia('(max-height: 500px)').matches ? 3 : 2);
     this.show('title');
     this.mode = 'title';
   }
@@ -163,9 +175,10 @@ export class UI {
     const rows = [];
     const cyc = (label, get, opts, set) => {
       const r = el('div', 'setrow', `<span>${label}</span>`);
-      const b = this.button(String(get()), () => { const i = (opts.indexOf(get()) + 1) % opts.length; set(opts[i]); b.textContent = String(get()); }, 'small');
+      const b = this.button(String(get()), () => { const i = (opts.indexOf(String(get()).split(' (')[0]) + 1) % opts.length; set(opts[i]); b.textContent = String(get()); }, 'small');
       r.append(b); p.append(r); rows.push(b);
     };
+    cyc('Graphics', () => g.settings.graphics + (g.settings.graphics === 'auto' ? ` (${LEVELS[g.stage.level].name})` : ''), ['auto', 'high', 'medium', 'light', 'low'], (v) => g.setGraphics(v));
     cyc('Stop-motion poses', () => (g.settings.stopMotion ? g.settings.stopMotion + ' fps' : 'smooth'), ['24 fps', '12 fps', 'smooth'], (v) => g.setStopMotion(v === 'smooth' ? 0 : parseInt(v)));
     cyc('Clay boil', () => (g.settings.boil ? 'on' : 'off'), ['on', 'off'], (v) => (g.settings.boil = v === 'on'));
     cyc('Lighting', () => g.stage.presetName, Object.keys(LIGHT_PRESETS), (v) => { g.stage.applyPreset(v); g.settings.preset = v; });
@@ -188,9 +201,14 @@ export class UI {
   lobby() {
     this.mode = 'lobby';
     this.slots = this.slots.map((s) => (s ? { ...s, ready: false } : null));
+    if (this.g.input.touch.active && !this.slots.some(Boolean)) this.slots[0] = this._mine('touch');      // a phone is one player, and he is here
     this.renderLobby();
     this.show('lobby');
   }
+  /** the fighter this device played last (the online room remembers the same one) */
+  _mine(dev, ready = false) { const s = this.g.net._slot(); return { dev, char: s.char, pal: s.pal % this.g.album.pals(CHAR_KEYS[s.char]), ready }; }
+  /** one step through the fighters or the colours; gold only for those who earned it */
+  _turnSlot(s, k, by) { if (k === 'char') s.char = (s.char + by + CHAR_KEYS.length) % CHAR_KEYS.length; const n = this.g.album.pals(CHAR_KEYS[s.char]); s.pal = k === 'pal' ? (s.pal + by + n) % n : s.pal < n ? s.pal : 0; this.g.audio.play('ui_hover'); }
   renderLobby() {
     const L = this.layers.lobby;
     L.innerHTML = '';
@@ -205,9 +223,13 @@ export class UI {
         d.append(el('div', 'cname', C.name), el('div', 'tag', C.tagline), el('div', 'sigline', `<b>${SIGNATURES[ck].name}</b><small>${SIGNATURES[ck].tip}</small>`), el('div', 'arrows', '◀ ▶ fighter &nbsp; ▲ ▼ colour'),
           el('div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : 'press JUMP/PUNCH'), el('div', 'dev', s.dev.startsWith('kb') ? KB_LAYOUTS[s.dev].label : s.dev.startsWith('gp') ? 'Gamepad ' + (+s.dev.slice(2) + 1) : s.dev));
         d.classList.add('interactive');
-        d.onclick = () => { s.char = (s.char + 1) % CHAR_KEYS.length; this.renderLobby(); };
+        d.onclick = () => { this._turnSlot(s, 'char', 1); this.renderLobby(); };
+        if (s.dev === 'touch') {
+          const r = el('div', 'netpick'); for (const [t, k, by, label] of [['◀', 'char', -1, 'previous fighter'], ['▶', 'char', 1, 'next fighter'], ['🎨', 'pal', 1, 'colour']]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = (e) => { e.stopPropagation(); this._turnSlot(s, k, by); this.renderLobby(); }; r.append(b); }
+          d.querySelector('.ready').remove(); d.querySelector('.dev').remove(); d.querySelector('.arrows').remove(); d.append(r);
+        }
       } else {
-        d.append(el('div', 'join', this.lobbyOpts.fill ? 'press any button to join<br><small>(else: BOT)</small>' : 'press any button to join'));
+        d.append(el('div', 'join', this.g.input.touch.active ? (this.lobbyOpts.fill ? 'BOT' : 'empty') : this.lobbyOpts.fill ? 'press any button to join<br><small>(else: BOT)</small>' : 'press any button to join'));
       }
       grid.append(d);
     });
@@ -236,14 +258,14 @@ export class UI {
       if (si < 0) {
         if (e.any && !(e.dev.startsWith('kb') && this.slots.some((s) => s?.dev === e.dev))) {
           const free = this.slots.indexOf(null);
-          if (free >= 0) { this.slots[free] = { dev: e.dev, char: free % 2, pal: 0, ready: false }; dirty = true; this.g.audio.play('ui_click'); }
+          if (free >= 0) { this.slots[free] = free ? { dev: e.dev, char: free % 2, pal: 0, ready: false } : this._mine(e.dev); dirty = true; this.g.audio.play('ui_click'); }
         }
         if (e.start && e.dev.startsWith('kb')) { this.startFromLobby(); return; }
         continue;
       }
       const s = this.slots[si];
-      if (e.left || e.right) { if (!s.ready) { s.char = (s.char + (e.right ? 1 : CHAR_KEYS.length - 1)) % CHAR_KEYS.length; dirty = true; this.g.audio.play('ui_hover'); } }
-      if (e.up || e.down) { if (!s.ready) { s.pal = (s.pal + (e.down ? 1 : 3)) % 4; dirty = true; this.g.audio.play('ui_hover'); } }
+      if (e.left || e.right) { if (!s.ready) { this._turnSlot(s, 'char', e.right ? 1 : -1); dirty = true; } }
+      if (e.up || e.down) { if (!s.ready) { this._turnSlot(s, 'pal', e.down ? 1 : -1); dirty = true; } }
       if (e.ok) { s.ready = true; dirty = true; this.g.audio.play('ui_click'); }
       if (e.back) { if (s.ready) s.ready = false; else this.slots[si] = null; dirty = true; this.g.audio.play('ui_back'); }
       if (e.start) { this.startFromLobby(); return; }
@@ -255,9 +277,10 @@ export class UI {
   startFromLobby() {
     let joined = this.slots.map((s, i) => [s, i]).filter(([s]) => s);
     if (!joined.length) {   // FIGHT with nobody joined (a phone, or a mouse): the touch pad or keyboard A is P1
-      this.slots[0] = { dev: this.g.input.touch.active ? 'touch' : 'kbA', char: 0, pal: 0, ready: true };
+      this.slots[0] = this._mine(this.g.input.touch.active ? 'touch' : 'kbA', true);
       joined = [[this.slots[0], 0]];
     }
+    { const m = this.slots.find(Boolean); try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this.g.net._slot(), char: m.char, pal: m.pal, ready: false })); } catch { /* private mode */ } }
     const players = [];
     this.slots.forEach((s, i) => {
       if (s) { const ck = CHAR_KEYS[s.char]; players.push({ name: 'P' + (i + 1), charKey: ck, palette: CHARACTERS[ck].palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false }); }
@@ -331,11 +354,11 @@ export class UI {
   }
   /** a toast at a place in the world instead of over a fighter (ghosts) */
   toastAt(p, text, cls = '') { this.toast({ center: (o) => o.set(p.x, p.y - 0.6, p.z) }, text, cls); }
-  roundIntro(r) { if (this.g.attract) return; const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
+  roundIntro(r) { if (this.g.attract || this.g.training) return; const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
     const need = this.g.settings.roundsToWin - 1, mp = need > 0 && !M.rules?.coop ? this.g.fighters.filter((f) => (M.wins.get(f) || 0) === need) : [];
     if (mp.length) this.g.later(1.55, () => { if (this.g.match === M && M.state === 'intro') this.hype({ p: 1, text: 'MATCH POINT!', sub: mp.length > 1 ? mp.map((f) => f.name).join(' and ') + ' need one more' : 'one more star and it is over' }, mp.length === 1 ? mp[0] : null); });
  const w = this.g.arena?.world?.label; this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
-  fight() { if (this.g.attract) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
+  fight() { if (this.g.attract || this.g.training) return; this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
     const R = m.result || {};
@@ -390,6 +413,7 @@ export class UI {
       data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${r.kos} KO · ${r.falls} falls</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
       p.append(pod);
     }
+    if (this.g.net?.on && !R.coop) { const q = el('div', 'netscore'); q.textContent = this._score(); p.append(q); }
     const row = el('div', 'row-btns');
     const bs = this.g.net?.on ? this.netResults() : [this.button('REMATCH', () => { if (this.g.settings.party) this.g.settings.mode = this.g.newParty(); this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
       this.button('CHANGE FIGHTERS', () => this.lobby()), this.button('TITLE', () => { this.slots = [null, null, null, null]; this.g.match = null; this.title(); })];
@@ -407,7 +431,7 @@ export class UI {
     L.innerHTML = '';
     const p = el('div', 'panel'); p.innerHTML = '<h2>PAUSED</h2>';
     const col = el('div', 'menu'); col.style.position = 'static'; col.style.transform = 'none';
-    const bs = [this.button('RESUME', () => this.pause(false)), this.button('SETTINGS', () => this.settingsPanel('pause')), this.button('QUIT TO TITLE', () => { g.paused = false; this.slots = [null, null, null, null]; g.match = null; this.title(); })];
+    const T = g.training, bs = [this.button('RESUME', () => this.pause(false)), ...(T && !T.over ? [this.button('SKIP THIS LESSON', () => { this.pause(false); T.skip(); })] : []), this.button('SETTINGS', () => this.settingsPanel('pause')), this.button('QUIT TO TITLE', () => { g.paused = false; this.slots = [null, null, null, null]; g.match = null; this.title(); })];
     col.append(...bs); p.append(col); L.append(p);
     this.setNav(bs); this.show('pause', 'hud'); this.mode = 'pause';
   }
@@ -438,7 +462,7 @@ export class UI {
     });
   }
   update(dt) {
-    this._pops(dt); this._pick(); this._hangs();
+    this._pops(dt); this._pick(); this._hangs(); this._news(dt);
     if (this.hypeT > 0 && !this.g.replay?.playing && (this.hypeT -= dt) <= 0) { this.hypeEl.classList.remove('on'); this.hypeP = 0; }
     const E = this.edges();
     if (E.some((e) => e.any || e.ok)) this.g.audio.resume();
@@ -449,6 +473,7 @@ export class UI {
     } else if (this.mode === 'netmenu') { this._hud(dt); if (E.some((e) => e.start || e.back)) this.closeNetMenu(); else this._navStep(E); }
     else if (this.mode === 'pause' && E.some((e) => e.start || e.back)) this.pause(false);
     else if (this.mode === 'title' && E.some((e) => e.start)) this.lobby();
+    else if (this.mode === 'album' && E.some((e) => e.start || e.back)) this.title();
     else this._navStep(E);
     if (this.bannerT > 0) {
       this.bannerAge += dt; this.bannerT -= dt;
@@ -493,10 +518,11 @@ export class UI {
     const left = Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
     this.timerEl.textContent = m.rules?.coop ? m.rules.cardText() : m.rules?.teams ? `${m.rules.teamScore[0]} : ${m.rules.teamScore[1]}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     this.timerEl.classList.toggle('hurry', left < 15);
-    if (m.state === 'intro' && !g.attract && !m.pick) {
+    if (g.training) this.coach(g.training);
+    if (m.state === 'intro' && !g.attract && !g.training && !m.pick) {
       const n = Math.ceil(m.introT - m.t);
       if (n !== this._lastCount && n > 0 && n <= 3) { this._lastCount = n; this.banner(String(n), '#ffffff', '', 0.8); g.audio.play('countdown_tick'); }
     } else this._lastCount = null;
   }
 }
-Object.assign(UI.prototype, onlineUi);
+Object.assign(UI.prototype, onlineUi, clubUi);

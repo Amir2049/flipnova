@@ -2,7 +2,10 @@
 import { pickPowerup } from './powerups.js';
 import { KilnJars } from './kiln.js';
 import * as THREE from 'three';
+import { LEVELS, AutoLevel, levelOf } from '../render/levels.js';
 import { Stage } from '../render/stage.js';
+import { Album } from './album.js';
+import { Training, TrainingRules } from './training.js';
 import { clayGlobals, clearCraters } from '../render/clayMaterial.js';
 import { Assets } from './assets.js';
 import { PhysicsWorld, initPhysics, FIXED_DT } from './world.js';
@@ -32,13 +35,13 @@ export const PARTY_MODES = ['gemrush', 'meltdown', 'balloons', 'rollingpin', 'ma
 
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
-function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.twists != null ? { twists: !!v.twists } : {}), ...(v.replays != null ? { replays: !!v.replays } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}), ...(v.botSkill != null && +v.botSkill >= 0.2 && +v.botSkill <= 1 ? { botSkill: +v.botSkill } : {}) } : {}; } catch { return {}; } }
+function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(['auto', 'high', 'medium', 'light', 'low'].includes(v.graphics) ? { graphics: v.graphics } : {}), ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.twists != null ? { twists: !!v.twists } : {}), ...(v.replays != null ? { replays: !!v.replays } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}), ...(v.botSkill != null && +v.botSkill >= 0.2 && +v.botSkill <= 1 ? { botSkill: +v.botSkill } : {}) } : {}; } catch { return {}; } }
 
 export class Game {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
-    this.settings = { quality: opts.quality || 'high', stopMotion: 24, boil: true, mode: 'elimination', lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, replays: true, ...loadFeel(), ...opts.settings };
+    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
     this.rng = new RNG(opts.seed ?? 1234);
     this.time = 0;
     this.timeScale = 1;
@@ -52,6 +55,7 @@ export class Game {
     this.match = null;
     this.manual = false;
     this.perf = { frames: [], sim: [], render: [] };
+    this.album = new Album();
   }
 
   async init(onProgress) {
@@ -60,7 +64,7 @@ export class Game {
       const res = await fetch(`${import.meta.env?.BASE_URL ?? '/'}ode/ode.wasm`);
       this._odeWorld = await loadOdeSpaz(await res.arrayBuffer());
     }
-    this.stage = new Stage(this.canvas, { quality: this.settings.quality });
+    this.stage = new Stage(this.canvas, { level: this._firstLevel(), keep: this.opts.keep }); this.setGraphics(this.settings.graphics, false);
     this.stage.applyPreset(this.settings.preset);
     this.scene = this.stage.scene;
     this.assets = await new Assets().load(onProgress);
@@ -120,6 +124,11 @@ export class Game {
     this.camera.bounds = { x: [x0 - 3, x1 + 3], y: [-3, 8], z: [z0 - 2.5, z1 + 2.5] };
   }
 
+  /** 'auto' starts from what this device settled on last time (phones: light, computers: high) and follows the frame times */
+  _firstLevel() { const S = this.settings; if (S.graphics !== 'auto') return levelOf(S.graphics); let v = null; try { v = localStorage.getItem('mayhem.level'); } catch { /* private mode */ } return v !== null && LEVELS[+v] ? +v : matchMedia('(pointer: coarse)').matches ? 2 : 0; }
+  setGraphics(name, save = true) { this.settings.graphics = name; const l = this._firstLevel(); this.auto = name === 'auto' ? new AutoLevel(l) : null; if (l !== this.stage.level) this.stage.setLevel(l); if (save) this.saveFeel(); }
+  _watch(ms) { const l = this.auto?.feed(ms / 1000); if (l == null) return; this.stage.setLevel(l); this.log('graphics', { level: LEVELS[l].name }); try { localStorage.setItem('mayhem.level', l); } catch { /* private mode */ } }
+
   later(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
   hitStop(s) { this.hitStopT = Math.max(this.hitStopT, s); }
   /** brief controller vibration for one fighter's device (gamepad dual-rumble, or the phone on touch); off in settings */
@@ -131,13 +140,14 @@ export class Game {
       else if (dev === 'touch') navigator.vibrate?.(Math.round(ms * s));
     } catch { /* vibration is best-effort */ }
   }
-  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ shake: this.settings.shake, rumble: this.settings.rumble, botSkill: this.settings.botSkill, twists: this.settings.twists, replays: this.settings.replays })); } catch { /* private mode */ } }
-  log(type, data = {}) { this.events.push({ t: +this.time.toFixed(3), type, ...data }); if (this.events.length > 4000) this.events.shift(); }
+  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ graphics: this.settings.graphics, shake: this.settings.shake, rumble: this.settings.rumble, botSkill: this.settings.botSkill, twists: this.settings.twists, replays: this.settings.replays })); } catch { /* private mode */ } }
+  log(type, data = {}) { this.training?.see(type, data); this.events.push({ t: +this.time.toFixed(3), type, ...data }); if (this.events.length > 4000) this.events.shift(); }
 
   // ------------------------------------------------------------------ match setup
   /** players: [{ name, charKey, palette, color, device | null, isBot, skill }] */
-  startMatch(players, { attract = false, carry = null } = {}) {
-    const mode = MODES[this.settings.mode] ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
+  startMatch(players, { attract = false, carry = null, training = false } = {}) {
+    this.training?.dispose(); this.training = training ? new Training(this) : null;
+    const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     this._buildWorld(MODES[mode].map);
     this.timers = [];
     this.timeScale = 1;
@@ -173,10 +183,10 @@ export class Game {
     this.fighters = this.fighters.filter((x) => !x.enemy);
     this.modeWorld?.clear();
     this.modeWorld = new ModeWorld(this);
-    m.rules = makeRules(this.settings.mode, this.fighters, this.rng);
+    m.rules = this.training ? new TrainingRules(this.fighters, this.rng) : makeRules(this.settings.mode, this.fighters, this.rng);
     m.rules.L = this.arena.layout.points || {};      // the map's mode points (spawnFor reads them before setup)
     this._hill(m.rules.key === 'koth');
-    for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot));
+    if (!this.training) for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot));
     m.rules.setup(this.modeWorld);
     const spawns = [...this.arena.spawns];
     this.fighters.forEach((f, i) => {
@@ -189,7 +199,7 @@ export class Game {
     });
     this.camera.update(0, this.fighters.map((f) => f.center()), { snap: true });
     this.log('round_start', { round: m.round });
-    m.twist = null; m.sudden = false; m.tw = {}; m.pick = null;
+    m.twist = null; m.sudden = false; m.tw = {}; m.pick = null; if (this.training) { m.introT = 0.6; this.training.begin(); }
     if (!this.attract && this.settings.twists && m.round > 1 && !m.rules.coop) {
       const who = picker(this.fighters, m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0), cards = who ? deal(m.rules, this.rng, m.lastTwist) : [];
       if (cards.length > 1) { m.pick = new Pick(who, cards, this.rng, who.isBot); this.ui?.twistPick?.(m.pick); }
@@ -213,7 +223,7 @@ export class Game {
     this.camera.punch(0.08);
     if (!this.attract) this.audio.play('crowd_cheer', { vol: credit ? 0.9 : 0.6 });
     const alive = this.fighters.filter((x) => x.lives > 0 || x.alive);
-    if (alive.length <= 1 && this.match.state === 'fight' && !rules?.respawns) {
+    if (alive.length <= 1 && this.match.state === 'fight' && !rules?.respawns && !this.training) {
       // final elimination: slow-motion beat on the last fall
       this.timeScale = 0.3;
       this.later(0.45, () => { this.timeScale = 1; });
@@ -222,7 +232,7 @@ export class Game {
 
   /** hype.js reads the knock-out: one headline, the crown, and the prize for knocking it off */
   _story(f, by, self) {
-    if (this.attract || this.match?.state !== 'fight' || f.enemy || by?.enemy) return;
+    if (this.attract || this.training || this.match?.state !== 'fight' || f.enemy || by?.enemy) return;
     if (self) f.stats.selfs++;
     if (by) this.lastKO = { v: f, by, hitT: f.lastHitT, t: this.time };
     const H = this.hype, r = H.ko({ slot: f.slot }, by && { slot: by.slot, hp: by.alive ? by.hp : 0, ghost: !!by.ghost }, this.time, { self, how: f.lastHow });
@@ -285,6 +295,7 @@ export class Game {
       if (!m.sudden && m.t > TWIST.sudden) { m.sudden = true; this.log('sudden', {}); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
+    this.training?.step(dt);
     this.ledges.step(dt, this);
     this.ghosts.step(dt, this, (f) => this.input.read(this.devices.get(f) || ''));
     this.items.step(dt);
@@ -315,7 +326,7 @@ export class Game {
         let champ = [...m.wins].find(([, w]) => w >= this.settings.roundsToWin);
         if (m.result?.coop && !this.attract) champ = [m.result.winner, 0];   // co-op: one game, then the results
         if (m.result?.team !== undefined && champ) m.champTeam = m.result.team;
-        if (champ && !this.attract) { m.state = 'results'; m.champion = champ[0]; this.ui?.results?.(this.resultsData()); if (champ[0]) { this.audio.play('match_win'); this.vfx.confetti(champ[0].center(), 120); } this.log('match_end', { champion: champ[0]?.name ?? null, coop: m.result?.coop, won: m.result?.won, score: m.result?.score }); }
+        if (champ && !this.attract) { m.state = 'results'; m.champion = champ[0]; this._count(m.result || {}, champ[0], true); this.ui?.results?.(this.resultsData()); if (champ[0]) { this.audio.play('match_win'); this.vfx.confetti(champ[0].center(), 120); } this.log('match_end', { champion: champ[0]?.name ?? null, coop: m.result?.coop, won: m.result?.won, score: m.result?.score }); }
         else if (this.settings.party && !this.attract) this._nextParty();
         else { if (this.attract && champ) for (const k of m.wins.keys()) m.wins.set(k, 0); this.startRound(); }
       }
@@ -360,9 +371,18 @@ export class Game {
       for (const o of this.fighters) if (o !== w && o.state === 'normal') { o.emo.grudge = 9; o.emo.grudgeOn = w; }   // the losers glare at the winner
     }
     if (!this.attract) for (const f of this.fighters) if (!f.celebrate && !f.enemy) f.sulkT = this.time + 0.3 * (f.slot % 3);   // everyone loses his own way
-    this.log('round_end', { winner: w?.name, round: m.round });
+    this.log('round_end', { winner: w?.name, round: m.round }); this._count(res, w);
     this.ui?.roundEnd?.(w, m);
     if (!this.attract) this.audio.play('round_win', { vol: 0.9 });
+  }
+
+  /** the album (album.js) counts what the people on this device did. It reads the match and never touches it */
+  _count(res, w, match = false) {
+    if (this.attract || this.training) return; const N = this.net?.on ? this.net : null; if (match) { this.album.match(); if (!res.coop) N?.scored(w, this.match.champTeam); }
+    for (const f of this.fighters) {
+      if (f.isBot || f.enemy || (N && f.slot !== N.me)) continue; const won = res.coop ? !!res.won : res.team !== undefined ? f.team === res.team : f === w;
+      if (match) { if (won) this.album.win(f.charKey); } else this.album.round(f.charKey, f.stats, won);
+    }
   }
 
   // ------------------------------------------------------------------ modes (modes.js)
@@ -550,6 +570,7 @@ export class Game {
   _raf(now) {
     requestAnimationFrame((t) => this._raf(t));
     const real = Math.min(0.1, (now - this._last) / 1000);
+    if (!this.manual) this._watch(now - this._last);
     this._last = now;
     if (this.net?.on) { this.net.raf(now); return; }
     if (this.manual) return;

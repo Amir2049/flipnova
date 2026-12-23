@@ -27,7 +27,7 @@ export const onlineUi = {
         const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'FRIEND'));
         if (s) {
           const ck = KEYS[s.char], C = CHARACTERS[ck], img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', SIGNATURES[ck].name), el('small', '', SIGNATURES[ck].tip)); d.append(sg);
-          if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ [k]: (s[k] + by + n) % n, ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ['🎨', 'pal', 4, 1, 'colour']]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); mineBs.push(b); } d.append(r); }
+          if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ [k]: (s[k] + by + n) % n, ...(k === 'char' && s.pal >= 4 ? { pal: this.g.album.gold(KEYS[(s.char + by + n) % n]) ? 4 : 0 } : {}), ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ['🎨', 'pal', this.g.album.pals(ck), 1, 'colour']]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); mineBs.push(b); } d.append(r); }
           const rd = el(mine ? 'button' : 'div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : mine ? 'PRESS WHEN READY' : 'choosing…'); if (mine) rd.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: !s.ready }); }; if (mine) mineBs.unshift(rd); d.append(rd);
         }
         grid.append(d);
@@ -36,7 +36,7 @@ export const onlineUi = {
       const host = !N.me, opt = (t, fn) => { const b = this.button(t, host ? fn : () => {}, 'small'); if (!host) b.classList.add('locked'); return b; };
       bs = [this.button('◀ LEAVE', () => { N.leave(true); this.onlineRoom(); }, 'small'), opt(M ? `MODE: ${M.label}` : 'MODE: ★ PARTY', () => N.setOpts({ mode: o.mode + 1 >= MODE_KEYS.length ? -1 : o.mode + 1 })), opt(`BOTS: ${o.bots}`, () => N.setOpts({ bots: (o.bots + 1) % 3 })), opt(`ROUNDS: ${o.rounds}`, () => N.setOpts({ rounds: o.rounds % 3 + 1 }))];
       const go = this.button(host ? (both ? 'START! ▶' : 'WAITING FOR READY') : both ? 'STARTING SOON…' : 'YOUR FRIEND STARTS', () => { if (host && both) N.start(); }, 'small'); if (host && both) { go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); } else go.classList.add('locked'); bs.push(go); bar.append(...bs); bs = [...mineBs, ...bs.slice(1), bs[0]];       // READY first, LEAVE last
-      const h = el('div', 'hint', ''); h.style.cssText = 'bottom:auto;top:5%;font-size:20px'; h.append(el('span', '', M ? M.short : 'A different mini game every round · first to 5 stars wins'), this.pingEl = el('span', 'netping')); L.append(h, grid, bar); this.onlinePing();
+      const h = el('div', 'hint', ''); h.style.cssText = 'bottom:auto;top:5%;font-size:20px'; h.append(el('span', '', M ? M.short : 'A different mini game every round · first to 5 stars wins'), this.pingEl = el('span', 'netping')); L.append(h, grid, bar); if (N.score[0] + N.score[1]) { const q = el('div', 'netscore roomscore', this._score()); grid.append(q); } this.onlinePing();
     }
     this.setNav(bs); if (was > 0 && was < bs.length) { this.nav.i = was; this._focus(); } this.show('lobby'); if (typing) L.querySelector(`.netin[data-k="${typing}"]`)?.focus();
   },
@@ -55,5 +55,6 @@ export const onlineUi = {
   },
   closeNetMenu(quiet) { if (this.mode !== 'netmenu') return; this.nav = null; this.mode = 'match'; if (!quiet) this.show('hud'); },
   /** the buttons under the results of an online match */
+  _score() { const N = this.g.net, n = (i) => (i === N.me ? 'YOU' : N.slots[i]?.name || 'FRIEND'); return `${n(0)}  ${N.score[0]} : ${N.score[1]}  ${n(1)}`; },
   netResults() { const N = this.g.net, host = !N.me, b = this.button(host ? 'REMATCH' : 'YOUR FRIEND CAN START A REMATCH', () => { if (host) N.rematch(); }, host ? '' : 'small'); if (!host) b.classList.add('locked'); return [b, this.button('BACK TO THE ROOM', () => N.toRoom()), this.button('LEAVE', () => N.leave())]; },
 };

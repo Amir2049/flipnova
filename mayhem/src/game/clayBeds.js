@@ -42,6 +42,18 @@ export class BedLogic {
 }
 
 const RINGS = 9, SEGS = 36;
+const COS = Array.from({ length: SEGS }, (_, j) => Math.cos((j / SEGS) * Math.PI * 2)), SIN = Array.from({ length: SEGS }, (_, j) => Math.sin((j / SEGS) * Math.PI * 2));
+/** normals from the grid's own neighbours, in place (three's general routine was a quarter of the whole simulation) */
+function normals(geo) {
+  let N = geo.attributes.normal; if (!N) { N = new THREE.BufferAttribute(new Float32Array(geo.attributes.position.array.length), 3); geo.setAttribute('normal', N); }
+  const p = geo.attributes.position.array, n = N.array; n[0] = 0; n[1] = 1; n[2] = 0;
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SEGS; j++) {
+    const o = (1 + i * SEGS + j) * 3, a = (1 + i * SEGS + (j + 1) % SEGS) * 3, b = (1 + i * SEGS + (j + SEGS - 1) % SEGS) * 3, q = i ? o - SEGS * 3 : 0, r = i < RINGS - 1 ? o + SEGS * 3 : o;
+    const ux = p[a] - p[b], uy = p[a + 1] - p[b + 1], uz = p[a + 2] - p[b + 2], vx = p[r] - p[q], vy = p[r + 1] - p[q + 1], vz = p[r + 2] - p[q + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z) || 1; n[o] = x / l; n[o + 1] = y / l; n[o + 2] = z / l;
+  }
+  N.needsUpdate = true;
+}
 function profile(state, rn, a, time) {
   switch (state) {
     case 'spring': return 0.2 * (1 - rn * rn) + 0.035 * Math.cos(rn * 15 - time * 6) * (1 - rn) + 0.03;
@@ -147,7 +159,6 @@ export class ClayBeds {
     }
     for (const b of this.beds) {
       if (b.L.step(dt) === 'revert') { game.audio.play('crate_hit', { pos: { x: b.L.x, y: b.L.y, z: b.L.z }, vol: 0.4, pitch: 0.6 }); game.log('clay', { bed: this.beds.indexOf(b), state: 'soft' }); }
-      this._shape(b, dt);
     }
   }
 
@@ -185,8 +196,13 @@ export class ClayBeds {
     game.log('slam', { who: f.name, hits, bed: b ? this.beds.indexOf(b) : -1, shaped, r: +R.toFixed(2), push: +push.toFixed(2), bounce: !!E?.flag('slamBounce') });
   }
 
+  /** once a drawn frame: only looks, no rule reads any of this. A bed at rest costs nothing */
+  update(dt) { for (const b of this.beds) this._shape(b, dt); }
+
   _shape(b, dt) {
-    const L = b.L, k = 1 - Math.exp(-dt * 10);
+    const L = b.L, moving = L.state === 'spring' || L.warning || b.kick > 0.01 || b.state !== L.state; b.state = L.state;
+    b.rest = moving ? 0 : (b.rest ?? 0) + dt; if (b.rest > 1.5) return;       // soft and mud are still once they have settled
+    const k = 1 - Math.exp(-dt * 10);
     b.rad += (L.r - b.rad) * k;
     b.kick = (b.kick || 0) * Math.exp(-dt * 6);
     const blink = L.warning && Math.sin(this.time * 18) > 0;
@@ -195,21 +211,21 @@ export class ClayBeds {
     b.rimCol.lerp(_c.set(blink ? RIM.soft : RIM[L.state]), k); b.rimMat.color.copy(b.rimCol);
     const pulse = L.state === 'spring' ? 1 + 0.04 * Math.sin(this.time * 8) : 1;
     b.rim.scale.set(b.rad * pulse, b.rad * pulse, 1);
-    const pos = b.geo.attributes.position.array, h = b.h;
+    const pos = b.geo.attributes.position.array, h = b.h, mud = L.state === 'mud', round = L.state === 'spring';
     const squash = 1 + 0.25 * b.kick * Math.sin(this.time * 30);
     h[0] += (profile(L.state, 0, 0, this.time) * squash - h[0]) * k;
     pos[0] = 0; pos[1] = h[0]; pos[2] = 0;
     for (let i = 0; i < RINGS; i++) {
-      const rn = (i + 1) / RINGS;
+      const rn = (i + 1) / RINGS, ring = round ? profile('spring', rn, 0, this.time) : 0;      // a spring is the same all the way round
       for (let j = 0; j < SEGS; j++) {
         const a = (j / SEGS) * Math.PI * 2, n = 1 + i * SEGS + j;
-        const wob = L.state === 'mud' ? 1 + 0.06 * Math.sin(a * 4 + L.x) : 1;
-        h[n] += (profile(L.state, rn, a, this.time) * squash - h[n]) * k;
-        pos[n * 3] = Math.cos(a) * rn * b.rad * wob; pos[n * 3 + 1] = rn === 1 ? 0 : h[n]; pos[n * 3 + 2] = Math.sin(a) * rn * b.rad * wob;
+        const wob = mud ? 1 + 0.06 * Math.sin(a * 4 + L.x) : 1;
+        h[n] += ((round ? ring : profile(L.state, rn, a, this.time)) * squash - h[n]) * k;
+        pos[n * 3] = COS[j] * rn * b.rad * wob; pos[n * 3 + 1] = rn === 1 ? 0 : h[n]; pos[n * 3 + 2] = SIN[j] * rn * b.rad * wob;
       }
     }
     b.geo.attributes.position.needsUpdate = true;
-    b.geo.computeVertexNormals();
+    normals(b.geo);
   }
 
   snapshot() { return this.beds.map((b) => ({ state: b.L.state, t: +b.L.t.toFixed(2), pos: [b.L.x, b.L.y, b.L.z], r: +b.L.r.toFixed(2) })); }

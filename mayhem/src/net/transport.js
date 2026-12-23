@@ -5,7 +5,7 @@
 // Two lanes: 'ctl' arrives whole and in order (the room, start), 'in' may overtake (the buttons).
 import { Peer } from 'peerjs';
 import { Relay } from './relay.js';
-const PRE = 'claybrawl26-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', q = new URLSearchParams(globalThis.location?.search || ''), DROP = +(q.get('drop') || 0);     // (for the test)
+const PRE = 'claybrawl26-', ABC = 'ACDEFGHJKMNPRTUVWXY34679', q = new URLSearchParams(globalThis.location?.search || ''), DROP = +(q.get('drop') || 0);     // no letters that look alike: B 8, S 5, Z 2, O 0 Q, I 1 L (drop: for the test)
 export const newCode = () => [...crypto.getRandomValues(new Uint8Array(5))].map((b) => ABC[b % ABC.length]).join('');
 export const cleanCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 

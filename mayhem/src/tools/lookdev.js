@@ -1,12 +1,13 @@
 // MIZAN lookdev page: inspect clay assets under lighting presets and camera views.
 // URL: lookdev.html?asset=pip,moxie&preset=studio&view=game|close|face|turn&quality=high&anim=idle
+import { levelOf } from '../render/levels.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Stage } from '../render/stage.js';
 import { clayify, makeClayMaterial, clayGlobals } from '../render/clayMaterial.js';
 
 const q = new URLSearchParams(location.search);
-const stage = new Stage(document.getElementById('c'), { quality: q.get('quality') || 'high' });
+const stage = new Stage(document.getElementById('c'), { level: levelOf(q.get('quality') || 'high'), keep: true });
 const S = stage.scene;
 stage.applyPreset(q.get('preset') || 'studio');
 const ground = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.4, 96, 4), makeClayMaterial({ color: 0x8fbf5a, kind: 'ground', worldSpace: true, scale: 1.6 }));

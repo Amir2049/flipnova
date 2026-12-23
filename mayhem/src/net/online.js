@@ -18,7 +18,7 @@ const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 export class Online {
   constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.q = new URLSearchParams(location.search); this.slots = [this._slot(), null]; this.opts = { mode: -1, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
   _slot() { let s = {}; try { s = JSON.parse(localStorage.getItem('mayhem.online') || '{}'); } catch { /* private mode */ } return this._cleanSlot(s); }
-  _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), pal: int(s.pal, 4), name: cleanName(s.name), ready: !!s.ready }; }
+  _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), pal: int(s.pal, 5), name: cleanName(s.name), ready: !!s.ready }; }
   _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -1 && o.mode < MODE_KEYS.length ? o.mode : -1, bots: int(o.bots, 3), lives: Math.max(1, int(o.lives, 5)), rounds: Math.max(1, int(o.rounds, 4)) }; }
   get mine() { return this.slots[this.me]; }
 
@@ -28,7 +28,7 @@ export class Online {
   _bad() { return { lag: +(this.q.get('lag') || 0), loss: +(this.q.get('loss') || 0) }; }
   _wire(w) {
     this.w = w; this.pings = []; const mine = (fn) => (...a) => { if (this.w === w) fn(...a); };
-    w.onReady = mine(() => { if (this.state === 'opening') { this.state = 'waiting'; this._ui(); } });
+    this.score = [0, 0]; w.onReady = mine(() => { if (this.state === 'opening') { this.state = 'waiting'; this._ui(); } });
     w.onOpen = mine(() => { this.state = 'room'; this.lastHeard = performance.now(); this._ctl({ k: 'hi', v: BUILD, slot: this.mine, opts: this.me ? undefined : this.opts }); this._ping(); this._ui(); this.g.audio.play('round_start', { vol: 0.6 }); });
     w.onMsg = mine((lane, d) => { this.lastHeard = performance.now(); if (lane === 'in') { if (d?.m === this.matchId) this.ls?.receive(d); } else this._hear(d); });
     w.onClose = mine(() => this._lost());
@@ -53,7 +53,9 @@ export class Online {
     }
     this._ui();
   }
-  setSlot(p) { Object.assign(this.mine, p); try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this.mine, ready: false })); } catch { /* private mode */ } this._ctl({ k: 'slot', slot: this.mine }); this._ui(); }
+  /** a match of this room is over: one more for whoever won it (a bot's win is nobody's) */
+  scored(w, team) { const i = team !== undefined ? this.g.fighters.find((f) => f.team === team && f.slot < 2)?.slot : w?.slot; if (i < 2 && !(team !== undefined && this.g.fighters[0].team === this.g.fighters[1].team)) this.score[i]++; }
+  setSlot(p) { Object.assign(this.mine, p); this.mine.pal %= this.g.album.pals(CHAR_KEYS[this.mine.char]); try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this.mine, ready: false })); } catch { /* private mode */ } this._ctl({ k: 'slot', slot: this.mine }); this._ui(); }
   setOpts(p) { if (this.me) return; Object.assign(this.opts, p); this._ctl({ k: 'opts', opts: this.opts }); this._ui(); }
   _ui() { if (!this.on && this.state !== 'loading') this.ui.onlineRoom(); }
   _fail(text, drop) { this.w?.close(); this.w = null; clearInterval(this.pinger); this.state = 'off'; this.error = text; if (drop) this.slots[1 - this.me] = null; this.ui.onlineRoom(); }
