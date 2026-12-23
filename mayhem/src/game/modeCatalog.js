@@ -31,9 +31,11 @@ export const MODES = {
   ninjafight: { label: 'NINJA FIGHT', short: 'Beat the ninja chargers as fast as you can', kind: 'coop', map: 'dojo' },
   runaround: { label: 'RUNAROUND', short: 'Stop the bots reaching the end · 10 lives', kind: 'coop', map: 'road' },
 };
-export const MODE_KEYS = Object.keys(MODES);
-// What the lobby and the online room offer: COLOSSUS (0), a playlist of mini games (-1), or one classic mode of your choice (1 and up).
-export const gameLabel = (m) => (m === 0 ? 'GAME: COLOSSUS' : m < 0 ? 'GAME: ★ MINI GAMES' : 'GAME: CLASSIC');
-export const nextGame = (m) => (m === 0 ? -1 : m < 0 ? 1 : 0);
+// the road of the thirteen giants (road.js): its own screen, its own maps; not one of the classic modes
+MODES.giantroad = { label: 'GIANT ROAD', short: 'Thirteen giants, one after the other · alone or together', kind: 'boss', map: 'gran' };
+export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
+// What the lobby and the online room offer: COLOSSUS (0), the GIANT ROAD (-2), a playlist of mini games (-1), or one classic mode of your choice (1 and up).
+export const gameLabel = (m) => (m === 0 ? 'GAME: COLOSSUS' : m === -2 ? 'GAME: GIANT ROAD' : m < 0 ? 'GAME: ★ MINI GAMES' : 'GAME: CLASSIC');
+export const nextGame = (m) => (m === 0 ? -2 : m === -2 ? -1 : m < 0 ? 1 : 0);
 export const modeLabel = (m) => `${MODES[MODE_KEYS[m]].label}${{ ffa: '', team: ' · TEAMS', coop: ' · CO-OP' }[MODES[MODE_KEYS[m]].kind]}`;
 export const nextClassic = (m) => (m + 1 >= MODE_KEYS.length ? 1 : m + 1);

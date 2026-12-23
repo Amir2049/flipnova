@@ -734,6 +734,7 @@ export class Fighter {
   takeHit(dmg, dv, attacker, cause = 'hit', opts = {}) {
     const g = this.game;
     if (!this.alive || this.invuln > 0 || this.sunk) return;
+    if (attacker && attacker !== this && attacker.team === this.team && g.match?.rules?.boss) return;       // the Giant Road: friends stand together
     if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
     if (this.state === 'ride') this.game.climbs.knocked(this);                        // and off a giant's back (climb.js)
     if (this.state === 'ledge') this.game.ledges.drop(this, this.game, cause);        // a real blow (a bomb, a signature) takes him off the rim (ledge.js)
@@ -759,7 +760,7 @@ export class Fighter {
     // spaz.py: if we're cursed, *any* damage blows us up (0.05 s later)
     if (dmg > 0 && this.buffs.curseT > 0 && !this._curseFuse) { this._curseFuse = true; g.later(0.05, () => { this._curseFuse = false; if (this.buffs.curseT > 0) this.curseExplode(); }); }
     this.stats.taken = (this.stats.taken || 0) + Math.min(this.hp, dmg);
-    this.hp = Math.max(g.match?.rules?.clayRules ? 1 : 0, this.hp - dmg);      // COLOSSUS: a hit costs clay (onHit above), never the round
+    this.hp = Math.max(g.match?.rules?.clayRules && !this.enemy ? 1 : 0, this.hp - dmg);      // COLOSSUS: a hit costs clay (onHit above), never the round
     if (this.hp > 0) this.oneHit = false;   // spazbot.get_death_points: a kill in one hit is worth double
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
     // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)

@@ -10,7 +10,7 @@ import { G, groups } from './world.js';
 import { angleDiff, clamp, rnd } from '../core/rng.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { ease } from './moves.js';
-import { MEGA, MEGAS, prey, Ripple, Crack } from './mega.js';
+import { MEGA, MEGAS, prey, Ripple, Crack, Tide } from './mega.js';
 
 export const SIG = { hold: 0.3, min: 0.35, full: 0.9, max: 1.6, cd: 7, first: 2.5, cancelCd: 1.5, slow: 0.4, taunt: 3 };
 
@@ -229,6 +229,12 @@ export class Signatures {
   /** is he low enough for something that runs along the ground? */
   low(o, g) { if (o.grounded && o.state === 'normal') return true; const p = o.center(_v), x = p.x, y = p.y, z = p.z, gy = this._ground(g, x, y - 0.3, z); return gy !== null && y - 0.65 - gy < MEGA.low; }
   ripple(g, f, o) { const h = new Ripple({ f, y: o.y, ...o }); h.kind = 'ripple'; h.mesh = this._mesh(new THREE.TorusGeometry(1, h.high ? 0.05 : 0.045, 7, Math.max(10, Math.round(h.arc * 11)), h.arc), clay({ color: h.color ?? 0xe8d3a8, scale: 5 }), false); h.mesh.position.set(h.x, h.y - 0.45, h.z); h.mesh.rotation.set(Math.PI / 2, 0, -h.yaw + Math.PI / 2 - h.arc / 2); h.mesh.visible = false; this.haz.push(h); return h; }
+  /** dx, dz: which way it runs; x, z: where it starts (its middle) */
+  tide(g, f, o) {
+    const h = new Tide({ f, ...o }); h.kind = 'tide'; const L = o.len, geo = new THREE.CylinderGeometry(0.3, 0.42, L, 10, 40), a = geo.attributes.position;
+    for (let i = 0; i < a.count; i++) { const y = a.getY(i), k = 1 + 0.16 * Math.sin(y * 2.1) + 0.1 * Math.sin(y * 4.7 + 1); a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); } geo.computeVertexNormals();
+    h.mesh = this._mesh(geo, clay({ color: h.color ?? 0x4fb6d8, scale: 4 }), false); h.line = true; h.mesh.rotation.set(Math.PI / 2, 0, -Math.atan2(h.dx, h.dz) + Math.PI / 2); h.mesh.visible = false; this.haz.push(h); return h;
+  }
   crack(g, f, o) { const h = new Crack({ f, ...o }); h.kind = 'crack'; this.haz.push(h); return h; }
   trap(g, f, o) { this.haz.push({ kind: 'trap', f, t: 0, ...o }); this.trapMark(o.x, o.z, o.r, o.wait, o.y); }
   /** a spot on the ground that fills up until it goes */
@@ -324,7 +330,7 @@ export class Signatures {
       else { s.x += dx / d * home * dt; s.z += dz / d * home * dt; }
     }
     if (s.pull) {       // reeling someone (or something) in
-      const o = s.pull, p = o.body ? (o.center ? o.center(_v) : o.body.translation()) : null, dx = p ? c.x - p.x : 0, dz = p ? c.z - p.z : 0, d = Math.hypot(dx, dz);
+      const o = s.pull, p = o.body && !o.dead ? (o.center ? o.center(_v) : o.body.translation()) : null, dx = p ? c.x - p.x : 0, dz = p ? c.z - p.z : 0, d = Math.hypot(dx, dz);
       if (!p || (o.alive === false) || o.dead || d < (s.big ? 1.5 : 1.05) || s.backT > 0.8) { this._letGo(s, g); s.pull = null; }
       else { const v = { x: dx / d * home, y: 0.9, z: dz / d * home }; if (o.ragdoll?.active && !o.ragdoll.pinned) { const rv = o.ragdoll.velocity(); o.ragdoll.applyImpulseAll({ x: v.x - rv.x, y: 0, z: v.z - rv.z }); } else { const y = o.body.linvel().y; o.body.setLinvel({ x: v.x, y: Math.max(y, v.y), z: v.z }, true); } if (o.stun !== undefined) o.stun = Math.max(o.stun, 0.12); s.x = p.x; s.z = p.z; s.y = p.y; }
     } else for (const o of s.big ? prey(g, f) : foes(g, f)) {
@@ -390,7 +396,7 @@ export class Signatures {
   }
   /** render rate: waves, clouds, bubbles, mounds */
   update(dt, g) {
-    this._marks(dt, g); for (const h of this.haz) if (h.mesh) { const k = h.at, e = Math.min(1, (h.r - h.at) / (h.r * 0.3)); h.mesh.visible = true; h.mesh.scale.set(k, k, (h.high ? 5 : 3.2) * (0.35 + 0.65 * e)); }
+    this._marks(dt, g); for (const h of this.haz) if (h.line) { h.mesh.visible = true; h.mesh.position.set(h.x + h.dx * h.at, h.y - 0.5, h.z + h.dz * h.at); } else if (h.mesh) { const k = h.at, e = Math.min(1, (h.r - h.at) / (h.r * 0.3)); h.mesh.visible = true; h.mesh.scale.set(k, k, (h.high ? 5 : 3.2) * (0.35 + 0.65 * e)); }
     for (const w of [...this.waves]) { w.t += dt; const k = Math.min(1, w.t / 0.3), e = 1 - (1 - k) * (1 - k); w.mesh.scale.set(w.R * e, w.R * e, w.R * (1 - k * k) + 0.02); if (k >= 1) { this.group.remove(w.mesh); w.mesh.geometry.dispose(); this.waves.splice(this.waves.indexOf(w), 1); } }
     for (const c of this.clouds) {
       const a = Math.min(1, (c.life - c.t) * 5, c.t * 2.2), T = g.time;

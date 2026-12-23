@@ -1,4 +1,4 @@
-// TRAINING: eight lessons against a scarecrow, one move at a time, learned by doing it. A lesson ends when the player
+// TRAINING: ten lessons against a scarecrow, one move at a time, learned by doing it. A lesson ends when the player
 // has really done the thing, never after a timer; falling off costs nothing. Two minutes or so, once, and it can be
 // played again from the title. Everything uses the real fight: the same buttons, the same physics, the same blows.
 import * as THREE from 'three';
@@ -12,9 +12,13 @@ export const LESSONS = [
   { id: 'bomb', text: 'BOMB HIM FROM A FEW STEPS AWAY', keys: ['bomb', 'bomb'], need: 1, how: 'Too close and it flies over his head. It goes off three seconds after you take it out' },
   { id: 'slam', text: 'JUMP, AND JUMP AGAIN UP THERE', keys: ['jump', 'jump'], need: 1, how: 'The second press at the top of the jump slams you down on everyone near' },
   { id: 'sig', text: 'HOLD PUNCH… AND LET GO', keys: ['hold'], need: 1, how: 'Every fighter has his own signature move. Your ring glows when it is ready' },
+  { id: 'catch', text: 'HE PUNCHES: GRAB HIS FIST', keys: ['grab'], need: 1, how: 'Look at him. When you see the !, press GRAB just as the fist comes. One press, not many' },
+  { id: 'climb', text: 'A GIANT! CLIMB HIM AND PUNCH HIS HEAD', keys: ['grab', 'punch'], need: 1, how: 'Run right up to him and press GRAB. You climb by yourself; once you are on top, PUNCH' },
   { id: 'ledge', text: 'STEP OFF THE EDGE, THEN CLIMB BACK', keys: ['move', 'jump'], need: 1, how: 'Your hands catch the rim by themselves. JUMP climbs back up' },
   { id: 'edge', text: 'NOW KNOCK HIM OFF THE ISLAND', keys: ['punch', 'grab', 'hold'], need: 1, how: 'He stands with his back to the drop: run at him and punch, or throw him over' },
 ];
+/** a class giant: big, slow to anger, and he never hits */
+const BIG = { dur: 1e9, tags: ['clay'], mods: { size: 2.1, knock: 0.3, power: 1, move: 0.6 } };
 export const RINGS = [[4.4, 5.4], [-4.4, 4.6], [0.4, 7.2]], SPOT = { me: [-2.6, 5.8], him: [2, 5.8], brink: [0, 7.9], rim: [-3.4, 8.3] };
 export const STUCK = 14, SKIP = 28, PRAISE = 0.9;
 
@@ -47,8 +51,15 @@ export class TrainingRules extends ModeRules {
 
 /** a scarecrow with manners: goes back to his place, looks at you, never hits */
 class Scarecrow {
-  constructor(f, T) { this.f = f; this.T = T; }
-  step() {
+  constructor(f, T) { this.f = f; this.T = T; this.beat = 1.6; }
+  /** one slow, honest punch at a time: a !, half a breath, the fist */
+  spar(dt) {
+    const f = this.f, g = this.T.g, p = f.center(new THREE.Vector3()), q = this.T.me.center(new THREE.Vector3()), dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1, I = { mx: 0, mz: 0, walk: true }; if (f.state !== 'normal' || f.stun > 0 || this.T.me.state !== 'normal') { this.beat = Math.max(this.beat, 0.9); return I; }
+    if (d > 0.95) { I.mx = 0.75 * dx / d; I.mz = 0.75 * dz / d; if (d > 1.15) return I; } else { I.mx = 0.12 * dx / d; I.mz = 0.12 * dz / d; }
+    const was = this.beat; this.beat -= dt; if (was > 0.42 && this.beat <= 0.42) { f.anim.faces.push('angry', 0.8, 9); f.anim.squashV -= 3; g.ui?.toast?.(f, '!', 'tell'); g.audio.play('ui_hover', { vol: 1, pitch: 0.7 }); } if (this.beat <= 0) { I.punch = true; if (this.beat <= -0.1) this.beat = 1.9; } return I;
+  }
+  step(dt = 1 / 60) {
+    if (this.T.C.lesson?.id === 'catch' && !this.T.C.praise) return this.spar(dt);
     const f = this.f, p = f.center(new THREE.Vector3()), [x, z] = this.T.spot, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), I = { mx: 0, mz: 0, walk: true };
     if (d > 0.5) { I.mx = 0.7 * dx / d; I.mz = 0.7 * dz / d; return I; }
     const q = this.T.me.center(new THREE.Vector3()), a = Math.atan2(q.x - p.x, q.z - p.z); let e = Math.abs(a - f.yaw) % (2 * Math.PI); if (e > Math.PI) e = 2 * Math.PI - e;
@@ -76,9 +87,11 @@ export class Training {
   skip() { if (this.C.skip()) this._turn(); }
   _turn() {
     const g = this.g, id = this.C.lesson?.id; this._mark(); if (this.him.alive) this.him.hp = 1000; this.me.hp = 1000;
-    if (id === 'sig') this.me.sig.cd = 0; if (this.C.done) { this.over = true; this.me.celebrate = true; g.match.state = 'roundEnd'; g.match.endT = 1e9; g.vfx.confetti(this.me.center(new THREE.Vector3()), 110); g.audio.play('match_win'); g.log('trained', { skipped: this.C.skipped }); g.album?.train(); }
+    if (id === 'sig') this.me.sig.cd = 0; this._big(id === 'climb'); if (this.C.done) { this.over = true; this.me.celebrate = true; g.match.state = 'roundEnd'; g.match.endT = 1e9; g.vfx.confetti(this.me.center(new THREE.Vector3()), 110); g.audio.play('match_win'); g.log('trained', { skipped: this.C.skipped }); g.album?.train(); }
     g.ui?.coach?.(this);
   }
+  /** the scarecrow as a colossus, for one lesson */
+  _big(on) { const h = this.him; if (!!h.colossus === on) return; h.colossus = on; if (on) h.effects.add('clay', BIG); else h.effects.remove('clay'); this.g.audio.play('explosion', { pos: h.center(new THREE.Vector3()), vol: 0.5, pitch: on ? 0.6 : 1.4 }); this.g.camera.shake(on ? 0.4 : 0.1); h.anim.faces.push(on ? 'evil' : 'shock', 1.2, 8); }
   _did(id) {
     const r = this.C.did(id); if (!r) return; const g = this.g; if (r === 'learned') g.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.2 }); else g.audio.play('ui_click', { vol: 0.8 });
     if (r === 'learned') { g.vfx.stars(this.me.center(new THREE.Vector3()), 8); g.log('lesson', { id, t: +this.C.t.toFixed(1) }); } this._mark(); g.ui?.coach?.(this);
@@ -86,6 +99,7 @@ export class Training {
   step(dt) {
     const { me, him, was, C } = this; if (this.over || this.g.match.state !== 'fight') return;
     if (C.step(dt)) this._turn(); if (this.over) return; const id = C.lesson.id, p = me.center(new THREE.Vector3());
+    if (id === 'climb' && him.alive && !him.colossus) this._big(true); if (id === 'climb' && (me.stats.topHits || 0) > (was.top ?? 0)) this._did('climb'); was.top = me.stats.topHits || 0; if ((me.stats.catches || 0) > (was.catches ?? 0)) this._did('catch'); was.catches = me.stats.catches || 0;
     him.gripN = 99; me.gripN = 0; if (him.alive && him.hp < 450) him.hp = 700; if (me.alive && me.hp < 500) me.hp = 800;        // nobody goes poof in class
     if (id === 'move' && me.state === 'normal' && Math.hypot(p.x - this.at[0], p.z - this.at[1]) < 0.95) this._did('move');
     if (him.lastHitBy === me && him.lastHitT !== was.hitT) {                                       // a new blow, and what it was

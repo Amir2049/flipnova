@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { CrownMesh } from './hype.js';
 import { COL } from './colossus.js';
+import { RoadFx } from './roadFx.js';
 
 const RAW = 0xc07a4a, _v = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
 const clay = (color, kind) => makeClayMaterial({ color, scale: 6, boil: false, ...(kind ? { kind } : {}) });
@@ -36,6 +37,7 @@ export class ColossusFx {
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.count = 0; this.root.add(this.mesh);
     this._well(); this.crown = new CrownMesh(g.scene); this.crown.big = true;
     this.disc = new THREE.Mesh(new THREE.RingGeometry(0.7, 1, 72), clockMat(0xffffff)); this.disc.rotation.x = -Math.PI / 2; this.disc.visible = false; this.disc.renderOrder = 2; this.root.add(this.disc);
+    this.road = rules.boss ? new RoadFx(this, lumpGeo(), clockMat) : null;
     for (const f of rules.fighters) this.skin(f);
   }
   colorOf(slot) { return slot < 0 ? RAW : this.R.fighters.find((f) => f.slot === slot)?.color.getHex() ?? RAW; }
@@ -77,7 +79,7 @@ export class ColossusFx {
         if (!g.attract) { ui?.colossus?.('off', f); ui?.hype?.({ p: 14, key: 'toppled', text: 'COLOSSUS DOWN!', sub: e.by ? `${e.by.def.name} did it · clay for everyone` : 'clay for everyone' }, e.by || f); } if (e.by && !e.by.isBot) g.rumble?.(e.by, 1, 260); return true; }
       case 'reign': if (!g.attract) ui?.colossus?.('off', f); return true;
     }
-    return false;
+    return this.road?.event(e) || false;
   }
   /** a ring of clay dust rolls out (the roar, a footfall) */
   shock(f, S) {
@@ -88,7 +90,7 @@ export class ColossusFx {
 
   // ------------------------------------------------------------------ once a drawn frame
   update(dt) {
-    const g = this.g, R = this.R; this.t += dt; this._lumps(dt);
+    const g = this.g, R = this.R; this.t += dt; this._lumps(dt); this.road?.update(dt);
     // the well swells up in the last second and a half
     const w = R.wellT, near = w < 1.5 && g.match?.state === 'fight' ? 1 - w / 1.5 : 0, pot = Math.min(1, R.pot / 10); this.spit = Math.max(0, (this.spit || 0) - dt * 2.5);
     const want = 0.2 + 0.35 * pot + near * (0.5 + 0.12 * Math.sin(this.t * 26)) - 0.3 * this.spit; this.bel += (want - this.bel) * Math.min(1, dt * 14); this.belly.scale.set(1 - 0.12 * near, Math.max(0.06, this.bel), 1 - 0.12 * near); this.glow.material.opacity = near * 0.75; this.glow.scale.setScalar(1 + 0.5 * (1 - near));
@@ -106,6 +108,7 @@ export class ColossusFx {
       const vx = (l.x - o.x) / Math.max(dt, 1e-3), vy = (l.y - o.y) / Math.max(dt, 1e-3), vz = (l.z - o.z) / Math.max(dt, 1e-3), sp = Math.hypot(vx, vy, vz); o.x = l.x; o.y = l.y; o.z = l.z;
       if (l.landed && !o.was) o.sq = 1; o.was = l.landed; o.sq = Math.max(0, o.sq - dt * 3.2); if (!l.landed) o.a += dt * 7;
       const left = COL.lie - l.lie, pop = Math.min(1, l.age * 9), dry = l.landed && left < 3 ? 0.55 + 0.45 * (left / 3) + 0.1 * Math.abs(Math.sin(this.t * 9)) : 1, big = pop * dry * (l.from < 0 ? 0.95 : 1.05);
+      if (l.home && !l.to) { const w = 0.5 + 0.5 * Math.sin(this.t * 9 + l.id); _q.setFromAxisAngle(UP, Math.atan2(vx, vz)); _s.set(big * (1.1 - 0.15 * w), big * (0.75 + 0.35 * w), big * (1.35 - 0.45 * w)); _m.compose(_p.set(l.x, l.y - 0.04 + 0.05 * w, l.z), _q, _s); this.mesh.setMatrixAt(k, _m); _c.set(this.colorOf(l.from)); C[k * 3] = _c.r; C[k * 3 + 1] = _c.g; C[k * 3 + 2] = _c.b; k++; continue; }      // it crawls home like a caterpillar
       const q = 0.38 * o.sq * Math.cos((1 - o.sq) * 11), hop = l.landed ? 0.035 * Math.abs(Math.sin(this.t * 3 + l.id * 1.7)) : 0;
       if (l.to && sp > 2) { _p.set(vx, vy, vz).normalize(); _q.setFromUnitVectors(UP, _p); const e = Math.min(1.7, 1 + sp * 0.08); _s.set(big / Math.sqrt(e), big * e, big / Math.sqrt(e)); }     // pulled out like chewing gum
       else { _q.setFromAxisAngle(_p.set(Math.sin(l.id), l.landed ? 4 : 0.6, Math.cos(l.id * 1.3)).normalize(), o.a); _s.set(big * (1 + q * 0.6), big * (1 - q), big * (1 + q * 0.6)); }
@@ -114,6 +117,6 @@ export class ColossusFx {
     for (const id of this.look.keys()) if (!seen.has(id)) this.look.delete(id);
     this.mesh.count = k; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
   }
-  dispose() { this.g.scene.remove(this.root, this.crown.group); for (const f of this.R.fighters) f.clay?.patches([]); this.mesh.dispose(); this.disc.geometry.dispose(); this.disc.material.dispose(); }
+  dispose() { this.road?.dispose(); this.g.scene.remove(this.root, this.crown.group); for (const f of this.R.fighters) f.clay?.patches([]); this.mesh.dispose(); this.disc.geometry.dispose(); this.disc.material.dispose(); }
 }
 const _v2 = new THREE.Color(0xb9a68c);

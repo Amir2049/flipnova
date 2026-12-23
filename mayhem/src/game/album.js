@@ -24,8 +24,11 @@ export class Album {
   has(c, i) { const g = goalsOf(c)[i]; return (this.d.f[c]?.[g.k] || 0) >= g.need; }
   stars(c) { return [0, 1, 2].filter((i) => this.has(c, i)).length; }
   gold(c) { return !!FEATS[c] && this.stars(c) === 3; }
-  /** how many colours he comes in: four, and gold */
-  pals(c) { return this.gold(c) ? 5 : 4; }
+  /** the colours he comes in: four, gold (three stars) and midnight (a gold medal against him: roadBook.js) */
+  palsOf(c) { return [0, 1, 2, 3, ...(this.gold(c) ? [4] : []), ...(this.road?.night(c) ? [5] : [])]; }
+  pals(c) { return this.palsOf(c).length; }
+  /** the next colour, by steps; 0 when he does not have this one */
+  turn(c, pal, by = 0) { const L = this.palsOf(c), i = L.indexOf(pal); return i < 0 ? 0 : L[(i + by + L.length) % L.length]; }
   get total() { return KEYS.reduce((a, c) => a + this.stars(c), 0); }
   progress(c, i) { const g = goalsOf(c)[i], v = Math.min(g.need, Math.floor(this.d.f[c]?.[g.k] || 0)); return { ...g, v, done: v >= g.need }; }
   /** a round of his ended: stats of that round, and did he win it */

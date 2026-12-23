@@ -72,6 +72,32 @@ const SCENARIOS = {
     // over the edge: half of it splashes back onto the island, and he is back in two seconds
     S.fresh({ mode: 'colossus' }); const R = MIZAN.game.match.rules, a = S.f(0); a.gripN = 99; S.place(1, 6, -3); R.clay.get(a).own = 16; S.run(0.1); S.place(0, 0, 8.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (a.alive && n++ < 400) S.run(1 / 60); MIZAN.input('v0', {}); const kept = R.n(a), t0 = MIZAN.game.time; S.run(1.7); const ashore = R.lumps.filter((l) => l.landed && l.y > 0).length; n = 0; while (!a.alive && n++ < 400) S.run(1 / 60);
     return { ok: kept === 8 && ashore >= 6 && Math.abs(MIZAN.game.time - t0 - 2) < 0.2, detail: 'kept ' + kept + ' of 16, on the island again ' + ashore + ', back after ' + (MIZAN.game.time - t0).toFixed(1) + ' s' };`,
+  road_front: `
+    // the cactus: a fist from the front comes back at you, a bomb does not care
+    S.road(2); const R = MIZAN.game.match.rules, B = R.boss, a = S.f(0), n0 = R.n(B); const c = B.center(), y = B.yaw; S.place(0, c.x + Math.sin(y) * 1.5, c.z + Math.cos(y) * 1.5, y + Math.PI); B.stun = 3; const hp = a.hp, m0 = R.n(a); B.takeHit(150, { x: 0, y: 0, z: 0 }, a, 'punch', {}); const front = R.n(B); S.run(0.3); const back = R.n(a) < m0 || a.hp < hp || a.state !== 'normal'; B.takeHit(150, { x: 0, y: 0, z: 0 }, a, 'blast', {}); S.run(0.1);
+    return { ok: B.colossus && B.team !== a.team && front === n0 && back && R.n(B) < n0, detail: 'clay ' + n0 + ' -> front ' + front + ' -> bomb ' + R.n(B) + ', it hurt the fist ' + back };`,
+  road_giants: `
+    // twenty lumps: two giants on one island, and after ten seconds he is himself again
+    S.road(2); const R = MIZAN.game.match.rules, B = R.boss, a = S.f(0), C = R.clay.get(a); S.place(0, -4, 4); S.place(1, 5, 5); while (C.n < 20) C.add(-1); B.stun = 1; S.run(1.2); const both = a.colossus && B.colossus, size = a.effects.mod('size'), n0 = R.n(B); S.run(0.5); const c = B.center(); S.place(0, c.x - 2, c.z, Math.PI / 2); B.stun = 1; for (let i = 0; i < 4; i++) { S.hold(0, { mx: 1, punch: true }, 0.1); S.run(0.35); } const took = n0 - R.n(B); S.run(9); 
+    return { ok: both && size > 1.5 && took >= 2 && !a.colossus && MIZAN.game.match.state === 'fight', detail: 'both giants ' + both + ' (size ' + size.toFixed(2) + '), his fists took ' + took + ', small again ' + !a.colossus };`,
+  road_edge: `
+    // he can be thrown off: it costs him a tenth, he is back after 2.4 s, and the round goes on
+    S.road(2); const G = MIZAN.game, R = G.match.rules, B = R.boss, a = S.f(0), n0 = R.n(B); S.place(0, -3, 3); S.place(1, -3, -3); B.lastHitBy = a; B.lastHitT = G.time; B.eliminate('fall'); const cost = n0 - R.n(B), t0 = G.time; let n = 0; while (!B.alive && n++ < 300) S.run(1 / 60); const back = G.time - t0; S.run(0.3); const p = S.posOf(B);
+    return { ok: cost === 3 && back > 2.2 && back < 2.7 && B.colossus && R.env.inside(p[0], p[2], 0.5) && G.match.state === 'fight', detail: 'cost ' + cost + ', back after ' + back.toFixed(2) + ' s at ' + p + ', still the giant ' + B.colossus };`,
+  road_ice: `
+    // the Yeti: three real bombs break the shell, then he stands there dizzy
+    S.road(3); const G = MIZAN.game, R = G.match.rules, B = R.boss, a = S.f(0), n0 = R.n(B); S.place(0, -5, 5); S.place(1, 5, 5); const seen = []; for (let i = 0; i < 4 && R.shell > 0; i++) { B.stun = 2; const c = B.center(); const b = G.items.spawnBomb(a, 'normal', { pos: [c.x + 0.8, 0.5, c.z] }); G.items.explode(b); S.run(0.4); seen.push(+R.shell.toFixed(2)); }
+    return { ok: R.shell <= 0 && seen.length === 3 && R.n(B) === n0 && B.stun > 0.5, detail: 'shell ' + seen.join(' > ') + ', clay ' + n0 + ' -> ' + R.n(B) + ', dizzy ' + B.stun.toFixed(1) + ' s' };`,
+  road_chick: `
+    // the rooster's chick: small, real, takes his clay home, and one punch makes it drop everything
+    S.road(0); const G = MIZAN.game, R = G.match.rules, B = R.boss, a = S.f(0); S.place(0, -6, 0); S.place(1, 6, 5); while (R.phase < 1 && G.match.t < 60) { B.takeHit(150, { x: 0, y: 0, z: 0 }, a, 'blast', {}); S.run(0.1); } let m = null, n = 0; while (!(m = R.env.mobs()[0]) && n++ < 600) S.run(1 / 60); if (!m) return { ok: false, detail: 'no chick' };
+    n = 0; while (!m.load && m.alive && n++ < 900) S.run(1 / 60); m.invuln = 0; const load = m.load, k = R.lumps.length; m.takeHit(400, { x: 1, y: 2, z: 0 }, a, 'punch', {}); n = 0; while (!S.events().some((e) => e.type === 'mode_mobdown') && n++ < 300) S.run(1 / 60); const drop = S.events().filter((e) => e.type === 'mode_mobdown').length;
+    return { ok: load > 0 && drop === 1 && G.match.state === 'fight', detail: 'carried ' + load + ' (' + m.state + ' ' + Math.round(m.hp) + ' hp), dropped it ' + drop + ' time, lumps ' + k + ' -> ' + R.lumps.length };`,
+  road_end: `
+    // down to nothing: the road remembers it, opens the next one, and the screen offers it
+    localStorage.removeItem('mayhem.road'); localStorage.removeItem('mayhem.road.bak'); S.road(0); const G = MIZAN.game, R = G.match.rules, B = R.boss, a = S.f(0); for (let i = 0; i < 13; i++) G.road.d.medal[i] = 0; const shut = !G.road.open(1); S.place(0, -4, 4); S.place(1, 5, 5); let n = 0; while (G.match.state === 'fight' && n++ < 400) { B.takeHit(200, { x: 0, y: 0, z: 0 }, a, 'blast', {}); S.run(0.1); for (const l of R.lumps) l.age = 0; } const r = G.match.result; S.run(6);
+    const btn = [...document.querySelectorAll('.results .btn')].map((b) => b.textContent), kept = JSON.parse(localStorage.getItem('mayhem.road') || '{}').medal?.[0];
+    return { ok: shut && r.won && r.boss === 0 && r.medal === 3 && G.road.open(1) && kept === 3 && btn[0].startsWith('NEXT GIANT'), detail: 'won ' + r.won + ', medal ' + r.medal + ' with ' + r.left + ' s left, saved ' + kept + ', next one open ' + G.road.open(1) + ', buttons ' + btn.join(' | ') };`,
   climb_top: `
     // GRAB by a giant puts you on his back; you climb by yourself, and from the top one blow is two lumps
     S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 25; S.run(1.5); if (!a.colossus) return { ok: false, detail: 'no colossus' }; S.run(0.8);
@@ -790,6 +816,8 @@ const setup = () => {
       MIZAN.clearLogs();
       MIZAN.input('v0', {}); MIZAN.input('v1', {});
     },
+    /** a giant of the road (road.js) against two who stand still; he does nothing by himself */
+    road(boss) { G.settings.boss = boss; S.fresh({ mode: 'giantroad' }); const B = G.match.rules.boss; B.isBot = false; G.bots.delete(B); B.invuln = 0; S.run(0.2); },
     place(i, x, z, yaw = 0) { MIZAN.place(i, x, z, yaw); S.run(0.1); },
     run(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let k = 0; k < n; k++) G.frame(1 / 60, false); },
     hold(i, inp, sec) { MIZAN.input('v' + i, inp); S.run(sec); MIZAN.input('v' + i, {}); },

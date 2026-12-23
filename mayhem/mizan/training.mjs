@@ -17,6 +17,7 @@ await page.evaluate(() => {
         else if (id === 'throw') { if (me.holding) I.punch = t % 40 < 4; else if (go(q.x, q.z, 0.7) < 0.9) I.grab = t % 30 < 4; }
         else if (id === 'bomb') { const d = go(q.x, q.z, 3); if (d < 2.3) go(2 * p.x - q.x, 2 * p.z - q.z); else if (d < 3.6) { if (t % 60 < 12) go(q.x, q.z); I.bomb = t % 60 > 7 && t % 60 < 12; } } else if (id === 'slam') I.jump = t % 90 < 4 || (t % 90 > 20 && t % 90 < 26);
         else if (id === 'sig') { if (go(q.x, q.z, 1.2) < 1.6) I.punch = t % 120 < 80; } else if (id === 'ledge') { if (me.state === 'ledge') I.jump = t % 40 < 4; else if (p.y > 0.2) go(T.at[0], T.at[1] + 3); else I.mz = -1; }
+        else if (id === 'catch') { go(q.x, q.z, 1); I.grab = T.him.punchSteps > 0 && !window.gr; window.gr = T.him.punchSteps > 0; } else if (id === 'climb') { if (me.state === 'ride') I.punch = me.ride.top && t % 30 < 4; else { go(q.x, q.z, 0.5); I.grab = t % 30 < 4; } }
         else if (id === 'edge') { if (me.holding) { I.mz = 1; I.punch = p.z > 7.6 && t % 16 < 4; } else if (p.z > q.z - 0.4) go(q.x, q.z - 1.6); else if (q.y > 0 && go(q.x, q.z, 0.7) < 1) I.grab = t % 30 < 4; }
       }
       MIZAN.input('v0', I); g.frame(1 / 60, false); if (T.over) return true; if (T.C.lesson?.id !== id) return false;
@@ -24,7 +25,7 @@ await page.evaluate(() => {
   };
 });
 await shot('title'); await page.evaluate(() => { [...document.querySelectorAll('.layer.title .btn')].find((b) => /LEARN/.test(b.textContent)).click(); MIZAN.step(50); });
-let ok = true; const t0 = await page.evaluate(() => MIZAN.game.time); for (let k = 0; k < 8; k++) {
+let ok = true; const t0 = await page.evaluate(() => MIZAN.game.time); for (let k = 0; k < 10; k++) {
   await page.evaluate(() => MIZAN.step(24)); const id = await page.evaluate(() => MIZAN.game.training.C.lesson?.id); await shot(`lesson${k + 1}_${id}`); const at = await page.evaluate(() => MIZAN.game.time), r = await page.evaluate(() => pupil(40)); const now = await page.evaluate(() => MIZAN.game.time); console.log(`${id}: ${r === null ? 'NOT LEARNED in 40 s' : 'learned in ' + (now - at).toFixed(1) + ' s'}`); if (r === null) { ok = false; await shot('stuck_' + id); await page.evaluate(() => MIZAN.game.training.skip()); }
 }
 const end = await page.evaluate(() => { const t = MIZAN.game.time; MIZAN.step(40); return { t, falls: MIZAN.game.training.me.stats.falls, trained: MIZAN.game.album.d.trained }; }); await shot('ready'); await page.evaluate(() => MIZAN.step(150)); await shot('after'); console.log('whole course', (end.t - t0).toFixed(0), 's, falls', end.falls, 'remembered', end.trained);

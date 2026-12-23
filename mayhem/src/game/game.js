@@ -25,6 +25,9 @@ import { Signatures } from './signature.js';
 import { Emotes } from './emotes.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
 import { ModeWorld } from './modeWorld.js';
+import { BOSSES } from './road.js';
+import { RoadBook } from './roadBook.js';
+import { CHARACTERS } from './assets.js';
 import { TWISTS, TWIST, Pick, picker, deal, applyTwist, swapMoves } from './twists.js';
 import { Hype, HYPE, CrownMesh } from './hype.js';
 import { ColossusFx } from './colossusFx.js';
@@ -35,6 +38,7 @@ import { Replay, REPLAY } from './replay.js';
 // the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
 export const PARTY_MODES = ['gemrush', 'meltdown', 'balloons', 'rollingpin', 'matrush', 'paint', 'hotclay', 'sumo', 'freezetag', 'elimination'];   // our own mini games only
 
+export const BOSS_COLOR = 0xe0559a;      // the giant's own clay on the Giant Road: a colour no player has
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
 function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(['auto', 'high', 'medium', 'light', 'low'].includes(v.graphics) ? { graphics: v.graphics } : {}), ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.twists != null ? { twists: !!v.twists } : {}), ...(v.replays != null ? { replays: !!v.replays } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}), ...(v.botSkill != null && +v.botSkill >= 0.2 && +v.botSkill <= 1 ? { botSkill: +v.botSkill } : {}) } : {}; } catch { return {}; } }
@@ -43,7 +47,7 @@ export class Game {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
-    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
+    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', boss: 0, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
     this.rng = new RNG(opts.seed ?? 1234);
     this.time = 0;
     this.timeScale = 1;
@@ -57,7 +61,7 @@ export class Game {
     this.match = null;
     this.manual = false;
     this.perf = { frames: [], sim: [], render: [] };
-    this.album = new Album();
+    this.album = new Album(); this.road = new RoadBook(); this.album.road = this.road;
   }
 
   async init(onProgress) {
@@ -150,14 +154,15 @@ export class Game {
   startMatch(players, { attract = false, carry = null, training = false } = {}) {
     this.training?.dispose(); this.training = training ? new Training(this) : null;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
-    const maps = MODES[mode].maps; this._buildWorld(maps ? maps[(carry?.round || 0) % maps.length] : MODES[mode].map);      // COLOSSUS: a new world every round
+    const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
+    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? maps[(carry?.round || 0) % maps.length] : MODES[mode].map);      // COLOSSUS: a new world every round
     this.timers = [];
     this.timeScale = 1;
     this.attract = attract;
     this.fighters = players.map((p, i) => {
-      const team = kind === 'team' ? i % 2 : kind === 'coop' ? 0 : undefined;   // two teams alternate by slot (blue, red)
+      const team = kind === 'team' ? i % 2 : kind === 'coop' ? 0 : B ? (p.boss ? 1 : 0) : undefined;   // two teams alternate by slot (blue, red)
       const f = new Fighter(this, { id: i, slot: i, name: p.name, charKey: p.charKey, palette: p.palette, color: team !== undefined && kind === 'team' ? TEAM_COLORS[team] : p.color ?? PLAYER_COLORS[i], isBot: p.isBot });
-      f.team = team;
+      f.team = team; f.boss = !!p.boss;
       if (p.isBot) this.bots.set(f, new Bot(f, this, p.skill ?? this.settings.botSkill, this.bots.size));
       else this.devices.set(f, p.device);
       return f;
@@ -174,7 +179,7 @@ export class Game {
     this.kiln?.clear();
     const m = this.match;
     m.round++;
-    m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
+    m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.settings.mode === 'giantroad' ? 3.4 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear();
     this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
@@ -186,7 +191,8 @@ export class Game {
     this.colo?.dispose(); this.colo = null;
     this.modeWorld?.clear();
     this.modeWorld = new ModeWorld(this);
-    m.rules = this.training ? new TrainingRules(this.fighters, this.rng) : makeRules(this.settings.mode, this.fighters, this.rng);
+    this.settings.mercy = this.settings.mode === 'giantroad' && !this.net?.on ? this.road.mercy(this.settings.boss) : 0;      // (online both must have the same giant)
+    m.rules = this.training ? new TrainingRules(this.fighters, this.rng) : makeRules(this.settings.mode, this.fighters, this.rng, this.settings);
     m.rules.L = this.arena.layout.points || {};      // the map's mode points (spawnFor reads them before setup)
     this._hill(m.rules.key === 'koth');
     if (!this.training) for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot));
@@ -218,7 +224,7 @@ export class Game {
     const rules = this.match?.rules;
     if (rules && this.match.state === 'fight') {
       rules.onDied(f, credit || (selfKill ? f : null));
-      if (rules.respawnTime) f.respawnT = rules.respawnTime;
+      if (rules.respawnTime) f.respawnT = rules.backIn?.(f) ?? rules.respawnTime;
       this._modeEvents();
     }
     this.ui?.feed?.(f, credit, cause);
@@ -360,7 +366,7 @@ export class Game {
     const m = this.match;
     for (const f of this.fighters) if (!f.enemy) { const T = m.tot.get(f.slot) || {}; for (const k in f.stats) T[k] = (T[k] || 0) + f.stats[k]; m.tot.set(f.slot, T); m.lastKos.set(f.slot, f.stats.kos); }
     const K = this.lastKO;                                   // the blow that ended it, once more and slowly
-    if (!this.attract && this.settings.replays && K && this.time - K.t < 0.5 && w && !res.coop) this.later(REPLAY.wait, () => { if (this.match === m && m.state === 'roundEnd') this.replay.start(K.v, K.by, K.hitT); });
+    if (!this.attract && this.settings.replays && K && this.time - K.t < 0.5 && w && (!res.coop || res.boss !== undefined)) this.later(REPLAY.wait, () => { if (this.match === m && m.state === 'roundEnd') this.replay.start(K.v, K.by, K.hitT); });
     m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : 3.6; m.winner = w; m.result = res;
     if (res.team !== undefined) {
       // a team win: every member gets the round and the hops
@@ -381,7 +387,7 @@ export class Game {
 
   /** the album (album.js) counts what the people on this device did. It reads the match and never touches it */
   _count(res, w, match = false) {
-    if (this.attract || this.training) return; const N = this.net?.on ? this.net : null; if (match) { this.album.match(); if (!res.coop) N?.scored(w, this.match.champTeam); }
+    if (this.attract || this.training) return; const N = this.net?.on ? this.net : null; if (match && res.boss !== undefined) { this.road.tried(res.boss, res.won); this.roadNews = res.won ? this.road.won(res.boss, res.medal, res.left) : {}; } if (match) { this.album.match(); if (!res.coop) N?.scored(w, this.match.champTeam); }
     for (const f of this.fighters) {
       if (f.isBot || f.enemy || (N && f.slot !== N.me)) continue; const won = res.coop ? !!res.won : res.team !== undefined ? f.team === res.team : f === w;
       if (match) { if (won) this.album.win(f.charKey); } else this.album.round(f.charKey, f.stats, won);
@@ -435,7 +441,7 @@ export class Game {
     if (!rules) return;
     for (const e of rules.drain()) {
       this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state, team: e.team, pts: e.pts, n: e.n, left: e.left, place: e.place, lap: e.lap });
-      if (e.type === 'toppled' && e.by) this.lastKO = { v: e.f, by: e.by, hitT: e.f.lastHitT, t: this.time };
+      if ((e.type === 'toppled' || e.type === 'beaten') && e.by) this.lastKO = { v: e.f, by: e.by, hitT: e.f.lastHitT, t: this.time };
       if (this.colo?.event(e) || this._portedEvent(e)) continue;
       if (e.type === 'kill') { this.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.3 }); this.ui?.toast?.(e.f, `${e.score}/${e.of}`, 'score'); }   // _dingsound + set_score_text
       else if (e.type === 'selfkill') this.ui?.toast?.(e.f, '-1', 'dmg');
@@ -606,6 +612,7 @@ export class Game {
     this.vfx.update(dt);
     this.arena.update(dt, this.time);
     const pts = this.fighters.filter((f) => f.alive).map((f) => f.center(new THREE.Vector3()));
+    if (!this.attract) for (const f of this.fighters) if (f.colossus && f.alive) { const c = f.center(new THREE.Vector3()); pts.push(new THREE.Vector3(c.x, c.y + 1.6, c.z), new THREE.Vector3(c.x, 0, c.z + 1.8)); }      // all of the giant in the picture, crown to feet
     for (const G of this.ghosts.map.values()) if (!G.f.isBot) pts.push(new THREE.Vector3(G.x, 1, G.z));   // a person's ghost stays in the picture
     if (!this.attract && this.settings.replays && (this.match?.state === 'fight' || this.match?.state === 'roundEnd')) this.replay.record(dt);
     // somebody hangs off the front rim: tip the picture down so his hands are not under the bottom edge

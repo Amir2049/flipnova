@@ -88,6 +88,19 @@ export class ModeWorld {
   /** a colossus comes down: away from whoever did it */
   fall(f, by) { const c = f.center(), b = by?.alive ? by.center() : null, dx = b ? c.x - b.x : 0, dz = b ? c.z - b.z : 1, d = Math.hypot(dx, dz) || 1; if (f.state !== 'dead') f.knockout({ x: dx / d * 2.2, y: 3.2, z: dz / d * 2.2 }, 1.4); }
 
+  // ------------------------------------------------------------------ the Giant Road (road.js): what a boss does to the island
+  mobs() { return this.g.fighters.filter((f) => f.enemy && f.alive); }
+  mob(cls, p) { const f = this.enemy(cls, p); if (!f) return null; f.hp = cls.hp; f.stompAir = 0; f.effects.add('clay', { dur: 1e9, tags: ['clay'], mods: { size: cls.size, knock: 1.7, power: 0.55, move: 1.05, reach: 0.8 } }); f._szV = 4; this.g.vfx.puff(p.x, 0.4, p.z, { count: 10, color: 0xd9c49a, size: 0.3, speed: 2.4 }); return f; }
+  prick(by, f) { const a = f.center(), x = a.x, z = a.z, b = by.center(), dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz) || 1; by.takeHit(70, { x: dx / d * 5.5, y: 2.6, z: dz / d * 5.5 }, f, 'prick'); by.anim.faces.push('ouch', 1, 6); this.g.vfx.chunks(b.x - dx / d * 0.4, b.y, b.z - dz / d * 0.4, 0xf6efd2, 6); }
+  _under(x, z) { return this.floor(x, 2.5, z, 5) ?? 0; }
+  spores(f, x, z) { const g = this.g, y = this._under(x, z), m = g.match; g.sigs.trapMark(x, z, 1.5, 0.95, y + 0.65); g.later(0.95, () => { if (g.match === m && m.state === 'fight' && f.alive) { g.sigs.cloud(g, f, x, y, z, 1.5, 3.2); g.audio.play('pop', { pos: { x, y, z }, vol: 0.8, pitch: 0.55 }); } }); }
+  spines(f) { const g = this.g, c = f.center(); g.sigs.ripple(g, f, { x: c.x, y: c.y, z: c.z, v: 6.4, r: 7.2, dmg: 58, push: 5, up: 3.2, spines: f.charKey === 'cacto', color: f.charKey === 'cacto' ? 0x7fc04a : 0x8d5ad0 }); f.anim.squashV += 5; g.audio.play('punch_swing', { pos: c, vol: 1, pitch: 0.7 }); g.camera.shake(0.2); }
+  /** a wave across the whole island: from the left (side 1) or from the right */
+  tide(f, side) { const g = this.g, B = g.arena.lands.reduce((e, L) => [Math.min(e[0], L.cx - L.a), Math.max(e[1], L.cx + L.a), Math.min(e[2], L.cz - L.b), Math.max(e[3], L.cz + L.b)], [1e9, -1e9, 1e9, -1e9]); g.sigs.tide(g, f, { x: side > 0 ? B[0] - 1 : B[1] + 1, z: (B[2] + B[3]) / 2, y: 0.65, dx: side, dz: 0, v: 7, max: B[1] - B[0] + 2, len: B[3] - B[2] + 1, dmg: 64, push: 6.5, up: 3.6 }); g.audio.play('splat', { vol: 1, pitch: 0.5 }); g.camera.shake(0.25); }
+  bomb(x, z) { const g = this.g; if (!this.inside(x, z, 0.7)) { const h = this.home(x, z); x = h[0]; z = h[1]; } g.sigs.trapMark(x, z, 1.1, 1.15, this._under(x, z) + 0.65); g.items.spawnBomb(null, 'normal', { pos: [x, 11, z], vel: [0, -4, 0] }); }
+  /** the whirlpool: a pull toward him, stronger than a walk and weaker than a run */
+  pull(f, o, s, dt) { const c = f.center(), x = c.x, z = c.z, p = o.center(), dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < 1.2 || d > 8.5 || o.parked) return; const v = o.body.linvel(), k = s * dt; o.body.setLinvel({ x: v.x + dx / d * k, y: v.y, z: v.z + dz / d * k }, true); }
+
   // ------------------------------------------------------------------ static pieces
   region(p, r, color, style) { const m = ringMesh(r, color, style === 'faint' ? 0.45 : 0.8); m.position.x = p.x; m.position.z = p.z; return { mesh: this._add(m), setColor: (c) => m.userData.mats.forEach((x) => x.color.setHex(c)), setRadius: (R) => m.scale.set(R / r, 1, R / r) }; }
   goal(R, color) {

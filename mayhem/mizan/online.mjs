@@ -1,7 +1,7 @@
 // MIZAN online: two browser pages play one match over the real online code and are compared tick by tick.
 //   --drop 0.2 with it loses a fifth of the messages
 //   --route block: WebRTC cannot connect at all (both pages), so the web socket route has to take over by itself
-//   node mizan/online.mjs [--net local|peer] [--mode -1|0..] [--seconds 40] [--lag 60] [--loss 0.1] [--bots 2] [--leave 1] [--shots dir]
+//   node mizan/online.mjs [--net local|peer] [--mode -2|-1|0..] [--boss 0..12] [--seconds 40] [--lag 60] [--loss 0.1] [--bots 2] [--leave 1] [--shots dir]
 // local = two tabs without a server, with an artificial bad line; peer = the real meeting server and WebRTC.
 // The pages differ on purpose (size, quality, what they did before); random buttons are pressed on both.
 import { ensureServer, launch, arg } from './lib.mjs';
@@ -18,7 +18,7 @@ await one.waitForFunction(() => ['waiting', 'room'].includes(MIZAN.game.net.stat
 const code = (await st(one)).code; await two.goto(net === 'local' ? q('quality=medium&room=' + room) : `${q('quality=medium')}&room=${code}`); const tj = Date.now(); await up(two); await slow(two, 90);
 await Promise.all([one, two].map((p) => p.waitForFunction(() => MIZAN.game.net.state === 'room' && MIZAN.game.net.slots.every(Boolean), null, { timeout: 45000 }))).catch(() => fail('the two did not meet'));
 console.log('met', net === 'peer' ? ((Date.now() - tj) / 1000).toFixed(1) + ' s after opening the link, route: ' + await two.evaluate(() => MIZAN.game.net.w.kind) : '');
-await one.evaluate(([m, b]) => { MIZAN.game.net.setOpts({ mode: m, bots: b }); MIZAN.game.net.setSlot({ name: 'Ali', char: 0, ready: true }); }, [+arg('mode', 0), +arg('bots', 2)]); await two.evaluate(() => MIZAN.game.net.setSlot({ name: '<b>Omar', char: 9, ready: true })); await one.waitForTimeout(400);
+await one.evaluate(([m, b, z]) => { MIZAN.game.net.setOpts({ mode: m, bots: b, boss: z }); MIZAN.game.net.setSlot({ name: 'Ali', char: 0, ready: true }); }, [+arg('mode', 0), +arg('bots', 2), +arg('boss', 0)]); await two.evaluate(() => MIZAN.game.net.setSlot({ name: '<b>Omar', char: 9, ready: true })); await one.waitForTimeout(400);
 if (shots) { await one.setViewportSize({ width: 1280, height: 720 }); await two.setViewportSize({ width: 844, height: 390 }); await one.waitForTimeout(900); await one.screenshot({ path: shots + '/room_pc.png' }); await two.screenshot({ path: shots + '/room_phone.png' }); await one.setViewportSize({ width: 480, height: 270 }); await two.setViewportSize({ width: 422, height: 195 }); }
 await one.evaluate(() => MIZAN.game.net.start()); await Promise.all([one, two].map((p) => p.waitForFunction(() => MIZAN.game.net.on, null, { timeout: 40000 }))).catch(() => fail('the match did not start'));
 for (const p of [one, two]) await p.evaluate(() => { const V = MIZAN.game.input.virtual, R = Math.random; window.__mash = setInterval(() => { const g = MIZAN.game, f = g.fighters.find((x) => x.slot === g.net.me), e = g.fighters.find((x) => x !== f && x.alive); if (!f || !e) return; const a = f.body.translation(), b = e.body.translation(), d = Math.hypot(b.x - a.x, b.z - a.z) || 1, w = R() < 0.3; V.set('v0', { mx: w ? R() * 2 - 1 : (b.x - a.x) / d, mz: w ? R() * 2 - 1 : (b.z - a.z) / d, punch: R() < 0.35, jump: R() < 0.15, grab: R() < 0.12, bomb: R() < 0.06, taunt: false }); }, 140); });

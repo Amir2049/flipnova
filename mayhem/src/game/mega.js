@@ -114,4 +114,13 @@ export class Crack {
   eta(x, z) { const a = (x - this.x) * this.dx + (z - this.z) * this.dz, s = Math.abs((x - this.x) * this.dz - (z - this.z) * this.dx); return s > this.w + 0.15 || a > this.max + this.w ? 9 : (a - this.at) / this.v; }
 }
 
+/** a straight wave from one side of the island to the other (the Giant Road: Buzo, Titan) */
+export class Tide {
+  constructor(o) { Object.assign(this, { at: 0, w: 0.34, hit: new Set() }, o); }
+  along(x, z) { return (x - this.x) * this.dx + (z - this.z) * this.dz; }
+  step(dt) { this.was = this.at; this.at += this.v * dt; return this.at < this.max; }
+  under(x, z) { const a = this.along(x, z); return a < this.at + this.w && a > this.was - this.w - 0.25; }
+  eta(x, z) { return (this.along(x, z) - this.at) / this.v; }
+}
+
 export { ease };

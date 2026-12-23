@@ -113,7 +113,7 @@ export class Climbs {
   }
 
   _hit(f, G, g) {
-    const top = f.ride.top, c = f.center(_c), at = { x: c.x, y: c.y + 0.1, z: c.z }, d = { x: Math.sin(f.yaw), y: 0.1, z: Math.cos(f.yaw) }; f.stats.rideHits = (f.stats.rideHits || 0) + 1;
+    const top = f.ride.top, c = f.center(_c), at = { x: c.x, y: c.y + 0.1, z: c.z }, d = { x: Math.sin(f.yaw), y: 0.1, z: Math.cos(f.yaw) }; f.stats.rideHits = (f.stats.rideHits || 0) + 1; if (top) f.stats.topHits = (f.stats.topHits || 0) + 1;
     G.takeHit(CLIMB.dmg * (top ? 2 : 1), { x: 0, y: 0, z: 0 }, f, 'ride', { ko: 0, at });
     if (top && G.sig.phase === 'charge') { G.sig.phase = null; G.sig.cd = 2; G.anim.faces.clear(); G.stun = Math.max(G.stun, 0.45); g.ui?.toast?.(f, 'NOT TODAY!', 'combo'); g.audio.play('bell', { pos: at, vol: 0.5, pitch: 1.6 }); g.log('ride_spoil', { who: f.name, on: G.name }); }
     G.hitFlash = 0.7; G.jolt = { x: d.z, z: -d.x, a: top ? 1 : 0.6 }; G.anim.squashV -= top ? 3.5 : 1.5; G.anim.faces.push('ouch', 0.4, 6); f.anim.faces.push(top ? 'laugh' : 'grit', 0.4, 5);

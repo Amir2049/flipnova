@@ -44,11 +44,14 @@ export const CHARACTERS = {
 
 // the fifth colour of everyone, for three stars in the album: the same clay beaten out of gold. Face and deep holes stay
 const GOLD = { gold: true }, KEEP = /eye_white|pupil|iris|mouth|teeth|tongue|bleh|glass|screen|glow|hole|dark|cheek|heart|nostril/, _hsl = {};
-for (const c of Object.values(CHARACTERS)) c.palettes.push(GOLD);
+// the sixth: midnight clay, for a gold medal against him on the Giant Road (roadBook.js)
+const NIGHT = { night: true };
+for (const c of Object.values(CHARACTERS)) c.palettes.push(GOLD, NIGHT);
 /** every part its own gold, as light or dark as it was, so the drawing of the body survives */
-function gilded(src) {
+function gilded(src, night) {
   const O = {}; src.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { const k = m.name.replace(/^clay_/, ''); if (O[k] || KEEP.test(k)) continue;
-    m.color.getHSL(_hsl); const c = new THREE.Color().setHSL(0.112 - 0.03 * (1 - _hsl.l), 0.88, 0.2 + 0.36 * Math.min(1, _hsl.l * 1.25)); O[k] = { color: c, metalness: 0.62, roughness: 0.34, clearcoat: 0.35, sheen: 0 }; } }); return O;
+    m.color.getHSL(_hsl); if (night) { O[k] = { color: new THREE.Color().setHSL(0.66 + 0.12 * _hsl.l, 0.62, 0.035 + 0.2 * _hsl.l * _hsl.l + 0.05 * _hsl.l), metalness: 0.35, roughness: 0.3, clearcoat: 0.8, sheen: 0 }; continue; }
+    const c = new THREE.Color().setHSL(0.112 - 0.03 * (1 - _hsl.l), 0.88, 0.2 + 0.36 * Math.min(1, _hsl.l * 1.25)); O[k] = { color: c, metalness: 0.62, roughness: 0.34, clearcoat: 0.35, sheen: 0 }; } }); return O;
 }
 
 const loader = new GLTFLoader();
@@ -92,7 +95,7 @@ export class Assets {
     const root = SkeletonUtils.clone(src);
     const overrides = {};
     const pre = CHARACTERS[key].mat || key;
-    if (palette.gold) Object.assign(overrides, (this.gilt ||= {})[key] ||= gilded(src)); else for (const [k, v] of Object.entries(palette)) overrides[k === 'tint' ? '*' : `${pre}_${k}`] = { color: v };   // tint: every material
+    if (palette.gold) Object.assign(overrides, (this.gilt ||= {})[key] ||= gilded(src)); else if (palette.night) Object.assign(overrides, (this.dark ||= {})[key] ||= gilded(src, true)); else for (const [k, v] of Object.entries(palette)) overrides[k === 'tint' ? '*' : `${pre}_${k}`] = { color: v };   // tint: every material
     const fx = makeClayFxUniforms();   // per character: dents + squash (game/clayDamage.js)
     clayify(root, overrides, { fx });
     root.userData.clayFx = fx;

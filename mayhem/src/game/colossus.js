@@ -81,12 +81,14 @@ export class Colossus extends RulesBase {
     C.loose += dmg * pw / (COL.per * (f.colossus ? COL.armor : 1));
     if (C.loose < 1 && !f.colossus && dmg >= COL.clean) C.loose = 1;              // every clean blow shows: at least one lump
     let n = Math.min(COL.maxHit, Math.floor(C.loose)); C.loose = n === COL.maxHit ? 0 : C.loose - n;
-    n = Math.min(n, C.n - COL.min); if (n <= 0) return;
+    n = Math.min(n, C.n - this._least(f)); if (n <= 0) return;
     const c = f.center(), a = by && by !== f ? by.center() : null, dx = a ? c.x - a.x : 0, dz = a ? c.z - a.z : 0;
     this._spill(f, n, c, a && Math.hypot(dx, dz) > 0.05 ? Math.atan2(dx, dz) : null, 1);
     if (by && by !== f && by.stats) by.stats.chips = (by.stats.chips || 0) + n;
     this.events.push({ type: 'chip', f, by: by && by !== f ? by : null, n, giant: f.colossus });
   }
+  /** hits never take the last few */
+  _least() { return COL.min; }
   /** jumping on people (clayBeds.js) knocks clay off them too */
   onSlam(o, by, k) { this.onHit(o, by, 90 + 110 * k, 'slam'); }
   /** a bomb is a lump of yourself. Down to the last of it, it is on the house */
@@ -182,8 +184,8 @@ export class Colossus extends RulesBase {
 
   /** every landing of a colossus is a blow */
   _stomp(f) {
-    const S = COL.stomp, air = f.airT || 0; if (f.state === 'normal' && f.grounded && (this.air || 0) > S.air) { this.env.shock?.(f, { ...S, what: 'stomp' }); this.env.shake?.(f); }
-    this.air = f.grounded ? 0 : air;
+    const S = COL.stomp, air = f.airT || 0; if (f.state === 'normal' && f.grounded && (f.stompAir || 0) > S.air) { this.env.shock?.(f, { ...S, what: 'stomp' }); this.env.shake?.(f); }
+    f.stompAir = f.grounded ? 0 : air;
   }
 
   // ------------------------------------------------------------------ the well and the lumps

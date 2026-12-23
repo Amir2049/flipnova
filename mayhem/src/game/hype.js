@@ -48,6 +48,7 @@ export const AWARDS = [
   ['toppled', 1, 'GIANT SLAYER', (n) => `brought down ${n === 1 ? 'a colossus' : n + ' giants'}`, 1.6], ['giants', 2, 'GROWING BOY', (n) => `was the colossus ${n} times`, 1.35], ['lumps', 25, 'CLAY HOARDER', (n) => `picked up ${n} lumps`, 1.0],
   ['kos', 2, 'WRECKING BALL', (n) => n1(n, 'knock-out'), 1.3], ['falls', 2, "GRAVITY'S BEST FRIEND", (n) => `fell off ${n} times`, 1.2], ['ghost', 3, 'HAUNTED HOUSE', (n) => n1(n, 'pie') + ' from the other side', 1.25],
   ['taken', 700, 'PUNCHBAG', (n) => `took ${Math.round(n)} damage`, 1], ['bombs', 4, 'BOMB COLLECTOR', (n) => n1(n, 'bomb') + ' thrown', 1], ['throws', 2, 'BAGGAGE HANDLER', (n) => n1(n, 'throw'), 1.05],
+  ['topHits', 2, 'MOUNTAINEER', (n) => `${n} blows from the top of a giant`, 1.45], ['catches', 2, 'BUTTERFINGERS? NEVER', (n) => `caught ${n} fists`, 1.4],
   ['saves', 2, 'CLIFFHANGER', (n) => `climbed back ${n} times`, 1.2], ['yanks', 1, 'BAD COMPANY', (n) => `dragged ${n} down with him`, 1.3],
   ['taunts', 2, 'SHOW-OFF', (n) => n1(n, 'taunt') + ', zero shame', 1.15], ['sigs', 3, 'ONE-TRICK PONY', (n) => n1(n, 'signature move'), 0.95], ['punches', 25, 'WINDMILL', (n) => `${n} punches, some of them hit`, 0.85], ['selfs', 1, 'OWN WORST ENEMY', (n) => `blew himself up ${n === 1 ? 'once' : n + ' times'}`, 1.4],
 ];

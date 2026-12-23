@@ -34,7 +34,7 @@ export class Replay {
     }
   }
   /** loose things: items and whatever a signature has in the air */
-  _things() { const g = this.g, L = g.items.list.map((i) => i.mesh); for (const s of g.sigs.shots) L.push(s.mesh, ...(s.links || [])); for (const w of g.sigs.waves) L.push(w.mesh); L.push(...g.sigs.bubbles.values(), ...g.sigs.mounds.values()); return L; }
+  _things() { const g = this.g, L = g.items.list.map((i) => i.mesh); for (const s of g.sigs.shots) L.push(s.mesh, ...(s.links || [])); for (const w of g.sigs.waves) L.push(w.mesh); for (const h of g.sigs.haz) if (h.mesh) L.push(h.mesh); L.push(...g.sigs.bubbles.values(), ...g.sigs.mounds.values()); return L; }
 
   /** call once a drawn frame while a round is being fought */
   record(dt) {
