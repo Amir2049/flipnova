@@ -630,3 +630,8 @@ One belt. Win a title fight and wear it, defend it, send it to a friend as a cha
 The floor is made of slabs that crack, fall and grow back; six stages with a rule each; the belt goes round them. Design and measurements: `docs/specs/2026-12-23-break-the-world-design.md`.
 - **Verb:** no new button: slam, bomb, throw and big move now also break the ground. **Read:** cracks, a shake, a hole. **Decision:** hit him or what he stands on; the safe middle with everybody, or the edge with the clay. **Counterplay:** 0.7 s of shaking, the middle, the ledge. **Interactions:** bombs, slams, stomps, big moves, giants, ledge, lumps, heads, crates.
 - Taken back while tuning: a cracked slab alone was not enough to threaten a giant (nobody was ever dropped), so his weight cracks whole ones too, and the world cracks when he is born.
+
+**Checked:** 208 unit tests; 119/119 scenarios on ODE, 118/119 on Rapier (`crate_footing`, an old failure), five of them new: break, run over the seams on all six, giant, hanging hands, stage rules. The belt by its real buttons at three window sizes; three and four friends in one room with a cut line and a late one, all fingerprints equal; the .html and the app's contents against a 6.0 page over the real meeting server, all fingerprints equal.
+**Drawing:** a stage takes 54 to 62 draw calls and about 0.3 million triangles; the first map takes 315 and 1.65 million. A match no longer leaves shapes on the graphics card (16 matches: 423 before, 119 now).
+**Not known:** whether it is fun by hand; how it runs on a real phone.
+
