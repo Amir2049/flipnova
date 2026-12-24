@@ -656,3 +656,6 @@ what is not known: `docs/specs/2026-12-23-one-world-design.md`.
 ## 9.0: THE FIGHT again (2026-12-24)
 The owner found the mini games alone not fun and did not like the floors that fall apart. The brawl is the main game again, on seven new solid arenas with one machine each, with seven weapons, 2 VS 2 and three new round rules; the mini games are the second button. Design: `docs/specs/2026-12-24-fight-again-design.md`.
 Verdict: build. Every machine answers the review's questions the same way: the button is PUNCH, running or standing somewhere; the warning is on the floor; the one who set it off gets the credit.
+
+## 9.0.1: NO MORE STANDING STILL (2026-12-24)
+The owner: it lags very badly. Seven causes found by measuring a player's whole way from the page to the fight, all fixed; no rule of the game changed. Causes, numbers and what is not known: `docs/specs/2026-12-24-smooth-design.md`.

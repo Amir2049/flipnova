@@ -64,6 +64,6 @@ export async function calibrate(stage, level, last, budget = 11) {
   const R = stage.renderer, draw = () => stage.render(0, 0); let ms = 0;
   for (let l = level; ; l++) {
     if (stage.level !== l) stage.setLevel(l); draw(); await finished(R, 2); const n = 4, t0 = performance.now(); for (let i = 0; i < n; i++) draw(); await finished(R, 2); ms = (performance.now() - t0) / n;
-    if (ms <= budget || l >= last) return { level: l, ms }; if (ms > budget * 3) l = Math.min(l + 1, last - 1);
+    if (ms <= budget || l >= last) return { level: l, ms }; if (!LITE.on && ms > budget * 8) { stage.setLevel(last); return { level: last, ms }; }      // hopeless: do not make him wait for every level if (ms > budget * 3) l = Math.min(l + 1, last - 1);
   }
 }

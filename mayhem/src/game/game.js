@@ -147,7 +147,7 @@ export class Game {
     this.phys = new PhysicsWorld();
     this.arena = new Arena(this.assets, this.phys, this.scene, new RNG(7), mapId); this.arena.game = this;
     this.stage.applyPreset(this.arena.world.preset || this.settings.preset);   // each world brings its own sky and light
-    this.stage.setGrade(this.arena.world.grade);
+    this.stage.setGrade(this.arena.world.grade); this.stage.renderer.shadowMap.needsUpdate = true;      // (the light picture draws shadows every second time: never the last arena's)
     if (this._odeWorld) {
       this.ode = this._odeWorld;
       this.ode.reset();
