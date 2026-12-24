@@ -10,6 +10,7 @@ import { Fighter } from './fighter.js';
 import { Bot } from './ai.js';
 import { CHARACTERS } from './assets.js';
 import { partOf } from './mix.js';
+import { BEAST_OF } from './tricks.js';
 
 const MAX_ENEMIES = 8;       // ODE holds 16 spazzes: 4 players + 8 bots leaves room to spare
 const clay = (color, kind) => makeClayMaterial({ color, scale: 6, boil: false, ...(kind ? { kind } : {}) });
@@ -75,13 +76,37 @@ export class ModeWorld {
   shake(f) { this.g.climbs.shake(f); }
   // the beast (feast.js)
   gravity() { return -this.g.phys.world.gravity.y; }
-  eat(f) { if (f.alive) f.eliminate('eaten'); }
+  eat(f, by = null) { if (!f.alive) return; if (by) { f.lastHitBy = by; f.lastHitT = this.g.time; f.lastHow = 'ate'; } f.eliminate('eaten'); }
+  // ---- somebody is the beast (bebeast.js)
+  beast() { return BEAST_OF[this.g.arena.mapId]; }
+  skill(f) { return this.g.bots.get(f)?.skill ?? 0.6; }
+  /** he is inside the beast: his own body waits outside the world (no knock-out, no noise) */
+  hide(f) {
+    if (!f.alive) return; f.lastPos = f.center(new THREE.Vector3()); f.ride = null; f.reach = null; f.heldBy?.dropHeld(); if (f.holding) f.dropHeld(); f.ragdoll.deactivate(); f.body.setEnabled(false); f.body.setTranslation({ x: 0, y: -50, z: 0 }, false); f.state = 'dead'; f.grip = null; f.setVisible(false);
+  }
+  /** a new turn: the floor is whole again */
+  mend() { const F = this.g.arena.slabs?.F; if (F) { F.mend(); F.heal(99); } }
+  crack(x, z, by, hard) { this.g.arena.slabs?.blow({ x, y: 0, z }, hard ? 'stomp' : 'slam', by); }
+  /** a blow of his: a push (set: exactly that), stars, fire */
+  zap(o, v, { stun = 0, dmg = 0, burn = 0, by = null, set = false } = {}) {
+    if (o.heldBy) o.heldBy.dropHeld(); if (o.holding) o.dropHeld(); if (o.state === 'ledge' && o.grip) this.g.ledges.drop(o, this.g, 'zap');
+    if (v && o.ragdoll?.active && !o.ragdoll.pinned) o.ragdoll.applyImpulseAll(v); else if (v) { const w = o.body.linvel(); o.body.setLinvel(set ? v : { x: w.x * 0.3 + v.x, y: Math.max(0, w.y) + v.y, z: w.z * 0.3 + v.z }, true); }
+    if (dmg) o.takeHit(dmg, { x: 0, y: 0, z: 0 }, by, 'beast'); if (stun && o.state === 'normal') o.stun = Math.max(o.stun || 0, stun); if (burn) o.effects.add('burn', { dur: burn, tags: ['fire'], mods: { burn: 1 } }); o.anim?.faces?.push?.('panic', 0.9, 8); if (by) { o.lastHitBy = by; o.lastHitT = this.g.time; }
+  }
+  /** the light takes him: up, and along to p */
+  lift(o, p, s, dt) {
+    const c = o.center(), dx = p.x - c.x, dz = p.z - c.z, d = Math.sqrt(dx * dx + dz * dz) || 1; if (o.ragdoll?.active && !o.ragdoll.pinned) { o.ragdoll.applyImpulseAll({ x: dx / d * 9 * dt, y: (this.gravity() + (1.4 - c.y) * 6) * dt, z: dz / d * 9 * dt }); return; }
+    const v = o.body.linvel(), u = Math.min(1, 9 * dt), ix = o.input.mx * 1.5, iz = o.input.mz * 1.5; o.body.setLinvel({ x: v.x + (dx / d * s + ix - v.x) * u, y: v.y + this.gravity() * dt + ((1.5 - c.y) * 4 - v.y) * u, z: v.z + (dz / d * s + iz - v.z) * u }, true); o.anim?.faces?.push?.('panic', 0.3, 8);
+  }
+  /** there is a head lying here: walk round it */
+  part(o, x, z, r, dt) { const c = o.center(), dx = c.x - x, dz = c.z - z, d = Math.sqrt(dx * dx + dz * dz); if (d >= r || d < 1e-3 || c.y > 2 || o.state !== 'normal') return; const k = Math.min(60 * dt, 1) * 5 * (1 - d / r) + 0.4, v = o.body.linvel(); o.body.setLinvel({ x: v.x + dx / d * k, y: v.y, z: v.z + dz / d * k }, true); }
   /** his jaws take somebody off the rim */
   nip(f) { if (f.state === 'ledge' && f.grip) this.g.ledges.drop(f, this.g, 'nip'); }
   /** the breath he draws: as if the ground slid toward him at s m/s, so running away is slow and standing still is fatal */
   suck(p, o, s, dt) {
     const c = o.center(), dx = p.x - c.x, dz = p.z - c.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 0.1) return; const x = dx / d, z = dz / d;
     if (o.ragdoll?.active && !o.ragdoll.pinned) { const k = s * 5 * dt; o.ragdoll.applyImpulseAll({ x: x * k, y: 0, z: z * k }); return; }
+    if (o.odeI === undefined && o.grounded && o.input.mx * o.input.mx + o.input.mz * o.input.mz < 0.04) { const q = o.body.translation(); o.body.setTranslation({ x: q.x + x * s * dt, y: q.y, z: q.z + z * s * dt }, true); return; }      // the reserve engine's walker stops dead when nobody pushes the stick: carry him
     const v = o.body.linvel(), along = v.x * x + v.z * z, I = o.stun > 0 ? 0 : (o.input.mx * x + o.input.mz * z) * 4.6, k = Math.min(s + I - along, 45 * dt); if (k > 0) o.body.setLinvel({ x: v.x + x * k, y: v.y, z: v.z + z * k }, true);
   }
   fling(f, v) { f.body.setLinvel(v, true); f.anim?.faces?.push?.('panic', 0.8, 8); }

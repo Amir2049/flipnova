@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { TRAITS, THEFT } from '../game/traits.js';
 import { COL } from '../game/colossus.js';
 import { FEAST } from '../game/feast.js';
+import { NAMES } from '../game/tricks.js';
 import { CHARACTERS } from '../game/assets.js';
 import { charDef, partOf } from '../game/mix.js';
 import { PLAYER_COLORS } from '../game/game.js';
@@ -12,7 +13,7 @@ import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
 import { CONTROLS, saveControls, PAD_NAMES } from '../core/input.js';
 import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
-import { gameLabel, nextGame, modeLabel, nextClassic } from '../game/modeCatalog.js';
+import { gameLabel, nextGame, modeLabel, nextClassic, isClassic } from '../game/modeCatalog.js';
 import { TWISTS } from '../game/twists.js';
 import { awards } from '../game/hype.js';
 import { GHOST, RETURNS } from '../game/ghosts.js';
@@ -21,6 +22,7 @@ import { clubUi } from './clubUi.js';
 import { roadUi } from './roadUi.js';
 import { workshopUi } from './workshopUi.js';
 import { beltUi } from './beltUi.js';
+import { beastUi } from './beastUi.js';
 import { botLook } from '../game/workshop.js';
 import { BOSSES } from '../game/road.js';
 
@@ -33,7 +35,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 export function howLine(f, by, cause) {
   const how = by ? f.lastHow : '', fell = cause === 'fall' || cause === 'eaten';
   if (!by) return fell ? ['🕳️', '{b} took a tumble!'] : ['💨', '{b} went poof!'];
-  return { yank: ['🫳', '{a} dragged {b} off the edge!'], stomp: ['🦶', '{a} jumped on the fingers of {b}!'], fingers: ['✊', '{a} punched {b} off the ledge!'], throw: ['🤾', fell ? '{a} threw {b} overboard!' : '{a} threw {b} too hard!'],
+  return { ate: ['😋', '{a} ate {b}!'], yank: ['🫳', '{a} dragged {b} off the edge!'], stomp: ['🦶', '{a} jumped on the fingers of {b}!'], fingers: ['✊', '{a} punched {b} off the ledge!'], throw: ['🤾', fell ? '{a} threw {b} overboard!' : '{a} threw {b} too hard!'],
     blast: ['💣', fell ? '{a} blew {b} off the island!' : '{a} blew {b} to bits!'], hit: ['💣', '{a} blew {b} away!'], sig: ['⭐', `{a} finished {b} with ${by.S?.name || 'a signature'}!`], pie: ['🥧', '{a} pied {b} off the edge!'], impact: ['📦', '{a} hit {b} with the furniture!'] }[how]
     || (fell ? ['👊', '{a} knocked {b} off the island!'] : ['👊', '{a} flattened {b}!']);
 }
@@ -264,7 +266,7 @@ export class UI {
       road ? this.button(`BOTS WITH YOU: ${O.pals}`, () => { O.pals = (O.pals + 1) % 4; this.renderLobby(); }, 'small') : this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
       this.button(gameLabel(this.lobbyOpts.mode), () => { this.lobbyOpts.mode = nextGame(this.lobbyOpts.mode); if (O.mode === -2) O.boss = this.g.road.next; this.renderLobby(); }, 'small'),
       ...(road ? [this.button('GIANT ' + this.bossLabel(O.boss), () => { O.boss = this.nextBoss(O.boss); this.renderLobby(); }, 'small')] : []),
-      ...(this.lobbyOpts.mode > 0 ? [this.button(modeLabel(this.lobbyOpts.mode), () => { this.lobbyOpts.mode = nextClassic(this.lobbyOpts.mode); this.renderLobby(); }, 'small')] : []),
+      ...(isClassic(this.lobbyOpts.mode) ? [this.button(modeLabel(this.lobbyOpts.mode), () => { this.lobbyOpts.mode = nextClassic(this.lobbyOpts.mode); this.renderLobby(); }, 'small')] : []),
       ...(MODE_KEYS[this.lobbyOpts.mode] === 'elimination' ? [this.button(`LIVES: ${this.lobbyOpts.lives}`, () => { this.lobbyOpts.lives = this.lobbyOpts.lives % 4 + 1; this.renderLobby(); }, 'small')] : []),
       ...(this.lobbyOpts.mode >= 0 ? [this.button(`ROUNDS TO WIN: ${this.lobbyOpts.rounds}`, () => { this.lobbyOpts.rounds = this.lobbyOpts.rounds % 3 + 1; this.renderLobby(); }, 'small')] : []),
       this.button(touch ? 'BUILD' : 'BUILD A FIGHTER', () => this.workshop('lobby'), 'small'),
@@ -340,8 +342,8 @@ export class UI {
     this.bannerEl = el('div', 'banner');
     this.feedEl = el('div', 'feed'); this.hypeEl = el('div', 'hype'); this.hypeT = 0; this.hypeP = 0; this.twistEl = el('div', 'twistchip'); this.pickEl = null; this.pals = players.map((p) => p.pal ?? 0);
     this.giantEl = el('div', 'giantbar', '<img><div class="gw"><b></b><div class="pips"></div></div><em></em>'); this.giantOn = null;
-    const feast = this.g.settings.mode === 'feast' && !this.g.training, big = (feast || this.g.settings.mode === 'colossus' || this.g.settings.mode === 'giantroad') && !this.g.training; this.cards.forEach((c, i) => { if (players[i].boss) c.style.display = 'none'; }); if (this.g.settings.mode === 'giantroad') this.timerEl.style.display = 'none'; L.classList.toggle('clayhud', !!big); L.classList.toggle('feasthud', feast); this.feastTipEl = null;
-    if (big) this.cards.forEach((c) => { c.querySelector('.bar').className = 'claybar'; c.querySelector('.claybar').innerHTML = '<i></i>'.repeat(COL.target); if (feast) c.append(el('div', 'bites', '<i></i>'.repeat(FEAST.win))); });
+    const feast = this.g.settings.mode === 'feast' && !this.g.training, kin = this.beastMode() && !this.g.training, big = (feast || kin || this.g.settings.mode === 'colossus' || this.g.settings.mode === 'giantroad') && !this.g.training; this.cards.forEach((c, i) => { if (players[i].boss) c.style.display = 'none'; }); if (this.g.settings.mode === 'giantroad') this.timerEl.style.display = 'none'; L.classList.toggle('clayhud', !!big); L.classList.toggle('feasthud', feast || kin); L.classList.toggle('kinhud', kin); this.feastTipEl = null;
+    if (big) this.cards.forEach((c) => { c.querySelector('.bar').className = 'claybar'; c.querySelector('.claybar').innerHTML = '<i></i>'.repeat(COL.target); if (feast) c.append(el('div', 'bites', '<i></i>'.repeat(FEAST.win))); if (kin) this.kinCard(c); });
     L.append(top, this.timerEl, this.twistEl, this.giantEl, this.bannerEl, this.hypeEl, this.feedEl);
   }
   /** COLOSSUS: while one stands, one bar says it all: who, how much clay is left on him, how long he still has to last */
@@ -361,7 +363,7 @@ export class UI {
   /** on a phone the buttons say what they do right now: CLIMB next to a giant, PULL on the rim, HIT on his back */
   _touchWords(f) {
     const g = this.g, s = g.training ? 'normal' : f.state /* a lesson names the plain buttons */, near = !g.training && !f.colossus && !f.holding && s === 'normal' && g.fighters.some((G) => G !== f && G.colossus && G.alive && G.state === 'normal' && !(f.team !== undefined && G.team === f.team) && Math.hypot(G.body.translation().x - f.body.translation().x, G.body.translation().z - f.body.translation().z) < 2);
-    const W = { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : f.hats?.length && f.sig.ready && !g.training ? 'HOLD!' : 'PUNCH', jump: s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
+    const D = g.match?.rules?.words?.(f), W = D || { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : f.hats?.length && f.sig.ready && !g.training ? 'HOLD!' : 'PUNCH', jump: s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
     for (const k in W) { const b = this.layers.touch.querySelector('.tb.' + k); if (!b) { this._words = null; continue; } b.querySelector('b').textContent = W[k]; b.classList.toggle('now', /CLIMB|LEAP|PULL|HIT|THROW|HOLD/.test(W[k])); b.classList.toggle('off', !W[k]); const h = b.querySelector('small'); if (h) h.style.display = W[k] === 'GRAB' ? '' : 'none'; }
   }
   /** the one person playing on this screen, if there is exactly one */
@@ -421,12 +423,12 @@ export class UI {
   }
   /** the little portrait lives: it flinches, sees stars, swings when he hangs, and a won round drops its star in */
   _face(c, f) {
-    const s = !f.alive ? 'gone' : f.state === 'ledge' ? 'hang' : f.state === 'ko' ? 'dizzy' : ''; if (c.dataset.fs !== s) { c.classList.remove('gone', 'hang', 'dizzy'); if (s) c.classList.add(s); c.dataset.fs = s; }
+    const s = !f.alive ? (this.g.match.rules?.rider === f ? '' : 'gone') : f.state === 'ledge' ? 'hang' : f.state === 'ko' ? 'dizzy' : ''; if (c.dataset.fs !== s) { c.classList.remove('gone', 'hang', 'dizzy'); if (s) c.classList.add(s); c.dataset.fs = s; }
     const h = f.hp; if (h < (c._hp ?? h) - 12) { c.classList.remove('ouch'); void c.offsetWidth; c.classList.add('ouch'); } c._hp = h;
     const w = this.g.match.wins.get(f) || 0; if (w > (c._w ?? w)) { const W = c.querySelector('.wins'); W.classList.remove('new'); void W.offsetWidth; W.classList.add('new'); } c._w = w;
   }
   _clayHud(m, dt) {
-    const R = m.rules; if (R.feast) this._feastHud(R, dt); else this._clayTip(m, dt);
+    const R = m.rules; if (R.turns) this._turnHud(R, dt); else if (R.feast) this._feastHud(R, dt); else this._clayTip(m, dt);
     this.g.fighters.forEach((f, i) => {
       const c = this.cards[i], C = R.clay.get(f); if (!c || !C) return; const key = C.own + '|' + C.skin.join(',');
       if (c.dataset.cl !== key) {
@@ -485,7 +487,7 @@ export class UI {
   roundIntro(r) { this.layers.hud.classList.remove('over'); if (this.g.attract || this.g.training) return; const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
     const need = this.g.settings.roundsToWin - 1, mp = need > 0 && !M.rules?.coop ? this.g.fighters.filter((f) => (M.wins.get(f) || 0) === need) : [];
     if (mp.length) this.g.later(1.55, () => { if (this.g.match === M && M.state === 'intro') this.hype({ p: 1, text: 'MATCH POINT!', sub: mp.length > 1 ? mp.map((f) => f.name).join(' and ') + ' need one more' : 'one more star and it is over' }, mp.length === 1 ? mp[0] : null); });
- if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } const w = this.g.arena?.world?.label; const S = this.g.arena?.slabs?.S; if (M?.title && this.g.belt.fresh) { this.banner('TITLE FIGHT', '#ffc22e', `Throw them in his mouth · ${FEAST.win} bites and the belt is yours`, 1.7); this.countdown = 2.6; return; } if (S && M?.rules?.feast && r === 1) { this.banner('FEED THE BEAST', S.color, `first to ${FEAST.win} bites · ${S.rule}`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.clayRules) { this.banner(S.name, S.color, S.rule, 1.7); this.countdown = 2.6; return; } if (S) { const K = MODES[this.g.settings.mode]; this.banner(K.label, S.color, `${S.name}: ${(S.other || S.rule).toLowerCase()} · ${K.short}`, 1.9); this.countdown = 2.6; return; } this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
+ if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } const w = this.g.arena?.world?.label; const S = this.g.arena?.slabs?.S; if (M?.title && this.g.belt.fresh) { this.banner('TITLE FIGHT', '#ffc22e', `Throw them in his mouth · ${FEAST.win} bites and the belt is yours`, 1.7); this.countdown = 2.6; return; } if (S && M?.rules?.turns) { this.banner('BE THE BEAST', S.color, r === 1 ? 'everybody has one turn as the monster · most points win' : `${S.name} · ${NAMES[M.rules.kind]} lives here`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.feast && r === 1) { this.banner('FEED THE BEAST', S.color, `first to ${FEAST.win} bites · ${S.rule}`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.clayRules) { this.banner(S.name, S.color, S.rule, 1.7); this.countdown = 2.6; return; } if (S) { const K = MODES[this.g.settings.mode]; this.banner(K.label, S.color, `${S.name}: ${(S.other || S.rule).toLowerCase()} · ${K.short}`, 1.9); this.countdown = 2.6; return; } this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
   fight() { if (this.g.attract || this.g.training) return; if (this.g.match?.rules?.boss) this.bossFight(this.g.match.rules); this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
@@ -494,6 +496,7 @@ export class UI {
     else if (R.boss !== undefined) this.banner(R.won ? 'GIANT DOWN!' : 'HE GOT AWAY', R.won ? '#7ee07a' : '#e8473a', R.won ? `${R.left} seconds left` : `${R.rest} clay left on him`, 3);
     else if (R.coop) this.banner(R.won ? 'VICTORY!' : 'GAME OVER', R.won ? '#7ee07a' : '#e8473a', `score ${R.score}`, 3);
     else if (w && this.beltBanner(w)) { /* a title fight says what it was about */ }
+    else if (w && R.how === 'turns') this.banner(`${w.def.name.toUpperCase()} WINS`, hex(w.color), `${w.name} has ${m.rules.pts.get(w)} points`, 3);
     else if (w && (R.how === 'feast' || R.how === 'full')) this.banner(`${w.def.name.toUpperCase()} WINS`, hex(w.color), `${w.name} fed him ${m.rules.bites.get(w)} bites`, 3);
     else if (w && R.how) this.banner(`${w.def.name.toUpperCase()} WINS`, hex(w.color), R.how === 'stand' ? (w.isBot ? 'nobody could bring it down' : `nobody could bring ${w.name} down`) : 'took down the last giant', 3);
     else if (w) this.banner(`${w.name} WINS`, hex(w.color), `${w.def.name} takes round ${m.round}`, 3);
@@ -545,7 +548,7 @@ export class UI {
       p.append(t);
     } else if (R.boss === undefined && !bs0) {
       const A = awards(data.rows), pod = el('div', 'podium');
-      data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${data.mode === 'feast' ? `${r.bites || 0} bites · eaten ${r.eaten || 0}×` : data.mode === 'colossus' ? `${r.lumps || 0} clay · ${r.giants ? 'giant ×' + r.giants : r.kos + ' KO'}` : `${r.kos} KO · ${r.falls} falls`}</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
+      data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${data.mode === 'bebeast' ? `ate ${r.bites || 0} · ${r.teeth || 0} teeth · eaten ${r.eaten || 0}×` : data.mode === 'feast' ? `${r.bites || 0} bites · eaten ${r.eaten || 0}×` : data.mode === 'colossus' ? `${r.lumps || 0} clay · ${r.giants ? 'giant ×' + r.giants : r.kos + ' KO'}` : `${r.kos} KO · ${r.falls} falls`}</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
       p.append(pod);
     }
     if (data.mode === 'feast') { const b = this.bellyLine(), n = p.querySelector('.nextup'); if (n) n.before(b); else p.append(b); }
@@ -644,7 +647,7 @@ export class UI {
         c.querySelector('.traits').innerHTML = own ? chip(own.trait, own.lost ? 'lost' : '') + (st ? chip(st.trait, 'stolen', ` <i style="--p:${(st.t / THEFT.stealDur * 100).toFixed(0)}%"></i>`) : '') : '';
       }
       {   // the signature: fills up while he waits, shines when it is there, swells while he winds up
-        const q = f.sig, s = c.querySelector('.sig'), p = q.phase === 'charge' ? 1 : q.phase ? 0 : 1 - Math.min(1, q.cd / SIG.cd);
+        const T = rules?.sigOf?.(f), q = T || f.sig, s = c.querySelector('.sig'), p = T ? (T.phase ? 1 : 1 - T.cd) : q.phase === 'charge' ? 1 : q.phase ? 0 : 1 - Math.min(1, q.cd / SIG.cd);
         s.firstChild.style.width = (p * 100).toFixed(0) + '%';
         s.className = 'sig' + (q.phase === 'charge' ? ' wind' : q.ready ? ' on' : '');
         if (q.ready && c.dataset.sg !== '1') { c.dataset.sg = '1'; if (!f.isBot && m.state === 'fight') g.audio.play('powerup_pickup', { vol: 0.35, pitch: 1.5 }); } else if (!q.ready) c.dataset.sg = '';
@@ -652,7 +655,7 @@ export class UI {
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
       this._headCard(c, f); this._face(c, f);
-      if (c.dataset.sk !== f.S.name) { c.dataset.sk = f.S.name; c.querySelector('.sig b').textContent = f.S.name; }
+      { const n = rules?.sigOf?.(f)?.name || f.S.name; if (c.dataset.sk !== n) { c.dataset.sk = n; c.querySelector('.sig b').textContent = n; } }
     });
     if (m.rules?.clayRules) this._clayHud(m, dt);
     const left = m.rules?.clockLeft ?? Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
@@ -666,4 +669,4 @@ export class UI {
     } else this._lastCount = null;
   }
 }
-Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi);
+Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi, beastUi);

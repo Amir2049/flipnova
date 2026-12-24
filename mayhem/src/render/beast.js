@@ -4,10 +4,11 @@
 import * as THREE from 'three';
 import { makeClayMaterial } from './clayMaterial.js';
 import { Pile, ball, cone, cyl } from './shapes.js';
+export { BEAST_OF } from '../game/tricks.js';
 
-/** the list: head (x y z yaw pitch roll), jaws 0..1, eyes (left-right, up-down), lids 0 wide..1 shut, cross 0..1, legs in his mouth 0..1, how they kick, the lump in his neck (0 head..1 tail, -1 none), swell (cheeks) -1..1, tongue 0..1, where the neck comes from (x y z) */
-export const POSE = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'open', 'ex', 'ey', 'lid', 'cross', 'legs', 'kick', 'lump', 'puff', 'tongue', 'bx', 'by', 'bz'];
-export const pose0 = () => ({ x: 0, y: -9, z: 9, yaw: 0, pitch: 0, roll: 0, open: 0, ex: 0, ey: 0, lid: 0.15, cross: 0, legs: 0, kick: 0, lump: -1, puff: 0, tongue: 0, bx: 0, by: -10, bz: 9 });
+/** the list: head (x y z yaw pitch roll), jaws 0..1, eyes (left-right, up-down), lids 0 wide..1 shut, cross 0..1, legs in his mouth 0..1, how they kick, the lump in his neck (0 head..1 tail, -1 none), swell (cheeks) -1..1, tongue 0..1, where the neck comes from (x y z), and whether it arches over the rim 0..1 */
+export const POSE = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'open', 'ex', 'ey', 'lid', 'cross', 'legs', 'kick', 'lump', 'puff', 'tongue', 'bx', 'by', 'bz', 'arch'];
+export const pose0 = () => ({ x: 0, y: -9, z: 9, yaw: 0, pitch: 0, roll: 0, open: 0, ex: 0, ey: 0, lid: 0.15, cross: 0, legs: 0, kick: 0, lump: -1, puff: 0, tongue: 0, bx: 0, by: -10, bz: 9, arch: 0 });
 /** what he looks like: he changes with what he has been fed (game/belly.js) */
 export const SKINS = {
   plum: { skin: 0x7a45d8, belly: 0xb9a0f5, spot: 0x4fd6c0, horn: 0xffd34a, lip: 0x5a2fae },
@@ -28,7 +29,6 @@ export const KINDS = {
   alien: { name: 'ZORBLE', K: { skin: 0x9ad83a, belly: 0xe6ffb0, spot: 0x5a2fae, horn: 0xc86aff, lip: 0x4f8f22 }, up: [1.05, 0.8, 1], low: [1.02, 0.85, 1], eyes: [[-0.72, 1.55, 0.85, 0.78], [0, 1.86, 0.7, 1.08], [0.72, 1.55, 0.85, 0.78]], hat: [0, 0.72, 0.2], neck: 0.8, teeth: 'pegs', stalks: true },
   toad: { name: 'SAND BUMP', K: { skin: 0xc99a4a, belly: 0xffeec2, spot: 0x8a5a2a, horn: 0x7f9f3a, lip: 0x9a6a2e }, up: [1.36, 0.66, 0.92], low: [1.34, 1.25, 0.95], eyes: [[-0.86, 0.72, 0.78, 1.22], [0.86, 0.72, 0.78, 1.22]], hat: [0, 0.62, 0.55], neck: 1.22, teeth: 'none', tongue: 1.35 },
 };
-export const BEAST_OF = { cake: 'worm', volcano: 'dragon', jelly: 'angler', ice: 'walrus', moon: 'alien', desert: 'toad' };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _e = new THREE.Euler();
 const SIZE = 1.5, NECK = 11, half = (r, up) => new THREE.SphereGeometry(r, 40, 18, 0, Math.PI * 2, up ? 0 : Math.PI / 2, Math.PI / 2);
 
@@ -122,7 +122,7 @@ export class BeastMesh {
     this.tongue.scale.set(1.15, 0.45, (0.75 + 0.75 * P.tongue) * (this.kind.tongue || 1)); this.tongue.rotation.x = 0.2 * P.tongue - 0.08 + 0.05 * Math.sin(this.t * 7) * P.open;
     this.legs.visible = P.legs > 0.03; if (this.legs.visible) { const k = Math.min(1, P.legs); this.legs.scale.setScalar(0.65 + 0.35 * k); this.legs.position.z = 1.72 - 1.3 * (1 - k); this.leg.forEach((L, i) => { L.rotation.x = 0.75 * Math.sin(P.kick * 1 + i * 2.6); L.rotation.z = (i ? 1 : -1) * (0.18 + 0.22 * Math.sin(P.kick * 0.7 + i)); }); }
     // the neck: from the back of the head down to where he comes from
-    _a.set(0, -0.86, -0.78).applyQuaternion(H.quaternion).multiplyScalar(SIZE).add(H.position); _c.set(P.bx, P.by, P.bz); _b.set(0, -0.35, -1.5).applyQuaternion(H.quaternion).multiplyScalar(SIZE * 1.25).add(H.position); _b.y = Math.min(_b.y, H.position.y - 0.8); _b.y -= 1.4;
+    _a.set(0, -0.86, -0.78).applyQuaternion(H.quaternion).multiplyScalar(SIZE).add(H.position); _c.set(P.bx, P.by, P.bz); _b.set(0, -0.35, -1.5).applyQuaternion(H.quaternion).multiplyScalar(SIZE * 1.25).add(H.position); _b.y = Math.min(_b.y, H.position.y - 0.8); _b.y -= 1.4; if (P.arch > 0.01) { const k = P.arch; _b.x += ((_a.x + _c.x) / 2 - _b.x) * k; _b.z += ((_a.z + _c.z) / 2 - _b.z) * k; _b.y += (3.4 - _b.y) * k; }
     for (let i = 0; i < NECK; i++) { const u = i / (NECK - 1), v = 1 - u, x = v * v * _a.x + 2 * u * v * _b.x + u * u * _c.x, y = v * v * _a.y + 2 * u * v * _b.y + u * u * _c.y, z = v * v * _a.z + 2 * u * v * _b.z + u * u * _c.z, L = P.lump >= 0 ? Math.exp(-Math.pow((u - P.lump) * 7, 2)) : 0, r = this.kind.neck * (0.94 + 0.68 * Math.min(1, u * 1.6)) * (1 + 0.38 * L) * (1 + 0.03 * Math.sin(this.t * 2.4 - i * 0.8)); this.neck.setMatrixAt(i, _m.compose(_s.set(x, y, z), _q.identity(), _c0.set(r, r * 0.82, r))); }
     this.neck.instanceMatrix.needsUpdate = true; this.root.visible = P.y > -7.5;
   }

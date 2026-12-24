@@ -3,6 +3,8 @@
 export const MODES = {
   // the main game (feast.js). A new world every round, always in this order
   feast: { label: 'FEED THE BEAST', short: 'Throw them in his mouth · first to 7 bites wins', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
+  // its sisters: the same beasts, other games (bebeast.js)
+  bebeast: { label: 'BE THE BEAST', short: 'Everybody has a turn as the monster · eat the others · most points wins', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   colossus: { label: 'COLOSSUS', short: 'Punch clay off them · scoop it up · become the giant', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   elimination: { label: 'ELIMINATION', short: 'Last one standing wins the round', kind: 'ffa', map: 'gran' },
   deathmatch: { label: 'DEATHMATCH', short: 'First to 5 KOs · instant respawn', kind: 'ffa', map: 'pines' },
@@ -48,8 +50,10 @@ for (const [k, r] of Object.entries(ROUNDS)) Object.assign(MODES[k], { maps: [MO
 // the road of the thirteen giants (road.js): its own screen, its own maps; not one of the classic modes
 MODES.giantroad = { label: 'GIANT ROAD', short: 'Thirteen giants, one after the other · alone or together', kind: 'boss', map: 'gran' };
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
-// What the lobby and the online room offer: FEED THE BEAST (0), the GIANT ROAD (-2), a playlist of mini games (-1), or one classic mode of your choice (1 and up).
-export const gameLabel = (m) => (m === 0 ? 'GAME: FEED THE BEAST' : m === -2 ? 'GAME: GIANT ROAD' : m < 0 ? 'GAME: ★ MINI GAMES' : 'GAME: CLASSIC');
-export const nextGame = (m) => (m === 0 ? -2 : m === -2 ? -1 : m < 0 ? 1 : 0);
+// What the lobby and the online room offer: the beast games (0 up to MAIN), the GIANT ROAD (-2), a playlist of mini games (-1), or one classic mode of your choice (MAIN and up).
+export const MAIN = MODE_KEYS.indexOf('colossus');
+export const isClassic = (m) => m >= MAIN;
+export const gameLabel = (m) => (m === -2 ? 'GAME: GIANT ROAD' : m < 0 ? 'GAME: ★ MINI GAMES' : m < MAIN ? 'GAME: ' + MODES[MODE_KEYS[m]].label : 'GAME: CLASSIC');
+export const nextGame = (m) => (m === -2 ? -1 : m < 0 ? MAIN : m < MAIN - 1 ? m + 1 : m < MAIN ? -2 : 0);
 export const modeLabel = (m) => `${MODES[MODE_KEYS[m]].label}${{ ffa: '', team: ' · TEAMS', coop: ' · CO-OP' }[MODES[MODE_KEYS[m]].kind]}`;
-export const nextClassic = (m) => (m + 1 >= MODE_KEYS.length ? 1 : m + 1);
+export const nextClassic = (m) => (m + 1 >= MODE_KEYS.length ? MAIN : m + 1);

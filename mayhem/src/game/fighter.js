@@ -664,6 +664,7 @@ export class Fighter {
     const hit = (extra) => punchHit({ power, angular: this.pmAng, linear, gloves: this.buffs.gloves > 0, mult: this.def.power, ...extra });
     let first = this.punchHit.size === 0;
     const F = this.fin;
+    if (g.match?.rules?.beastHit?.(c, r, this)) { this.punchHit.add('beast'); return; }      // his chin lies there (bebeast.js)
     for (const o of g.fighters) {
       if (o === this || !o.alive || this.punchHit.has(o) || o.heldBy === this) continue;
       if (o.bodyDistance(c) - (o.bodyPad ?? 0) > r) continue;

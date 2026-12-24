@@ -432,3 +432,11 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 
 .feasthud .card img.cbelt { right: -20px; top: -17px; } .layer.title .hint { font: 19px 'Lilita One'; letter-spacing: .02em; color: var(--ink); background: var(--gold); padding: 5px 20px 8px; border-radius: 18px 22px 17px 23px; text-shadow: none; opacity: 1; width: max-content; box-shadow: var(--clay-shadow); }
 @media (max-height: 500px) { .layer.title .hint { font-size: 13px; padding: 2px 12px 4px; } }
+
+/* the sisters of FEED THE BEAST: one number a card, what it is made of behind it; whose turn it is */
+.kin { display: flex; align-items: center; gap: 7px; order: -1; height: 27px; } .kin b { font: 27px/1 'Lilita One'; color: #ffd34a; min-width: 21px; text-align: center; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; } .kin b.new { animation: bitein .35s cubic-bezier(.2, 1.8, .5, 1); }
+.kin span { display: flex; } .kin i { width: 21px; height: 21px; margin-right: -5px; border-radius: 50%; background: #f3dfbd center/118% no-repeat; box-shadow: 0 0 0 2px var(--w, var(--ink)); flex: none; } .kin i.tooth, .fly.tooth { background: #fff8ea; border-radius: 45% 45% 55% 55% / 30% 30% 90% 90%; } .kin i.tooth { width: 15px; margin-right: -1px; box-shadow: 0 0 0 2px var(--ink); } .fly.tooth { width: 46px; }
+.kinhud .card .claybar { display: none; } .kinhud .card .sig { margin: 5px 0 0; }
+.card.isbeast { outline: 5px solid #ff4a6a; outline-offset: 2px; animation: isbeast .6s ease-in-out infinite alternate; } @keyframes isbeast { to { outline-color: #ffd34a; } }
+.card.isbeast::before, .card.isnext::before { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); padding: 1px 11px 3px; border-radius: 11px; font: 14px 'Lilita One'; white-space: nowrap; } .card.isbeast::before { content: 'THE BEAST'; background: #ff4a6a; color: #fff; } .card.isnext::before { content: 'NEXT'; background: var(--cream); color: var(--ink); }
+@media (max-height: 500px) { .kin { height: 19px; gap: 4px; } .kin b { font-size: 19px; min-width: 14px; } .kin i { width: 15px; height: 15px; } .kin i.tooth { width: 11px; } .card.isbeast::before, .card.isnext::before { font-size: 10px; bottom: -12px; padding: 0 8px 2px; } } @media (prefers-reduced-motion: reduce) { .card.isbeast { animation: none; } }

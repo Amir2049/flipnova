@@ -87,6 +87,22 @@ const SCENARIOS = {
     // the seventh bite is the last
     S.fresh({ mode: 'feast', stage: 'cake' }); const G = MIZAN.game, r = G.match.rules, a = S.f(0), b = S.f(1); r.nextOpen = 99; r.bites.set(b, 6); a.gripN = 99; S.place(1, -2, 0); S.place(0, r.rimAt(Math.PI / 2) + 0.5, 0); a.lastHitBy = b; a.lastHitT = G.time; S.run(1.2);
     return { ok: G.match.state === 'roundEnd' && G.match.winner === b && G.match.result.how === 'feast', detail: G.match.state + ', won by ' + G.match.winner?.name + ' (' + G.match.result?.how + ')' };`,
+  // ---- BE THE BEAST (bebeast.js)
+  beast_turn: `
+    // whoever's turn it is leaps in by himself, is gone from the island, and comes back when the turn is over
+    S.fresh({ mode: 'bebeast', stage: 'cake' }); const G = MIZAN.game, R = G.match.rules; S.run(0.1); const r = R.rider, o = S.f(0) === r ? S.f(1) : S.f(0); S.run(3); const E = S.events().map((e) => e.type), inside = !r.alive && R.phase === 'play' && o.alive; o.invuln = 99;
+    R.t = R.T; let n = 0; while (!(R.rider === o && R.phase === 'play') && n++ < 400) S.run(1 / 60); S.run(1.2); return { ok: inside && E.includes('mode_leap') && E.includes('mode_go') && R.rider === o && r.alive && !o.alive, detail: 'inside ' + inside + ', then the other one rides ' + (R.rider === o) + ', the first is back ' + r.alive };`,
+  beast_bite: `
+    // hold PUNCH, let go: whoever stands on the stripe is eaten; whoever steps aside is not, the chin is stuck, and a fist on it is a tooth and a point
+    S.fresh({ mode: 'bebeast', stage: 'cake' }); const G = MIZAN.game, R = G.match.rules; S.run(0.1); const r = R.rider, o = S.f(0) === r ? S.f(1) : S.f(0), i = o === S.f(0) ? 0 : 1; S.run(3); R.B.a = Math.PI; R.B.cool = 99; o.invuln = 0; const z = -R.rimAt(Math.PI); S.place(i, 0, z + 2.5, 0); S.run(0.1); S.hold(1 - i, { punch: true }, 0.6); S.run(0.6); const ate = R.pts.get(r);
+    let n = 0; while (!(o.alive && o.grounded && R.B.mode === 'prowl') && n++ < 400) S.run(1 / 60); o.invuln = 0; S.place(i, 2.6, z + 3, 0); S.run(0.1); S.hold(1 - i, { punch: true }, 0.6); n = 0; while (R.B.mode !== 'stuck' && n++ < 60) S.run(1 / 60); const stuck = R.B.mode === 'stuck', safe = R.pts.get(r) === 1; const h = R.headAt(); S.place(i, h.x + 1.8, h.z, -1.57); S.hold(i, { punch: true }, 0.05); S.run(0.4);
+    return { ok: ate === 1 && stuck && safe && R.teeth.get(o) === 1 && R.pts.get(o) === 1 && !r.alive, detail: 'ate ' + ate + ', the second bite missed ' + safe + ' and stuck ' + stuck + ', teeth ' + R.teeth.get(o) };`,
+  beast_tricks: `
+    // the six tricks: each finds whoever stands still, and each has its warning first
+    const out = {}; for (const [st, d, off] of [['cake', 3, 0], ['volcano', 3, 0], ['jelly', 3, 0], ['ice', 2, 0], ['moon', 4, 0], ['desert', 4, 0]]) {
+      S.fresh({ mode: 'bebeast', stage: st }); const G = MIZAN.game, R = G.match.rules; S.run(0.1); const r = R.rider, o = S.f(0) === r ? S.f(1) : S.f(0), i = o === S.f(0) ? 0 : 1; S.run(3.2); R.B.a = Math.PI; R.B.cool = 0; o.invuln = 0; o.gripN = 99; const q = R.biteAt(d); S.place(i, q.x, q.z, st === 'jelly' ? Math.PI : 0); const hp = o.hp; S.run(0.1); const p0 = S.pos(i); S.hold(1 - i, { grab: true }, 0.1); S.run(R.K.tell + R.K.t + 0.3); const E = S.events().map((e) => e.type), p = S.pos(i);
+      out[st] = [R.K.name, E.includes('mode_tell') && E.includes('mode_trick'), R.pts.get(r) > 0 ? 'eaten' : o.dazed || o.state === 'ko' || E.includes('mode_dazed') ? 'dazed' : o.hp < hp ? 'hurt' : Math.hypot(p[0] - p0[0], p[2] - p0[2]) > 0.8 ? 'moved' : 'nothing']; }
+    return { ok: Object.values(out).every((x) => x[1] && x[2] !== 'nothing'), detail: JSON.stringify(out) };`,
   colossus_stand: `
     // nobody brings him down: the round is his
     S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 22; S.run(1.4); const t0 = G.time; let n = 0; while (G.match.state === 'fight' && n++ < 1200) S.run(1 / 60);
