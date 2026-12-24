@@ -73,3 +73,8 @@ A friend's playtest note: the wrestlers' looks and the hitting are "not the best
 - `combat-design`: https://github.com/omer-metin/skills-for-antigravity @ e8dcf4e, Apache-2.0, LICENSE copied (SKILL.md and `references/sharp_edges.md` only). Used for: the hit reaction needs knockback and a readable flinch, not only damage.
 - `stylized-character`: merged from https://github.com/arjun988/blender-skills @ 7b6c2b1 (stylized-style, character-artist, body-proportions, facial-topology), MIT, LICENSE copied. Its Blender-MCP workflow is not used. Used for: one shared adult body grid (about four heads tall, V-taper, thick neck), shape language per character, and colour blocking by costume.
 - Looked at, not installed: `akillness/jeo-skills` game-feel, because it ships a Python validator and the markdown adds nothing over the one above.
+
+## Creative thinking (2026-12-24)
+The owner asked for skills for creative thinking, to find a big idea.
+- `pantarhei-brainstorm`: https://github.com/fairyanna85/pantarhei-brainstorm @ c9a0ce2, code MIT, method texts CC BY 4.0. A small, new repo (no stars). Cloned read-only outside the project, only its markdown and JSON read, nothing run, not copied here. Used for: `docs/specs/2026-12-24-ideas-session.md` (seven method cards, 41 ideas, judged only at the end).
+- `smixs/creative-director-skill` and `abagames/ai-builds-games-humans-refine`: found by search, access was not given in the session, so they were not read.

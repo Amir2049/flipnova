@@ -2,7 +2,7 @@
 // stands badly, comes up under whoever falls, chews with the legs still kicking, swallows, burps, and spits them back.
 // Looks and sounds only: it reads the rules and never changes them.
 import * as THREE from 'three';
-import { BeastMesh, POSE, pose0 } from '../render/beast.js';
+import { BeastMesh, BEAST_OF, POSE, pose0 } from '../render/beast.js';
 import { FEAST } from './feast.js';
 
 const _v = new THREE.Vector3(), wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }, up = (s) => String(s).toUpperCase(), DEEP = -7;
@@ -10,7 +10,7 @@ const YUM = ['CHOMP!', 'GULP!', 'YUM!', 'CRUNCH!', 'MUNCH!'];
 
 export class FeastFx {
   constructor(fx) {
-    this.fx = fx; this.g = fx.g; this.R = fx.R; const L = this.g.belly?.look || {}; this.beast = new BeastMesh(L.skin, L.hat); fx.root.add(this.beast.root); this.T = pose0(); this.P = this.beast.P; this.t = 0; this.eat = null; this.spit = 0; this.lump = -1; this.blink = 2; this.lick = 4; this.burpT = 0; this.n = 0; this.said = {}; this.marks = new Map(); this.rings = []; this.hello = 1.5; this.dive = false;
+    this.fx = fx; this.g = fx.g; this.R = fx.R; const L = this.g.belly?.look || {}; this.beast = new BeastMesh(L.skin, L.hat, BEAST_OF[this.g.arena?.mapId] || 'worm'); fx.root.add(this.beast.root); this.T = pose0(); this.P = this.beast.P; this.t = 0; this.eat = null; this.spit = 0; this.lump = -1; this.blink = 2; this.lick = 4; this.burpT = 0; this.n = 0; this.said = {}; this.marks = new Map(); this.rings = []; this.hello = 1.5; this.dive = false;
     const S = this.R.spot(this.R.B.a, FEAST.out); Object.assign(this.P, { x: S.x, z: S.z, y: -9 });
     this.ringG = new THREE.RingGeometry(0.86, 1, 56); this.dotG = new THREE.CircleGeometry(0.16, 24); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(this.ringG, new THREE.MeshBasicMaterial({ color: 0xff4a6a, transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2; fx.root.add(m); this.rings.push(m); }
   }
