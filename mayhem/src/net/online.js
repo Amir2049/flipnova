@@ -222,6 +222,7 @@ export class Online {
     }
     if (!this.on || this.ls !== L) return;
     if (n) { this.stallT = 0; if (this.waiting) { this.waiting = null; this.ui.netNote('', 0); } g.render(Math.min(0.1, real)); return; }
+    if (this.guest && this.pendRoom && this.stallT > 0.7) { this._toTable(); return; }      // the host is back in the room already: his last buttons are never coming
     this.stallT += real; if (this.acc > 0.1) this.acc = 0.1; if ((this.resendT = (this.resendT || 0) + real) > 0.03) { this.resendT = 0; L.sample(this.local()); L.flush(); } this.ui.update(real); if (!this.on || this.stallT <= 0.7) return;
     // somebody's buttons are missing: say whose, and how long this goes on
     const who = L.missing.filter((s) => s !== this.me), away = !this.guest && who.map((s) => this.at(s)).find((l) => l?.away), left = Math.ceil(away ? PATIENCE - away.quiet : STUCK - this.stallT), text = this.lostT ? `YOUR LINE WAS CUT: COMING BACK… ${Math.max(0, PATIENCE + 6 - this.lostT)}` : this.guest && this.links[0]?.quiet >= 3 ? 'YOUR LINE IS SILENT…' : `WAITING FOR ${who.includes(0) ? this.nameOf(0) : who.map((s) => this.nameOf(s)).join(' AND ') || '…'}${this.stallT > 4 && !this.guest ? '… ' + Math.max(0, left) : '…'}`;

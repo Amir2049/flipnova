@@ -11,6 +11,11 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 export const onlineUi = {
   /** draws whatever the connection is doing now */
+  /** a friend's fighter, or an empty frame until his clay has arrived (loading in two steps) */
+  _face1(img, ck, pal) {
+    const A = this.g.assets; if (A.whole || ['h', 'b', 'a', 'l'].every((p) => A.chars[partOf(ck, p)])) { img.src = this.portrait(ck, pal); return; }
+    img.style.visibility = 'hidden'; if (this._faceWait) return; this._faceWait = A.all().then(() => { this._faceWait = null; if (this.mode === 'online') this.onlineRoom(); }, () => { this._faceWait = null; });
+  },
   onlineRoom() {
     const N = this.g.net, L = this.layers.lobby, S = N.state; if (this.mode === 'workshop' && S === 'room') return; if (this.mode === 'workshop') this._wsClose(); this.mode = 'online'; const was = this._drew === S && this.nav ? this.nav.i : -1; L.innerHTML = ''; let bs = [], mineBs = []; if (this._drew !== S) { this._drew = S; this.deafUntil = performance.now() + 900; if (S === 'room' || S === 'queue') this.hushUntil = performance.now() + 900; }      // a punch still being thrown must not press anything here
     const typing = document.activeElement?.classList?.contains('netin') ? document.activeElement.dataset.k : null;
@@ -30,7 +35,7 @@ export const onlineUi = {
       N.slots.forEach((s, i) => {
         const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'P' + (i + 1))); if (N.score.some(Boolean)) d.append(el('div', 'stars', '★ ' + (N.score[i] || 0))); if (s?.away) d.classList.add('away'); if (N.belt?.seat === i) { const I = el('img', 'cbelt'); I.src = this.beltPic(N.belt.n); I.alt = 'wears the belt'; d.append(I); }
         if (s) {
-          const ck = this.slotKey(s), C = charDef(ck), sig = SIGNATURES[partOf(ck, 'h')], img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', sig.name), el('small', '', sig.tip)); d.append(sg);
+          const ck = this.slotKey(s), C = charDef(ck), sig = SIGNATURES[partOf(ck, 'h')], img = el('img'); this._face1(img, ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', sig.name), el('small', '', sig.tip)); d.append(sg);
           if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ ...(k === 'char' ? this.turnChar(s, by) : this.turnPal(s, by)), ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ...(s.mix ? [] : [['🎨', 'pal', 4, 1, 'colour']])]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); mineBs.push(b); } const w = el('button', 'netb', '🛠'); w.setAttribute('aria-label', 'build a fighter'); w.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: false }); this.workshop('online'); }; r.append(w); mineBs.push(w); d.append(r); }
           const rd = el(mine ? 'button' : 'div', 'ready' + (s.ready ? ' on' : ''), s.away ? 'line cut…' : s.ready ? 'READY!' : mine ? 'I AM READY' : 'choosing…'); if (mine) rd.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: !s.ready }); }; if (mine) mineBs.unshift(rd); d.append(rd);
         }

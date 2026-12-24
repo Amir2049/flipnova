@@ -52,5 +52,7 @@ Unit tests: `tests/bebeast.test.mjs`, `tests/wishes.test.mjs`, `tests/raise.test
 
 **Online** (two pages, a bad line, `mizan/online.mjs`): all three stay equal, 41 of 41 fingerprints each; RAISE YOUR BEAST was compared through the bell and into the rodeo.
 
+**Two old faults found on the way** (both are in the published 5.0 too): a friend's fighter whose model had not arrived yet broke the online room (now an empty frame until it is there), and a guest who missed the host's last message stayed in a match that was over (now he follows the host back to the room). Three friends, `mizan/friends.mjs --n 3 --mode 3 --loss 0.3`: pass.
+
 **Not known:** no person has played any of the three, and none has run on a real phone.
 
