@@ -24,6 +24,11 @@ export const miniUi = {
     if (!g.practice) E.append(this._board()); this.layers.hud.append(E); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none'; this.countdown = m.introT - 0.4;
     if (!g.attract) g.minis?.saw(g.settings.mini); this._keysOn();
   },
+  /** what stands on a card in this game: only what decides it */
+  miniText(f, R) {
+    const k = this.g.settings.mini; if (k === 'pin') return '♥'.repeat(Math.max(0, f.lives)) || '✕'; if (k === 'puck') return ''; if (k === 'hunt') return f === R.rider ? '' : '♥'.repeat(Math.max(0, f.lives)) || '✕'; if (k === 'hill') return String(Math.max(0, R.hold - R.remaining.get(f)));
+    if (k === 'race') { const L = [...this.g.fighters].sort((a, b) => R.placeOf(b) - R.placeOf(a)); return ['1st', '2nd', '3rd', '4th'][L.indexOf(f)]; } return R.cardText(f);
+  },
   _cardAway() { const E = this.cardEl; if (!E) return; this.cardEl = null; E.classList.add('bye'); setTimeout(() => E.remove(), 220); },
   /** on a phone only the buttons that do something in this game */
   _keysOn() {
@@ -34,7 +39,7 @@ export const miniUi = {
   gamePick(P) {
     this.pickEl?.remove(); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none'; const N = this.g.net, mine = !P.bot && (!N?.on || P.who.slot === N.me);
     const E = (this.pickEl = el('div', 'pick games interactive')); E.style.setProperty('--pcol', hex(P.who.color)); E.append(this._board(this.g.match.result?.winners || (this.g.match.result?.team !== undefined ? this.g.fighters.filter((f) => f.team === this.g.match.result.team) : [this.g.match.winner])));
-    const h = el('div', 'ph', `<img src="${this.portrait(P.who.charKey, this.pals?.[P.who.slot] ?? 0)}"><span><b></b> ${mine ? 'is last: <u>pick the next game!</u>' : 'is last and picks the next game'}</span>`); h.querySelector('b').textContent = P.who.name; E.append(h);
+    const h = el('div', 'ph', `<img src="${this.portrait(P.who.charKey, this.pals?.[P.who.slot] ?? 0)}"><span><b></b> ${P.who.name === 'YOU' ? 'are' : 'is'} last${mine ? ': <u>pick the next game!</u>' : ' and picks the next game'}</span>`); h.querySelector('b').textContent = P.who.name; E.append(h);
     const row = el('div', 'cards'); P.cards.forEach((k, i) => { const T = MINIS[k], c = el('div', 'tw', `<i>${T.icon}</i><b>${T.name}</b><small>${T.line}</small>`); c.style.setProperty('--tc', T.color); c.onclick = () => { if (N?.on) { if (P.who.slot === N.me) N.cmd({ k: 'pick', i }); } else if (!P.bot) P.choose(i); }; row.append(c); });
     E.append(row, el('div', 'pt', '<i></i>')); this.layers.hud.append(E); this.pickState = '';
   },

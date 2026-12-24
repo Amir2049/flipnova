@@ -347,7 +347,7 @@ export class Fighter {
     else if (ev === 'fire') {
       this.anim.faces.clear(); this.anim.faces.push(this.P.face.go, S.dur + 0.2, 6);
       this.stats.sigs = (this.stats.sigs || 0) + 1; g.sigs.counts[this.sigKey] = (g.sigs.counts[this.sigKey] || 0) + 1;
-      if (this.colossus) g.climbs.shake(this, MEGA.shake); else g.ui?.toast?.(this, S.name + '!', 'sig');
+      if (this.colossus) g.climbs.shake(this, MEGA.shake); else if (!g.mini || !this.isBot) g.ui?.toast?.(this, S.name + '!', 'sig');
       g.log('sig', { who: this.name, move: this.sigKey, u: +q.u.toFixed(2), mega: this.isMega });
       this.action = null; if (this.isMega && g.arena.slabs) g.arena.slabs.mega(this, S.mark?.(this, g) || []); S.start?.(this, g, q.u);
     } else if (ev === 'end') S.end?.(this, g, q.u);

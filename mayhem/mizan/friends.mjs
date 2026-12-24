@@ -16,7 +16,7 @@ await P[0].goto(q(net === 'local' ? 'code=' + room : '')); await until(P[0], () 
 await Promise.all(Array.from({ length: n - 1 }, () => 0).map(async (_, i) => { await new Promise((r) => setTimeout(r, i * 400)); await open(code); })); const names = ['Ali', 'Omar', 'Mona', 'Zizo'];
 for (const p of P) say(await until(p, (n) => MIZAN.game.net.state === 'room' && MIZAN.game.net.slots.length === n, 40000, n), `in the room with ${n} seats: ${JSON.stringify(await p.evaluate(() => [MIZAN.game.net.me, MIZAN.game.net.w?.kind]))}`);
 const ready = async (list) => { for (const p of list) await p.evaluate((nm) => { const N = MIZAN.game.net; N.setSlot({ name: nm[N.me], char: (N.me * 4 + 1) % 13, ready: true }); }, names); return until(P[0], () => MIZAN.game.net.canStart, 8000); };
-await P[0].evaluate(([m]) => MIZAN.game.net.setOpts({ mode: m, bots: 1, boss: 2 }), [+arg('mode', 0)]);
+await P[0].evaluate(([m]) => MIZAN.game.net.setOpts({ mode: m, bots: 1, boss: 2 }), [+arg('mode', -1)]);
 if (shots) { await P[0].evaluate(() => MIZAN.game.net.setSlot({ name: 'Ali' })); await P[1].evaluate(() => MIZAN.game.net.setSlot({ name: 'Omar', ready: true })); await P[1].waitForTimeout(400); for (const [w, h] of [[1280, 720], [844, 390], [667, 375]]) { await P[0].setViewportSize({ width: w, height: h }); await P[0].waitForTimeout(700); await P[0].screenshot({ path: `${shots}/room${n}_${w}.png` }); } await P[0].setViewportSize({ width: 420, height: 236 }); }
 say(await ready(P), 'everybody is ready'); await P[0].evaluate(() => MIZAN.game.net.start());
 for (const p of P) say(await until(p, () => MIZAN.game.net.on, 40000), 'the match started'); for (const p of P) await mash(p);

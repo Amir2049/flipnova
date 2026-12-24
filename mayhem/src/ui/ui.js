@@ -444,6 +444,7 @@ export class UI {
   /** one headline at a time (hype.js): a better story takes over, a smaller one is dropped */
   hype(h, f) {
     if (this.g.attract || !this.hypeEl || (this.hypeT > 0.5 && h.p < this.hypeP)) return;
+    if (this.g.mini && (h.p < 7 || this.g.match?.state !== 'fight' || (this.bannerT > 0.25 && h.p < 12))) return;      // a mini game is half a minute: only what matters, and one thing at a time
     const E = this.hypeEl; E.className = 'hype'; void E.offsetWidth; E.className = 'hype on p' + Math.min(3, Math.floor(h.p / 3));
     E.style.setProperty('--c', f ? hex(f.color) : '#ffe25a');
     E.innerHTML = (f ? `<img src="${this.portrait(f.charKey, this.pals?.[f.slot] ?? 0)}">` : '') + `<div><b>${h.text}</b>${h.sub ? `<small>${h.sub}</small>` : ''}</div>`;
@@ -626,8 +627,8 @@ export class UI {
       const hp = Math.max(0, f.state === 'dead' ? 0 : f.hp / 1000);
       const bar = c.querySelector('.bar i');
       if (bar) { bar.style.width = (hp * 100).toFixed(0) + '%'; bar.className = hp < 0.3 ? 'low' : hp < 0.6 ? 'mid' : ''; }
-      const rules = m.rules, txt = rules?.cardText(f);
-      const G = f.ghost, back = G && RETURNS.has(rules?.key) && !g.ghosts.back.has(f), lv = G ? `<span class="gst">👻${back ? '●'.repeat(Math.min(GHOST.need, G.hits)) + '○'.repeat(Math.max(0, GHOST.need - G.hits)) : ''}</span>` : txt ? `<span class="mscore">${txt}</span>` : Array.from({ length: rules?.lives ?? g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
+      const rules = m.rules, txt = g.mini ? this.miniText(f, rules) : rules?.cardText(f);
+      const G = f.ghost, back = G && RETURNS.has(rules?.key) && !g.ghosts.back.has(f), lv = G ? `<span class="gst">👻${back ? '●'.repeat(Math.min(GHOST.need, G.hits)) + '○'.repeat(Math.max(0, GHOST.need - G.hits)) : ''}</span>` : txt ? `<span class="mscore">${txt}</span>` : Array.from({ length: (rules?.lives ?? g.settings.lives) > 5 ? 0 : rules?.lives ?? g.settings.lives }, (_, k) => `<b class="${k < f.lives ? '' : 'gone'}"></b>`).join('');
       if (c.dataset.lv !== lv) { c.dataset.lv = lv; c.querySelector('.lives').innerHTML = lv; }
       c.querySelector('.wins').textContent = '★'.repeat(m.wins.get(f) || 0);
       c.querySelector('.buffs').textContent = (f.buffs.gloves > 0 ? '🥊' : '') + (f.buffs.bombs > 0 ? '💣×3' : '');
@@ -651,7 +652,7 @@ export class UI {
       { const n = rules?.sigOf?.(f)?.name || f.S.name; if (c.dataset.sk !== n) { c.dataset.sk = n; c.querySelector('.sig b').textContent = n; } }
     });
     if (m.rules?.clayRules) this._clayHud(m, dt);
-    const left = m.rules?.clockLeft ?? Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
+    const left = m.rules?.clockLeft ?? Math.max(0, (m.rules?.length ?? g.mini?.time ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
     this.timerEl.textContent = m.rules?.coop ? m.rules.cardText() : m.rules?.teams ? `${m.rules.teamScore[0]} : ${m.rules.teamScore[1]}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     this.timerEl.classList.toggle('hurry', left < 15); const sec = Math.ceil(left);
     if (left < 10 && left > 0 && m.state === 'fight' && sec !== this._lastSec) { this.timerEl.classList.remove('beat'); void this.timerEl.offsetWidth; this.timerEl.classList.add('beat'); if (sec <= 5 && !g.attract && this.timerEl.style.visibility !== 'hidden') g.audio.play('countdown_tick', { vol: 0.5, pitch: 1.35 - sec * 0.05 }); } this._lastSec = sec;

@@ -22,7 +22,7 @@ export const beastUi = {
   _faceOf(slot) { const i = this.g.fighters.findIndex((x) => x.slot === slot), f = this.g.fighters[i]; return f ? this.portrait(f.charKey, this.pals?.[i] ?? 0) : ''; },
   _turnHud(R, dt) {
     const next = R.phase ? R.next() : null; this.g.fighters.forEach((f, i) => {
-      const c = this.cards[i]; if (!c) return; this._kinRow(c, f, R.pts.get(f), [...R.eaten.get(f), ...Array(R.teeth.get(f)).fill('t')]);
+      const c = this.cards[i]; if (!c) return; if (R.hunt) { const t = this.miniText(f, R) + '|' + (f === R.rider ? R.eaten.get(f).join() : ''); if (c.dataset.kn !== t) { c.dataset.kn = t; c.querySelector('.kin b').textContent = t.split('|')[0]; c.querySelector('.kin span').innerHTML = f === R.rider ? R.eaten.get(f).slice(-6).map((b) => `<i style="background-image:url(${this._faceOf(b)})"></i>`).join('') : ''; } } else this._kinRow(c, f, R.pts.get(f), [...R.eaten.get(f), ...Array(R.teeth.get(f)).fill('t')]);
       const on = f === R.rider, s = on ? 'beast' : R.hunt ? 'had' : R.left.includes(f) ? (f === next ? 'next' : 'wait') : 'had'; if (c.dataset.tu !== s) { c.dataset.tu = s; c.classList.toggle('isbeast', on); c.classList.toggle('isnext', s === 'next'); } c.classList.toggle('lead', R.top === f);
     }); this._turnTip(R, dt);
   },

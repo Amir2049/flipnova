@@ -30,7 +30,7 @@ export class BeBeast extends Feast {
     Object.assign(this.B, { a: Math.PI, mode: 'change', ext: 0, c: 0, cool: 0 }); this.meals = 0;
   }
   get respawnTime() { return TURN.chew + TURN.spit; }
-  get lives() { return this.hunt ? 1 : 99; }
+  get lives() { return this.hunt ? 2 : 99; }
   get clockLeft() { return this.phase === 'play' ? Math.max(0, this.T - this.t) : this.T; }
   setup(env) { super.setup(env); this.kind = env.beast?.() || 'worm'; this.K = TRICKS[this.kind]; }
   _fit(f, size = 0) { super._fit(f, size); this.score.set(f, this.pts?.get(f) || 0); }
@@ -38,7 +38,7 @@ export class BeBeast extends Feast {
   _first() { let b = null; for (const f of this.fighters) { const n = this.pts.get(f), m = b ? this.pts.get(b) : 0; if (n > m || (b && f === this.top && n === m)) b = f; } return b; }
   /** who is next: whoever has most, so that the last one to go is the one who has to catch up */
   next() { if (this.hunt) return this.left.slice().sort((a, b) => (this.env.stars?.(a) || 0) - (this.env.stars?.(b) || 0) || !!a.isBot - !!b.isBot || this.draw.indexOf(a) - this.draw.indexOf(b))[0]; return this.left.slice().sort((a, b) => this.pts.get(b) - this.pts.get(a) || this.draw.indexOf(a) - this.draw.indexOf(b))[0] || null; }
-  canRespawn(f) { return f !== this.rider && !this.hunt; }
+  canRespawn(f) { return f !== this.rider && (!this.hunt || f.lives > 0); }
 
   // ------------------------------------------------------------------ whose turn
   _change() {
@@ -64,7 +64,7 @@ export class BeBeast extends Feast {
     if (this.phase === 'change') { this._changing(dt); return; }
     this._ride(dt);
     if (this.hunt) {
-      const L = this.fighters.filter((f) => f !== this.rider && f.alive); if (L.length !== this.leftN) { if (L.length === 1 && this.leftN > 1) this.events.push({ type: 'lastone', f: L[0] }); this.leftN = L.length; }
+      const L = this.fighters.filter((f) => f !== this.rider && (f.alive || f.lives > 0)); if (L.length !== this.leftN) { if (L.length === 1 && this.leftN > 1) this.events.push({ type: 'lastone', f: L[0] }); this.leftN = L.length; }
       if (!L.length) return { winner: this.rider, how: 'hunt' }; if (this.t >= this.T && B.mode !== 'strike' && B.mode !== 'trick') return { winner: L[0], winners: L, how: 'escaped' }; return;
     }
     if (this.t >= this.T && B.mode !== 'strike' && B.mode !== 'trick') { if (this.left.length) this._change(); else return { winner: this._winner(), how: 'turns' }; }

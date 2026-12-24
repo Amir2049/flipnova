@@ -24,8 +24,8 @@ export class Wishes extends Feast {
   }
   get win() { return 1e9; }                        // (bites do not end it: points do)
   setup(env) {
-    super.setup(env); this.kind = env.beast?.() || 'worm'; this.W = this.winAt ? { ...WISH[this.kind], win: this.winAt } : WISH[this.kind]; const id = this.W.id; this.goldT = this.W.gold || 0;
-    if (id === 'fish') { this.nextOpen = 5; } else if (id === 'dance') this.spotL = { x: 0, z: 2, r: this.W.r, to: null, t: 0, on: null }; else if (id === 'lamp') this.lamp = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, on: null, was: null, wait: 0, t: 0, lies: true };
+    super.setup(env); this.kind = env.beast?.() || 'worm'; this.W = this.winAt ? { ...WISH[this.kind], win: this.winAt, person: 0 } : WISH[this.kind]; const id = this.W.id; this.goldT = this.W.gold || 0;
+    if (this.winAt && id !== 'fish') this.nextOpen = 1e9; if (id === 'fish') { this.nextOpen = 5; } else if (id === 'dance') this.spotL = { x: 0, z: 2, r: this.W.r, to: null, t: 0, on: null }; else if (id === 'lamp') this.lamp = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, on: null, was: null, wait: 0, t: 0, lies: true };
   }
   get peaceful() { return this.W && this.W.id !== 'people' && this.W.id !== 'face'; }      // nobody turns into a giant while there is something to carry
   _fit(f, size = 0) { super._fit(f, size); this.score.set(f, this.pts?.get(f) || 0); }
@@ -38,7 +38,7 @@ export class Wishes extends Feast {
   // ------------------------------------------------------------------ somebody went in
   onDied(f, killer) {
     const before = this.bites.size ? new Map(this.bites) : null, was = this.wanted === f, p = f.lastPos || f.center(); this._drop(f, true); super.onDied(f, killer); let by = null, k = 1; if (before) for (const [o, n] of this.bites) if (n > before.get(o)) { by = o; k = n - before.get(o); }
-    if (this.starving && k > 1) k = 1; if (by) this.add(by, (was ? this.W.wanted : this.W.person) * k, was ? 'wanted' : 'person', { x: p.x, z: p.z }); this.score.set(f, this.pts.get(f)); if (was) { this.last = f; this.wanted = null; this.wantT = 1.6; }
+    if (this.starving && k > 1) k = 1; if (by && (was || this.W.person)) this.add(by, (was ? this.W.wanted : this.W.person) * k, was ? 'wanted' : 'person', { x: p.x, z: p.z }); this.score.set(f, this.pts.get(f)); if (was) { this.last = f; this.wanted = null; this.wantT = 1.6; }
   }
   /** a blow makes him let go */
   onHit(f, by, dmg, cause) { super.onHit(f, by, dmg, cause); if (by !== f && dmg >= 20) this._drop(f); }

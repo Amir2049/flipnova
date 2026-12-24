@@ -254,7 +254,7 @@ export class Hockey extends RulesBase {
   mask(inp) { inp.bomb = false; inp.grab = false; return inp; }
   setup(env) {
     super.setup(env);
-    this.home = P(this.L.flag); this.goals = this.L.goals;
+    this.home = P(this.L.flag); const w = this.wide || 0; this.goals = this.L.goals.map((g) => ({ ...g, z: [g.z[0] - w, g.z[1] + w] }));
     this.goals.forEach((g, t) => env.goal(g, TEAM_COLORS[1 - t]));     // goal t is where team t scores: painted in the defenders' colour
     this.puck = env.ball('puck', this.home);
   }
@@ -269,7 +269,7 @@ export class Hockey extends RulesBase {
     if (this.puckT >= 0 && (this.puckT -= dt) < 0) { pk.remove(); this.respawnPuckT = 3.0; }
     if (pk?.lost && this.respawnPuckT < 0) { pk.remove(); this.respawnPuckT = 3.0; }
     if (this.respawnPuckT >= 0 && (this.respawnPuckT -= dt) < 0) { this.puck = this.env.ball('puck', this.home); this.events.push({ type: 'puck' }); }
-    if (ctx.timeUp) return this._teamBest();
+    if (ctx.timeUp) { const p = this.half && this.teamScore[0] === this.teamScore[1] && !pk.dead ? pk.pos() : null, G = (t) => (this.goals[t].x[0] + this.goals[t].x[1]) / 2; return p ? this._teamWin(Math.abs(G(0) - p.x) < Math.abs(G(1) - p.x) ? 0 : 1) : this._teamBest(); }      // half: no goal? whoever has the puck on his side loses
   }
   botGoal(f) {
     const pk = this.puck; if (!pk || pk.dead) return null;
@@ -396,6 +396,8 @@ export class Race extends RulesBase {
     if (this.endT >= 0 && ((this.endT -= dt) <= 0 || this.finished.length >= this.fighters.length)) return { winner: this.finished[0] };
     if (ctx.timeUp) return { winner: this.finished[0] || this._best((f) => this.prog.get(f)) };
   }
+  /** bigger is further on: the regions touched, and how near the next one is */
+  placeOf(f) { const i = this.finished.indexOf(f); if (i >= 0) return 1e6 - i; const n = this.prog.get(f), c = f.center(); return n + 0.9 * Math.max(0, 1 - flat(c, this.pts[(n + 1) % this.N]) / 40); }
   cardText(f) { return this.finished.includes(f) ? `#${this.finished.indexOf(f) + 1}` : `L${Math.min(this.laps, Math.floor(this.prog.get(f) / this.N) + 1)}/${this.laps}`; }
   botGoal(f) { const p = this.pts[(this.prog.get(f) + 1) % this.N]; return { to: p, speed: 1, run: true }; }
 }

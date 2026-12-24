@@ -471,3 +471,9 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
   .gcard { padding: 4px 10px 5px 5px; gap: 9px; border-radius: 15px; } .gcard > i { width: 36px; height: 36px; font-size: 19px; } .gcard b { font-size: 14.5px; } .gcard small { font-size: 11px; } .ggrid { gap: 6px 9px; max-height: 60vh; margin: 5px 0 8px; } .gamespanel { padding: 10px 18px 12px; } .gamespanel h2 { font-size: 24px; margin: 0; } .gamespanel .netsub { font-size: 12px; margin: 0; }
   .merow img { width: 118px; height: 118px; } .mename { font-size: 24px; margin-top: 10px; } .mesig { font-size: 12px; margin-bottom: 8px; } .merow .netb { width: 52px; height: 52px; }
 }
+/* what was caught flies to the card as itself, not as a plain disc */
+.fly.fishy, .fly.buzz, .fly.buzz.gold { background: none; border: 0; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 46px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); } .fly.fishy::after { content: '🐟'; } .fly.buzz::after { content: '🪰'; } .fly.buzz.gold { font-size: 58px; } .fly.buzz.gold::after { content: '✨'; }
+@media (max-height: 500px) { .fly.fishy, .fly.buzz { width: 42px; height: 42px; font-size: 32px; } .fly.buzz.gold { width: 48px; height: 48px; font-size: 40px; } }
+/* the stars and the cards of the pick stand alone: the match cards step back, and so does the news when the match is over */
+.hud:has(.pick.games) > :is(.hud-top, .timer, .feed), .hud:has(.minicard) > .timer { opacity: 0; } .hud > .hud-top { transition: opacity .2s; }
+#ui:has(.results.on) .hud > :is(.feed, .banner, .hype, .timer) { opacity: 0; }

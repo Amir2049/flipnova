@@ -31,7 +31,7 @@ export class HeadsFx {
         const L = this._made(f); L.q.copy(f.model.quaternion); L.dangle.reset(); this.fx.skin(f); A.play('pop', { pos: at, vol: 1, pitch: 0.5 }); A.play('splat', { pos: at, vol: 0.9, pitch: 0.9 }); g.hitStop?.(0.07); g.camera.shake(0.3); V.stars({ x: at.x, y: at.y + 0.6, z: at.z }, 6); V.chunks(at.x, at.y + 0.6, at.z, f.clayColor('body'), 7);
         f.anim.faces.push('jawdrop', 1.4, 9); for (const o of g.fighters) if (o !== f && o.isBot && o.emo) o.emo.laugh = Math.max(o.emo.laugh, 0.9);
         const b = e.by; if (e.big) ui?.hype?.({ p: 15, key: 'bighead', text: 'HIS HEAD CAME OFF!', sub: 'put it on: his colossal move is yours, once' }, f);
-        else if (!this.said || me || (b && !b.isBot)) ui?.hype?.({ p: 9, key: 'headoff', text: me ? 'YOU LOST YOUR HEAD!' : 'HEAD OFF!', sub: me ? 'run and get it back' : `take it, it is ${f.name}'s` }, f); this.said = true;
+        else if (me || !g.mini && (!this.said || (b && !b.isBot))) ui?.hype?.({ p: 9, key: 'headoff', text: me ? 'YOU LOST YOUR HEAD!' : 'HEAD OFF!', sub: me ? 'run over it' : `take it, it is ${f.name}'s` }, f); this.said = true;
         if (me) { ui?.toast?.(f, 'GET YOUR HEAD!', 'dmg'); g.rumble?.(f, 1, 240); } return true; }
       case 'hatsoff': A.play('crate_hit', { pos: at, vol: 0.9, pitch: 0.8 }); A.play('pop', { pos: at, vol: 0.9, pitch: 0.7 }); V.stars({ x: at.x, y: at.y + 0.9, z: at.z }, 5); this.fx.skin(f); return true;
       case 'headbump': A.play('bomb_bounce', { pos: e, vol: 0.75 / e.k, pitch: 0.9 + 0.15 * e.k }); { const L = this._made(f); L.land = 1; } V.puff(e.x, e.y - 0.15, e.z, { count: 3, color: 0xd9c49a, size: 0.18, speed: 1.3, flat: true }); return true;

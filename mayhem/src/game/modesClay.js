@@ -159,7 +159,7 @@ export class FreezeTag extends RulesBase {
     if (runners.length && runners.every((f) => this.frozen.has(f) && f.alive)) return { winner: it };
     if (this.clock >= this.length || ctx.timeUp) { for (const f of this.frozen) f.buffs.frozen = 0; return { winner: this._best((f) => (f === it ? -1 : this.score.get(f) + (this.frozen.has(f) ? 0 : 0.5))) }; }
   }
-  cardText(f) { return f === this.it ? 'IT' : this.frozen.has(f) ? '❄' : String(this.score.get(f)); }
+  cardText(f) { return f === this.it ? 'IT' : this.frozen.has(f) ? '❄️' : String(this.score.get(f)); }
   botGoal(f) {
     if (f === this.it) { let best = null, bd = 1e9; const c = f.center(); for (const o of this.fighters) { if (o === f || this.frozen.has(o) || !o.alive) continue; const d = Math.hypot(o.center().x - c.x, o.center().z - c.z); if (d < bd) { bd = d; best = o; } } return best ? { to: best.center(), speed: 1 } : null; }
     const c0 = f.center(), ice = [...this.frozen].sort((a, b) => Math.hypot(a.center().x - c0.x, a.center().z - c0.z) - Math.hypot(b.center().x - c0.x, b.center().z - c0.z))[0];
