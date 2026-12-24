@@ -73,7 +73,7 @@ export class Game {
     this.manual = false;
     this.perf = { frames: [], sim: [], render: [] };
     this.album = new Album(); this.road = new RoadBook(); this.album.road = this.road; this.workshop = new Workshop(this.album, this.road);
-    this.minis = new MiniBook(); this.album.book = this.minis; this.practice = false; this.belly = new Belly(); this.belt = new Belt(); this.belt.open = (c) => this.workshop.open(c); this.workshop.belt = this.belt; this.beltMesh = new BeltMesh(); this.couch = null;      // couch: who wears it among the people on this screen
+    this.minis = new MiniBook(); this.album.book = this.workshop.book = this.minis; this.practice = false; this.belly = new Belly(); this.belt = new Belt(); this.belt.open = (c) => this.workshop.open(c); this.workshop.belt = this.belt; this.beltMesh = new BeltMesh(); this.couch = null;      // couch: who wears it among the people on this screen
   }
 
   async init(onProgress) {
@@ -345,6 +345,7 @@ export class Game {
       const P = m.pick, key = P.step(dt, P.bot ? {} : this.input.read(this.devices.get(P.who) || ''));
       if (key && P.game) { m.lastPicker = P.who.slot; m.pick = null; this.log('picked', { who: P.who.name, key }); this._nextParty(key); return; } if (key) { m.pick = null; this._twist(key, P.who); }
     } else m.t += dt;
+    if (m.state === 'intro' && this.mini && !m.pick && !this.attract) this._ready(m);
     if (m.state === 'intro' && m.t > m.introT) { m.state = 'fight'; this.ui?.fight?.(); this.log('fight'); }
     else if (m.state === 'fight') {
       m.roundT += dt;
@@ -365,6 +366,12 @@ export class Game {
         else { if (this.attract && champ) for (const k of m.wins.keys()) m.wins.set(k, 0); this.startRound(); }
       }
     }
+  }
+
+  /** the card before a game: whoever has read it presses PUNCH or JUMP; when all the people have, it starts at once */
+  _ready(m) {
+    m.set ||= new Map(); let n = 0, all = 0; for (const f of this.fighters) { const d = this.devices.get(f); if (f.isBot || !d) continue; n++; const i = this.input.read(d) || {}, on = !!(i.punch || i.jump), was = m.set.get(f); if (was === 'yes') { all++; continue; } if (!on) m.set.set(f, 'up'); else if (was === 'up') { m.set.set(f, 'yes'); all++; this.ui?.isSet?.(f); } }
+    if (n && all === n && m.t > MATCH.soon) m.introT = Math.min(m.introT, m.t + MATCH.go);
   }
 
   /** the maps a mode goes round, one a round */
@@ -398,7 +405,7 @@ export class Game {
     const K = this.lastKO;                                   // the blow that ended it, once more and slowly
     if (!this.attract && this.settings.replays && K && this.time - K.t < 0.5 && w && (!this.mini || champion(new Map([...m.wins].map(([f, n]) => [f, n + (f === w)])), this.settings.roundsToWin)) && (!res.coop || res.boss !== undefined)) this.later(REPLAY.wait, () => { if (this.match === m && m.state === 'roundEnd') this.replay.start(K.v, K.by, K.hitT, K.t); });
     if (this.mini && !w && res.team === undefined && m.rules.tied) { res = { ...res, winners: m.rules.tied, tie: true }; w = res.winners[0]; }      // level at the top: a star each
-    m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : this.mini ? 2.7 : 3.6; m.winner = w; m.result = res;
+    m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : this.mini ? MATCH.end : 3.6; m.winner = w; m.result = res;
     if (res.team !== undefined) {
       // a team win: every member gets the round and the hops
       for (const f of this.fighters) if (f.team === res.team && !f.enemy) { m.wins.set(f, m.wins.get(f) + 1); f.celebrate = true; }

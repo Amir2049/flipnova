@@ -38,3 +38,7 @@ test('the book: a stamp for the first win, kept on the device, and nothing stran
   const C = new MiniBook(S); assert.ok(C.has('gems')); assert.equal(C.d.won.gems, 2); for (const k of MINI_KEYS) C.win(k); assert.ok(C.all);
   m.set('mayhem.minis', '{"won":{"gems":"x","__proto__":5,"hunt":-3},"seen":[]}'); const D = new MiniBook(S); assert.equal(D.count, 0); m.set('mayhem.minis', 'not json'); assert.equal(new MiniBook(S).count, 0);
 });
+test('winning new games opens the parts of the other eight, the last of them before all twenty are won', async () => {
+  const { Workshop, START } = await import('../src/game/workshop.js'), mem = () => ({ getItem: () => null, setItem() {} }), W = new Workshop({ palsOf: () => [0] }, { medal: () => 0 }, mem()), B = new MiniBook(mem()); W.book = B; assert.equal(W.parts.length, START.length); const seen = [];
+  for (const k of MINI_KEYS) { const was = W.parts.length; B.win(k); const o = W.opened(B.count); if (o) { seen.push(o); assert.ok(W.open(o)); assert.equal(W.parts.length, was + 1); } else assert.equal(W.parts.length, was); } assert.equal(seen.length, 8); assert.equal(W.parts.length, 13);
+});

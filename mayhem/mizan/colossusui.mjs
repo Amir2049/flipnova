@@ -15,7 +15,7 @@ await page.evaluate(() => { MIZAN.ui.help(); }); await shot('2_help');
 check('the help fits its panel or scrolls', await page.evaluate(() => { const p = document.querySelector('.layer.help .panel'); return p.getBoundingClientRect().bottom <= innerHeight + 1; }));
 await page.evaluate((phone) => { MIZAN.ui.title(); if (phone) MIZAN.game.input.touch.active = true; MIZAN.ui.lobby(); MIZAN.step(2); }, phone); await shot('3_lobby');
 if (phone) check('on a phone you are already in, with your fighter', await page.evaluate(() => !!document.querySelector('.slot.joined img')));
-check('the lobby offers COLOSSUS first', await page.evaluate(() => [...document.querySelectorAll('.lobby-bar .btn')].some((b) => /GAME: COLOSSUS/.test(b.textContent))));
+check('the lobby offers mini games and nothing else', await page.evaluate(() => ![...document.querySelectorAll('.lobby-bar .btn')].some((b) => /COLOSSUS|GAME:/.test(b.textContent))));
 await page.evaluate((c) => {
   const G = MIZAN.game; localStorage.removeItem('mayhem.clay'); Object.assign(G.settings, { mode: 'colossus', party: false, roundsToWin: 1, replays: false }); MIZAN.start([{ char: c, bot: true, skill: 1 }, { char: 'croco', bot: true, skill: 0.35 }, { char: 'pulpo', bot: true, skill: 0.35 }, { char: 'yeti', bot: true, skill: 0.35 }]); G.fighters[0].isBot = false; G.fighters[0].name = 'YOU'; window.tips = [];
 }, arg('char', 'titan'));
@@ -28,6 +28,6 @@ const big = await play('G.fighters[0].colossus', 90); if (big) { await play('fal
 await play("G.match.state !== 'fight'", 150); await play('false', 0.7); await shot('6_round_end'); await play("G.match.state === 'results'", 20); await page.waitForTimeout(1700); await play('false', 0.2); await shot('7_results');
 const tips = await page.evaluate(() => window.tips); console.log(tips.join('\n')); check('tips came in order, each once', tips.length >= 2 && tips.map((t) => +t[0]).every((v, i, a) => !i || v >= a[i - 1]));
 await page.evaluate(() => { const N = MIZAN.game.net; MIZAN.game.match = null; MIZAN.ui.title(); N.state = 'room'; N.me = 0; N.score = [0, 0]; N.slots = [N._slot(), N._cleanSlot({ char: 3, pal: 1, name: 'Friend', ready: true })]; MIZAN.ui.onlineRoom(); MIZAN.step(2); }); await shot('8_online_room');
-check('the online room offers COLOSSUS first', await page.evaluate(() => /GAME: COLOSSUS/.test(document.querySelector('.lobby-bar').textContent)));
+check('the online room too', await page.evaluate(() => !/COLOSSUS|GAME:/.test(document.querySelector('.lobby-bar').textContent)));
 const errs = logs.filter((l) => /\[(error|pageerror)\]/.test(l) && !/favicon|404/.test(l)); check('no page errors', !errs.length); if (errs.length) console.log(errs.slice(0, 5).join('\n'));
 console.log(ok ? 'PASS' : 'FAIL'); await browser.close(); srv.stop?.(); process.exit(ok ? 0 : 1);

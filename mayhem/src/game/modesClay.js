@@ -226,7 +226,7 @@ export class GemRush extends RulesBase {
     this.clock += dt; this.t -= dt;
     if (!this.gold && this.length - this.clock <= (this.goldAt ?? GEM.gold)) { this.gold = true; this.events.push({ type: 'goldrush' }); }
     if (this.t <= 0 && this.gems.length < GEM.max) {
-      this.t = GEM.every * (this.gold ? 0.5 : 1);
+      this.t = GEM.every * (this.gold ? 0.5 : this.mini && this.clock < 1.5 ? 0.25 : 1);
       const a = this.rng.next() * Math.PI * 2, s = 1.5 + this.rng.next() * 4.5;
       this._gem(this.c.x, 0.6, this.c.z, Math.sin(a) * s, 9 + this.rng.next() * 4, Math.cos(a) * s, this.gold ? 2 : 1);
       this.events.push({ type: 'spurt' });

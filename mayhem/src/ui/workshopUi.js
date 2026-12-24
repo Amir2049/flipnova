@@ -4,7 +4,6 @@ import { CHARACTERS } from '../game/assets.js';
 import { mixOf, mixKey, mixName, charDef, partOf, PARTS, PART_NAME } from '../game/mix.js';
 import { SIGNATURES } from '../game/signature.js';
 import { Turntable } from '../render/turntable.js';
-import { BOSSES } from '../game/road.js';
 import { SLOTS } from '../game/workshop.js';
 const KEYS = Object.keys(CHARACTERS), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const DOES = { h: 'the big move, the face, the taunt', b: 'how heavy he is', a: 'how hard he hits, how he finishes', l: 'how fast he runs, how he jumps' };
@@ -41,7 +40,7 @@ export const workshopUi = {
   /** one tap on a face or a colour */
   _wsPick(o) {
     const g = this.g, S = this.ws, N = g.workshop.change(S.M, S.part, o); if (S.roll) return;
-    if (!N) { const i = BOSSES.findIndex((b) => b.char === o.char); g.audio.play('ui_back'); S.note = `Beat ${CHARACTERS[o.char].name} on the GIANT ROAD (number ${i + 1}) to use his parts`; this._wsDraw(); return; }
+    if (!N) { g.audio.play('ui_back'); const n = g.workshop.need(o.char); S.note = `Win ${n} different mini ${n === 1 ? 'game' : 'games'} to use his parts (you have ${g.minis.count}), or take the belt from ${CHARACTERS[o.char].name}`; this._wsDraw(); return; }
     S.note = null; g.audio.play('pop', { vol: 0.9, pitch: o.char ? 0.9 + 0.12 * PARTS.indexOf(S.part) : 1.5 }); if (o.char) g.audio.play('splat', { vol: 0.35, pitch: 1.3 }); this._wsSet(N, o.char ? S.part : null, !o.char); this._wsDraw();
   },
   _wsRoll() { if (this.ws.roll) return; this.ws.note = null; this.ws.roll = { t: 0, n: 0 }; this.g.bench.whirl(13); },

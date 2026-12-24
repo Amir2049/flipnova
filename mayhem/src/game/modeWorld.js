@@ -44,6 +44,7 @@ function flagMesh(color) {
   return g;
 }
 
+const TILES = { crack: null, lava: null };        // drawn once, kept for every game
 export class ModeWorld {
   constructor(game) { this.g = game; this.meshes = []; this.ents = []; this.marks = new Map(); this.layout = game.arena.layout; this.anims = []; }
 
@@ -300,8 +301,8 @@ export class ModeWorld {
   tileGrid(cell = 1) {
     const g = this.g, N = 1600, geo = new THREE.BoxGeometry(cell * 0.96, 0.05, cell * 0.96);
     // cracked clay: a drawn texture (dark scorched clay split by glowing seams), procedural, no images
-    let crackMat = clay(0x2a1712), lavaTex = null;
-    if (typeof document !== 'undefined') {
+    let crackMat = null, lavaTex = TILES.lava;
+    if (!TILES.crack && typeof document !== 'undefined') {
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
       x.fillStyle = '#3a241a'; x.fillRect(0, 0, 128, 128);
       let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -313,7 +314,7 @@ export class ModeWorld {
         x.strokeStyle = '#ffe0a0'; x.lineWidth = 1.6; x.shadowBlur = 0; x.stroke();
       }
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-      crackMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+      TILES.crack = tex;
       // molten clay: orange pools with a dark cooling crust
       const lv = document.createElement('canvas'); lv.width = lv.height = 128; const y = lv.getContext('2d');
       y.fillStyle = '#c8360a'; y.fillRect(0, 0, 128, 128);
@@ -321,8 +322,9 @@ export class ModeWorld {
         gr.addColorStop(0, '#ffd070'); gr.addColorStop(0.5, '#ff8a2a'); gr.addColorStop(1, 'rgba(200,54,10,0)'); y.fillStyle = gr; y.fillRect(0, 0, 128, 128); }
       y.strokeStyle = 'rgba(40,12,6,0.75)'; y.lineWidth = 3;
       for (let k = 0; k < 6; k++) { y.beginPath(); let px = r() * 128, py = r() * 128; y.moveTo(px, py); for (let j = 0; j < 5; j++) { px += (r() - 0.5) * 50; py += (r() - 0.5) * 50; y.lineTo(px, py); } y.stroke(); }
-      lavaTex = new THREE.CanvasTexture(lv); lavaTex.colorSpace = THREE.SRGBColorSpace;
+      lavaTex = TILES.lava = new THREE.CanvasTexture(lv); lavaTex.colorSpace = THREE.SRGBColorSpace;
     }
+    crackMat = TILES.crack ? new THREE.MeshBasicMaterial({ map: TILES.crack, toneMapped: false }) : clay(0x2a1712);
     const crack = new THREE.InstancedMesh(geo, crackMat, N), lava = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: lavaTex, color: 0xffffff, toneMapped: false }), N);
     crack.count = lava.count = 0; crack.receiveShadow = true; crack.frustumCulled = lava.frustumCulled = false; this._add(crack); this._add(lava);   // instanced bounds start empty: never cull
     const cells = new Map(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();

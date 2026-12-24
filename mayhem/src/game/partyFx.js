@@ -67,7 +67,7 @@ export class Balloons {
 export class Gems {
   constructor(scene, vfx, audio) {
     this.scene = scene; this.vfx = vfx; this.audio = audio; this.max = 80;
-    const geo = new THREE.OctahedronGeometry(0.2, 0); geo.scale(1, 1.35, 1);
+    const geo = new THREE.OctahedronGeometry(0.3, 0); geo.scale(1, 1.35, 1);
     this.mesh = new THREE.InstancedMesh(geo, makeClayMaterial({ color: 0xffffff, kind: 'gloss' }), this.max);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 3), 3);
     this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.mesh.count = 0; scene.add(this.mesh);
@@ -80,7 +80,7 @@ export class Gems {
       if (k >= this.max) break;
       const pop = Math.min(1, g.age * 6), sc = pop * (g.val > 1 ? 1.35 : 1);
       this.q.setFromAxisAngle(_v.set(0, 1, 0), t * 2.5 + g.id);
-      this.m.compose(_v.set(g.x, g.y + (g.rest ? 0.25 + Math.sin(t * 3 + g.id) * 0.06 : 0), g.z), this.q, this.s.set(sc, sc, sc));
+      this.m.compose(_v.set(g.x, g.y + (g.rest ? 0.36 + Math.sin(t * 3 + g.id) * 0.06 : 0), g.z), this.q, this.s.set(sc, sc, sc));
       this.mesh.setMatrixAt(k, this.m); this.mesh.setColorAt(k, this.c.set(g.color)); k++;
       if (g.rest && rnd() < 0.01) this.vfx.spark?.(g.x, g.y + 0.4, g.z);
     }

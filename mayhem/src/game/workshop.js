@@ -1,11 +1,12 @@
 // THE CLAY WORKSHOP: up to three fighters of your own, and whose parts you may use. Kept on this device like the album
-// (a copy of the last good one is kept too). Five of the thirteen are open from the start; whoever you bring down on the
-// GIANT ROAD leaves you his parts (roadBook.js remembers that, nothing new is stored for it).
+// (a copy of the last good one is kept too). Five of the thirteen are open from the start; the others open one
+// by one as you win mini games you had never won before (miniBook.js), or by taking the belt from them.
+// (An old medal of the GIANT ROAD still counts: roadBook.js.)
 import { mixOf, mixKey, randomMix, PARTS } from './mix.js';
 import { CHARACTERS } from './cast.js';
 import { BOSSES } from './road.js';
 export const START = ['titan', 'relampago', 'croco', 'robot', 'pulpo'], SLOTS = 3;
-const KEY = 'mayhem.workshop', ALL = Object.keys(CHARACTERS), store = typeof localStorage !== 'undefined' ? localStorage : null;
+const KEY = 'mayhem.workshop', ALL = Object.keys(CHARACTERS), LOCKED = ALL.filter((c) => !START.includes(c)), STEPS = [1, 2, 4, 6, 8, 10, 13, 16], store = typeof localStorage !== 'undefined' ? localStorage : null;
 
 export class Workshop {
   constructor(album, road, S = store) { this.album = album; this.road = road; this.S = S; this.d = this._load(KEY) || this._load(KEY + '.bak') || this._clean({}); }
@@ -14,7 +15,11 @@ export class Workshop {
   save() { try { const was = this.S.getItem(KEY); if (was) this.S.setItem(KEY + '.bak', was); this.S.setItem(KEY, JSON.stringify(this.d)); } catch { /* private mode: it lasts as long as the page */ } }
   /** the fighters that were built, in order */
   get mine() { return this.d.keys.filter(Boolean); }
-  open(c) { return START.includes(c) || !!this.belt?.has(c) || this.road.medal(BOSSES.findIndex((b) => b.char === c)) > 0; }
+  /** so many different mini games won open his parts */
+  need(c) { const i = LOCKED.indexOf(c); return i < 0 ? 0 : STEPS[i]; }
+  /** whose parts did the last first win open? */
+  opened(n) { return LOCKED[STEPS.indexOf(n)] || null; }
+  open(c) { return START.includes(c) || !!this.belt?.has(c) || (this.book?.count || 0) >= this.need(c) || this.road.medal(BOSSES.findIndex((b) => b.char === c)) > 0; }
   get parts() { return ALL.filter((c) => this.open(c)); }
   random(rnd = Math.random) { return randomMix(rnd, this.parts, (c) => this.album.palsOf(c)); }
   /** the one on the table; an empty place gets somebody to start with */

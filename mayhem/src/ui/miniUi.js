@@ -21,9 +21,11 @@ export const miniUi = {
     const chips = Object.entries(M.keys).map(([k, v]) => `<span><kbd>${this.keyFor(k)}</kbd>${v}</span>`).join(''), need = g.settings.roundsToWin, top = [...m.wins].filter(([, n]) => n >= need - 1).map(([f]) => f);
     E.innerHTML = `<div class="mc"><i>${M.icon}</i><div><small></small><b>${M.name}</b><p>${M.line}</p><div class="mk">${chips}</div></div></div>`;
     E.querySelector('small').textContent = g.practice ? 'PRACTICE' : m.round > 1 && need > 1 && top.length ? `MATCH POINT: ${top.map((f) => f.name).join(', ')}` : `GAME ${m.round}`; if (m.round > 1 && top.length && need > 1) E.querySelector('small').className = 'mp';
-    if (!g.practice) E.append(this._board()); this.layers.hud.append(E); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none'; this.countdown = m.introT - 0.4;
+    if (!g.practice) E.append(this._board()); if (g.fighters.some((f) => !f.isBot)) E.append(el('div', 'mgo', `<kbd>${this.keyFor('punch')}</kbd>START`)); this.layers.hud.append(E); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none'; this.countdown = m.introT - 0.4;
     if (!g.attract) g.minis?.saw(g.settings.mini); this._keysOn();
   },
+  /** he has read the card */
+  isSet(f) { const E = this.cardEl; if (!E) return; E.querySelectorAll('.bp')[this.g.fighters.indexOf(f)]?.classList.add('set'); this.g.audio.play('ui_click', { vol: 0.7 }); },
   /** what stands on a card in this game: only what decides it */
   miniText(f, R) {
     const k = this.g.settings.mini; if (k === 'pin') return '♥'.repeat(Math.max(0, f.lives)) || '✕'; if (k === 'puck') return ''; if (k === 'hunt') return f === R.rider ? '' : '♥'.repeat(Math.max(0, f.lives)) || '✕'; if (k === 'hill') return String(Math.max(0, R.hold - R.remaining.get(f)));
@@ -49,7 +51,7 @@ export const miniUi = {
   miniEnd(w, m) {
     const R = m.result || {}, M = this.g.mini, need = this.g.settings.roundsToWin, col = (f) => hex(f.color), n = (f) => m.wins.get(f) || 0, book = this.g.minis, mine = this.miniNew; this.miniNew = null;
     const got = R.team !== undefined ? this.g.fighters.filter((f) => f.team === R.team) : R.winners || (w ? [w] : []), one = got.length === 1 ? got[0] : null, names = got.map((f) => f.name).join(' + ');
-    const sub = mine ? `your first win in ${M.name} · ${book.count} of ${book.total} games` : one ? (R.how === 'hunt' ? 'the beast ate everybody' : need > 1 ? `★ ${n(one)} of ${need}` : '') : 'a star for each of them';
+    const part = mine && this.g.workshop.opened(book.count), sub = mine ? (part ? `your first win here: ${charDef(part).name}'s parts are yours to build with` : `your first win in ${M.name} · ${book.count} of ${book.total} games`) : one ? (R.how === 'hunt' ? 'the beast ate everybody' : need > 1 ? `★ ${n(one)} of ${need}` : '') : 'a star for each of them';
     if (!got.length) this.banner('NOBODY!', '#ffffff', 'no star this time', 2.4); else this.banner(one ? `${one.name} WINS` : R.how === 'escaped' ? 'THEY GOT AWAY!' : names, one ? col(one) : R.team !== undefined ? col(got[0]) : '#ffc22e', one || R.how !== 'escaped' ? sub : `a star for ${names}`, 2.4);
   },
 

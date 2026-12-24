@@ -477,3 +477,7 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 /* the stars and the cards of the pick stand alone: the match cards step back, and so does the news when the match is over */
 .hud:has(.pick.games) > :is(.hud-top, .timer, .feed), .hud:has(.minicard) > .timer { opacity: 0; } .hud > .hud-top { transition: opacity .2s; }
 #ui:has(.results.on) .hud > :is(.feed, .banner, .hype, .timer) { opacity: 0; }
+.mgo { margin: 13px auto 0; font: 800 15px 'Nunito'; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink); animation: mgo 1s ease-in-out infinite alternate; } .mgo kbd { font: 14px 'Lilita One'; background: var(--cream); color: var(--ink); text-shadow: none; border-radius: 9px; padding: 3px 11px 4px; margin-right: 8px; box-shadow: 0 3px 0 rgba(0,0,0,.35); } @keyframes mgo { from { opacity: .55; } } .bp.set::after { content: '✓'; position: absolute; right: -5px; top: -9px; width: 23px; height: 23px; border-radius: 50%; background: #4ad15a; font: 900 15px/23px 'Nunito'; color: #fff; } .bp { position: relative; }
+@media (max-height: 500px) { .mgo { margin-top: 8px; font-size: 12px; } .mgo kbd { font-size: 11.5px; } }
+/* the number that decides a game is the biggest thing on a card */
+.minihud .lives .mscore { color: var(--ink); text-shadow: none; font-size: 22px; line-height: 1; } @media (max-height: 500px) { .minihud .lives .mscore { font-size: 17px; } }

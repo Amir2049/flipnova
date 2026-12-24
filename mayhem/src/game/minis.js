@@ -33,7 +33,7 @@ export const MINIS = {
 };
 export const MINI_KEYS = Object.keys(MINIS);
 export const STARS = 3;                            // stars that win a match
-export const MATCH = { pick: 5, bot: 0.9, show: 0.75, card: 3.1, first: 4.2 };     // seconds: a person chooses; a bot; the card that won; the card before a game (longer before the very first)
+export const MATCH = { pick: 5, bot: 0.7, show: 0.65, card: 3.3, first: 4.6, end: 2.4, go: 0.35, soon: 0.6 };     // seconds: a person chooses; a bot; the card that won; the card before a game (longer before the very first); after a game; everybody pressed: off we go, but not before `soon`
 
 export const isMini = (k) => Object.hasOwn(MINIS, k);
 export const stageOf = (k, round = 0) => { const L = MINIS[k].maps; return L[round % L.length]; };
