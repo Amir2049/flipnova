@@ -20,11 +20,13 @@ class Machine {
   once(f, g, wait = 0.6) { if (g.time - (this.hitT.get(f) ?? -99) < wait) return false; this.hitT.set(f, g.time); return true; }
   /** a body takes it: v = where it sends him; by = who set it off (nobody: whoever touched him last keeps the credit) */
   fling(g, f, v, dmg, ko, by, what) {
-    const m = 1 / sqrt(max(0.7, f.def?.mass ?? 1)), c = where(f), was = f.hp; f.lastArm = null; f.lastWhat = what; f.takeHit(dmg, { x: v.x * m, y: v.y * m, z: v.z * m }, by && by !== f ? by : null, 'machine', { ko, at: { x: c.x, y: c.y, z: c.z } });
+    const m = 1 / sqrt(max(0.7, f.def?.mass ?? 1)), c = where(f), was = f.hp; f.lastArm = null; f.lastWhat = what; f.lastWhatT = g.time; f.takeHit(dmg, { x: v.x * m, y: v.y * m, z: v.z * m }, by && by !== f ? by : null, 'machine', { ko, at: { x: c.x, y: c.y, z: c.z } });
     if (f.hp >= was && f.alive) return false; if (by && by !== f && by.stats) by.stats.traps = (by.stats.traps || 0) + 1; else if (f.lastHitBy && g.time - f.lastHitT < 1.6) f.lastHow = 'machine'; g.log?.('machine', { who: f.name, by: by?.name, what }); this.emit('hit', { f, x: c.x, y: c.y, z: c.z, what, dmg, by }); return true;
   }
   /** crates, barrels and bombs fly too */
   shove(g, test, v, k = 1) { for (const it of g.items?.list || []) { if (it.heldBy || !it.body) continue; const p = it.body.translation(); if (!test(p, it.radius || 0.4) || g.time - (it.machT ?? -9) < 0.5) continue; it.machT = g.time; const m = it.body.mass(); it.body.applyImpulse({ x: v.x * k * m, y: v.y * k * m, z: v.z * k * m }, true); } }
+  /** sudden death: the machine hardly rests any more */
+  hurry() {}
   hit() { return false; } bad() { return null; } lure() { return null; } step() {}
   /** a red plate somebody steps on */
   plate(g, list, i, r = 0.62) { const [x, z] = list[i]; for (const f of g.fighters) { if (!f.alive || f.enemy || f.state !== 'normal' || !f.grounded) continue; const t = f.body.translation(); if (hypot(t.x - x, t.z - z) < r && t.y < 1.7) return f; } return null; }
@@ -32,9 +34,10 @@ class Machine {
 
 /** THE BIG RING: ropes all round. Too fast or too slow, nobody walks through; only who flies over them is out */
 class RopeBox extends Machine {
-  reset() { super.reset(); this.cool = new Map(); this.def = [0, 0, 0, 0]; }
+  reset() { super.reset(); this.cool = new Map(); this.off = false; }
+  hurry() { this.off = true; }      // the ropes come down
   test(p, v, key, time) {
-    const M = this.M; if (p.y > M.over || p.y < 0.1) return null; let out = null;
+    const M = this.M; if (this.off) return null; if (p.y > M.over || p.y < 0.1) return null; let out = null;
     for (let i = 0; i < 4; i++) {
       const nx = i === 0 ? 1 : i === 1 ? -1 : 0, nz = i === 2 ? 1 : i === 3 ? -1 : 0, lim = nx ? M.x : M.z, d = p.x * nx + p.z * nz; if (d < lim - 0.42 || d > lim + 0.45) continue;
       const vn = v.x * nx + v.z * nz; if (vn < 0.05 && d < lim - 0.1) continue; const last = this.cool.get(key), again = last && last.i === i && time - last.t < 0.55;
@@ -46,7 +49,8 @@ class RopeBox extends Machine {
   step(dt, g) {
     const M = this.M;
     for (const f of g.fighters) {
-      if (!f.alive || f.heldBy || f.sunk || f.state === 'ledge') continue; const rag = f.ragdoll?.active && !f.ragdoll.pinned, p = where(f), v = rag ? f.ragdoll.velocity() : f.body.linvel(), n = this.test(p, v, f, g.time); if (!n) continue;
+      if (!f.alive || f.heldBy || f.sunk || f.state === 'ledge') continue; const rag = f.ragdoll?.active && !f.ragdoll.pinned, p = where(f), v = rag ? f.ragdoll.velocity() : f.body.linvel(), n = this.test(p, v, f, g.time); if (!n) continue; if (g.time - (f.overT ?? -9) < 1) continue;
+      if (rag && n.fast && n.vn > M.top) { f.overT = g.time; f.ragdoll.applyImpulseAll({ x: 0, y: max(0, 7.6 - v.y), z: 0 }); this.emit('over', { f, i: n.i, u: n.u, v: n.vn, x: p.x, y: p.y, z: p.z }); g.log?.('over_rope', { who: f.name, by: f.lastHitBy?.name }); continue; }      // hit that hard he goes over the top
       if (rag) f.ragdoll.applyImpulseAll({ x: n.x - v.x, y: n.y - v.y, z: n.z - v.z }); else f.body.setLinvel({ x: n.x, y: n.y, z: n.z }, true); if (!n.fast) continue;
       if (f.state === 'normal') { f.ropeT = g.time + M.lariat; f.ropeN = (f.ropeN || 0) + 1; } this.emit('rope', { f, i: n.i, u: n.u, v: n.vn, x: p.x, y: p.y, z: p.z }); g.log?.('rope', { who: f.name, speed: +n.vn.toFixed(1), state: f.state });
     }
@@ -58,7 +62,9 @@ class RopeBox extends Machine {
 
 /** CLAY STATION */
 class Train extends Machine {
-  reset() { super.reset(); this.phase = 'idle'; this.pt = 0; this.next = this.M.first; this.dir = 1; this.x = -99; this.by = null; this.down = [0, 0]; }
+  get ready() { return this.phase === 'idle' && this.pt >= this.M.cool; }
+  reset() { super.reset(); this.phase = 'idle'; this.pt = this.M.cool; this.next = this.M.first + this.M.cool; this.dir = 1; this.x = -99; this.by = null; this.down = [0, 0]; }
+  hurry(dt) { if (this.phase === 'idle') this.pt += dt * 1.6; }
   call(by) { if (this.phase !== 'idle' || (by && this.pt < this.M.cool)) return false; this.phase = 'bell'; this.pt = 0; this.by = by; this.dir = -this.dir; this.emit('bell', { by }); return true; }
   step(dt, g) {
     const M = this.M; this.t += dt; this.pt += dt; M.buttons.forEach((b, i) => { const f = this.plate(g, M.buttons, i); if (f && !this.down[i] && this.call(f)) { this.emit('press', { i, f }); g.log?.('train_call', { who: f.name }); } this.down[i] = f ? 1 : 0; });
@@ -77,6 +83,7 @@ class Train extends Machine {
 class Ball extends Machine {
   reset() { super.reset(); this.x = 0; this.z = 0; this.vx = 0; this.vz = 0; this.by = null; this.byT = -9; this.next = this.M.first; this.warn = 0; this.aim = null; }
   get v() { return hypot(this.vx, this.vz); }
+  hurry(dt) { this.t += dt * 2; }
   kick(g, dx, dz, s, by) { const M = this.M; this.vx = this.vx * 0.35 + dx * s; this.vz = this.vz * 0.35 + dz * s; const v = this.v; if (v > M.top) { this.vx *= M.top / v; this.vz *= M.top / v; } this.by = by; this.byT = g.time; this.t = 0; this.warn = 0; if (by) this.hitT.set(by, g.time); }
   hit(f, x, z, r, dir, k = 1) { const M = this.M; if (hypot(x - this.x, z - this.z) > M.r + r) return false; const g = f.game; this.kick(g, dir.x, dir.z, M.kick * min(1.35, k), f); this.emit('kick', { f, x: this.x, z: this.z, k }); g.log?.('ball_kick', { who: f.name }); return true; }
   step(dt, g) {
@@ -102,7 +109,7 @@ class Ball extends Machine {
 /** PINBALL: bumpers, two flippers and now and then a steel ball */
 class Pinball extends Machine {
   reset() { super.reset(); this.flips = [{ t: 0, cool: 0, u: 0 }, { t: 0, cool: 0, u: 0 }]; this.ball = null; this.next = this.M.ball.first; this.lit = this.M.bumpers.map(() => 0); this.combo = new Map(); }
-  _bump(g, i, nx, nz) { this.lit[i] = 0.35; }
+  hurry(dt) { if (!this.ball) this.t += dt * 2; }
   step(dt, g) {
     const M = this.M; this.t += dt; this.lit = this.lit.map((v) => max(0, v - dt));
     for (const f of g.fighters) {
@@ -143,11 +150,14 @@ class Pinball extends Machine {
 /** THE BULL: looks for somebody, digs, runs. A slap on his side and he runs where you point */
 class Bull extends Machine {
   reset() { super.reset(); this.x = 0; this.z = -3.6; this.yaw = 0; this.phase = 'graze'; this.pt = 0; this.wait = this.M.first; this.by = null; this.byT = -9; this.on = null; this.runs = 0; this.v = 0; }
+  hurry(dt) { if (this.phase === 'graze' || this.phase === 'dizzy') this.pt += dt * 1.5; }
   _to(phase, t = 0) { this.phase = phase; this.pt = 0; this.wait = t; }
   /** whom he does not like: whoever taunted him just now, else the one who is ahead */
   _pick(g) { const L = g.fighters.filter((f) => f.alive && !f.enemy && (f.state === 'normal') && !(f.invuln > 0)); if (!L.length) return null; const rude = L.find((f) => f.action === 'taunt'); return rude || L.sort((a, b) => (b.lives || 0) * 1e4 + b.hp - (a.lives || 0) * 1e4 - a.hp || a.slot - b.slot)[0]; }
   hit(f, x, z, r, dir) {
-    if (hypot(x - this.x, z - this.z) > this.M.r + r + 0.1 || this.phase === 'charge') return false; const g = f.game; this.yaw = Math.atan2(dir.x, dir.z); this.on = null; this.by = f; this.byT = g.time; this.hitT.set(f, g.time + 0.6); this._to('paw', this.M.slapPaw); this.emit('slap', { f, x: this.x, z: this.z }); g.log?.('bull_slap', { who: f.name }); return true;
+    if (hypot(x - this.x, z - this.z) > this.M.r + r + 0.1 || this.phase === 'charge') return false; const g = f.game; this.yaw = Math.atan2(dir.x, dir.z); this.by = f; this.byT = g.time; this.hitT.set(f, g.time + 0.6);
+    this.on = null; let bd = 11; for (const e of g.fighters) { if (e === f || !can(e) || (f.team !== undefined && e.team === f.team)) continue; const p = where(e), dx = p.x - this.x, dz = p.z - this.z, d = hypot(dx, dz) || 1; if (d < bd && (dx * dir.x + dz * dir.z) / d > 0.8) { bd = d; this.on = e; } } if (this.on) { const p = where(this.on); this.yaw = Math.atan2(p.x - this.x, p.z - this.z); }
+    this._to('paw', this.M.slapPaw); this.emit('slap', { f, x: this.x, z: this.z }); g.log?.('bull_slap', { who: f.name }); return true;
   }
   step(dt, g) {
     const M = this.M; this.t += dt; this.pt += dt; this.v = 0;
@@ -165,12 +175,13 @@ class Bull extends Machine {
     for (const f of g.fighters) { if (f.state !== 'normal' || !f.alive || f.heldBy) continue; const p = f.body.translation(), dx = p.x - this.x, dz = p.z - this.z, d = hypot(dx, dz) || 1; if (d > M.r + 0.3 || p.y > 2) continue; const v = f.body.linvel(), i = -(v.x * dx + v.z * dz) / d; if (i > -0.8) f.body.setLinvel({ x: v.x + dx / d * (i + 0.8), y: v.y, z: v.z + dz / d * (i + 0.8) }, true); }
   }
   bad(x, z) { if (this.phase !== 'paw' && this.phase !== 'charge') return null; const M = this.M, s = sin(this.yaw), c = cos(this.yaw), dx = x - this.x, dz = z - this.z, al = dx * s + dz * c, si = dx * c - dz * s; if (al < -0.5 || al > 11 || abs(si) > M.r + 0.75) return null; const k = si >= 0 ? 1 : -1; return { x: c * k, z: -s * k, t: (this.phase === 'paw' ? max(0, this.wait - this.pt) : 0) + max(0, al) / M.speed }; }
-  lure(f, me, foes) { if (this.phase === 'charge' || this.phase === 'paw') return null; const dx = this.x - me.x, dz = this.z - me.z, d = hypot(dx, dz) || 1; if (d > 3.4) return null; for (const e of foes) { const ex = e.x - me.x, ez = e.z - me.z, l = hypot(ex, ez) || 1; if (l < d + 0.6 || l > 9) continue; if ((ex * dx + ez * dz) / (l * d) > 0.88) return { x: this.x, z: this.z, punch: d < this.M.r + 1, run: d > 2 }; } return null; }
+  lure(f, me, foes) { if (this.phase === 'charge' || this.phase === 'paw') return null; const dx = this.x - me.x, dz = this.z - me.z, d = hypot(dx, dz) || 1; if (d > 5) return null; for (const e of foes) { const ex = e.x - me.x, ez = e.z - me.z, l = hypot(ex, ez) || 1; if (l < d + 0.6 || l > 9) continue; if ((ex * dx + ez * dz) / (l * d) > 0.8) return { x: this.x, z: this.z, punch: d < this.M.r + 1, run: d > 2 }; } return null; }
 }
 
 /** THE CLAY PIRATES: two cannons that turn slowly, and an arm out of the sea */
 class Ship extends Machine {
   reset() { super.reset(); this.guns = this.M.guns.map((G) => ({ ...G, base: G.yaw, fuse: 0, cool: 0, by: null, kick: 0 })); this.balls = []; this.arm = null; this.next = this.M.arm.first; }
+  hurry(dt) { this.next -= dt * 1.6; for (const G of this.guns) G.cool -= dt; }
   hit(f, x, z, r) { const M = this.M; for (let i = 0; i < 2; i++) { const G = this.guns[i]; if (hypot(x - G.x, z - G.z) > 0.62 + r || G.fuse > 0) continue; if (G.cool > 0) { this.emit('empty', { i, x: G.x, z: G.z }); return true; } G.fuse = M.fuse; G.by = f; this.emit('fuse', { i, f }); f.game.log?.('cannon', { who: f.name }); return true; } return false; }
   step(dt, g) {
     const M = this.M, A = M.arm; this.t += dt;
@@ -194,6 +205,7 @@ class Ship extends Machine {
 /** THE STAMP FACTORY: three stamps, three buttons in their colours */
 class Press extends Machine {
   reset() { super.reset(); this.stamps = this.M.stamps.map((s) => ({ ...s, phase: 'up', pt: 9, by: null })); this.down = [0, 0, 0]; this.next = this.M.first; }
+  hurry(dt) { this.next -= dt * 2; }
   drop(i, by) { const s = this.stamps[i]; if (s.phase !== 'up' || s.pt < this.M.cool) return false; s.phase = 'warn'; s.pt = 0; s.by = by; this.emit('warn', { i, x: s.x, z: s.z, by }); return true; }
   step(dt, g) {
     const M = this.M; this.t += dt; M.buttons.forEach((b, i) => { const f = this.plate(g, M.buttons, i); if (f && !this.down[i] && this.drop(i, f)) { this.emit('press', { i, f }); g.log?.('stamp_call', { who: f.name, i }); } this.down[i] = f ? 1 : 0; });

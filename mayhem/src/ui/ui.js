@@ -17,6 +17,7 @@ import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
 import { TWISTS } from '../game/twists.js';
 import { awards } from '../game/hype.js';
 import { ARM_KO, ARM_ICON } from '../game/weaponsFx.js';
+import { WHAT_KO, WHAT_SELF } from '../game/machines.js';
 import { GHOST, RETURNS } from '../game/ghosts.js';
 import { onlineUi } from './onlineUi.js';
 import { clubUi } from './clubUi.js';
@@ -24,6 +25,7 @@ import { roadUi } from './roadUi.js';
 import { workshopUi } from './workshopUi.js';
 import { beltUi } from './beltUi.js';
 import { miniUi } from './miniUi.js';
+import { fightUi, FIGHT } from './fightUi.js';
 import { STARS } from '../game/minis.js';
 import { beastUi } from './beastUi.js';
 import { botLook } from '../game/workshop.js';
@@ -38,6 +40,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 export function howLine(f, by, cause) {
   const how = by ? f.lastHow : '', fell = cause === 'fall' || cause === 'eaten';
   if (by && how === 'arm' && ARM_KO[f.lastArm]) return [ARM_ICON[f.lastArm], ARM_KO[f.lastArm]];
+  const mach = f.lastWhat && f.game.time - f.lastWhatT < 4 ? f.lastWhat : null; if (by && how === 'machine' && mach) return WHAT_KO[mach]; if (!by && mach) return WHAT_SELF[mach];
   if (!by) return fell ? ['🕳️', '{b} took a tumble!'] : ['💨', '{b} went poof!'];
   return { ate: ['😋', '{a} ate {b}!'], yank: ['🫳', '{a} dragged {b} off the edge!'], stomp: ['🦶', '{a} jumped on the fingers of {b}!'], fingers: ['✊', '{a} punched {b} off the ledge!'], throw: ['🤾', fell ? '{a} threw {b} overboard!' : '{a} threw {b} too hard!'],
     blast: ['💣', fell ? '{a} blew {b} off the island!' : '{a} blew {b} to bits!'], hit: ['💣', '{a} blew {b} away!'], sig: ['⭐', `{a} finished {b} with ${by.S?.name || 'a signature'}!`], pie: ['🥧', '{a} pied {b} off the edge!'], impact: ['📦', '{a} hit {b} with the furniture!'] }[how]
@@ -55,7 +58,7 @@ export class UI {
     this.portraits = new Map();
     this.nav = null;
     this.slots = [null, null, null, null];
-    this.lobbyOpts = { fill: true, lives: 2, rounds: 2, stars: STARS, mode: -1, boss: 0, pals: 1 };   // mode -1: the mini games, the only game there is on the menus
+    this.lobbyOpts = { fill: true, lives: 2, rounds: FIGHT.rounds, stars: STARS, mode: MODE_KEYS.indexOf('elimination'), boss: 0, pals: 1 };   // mode: a place in MODE_KEYS, -1 the mini games, -2 the giant road
     this.layers.loading.innerHTML = `<div class="loading">SCULPTING THE CLAY…<div class="pb"><i></i></div></div>`;
     this.show('loading');
   }
@@ -152,7 +155,7 @@ export class UI {
   // ------------------------------------------------------------------ title
   title() {
     const g = this.g; if (!g.net?.on) g.couch = null;
-    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mode = 'feast'; }      // behind the title the bots play the main game
+    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mini = null; g.settings.mode = 'elimination'; g.settings.lives = 3; g.settings.tour = Math.floor(Math.random() * 7); }      // behind the title the bots play the main game
     if (!g.match || !g.attract) {      // behind the title: you and whoever wants the belt, one of them wears it
       const B = g.belt, r = B.rival, me = this._self(), here = g.assets.whole ? undefined : g.assets.here, seen = [], ok = (k) => ['h', 'b', 'a', 'l'].every((p) => g.assets.chars[partOf(k, p)]), as = (o) => (ok(o.key) ? { char: o.key, pal: o.pal } : botLook(Math.random, seen, here));
       g.startMatch([0, 1, 2, 3].map((i) => { const b = i === 0 ? as(me) : i === 1 ? as(r) : botLook(Math.random, seen, here); seen.push(b.char); return { name: 'BOT', charKey: b.char, palette: charDef(b.char).palettes[b.pal], pal: b.pal, isBot: true, skill: 0.75, belt: i === (B.mine ? 0 : 1) ? (B.mine ? B.n : r.n) : undefined }; }), { attract: true });
@@ -174,16 +177,17 @@ export class UI {
     L.innerHTML = '';
     const p = el('div', 'panel');
     p.innerHTML = `<h2>HOW TO PLAY</h2><div class="help">
-      <b class="hh">THE MATCH</b> Every round is a different <b>mini game</b>, half a minute long. Win a game and you have a <b>star</b>. The first one with <b>${STARS} stars</b>, alone in front, wins the match and wears the <b>belt</b>. Whoever is <b>last picks</b> the next game. Before every game a card says how to win it.<br><br>
+      <b class="hh">THE FIGHT</b> Knock everybody off the arena. The last one standing wins the round, <b>${FIGHT.rounds} rounds</b> win the match and the <b>belt</b>. Every round is in another arena, and every arena has a <b>machine</b>: punch it, step on its button or run into it, and it works for you. Whoever is <b>last picks</b> a rule for the next round.<br>
+      <b>Weapons</b> fall from the sky: walk over one to take it, <b>PUNCH</b> swings it, <b>GRAB</b> throws it.<br><br>
       <b class="hh">YOUR HANDS</b> Three <b>punches</b> in a row end in your fighter's finisher; punches hit harder at a run. <b>Grab</b>, run, press again to <b>throw</b>; punch to break free. <b>Jump, then jump again at the top</b> to <b>slam</b>. When your ring glows, <b>hold PUNCH</b> and let go: your <b>big move</b>.<br>
-      <b>The edge</b>: awake hands catch it. <b>JUMP</b> climbs, <b>PUNCH</b> pulls down whoever stands over you. <b>Cracked floor</b> breaks; the middle always holds.<br>
+      <b>The edge</b>: awake hands catch it. <b>JUMP</b> climbs, <b>PUNCH</b> pulls down whoever stands over you.<br>
       <b>Out?</b> You come back as a ghost and drop pies on them.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB taunt · Start pause
       <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Bot AI ported from Ballistica by Eric Froemling (MIT) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
       "Cartoony jump and bounce" YoFrankie! © 2008 Blender Foundation (CC-BY 3.0); "2 High Quality Explosions" Michel Baradari (CC-BY 3.0);
       "Free Crowd Cheering Sounds" Gregor Quendel (CC-BY 4.0); "Breeze" Sharm (CC-BY 3.0); "Fleshy Fight Sounds" Snabisch (OGA-BY 3.0) — all modified. No music.</div></div>`;
-    const row = el('div', 'row-btns'); const b = this.button('BACK', () => this.title()), a = this.button('ALL THE GAMES', () => { this.layers.help.classList.remove('on'); this.gamesScreen(); }); row.append(b, a); p.append(row);
+    const row = el('div', 'row-btns'); const b = this.button('BACK', () => this.title()), a = this.button('ALL MINI GAMES', () => { this.layers.help.classList.remove('on'); this.gamesScreen(); }); row.append(b, a); p.append(row);
     L.append(p); this.setNav([b, a]); this.show('help', 'title'); this.layers.title.classList.remove('on'); this.mode = 'help';
   }
 
@@ -260,13 +264,13 @@ export class UI {
       this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); if (road) this.roadScreen(O.boss); }, 'small'),
       road ? this.button(`BOTS WITH YOU: ${O.pals}`, () => { O.pals = (O.pals + 1) % 4; this.renderLobby(); }, 'small') : this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
       ...(road ? [this.button('GIANT ' + this.bossLabel(O.boss), () => { O.boss = this.nextBoss(O.boss); this.renderLobby(); }, 'small')] : []),
-      ...(road ? [] : [this.button(`STARS TO WIN: ${O.stars}`, () => { O.stars = O.stars % 5 + 1; this.renderLobby(); }, 'small')]),
+      ...(road ? [] : [this.button(`GAME: ${this.playName(O.mode)}`, () => { O.mode = this.nextPlay(O.mode); this.renderLobby(); }, 'small'), ...(O.mode === -1 ? [this.button(`STARS TO WIN: ${O.stars}`, () => { O.stars = O.stars % 5 + 1; this.renderLobby(); }, 'small')] : [this.button(`LIVES: ${O.lives}`, () => { O.lives = O.lives % 4 + 1; this.renderLobby(); }, 'small')])]),
       this.button(touch ? 'BUILD' : 'BUILD A FIGHTER', () => this.workshop('lobby'), 'small'),
       this.button(road ? 'FIGHT! ▶' : 'PLAY ▶', () => this.startFromLobby(), 'small'),
     ];
     { const go = bs[bs.length - 1]; go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); }
     bar.append(...bs);
-    L.append(el('div', 'modehint', (road ? `${BOSSES[O.boss].name}: ${BOSSES[O.boss].how}` : `A different mini game every round · first to ${O.stars} ${O.stars === 1 ? 'star' : 'stars'} wins`)));
+    L.append(el('div', 'modehint', (road ? `${BOSSES[O.boss].name}: ${BOSSES[O.boss].how}` : this.playLine(O.mode, O.stars, O.rounds))));
     L.append(el('div', 'hint', touch ? 'Tap a card to change fighter · PLAY fills up with bots' : 'Join with any button · everyone READY starts · mouse: click a card to change fighter (or just press PLAY)'), grid, bar);
     L.querySelector('.hint').style.bottom = 'auto'; L.querySelector('.hint').style.top = '6%';
     L.querySelector('.hint').style.fontSize = '20px'; L.classList.add('lobby');
@@ -309,7 +313,7 @@ export class UI {
       }
     });
     if (players.length < 2 && !road) { const { char: ck, pal } = look(); players.push({ name: 'BOT', charKey: ck, palette: charDef(ck).palettes[pal], pal, color: PLAYER_COLORS[1], isBot: true }); }
-    this.g.practice = false; if (road) { this.g.settings.party = false; this.g.settings.mode = 'giantroad'; } else this.g.newParty(this.g.minis.fresh ? 'gems' : null); this.g.settings.boss = this.lobbyOpts.boss; this.g.settings.lives = road ? this.lobbyOpts.lives : 1; this.g.settings.roundsToWin = road ? 1 : this.lobbyOpts.stars;
+    this.g.practice = false; if (road) { this.g.settings.party = false; this.g.settings.mode = 'giantroad'; } else if (this.lobbyOpts.mode === -1) { this.g.newParty(this.g.minis.fresh ? 'gems' : null); this.g.settings.lives = 1; this.g.settings.roundsToWin = this.lobbyOpts.stars; } else this.fightSet(MODE_KEYS[this.lobbyOpts.mode], this.lobbyOpts.rounds, this.lobbyOpts.lives); this.g.settings.boss = this.lobbyOpts.boss; if (road) { this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = 1; }
     this.g.startMatch(players);
     this.mode = 'match';
     this.nav = null;
@@ -480,7 +484,7 @@ export class UI {
   roundIntro(r) { this.layers.hud.classList.remove('over'); if (this.g.attract || this.g.training) return; if (this.g.mini) { this.twistEl?.classList.remove('on'); this.miniCard(this.g.mini); return; } const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
     const need = this.g.settings.roundsToWin - 1, mp = need > 0 && !M.rules?.coop ? this.g.fighters.filter((f) => (M.wins.get(f) || 0) === need) : [];
     if (mp.length) this.g.later(1.55, () => { if (this.g.match === M && M.state === 'intro') this.hype({ p: 1, text: 'MATCH POINT!', sub: mp.length > 1 ? mp.map((f) => f.name).join(' and ') + ' need one more' : 'one more star and it is over' }, mp.length === 1 ? mp[0] : null); });
- if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } const w = this.g.arena?.world?.label; const S = this.g.arena?.slabs?.S; if (M?.title && this.g.belt.fresh && !M.rules.wishes) { this.banner('TITLE FIGHT', '#ffc22e', `Throw them in his mouth · ${FEAST.win} bites and the belt is yours`, 1.7); this.countdown = 2.6; return; } if (S && M?.rules?.raises) { this.banner('RAISE YOUR BEAST', S.color, 'bring clay to your egg · then ride what hatched', 2.1); this.countdown = 2.8; return; } if (S && M?.rules?.wishes) { const W = M.rules.W; this.banner(W.say, S.color, M.title ? `${W.how} · first to ${W.win} takes the belt` : `${W.how} · first to ${W.win}`, 2.1); this.countdown = 2.8; return; } if (S && M?.rules?.turns) { this.banner('BE THE BEAST', S.color, r === 1 ? 'everybody has one turn as the monster · most points win' : `${S.name} · ${NAMES[M.rules.kind]} lives here`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.feast && r === 1) { this.banner('FEED THE BEAST', S.color, `first to ${FEAST.win} bites · ${S.rule}`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.clayRules) { this.banner(S.name, S.color, S.rule, 1.7); this.countdown = 2.6; return; } if (S) { const K = MODES[this.g.settings.mode]; this.banner(K.label, S.color, `${S.name}: ${(S.other || S.rule).toLowerCase()} · ${K.short}`, 1.9); this.countdown = 2.6; return; } this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
+ if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } if (this.arenaCard(r)) return; const w = this.g.arena?.world?.label; const S = this.g.arena?.slabs?.S; if (M?.title && this.g.belt.fresh && !M.rules.wishes) { this.banner('TITLE FIGHT', '#ffc22e', `Throw them in his mouth · ${FEAST.win} bites and the belt is yours`, 1.7); this.countdown = 2.6; return; } if (S && M?.rules?.raises) { this.banner('RAISE YOUR BEAST', S.color, 'bring clay to your egg · then ride what hatched', 2.1); this.countdown = 2.8; return; } if (S && M?.rules?.wishes) { const W = M.rules.W; this.banner(W.say, S.color, M.title ? `${W.how} · first to ${W.win} takes the belt` : `${W.how} · first to ${W.win}`, 2.1); this.countdown = 2.8; return; } if (S && M?.rules?.turns) { this.banner('BE THE BEAST', S.color, r === 1 ? 'everybody has one turn as the monster · most points win' : `${S.name} · ${NAMES[M.rules.kind]} lives here`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.feast && r === 1) { this.banner('FEED THE BEAST', S.color, `first to ${FEAST.win} bites · ${S.rule}`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.clayRules) { this.banner(S.name, S.color, S.rule, 1.7); this.countdown = 2.6; return; } if (S) { const K = MODES[this.g.settings.mode]; this.banner(K.label, S.color, `${S.name}: ${(S.other || S.rule).toLowerCase()} · ${K.short}`, 1.9); this.countdown = 2.6; return; } this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
   fight() { this._cardAway(); if (this.g.attract || this.g.training) return; if (this.g.mini) { if (!this.g.match.rules.turns) this.banner('GO!', '#7ee07a', '', 0.7); this.g.audio.play('countdown_tick', { pitch: 1.5 }); return; } if (this.g.match?.rules?.boss) this.bossFight(this.g.match.rules); this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
@@ -678,4 +682,4 @@ export class UI {
     } else this._lastCount = null;
   }
 }
-Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi, beastUi, miniUi);
+Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi, beastUi, miniUi, fightUi);

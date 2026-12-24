@@ -8,8 +8,9 @@ const DUST = { ring: 0xdfe8f8, station: 0xd8c8b0, yard: 0xc8ccd2, pinball: 0xd8b
 const STEP = { ring: [0.75, 0.9], station: [1.05, 0.9], yard: [1.35, 0.75], pinball: [1.2, 0.7], bull: [0.7, 0.65], ship: [0.9, 1], factory: [1.4, 0.75] };
 export class Venue {
   constructor(arena, id) { this.arena = arena; this.id = id; this.S = VENUES[id]; this.machine = makeMachine(this.S, arena.shape); this.set = new VenueSet(id, this); arena.root.add(this.set.root); this.said = {}; this.wait = 0; this.step2 = STEP[id]; }
-  reset() { this.machine.reset(); this.machine.drain(); }
-  step(dt, g) { this.g = g; if (g.match?.state === 'fight' && !g.training) this.machine.step(dt, g); for (const e of this.machine.drain()) this._event(e, g); }
+  reset() { this.rush = false; this.machine.reset(); this.machine.drain(); this.set.sudden?.(false); }
+  sudden(g) { this.rush = true; this.set.sudden?.(true); }
+  step(dt, g) { this.g = g; if (g.match?.state === 'fight' && !g.training) { if (this.rush) this.machine.hurry(dt); this.machine.step(dt, g); } for (const e of this.machine.drain()) this._event(e, g); }
   hit(f, x, z, r, dir, k = 1) { const g = f.game; if (g.match?.state !== 'fight') return false; this.g = g; const l = Math.hypot(dir.x, dir.z) || 1; return this.machine.hit(f, x, z, r, { x: dir.x / l, z: dir.z / l }, k); }
   update(dt, g) { if (g?.vfx && g.vfx.ground !== DUST[this.id]) { g.vfx.ground = DUST[this.id]; g.vfx.gk = 1; } this.set.update(dt, g); }
   dispose() { this.set.dispose(); if (this.g?.vfx) { this.g.vfx.ground = null; this.g.vfx.gk = 1; } }
@@ -20,6 +21,7 @@ export class Venue {
     switch (e.type) {
       case 'hit': this._hit(e, g); break;
       case 'rope': A.play('bounce_pad', { pos: at, vol: Math.min(1, 0.35 + e.v / 14), pitch: 0.75 }); g.camera?.punch?.(Math.min(0.1, e.v / 110)); if (e.f?.state === 'normal') { e.f.anim.squashV -= 4; if (!e.f.isBot) this._say('rope', 3, 'PUNCH NOW!', 'the ropes make it a lariat', g, e.f, 40); } break;
+      case 'over': A.play('throw', { pos: at, vol: 1, pitch: 0.8 }); this._say('over', 7, 'OVER THE TOP!', '', g, e.f, 5); g.camera.shake(0.35); this.set.cheer(1); A.play('crowd_cheer', { vol: 0.5 }); break;
       case 'press': A.play('stamp', { pos: at, vol: 0.8, pitch: 1.4 }); e.f.anim.faces.push('evil', 0.8, 4); break;
       // the station
       case 'bell': A.play('bell', { vol: 0.95, pitch: 1.1 }); g.later(0.45, () => g.audio.play('bell', { vol: 0.8, pitch: 1.1 })); g.later(0.9, () => g.audio.play('bell', { vol: 0.8, pitch: 1.1 })); this._say('train', 6, 'TRAIN COMING!', e.by ? `${e.by.name} called it` : 'off the track!', g, e.by, 6); break;

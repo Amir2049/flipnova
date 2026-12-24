@@ -1,4 +1,5 @@
 // The mini games: the list itself, the cards, the stars, what each game changes in its rules, and the book of games won.
+import { VENUES } from '../src/game/venues.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { MINIS, MINI_KEYS, STARS, cards, champion, isMini, shuffle, stageOf } from '../src/game/minis.js';
 import { makeRules, MODES } from '../src/game/modes.js';
@@ -14,7 +15,7 @@ test('twenty games, each with a name, one line, a colour, two or three buttons a
   for (const k of MINI_KEYS) {
     const M = MINIS[k]; assert.ok(MODES[M.mode], k); assert.ok(M.name && !names.has(M.name), k); names.add(M.name); assert.ok(M.line.length <= 72, `${k}: ${M.line.length} letters`); assert.match(M.color, /^#[0-9a-f]{6}$/);
     const b = Object.keys(M.keys); assert.ok(b.length >= 1 && b.length <= 3 && b.every((x) => ['move', 'punch', 'grab', 'bomb', 'jump'].includes(x)), k); assert.ok(M.time <= 60, k);
-    for (const m of M.maps) assert.ok(STAGES[m] || fs.existsSync(new URL(`../src/game/maps/${m}.json`, import.meta.url)) || m === 'arena', `${k} on ${m}`);
+    for (const m of M.maps) assert.ok(STAGES[m] || VENUES[m] || fs.existsSync(new URL(`../src/game/maps/${m}.json`, import.meta.url)) || m === 'arena', `${k} on ${m}`);
   }
 });
 test('every game says how it is won: the number on its card is the number in its rules', () => { for (const k of MINI_KEYS) { const M = MINIS[k], n = M.line.match(/First to (\d+)/); if (n) assert.equal(+n[1], M.win, k); } });

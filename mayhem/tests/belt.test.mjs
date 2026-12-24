@@ -43,7 +43,7 @@ test('the first fights are gentle, and losing makes the next one gentler', () =>
   const b = new Belt(null, () => 0.3); const first = b.easy; assert.ok(first >= 0.4); b.finish({ name: 'CROCO', key: 'croco', pal: 0 }); assert.ok(b.easy > first); b.finish('me'); const def = b.easy; assert.ok(def < first && def > 0);
   for (let i = 0; i < 4; i++) b.finish('me'); assert.equal(b.easy, 0); for (let i = 0; i < 9; i++) b.finish({ name: 'YETI', key: 'yeti', pal: 0 }); assert.ok(b.easy > 0.5 && b.easy <= 1);
 });
-test('the world tour: the next stage after every fight, a stamp for every stage won on, once', () => {
+test('the world tour: the next arena after every fight, a stamp for every arena won on, once', () => {
   const S = mem(), b = new Belt(S, () => 0.3); assert.equal(b.stage, TOUR[0]); const lost = b.finish({ name: 'CROCO', key: 'croco', pal: 0 }); assert.equal(lost.stage, TOUR[0]); assert.equal(lost.stamp, null); assert.equal(b.stage, TOUR[1]);
-  for (let i = 1; i < 6; i++) { const N = b.finish('me'); assert.equal(N.stamp, TOUR[i]); assert.ok(!N.world); } assert.equal(new Belt(S).d.tour.length, 5, 'kept on the device'); const N = b.finish('me'); assert.equal(N.stamp, TOUR[0]); assert.ok(N.world); assert.equal(b.finish('me').stamp, null);
+  const n = TOUR.length; for (let i = 1; i < n; i++) { const N = b.finish('me'); assert.equal(N.stamp, TOUR[i]); assert.ok(!N.world); } assert.equal(new Belt(S).d.tour.length, n - 1, 'kept on the device'); const N = b.finish('me'); assert.equal(N.stamp, TOUR[0]); assert.ok(N.world); assert.equal(b.finish('me').stamp, null);
 });

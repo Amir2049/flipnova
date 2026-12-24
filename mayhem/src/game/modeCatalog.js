@@ -1,5 +1,7 @@
 // The mode list: label, one-line rule, kind and map. No imports, so every rules file can read it.
 // every mode, its kind (free-for-all / two teams / co-op against bots) and its own map (src/game/maps/<map>.json)
+/** the arenas of the fight (venues.js and the first arena, 'gran'): the floor stays, a machine works. One a round */
+export const ARENAS = ['ring', 'station', 'bull', 'pinball', 'yard', 'ship', 'factory', 'gran'];
 export const MODES = {
   // the main game (feast.js). A new world every round, always in this order
   feast: { label: 'FEED THE BEAST', short: 'Throw them in his mouth · first to 7 bites wins', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
@@ -7,9 +9,9 @@ export const MODES = {
   bebeast: { label: 'BE THE BEAST', short: 'Everybody has a turn as the monster · eat the others · most points wins', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   wishes: { label: 'BEAST WISHES', short: 'Every beast wants something else · bring it to him', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   raise: { label: 'RAISE YOUR BEAST', short: 'Feed your egg clay · then ride what hatched · the biggest wins', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
-  colossus: { label: 'COLOSSUS', short: 'Punch clay off them · scoop it up · become the giant', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
-  elimination: { label: 'ELIMINATION', short: 'Last one standing wins the round', kind: 'ffa', map: 'gran' },
-  deathmatch: { label: 'DEATHMATCH', short: 'First to 5 KOs · instant respawn', kind: 'ffa', map: 'pines' },
+  colossus: { label: 'COLOSSUS', short: 'Punch clay off them · scoop it up · become the giant', kind: 'ffa', map: 'ring', maps: ['ring', 'bull', 'yard', 'factory', 'ship', 'station'] },
+  elimination: { label: 'BRAWL', short: 'Last one standing wins the round', kind: 'ffa', map: 'ring', maps: ARENAS },
+  deathmatch: { label: 'KO RUSH', short: 'First to 5 KOs · you come straight back', kind: 'ffa', map: 'bull', maps: ['bull', 'pinball', 'ship', 'station', 'yard', 'factory', 'gran'] },
   koth: { label: 'KING OF THE RING', short: 'Hold the ring alone for 30 s', kind: 'ffa', map: 'summit' },
   meteor: { label: 'METEOR SHOWER', short: 'Bombs rain down · dodge only · last one alive', kind: 'ffa', map: 'pan' },
   keepaway: { label: 'KEEP AWAY', short: 'Carry the flag for 30 s', kind: 'ffa', map: 'clover' },
@@ -39,8 +41,6 @@ export const MODES = {
 // The breaking stages are not only for the main game. These modes start on their own map and then go round the stages, one a round.
 // back: seconds until a fallen piece grows again (nobody waits for his turn on a floor that has gone); none: the floor only gets smaller
 const ROUNDS = {
-  elimination: { on: ['cake', 'volcano', 'ice', 'jelly', 'desert', 'moon'] },
-  deathmatch: { on: ['volcano', 'jelly', 'moon', 'cake', 'desert', 'ice'], back: 11 },
   meteor: { on: ['moon', 'cake', 'volcano', 'ice'] },
   keepaway: { on: ['jelly', 'ice', 'cake', 'desert'], back: 9 },
   chosenone: { on: ['desert', 'moon', 'volcano', 'jelly'], back: 9 },
@@ -51,6 +51,12 @@ const ROUNDS = {
 for (const [k, r] of Object.entries(ROUNDS)) Object.assign(MODES[k], { maps: [MODES[k].map, ...r.on], back: r.back });
 // the road of the thirteen giants (road.js): its own screen, its own maps; not one of the classic modes
 MODES.giantroad = { label: 'GIANT ROAD', short: 'Thirteen giants, one after the other · alone or together', kind: 'boss', map: 'gran' };
+MODES.teambrawl = { label: '2 VS 2', short: 'Two against two · the last team standing wins the round', kind: 'team', map: 'ring', maps: ARENAS };      // last, so that the numbers of the others stay
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
-// Players see one game only: the MINI GAMES (minis.js), which play some of these modes with short numbers. The others are kept for the checks and
-// for the online handshake: opts.mode -1 = the mini games (always, from the menus), -2 = the GIANT ROAD, 0 and up = one of these.
+/** the fights on the menus. rounds: never more than this many to win a match */
+export const FIGHTS = [
+  { k: 'elimination', icon: '🥊', color: '#ff5a4a' }, { k: 'teambrawl', icon: '🤝', color: '#4fa8ff' }, { k: 'deathmatch', icon: '💥', color: '#ffb02e', rounds: 1 }, { k: 'colossus', icon: '🗿', color: '#c46aff', rounds: 1 },
+  { k: 'koth', icon: '👑', color: '#ffe25a', rounds: 1 }, { k: 'feast', icon: '👄', color: '#ff6aa8', rounds: 1 }, { k: 'onslaught', icon: '🛡️', color: '#4ad15a', rounds: 1 }, { k: 'giantroad', icon: '🏔️', color: '#e07a3a', rounds: 1 },
+];
+// THE FIGHT (elimination, 'BRAWL') is the game; the other FIGHTS and the MINI GAMES (minis.js) are one press behind it.
+// Online, opts.mode is a place in MODE_KEYS, -1 = the mini games, -2 = the GIANT ROAD.

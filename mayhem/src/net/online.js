@@ -13,12 +13,12 @@ import { CHARACTERS } from '../game/assets.js';
 import { mixOf, charDef } from '../game/mix.js';
 import { botLook } from '../game/workshop.js';
 import { PLAYER_COLORS } from '../game/game.js';
-import { MODES, MODE_KEYS } from '../game/modeCatalog.js';
+import { MODES, MODE_KEYS, FIGHTS } from '../game/modeCatalog.js';
 import { Bot } from '../game/ai.js';
 import { BOSSES } from '../game/road.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS), DT = 1 / 60, CHECK = 30, BUILD = import.meta.env?.VITE_SOURCE || 'dev';      // the same source on both sides (vite.config.js)
-const RULES = ['mode', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'replays', 'fistsOnly', 'stopMotion'];
+const RULES = ['mode', 'tour', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'replays', 'fistsOnly', 'stopMotion'];
 export { cleanName };
 const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 
@@ -27,10 +27,10 @@ const ERRORS = { 'peer-unavailable': 'No open room with this code. Is your frien
 const token = () => newCode() + newCode() + newCode();
 
 export class Online {
-  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.links = []; this.out = new Set(); this.q = new URLSearchParams(location.search); this.own = this._slot(); this.slots = [this.own]; this.score = [0]; this.belt = null; this.opts = { mode: -1, stars: STARS, boss: 0, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
+  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.links = []; this.out = new Set(); this.q = new URLSearchParams(location.search); this.own = this._slot(); this.slots = [this.own]; this.score = [0]; this.belt = null; this.opts = { mode: MODE_KEYS.indexOf('elimination'), stars: STARS, boss: 0, bots: 2, lives: 2, rounds: 3 }; this.rtt = 0.08; }
   _slot() { let s = {}; try { s = JSON.parse(localStorage.getItem('mayhem.online') || '{}'); } catch { /* private mode */ } return this._cleanSlot(s); }
   _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), mix: mixOf(s.mix) ? s.mix : '', pal: int(s.pal, 6), name: cleanName(s.name), ready: !!s.ready, away: !!s.away }; }
-  _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -2 && o.mode < MODE_KEYS.length ? o.mode : -1, stars: Math.max(1, Math.min(5, int(o.stars, 6) || STARS)), boss: int(o.boss, BOSSES.length), bots: int(o.bots, 3), lives: Math.max(1, int(o.lives, 5)), rounds: Math.max(1, int(o.rounds, 4)) }; }
+  _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -2 && o.mode < MODE_KEYS.length ? o.mode : MODE_KEYS.indexOf('elimination'), stars: Math.max(1, Math.min(5, int(o.stars, 6) || STARS)), boss: int(o.boss, BOSSES.length), bots: int(o.bots, 3), lives: int(o.lives, 5) || 2, rounds: int(o.rounds, 6) || 3 }; }
   get mine() { return this.own; }
   /** the wire to the host, or to the first friend */
   get w() { return this.links[0]?.w || null; }
@@ -169,7 +169,7 @@ export class Online {
   _config() {
     const o = this.opts, S = this.g.settings, party = o.mode === -1, road = o.mode === -2; let list; if (party) { this.g.newParty(); list = this.g.party.slice(); }
     return { m: Date.now() % 1e9, seed: crypto.getRandomValues(new Uint32Array(1))[0], delay: this._delay(), slots: this.slots.map((s) => this._cleanSlot(s)), bots: o.bots, list,
-      rules: { mode: party ? MINIS[list[0]].mode : road ? 'giantroad' : MODE_KEYS[o.mode], boss: int(o.boss, BOSSES.length), party, mini: party ? list[0] : null, lives: party ? 1 : o.lives, roundsToWin: party ? o.stars : road ? 1 : o.rounds, roundTime: 120, botSkill: S.botSkill, twists: S.twists, replays: S.replays, fistsOnly: false, stopMotion: 24 } };
+      rules: { tour: Math.floor(Math.random() * 24), mode: party ? MINIS[list[0]].mode : road ? 'giantroad' : MODE_KEYS[o.mode], boss: int(o.boss, BOSSES.length), party, mini: party ? list[0] : null, lives: party ? 1 : o.lives, roundsToWin: party ? o.stars : road ? 1 : Math.min(o.rounds, FIGHTS.find((f) => f.k === MODE_KEYS[o.mode])?.rounds || 9), roundTime: 120, botSkill: S.botSkill, twists: S.twists, replays: S.replays, fistsOnly: false, stopMotion: 24 } };
   }
   get canStart() { return !this.guest && this.state === 'room' && this.slots.length > 1 && this.slots.every((s) => s.ready && !s.away); }
   /** the host's START */

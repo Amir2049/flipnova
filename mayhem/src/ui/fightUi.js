@@ -1,0 +1,38 @@
+// THE FIGHT on the screen: one press on the title and you are in a brawl for the belt; the list of the other fights; what an
+// arena's machine does, in one line and one picture, before the round. Rules: modes.js, venues.js, machines.js.
+import { MODES, MODE_KEYS, FIGHTS } from '../game/modeCatalog.js';
+import { VENUES } from '../game/venues.js';
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const ICON = { ring: '🥊', station: '🚂', yard: '🏗️', pinball: '🎯', bull: '🐂', ship: '🏴‍☠️', factory: '🟥', gran: '🏝️' }, OLD = { name: 'THE CLAY ISLAND', rule: 'Mushrooms throw you up, the ropes throw you back, the bridges are narrow', color: '#4ad15a' };
+/** round wins that end a match, and lives a round. One place, so that the title, the lobby and a room online say the same */
+export const FIGHT = { rounds: 3, lives: 2 };
+export const fightAt = (i) => MODE_KEYS.indexOf(FIGHTS[(i + FIGHTS.length) % FIGHTS.length].k);
+
+export const fightUi = {
+  /** the numbers of a fight: how many rounds win it, how many lives */
+  fightSet(k, rounds = FIGHT.rounds, lives = FIGHT.lives) {
+    const S = this.g.settings, L = MODES[k].maps, F = FIGHTS.find((f) => f.k === k) || {}; S.party = false; S.mini = null; S.mode = k; S.roundsToWin = Math.min(rounds, F.rounds || 9); S.lives = lives; S.tour = L ? Math.floor(Math.random() * L.length) : 0;
+  },
+  /** FIGHT: one press on the title. k: another one of the fights */
+  startFight(k = 'elimination') {
+    const g = this.g, need = [this._self().key, g.belt.rival.key]; if (!this._ready(need) || (k !== 'elimination' && !g.assets.whole)) { this.whole(() => this.startFight(k)); return; }
+    g.practice = false; this.fightSet(k); const belt = k === 'elimination', P = this._seats(); if (MODES[k].kind === 'coop') P.splice(2); g.startMatch(belt ? P : P.map((p) => ({ ...p, belt: undefined })), { title: belt }); this.mode = 'match'; this.nav = null; this.show('hud');
+  },
+  /** every fight with its line */
+  fightsScreen() {
+    const L = this.layers.album; L.innerHTML = ''; const p = el('div', 'panel gamespanel fights'), grid = el('div', 'ggrid'), cards = [];
+    for (const F of FIGHTS) { const b = el('button', 'gcard', `<i>${F.icon}</i><span><b>${MODES[F.k].label}</b><small>${MODES[F.k].short}</small></span>`); b.style.setProperty('--tc', F.color); b.onclick = () => { this.g.audio.resume(); this.g.audio.play('ui_click'); if (F.k === 'giantroad') { this.layers.album.classList.remove('on'); this.whole(() => this.roadScreen(this.g.road.next)); } else this.startFight(F.k); }; b.onmouseenter = () => { if (this.nav) { this.nav.i = cards.indexOf(b); this._focus(); } }; grid.append(b); cards.push(b); }
+    const row = el('div', 'row-btns'), back = this.button('◀ BACK', () => this.title(), 'small'); row.append(back); p.append(el('h2', '', 'MORE FIGHTS'), grid, row); L.append(p); this.mode = 'album'; this.show('album', 'title'); this.layers.title.classList.remove('on'); this.setNav([...cards, back], 2);
+  },
+  /** before a round: where it is, and what that place does to you */
+  arenaCard(r) {
+    const g = this.g, id = g.arena.mapId, V = VENUES[id] || (id === 'gran' ? OLD : null), K = MODES[g.settings.mode], M = g.match; if (!V) return false; this.cardEl?.remove(); const E = (this.cardEl = el('div', 'minicard arena')); E.style.setProperty('--tc', V.color); const need = g.settings.roundsToWin;
+    E.innerHTML = `<div class="mc"><i>${ICON[id]}</i><div><small></small><b>${V.name}</b><p>${V.rule}</p></div></div>`; const top = need > 1 ? [...M.wins].filter(([, n]) => n >= need - 1).map(([f]) => f) : [], s = E.querySelector('small'); s.textContent = r > 1 && top.length && !M.rules.coop ? `MATCH POINT: ${top.map((f) => f.name).join(', ')}` : r > 1 ? `ROUND ${r}` : K.label === 'BRAWL' && M.title ? 'TITLE FIGHT · LAST ONE STANDING WINS THE ROUND' : `${K.label} · ${K.short.toUpperCase()}`; if (r > 1 && top.length) s.className = 'mp';
+    if (r > 1 && !M.rules.coop) E.append(this._board()); this.layers.hud.append(E); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none'; this.countdown = M.introT; return true;
+  },
+  /** what a lobby or a room says about the chosen game */
+  playLine(mode, stars, rounds) { if (mode === -1) return `A different mini game every round · first to ${stars} ${stars === 1 ? 'star' : 'stars'} wins`; const M = MODES[MODE_KEYS[mode]], F = FIGHTS.find((f) => f.k === MODE_KEYS[mode]); return `${M.short}${M.kind === 'coop' || F?.rounds === 1 ? '' : ` · first to ${rounds} ${rounds === 1 ? 'round' : 'rounds'}`}`; },
+  playName(mode) { return mode === -1 ? 'MINI GAMES' : MODES[MODE_KEYS[mode]].label; },
+  /** the next game in a lobby or a room: the fights, then the mini games */
+  nextPlay(mode) { const L = [...FIGHTS.filter((f) => f.k !== 'giantroad').map((f) => MODE_KEYS.indexOf(f.k)), -1]; return L[(L.indexOf(mode) + 1) % L.length]; },
+};

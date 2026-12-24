@@ -131,6 +131,7 @@ export class Bot {
     this._fingerTick(o, rng); this._reach(o, rng);
     this._catchTick(o, rng); this._dodge(o, rng);
     this._armTick(dt, o, rng);
+    if (g.arena.venue && !f.enemy) this._machTick(dt, o, rng);
     if (f.colossus) this._giantHand(dt, o, rng); else if (!f.bigMove) this._mountTick(dt, o, rng);
     return o;
   }
@@ -148,6 +149,13 @@ export class Bot {
     if (d < R && W.A.shot) { o.mx = dx / d * 0.15; o.mz = dz / d * 0.15; }
     if (d < R && off < (W.A.shot ? 0.22 : 0.9) && rng.next() < dt * (2.2 + 9 * this.skill)) { if (W.A.kick && g.arena.edgeDistance(me.x - dx / d * 1.6, me.z - dz / d * 1.6) < 0.3 && this.skill > 0.4) return; o.punch = !f.prev.punch; }
     else if (W.uses <= 1 && d > 2.2 && d < 5 && off < 0.25 && !W.A.shot && rng.next() < dt * (0.4 + 1.6 * this.skill)) o.grab = !f.prev.grab;
+  }
+  /** the arena's machine (machines.js): out of its way if he sees it, and use it when somebody stands well */
+  _machTick(dt, o, rng) {
+    const f = this.f, g = this.g, K = g.arena.venue.machine, me = f.center(_b); if (f.holding || f.sig.phase || f.stun > 0) return; if (g.time > (this.machT ?? 0)) { this.machT = g.time + 1.6; this.machSee = rng.next() < 0.25 + 0.6 * this.skill; this.machUse = rng.next() < 0.2 + 0.55 * this.skill; }
+    const B = K.bad(me.x, me.z); if (B && this.machSee && B.t < 0.35 + 0.5 * this.skill) { let x = B.x, z = B.z; if (!g.arena.inside(me.x + x * 1.4, me.z + z * 1.4, 0.35)) { x = -x; z = -z; } o.mx = x; o.mz = z; o.walk = false; o.punch = o.grab = false; if (B.t < 0.18 && f.grounded && rng.next() < 0.15) o.jump = true; return; }
+    if (!this.machUse || f.swing || f.arm && f.arm.A?.shot) return; const L = []; for (const e of g.fighters) if (e !== f && e.alive && !(f.team !== undefined && e.team === f.team)) { const c = e.center(_a); L.push({ f: e, x: c.x, z: c.z, d: Math.hypot(c.x - me.x, c.z - me.z) }); } L.sort((a, b) => a.d - b.d || a.f.slot - b.f.slot); if (!L.length || L[0].d < 1.3) return;
+    const U = K.lure({ ropeT: f.ropeT, game: g }, { x: me.x, z: me.z }, L); if (!U) return; const dx = U.x - me.x, dz = U.z - me.z, d = Math.hypot(dx, dz) || 1; if (!g.arena.inside(me.x + dx / d * 0.6, me.z + dz / d * 0.6, 0.25)) return; o.mx = dx / d; o.mz = dz / d; o.walk = !U.run; o.grab = o.bomb = o.jump = false; o.punch = !!U.punch && !f.prev.punch && Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz))) < 0.6 && rng.next() < dt * 14;
   }
   /** a fist on its way: GRAB it (catch.js). One look at every punch; the slow last one of a combo is the easy one */
   _catchTick(o, rng) {

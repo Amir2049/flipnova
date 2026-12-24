@@ -21,7 +21,7 @@ const PORTED = { feast: Feast, bebeast: BeBeast, wishes: Wishes, raise: Raise, c
   egghunt: EggHunt, race: Race, targets: Targets, onslaught: Onslaught, laststand: LastStand, ninjafight: NinjaFight, runaround: Runaround, paint: PaintClay, sumo: ClaySumo, hotclay: HotClay, freezetag: FreezeTag, balloons: BalloonBrawl, gemrush: GemRush, meltdown: Meltdown, rollingpin: RollingPin, matrush: MatRush };
 /** the rules object for a mode key (unknown keys fall back to Elimination) */
 export function makeRules(key, fighters, rng, opts) {
-  const C = PORTED[key], r = C ? new C(key, fighters, rng, opts) : new ModeRules(key, fighters, rng), M = MINIS[opts?.mini];
+  const C = key === 'teambrawl' ? TeamBrawl : PORTED[key], r = C ? new C(key, fighters, rng, opts) : new ModeRules(key, fighters, rng), M = MINIS[opts?.mini];
   if (M?.mode === key) { r.mini = M; M.set?.(r); }      // a mini game: the same rules with short numbers (minis.js)
   return r;
 }
@@ -148,4 +148,14 @@ export class ModeRules {
     return '';
   }
   drain() { const e = this.events; this.events = []; return e; }
+}
+
+/** 2 VS 2: the knock-out round for teams (blue and red, seat by seat) */
+export class TeamBrawl extends ModeRules {
+  constructor(key, fighters, rng) { super('elimination', fighters, rng); this.key = 'teambrawl'; this.kind = 'team'; }
+  get teams() { return true; }
+  step(dt, ctx) {
+    const sum = [0, 0]; for (const f of this.fighters) if (f.alive || f.lives > 0) sum[f.team] += 1e4 + f.lives * 1e4 + (f.alive ? f.hp : 0); if (sum[0] && sum[1] && !ctx.timeUp) return; if (sum[0] === sum[1]) return { winner: null };
+    const team = sum[0] > sum[1] ? 0 : 1; return { winner: this.fighters.filter((f) => f.team === team).sort((a, b) => b.alive - a.alive || b.hp - a.hp || a.slot - b.slot)[0], team };
+  }
 }

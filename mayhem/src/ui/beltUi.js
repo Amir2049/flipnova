@@ -7,10 +7,10 @@ import { TITLE, strapOf, nextStrap } from '../game/belt.js';
 import { makeBelt } from '../game/beltMesh.js';
 import { charDef, partOf } from '../game/mix.js';
 import { SIGNATURES } from '../game/signature.js';
-import { STARS } from '../game/minis.js';
+import { FIGHT } from './fightUi.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 /** after a lost fight: one thing to try */
-const TIPS = ['The card before each game says how to win it. Read it first.', 'Last place? You pick the next game: take the one you are good at.', 'Hanging on the edge? {jump} climbs back up.', 'Fight with your back to the middle, never to the edge.', 'Ring glowing? Hold {punch} and let go: your big move.', 'Try any game alone under MORE, ALL GAMES.', 'Out of the round? Your ghost can drop pies on whoever is in front.', 'Somebody is grabbing you? Keep pressing {punch}.'];
+const TIPS = ['Every arena has a machine. Use it before they do.', 'A weapon on the floor? Walk over it, then {punch}.', 'Last place? You pick the rule of the next round.', 'Hanging on the edge? {jump} climbs back up.', 'Fight with your back to the middle, never to the edge.', 'Ring glowing? Hold {punch} and let go: your big move.', 'Throw them: {grab} to lift, run to the edge, {grab} again.', 'Out of the round? Your ghost can drop pies on whoever is in front.', 'Somebody is grabbing you? Keep pressing {punch}.'];
 const times = (n, s) => `${n} ${s}${n === 1 ? '' : 'S'}`, up = (s) => String(s).toUpperCase();
 
 export const beltUi = {
@@ -25,13 +25,13 @@ export const beltUi = {
   /** what the title says about the belt: [button, line] */
   _beltWords() {
     const B = this.g.belt, name = up(B.rival.name);
-    if (B.d.dare) return ['PLAY ▶', `${name} sent you a challenge: take the belt!`]; if (B.mine) return ['PLAY ▶', `The belt is yours${B.n ? `, defended ${B.n}×` : ''}. ${name} wants it.`];
-    return ['PLAY ▶', B.d.got ? `${name} has your belt. ${STARS} stars and it is yours again` : `${name} has the belt. Win ${STARS} stars and it is yours`];
+    if (B.d.dare) return ['FIGHT ▶', `${name} sent you a challenge: take the belt!`]; if (B.mine) return ['FIGHT ▶', `The belt is yours${B.n ? `, defended ${B.n}×` : ''}. ${name} wants it.`];
+    return ['FIGHT ▶', B.d.got ? `${name} has your belt. Win ${FIGHT.rounds} rounds and it is yours again` : `${name} has the belt. Win ${FIGHT.rounds} rounds and it is yours`];
   },
   _titleMenu() {
     const g = this.g, B = g.belt, [big, line] = this._beltWords(), W = el('div', 'menu beltmenu'), pic = el('img', 'beltpic'); pic.src = this.beltPic(B.mine ? B.n : B.rival.n); pic.alt = '';
-    const go = this.button(big, () => (B.d.dare ? this.beltCard() : this.startMinis())), fr = this.button('PLAY WITH FRIENDS', () => this.friends()), me = this.button('MY FIGHTER', () => this.fighterScreen()), more = this.button('MORE', () => this.more()); go.classList.add('hero');
-    const row = el('div', 'brow'); row.append(fr, me, more); W.append(pic, el('div', 'beltline', line), go, row); return [W, [go, fr, me, more], g.minis.count ? `Games won: ${g.minis.count} of ${g.minis.total}${B.d.best > 1 ? ` · belt record: ${times(B.d.best, 'defence').toLowerCase()} in a row` : ''}` : `${g.minis.total} mini games, half a minute each`];
+    const go = this.button(big, () => (B.d.dare ? this.beltCard() : this.startFight())), all = this.button('MORE FIGHTS', () => this.fightsScreen()), mg = this.button('MINI GAMES', () => this.startMinis()), fr = this.button('PLAY WITH FRIENDS', () => this.friends()), me = this.button('MY FIGHTER', () => this.fighterScreen()), more = this.button('MORE', () => this.more()); go.classList.add('hero');
+    const row = el('div', 'brow'), row1 = el('div', 'brow two'); row1.append(all, mg); row.append(fr, me, more); W.append(pic, el('div', 'beltline', line), go, row1, row); return [W, [go, all, mg, fr, me, more], B.d.best > 1 ? `Belt record: ${times(B.d.best, 'defence').toLowerCase()} in a row` : 'Eight arenas, each with its own machine'];
   },
   _sub(title, mode, bs, note) {
     const L = this.layers.title; L.innerHTML = ''; const p = el('div', 'panel sub'), G = el('div', 'subgrid'); p.append(el('h2', '', title)); for (const b of bs) G.append(b); if (note) p.append(el('div', 'netsub', note)); p.append(G); L.append(p); this.setNav(bs, bs.length > 5 ? 2 : 0); this.show('title'); this.mode = mode;
@@ -42,7 +42,7 @@ export const beltUi = {
   },
   more() {
     const g = this.g, A = g.album, b = (t, fn) => this.button(t, fn), W = (fn) => () => this.whole(fn);
-    this._sub('MORE', 'sub', [b(`ALL GAMES ★ ${g.minis.count}/${g.minis.total}`, () => this.gamesScreen()), b('HOW TO PLAY', () => this.help()), b('TRAINING', W(() => this.startTraining())), b(A.total ? `CLAY ALBUM ★ ${A.total}` : 'CLAY ALBUM', W(() => this.album())), b('SETTINGS', () => this.settingsPanel('title')), b('◀ BACK', () => this.title())]);
+    this._sub('MORE', 'sub', [b(`ALL MINI GAMES ★ ${g.minis.count}/${g.minis.total}`, () => this.gamesScreen()), b('HOW TO PLAY', () => this.help()), b('TRAINING', W(() => this.startTraining())), b(A.total ? `CLAY ALBUM ★ ${A.total}` : 'CLAY ALBUM', W(() => this.album())), b('SETTINGS', () => this.settingsPanel('title')), b('◀ BACK', () => this.title())]);
   },
   /** some rooms of the game need every fighter and map: they are on their way since the title came up */
   whole(fn) {
@@ -57,8 +57,8 @@ export const beltUi = {
     const pick = el('div', 'netpick'), turn = (by) => () => { this.g.audio.play('ui_hover'); const s = this._mine('all'); Object.assign(s, this.turnChar(s, by)); g.net.keep(s); this.beltCard(); this.nav.i = by < 0 ? 1 : 2; this._focus(); }, mini = (t, label, fn) => { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = fn; pick.append(b); return b; };
     const ps = [mini('◀', 'previous fighter', () => this.whole(turn(-1))), mini('▶', 'next fighter', () => this.whole(turn(1))), mini('🛠', 'build a fighter', () => this.whole(() => { this.g.audio.play('ui_click'); this.workshop('belt'); }))]; a.append(pick);
     row.append(a, mid, side(r.key, r.pal, up(r.name), r.friend ? `${R.name}, played by the game` : SIGNATURES[partOf(r.key, 'h')].name, 'him')); p.append(row);
-    const prize = B.prize, st = B.mine ? nextStrap(B.n) : null; p.append(el('div', 'stake', `Mini games, first to ${STARS} stars, and ${B.mine ? 'it stays yours' : 'the belt is yours'}.`)); if (prize || st) p.append(el('div', 'prize', [prize ? `Win: ${charDef(prize).name}'s parts for your workshop` : '', st ? `${times(st.n - B.n, 'more defence').toLowerCase()}: the ${st.name.toLowerCase()} strap` : ''].filter(Boolean).join('  ·  ')));
-    const go = this.button('PLAY ▶', () => this.startMinis()), no = this.button(dare ? 'NOT NOW' : '◀ BACK', () => { if (dare) B.refuse(); this.title(); }, 'small'); go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); const bar = el('div', 'row-btns'); bar.append(no, go); p.append(bar); L.append(p); this.setNav([go, ...ps, no]); this.show('title'); this.mode = 'sub';
+    const prize = B.prize, st = B.mine ? nextStrap(B.n) : null; p.append(el('div', 'stake', `First to ${FIGHT.rounds} rounds, and ${B.mine ? 'it stays yours' : 'the belt is yours'}.`)); if (prize || st) p.append(el('div', 'prize', [prize ? `Win: ${charDef(prize).name}'s parts for your workshop` : '', st ? `${times(st.n - B.n, 'more defence').toLowerCase()}: the ${st.name.toLowerCase()} strap` : ''].filter(Boolean).join('  ·  ')));
+    const go = this.button('FIGHT ▶', () => this.startFight()), no = this.button(dare ? 'NOT NOW' : '◀ BACK', () => { if (dare) B.refuse(); this.title(); }, 'small'); go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); const bar = el('div', 'row-btns'); bar.append(no, go); p.append(bar); L.append(p); this.setNav([go, ...ps, no]); this.show('title'); this.mode = 'sub';
   },
   /** what the last blow meant, as the banner of the round's end */
   beltBanner(w) {
@@ -73,7 +73,7 @@ export const beltUi = {
     if (!good) p.append(el('div', 'tryit', TIPS[(B.d.fights - 1) % TIPS.length].replaceAll('{grab}', this.keyFor('grab')).replaceAll('{punch}', this.keyFor('punch')).replaceAll('{jump}', this.keyFor('jump'))));
     const news = el('div', 'wons'); p.append(news); for (const t of [N.record && `NEW RECORD: ${B.n} IN A ROW`, N.strap && `THE ${N.strap} STRAP!`, N.part && `${charDef(N.part).name}'S PARTS ARE YOURS`]) if (t) news.append(el('div', 'won', t));
     if (good) { const row = el('div', 'nextup'), I = el('img'); I.src = this.portrait(next.key, next.pal); const t = el('div'); t.append(el('small', '', B.mine ? 'NEXT CHALLENGER' : 'WEARS IT NOW'), el('b', '', up(next.name)), el('small', 'where', charDef(next.key).tagline || '')); row.append(I, t); p.append(row); }
-    const send = B.mine ? [this.button('SEND IT TO A FRIEND', () => this.sendBelt(send[0]))] : []; return [this.button(B.mine ? 'DEFEND IT ▶' : B.d.got ? 'TAKE IT BACK ▶' : 'TRY AGAIN ▶', () => this.startMinis()), ...send, this.button('TITLE', () => { this.g.match = null; this.title(); })];
+    const send = B.mine ? [this.button('SEND IT TO A FRIEND', () => this.sendBelt(send[0]))] : []; return [this.button(B.mine ? 'DEFEND IT ▶' : B.d.got ? 'TAKE IT BACK ▶' : 'TRY AGAIN ▶', () => (this.g.mini ? this.startMinis() : this.startFight())), ...send, this.button('TITLE', () => { this.g.match = null; this.title(); })];
   },
   sendBelt(b) { const m = this._self(), B = this.g.belt; this._send(b, this._link('belt', B.code(m.name, m.key, m.pal)), 'I have the belt. Come and take it!', 'SEND IT TO A FRIEND'); },
   /** in a room or on one couch: who wears it now */

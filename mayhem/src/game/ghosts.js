@@ -9,7 +9,7 @@ import { makeClayMaterial } from '../render/clayMaterial.js';
 
 export const GHOST = { wait: 0.9, height: 3.1, speed: 6.8, cd: 1.15, need: 4, reach: 0.72, push: 5.2, up: 2.1, carry: 0.3, fall: -4.5, grav: 20, slow: 0.62, slowT: 1.1 };
 /** modes where a fighter who is out may win his way back in */
-export const RETURNS = new Set(['elimination', 'sumo', 'hotclay']);
+export const RETURNS = new Set(['elimination', 'teambrawl', 'sumo', 'hotclay']);
 
 /** out for the round? then he haunts it (render-free) */
 export const isOut = (f, rules) => f.state === 'dead' && !f.enemy && !rules.coop && (f.lives <= 0 || !rules.canRespawn(f));

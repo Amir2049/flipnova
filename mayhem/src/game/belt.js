@@ -8,8 +8,8 @@ import { MODES } from './modeCatalog.js';
 import { cleanName } from '../core/names.js';
 import { botLook, START } from './workshop.js';
 
-/** every title fight is on the next stage (stages.js), won or lost */
-export const TOUR = MODES.colossus.maps;
+/** the arenas a champion has won on (a stamp for each) */
+export const TOUR = MODES.elimination.maps;
 /** three in the ring and one round: with four, or longer, the better one wins less often (measured, docs/specs/2026-12-23-the-belt-design.md) */
 export const TITLE = { fighters: 3, rounds: 1, plates: 10 };
 /** the straps: how many defences each one takes */
@@ -57,8 +57,8 @@ export class Belt {
    * the fight is over. winner: 'me', the one who won ({ name, key, pal, friend }), or null for nobody.
    * Returns { kind: 'won' | 'kept' | 'lost' | 'missed', n, was, rival, by, part, strap, record }
    */
-  finish(winner) {
-    const d = this.d, rival = this.rival, prize = this.prize, stage = this.stage, was = d.n, wasMine = d.mine, wasStrap = strapOf(d.n); d.fights++; const N = { rival, by: null, part: null, strap: null, record: false, was, stage, stamp: null, world: false };
+  finish(winner, stage = this.stage) {
+    const d = this.d, rival = this.rival, prize = this.prize, was = d.n, wasMine = d.mine, wasStrap = strapOf(d.n); d.fights++; const N = { rival, by: null, part: null, strap: null, record: false, was, stage, stamp: null, world: false };
     if (winner === 'me') {
       d.lost = 0; if (wasMine) d.n++; else { d.mine = true; d.n = 0; d.got++; d.faces = []; } d.faces = [...d.faces, rival].slice(-TITLE.plates);
       if (!d.tour.includes(stage)) { d.tour.push(stage); N.stamp = stage; N.world = d.tour.length === TOUR.length; }

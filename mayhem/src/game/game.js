@@ -33,7 +33,7 @@ import { ModeWorld } from './modeWorld.js';
 import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
 import { Workshop } from './workshop.js';
-import { Belt, passBelt } from './belt.js';
+import { Belt, TOUR, passBelt } from './belt.js';
 import { Belly } from './belly.js';
 import { BeltMesh } from './beltMesh.js';
 import { CHARACTERS } from './assets.js';
@@ -144,11 +144,12 @@ export class Game {
     if (this.camera) { this.camera.arena = this.arena; this._cameraBounds(); }
   }
   /** the one person at this screen: the camera stays near him, so that faces and fists can be seen on a small screen. null: nobody, or several */
-  get lone() { if (this.attract || !this.mini || this.colo?.R?.phase === 'aim') return null; let me = null; for (const f of this.fighters) { if (f.isBot || f.enemy) continue; if (this.net?.on && f.slot !== this.net.me) continue; if (me) return null; me = f; } return me; }
+  get lone() { if (this.attract || this.training || this.match?.rules?.coop || this.colo) return this.mini && !this.attract && this.colo?.R?.phase !== 'aim' ? this._me() : null; return this._me(); }
+  _me() { let me = null; for (const f of this.fighters) { if (f.isBot || f.enemy) continue; if (this.net?.on && f.slot !== this.net.me) continue; if (me) return null; me = f; } return me; }
   /** looks only: everybody else counts as far as `view` metres from me; whoever is farther has a face at the edge of the screen (ui.js _far) */
   _near(pts) {
     const me = this.lone, C = this.camera, st = this.match?.state, on = me && me.alive && (st === 'fight' || st === 'intro') && !me.colossus; C.near = !!on; if (!on) return pts;
-    const c = me.center(new THREE.Vector3()), r = this.mini.view ?? 3, out = [c, new THREE.Vector3(c.x, c.y - 0.5, c.z + 1.3)]; for (const p of pts) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), k = d > r ? r / d : 1; out.push(new THREE.Vector3(c.x + x * k, k < 1 ? c.y + (p.y - c.y) * k : p.y, c.z + z * k * (k < 1 ? 0.75 : 1))); } return out;
+    const c = me.center(new THREE.Vector3()), r = this.mini ? this.mini.view ?? 3 : 5, out = [c, new THREE.Vector3(c.x, c.y - 0.5, c.z + 1.3)]; for (const p of pts) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), k = d > r ? r / d : 1; out.push(new THREE.Vector3(c.x + x * k, k < 1 ? c.y + (p.y - c.y) * k : p.y, c.z + z * k * (k < 1 ? 0.75 : 1))); } return out;
   }
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
   _cameraBounds() {
@@ -185,7 +186,8 @@ export class Game {
     const mini = MINIS[this.settings.mini] || null; this.mini = mini;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
-    const maps = MODES[mode].maps; this._buildWorld(mini ? this.forceStage || stageOf(this.settings.mini, carry?.round || 0) : B ? B.map : maps ? this.forceStage || (title ? this.belt.stage : maps[(carry?.round || 0) % maps.length]) : MODES[mode].map);      // a new world every round
+    const maps = MODES[mode].maps; this._buildWorld(mini ? this.forceStage || stageOf(this.settings.mini, carry?.round || 0) : B ? B.map : maps ? this.forceStage || maps[((carry?.round || 0) + (this.settings.tour || 0)) % maps.length] : MODES[mode].map);      // a new world every round
+    if (this.arena.slabs) this.arena.slabs.F.frozen = this.settings.solid !== false;      // the floor stays where it is (mizan can ask for the old one)
     if (this.arena.slabs) Object.assign(this.arena.slabs.F.o, B ? { back: 10 } : MODES[mode].back ? { back: MODES[mode].back } : {});
     this.timers = [];
     this.timeScale = 1;
@@ -332,8 +334,8 @@ export class Game {
     }
     if (m.twist && m.state === 'fight') applyTwist(m.twist, m.tw, this.fighters, dt, { rng: this.rng, rain: () => this._meteor() });
     // a knock-out round that drags on: every hit counts double, for everyone, and nobody comes back any more
-    if (m.state === 'fight' && !this.attract && this.settings.mode === 'elimination' && this.fighters.length > 2 && !m.rules.coop) {
-      if (!m.sudden && m.t > (this.mini?.sudden ?? TWIST.sudden) + (this.mini ? m.introT : 0)) { m.sudden = true; this.log('sudden', {}); this.arena.slabs?.F.quake(0, 0, 99, null); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
+    if (m.state === 'fight' && !this.attract && (this.settings.mode === 'elimination' || this.settings.mode === 'teambrawl') && this.fighters.length > 2) {
+      if (!m.sudden && m.t > (this.mini?.sudden ?? TWIST.sudden) + (this.mini ? m.introT : 0)) { m.sudden = true; this.log('sudden', {}); this.arena.slabs?.F.quake(0, 0, 99, null); this.arena.venue?.sudden(this); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: this.arena.venue?.id === 'ring' ? 'the ropes are down!' : 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
     this.training?.step(dt);
@@ -444,7 +446,7 @@ export class Game {
   /** the match is won: the belt goes to the winner, on his body before the crowd is quiet (belt.js) */
   _beltTo(w, res) {
     const m = this.match; if (this.mini) { const c = champion(m.wins, this.settings.roundsToWin); if (!c) return; w = c[0]; } const solo = w && !res.coop && (res.team === undefined || this.mini); if (!solo || m.wins.get(w) < this.settings.roundsToWin) return; const P = m.players[w.slot]; let b = m.belt || null;
-    if (m.title) { m.beltNews = this.belt.finish(!w.isBot ? 'me' : { name: P.name, key: w.charKey, pal: P.pal, friend: P.friend }); b = { seat: w.slot, n: w.isBot ? this.belt.rival.n : this.belt.n }; }
+    if (m.title) { m.beltNews = this.belt.finish(!w.isBot ? 'me' : { name: P.name, key: w.charKey, pal: P.pal, friend: P.friend }, TOUR.includes(this.arena.mapId) ? this.arena.mapId : undefined); b = { seat: w.slot, n: w.isBot ? this.belt.rival.n : this.belt.n }; }
     else { const people = this.net?.on ? this.net.slots.length : this.fighters.filter((f) => !f.isBot).length; if (people < 2) return; b = passBelt(b, w.isBot ? null : w.slot); if (this.net?.on) this.net.belt = b; else this.couch = b; }
     const new_ = b && (b.seat !== m.belt?.seat || b.n !== m.belt?.n); m.belt = b; m.players = m.players.map((p, i) => ({ ...p, belt: b?.seat === i ? b.n : undefined })); if (!new_) return;
     this.beltMesh.put(this.fighters.find((f) => f.slot === b.seat), b.n); this.audio.play('bell', { vol: 0.8 }); this.log('belt', { to: w.name, n: b.n });

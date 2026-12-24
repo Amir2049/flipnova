@@ -15,7 +15,7 @@ export const TWISTS = {
   rain: { name: 'BOMB RAIN', line: 'bombs fall from the sky', icon: '☔', color: '#ff9a4a', needs: 'bomb' },
 };
 export const TWIST = { cards: 3, time: 6, botTime: 1.5, show: 1.1, rainEvery: [1.3, 2.4], sudden: 45 };
-const HP_MODES = new Set(['elimination', 'deathmatch', 'koth', 'keepaway', 'chosenone', 'ctf', 'assault', 'conquest']);
+const HP_MODES = new Set(['elimination', 'teambrawl', 'deathmatch', 'koth', 'keepaway', 'chosenone', 'ctf', 'assault', 'conquest']);
 
 /** the twists that mean something in this mode: a mode that takes your fists away gets no fist twist */
 export function fitting(rules) {
