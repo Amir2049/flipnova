@@ -2,6 +2,7 @@
 // only slabs that move are written again. It reads the rules and never touches them.
 import * as THREE from 'three';
 import { makeClayMaterial } from './clayMaterial.js';
+import { LITE } from './lite.js';
 import { RNG } from '../core/rng.js';
 
 const smooth = (P) => { const o = []; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], k = Math.min(0.3, 0.3 / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1)); o.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k], [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]); } return o; };
@@ -28,11 +29,11 @@ export class SlabMesh {
     this.F = floor; const K = (this.K = CLAY_LOOK[id]), rng = new RNG(97), pos = [], col = [], uv = [], emi = [], idx = []; this.cells = []; const ext = floor.shape.lands[0];
     const vert = (x, y, z, c, k, e = 0) => { pos.push(x, y, z); _c.set(c); col.push(_c.r * k, _c.g * k, _c.b * k); uv.push(x, z); emi.push(e); return pos.length / 3 - 1; };
     for (const c of floor.cells) {
-      const v0 = pos.length / 3, i0 = idx.length, O = around(c.poly, 0.2), n = O.length, far = Math.min(1, Math.hypot(c.cx / ext.a, c.cz / ext.b)), D = 1.7 + 2.6 * (1 - far * far) + 0.25 * rng.next(), top = c.solid ? K.heart : K.top[Math.floor(rng.next() * K.top.length)], ph = rng.next() * 6;
+      const v0 = pos.length / 3, i0 = idx.length, O = around(c.poly, LITE.on ? 0.36 : 0.2), n = O.length, far = Math.min(1, Math.hypot(c.cx / ext.a, c.cz / ext.b)), D = 1.7 + 2.6 * (1 - far * far) + 0.25 * rng.next(), top = c.solid ? K.heart : K.top[Math.floor(rng.next() * K.top.length)], ph = rng.next() * 6;
       let last = null; const ring = (inset, y, cl, k, e, join = true) => { const r = O.map(([x, z, nx, nz], i) => vert(x - nx * inset, typeof y === 'function' ? y(i) : y, z - nz * inset, cl, k, e)); if (join && last) for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(last[i], last[j], r[j], last[i], r[j], r[i]); } last = r; return r; };
-      const cen = vert(c.cx, 0.02, c.cz, top, 1); const inner = [0.45, 0.8].map((s) => O.map(([x, z]) => vert(c.cx + (x - c.cx) * s, 0.015 * (1 - s) + 0.008 * Math.sin(x * 3 + ph) * Math.cos(z * 2.6), c.cz + (z - c.cz) * s, top, 1)));
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(cen, inner[0][j], inner[0][i]); idx.push(inner[0][i], inner[0][j], inner[1][j], inner[0][i], inner[1][j], inner[1][i]); } last = inner[1];
-      ring(0.15, 0.004, top, 1); ring(0.075, -0.018, top, 1.02); ring(0.035, -0.06, top, 0.98); ring(0.02, -0.13, top, 0.9);
+      const cen = vert(c.cx, 0.02, c.cz, top, 1); const inner = (LITE.on ? [0.8] : [0.45, 0.8]).map((s) => O.map(([x, z]) => vert(c.cx + (x - c.cx) * s, 0.015 * (1 - s) + 0.008 * Math.sin(x * 3 + ph) * Math.cos(z * 2.6), c.cz + (z - c.cz) * s, top, 1)));
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(cen, inner[0][j], inner[0][i]); if (inner[1]) idx.push(inner[0][i], inner[0][j], inner[1][j], inner[0][i], inner[1][j], inner[1][i]); } last = inner.at(-1);
+      if (LITE.on) { ring(0.1, -0.01, top, 1.01); ring(0.02, -0.11, top, 0.92); } else { ring(0.15, 0.004, top, 1); ring(0.075, -0.018, top, 1.02); ring(0.035, -0.06, top, 0.98); ring(0.02, -0.13, top, 0.9); }
       const wave = (i) => 0.5 + 0.5 * Math.sin(i / n * 6.2832 * Math.max(3, Math.round(n / 5)) + ph) * (0.6 + 0.4 * Math.sin(i * 0.7 + ph)); let y0 = -0.13;
       if (K.layers) { ring(0.02, (i) => -K.coat - K.drip * wave(i), top, 0.84); ring(0.05, (i) => -K.coat - 0.05 - K.drip * wave(i), top, 0.6); y0 = -K.coat - 0.06;
         let first = true; for (const [d, cl, ins, e = 0] of K.layers) { const y = -D * d, under = first ? (i) => -K.coat - 0.05 - K.drip * wave(i) : y0; const a = 0.92, b = 0.68; ring(ins, under, cl, a, e, false); ring(ins - 0.015, (typeof under === 'function' ? -K.coat - K.drip - 0.06 + y : y0 + y) / 2, cl, (a + b) / 2, e); ring(ins, y, cl, b, e * 0.7); y0 = y; first = false; } }
@@ -43,31 +44,31 @@ export class SlabMesh {
     }
     const g = (this.geo = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aHot', new THREE.Float32BufferAttribute(emi, 1)); this.crk = new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1); g.setAttribute('aCrack', this.crk); g.setIndex(idx); g.computeVertexNormals();
     this.p0 = g.attributes.position.array.slice(); this.n0 = g.attributes.normal.array.slice(); g.attributes.position.setUsage(THREE.DynamicDrawUsage); g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
-    this.mat = this._material(K); this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'slabs'; this.mesh.receiveShadow = true; this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.t = 0;
+    this.mat = this._material(K); this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'slabs'; this.mesh.receiveShadow = true; this.mesh.castShadow = !LITE.on; this.mesh.frustumCulled = false; this.t = 0;
   }
   /** small things in the top of a slab; they go down with it */
   _deco(kind, c, rng, vert, idx) {
-    const blob = (x, y, z, rx, ry, rz, cl, yaw = 0, m = 7, k = 1) => { const C = Math.cos(yaw), S = Math.sin(yaw), R = []; for (let j = 0; j <= 3; j++) { const e = j / 3 * Math.PI / 2, r = Math.cos(e), row = []; for (let i = 0; i < m; i++) { const a = i / m * 6.2832, px = Math.cos(a) * r * rx, pz = Math.sin(a) * r * rz; row.push(vert(x + px * C + pz * S, y + Math.sin(e) * ry, z - px * S + pz * C, cl, k * (0.86 + 0.14 * j / 3))); } R.push(row); } for (let j = 0; j < 3; j++) for (let i = 0; i < m; i++) { const q = (i + 1) % m; idx.push(R[j][i], R[j + 1][q], R[j][q], R[j][i], R[j + 1][i], R[j + 1][q]); } };
+    const J = LITE.on ? 2 : 3, blob = (x, y, z, rx, ry, rz, cl, yaw = 0, m = 7, k = 1) => { if (LITE.on) m = m > 8 ? 8 : 5; const C = Math.cos(yaw), S = Math.sin(yaw), R = []; for (let j = 0; j <= J; j++) { const e = j / J * Math.PI / 2, r = Math.cos(e), row = []; for (let i = 0; i < m; i++) { const a = i / m * 6.2832, px = Math.cos(a) * r * rx, pz = Math.sin(a) * r * rz; row.push(vert(x + px * C + pz * S, y + Math.sin(e) * ry, z - px * S + pz * C, cl, k * (0.86 + 0.14 * j / J))); } R.push(row); } for (let j = 0; j < J; j++) for (let i = 0; i < m; i++) { const q = (i + 1) % m; idx.push(R[j][i], R[j + 1][q], R[j][q], R[j][i], R[j + 1][i], R[j + 1][q]); } };
     const some = (n, r, fn) => { for (let k = 0; k < n; k++) { const i = Math.floor(rng.next() * c.poly.length), p = c.poly[i], q = c.poly[(i + 1) % c.poly.length], u = rng.next(), s = Math.sqrt(rng.next()) * 0.86; fn(c.cx + (p[0] + (q[0] - p[0]) * u - c.cx) * s, c.cz + (p[1] + (q[1] - p[1]) * u - c.cz) * s, rng.next()); } };
-    if (kind === 'sprinkles') some(9, 1, (x, z, r) => blob(x, -0.005, z, 0.105, 0.045, 0.035, [0xffe14a, 0x4fc3ff, 0x6ee07a, 0xffffff, 0xff5a5a, 0xa877ff][Math.floor(r * 6)], r * 40));
+    if (kind === 'sprinkles') some(LITE.on ? 6 : 9, 1, (x, z, r) => blob(x, -0.005, z, 0.105, 0.045, 0.035, [0xffe14a, 0x4fc3ff, 0x6ee07a, 0xffffff, 0xff5a5a, 0xa877ff][Math.floor(r * 6)], r * 40));
     if (kind === 'pebbles') some(3, 1, (x, z, r) => blob(x, -0.02, z, 0.09 + 0.09 * r, 0.06 + 0.05 * r, 0.08 + 0.06 * r, this.K.layers[1][1], r * 40, 7, 0.95 + 0.5 * r));
     if (kind === 'snow') some(2, 1, (x, z, r) => blob(x, -0.03, z, 0.28 + 0.25 * r, 0.07, 0.2 + 0.2 * r, 0xffffff, r * 40, 10));
     if (kind === 'craters') some(2, 1, (x, z, r) => { const R = 0.16 + 0.22 * r, m = 14, A = []; for (const [k, y, cl] of [[1.35, 0.0, 0xcfcbd6], [1.08, 0.055, 0xe4e1ea], [0.9, 0.03, 0x9d98a8], [0.55, 0.012, 0x8a8597]]) A.push(Array.from({ length: m }, (_, i) => vert(x + Math.cos(i / m * 6.2832) * R * k, y, z + Math.sin(i / m * 6.2832) * R * k, cl, 1))); const o = vert(x, 0.01, z, 0x86818f, 1); for (let j = 0; j < 3; j++) for (let i = 0; i < m; i++) { const q = (i + 1) % m; idx.push(A[j][i], A[j + 1][q], A[j][q], A[j][i], A[j + 1][i], A[j + 1][q]); } for (let i = 0; i < m; i++) idx.push(A[3][i], o, A[3][(i + 1) % m]); });
-    if (kind === 'sugar') some(12, 1, (x, z, r) => blob(x, -0.01, z, 0.035, 0.03, 0.035, 0xffffff, r * 9, 5));
+    if (kind === 'sugar') some(LITE.on ? 6 : 12, 1, (x, z, r) => blob(x, -0.01, z, 0.035, 0.03, 0.035, 0xffffff, r * 9, 5));
   }
   _material(K) {
     const J = K.kind === 'jelly', m = makeClayMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(K.tint || 0.8), kind: J ? 'toy' : K.kind || 'ground', vertexColors: true, scale: 1.3, boil: false, ...(J ? { roughness: 0.16, clearcoat: 1, wrap: 0.55, bump: 0.05 } : {}) }), pre = m.onBeforeCompile, key = m.customProgramCacheKey, U = { uCrackC: { value: new THREE.Color(K.crack) }, uCrackG: { value: K.glow || 0 }, uHotG: { value: 1 }, uJelly: { value: J ? 1 : 0 } }; this.U = U;
     m.customProgramCacheKey = () => key() + '-slab2';
-    m.onBeforeCompile = (sh) => { pre(sh); Object.assign(sh.uniforms, U);
+    m.onBeforeCompile = (sh) => { pre(sh); Object.assign(sh.uniforms, U); const lite = LITE.on;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCrack, aHot; varying float vCrack, vHot; varying vec2 vSlab;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrack = aCrack; vHot = aHot; vSlab = uv;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying float vCrack, vHot; varying vec2 vSlab; uniform vec3 uCrackC; uniform float uCrackG, uHotG, uJelly; float slabCr = 0.0;
         vec2 slabH(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-        float slabCell(vec2 x){ vec2 n = floor(x), f = fract(x), mg, mr; float md = 8.0;             // distance to the nearest border between random cells
+        ${lite ? `float slabCell(vec2 x){ vec2 n = floor(x), f = fract(x); float a = 8.0, b = 8.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), r = g + slabH(n + g) - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return 0.5 * (sqrt(b) - sqrt(a)); }` : `float slabCell(vec2 x){ vec2 n = floor(x), f = fract(x), mg, mr; float md = 8.0;             // distance to the nearest border between random cells
           for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), r = g + slabH(n + g) - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } } md = 8.0;
-          for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 g = mg + vec2(float(i), float(j)), r = g + slabH(n + g) - f; if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(0.5 * (mr + r), normalize(r - mr))); } return md; }`)
-        .replace('#include <roughnessmap_fragment>', `if (vCrack > 0.01) { vec2 q = vSlab * 1.15 + 0.12 * sin(vSlab.yx * 5.0); float d = slabCell(q), fine = slabCell(q * 2.3 + 7.0), w = 0.085 * vCrack; slabCr = max(1.0 - smoothstep(w * 0.45, w, d), step(0.6, vCrack) * 0.8 * (1.0 - smoothstep(0.02, 0.06 * vCrack, fine))); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.16 * min(vCrack, 1.0)), uCrackC, slabCr * 0.94); }
-        #include <roughnessmap_fragment>`)
+          for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 g = mg + vec2(float(i), float(j)), r = g + slabH(n + g) - f; if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(0.5 * (mr + r), normalize(r - mr))); } return md; }`}`)
+        .replace(lite ? '#include <specularmap_fragment>' : '#include <roughnessmap_fragment>', `if (vCrack > 0.01) { vec2 q = vSlab * 1.15 + 0.12 * sin(vSlab.yx * 5.0); float d = slabCell(q), fine = ${lite ? '1.0' : 'slabCell(q * 2.3 + 7.0)'}, w = 0.085 * vCrack; slabCr = max(1.0 - smoothstep(w * 0.45, w, d), step(0.6, vCrack) * 0.8 * (1.0 - smoothstep(0.02, 0.06 * vCrack, fine))); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.16 * min(vCrack, 1.0)), uCrackC, slabCr * 0.94); }
+        ${lite ? '' : '#include <roughnessmap_fragment>'}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += uCrackC * slabCr * uCrackG + diffuseColor.rgb * vHot * 1.1 * uHotG; if (uJelly > 0.5) totalEmissiveRadiance += diffuseColor.rgb * 0.12;`);
     }; return m;

@@ -1,5 +1,6 @@
 // HTML/CSS UI driven by the game: title (attract mode), lobby/join, HUD, banners, pause, settings, results.
-import { LEVELS } from '../render/levels.js';
+import { levelAt } from '../render/levels.js';
+import { LITE, liteChoice, smallLight } from '../render/lite.js';
 import { SIG, SIGNATURES } from '../game/signature.js';
 import * as THREE from 'three';
 import { TRAITS, THEFT } from '../game/traits.js';
@@ -67,7 +68,7 @@ export class UI {
     if (this.portraits.has(key)) return this.portraits.get(key);
     const g = this.g;
     const scene = new THREE.Scene();
-    scene.environment = g.stage.envTex; scene.environmentIntensity = 0.4;
+    smallLight(scene, g.stage, 0.4);
     const key1 = new THREE.DirectionalLight(0xfff0d8, 3.2); key1.position.set(-1.5, 2.5, 3); scene.add(key1, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1.0));
     const rim = new THREE.DirectionalLight(0xbfd8ff, 1.6); rim.position.set(2, 1, -2); scene.add(rim);
     const m = g.assets.character(charKey, charDef(charKey).palettes[pal]);
@@ -207,11 +208,13 @@ export class UI {
       const b = this.button(String(get()), () => { const i = (opts.indexOf(String(get()).split(' (')[0]) + 1) % opts.length; set(opts[i]); b.textContent = String(get()); }, 'small');
       r.append(b); p.append(r); rows.push(b);
     };
-    cyc('Graphics', () => g.settings.graphics + (g.settings.graphics === 'auto' ? ` (${LEVELS[g.stage.level].name})` : ''), ['auto', 'high', 'medium', 'light', 'low'], (v) => g.setGraphics(v));
+    const LK = { auto: 'up to this device', light: 'light (fast, cool)', full: 'full (strong devices)' }, was = this._wasLite ??= liteChoice.get();
+    if (!LITE.only) cyc('Picture', () => liteChoice.get() + (liteChoice.get() === was ? (was === 'auto' ? ` (${LITE.on ? 'light' : 'full'} here)` : '') : ' (after BACK)'), Object.keys(LK), (v) => liteChoice.set(v));
+    cyc('Graphics', () => g.settings.graphics + (g.settings.graphics === 'auto' ? ` (${levelAt(g.stage.level).name})` : ''), ['auto', 'high', 'medium', 'light', 'low'], (v) => g.setGraphics(v));
     cyc('Stop-motion poses', () => (g.settings.stopMotion ? g.settings.stopMotion + ' fps' : 'smooth'), ['24 fps', '12 fps', 'smooth'], (v) => g.setStopMotion(v === 'smooth' ? 0 : parseInt(v)));
-    cyc('Clay boil', () => (g.settings.boil ? 'on' : 'off'), ['on', 'off'], (v) => (g.settings.boil = v === 'on'));
-    cyc('Lighting', () => g.stage.presetName, Object.keys(LIGHT_PRESETS), (v) => { g.stage.applyPreset(v); g.settings.preset = v; });
-    cyc('Post-processing', () => (g.stage.post ? 'on' : 'off'), ['on', 'off'], (v) => (g.stage.post = v === 'on'));
+    if (!LITE.on) cyc('Clay boil', () => (g.settings.boil ? 'on' : 'off'), ['on', 'off'], (v) => (g.settings.boil = v === 'on'));
+    if (!LITE.on) cyc('Lighting', () => g.stage.presetName, Object.keys(LIGHT_PRESETS), (v) => { g.stage.applyPreset(v); g.settings.preset = v; });
+    if (!LITE.on) cyc('Post-processing', () => (g.stage.post ? 'on' : 'off'), ['on', 'off'], (v) => (g.stage.post = v === 'on'));
     const SH = { off: 0, low: 0.5, normal: 1, strong: 1.5 };
     cyc('Screen shake', () => Object.keys(SH).find((k) => SH[k] === g.settings.shake) || 'normal', Object.keys(SH), (v) => { g.settings.shake = SH[v]; g.camera.shakeMul = SH[v]; g.saveFeel(); });
     const BL = { easy: 0.35, normal: 0.6, hard: 0.8, expert: 1 };
@@ -222,7 +225,7 @@ export class UI {
     cyc('Run', () => (CONTROLS.runMode === 'hold' ? 'hold RUN button' : 'always'), ['always', 'hold RUN button'], (v) => { CONTROLS.runMode = v === 'always' ? 'always' : 'hold'; saveControls(); });
     for (const a of ['jump', 'punch', 'grab', 'bomb', 'run', 'taunt']) cyc('Pad ' + a.toUpperCase(), () => PAD_NAMES[CONTROLS.pad[a]], PAD_NAMES, (v) => { CONTROLS.pad[a] = PAD_NAMES.indexOf(v); saveControls(); });
     cyc('Volume', () => Math.round(g.audio.volume * 100) + '%', ['100%', '70%', '40%', '0%'], (v) => g.audio.setVolume(parseInt(v) / 100));
-    const row = el('div', 'row-btns'); const back = this.button('BACK', () => (from === 'pause' ? this.pause(true) : this.title())); row.append(back); p.append(row); rows.push(back);
+    const row = el('div', 'row-btns'); const back = this.button('BACK', () => (from === 'pause' ? this.pause(true) : liteChoice.get() !== was && !this.g.net?.on ? location.reload() : this.title())); row.append(back); p.append(row); rows.push(back);
     L.append(p); this.setNav(rows); this.show('settings', from === 'pause' ? 'hud' : 'title'); this.layers.title.classList.remove('on'); this.mode = 'settings';
   }
 
@@ -614,7 +617,7 @@ export class UI {
     if (this.mode === 'lobby') this._lobbyInput(E);
     else if (this.mode === 'match') {
       if (E.some((e) => e.start)) this.pause(true);
-      else this._hud(dt);
+      else if (!LITE.on || (this._hudT = (this._hudT || 0) + dt) > 0.075) { this._hud(LITE.on ? this._hudT : dt); this._hudT = 0; }
     } else if (this.mode === 'netmenu') { this._hud(dt); if (E.some((e) => e.start || e.back)) this.closeNetMenu(); else this._navStep(E); }
     else if (this.mode === 'pause' && E.some((e) => e.start || e.back)) this.pause(false);
     else if (this.mode === 'title' && E.some((e) => e.start)) this.nav.buttons[0].click();

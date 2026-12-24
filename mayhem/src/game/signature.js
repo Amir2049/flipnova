@@ -6,6 +6,8 @@
 //   - a taunt finished undisturbed takes 3 s off the wait.
 // Everything moves through velocities, takeHit and effects, so both physics engines play it the same.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
+import { solid } from '../render/lite.js';
 import { G, groups } from './world.js';
 import { angleDiff, clamp, rnd } from '../core/rng.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
@@ -190,10 +192,10 @@ export class Signatures {
   constructor(scene) {
     this.scene = scene; this.shots = []; this.clouds = []; this.waves = []; this.counts = {};
     this.group = new THREE.Group(); this.group.name = 'signatures'; scene.add(this.group);
-    const cap = new THREE.CapsuleGeometry(0.05, 0.34, 4, 10), knob = new THREE.SphereGeometry(0.075, 12, 10);
-    this.geo = { ball: new THREE.IcosahedronGeometry(1, 3), cap, knob, coil: new THREE.TorusGeometry(0.1, 0.028, 6, 14), fist: new THREE.SphereGeometry(0.2, 18, 14), bead: new THREE.SphereGeometry(1, 12, 10) };
+    const cap = GEO.capsule(0.05, 0.34, 4, 10), knob = GEO.sphere(0.075, 12, 10);
+    this.geo = { ball: GEO.ico(1, 3), cap, knob, coil: GEO.torus(0.1, 0.028, 6, 14), fist: GEO.sphere(0.2, 18, 14), bead: GEO.sphere(1, 12, 10) };
     this.mat = { snow: clay({ color: 0xeef4fa, scale: 5 }), bone: clay({ color: 0xf2e8d0, scale: 8 }), steel: clay({ color: 0xb4b9c2, scale: 6, kind: 'gloss' }), sand: clay({ color: 0xdcb468, scale: 5 }), spore: clay({ color: 0xb58ae0, scale: 5 }), spore2: clay({ color: 0xe0c4ff, scale: 5 }),
-      bubble: new THREE.MeshStandardMaterial({ color: 0xbfeaff, roughness: 0.08, transparent: true, opacity: 0.42, emissive: 0x3f9fe0, emissiveIntensity: 0.45, depthWrite: false }) };
+      bubble: solid({ color: 0xbfeaff, roughness: 0.08, transparent: true, opacity: 0.42, emissive: 0x3f9fe0, emissiveIntensity: 0.45, depthWrite: false }) };
     this.bubbles = new Map(); this.mounds = new Map(); this.haz = []; this.marks = []; this.spots = [];
   }
   clear() {
@@ -207,7 +209,7 @@ export class Signatures {
 
   /** a clay ripple running out over the ground, `arc` wide around `yaw` */
   wave(x, y, z, yaw, arc, R, color) {
-    const g = new THREE.TorusGeometry(1, 0.07, 7, Math.max(8, Math.round(arc * 8)), arc), mat = clay({ color, scale: 5 });
+    const g = GEO.torus(1, 0.07, 7, Math.max(8, Math.round(arc * 8)), arc), mat = clay({ color, scale: 5 });
     const m = this._mesh(g, mat, false);
     m.position.set(x, y, z); m.rotation.set(Math.PI / 2, 0, -yaw + Math.PI / 2 - arc / 2);
     this.waves.push({ mesh: m, t: 0, R });
@@ -230,10 +232,10 @@ export class Signatures {
   // ---- the pieces of the colossal moves (mega.js)
   /** is he low enough for something that runs along the ground? */
   low(o, g) { if (o.grounded && o.state === 'normal') return true; const p = o.center(_v), x = p.x, y = p.y, z = p.z, gy = this._ground(g, x, y - 0.3, z); return gy !== null && y - 0.65 - gy < MEGA.low; }
-  ripple(g, f, o) { const h = new Ripple({ f, y: o.y, ...o }); h.kind = 'ripple'; h.mesh = this._mesh(new THREE.TorusGeometry(1, h.high ? 0.05 : 0.045, 7, Math.max(10, Math.round(h.arc * 11)), h.arc), clay({ color: h.color ?? 0xe8d3a8, scale: 5 }), false); h.mesh.position.set(h.x, h.y - 0.45, h.z); h.mesh.rotation.set(Math.PI / 2, 0, -h.yaw + Math.PI / 2 - h.arc / 2); h.mesh.visible = false; this.haz.push(h); return h; }
+  ripple(g, f, o) { const h = new Ripple({ f, y: o.y, ...o }); h.kind = 'ripple'; h.mesh = this._mesh(GEO.torus(1, h.high ? 0.05 : 0.045, 7, Math.max(10, Math.round(h.arc * 11)), h.arc), clay({ color: h.color ?? 0xe8d3a8, scale: 5 }), false); h.mesh.position.set(h.x, h.y - 0.45, h.z); h.mesh.rotation.set(Math.PI / 2, 0, -h.yaw + Math.PI / 2 - h.arc / 2); h.mesh.visible = false; this.haz.push(h); return h; }
   /** dx, dz: which way it runs; x, z: where it starts (its middle) */
   tide(g, f, o) {
-    const h = new Tide({ f, ...o }); h.kind = 'tide'; const L = o.len, geo = new THREE.CylinderGeometry(0.3, 0.42, L, 10, 40), a = geo.attributes.position;
+    const h = new Tide({ f, ...o }); h.kind = 'tide'; const L = o.len, geo = GEO.cylinder(0.3, 0.42, L, 10, 40), a = geo.attributes.position;
     for (let i = 0; i < a.count; i++) { const y = a.getY(i), k = 1 + 0.16 * Math.sin(y * 2.1) + 0.1 * Math.sin(y * 4.7 + 1); a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); } geo.computeVertexNormals();
     h.mesh = this._mesh(geo, clay({ color: h.color ?? 0x4fb6d8, scale: 4 }), false); h.line = true; h.mesh.rotation.set(Math.PI / 2, 0, -Math.atan2(h.dx, h.dz) + Math.PI / 2); h.mesh.visible = false; this.haz.push(h); return h;
   }

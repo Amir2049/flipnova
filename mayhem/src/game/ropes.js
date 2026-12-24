@@ -4,6 +4,7 @@
 // up) hits the ropes, which stretch and fling it back in, faster. Numbers live in arenaLayout.json.
 import * as THREE from 'three';
 import { makeClayMaterial } from '../render/clayMaterial.js';
+import { LITE } from '../render/lite.js';
 
 const ROPE_COLORS = [0x2fb5a8, 0xf4ecd8, 0xe8473a];   // bottom, middle, top
 const K = 170, DAMP = 8;                               // rope spring (visual wobble)
@@ -20,7 +21,7 @@ export class Ropes {
     this.mats = ROPE_COLORS.map((c) => makeClayMaterial({ color: c }));
     for (const s of this.sides) for (let k = 0; k < this.heights.length; k++) {
       const m = new THREE.Mesh(this._geo(s, k), this.mats[k]);
-      m.castShadow = true; m.receiveShadow = true;
+      m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
       s.tubes.push(m); this.group.add(m);
     }
     scene.add(this.group);
@@ -41,7 +42,7 @@ export class Ropes {
       const sag = 0.025 * Math.sin(Math.PI * u);
       pts.push(new THREE.Vector3(ax + (bx - ax) * u + s.nx * bow, y - sag, az + (bz - az) * u + s.nz * bow));
     }
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.035, 6, false);
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), LITE.on ? 14 : 24, 0.035, LITE.on ? 5 : 6, false); if (s.def === 0) g.userData.rest = g.attributes.position.array.slice(); return g;
   }
 
   /** test one body: returns the new velocity if it hits the ropes, else null */
@@ -96,13 +97,20 @@ export class Ropes {
     }
     // the ropes wobble back (render-rate is fine: purely visual)
     for (const s of this.sides) {
-      if (Math.abs(s.def) < 0.002 && Math.abs(s.vel) < 0.01) { if (s.def !== 0) { s.def = 0; s.vel = 0; this._rebuild(s); } continue; }
+      if (Math.abs(s.def) < 0.002 && Math.abs(s.vel) < 0.01) { if (s.def !== 0) { s.def = 0; s.vel = 0; s.moved = true; } continue; }
       s.vel += (-K * s.def - DAMP * s.vel) * dt;
-      s.def += s.vel * dt;
-      this._rebuild(s);
+      s.def += s.vel * dt; s.moved = true;
     }
   }
-  _rebuild(s) { s.tubes.forEach((m, k) => { m.geometry.dispose(); m.geometry = this._geo(s, k); }); }
+  /** once a picture: the ropes that moved are bent (the same tube, its corners pushed outward) */
+  draw() {
+    for (const s of this.sides) {
+      if (!s.moved) continue; s.moved = false; s.tubes.forEach((m, k) => {
+        const G = m.geometry, A = G.attributes.position, R = G.userData.rest, d = s.def * (k === 1 ? 1 : 0.75), w = Math.max(s.u, 1 - s.u, 0.01), a = A.array;
+        for (let i = 0; i < a.length; i += 3) { const u = ((R[i] - this.cx) * s.tx + (R[i + 2] - this.cz) * s.tz + this.P) / (2 * this.P), q = Math.max(0, 1 - Math.abs(u - s.u) / w), bow = d * q * (q < 0.85 ? 1 : 1 - (q - 0.85) * 0.5); a[i] = R[i] + s.nx * bow; a[i + 2] = R[i + 2] + s.nz * bow; } A.needsUpdate = true;
+      });
+    }
+  }
 
   dispose(scene) {
     scene.remove(this.group);

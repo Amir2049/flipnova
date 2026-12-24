@@ -2,6 +2,7 @@
 // before a title fight; what happened to the belt afterwards; the link a friend gets. Everything else the game has is one
 // step behind, under PLAY WITH FRIENDS and MORE.
 import * as THREE from 'three';
+import { smallLight } from '../render/lite.js';
 import { TITLE, TOUR, strapOf, nextStrap } from '../game/belt.js';
 import { STAGES } from '../game/stages.js';
 import { makeBelt } from '../game/beltMesh.js';
@@ -24,7 +25,7 @@ export const beltUi = {
   /** a picture of the belt itself, with its strap and its studs */
   beltPic(n) {
     const key = 'belt:' + Math.min(TITLE.plates, n) + ':' + strapOf(n).name; if (this.portraits.has(key)) return this.portraits.get(key); const scene = new THREE.Scene(), B = makeBelt(n, 0.34, 0.26, 0.15);
-    scene.environment = this.g.stage.envTex; scene.environmentIntensity = 0.5; const a = new THREE.DirectionalLight(0xfff0d8, 3); a.position.set(-1.5, 2.5, 3); scene.add(a, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1.1), B); B.rotation.x = 0.12;
+    smallLight(scene, this.g.stage, 0.5); const a = new THREE.DirectionalLight(0xfff0d8, 3); a.position.set(-1.5, 2.5, 3); scene.add(a, new THREE.HemisphereLight(0xdfeaff, 0xb08a60, 1.1), B); B.rotation.x = 0.12;
     const cam = new THREE.PerspectiveCamera(22, 1.8, 0.1, 10); cam.position.set(0, 0.26, 1.3); cam.lookAt(0, -0.012, 0.05); const url = this._snap(scene, cam, 432, 240); B.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); this.portraits.set(key, url); return url;
   },
   /** what the title says about the belt: [button, line] */

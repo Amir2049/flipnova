@@ -1,6 +1,8 @@
 // Small clay shapes, and a Pile: many of them baked into one mesh, each with its own colour.
 import * as THREE from 'three';
+import * as GEO from './geo.js';
 import { makeClayMaterial } from './clayMaterial.js';
+import { LITE } from './lite.js';
 
 const V = (x, y) => new THREE.Vector2(x, y), _p = new THREE.Vector3(), _c = new THREE.Color();
 /** many small shapes baked into one mesh, each with its own colour */
@@ -15,4 +17,4 @@ export class Pile {
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); g.setIndex(this.idx); return g; }
   mesh(o = {}) { const m = new THREE.Mesh(this.geo(), makeClayMaterial({ color: 0xffffff, kind: 'toy', vertexColors: true, scale: o.scale ?? 0.6, boil: false, ...o })); m.castShadow = false; m.receiveShadow = !!o.shadow; return m; }
 }
-export const ball = (r = 1, w = 18, h = 12) => new THREE.SphereGeometry(r, w, h), cyl = (a, b, h, n = 22) => new THREE.CylinderGeometry(a, b, h, n, 3), cone = (r, h, n = 18) => new THREE.ConeGeometry(r, h, n, 4), lathe = (P, n = 40) => { const g = new THREE.LatheGeometry(P.map(([x, y]) => V(x, y)), n); return g; };
+export const ball = (r = 1, w = 18, h = 12) => GEO.sphere(r, w, h), cyl = (a, b, h, n = 22) => GEO.cylinder(a, b, h, n, LITE.on ? 1 : 3), cone = (r, h, n = 18) => GEO.cone(r, h, n, LITE.on ? 1 : 4), lathe = (P, n = 40) => { const g = GEO.lathe(P.map(([x, y]) => V(x, y)), n); return g; };

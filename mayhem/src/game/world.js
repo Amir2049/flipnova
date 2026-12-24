@@ -14,7 +14,7 @@ export const GROUPS = {
   held: groups(G.HELD, G.WORLD | G.PROP | G.BOMB),
 };
 
-export const FIXED_DT = 1 / 120;
+export const FIXED_DT = 1 / 60;      // one step of the rules, everywhere: offline, online, on every device (ODE keeps its own 8 ms inside it)
 let ready = null;
 export function initPhysics() { return ready || (ready = RAPIER.init()); }
 export { RAPIER };

@@ -9,6 +9,8 @@
 //    on top of his own (COLOSSUS), each a flat lump in its owner's colour
 import * as THREE from 'three';
 import { sharedClayDetail, sharedHandDetail } from './clayTextures.js';
+import { LITE } from './lite.js';
+import { liteClay } from './liteClay.js';
 
 export const clayGlobals = {
   uClayTime: { value: 0 },       // quantised boil time
@@ -19,13 +21,13 @@ export const clayGlobals = {
 // Blast craters pressed into the ground clay (world x, z, radius, depth). Shading only: a bowl,
 // a pushed-up rim and a darker hollow through the bump normal; the colliders stay as they are.
 export const MAX_CRATERS = 16;
-export const clayCraters = { uCraters: { value: Array.from({ length: MAX_CRATERS }, () => new THREE.Vector4(0, 0, 0, 0)) } };
+export const clayCraters = { uCraters: { value: Array.from({ length: MAX_CRATERS }, () => new THREE.Vector4(0, 0, 0, 0)) }, uCraterN: { value: 0 } };
 let craterNext = 0;
 export function addCrater(x, z, r, depth) {
-  clayCraters.uCraters.value[craterNext].set(x, z, r, depth);
-  craterNext = (craterNext + 1) % MAX_CRATERS;
+  const n = LITE.on ? 6 : MAX_CRATERS; clayCraters.uCraters.value[craterNext].set(x, z, r, depth); clayCraters.uCraterN.value = Math.max(clayCraters.uCraterN.value, craterNext + 1);
+  craterNext = (craterNext + 1) % n;
 }
-export function clearCraters() { for (const v of clayCraters.uCraters.value) v.set(0, 0, 0, 0); craterNext = 0; }
+export function clearCraters() { for (const v of clayCraters.uCraters.value) v.set(0, 0, 0, 0); craterNext = 0; clayCraters.uCraterN.value = 0; }
 
 const LIGHT_CHUNK = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
@@ -56,7 +58,7 @@ const KINDS = {
  * @param {number} [o.scale] detail tiling per metre (object space)
  */
 export function makeClayMaterial(o = {}) {
-  const k = { ...KINDS[o.kind || 'clay'], ...o };
+  const k = { ...KINDS[o.kind || 'clay'], ...o }; if (LITE.on) return liteClay(o, k, clayGlobals, clayCraters);
   const m = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(o.color ?? 0xcc8866),
     roughness: k.roughness,
@@ -251,6 +253,10 @@ export function makeClayMaterial(o = {}) {
   return m;
 }
 
+/** the kind of clay a Blender material is */
+export const kindOf = (src, fx = null) => { const n = src.name, raw = src.userData?.kind || (src.map ? 'clay' : (n.includes('eye_white') || n.includes('pupil') ? 'gloss' : 'clay')); return fx && raw === 'clay' ? 'hand' : raw; };      // the cast is made of the hand-worked clay
+export const numbersOf = (kind) => KINDS[kind] || KINDS.clay;
+
 /** Replace every material of a loaded glTF scene with clay materials (by Blender material name). */
 export function clayify(root, overrides = {}, extra = {}) {
   const cache = new Map();
@@ -260,8 +266,7 @@ export function clayify(root, overrides = {}, extra = {}) {
     const out = mats.map((src) => {
       const key = src.name;
       if (cache.has(key)) return cache.get(key);
-      const raw = src.userData?.kind || (src.map ? 'clay' : (key.includes('eye_white') || key.includes('pupil') ? 'gloss' : 'clay'));
-      const kind = extra.fx && raw === 'clay' ? 'hand' : raw;   // the cast is made of the hand-worked clay
+      const kind = kindOf(src, extra.fx);
       const ov = overrides[key.replace(/^clay_/, '')] || overrides['*'] || {};
       // a textured model keeps its texture as the clay colour; a palette colour tints it
       const m = makeClayMaterial({ color: ov.color ?? (src.map ? 0xffffff : src.color), kind, vertexColors: !!ob.geometry.attributes.color, ...extra, ...ov });

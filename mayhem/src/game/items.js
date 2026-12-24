@@ -2,6 +2,7 @@
 // Bomb numbers follow Ballistica (fuse 3 s, linear falloff, upward-biased blast, chain reactions),
 // scaled up a touch for a smaller, busier arena.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { RAPIER, GROUPS } from './world.js';
 import { clamp, rnd } from '../core/rng.js';
 import { BOMB_TYPES, POWERUP_LABEL, POWERUP_COLOR, applyPowerup } from './powerups.js';
@@ -139,7 +140,7 @@ export class Items {
     if (!T.mine && owner) owner.bombsOut++;   // mines don't use up a bomb slot (drop_bomb)
     if (T.fuse && !T.impact) {
       // fuse spark: a tiny emissive clay bead at the fuse tip
-      const spark = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+      const spark = new THREE.Mesh(GEO.ico(0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
       spark.position.set(0.1, 0.44, 0);
       it.mesh.children[0].add(spark);
       it.spark = spark;
@@ -147,7 +148,7 @@ export class Items {
     }
     if (T.impact || T.mine) {
       // armed light: a bead that blinks once armed (the original swaps to a "lit" texture)
-      const lamp = new THREE.Mesh(new THREE.IcosahedronGeometry(T.mine ? 0.06 : 0.07, 1), new THREE.MeshBasicMaterial({ color: 0xff3b2a }));
+      const lamp = new THREE.Mesh(GEO.ico(T.mine ? 0.06 : 0.07, 1), new THREE.MeshBasicMaterial({ color: 0xff3b2a }));
       lamp.position.set(0, T.mine ? 0.2 : 0.27, 0); lamp.visible = false;
       it.mesh.children[0].add(lamp); it.lamp = lamp;
     }

@@ -2,6 +2,7 @@
 // the cold, hats on the crates. Looks and sounds only. It reads the match (and the list of what happened) and never touches it,
 // so two friends online may see different fish. Everything here is procedural clay.
 import * as THREE from 'three';
+import * as GEO from './geo.js';
 import { makeClayMaterial } from './clayMaterial.js';
 import { Pile, ball, cone, cyl } from './shapes.js';
 
@@ -14,7 +15,7 @@ const balloon = (c) => (P) => P.add(ball(0.6, 16, 12), c, { scale: [1, 1.2, 1] }
 const bird = (body, wing, beak) => (P) => { P.add(ball(0.32, 12, 8), body, { scale: [0.75, 0.7, 1.4] }).add(ball(0.19, 10, 8), beak, { at: [0, 0.14, 0.5] }).add(cone(0.07, 0.24, 6), 0xffb04a, { at: [0, 0.1, 0.74], rot: [Math.PI / 2, 0, 0] }); for (const s of [-1, 1]) P.add(ball(0.5, 10, 6), wing, { at: [0.72 * s, 0.05, 0], scale: [1.5, 0.12, 0.6], rot: [0, 0.25 * s, 0] }); };
 const wings = (P, c) => { P.add(ball(0.11, 8, 6), 0x3a2a20, { scale: [0.8, 0.8, 3] }); for (const s of [-1, 1]) P.add(ball(0.34, 10, 6), c, { at: [0.34 * s, 0, 0.13], scale: [1, 0.12, 0.9] }).add(ball(0.23, 8, 6), 0xffffff, { at: [0.27 * s, -0.01, -0.27], scale: [1, 0.12, 0.8] }); };
 const SHAPES = {
-  bee(P) { P.add(ball(0.3, 12, 8), 0xffcf3a, { scale: [0.8, 0.8, 1.2] }); for (const z of [-0.12, 0.12]) P.add(new THREE.TorusGeometry(0.235, 0.045, 6, 14), 0x3a2416, { at: [0, 0, z] }); for (const s of [-1, 1]) P.add(ball(0.22, 8, 6), 0xffffff, { at: [0.26 * s, 0.24, -0.04], scale: [1.3, 0.2, 0.8], rot: [0, 0, 0.5 * s] }).add(ball(0.05, 6, 5), 0x1a1010, { at: [0.12 * s, 0.07, 0.33] }); },
+  bee(P) { P.add(ball(0.3, 12, 8), 0xffcf3a, { scale: [0.8, 0.8, 1.2] }); for (const z of [-0.12, 0.12]) P.add(GEO.torus(0.235, 0.045, 6, 14), 0x3a2416, { at: [0, 0, z] }); for (const s of [-1, 1]) P.add(ball(0.22, 8, 6), 0xffffff, { at: [0.26 * s, 0.24, -0.04], scale: [1.3, 0.2, 0.8], rot: [0, 0, 0.5 * s] }).add(ball(0.05, 6, 5), 0x1a1010, { at: [0.12 * s, 0.07, 0.33] }); },
   duck(P) { P.add(ball(0.7, 16, 10), 0xffe04a, { scale: [0.8, 0.62, 1.1] }).add(ball(0.42, 14, 10), 0xffe04a, { at: [0, 0.62, 0.42] }).add(ball(0.2, 10, 6), 0xff8a2a, { at: [0, 0.55, 0.85], scale: [1.1, 0.4, 0.9] }).add(cone(0.24, 0.5, 8), 0xffe04a, { at: [0, 0.28, -0.8], rot: [-0.9, 0, 0] }); for (const s of [-1, 1]) P.add(ball(0.07, 6, 5), 0x1a1010, { at: [0.2 * s, 0.75, 0.73] }); },
   bal0: balloon(0xff5a7a), bal1: balloon(0x4fc3ff), bal2: balloon(0xffd23a),
   lavafish: fish(0xff6a1c, 0xffd23a), icefish: fish(0x4f9ad0, 0xbfe8ff), gummy: fish(0xff5fa8, 0xffb52e),
@@ -24,7 +25,7 @@ const SHAPES = {
   astro(P) { P.add(ball(0.5, 14, 10), 0xf4f4f8, { scale: [0.8, 1, 0.65] }).add(ball(0.42, 14, 10), 0xf4f4f8, { at: [0, 0.75, 0] }).add(ball(0.33, 12, 8), 0xffb03a, { at: [0, 0.76, 0.17] }).add(ball(0.35, 8, 6), 0xc0c4d0, { at: [0, 0.1, -0.38], scale: [1, 1.2, 0.5] }); for (const s of [-1, 1]) P.add(ball(0.2, 8, 6), 0xf4f4f8, { at: [0.55 * s, 0.25, 0.05], scale: [1.4, 0.8, 0.8], rot: [0, 0, 0.6 * s] }).add(ball(0.22, 8, 6), 0xf4f4f8, { at: [0.22 * s, -0.6, 0], scale: [0.8, 1.4, 0.9] }); },
   gumworm(P) { for (let i = 0; i < 9; i++) P.add(ball(0.36, 10, 8), [0xff5f8f, 0xffb52e, 0x54d67a][i % 3], { at: [i * 0.36 - 1.4, 0.45 * Math.sin(i * 0.8), 0] }); for (const s of [-1, 1]) P.add(ball(0.1, 6, 5), 0xffffff, { at: [1.62, 0.2, 0.16 * s] }); },
   bubble(P) { P.add(ball(0.42, 14, 10), 0xe8d8ff).add(ball(0.1, 6, 5), 0xffffff, { at: [-0.18, 0.2, 0.32] }); },
-  weed(P) { for (let i = 0; i < 6; i++) P.add(new THREE.TorusGeometry(0.62 - 0.05 * (i % 3), 0.05, 5, 16), [0xa8783c, 0x8a5e2c, 0xc49450][i % 3], { rot: [i * 0.9, i * 1.7, i * 0.5] }); },
+  weed(P) { for (let i = 0; i < 6; i++) P.add(GEO.torus(0.62 - 0.05 * (i % 3), 0.05, 5, 16), [0xa8783c, 0x8a5e2c, 0xc49450][i % 3], { rot: [i * 0.9, i * 1.7, i * 0.5] }); },
   flutter: (P) => wings(P, 0xffb52e), flutter2: (P) => wings(P, 0xff6aa0), bat: bird(0x3a2a34, 0x5a2a3a, 0x3a2a34),
   airship(P) { P.add(ball(1.7, 22, 14), 0xff6a4a, { scale: [1, 1.12, 1] }).add(cone(1.05, 1.2, 14), 0xffcf3a, { at: [0, -1.75, 0], rot: [Math.PI, 0, 0] }); for (let i = 0; i < 6; i++) P.add(ball(0.5, 8, 12), 0xffcf3a, { at: [Math.cos(i / 6 * TAU) * 1.24, 0, Math.sin(i / 6 * TAU) * 1.24], scale: [0.8, 3.1, 0.8] }); P.add(cyl(0.45, 0.36, 0.55, 12), 0xa8713c, { at: [0, -2.9, 0] }); for (const x of [-0.35, 0.35]) P.add(cyl(0.03, 0.03, 0.9, 5), 0x6a4a2c, { at: [x, -2.35, 0] }); },
   vulture: bird(0x3a2a24, 0x4a362c, 0xf0b8a0), gull: bird(0xf4f6fa, 0xdfe6ee, 0xffffff),
@@ -115,7 +116,7 @@ export class StageBits extends Life {
     super(LIFE[id], root); this.id = id; this.w = world; this.K = FEEL[id]; this.last = null; this.hats = {}; this.wet = new Map(); this.puffT = new Map();
     const flat = this._own(new THREE.CircleGeometry(1, 12)); flat.rotateX(-Math.PI / 2); const fm = this._own(this.K.hot ? new THREE.MeshBasicMaterial({ color: 0xffffff }) : makeClayMaterial({ color: 0xffffff, kind: 'ground', scale: 3, boil: false })); fm.polygonOffset = true; fm.polygonOffsetFactor = -2; fm.polygonOffsetUnits = -2; this.feet = new Many(flat, fm, 90, this.root); this.feet.m.receiveShadow = !this.K.hot;
     const rg = this._own(new THREE.RingGeometry(0.86, 1, 40)); rg.rotateX(-Math.PI / 2); this.rings = new Many(rg, this._own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false })), 24, this.root);
-    this.bob = new Many(this._own(new THREE.IcosahedronGeometry(1, 1)), this._own(makeClayMaterial({ color: 0xffffff, kind: 'toy', scale: 2, boil: false })), 30, this.root);
+    this.bob = new Many(this._own(GEO.ico(1, 1)), this._own(makeClayMaterial({ color: 0xffffff, kind: 'toy', scale: 2, boil: false })), 30, this.root);
   }
   dispose() { super.dispose(); this.feet.m.dispose(); this.rings.m.dispose(); this.bob.m.dispose(); }
 

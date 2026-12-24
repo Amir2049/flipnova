@@ -7,6 +7,7 @@
 //   BOOBY KILN   it was a trap: the jar pops in your face
 // Render-side meshes are built procedurally (no textures, no images). Rules draw from the game rng.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 
 export const KILN_GIFTS = [
@@ -53,13 +54,13 @@ export class KilnJars {
   _make() {
     if (!this._proto) {
       const pts = [[0, 0], [0.32, 0], [0.42, 0.12], [0.46, 0.32], [0.4, 0.55], [0.26, 0.68], [0.22, 0.76], [0.28, 0.82], [0, 0.82]].map(([x, y]) => new THREE.Vector2(x, y));
-      const pot = new THREE.LatheGeometry(pts, 28);
-      const band = new THREE.TorusGeometry(0.455, 0.045, 10, 36); band.rotateX(Math.PI / 2); band.translate(0, 0.32, 0);
-      const knob = new THREE.SphereGeometry(0.09, 14, 10); knob.translate(0, 0.88, 0);
+      const pot = GEO.lathe(pts, 28);
+      const band = GEO.torus(0.455, 0.045, 10, 36); band.rotateX(Math.PI / 2); band.translate(0, 0.32, 0);
+      const knob = GEO.sphere(0.09, 14, 10); knob.translate(0, 0.88, 0);
       // a sculpted clay "?" (a hooked torus, a stem and a dot) instead of a flat sprite: it reads from any angle and takes the clay light
-      const hook = new THREE.TorusGeometry(0.17, 0.06, 10, 24, Math.PI * 1.35); hook.rotateZ(-Math.PI * 0.42); hook.translate(0, 0.22, 0);
-      const stem = new THREE.CylinderGeometry(0.06, 0.06, 0.16, 10); stem.translate(0.0, -0.02, 0);
-      const dot = new THREE.SphereGeometry(0.075, 12, 8); dot.translate(0, -0.22, 0);
+      const hook = GEO.torus(0.17, 0.06, 10, 24, Math.PI * 1.35); hook.rotateZ(-Math.PI * 0.42); hook.translate(0, 0.22, 0);
+      const stem = GEO.cylinder(0.06, 0.06, 0.16, 10); stem.translate(0.0, -0.02, 0);
+      const dot = GEO.sphere(0.075, 12, 8); dot.translate(0, -0.22, 0);
       this._proto = {
         pot, band, knob, hook, stem, dot,
         potM: makeClayMaterial({ color: 0xc8643a }), bandM: makeClayMaterial({ color: 0xf2c04a, kind: 'gloss' }), knobM: makeClayMaterial({ color: 0x3a8fd8, kind: 'gloss' }),

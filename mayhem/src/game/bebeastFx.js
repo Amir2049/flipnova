@@ -2,6 +2,8 @@
 // a stripe on the floor says where he will bite, and every trick (tricks.js) draws where it reaches before it comes.
 // Only reads the rules (bebeast.js).
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
+import { solid } from '../render/lite.js';
 import { FeastFx } from './feastFx.js';
 import { TURN } from './bebeast.js';
 import { NAMES } from './tricks.js';
@@ -22,9 +24,9 @@ export class BeBeastFx extends FeastFx {
     const ch = new THREE.Shape([[-0.5, 0], [0, 0.42], [0.5, 0], [0.5, 0.22], [0, 0.64], [-0.5, 0.22]].map(([x, y]) => new THREE.Vector2(x, y))), cg = new THREE.ShapeGeometry(ch); cg.rotateX(Math.PI / 2); this.arrows = [0, 1, 2].map(() => new THREE.Mesh(cg, this.edgeM)); S.add(this.strip, ...this.rails, this.tip, this.cap, ...this.arrows); S.traverse((o) => { if (o.isMesh) o.renderOrder = 2; });
     // a round mark, a beam of light, a very long tongue, and the arrow over your own monster
     this.disc = new THREE.Group(); this.discM = flat(0xffffff, 0.2); this.rimM = flat(0xffffff, 0.9); const dg = new THREE.CircleGeometry(1, 48), rg = new THREE.RingGeometry(0.95, 1, 64); dg.rotateX(-Math.PI / 2); rg.rotateX(-Math.PI / 2); this.fill = new THREE.Mesh(dg, this.discM); this.disc.add(this.fill, new THREE.Mesh(rg, this.rimM)); this.disc.visible = false; fx.root.add(this.disc);
-    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1, 1, 32, 1, true), flat(0xb8ff7a, 0.3)); this.beam.geometry.translate(0, 0.5, 0); this.beam.visible = false; fx.root.add(this.beam);
-    this.lick = 4; this.long = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 1, 6, 14), new THREE.MeshStandardMaterial({ color: 0xff7a9a, roughness: 0.35 })); this.long.geometry.rotateX(Math.PI / 2); this.long.geometry.translate(0, 0, 0.5); this.long.visible = false; this.long.castShadow = true; fx.root.add(this.long);
-    this.you = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); this.you.rotation.x = Math.PI; this.you.visible = false; fx.root.add(this.you); this.kick = 0; this.burst = 0;
+    this.beam = new THREE.Mesh(GEO.cylinder(0.55, 1, 1, 32, 1, true), flat(0xb8ff7a, 0.3)); this.beam.geometry.translate(0, 0.5, 0); this.beam.visible = false; fx.root.add(this.beam);
+    this.lick = 4; this.long = new THREE.Mesh(GEO.capsule(0.26, 1, 6, 14), solid({ color: 0xff7a9a, roughness: 0.35 })); this.long.geometry.rotateX(Math.PI / 2); this.long.geometry.translate(0, 0, 0.5); this.long.visible = false; this.long.castShadow = true; fx.root.add(this.long);
+    this.you = new THREE.Mesh(GEO.cone(0.42, 0.72, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); this.you.rotation.x = Math.PI; this.you.visible = false; fx.root.add(this.you); this.kick = 0; this.burst = 0;
   }
   get name() { return NAMES[this.R.kind]; }
   points() {

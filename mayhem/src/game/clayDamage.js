@@ -18,7 +18,7 @@ const ANCHORS = new WeakMap();
 export function makeClayFxUniforms() {
   return {
     uDents: { value: Array.from({ length: MAX_DENTS }, () => new THREE.Vector4(0, -99, 0, 0)) },
-    uDentR: { value: new Array(MAX_DENTS).fill(0.1) },
+    uDentR: { value: new Array(MAX_DENTS).fill(0.1) }, uDentN: { value: 0 },
     uSquashW: { value: new THREE.Matrix4() },
     uPatch: { value: Array.from({ length: MAX_PATCHES }, () => new THREE.Vector4(0, -99, 0, 0.1)) }, uPatchC: { value: Array.from({ length: MAX_PATCHES }, () => new THREE.Color(1, 1, 1)) }, uPatchN: { value: 0 },
     uDentTop: { value: 99 },   // bind-space height where dents stop (the neck): the face's thin layers
@@ -158,7 +158,7 @@ export class ClayDamage {
   }
 
   _write() {
-    const D = this.u.uDents.value, R = this.u.uDentR.value;
+    const D = this.u.uDents.value, R = this.u.uDentR.value; this.u.uDentN.value = Math.min(MAX_DENTS, this.dents.length);
     for (let i = 0; i < MAX_DENTS; i++) {
       const d = this.dents[i];
       if (d) { D[i].set(d.p.x, d.p.y, d.p.z, d.depth); R[i] = d.r; } else { D[i].set(0, -99, 0, 0); R[i] = 0.1; }

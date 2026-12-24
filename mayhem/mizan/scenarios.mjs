@@ -283,7 +283,7 @@ const SCENARIOS = {
     S.f(1).hp = 300; S.f(1).sig.cd = 7; S.f(0).lives = 5; S.f(0).lastHitBy = S.f(1); S.f(0).lastHitT = g.time; S.f(0).eliminate('ko'); S.run(0.1);
     return { ok: wore === 0 && seen && g.hype.crown === null && S.f(1).sig.cd <= 0 && S.f(1).hp === 600, detail: 'crown on ' + wore + ' (drawn ' + seen + '), then ' + g.hype.crown + '; signature wait ' + S.f(1).sig.cd + ', hp ' + S.f(1).hp };`,
   replay_clean: `
-    S.fresh(); const g = MIZAN.game; g.settings.replays = true; S.place(0, 0, 5.6, Math.PI / 2); S.place(1, 0.85, 5.6, -Math.PI / 2); S.run(1.5); S.f(1).lives = 1; S.f(1).hp = 1; S.hold(0, { punch: true }, 0.05); let t = 0; while (!g.replay.playing && t < 4) { S.run(1 / 60); t += 1 / 60; }
+    S.fresh(); const g = MIZAN.game; g.settings.replays = true; S.place(0, 0, 5.6, Math.PI / 2); S.place(1, 0.85, 5.6, -Math.PI / 2); S.run(1.5); S.f(1).lives = 1; S.f(1).hp = 1; S.hold(0, { punch: true }, 0.05); let t = 0; while (!g.replay.playing && t < 5) { S.run(1 / 60); t += 1 / 60; }
     if (!g.replay.playing) return { ok: false, detail: 'no replay; state ' + g.match.state }; const time = g.time, p0 = S.f(0).body.translation(), nm = S.events().length; let n = 0; while (g.replay.playing && n < 600) { g.frame(1 / 60, false); n++; } const p1 = S.f(0).body.translation();
     return { ok: n > 60 && n < 480 && g.time === time && p0.x === p1.x && g.ghosts.group.visible && g.match.state === 'roundEnd', detail: 'started ' + t.toFixed(1) + ' s after the hit, ran ' + (n / 60).toFixed(1) + ' s, the round clock did not move ' + (g.time === time) };`,
   // ---- signature moves, combo, taunt (signature.js, moves.js)
@@ -551,7 +551,7 @@ const SCENARIOS = {
     const y0 = S.pos(0)[1]; S.hold(0, { jump: true }, 1 / 60); S.run(0.15); const y1 = S.pos(0)[1], ok1 = y1 > y0 + 0.2;
     // jump buffer (game-feel pass): a press 0.1 s before touching down jumps on landing; a press 0.3 s
     // before is still ignored. Compared with the same drop and no press (the landing itself can bounce).
-    const drop = () => { S.run(1.0); S.f(0).body.setTranslation({ x: -4.5, y: 1.4, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true); };
+    const drop = () => { S.run(1.0); S.f(0).body.setTranslation({ x: -4.5, y: 1.4, z: 2.5 }, true); S.f(0).body.setLinvel({ x: 0, y: 0, z: 0 }, true); S.run(2 / 60); };      // (two steps: until then his feet still remember the ground he was lifted from)
     const settle = () => { let k = 0; while (!S.f(0).grounded && k++ < 120) S.run(1 / 60); const yl = S.pos(0)[1]; let top = yl; for (let i = 0; i < 40; i++) { S.run(1 / 60); top = Math.max(top, S.pos(0)[1]); } return top - yl; };
     // reference drop without a press: the height at each frame, and the frame it lands on
     drop(); const traj = []; let landF = -1;
@@ -563,7 +563,7 @@ const SCENARIOS = {
       for (let i = 0; i < 120 && S.pos(0)[1] > yPress; i++) S.run(1 / 60);
       MIZAN.input('v0', { jump: true }); S.run(1 / 60); MIZAN.input('v0', {}); return settle();
     };
-    const lead = MIZAN.game.ode ? 0.1 : 0.03;   // ODE buffer 0.16 s, Rapier 0.056 s
+    const lead = MIZAN.game.ode ? 0.1 : 0.03;   // ODE buffer 0.18 s, Rapier 0.056 s
     const topEarly = pressAt(0.3), topBuf = pressAt(lead);
     const ok2 = topEarly < topNo + 0.15, ok3 = topBuf > topNo + 0.2;
     return { ok: ok1 && ok2 && ok3, detail: 'ground press jumps ' + ok1 + ' (' + y0 + '->' + y1 + '); press 0.3 s early ignored ' + ok2 + ' (' + topEarly.toFixed(2) + '), press ' + lead + ' s early buffered ' + ok3 + ' (' + topBuf.toFixed(2) + '); no press ' + topNo.toFixed(2) };`,

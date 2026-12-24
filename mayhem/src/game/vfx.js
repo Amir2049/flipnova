@@ -2,6 +2,8 @@
 // Particles never alpha-fade: they swell and shrink away like replacement clay pieces between frames,
 // and their transforms are stepped at the stop-motion rate.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
+import { LITE } from '../render/lite.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 
 function starGeometry() {
@@ -24,11 +26,11 @@ function merge(list) {   // a symbol made of two pieces (! and ?)
 }
 /** the comic signs, modelled as little clay pieces */
 const SIGNS = {
-  drop: () => { const g = new THREE.LatheGeometry([[0, -0.5], [0.24, -0.42], [0.36, -0.2], [0.33, 0.02], [0.16, 0.34], [0.02, 0.62]].map(([x, y]) => new THREE.Vector2(x, y)), 12); return g; },
+  drop: () => { const g = GEO.lathe([[0, -0.5], [0.24, -0.42], [0.36, -0.2], [0.33, 0.02], [0.16, 0.34], [0.02, 0.62]].map(([x, y]) => new THREE.Vector2(x, y)), 12); return g; },
   heart: () => { const s = new THREE.Shape(); s.moveTo(0, -0.75); s.bezierCurveTo(-1.35, 0.15, -0.75, 1.0, 0, 0.42); s.bezierCurveTo(0.75, 1.0, 1.35, 0.15, 0, -0.75); return extrude(s, 0.35); },
   zed: () => extrude(poly([[-0.5, 0.55], [0.5, 0.55], [0.5, 0.3], [-0.12, -0.3], [0.5, -0.3], [0.5, -0.55], [-0.5, -0.55], [-0.5, -0.3], [0.12, 0.3], [-0.5, 0.3]]), 0.2),
-  bang: () => merge([extrude(poly([[-0.2, 0.9], [0.2, 0.9], [0.11, -0.2], [-0.11, -0.2]]), 0.25).translate(0, 0.35, 0), new THREE.SphereGeometry(0.21, 10, 8).translate(0, -0.55, 0)]),
-  quest: () => { const c = new THREE.CatmullRomCurve3([[-0.36, 0.45], [-0.2, 0.78], [0.16, 0.82], [0.36, 0.5], [0.18, 0.18], [0, 0], [0, -0.2]].map(([x, y]) => new THREE.Vector3(x, y, 0))); return merge([new THREE.TubeGeometry(c, 20, 0.15, 8), new THREE.SphereGeometry(0.19, 10, 8).translate(0, -0.6, 0)]); },
+  bang: () => merge([extrude(poly([[-0.2, 0.9], [0.2, 0.9], [0.11, -0.2], [-0.11, -0.2]]), 0.25).translate(0, 0.35, 0), GEO.sphere(0.21, 10, 8).translate(0, -0.55, 0)]),
+  quest: () => { const c = new THREE.CatmullRomCurve3([[-0.36, 0.45], [-0.2, 0.78], [0.16, 0.82], [0.36, 0.5], [0.18, 0.18], [0, 0], [0, -0.2]].map(([x, y]) => new THREE.Vector3(x, y, 0))); return merge([new THREE.TubeGeometry(c, 20, 0.15, 8), GEO.sphere(0.19, 10, 8).translate(0, -0.6, 0)]); },
 };
 const SIGN = {   // colour, size, life, rise, gravity
   drop: [0x58b8f0, 0.13, 0.7, 1.6, 9], sweat: [0x8fd4ff, 0.11, 0.6, 1.9, 9], heart: [0xf0466e, 0.13, 1.2, 1.1, 0], zed: [0xf4f0ff, 0.17, 1.9, 0.6, 0],
@@ -41,7 +43,7 @@ class Pool {
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.mesh.frustumCulled = false;
-    this.mesh.castShadow = true;
+    this.mesh.castShadow = !LITE.on;
     this.mesh.count = 0;
     scene.add(this.mesh);
     this.max = max; this.ps = [];
@@ -58,18 +60,18 @@ export class VFX {
     const clay = makeClayMaterial({ color: 0xffffff, scale: 6, boil: false });
     const glow = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
     this.pools = {
-      blob: new Pool(scene, new THREE.IcosahedronGeometry(0.5, 2), clay, 900),
-      fire: new Pool(scene, new THREE.IcosahedronGeometry(0.5, 1), glow, 300),
+      blob: new Pool(scene, GEO.ico(0.5, 2), clay, LITE.on ? 260 : 900),
+      fire: new Pool(scene, GEO.ico(0.5, 1), glow, LITE.on ? 110 : 300),
       star: new Pool(scene, starGeometry(), makeClayMaterial({ color: 0xffffff, scale: 6, boil: false, kind: 'gloss' }), 120),
-      chunk: new Pool(scene, new THREE.BoxGeometry(1, 0.6, 0.35, 2, 2, 1), clay, 200),
-      disc: new Pool(scene, new THREE.CylinderGeometry(0.5, 0.5, 0.12, 10), clay, 400),
+      chunk: new Pool(scene, new THREE.BoxGeometry(1, 0.6, 0.35, 2, 2, 1), clay, LITE.on ? 90 : 200),
+      disc: new Pool(scene, GEO.cylinder(0.5, 0.5, 0.12, 10), clay, LITE.on ? 140 : 400),
     };
     this.pools.fire.mesh.castShadow = false;
     for (const [k, make] of Object.entries(SIGNS)) { this.pools[k] = new Pool(scene, make(), k === 'drop' ? this.pools.star.mesh.material : clay, 40); this.pools[k].mesh.castShadow = false; }
   }
 
   emit(type, o) {
-    const pool = this.pools[type];
+    const pool = this.pools[type]; if (LITE.on && type === 'blob' && pool.ps.length > 70 && (this._skip = !this._skip)) return;      // a crowd of puffs: every second one will do
     if (pool.ps.length >= pool.max) pool.ps.shift();
     const r = this.rng;
     pool.ps.push({

@@ -4,6 +4,7 @@ import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import '@fontsource/nunito/900.css';
 import './ui/style.css';
+import { chooseLite } from './render/lite.js';
 import { Game } from './game/game.js';
 import { UI } from './ui/ui.js';
 import { installMizan } from './tools/mizanApi.js';
@@ -11,6 +12,7 @@ import { installTouch } from './ui/touch.js';
 import { Online } from './net/online.js';
 
 const q = new URLSearchParams(location.search);
+chooseLite(q, !!window.MAYHEM_LITE);      // before anything is drawn or loaded (render/lite.js)
 const canvas = document.getElementById('game');
 const game = new Game(canvas, { graphics: q.get('quality') || (q.get('mizan') ? matchMedia('(pointer: coarse)').matches ? 'medium' : 'high' : null), keep: !!q.get('mizan'), quick: !q.get('mizan') && q.get('whole') !== '1', seed: +(q.get('seed') || 1234), settings: { fistsOnly: q.get('fists') === '1', ode: q.get('ode') === '1' || location.hash === '#ode' || (!q.get('mizan') && q.get('ode') !== '0' && location.hash !== '#rapier') } });
 const ui = new UI(game, document.getElementById('ui'));

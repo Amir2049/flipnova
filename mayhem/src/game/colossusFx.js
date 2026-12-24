@@ -1,6 +1,7 @@
 // What COLOSSUS looks and sounds like: the lumps, the well, the clay on people's bodies, the giant's clock and crown.
 // Everything here only reads the rules (colossus.js); nothing it does can change a round.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { CrownMesh } from './hype.js';
 import { COL } from './colossus.js';
@@ -17,7 +18,7 @@ const clay = (color, kind) => makeClayMaterial({ color, scale: 6, boil: false, .
 /** a pinched ball of clay */
 let LUMP = null;
 function lumpGeo() {
-  if (LUMP) return LUMP; const g = new THREE.IcosahedronGeometry(0.17, 3), a = g.attributes.position;
+  if (LUMP) return LUMP; const g = GEO.ico(0.17, 3), a = g.attributes.position;
   for (let i = 0; i < a.count; i++) { _v.fromBufferAttribute(a, i); const n = _v.clone().normalize(), k = 1 + 0.13 * Math.sin(n.x * 5.1 + n.y * 3.3) * Math.cos(n.z * 4.7 - n.y * 2) + 0.05 * Math.sin(n.y * 11 + n.x * 7); _v.multiplyScalar(k); _v.y *= 0.88; a.setXYZ(i, _v.x, _v.y, _v.z); }
   g.computeVertexNormals(); return (LUMP = g);
 }
@@ -51,9 +52,9 @@ export class ColossusFx {
   // ------------------------------------------------------------------ the well: a clay mouth that swells before it spits
   _well() {
     const W = this.R.well, G = (this.well = new THREE.Group()); G.position.set(W.x, W.y, W.z);
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.15, 14, 40), clay(0x9a5230)); lip.rotation.x = Math.PI / 2; lip.scale.z = 0.8; lip.position.y = 0.07;
-    const in0 = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.04, 36), clay(0x4a2414)); in0.position.y = 0.06;
-    this.belly = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), clay(RAW)); this.belly.position.y = 0.05; this.belly.scale.set(1, 0.2, 1);
+    const lip = new THREE.Mesh(GEO.torus(0.62, 0.15, 14, 40), clay(0x9a5230)); lip.rotation.x = Math.PI / 2; lip.scale.z = 0.8; lip.position.y = 0.07;
+    const in0 = new THREE.Mesh(GEO.cylinder(0.58, 0.58, 0.04, 36), clay(0x4a2414)); in0.position.y = 0.06;
+    this.belly = new THREE.Mesh(GEO.sphere(0.5, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), clay(RAW)); this.belly.position.y = 0.05; this.belly.scale.set(1, 0.2, 1);
     this.glow = new THREE.Mesh(new THREE.RingGeometry(0.8, 0.94, 48), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false })); this.glow.rotation.x = -Math.PI / 2; this.glow.position.y = 0.035;
     for (const m of [lip, in0, this.belly]) { m.castShadow = true; m.receiveShadow = true; } G.add(lip, in0, this.belly, this.glow); this.root.add(G); this.bel = 0.2;
   }

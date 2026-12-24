@@ -1,5 +1,7 @@
 // Arena runtime: visuals from arena.glb, colliders from arenaLayout.json, interactive set pieces.
 import * as THREE from 'three';
+import { LITE } from '../render/lite.js';
+import { onePlace } from '../render/liteBody.js';
 import { Ropes } from './ropes.js';
 import { ClayBeds } from './clayBeds.js';
 import { RAPIER, GROUPS } from './world.js';
@@ -38,7 +40,7 @@ export class Arena {
       const bg = o.userData?.background || o.parent?.userData?.background;
       o.castShadow = !bg; o.receiveShadow = true;
     });
-    this.blades = vis.getObjectByName('windmill_blades');
+    this.blades = vis.getObjectByName('windmill_blades'); if (LITE.on && !S) onePlace(vis, [this.blades]);      // (light picture: a whole landscape in three pieces)
     this.ropes = this.layout.ring?.ropes ? new Ropes(LAYOUT, this.root) : null;
     this.clay = new ClayBeds(LAYOUT, this.root);
     this.island = this.layout.island || { a: 12, b: 7 };
@@ -223,7 +225,7 @@ export class Arena {
     if (L?.length) { x0 = Math.min(...L.map((l) => l.cx - l.a)) - 4; x1 = Math.max(...L.map((l) => l.cx + l.a)) + 4; z0 = Math.min(...L.map((l) => l.cz - l.b)) - 4; z1 = Math.max(...L.map((l) => l.cz + l.b)) + 4; }
     if (W.under) {   // an animated floor: flowing two-tone noise with bright veins (lava crust, ice sheets, sand ripples, syrup)
       const look = W.sea_look || { a: W.under.color, b: W.under.emissive, glow: 0xffffff, flow: 0.2, scale: 0.08, glowAmt: 0.5 };
-      const mat = new THREE.ShaderMaterial({
+      const mat = LITE.on ? shallowSea(look) : new THREE.ShaderMaterial({
         fog: true,
         uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uA: { value: new THREE.Color(look.a) }, uB: { value: new THREE.Color(look.b) }, uG: { value: new THREE.Color(look.glow) },
           uFlow: { value: look.flow }, uScale: { value: look.scale }, uGlow: { value: look.glowAmt } }]),
@@ -298,7 +300,7 @@ export class Arena {
   }
 
   update(dt, t) {
-    this._ambienceStep(dt, t);
+    if (!LITE.on || (this._air = (this._air || 0) + dt) > 0.03) { this._ambienceStep(LITE.on ? this._air : dt, t); this._air = 0; } this.ropes?.draw();
     this.clay?.update(dt); this.slabs?.update(dt, this.game); this.bits?.update(dt, this.game);
     if (this.blades) this.blades.rotation.z -= dt * 0.7;
     for (const b of this.bouncers) {
@@ -313,4 +315,29 @@ export class Arena {
     }
   }
   kickBouncer(b, amount = 0.25) { b.vel -= amount * 8; }
+}
+
+/** the sea of the light picture: the same flowing noise read out of a small texture that is made once */
+let _noise = null;
+function noiseTex() {
+  if (_noise) return _noise; const N = 128, H = [8, 16, 32].map((p, k) => Float32Array.from({ length: p * p }, (_, i) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); })), d = new Uint8Array(N * N * 4), s = (t) => t * t * (3 - 2 * t);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0, a = 0.55; [8, 16, 32].forEach((p, k) => { const u = x * p / N, w = y * p / N, i = Math.floor(u), j = Math.floor(w), fx = s(u - i), fy = s(w - j), at = (X, Y) => H[k][(Y % p) * p + (X % p)]; v += a * ((at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy); a *= 0.5; }); d.fill(Math.min(255, v * 255), (y * N + x) * 4, (y * N + x) * 4 + 4); }
+  _noise = new THREE.DataTexture(d, N, N); _noise.wrapS = _noise.wrapT = THREE.RepeatWrapping; _noise.magFilter = THREE.LinearFilter; _noise.minFilter = THREE.LinearMipmapLinearFilter; _noise.generateMipmaps = true; _noise.needsUpdate = true; return _noise;
+}
+function shallowSea(look) {
+  return new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uA: { value: new THREE.Color(look.a) }, uB: { value: new THREE.Color(look.b) }, uG: { value: new THREE.Color(look.glow) }, uFlow: { value: look.flow }, uScale: { value: look.scale / 8 }, uGlow: { value: look.glowAmt }, uN: { value: noiseTex() } }]),
+    vertexShader: `varying vec2 vP;
+      #include <fog_pars_vertex>
+      void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vP = wp.xz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform sampler2D uN; uniform float uT, uFlow, uScale, uGlow; uniform vec3 uA, uB, uG; varying vec2 vP;
+      #include <fog_pars_fragment>
+      void main(){ vec2 p = vP * uScale; float t = uT * uFlow / 8.0; vec2 q = vec2(texture2D(uN, p + vec2(0.0, t)).r, texture2D(uN, p + vec2(0.65, 0.16) - vec2(t * 0.7, 0.0)).r);
+        float f = texture2D(uN, p + 0.275 * q + vec2(t * 0.3, -t * 0.2)).r; vec3 c = mix(uA, uB, smoothstep(0.25, 0.85, f)); c += uG * (smoothstep(0.035, 0.0, abs(f - 0.55)) + 0.5 * smoothstep(0.02, 0.0, abs(q.x - 0.5))) * uGlow;
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }` });
 }

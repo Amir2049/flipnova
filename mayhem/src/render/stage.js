@@ -7,7 +7,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clayGlobals } from './clayMaterial.js';
-import { LEVELS } from './levels.js';
+import { levelAt } from './levels.js';
+import { LITE } from './lite.js';
 
 // "Miniature set" final pass: tilt-shift focus band, colour grade, vignette, film grain.
 // 4x-MSAA silhouettes throw one-pixel fireflies (NaN, or a grazing highlight far over 1). Tone mapping turns both into
@@ -96,6 +97,7 @@ const SkyShader = {
     void main(){ float y = normalize(vDir).y;
       vec3 c = y > 0.0 ? mix(uHor, uTop, pow(clamp(y, 0.0, 1.0), 0.6)) : mix(uHor, uAbyss, pow(clamp(-y / 0.75, 0.0, 1.0), 0.55));
       gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
 };
@@ -119,17 +121,15 @@ export const LIGHT_PRESETS = {
 
 export class Stage {
   constructor(canvas, { level = 0, width, height, keep = false } = {}) {
-    this.canvas = canvas; this.level = level; const { shadow: sm } = LEVELS[level];
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: keep }));      // (keeping the last picture is for screenshots; it costs phones a copy per frame)
+    this.canvas = canvas; this.level = level; const { shadow: sm } = levelAt(level), lite = LITE.on;
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: lite, alpha: !lite, stencil: false, powerPreference: lite ? 'default' : 'high-performance', preserveDrawingBuffer: keep }));      // (keeping the last picture is for screenshots; it costs phones a copy per frame)
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.3, 300);
-    const pm = new THREE.PMREMGenerator(r);
-    this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environment = this.envTex;
+    this.envTex = null; if (!lite) { const pm = new THREE.PMREMGenerator(r); this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture; } this.scene.environment = this.envTex;      // (the light picture has none: a brighter sky light stands in for it)
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x886644, 0.7);
     this.key = new THREE.DirectionalLight(0xffffff, 3);
@@ -140,12 +140,12 @@ export class Stage {
     this.key.shadow.radius = 4;
     this.fill = new THREE.DirectionalLight(0xffffff, 0.5);
     this.scene.add(this.hemi, this.key, this.key.target, this.fill);
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(250, 32, 16), new THREE.ShaderMaterial({ ...SkyShader, uniforms: THREE.UniformsUtils.clone(SkyShader.uniforms), side: THREE.BackSide, depthWrite: false, fog: false }));
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(250, lite ? 16 : 32, lite ? 10 : 16), new THREE.ShaderMaterial({ ...SkyShader, uniforms: THREE.UniformsUtils.clone(SkyShader.uniforms), side: THREE.BackSide, depthWrite: false, fog: false }));
     this.sky.renderOrder = -1; this.sky.frustumCulled = false;
     this.scene.add(this.sky);
     this.setShadowBounds(14);
 
-    this.finish = new ShaderPass(FinishShader); this.grade = {};
+    this.finish = lite ? { uniforms: THREE.UniformsUtils.clone(FinishShader.uniforms) } : new ShaderPass(FinishShader); this.grade = {};
     this.setLevel(this.level);
     this.post = true;
     this.applyPreset('studio');
@@ -154,8 +154,9 @@ export class Stage {
 
   /** build the picture for one of LEVELS; can change in the middle of a match */
   setLevel(i) {
-    const L = LEVELS[i], r = this.renderer, K = this.key.shadow; this.level = i; r.setPixelRatio(Math.min(window.devicePixelRatio || 1, L.ratio));
-    if (K.mapSize.x !== L.shadow) { K.mapSize.set(L.shadow, L.shadow); K.map?.dispose(); K.map = null; }
+    const L = levelAt(i), r = this.renderer, K = this.key.shadow; this.level = i; r.setPixelRatio(Math.min(window.devicePixelRatio || 1, L.ratio));
+    if (K.mapSize.x !== L.shadow) { K.mapSize.set(L.shadow, L.shadow); K.map?.dispose(); K.map = null; r.shadowMap.needsUpdate = true; }
+    if (LITE.on) { r.shadowMap.autoUpdate = L.every === 1; this.every = L.every; if (this.w) this.resize(this.w, this.h); return; }
     this.gtao?.dispose(); this.gtao = null; this.composer?.dispose();
     const C = (this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: L.msaa })));
     C.addPass(this.renderPass ||= new RenderPass(this.scene, this.camera));
@@ -183,9 +184,9 @@ export class Stage {
     this._keyDir = new THREE.Vector3(...p.keyDir).normalize();
     this.fill.color.set(p.fill[0]); this.fill.intensity = p.fill[1];
     this.fill.position.set(...p.fillDir);
-    this.hemi.color.set(p.hemi[0]); this.hemi.groundColor.set(p.hemi[1]); this.hemi.intensity = p.hemi[2];
+    this.hemi.color.set(p.hemi[0]); this.hemi.groundColor.set(p.hemi[1]); this.hemi.intensity = LITE.on ? p.hemi[2] + 1.5 * p.env : p.hemi[2];
     this.scene.environmentIntensity = p.env;
-    this.renderer.toneMappingExposure = p.exposure;
+    this.renderer.toneMappingExposure = this.exposure = p.exposure;
     this.scene.background = new THREE.Color(p.bg);
     const [st, sh, sa] = p.sky || [p.bg, p.fog, p.bg];
     const U = this.sky.material.uniforms; U.uTop.value.set(st); U.uHor.value.set(sh); U.uAbyss.value.set(sa);
@@ -197,7 +198,7 @@ export class Stage {
   setGrade(gr = {}) {
     const U = this.finish?.uniforms; if (!U) return; this.grade = gr;
     U.uSat.value = gr.sat ?? 1.16; U.uWarm.value = gr.warm ?? 0.04; U.uContrast.value = gr.contrast ?? 1.09; U.uVignette.value = gr.vignette ?? 0.32;
-    U.uBloom.value = LEVELS[this.level].bloom ? gr.bloom ?? 0.3 : 0; U.uBloomTh.value = gr.threshold ?? 0.9;
+    U.uBloom.value = levelAt(this.level).bloom ? gr.bloom ?? 0.3 : 0; U.uBloomTh.value = gr.threshold ?? 0.9;
   }
 
   updateKey(center = this._shadowCenter) {
@@ -209,7 +210,7 @@ export class Stage {
     w = w || this.canvas.clientWidth || window.innerWidth;
     h = h || this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
-    this.composer.setSize(w, h);
+    this.composer?.setSize(w, h);
     const pr = this.renderer.getPixelRatio();
     this.finish.uniforms.uRes.value.set(w * pr, h * pr);
     this.camera.aspect = w / h;
@@ -221,6 +222,8 @@ export class Stage {
     this.sky.position.copy(this.camera.position);
     clayGlobals.uClayTime.value = boilFps > 0 ? Math.floor(time * boilFps) : 0;
     this.finish.uniforms.uTime.value = time;
+    { const P = this.renderer.info.programs; if (P && P.length !== this._progs) { for (const p of P) if (!p.kept) { p.kept = true; p.usedTimes++; } this._progs = P.length; } }      // a shader that was made once stays: making it again at the next round is a hitch
+    if (LITE.on) { const r = this.renderer; r.toneMappingExposure = this.exposure * (1 + (this.flash || 0) * 0.35); if (this.every > 1 && (this._n = (this._n || 0) + 1) % this.every === 0) r.shadowMap.needsUpdate = true; r.render(this.scene, this.camera); return; }
     if (this.post) this.composer.render(dt);
     else this.renderer.render(this.scene, this.camera);
   }

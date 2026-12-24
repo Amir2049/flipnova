@@ -1,6 +1,7 @@
 // RAISE YOUR BEAST on the screen: eggs that hatch, little ones that beg with their mouths open, and then the same animals on
 // the island with their owners on their heads. One BeastMesh each, in a frame of its own that is made smaller. Only reads raise.js.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { BeastMesh, POSE, pose0 } from '../render/beast.js';
 import { Pile, ball } from '../render/shapes.js';
 import { RAISE, girth } from './raise.js';
@@ -18,7 +19,7 @@ export class RaiseFx {
       const N = R.nests.get(f), kind = R.kindOf.get(f), beast = new BeastMesh('plum', null, kind), G = new THREE.Group(); G.add(beast.root); fx.root.add(G); const c = f.color.getHex();
       const E = new Pile(); E.add(ball(0.52, 24, 18), 0xfff6e2, { scale: [1, 1.28, 1] }); for (let i = 0; i < 11; i++) { const a = i * 2.4, y = -0.75 + 1.5 * (i + 0.5) / 11, r = Math.sqrt(1 - y * y * 0.95); E.add(ball(0.085 + 0.045 * (i % 3), 12, 8), c, { at: [Math.sin(a) * r * 0.5, y * 0.64, Math.cos(a) * r * 0.5], scale: [1, 1, 1] }); } const egg = E.mesh({ shadow: true }); egg.castShadow = true; fx.root.add(egg);
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 56), flat(c, 0.85)), pad = new THREE.Mesh(new THREE.CircleGeometry(0.9, 48), flat(c, 0.16)); for (const m of [ring, pad]) { m.rotation.x = -Math.PI / 2; m.position.set(N.x, 0.07, N.z); m.scale.setScalar(RAISE.near); m.renderOrder = 2; fx.root.add(m); }
-      const you = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 4), new THREE.MeshBasicMaterial({ color: c })); you.rotation.x = Math.PI; you.visible = false; fx.root.add(you);
+      const you = new THREE.Mesh(GEO.cone(0.34, 0.6, 4), new THREE.MeshBasicMaterial({ color: c })); you.rotation.x = Math.PI; you.visible = false; fx.root.add(you);
       this.pets.set(f, { f, N, beast, G, egg, ring, pad, you, P: beast.P, T: pose0(), s: 0.01, pop: 0, bite: 0, eat: 0, ouch: 0, tail: [], out: false, blink: 1 + Math.random() * 3, x: N.ox, z: N.oz, yaw: Math.atan2(-N.ox, -N.oz), y: 0 });
     }
   }

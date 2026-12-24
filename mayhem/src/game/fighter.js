@@ -2,6 +2,8 @@
 // Feel constants are tuned from Ballistica's spaz (gravity 20, run gear-up ~0.5 s, punch power from
 // speed, knockout ragdolls, pick-up & throw) and then by playtesting in MIZAN.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
+import { solid } from '../render/lite.js';
 import { RAPIER, GROUPS, G, groups } from './world.js';
 import { Animator } from './animator.js';
 import { Ragdoll } from './ragdoll.js';
@@ -41,7 +43,7 @@ export const TUNE = {
   // _jump_cooldown = 250 ms. tools/port/sim_jump.py integrates their spring/mass numbers: take-off
   // 4.1-4.7 m/s, centre-of-mass rise 0.60-0.72 m. Our capsule has no leg spring, so jumpV gives the
   // same rise directly: sqrt(2 * 20 * 0.66) = 5.1 m/s.
-  jumpV: 5.1, coyote: 0.056, jumpBuffer: 0.056, jumpCD: 0.25, odeJumpBuffer: 0.16, odeJumpSettle: 0.05,
+  jumpV: 5.1, coyote: 0.056, jumpBuffer: 0.056, jumpCD: 0.25, odeJumpBuffer: 0.18, odeJumpSettle: 0.05,
   // The original walks by spinning the leg ball, which does nothing in the air: almost no air control.
   accelAir: 2,
   koThreshold: 240, koBase: 0.9,
@@ -87,7 +89,7 @@ export class Fighter {
     this._resetPunch();
 
     // player-colour ring under the feet (readability, BombSquad-style)
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 8, 40), new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.6, emissive: this.color, emissiveIntensity: 0.25 }));
+    const ring = new THREE.Mesh(GEO.torus(0.52, 0.045, 8, 40), solid({ color: this.color, roughness: 0.6, emissive: this.color, emissiveIntensity: 0.25 }));
     ring.rotation.x = -Math.PI / 2;
     this.ring = ring;
     const blob = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24), game.blobShadowMat.clone());
@@ -96,11 +98,11 @@ export class Fighter {
     game.scene.add(ring, blob);
     // power-up state visuals (procedural, clay-lit): shield bubble, ice shell, curse orb
     const fx = (this.fx = new THREE.Group());
-    this.shieldMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95 * this.scale, 3), new THREE.MeshStandardMaterial({ color: 0x8fd2ff, roughness: 0.25, transparent: true, opacity: 0.28, emissive: 0x2f7fc0, emissiveIntensity: 0.35, depthWrite: false }));
+    this.shieldMesh = new THREE.Mesh(GEO.ico(0.95 * this.scale, 3), solid({ color: 0x8fd2ff, roughness: 0.25, transparent: true, opacity: 0.28, emissive: 0x2f7fc0, emissiveIntensity: 0.35, depthWrite: false }));
     this.shieldMesh.position.y = 0.95;
-    this.iceMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85 * this.scale, 1), new THREE.MeshStandardMaterial({ color: 0xcdeeff, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.55, flatShading: true, depthWrite: false }));
+    this.iceMesh = new THREE.Mesh(GEO.ico(0.85 * this.scale, 1), solid({ color: 0xcdeeff, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.55, flatShading: true, depthWrite: false }));
     this.iceMesh.scale.set(0.85, 1.25, 0.85); this.iceMesh.position.y = 0.9;
-    this.curseMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 2), new THREE.MeshStandardMaterial({ color: 0x8b52c4, roughness: 0.6, emissive: 0x5a1f9a, emissiveIntensity: 0.6 }));
+    this.curseMesh = new THREE.Mesh(GEO.ico(0.16, 2), solid({ color: 0x8b52c4, roughness: 0.6, emissive: 0x5a1f9a, emissiveIntensity: 0.6 }));
     this.curseMesh.position.y = 2.25;
     fx.add(this.shieldMesh, this.iceMesh, this.curseMesh);
     fx.children.forEach((m) => { m.visible = false; });
@@ -1174,7 +1176,7 @@ export class Fighter {
   clayColor(part = 'body') {
     this._clayCols ??= {};
     if (this._clayCols[part] !== undefined) return this._clayCols[part];
-    const mats = []; this.model.traverse((o) => { if (o.isMesh) for (const x of [].concat(o.material)) if (x.color) mats.push(x); });
+    const mats = this.model.userData.mats?.slice() || []; if (!mats.length) this.model.traverse((o) => { if (o.isMesh) for (const x of [].concat(o.material)) if (x.color) mats.push(x); });
     const by = (re) => mats.find((m) => re.test(m.name || ''));
     const m = (part === 'fist' ? by(/_(glove|fist)$/) : null) || by(/_(skin|head)$/) || mats[0];
     return (this._clayCols[part] = m ? m.color.getHex() : 0xc98a5c);

@@ -17,6 +17,7 @@
 // So no pair of traits needs special code: RUBBER + HEAVY simply multiplies out.
 import { partOf } from './mix.js';
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { G, groups } from './world.js';
 
@@ -90,9 +91,9 @@ export class Traits {
     this.group = new THREE.Group(); this.group.name = 'traits'; scene.add(this.group);
     this.mats = Object.fromEntries(Object.entries(TRAITS).map(([k, d]) => [k, makeClayMaterial({ color: d.color, kind: 'gloss' })]));
     for (const [k, m] of Object.entries(this.mats)) { m.emissive = new THREE.Color(TRAITS[k].color); m.emissiveIntensity = 0.35; }
-    this.geo = new THREE.SphereGeometry(BLOB_R, 20, 14);
+    this.geo = GEO.sphere(BLOB_R, 20, 14);
     this.ringGeo = new THREE.RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2);
-    this.orbGeo = new THREE.SphereGeometry(0.14, 12, 8);
+    this.orbGeo = GEO.sphere(0.14, 12, 8);
     this.meshes = new Map();   // blob -> { mesh, ring }
     this.orbs = new Map();     // fighter -> orb mesh (stolen trait circling the thief's head)
     this.time = 0;

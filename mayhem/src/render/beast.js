@@ -2,6 +2,7 @@
 // Everything about how he stands is in one list of numbers, P: whoever keeps that list can show him again (the replay does).
 // Procedural clay, no files.
 import * as THREE from 'three';
+import * as GEO from './geo.js';
 import { makeClayMaterial } from './clayMaterial.js';
 import { Pile, ball, cone, cyl } from './shapes.js';
 export { BEAST_OF } from '../game/tricks.js';
@@ -30,7 +31,7 @@ export const KINDS = {
   toad: { name: 'SAND BUMP', K: { skin: 0xc99a4a, belly: 0xffeec2, spot: 0x8a5a2a, horn: 0x7f9f3a, lip: 0x9a6a2e }, up: [1.36, 0.66, 0.92], low: [1.34, 1.25, 0.95], eyes: [[-0.86, 0.72, 0.78, 1.22], [0.86, 0.72, 0.78, 1.22]], hat: [0, 0.62, 0.55], neck: 1.22, teeth: 'none', tongue: 1.35 },
 };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _e = new THREE.Euler();
-const SIZE = 1.5, NECK = 11, half = (r, up) => new THREE.SphereGeometry(r, 40, 18, 0, Math.PI * 2, up ? 0 : Math.PI / 2, Math.PI / 2);
+const SIZE = 1.5, NECK = 11, half = (r, up) => GEO.sphere(r, 40, 18, 0, Math.PI * 2, up ? 0 : Math.PI / 2, Math.PI / 2);
 
 export class BeastMesh {
   constructor(skin = 'plum', hat = null, kind = 'worm') {
@@ -38,11 +39,11 @@ export class BeastMesh {
     const clay = (color, o = {}) => { const m = makeClayMaterial({ color, kind: 'toy', scale: 1.1, boil: false, ...o }); if (o.side !== undefined) m.side = o.side; return m; };
     // the upper half: a dome with horns, spots, nostrils, a ridge; under it a red palate and the teeth
     const U = new Pile(), D = new Pile(), W = new Pile(); this.up = new THREE.Group(); this.up.position.set(0, 0.02, -0.72); this.low = new THREE.Group(); this.low.position.copy(this.up.position); this.head.add(this.up, this.low); const skull = new THREE.Group(), jaw = new THREE.Group(); skull.scale.set(...D0.up); jaw.scale.set(...D0.low); this.up.add(skull); this.low.add(jaw);
-    const o = [0, 0, 0.72]; U.add(half(1, true), K.skin, { at: o, scale: [1.18, 0.86, 1.16] }).add(new THREE.TorusGeometry(1, 0.085, 10, 48), K.lip, { at: o, rot: [Math.PI / 2, 0, 0], scale: [1.18, 1.16, 1.2] });
+    const o = [0, 0, 0.72]; U.add(half(1, true), K.skin, { at: o, scale: [1.18, 0.86, 1.16] }).add(GEO.torus(1, 0.085, 10, 48), K.lip, { at: o, rot: [Math.PI / 2, 0, 0], scale: [1.18, 1.16, 1.2] });
     for (const [x, y, z, r] of [[-0.62, 0.55, 0.35, 0.2], [0.72, 0.42, 0.2, 0.16], [0.15, 0.8, 0.05, 0.17], [-0.3, 0.72, -0.3, 0.13], [0.5, 0.62, -0.35, 0.18], [-0.85, 0.3, -0.05, 0.13]]) U.add(ball(r, 14, 10), K.spot, { at: [x, y, z + 0.6], scale: [1, 0.5, 1], rot: [0.4, 0, -x * 0.9] });
     for (const s of [-1, 1]) { if (kind !== 'dragon' && kind !== 'walrus') U.add(ball(0.13, 12, 9), K.skin, { at: [0.24 * s, 0.4, 1.72], scale: [1, 0.8, 0.8] }).add(ball(0.07, 8, 6), 0x2a1230, { at: [0.25 * s, 0.42, 1.81] }); if (worm) for (let k = 0; k < 4; k++) U.add(cyl(0.15 - 0.032 * k, 0.18 - 0.032 * k, 0.2, 12), k & 1 ? K.lip : K.horn, { at: [(0.62 + 0.09 * k + 0.02 * k * k) * s, 0.78 + 0.15 * k, 0.42 - 0.03 * k], rot: [-0.15, 0, -0.45 * s - 0.1 * k * s] }); }
     if (worm) for (let k = 0; k < 4; k++) U.add(cone(0.15, 0.32, 8), K.horn, { at: [0, 0.97 - 0.1 * k * k * 0.5, 0.45 - 0.34 * k], rot: [-0.5 - 0.2 * k, 0, 0], scale: [0.7, 1, 1.2] });
-    D.add(half(1, false), K.belly, { at: o, scale: [1.12, 0.62, 1.12] }).add(new THREE.TorusGeometry(1, 0.1, 10, 48), K.lip, { at: o, rot: [Math.PI / 2, 0, 0], scale: [1.14, 1.13, 1.1] });
+    D.add(half(1, false), K.belly, { at: o, scale: [1.12, 0.62, 1.12] }).add(GEO.torus(1, 0.1, 10, 48), K.lip, { at: o, rot: [Math.PI / 2, 0, 0], scale: [1.14, 1.13, 1.1] });
     // teeth: big in front, small behind, one is missing
     const T = new Pile(), ivory = 0xfff8ea, tk = D0.teeth || 'fangs';
     if (tk === 'fangs') {
@@ -54,16 +55,16 @@ export class BeastMesh {
     } else if (tk === 'pegs') for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.5; W.add(cyl(0.12, 0.13, 0.2, 12), ivory, { at: [Math.sin(a) * 0.98, -0.08, 0.72 + Math.cos(a) * 0.96] }); if (i !== 2) T.add(cyl(0.13, 0.12, 0.2, 12), ivory, { at: [Math.sin(a + 0.22) * 0.96, 0.1, 0.72 + Math.cos(a + 0.22) * 0.94] }); }
     else if (tk === 'tusks') { for (let i = 0; i < 4; i++) W.add(cyl(0.12, 0.11, 0.16, 10), ivory, { at: [(i - 1.5) * 0.2, -0.06, 1.68] }); for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.42; T.add(ball(0.11, 10, 8), ivory, { at: [Math.sin(a) * 0.95, 0.04, 0.72 + Math.cos(a) * 0.93] }); } }
     const add = (p, P, x = {}) => { const m = P.mesh({ scale: 1.1, shadow: true, ...x }); m.castShadow = true; p.add(m); return m; }; add(skull, U); add(jaw, D); const wet = { roughness: 0.3, clearcoat: 0.6 }; if (tk !== 'none') { add(skull, W, wet); add(jaw, T, wet); } this._own(kind, K, add);
-    const red = clay(0xa3203a, { side: THREE.DoubleSide, roughness: 0.35 }), dark = clay(0x3a0a18, { side: THREE.DoubleSide }), pal = new THREE.Mesh(half(1, true), red), bed = new THREE.Mesh(half(1, false), red), throat = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 16), dark);
+    const red = clay(0xa3203a, { side: THREE.DoubleSide, roughness: 0.35 }), dark = clay(0x3a0a18, { side: THREE.DoubleSide }), pal = new THREE.Mesh(half(1, true), red), bed = new THREE.Mesh(half(1, false), red), throat = new THREE.Mesh(GEO.sphere(0.55, 24, 16), dark);
     pal.position.z = bed.position.z = 0.72; pal.scale.set(1.08, 0.36, 1.06); bed.scale.set(1.04, 0.3, 1.04); skull.add(pal); jaw.add(bed); throat.position.set(0, 0, 0.12); throat.scale.set(1.3, 0.85, 0.5); jaw.add(throat);
-    this.tongue = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.95, 8, 18), clay(0xff7a9a, { roughness: 0.3, clearcoat: 0.5 })); this.tongue.geometry.rotateX(Math.PI / 2); this.tongue.geometry.translate(0, 0, 0.45); this.tongue.scale.set(1.15, 0.45, 1); this.tongue.position.set(0, -0.1, 0.35); this.low.add(this.tongue);
+    this.tongue = new THREE.Mesh(GEO.capsule(0.34, 0.95, 8, 18), clay(0xff7a9a, { roughness: 0.3, clearcoat: 0.5 })); this.tongue.geometry.rotateX(Math.PI / 2); this.tongue.geometry.translate(0, 0, 0.45); this.tongue.scale.set(1.15, 0.45, 1); this.tongue.position.set(0, -0.1, 0.35); this.low.add(this.tongue);
     // eyes: big, wet, never still
     const white = clay(0xffffff, { roughness: 0.18, clearcoat: 1, bump: 0.05 }), black = clay(0x1a1020, { roughness: 0.1, clearcoat: 1, bump: 0 }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff }), lidM = clay(K.lip); this.eyes = [];
     for (const [ex, ey, ez, er] of D0.eyes) { const s = Math.sign(ex), E = new THREE.Group(); E.position.set(ex, ey, ez); E.scale.setScalar(er); const w = new THREE.Mesh(ball(0.37, 26, 18), white), pu = new THREE.Group(), p = new THREE.Mesh(ball(0.185, 18, 12), black), g = new THREE.Mesh(ball(0.055, 8, 6), glint), lid = new THREE.Mesh(half(0.4, true), lidM); p.position.z = 0.27; p.scale.z = 0.7; g.position.set(0.07, 0.09, 0.38); pu.add(p, g); w.castShadow = true; lid.castShadow = true; E.add(w, pu, lid); this.up.add(E); this.eyes.push({ pu, lid, s }); }
     // the neck: soft rings, one after the other, and a lump that goes down it
     const N = ball(1, 22, 14), nm = clay(0xffffff); this.neck = new THREE.InstancedMesh(N, nm, NECK); this.neck.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NECK * 3), 3); const c = new THREE.Color(); for (let i = 0; i < NECK; i++) { c.set(i & 1 ? K.belly : K.skin).toArray(this.neck.instanceColor.array, i * 3); } this.neck.castShadow = true; this.neck.receiveShadow = true; this.neck.frustumCulled = false; this.root.add(this.neck);
     // somebody's legs, sticking out
-    this.legs = new THREE.Group(); this.legMat = clay(0xff8844); const shoe = clay(0x4a2e1e); this.leg = [-1, 1].map((s) => { const L = new THREE.Group(), a = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.42, 6, 12), this.legMat), f = new THREE.Mesh(ball(0.19, 14, 10), shoe); a.position.y = 0.26; f.position.set(0, 0.6, 0.07); f.scale.set(0.85, 0.7, 1.3); L.add(a, f); L.position.set(0.24 * s, 0, 0); this.legs.add(L); return L; }); this.legs.position.set(0, 0.06, 1.72); this.legs.rotation.x = 1.05; this.head.add(this.legs);
+    this.legs = new THREE.Group(); this.legMat = clay(0xff8844); const shoe = clay(0x4a2e1e); this.leg = [-1, 1].map((s) => { const L = new THREE.Group(), a = new THREE.Mesh(GEO.capsule(0.13, 0.42, 6, 12), this.legMat), f = new THREE.Mesh(ball(0.19, 14, 10), shoe); a.position.y = 0.26; f.position.set(0, 0.6, 0.07); f.scale.set(0.85, 0.7, 1.3); L.add(a, f); L.position.set(0.24 * s, 0, 0); this.legs.add(L); return L; }); this.legs.position.set(0, 0.06, 1.72); this.legs.rotation.x = 1.05; this.head.add(this.legs);
     if (hat) this._hat(hat); this.head.scale.setScalar(SIZE); this.set(this.P);
   }
   /** what only this one has */
@@ -97,7 +98,7 @@ export class BeastMesh {
     } else if (kind === 'alien') {
       for (const [x, y, z, r] of this.kind.eyes) { const n = 5; for (let k = 0; k < n; k++) { const u = k / n; U.add(ball(0.15, 10, 8), k & 1 ? K.belly : K.skin, { at: [x * (0.55 + 0.45 * u), 0.55 + (y - 0.28 * r - 0.55) * u, z - 0.12 + 0.02 * k] }); } }
       for (const s of [-1, 1]) { for (let k = 0; k < 5; k++) U.add(ball(0.09, 8, 6), K.horn, { at: [(0.95 + 0.14 * k) * s, 0.45 + 0.2 * k - 0.025 * k * k, 0.3 - 0.1 * k] }); W.add(ball(0.2, 14, 10), 0xff6ad0, { at: [1.62 * s, 0.98, -0.16] }); }
-      for (const [x, y, z, r] of [[-0.8, 0.35, 1.35, 0.2], [0.75, 0.28, 1.5, 0.15], [0.98, 0.3, 0.9, 0.19], [-1.05, 0.2, 0.8, 0.13]]) U.add(new THREE.TorusGeometry(r, 0.06, 8, 20), K.spot, { at: [x, y, z], rot: [0.5, x * 0.9, 0] });      // craters
+      for (const [x, y, z, r] of [[-0.8, 0.35, 1.35, 0.2], [0.75, 0.28, 1.5, 0.15], [0.98, 0.3, 0.9, 0.19], [-1.05, 0.2, 0.8, 0.13]]) U.add(GEO.torus(r, 0.06, 8, 20), K.spot, { at: [x, y, z], rot: [0.5, x * 0.9, 0] });      // craters
     } else if (kind === 'toad') {
       for (let i = 0; i < 22; i++) { const a = i * 2.4, r = Math.sqrt(i / 22), x = Math.sin(a) * r * 1.3, z = 0.62 + Math.cos(a) * r * 0.85; if (Math.abs(Math.abs(x) - 0.86) < 0.36 && z > 0.45) continue; U.add(ball(0.1 + 0.07 * ((i * 7) % 5) / 4, 10, 8), i % 4 ? K.spot : K.horn, { at: [x, 0.6 * Math.sqrt(Math.max(0, 1 - r * r * 0.86)), z] }); }
       for (const s of [-1, 1]) { U.add(ball(0.5, 18, 12), K.skin, { at: [0.86 * s, 0.62, 0.66], scale: [1, 0.95, 0.95] }); D.add(ball(0.5, 18, 12), K.belly, { at: [0.88 * s, -0.78, 0.95], scale: [1, 0.72, 0.9] }); }

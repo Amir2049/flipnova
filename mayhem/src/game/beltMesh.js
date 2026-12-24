@@ -1,6 +1,7 @@
 // The belt itself, in clay: a strap that gets a better colour, a golden plate, and a stud for every defence. It is measured to
 // whoever wears it (thin, fat, octopus, giant) and hangs on his hips, so it goes wherever the body goes.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { strapOf, TITLE } from './belt.js';
 
@@ -23,12 +24,12 @@ export function makeBelt(n, rx = 0.3, rz = 0.24, h = 0.13) {
   const R = prof.length; for (let i = 0; i < W; i++) for (let j = 0; j < R - 1; j++) { const a = i * R + j, b = a + R; idx.push(a, b, a + 1, b, b + 1, a + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); strap.side = THREE.DoubleSide; G.add(new THREE.Mesh(g, strap));
   const put = (o, a, out = T) => { const s = Math.sin(a), c = Math.cos(a), l = Math.hypot(s / rx, c / rz), nx = s / rx / l, nz = c / rz / l; o.position.set(s * rx + nx * out, o.position.y, c * rz + nz * out); o.rotation.y = Math.atan2(nx, nz); G.add(o); return o; };
   // the plate: a fat golden coin with a rim and a red star
-  const big = Math.min(0.15, Math.max(0.105, rx * 0.46)), plate = new THREE.Group(), disc = (r, d, m, z, s = 36) => { const e = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r, d, s), m); e.rotation.x = Math.PI / 2; e.position.z = z; plate.add(e); return e; };
-  disc(big, 0.04, gold, 0.02); const rim = new THREE.Mesh(new THREE.TorusGeometry(big * 0.9, big * 0.11, 10, 36), gold); rim.position.z = 0.04; plate.add(rim); disc(big * 0.76, 0.02, edge, 0.045);
+  const big = Math.min(0.15, Math.max(0.105, rx * 0.46)), plate = new THREE.Group(), disc = (r, d, m, z, s = 36) => { const e = new THREE.Mesh(GEO.cylinder(r * 0.94, r, d, s), m); e.rotation.x = Math.PI / 2; e.position.z = z; plate.add(e); return e; };
+  disc(big, 0.04, gold, 0.02); const rim = new THREE.Mesh(GEO.torus(big * 0.9, big * 0.11, 10, 36), gold); rim.position.z = 0.04; plate.add(rim); disc(big * 0.76, 0.02, edge, 0.045);
   const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = big * (i % 2 ? 0.27 : 0.6); st[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } const star = new THREE.Mesh(new THREE.ExtrudeGeometry(st, { depth: 0.012, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.01, bevelSegments: 2 }), red); star.position.z = 0.055; plate.add(star); put(plate, 0, T * 0.7);
   // two side plates, then one stud a defence, right and left in turn
-  const reach = Math.atan2((big + 0.055) / rx, 1) + 0.12; for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.SphereGeometry(h * 0.44, 18, 14), gold); p.scale.set(1, 0.95, 0.4); put(p, s * reach); }
-  for (let i = 0; i < Math.min(TITLE.plates, n); i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(h * 0.25, 14, 10), i % 4 < 2 ? edge : gold); p.scale.z = 0.7; put(p, (i % 2 ? -1 : 1) * (reach + 0.42 + 0.37 * Math.floor(i / 2))); }
+  const reach = Math.atan2((big + 0.055) / rx, 1) + 0.12; for (const s of [-1, 1]) { const p = new THREE.Mesh(GEO.sphere(h * 0.44, 18, 14), gold); p.scale.set(1, 0.95, 0.4); put(p, s * reach); }
+  for (let i = 0; i < Math.min(TITLE.plates, n); i++) { const p = new THREE.Mesh(GEO.sphere(h * 0.25, 14, 10), i % 4 < 2 ? edge : gold); p.scale.z = 0.7; put(p, (i % 2 ? -1 : 1) * (reach + 0.42 + 0.37 * Math.floor(i / 2))); }
   G.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return G;
 }
 export class BeltMesh {

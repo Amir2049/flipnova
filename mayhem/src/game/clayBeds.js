@@ -9,6 +9,7 @@
 // The bed mesh is a polar grid whose heights morph between per-state profiles (cheap, exact:
 // what you see is what the rule uses, a disc of radius r).
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 
 export const CLAY = {
@@ -80,7 +81,7 @@ export class ClayBeds {
       scene.add(mesh);
       // a rolled clay rim marks a bed (and its current reach) from any camera angle
       const rimMat = makeClayMaterial({ color: RIM.soft });
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 40), rimMat);
+      const rim = new THREE.Mesh(GEO.torus(1, 0.06, 6, 40), rimMat);
       rim.rotation.x = Math.PI / 2; rim.position.copy(mesh.position); rim.position.y += 0.03; rim.castShadow = false; rim.receiveShadow = true;
       scene.add(rim);
       const h = new Float32Array(RINGS * SEGS + 1);

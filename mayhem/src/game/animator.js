@@ -137,7 +137,7 @@ export class Animator {
   }
 
   apply() {
-    for (const [n, r] of Object.entries(this.rest)) {
+    for (const [n, r] of (this._rest ||= Object.entries(this.rest))) {
       if (this.frozenBones && this.frozenBones.has(n)) continue;
       const b = this.bones[n];
       const p = this.pose[n];

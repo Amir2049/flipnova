@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { clayify } from '../render/clayMaterial.js';
+import { LITE, modelUrl } from '../render/lite.js';
+import { oneBody, oneProp } from '../render/liteBody.js';
 import { worldOf } from './worlds.js';
 import { makeClayFxUniforms } from './clayDamage.js';
 import { CHARACTERS } from './cast.js';
@@ -26,8 +28,8 @@ function gilded(src, night) {
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 /** the built game's models are packed (tools/squeeze.mjs) and zipped; in development they are as Blender wrote them */
-async function fetchGLB(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); if (h[0] !== 0x1f || h[1] !== 0x8b) return b;
+async function fetchGLB(file) {
+  const url = modelUrl(file), r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); if (h[0] !== 0x1f || h[1] !== 0x8b) return b;
   if (typeof DecompressionStream !== 'undefined') return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); const { gunzipSync } = await import('three/addons/libs/fflate.module.js'); return gunzipSync(new Uint8Array(b)).buffer;
 }
 const bytes = new Map(), fetched = (url) => { if (!bytes.has(url)) { const p = fetchGLB(url); bytes.set(url, p); p.catch(() => bytes.delete(url)); } return bytes.get(url); };
@@ -47,9 +49,9 @@ export class Assets {
       mountain: { kind: 'ground', scale: 0.25, boil: false }, snow: { scale: 0.4, boil: false }, cloud: { scale: 0.35 } });
     this.props = {};
     clayify(res[1].scene);
-    res[1].scene.children.forEach((o) => { o.position.set(0, 0, 0); this.props[o.name] = o; });
+    res[1].scene.children.forEach((o) => { o.position.set(0, 0, 0); this.props[o.name] = LITE.on ? oneProp(o) : o; });
     // world set dressing (tools/blender/build_world_props.py); optional, the worlds just go bare without it
-    try { const wp = await loadGLB('models/world_props.glb'); clayify(wp.scene); wp.scene.children.slice().forEach((o) => { o.position.set(0, 0, 0); this.props[o.name] = o; }); }
+    try { const wp = await loadGLB('models/world_props.glb'); clayify(wp.scene); wp.scene.children.slice().forEach((o) => { o.position.set(0, 0, 0); this.props[o.name] = LITE.on ? oneProp(o) : o; }); }
     catch (e) { console.warn('world props missing: ' + e.message); }
     this.chars = {};
     keys.forEach((k, i) => { this.chars[k] = res[2 + i]; });
@@ -85,7 +87,8 @@ export class Assets {
     const M = mixOf(key), root = SkeletonUtils.clone(M ? this._mix(key, M) : this.chars[key].scene);
     let S = null; root.traverse((o) => { if (!o.isSkinnedMesh) return; if (S) o.bind(S, o.bindMatrix); else S = o.skeleton; });      // one skeleton for all of his meshes, not one each
     const fx = makeClayFxUniforms();   // per character: dents + squash (game/clayDamage.js)
-    if (M) PARTS.forEach((p, i) => clayify(root.getObjectByName('part_' + p), this._paint(M[p], CHARACTERS[M[p]].palettes[M.p[i]]), { fx })); else clayify(root, this._paint(key, palette), { fx });
+    if (LITE.on) { const own = M && Object.fromEntries(PARTS.map((p, i) => ['part_' + p, this._paint(M[p], CHARACTERS[M[p]].palettes[M.p[i]])])), one = M ? null : this._paint(key, palette); oneBody(root, (o) => one || own[o.parent.name] || {}, fx, key + (M ? '' : JSON.stringify(palette))); }      // (liteBody.js: all of him in one piece)
+    else if (M) PARTS.forEach((p, i) => clayify(root.getObjectByName('part_' + p), this._paint(M[p], CHARACTERS[M[p]].palettes[M.p[i]]), { fx })); else clayify(root, this._paint(key, palette), { fx });
     root.userData.clayFx = fx;
     root.getObjectByName('tongue')?.scale.setScalar(1e-3);   // rolled up until a face sticks it out (animator.js)
     return root;
@@ -97,7 +100,7 @@ export class Assets {
   }
   /** his head alone (heads.js), in his colours. userData: top, low, r = its size over and round the neck */
   head(key, palette = {}) {
-    const M = mixOf(key), k = M ? M.h : key, o = buildHead(this.chars, k), d = o.userData; clayify(o, this._paint(k, M ? CHARACTERS[k].palettes[M.p[0]] : palette), { fx: makeClayFxUniforms() }); o.userData = d; o.getObjectByName('tongue')?.scale.setScalar(1e-3); return o;
+    const M = mixOf(key), k = M ? M.h : key, o = buildHead(this.chars, k), d = o.userData, pal = M ? CHARACTERS[k].palettes[M.p[0]] : palette, fx = makeClayFxUniforms(); if (LITE.on) { const paint = this._paint(k, pal); oneBody(o, () => paint, fx, 'head:' + k + JSON.stringify(pal)); } else clayify(o, this._paint(k, pal), { fx }); o.userData = d; o.getObjectByName('tongue')?.scale.setScalar(1e-3); return o;
   }
   /** the assembled body of a mix, kept for the last few that were looked at */
   _mix(key, M) {

@@ -1,6 +1,7 @@
 // A stage in the running game: the rules of the floor (floor.js) and of the stage (stageLife.js), the ground of both engines,
 // and everybody who has to hear that the ground has gone: fighters, hands on the rim, clay, heads, crates and bombs.
 import * as THREE from 'three';
+import { LITE } from '../render/lite.js';
 import { RAPIER, GROUPS } from './world.js';
 import { FLAG } from './odeSpaz.js';
 import { ringsToMesh } from './odeArena.js';
@@ -111,7 +112,7 @@ export class SlabWorld {
   foot(f, t, sp, g) { return this.bits.foot(f, t, sp, g); }
   /** he lands: the slab gives a little */
   dip(x, z, v, k = 1) { const c = this.shape.cellAt(x, z); if (c && v > 3.5) this.mesh.poke(c, Math.min(1.1, (v - 2.5) * 0.09) * k * (this.S.bounce ? 0 : 1)); }
-  update(dt, g) { if (g?.vfx && g.vfx.ground !== this.feel.dust) { g.vfx.ground = this.feel.dust; g.vfx.gk = this.feel.slow || 1; } this.mesh.update(dt, -8.6, (c) => this._splash(c, g)); this.set.update(dt, g); this.bits.update(dt, g); }
+  update(dt, g) { if (g?.vfx && g.vfx.ground !== this.feel.dust) { g.vfx.ground = this.feel.dust; g.vfx.gk = this.feel.slow || 1; } this.mesh.update(dt, -8.6, (c) => this._splash(c, g)); if (LITE.on) { this.wait = (this.wait || 0) + dt; if (dt > 0 && this.wait < 0.04) return; dt = this.wait; this.wait = 0; } this.set.update(dt, g); this.bits.update(dt, g); }      // (light picture: the scenery moves 24 times a second, like stop motion does)
   _splash(c, g) { if (!g?.vfx) return; this.bits.fell(c, this.color(c), g); const K = this.set.K; g.audio.play('splat', { pos: { x: c.cx, y: -8, z: c.cz }, vol: 0.5, pitch: 0.5 }); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = g.vfx.rng; g.vfx.emit('blob', { x: c.cx + Math.cos(a) * 1, y: -8.6, z: c.cz + Math.sin(a) * 1, vx: Math.cos(a) * r.range(1, 3), vy: r.range(6, 11), vz: Math.sin(a) * r.range(1, 3), size: r.range(0.25, 0.5), life: 1.1, grav: 14, drag: 0.4, grow: 0, color: K.splash }); } }
   dispose() { this.mesh.dispose(); this.bits.dispose(); this.set.dispose(); if (this.g?.vfx) { this.g.vfx.ground = null; this.g.vfx.gk = 1; } }
 }

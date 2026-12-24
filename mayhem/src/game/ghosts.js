@@ -3,6 +3,8 @@
 // shove at the edge is a knock-out with your name on it. Four hits and you are back on your feet, once a round.
 //   stick: fly · any button: drop a pie (the ring on the ground is where it lands)
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
+import { solid } from '../render/lite.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 
 export const GHOST = { wait: 0.9, height: 3.1, speed: 6.8, cd: 1.15, need: 4, reach: 0.72, push: 5.2, up: 2.1, carry: 0.3, fall: -4.5, grav: 20, slow: 0.62, slowT: 1.1 };
@@ -13,7 +15,7 @@ export const RETURNS = new Set(['elimination', 'sumo', 'hotclay']);
 export const isOut = (f, rules) => f.state === 'dead' && !f.enemy && !rules.coop && (f.lives <= 0 || !rules.canRespawn(f));
 
 function bodyGeo() {   // a sheet over a head: a dome, a skirt that flares, a wavy hem
-  const g = new THREE.SphereGeometry(0.34, 28, 22), p = g.attributes.position;
+  const g = GEO.sphere(0.34, 28, 22), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const a = Math.atan2(z, x), r = Math.hypot(x, z);
     if (y < 0) { const u = -y / 0.34, w = 0.34 * (1 + 0.16 * u), k = r > 1e-4 && u < 0.97 ? w / r : 0.1; x *= k; z *= k; y = -0.5 * u + (u > 0.55 ? 0.07 * Math.sin(a * 6) * (u - 0.55) * 2.2 : 0); }
@@ -30,13 +32,13 @@ export class Ghosts {
   clear() { for (const G of this.map.values()) { this.group.remove(G.mesh, G.ring); G.f.ghost = null; } for (const p of this.pies) this.group.remove(p.mesh); this.map.clear(); this.pies = []; this.back.clear(); }
 
   _make(f) {
-    this.geo ??= { body: bodyGeo(), eye: new THREE.SphereGeometry(0.062, 12, 10), arm: new THREE.SphereGeometry(0.085, 12, 10), pie: new THREE.IcosahedronGeometry(0.17, 2), ring: new THREE.TorusGeometry(0.46, 0.035, 8, 36) };
+    this.geo ??= { body: bodyGeo(), eye: GEO.sphere(0.062, 12, 10), arm: GEO.sphere(0.085, 12, 10), pie: GEO.ico(0.17, 2), ring: GEO.torus(0.46, 0.035, 8, 36) };
     this.dark ??= makeClayMaterial({ color: 0x2a2230, kind: 'gloss', boil: false });
     const G = this.geo, m = new THREE.Group(), clay = makeClayMaterial({ color: f.color.clone().lerp(new THREE.Color(0xfffaf0), 0.42).getHex(), scale: 5, boil: false });
     const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; m.add(o); return o; };
     add(G.body, clay, 0, 0, 0); add(G.eye, this.dark, -0.115, 0.06, 0.31, 1, 1.45, 0.6); add(G.eye, this.dark, 0.115, 0.06, 0.31, 1, 1.45, 0.6);
     m.userData.mouth = add(G.eye, this.dark, 0, -0.1, 0.335, 1.1, 0.8, 0.5); m.userData.arms = [add(G.arm, clay, -0.37, -0.1, 0.1, 1, 1.3, 1), add(G.arm, clay, 0.37, -0.1, 0.1, 1, 1.3, 1)];
-    const ring = new THREE.Mesh(G.ring, new THREE.MeshStandardMaterial({ color: f.color, emissive: f.color, emissiveIntensity: 0.5, roughness: 0.6, transparent: true, opacity: 0.75 })); ring.rotation.x = -Math.PI / 2;
+    const ring = new THREE.Mesh(G.ring, solid({ color: f.color, emissive: f.color, emissiveIntensity: 0.5, roughness: 0.6, transparent: true, opacity: 0.75 })); ring.rotation.x = -Math.PI / 2;
     this.group.add(m, ring); return { mesh: m, ring, clay };
   }
 

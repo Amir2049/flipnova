@@ -2,6 +2,7 @@
 // football, eggs, targets, painted regions and goals, and the pool of co-op bots. Everything here is clay-lit
 // procedural geometry (no image assets); every piece is removed when the round ends (clear()).
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { Balloons, Gems } from './partyFx.js';
 import { RAPIER, GROUPS, G, groups } from './world.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
@@ -30,13 +31,13 @@ function ringMesh(r, color, opacity = 0.75) {
 /** the clay flag of flag.py: a pole and a pennant on a little base */
 function flagMesh(color) {
   const g = new THREE.Group();
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.9, 10), clay(0x8a6a4a));
+  const pole = new THREE.Mesh(GEO.cylinder(0.045, 0.055, 1.9, 10), clay(0x8a6a4a));
   pole.position.y = 0.95; pole.castShadow = true;
   const pen = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.06), clay(color));
   pen.position.set(0.36, 1.62, 0); pen.castShadow = true;
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), clay(0xffd27a, 'gloss'));
+  const knob = new THREE.Mesh(GEO.sphere(0.08, 12, 8), clay(0xffd27a, 'gloss'));
   knob.position.y = 1.93;
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.1, 16), clay(0x7a5a3a));
+  const foot = new THREE.Mesh(GEO.cylinder(0.2, 0.24, 0.1, 16), clay(0x7a5a3a));
   foot.position.y = 0.05;
   g.add(pole, pen, knob, foot);
   g.userData.pen = pen;
@@ -156,8 +157,8 @@ export class ModeWorld {
     edge.rotation.x = -Math.PI / 2; edge.position.y = 0.04;
     g.add(fill, edge);
     const front = Math.abs(R.x[0]) < Math.abs(R.x[1]) ? R.x[0] : R.x[1], cx = (R.x[0] + R.x[1]) / 2;
-    for (const z of [R.z[0], R.z[1]]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 1.4, 10), clay(color)); post.position.set(front - cx, 0.7, z - (R.z[0] + R.z[1]) / 2); post.castShadow = true; g.add(post); }
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, d, 10), clay(color)); bar.rotation.x = Math.PI / 2; bar.position.set(front - cx, 1.4, 0); bar.castShadow = true; g.add(bar);
+    for (const z of [R.z[0], R.z[1]]) { const post = new THREE.Mesh(GEO.cylinder(0.09, 0.1, 1.4, 10), clay(color)); post.position.set(front - cx, 0.7, z - (R.z[0] + R.z[1]) / 2); post.castShadow = true; g.add(post); }
+    const bar = new THREE.Mesh(GEO.cylinder(0.08, 0.08, d, 10), clay(color)); bar.rotation.x = Math.PI / 2; bar.position.set(front - cx, 1.4, 0); bar.castShadow = true; g.add(bar);
     g.position.set(cx, 0, (R.z[0] + R.z[1]) / 2);
     return this._add(g);
   }
@@ -173,9 +174,9 @@ export class ModeWorld {
   egg(p) {
     const cols = [0xff8fb8, 0x8fd0ff, 0xffe27a, 0x9be38f, 0xc9a0ff];
     const g = new THREE.Group();
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), clay(cols[Math.floor(this.g.rng.next() * cols.length)], 'gloss'));
+    const m = new THREE.Mesh(GEO.sphere(0.2, 16, 12), clay(cols[Math.floor(this.g.rng.next() * cols.length)], 'gloss'));
     m.scale.set(1, 1.3, 1); m.position.y = 0.26; m.castShadow = true; g.add(m);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 20), clay(0xffffff)); band.rotation.x = Math.PI / 2; band.position.y = 0.26; g.add(band);
+    const band = new THREE.Mesh(GEO.torus(0.2, 0.03, 6, 20), clay(0xffffff)); band.rotation.x = Math.PI / 2; band.position.y = 0.26; g.add(band);
     g.position.set(p.x, 0, p.z); g.scale.setScalar(0.01);
     this._add(g);
     const ent = { mesh: g, dead: false, lost: false, pos: () => ({ x: p.x, y: 0, z: p.z }), remove: () => { ent.dead = true; this.g.scene.remove(g); this.g.vfx.burst(p.x, 0.3, p.z, m.material.color.getHex()); } };
@@ -236,8 +237,8 @@ export class ModeWorld {
   ball(kind, pos) {
     const g = this.g, home = { x: pos.x, y: 0, z: pos.z }, puck = kind === 'puck';
     let mesh;
-    if (puck) { mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 28), clay(0x2a2622)); }
-    else { mesh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), clay(0x9a5a30)); mesh.scale.set(1, 0.72, 0.72); const lace = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.05), clay(0xf4ecd8)); lace.position.y = 0.24; mesh.add(lace); }
+    if (puck) { mesh = new THREE.Mesh(GEO.cylinder(0.42, 0.42, 0.26, 28), clay(0x2a2622)); }
+    else { mesh = new THREE.Mesh(GEO.sphere(0.34, 20, 14), clay(0x9a5a30)); mesh.scale.set(1, 0.72, 0.72); const lace = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.05), clay(0xf4ecd8)); lace.position.y = 0.24; mesh.add(lace); }
     mesh.castShadow = true;
     const wrap = new THREE.Group(); wrap.add(mesh);
     const y0 = puck ? 0.2 : 0.4;
@@ -276,7 +277,7 @@ export class ModeWorld {
     const old = this.marks.get(f);
     if (old) { this.g.scene.remove(old); this.marks.delete(f); }
     if (!on) return;
-    const m = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 8, 32), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9 }));
+    const m = new THREE.Mesh(GEO.torus(0.55, 0.07, 8, 32), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.9 }));
     m.rotation.x = -Math.PI / 2;
     this.g.scene.add(m); this.marks.set(f, m);
     this.g.audio.play('powerup_pickup', { pos: f.center(), vol: 0.9, pitch: 0.8 });
@@ -344,10 +345,10 @@ export class ModeWorld {
   /** Rolling Pin: a giant clay rolling pin with handles; returns a handle to move/roll it */
   rollingPin(len, r) {
     const grp = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 28, 1), clay(0xe0b07a)); body.rotation.z = Math.PI / 2; body.castShadow = true;
-    const hg = new THREE.CylinderGeometry(r * 0.32, r * 0.38, 0.9, 14), hm = clay(0x9a5a32);
+    const body = new THREE.Mesh(GEO.cylinder(r, r, len, 28, 1), clay(0xe0b07a)); body.rotation.z = Math.PI / 2; body.castShadow = true;
+    const hg = GEO.cylinder(r * 0.32, r * 0.38, 0.9, 14), hm = clay(0x9a5a32);
     const h1 = new THREE.Mesh(hg, hm), h2 = new THREE.Mesh(hg, hm); h1.rotation.z = h2.rotation.z = Math.PI / 2; h1.position.x = len / 2 + 0.45; h2.position.x = -len / 2 - 0.45;
-    const band = new THREE.Mesh(new THREE.TorusGeometry(r * 1.01, 0.04, 8, 28), clay(0xc8843a)); band.rotation.y = Math.PI / 2;
+    const band = new THREE.Mesh(GEO.torus(r * 1.01, 0.04, 8, 28), clay(0xc8843a)); band.rotation.y = Math.PI / 2;
     const roll = new THREE.Group(); roll.add(body, h1, h2, band);
     for (const x of [-len * 0.3, len * 0.3]) { const b2 = band.clone(); b2.position.x = x; roll.add(b2); }
     grp.add(roll); this._add(grp);
@@ -368,8 +369,8 @@ export class ModeWorld {
   /** Mat Rush: a clay mat that springs out of the floor, with a fuse ring that closes as the stamp nears */
   mat(x, z, r) {
     const g = this.g, grp = new THREE.Group(), base = new THREE.Color(0xf0e2c8);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.06, 0.16, 36), clay(0xf0e2c8)); disc.position.y = 0.08; disc.receiveShadow = disc.castShadow = true;
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.075, 10, 40), clay(0xc8843a)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.16;
+    const disc = new THREE.Mesh(GEO.cylinder(r, r * 1.06, 0.16, 36), clay(0xf0e2c8)); disc.position.y = 0.08; disc.receiveShadow = disc.castShadow = true;
+    const rim = new THREE.Mesh(GEO.torus(r, 0.075, 10, 40), clay(0xc8843a)); rim.rotation.x = Math.PI / 2; rim.position.y = 0.16;
     const fuseMat = new THREE.MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: 0.9, depthWrite: false });
     const fuse = new THREE.Mesh(new THREE.RingGeometry(r + 0.14, r + 0.28, 48), fuseMat); fuse.rotation.x = -Math.PI / 2; fuse.position.y = 0.03;
     grp.add(disc, rim, fuse); grp.position.set(x, 0, z); grp.scale.setScalar(0.01); this._add(grp);
@@ -394,8 +395,8 @@ export class ModeWorld {
     const g = this.g, c = f.center(), grp = new THREE.Group();
     const block = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 1.5), clay(0x8a5a3a)); block.castShadow = true;
     const pad = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 1.42), clay(0xd8443a)); pad.position.y = -0.32;
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.7, 14), clay(0x6a3a22)); knob.position.y = 0.6;
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), clay(0x6a3a22)); ball.position.y = 1.05;
+    const knob = new THREE.Mesh(GEO.cylinder(0.18, 0.24, 0.7, 14), clay(0x6a3a22)); knob.position.y = 0.6;
+    const ball = new THREE.Mesh(GEO.sphere(0.3, 16, 12), clay(0x6a3a22)); ball.position.y = 1.05;
     grp.add(block, pad, knob, ball); const x = c.x, z = c.z; grp.position.set(x, 7, z); this._add(grp);
     let t = 0, hit = -1;
     this.anims.push((dt) => {

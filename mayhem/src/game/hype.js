@@ -3,6 +3,7 @@
 // everyone wants: knock the crown out and your signature is ready at once, with 300 hp back.
 // Rules and awards are render-free (tests/fun.test.mjs); CrownMesh at the bottom draws the crown.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 
 export const HYPE = { multi: 4, streak: 3, clutch: 150, heal: 300 };
@@ -87,11 +88,11 @@ export function headTop(f) {
 export class CrownMesh {
   constructor(scene) {
     const G = (this.group = new THREE.Group()), gold = makeClayMaterial({ color: 0xffc42e, kind: 'gloss', scale: 7, boil: false }), red = makeClayMaterial({ color: 0xe8433a, kind: 'gloss', scale: 7, boil: false });
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.215, 0.12, 24, 1, false), gold); G.add(band);
+    const band = new THREE.Mesh(GEO.cylinder(0.235, 0.215, 0.12, 24, 1, false), gold); G.add(band);
     for (let i = 0; i < 5; i++) {
-      const a = i / 5 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 10), gold), b = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), i % 2 ? gold : red);
+      const a = i / 5 * Math.PI * 2, c = new THREE.Mesh(GEO.cone(0.075, 0.2, 10), gold), b = new THREE.Mesh(GEO.sphere(0.042, 12, 10), i % 2 ? gold : red);
       c.position.set(Math.cos(a) * 0.185, 0.13, Math.sin(a) * 0.185); b.position.set(Math.cos(a) * 0.19, 0.245, Math.sin(a) * 0.19); G.add(c, b);
-      const j = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), red); j.position.set(Math.cos(a + 0.63) * 0.225, 0, Math.sin(a + 0.63) * 0.225); G.add(j);
+      const j = new THREE.Mesh(GEO.sphere(0.035, 10, 8), red); j.position.set(Math.cos(a + 0.63) * 0.225, 0, Math.sin(a + 0.63) * 0.225); G.add(j);
     }
     G.traverse((o) => { o.castShadow = true; }); G.visible = false; scene.add(G); this.y = 0; this.pop = 0; this.on = null;
   }

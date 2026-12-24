@@ -2,6 +2,7 @@
 // same clay with the same face: it goes on blinking, shouting and gritting its teeth together with its body, because the
 // face bones are copied over from the body every frame. The body keeps a stump and feels its way.
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 import { headTop } from './hype.js';
 import { Dangle } from './dangle.js';
@@ -19,7 +20,7 @@ export class HeadsFx {
   }
   _made(f) {
     let L = this.made.get(f); if (L) return L; const g = this.g, o = g.assets.head(f.charKey, f.palette), B = new Map(); o.traverse((b) => { if (b.isBone) B.set(b.name, b); }); o.visible = false; this.root.add(o);
-    const stump = new THREE.Mesh(new THREE.SphereGeometry(0.1, 18, 12), makeClayMaterial({ color: f.clayColor('body'), scale: 6, boil: false })), ring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.47, 40), new THREE.MeshBasicMaterial({ color: f.color, transparent: true, opacity: 0.85, depthWrite: false }));
+    const stump = new THREE.Mesh(GEO.sphere(0.1, 18, 12), makeClayMaterial({ color: f.clayColor('body'), scale: 6, boil: false })), ring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.47, 40), new THREE.MeshBasicMaterial({ color: f.color, transparent: true, opacity: 0.85, depthWrite: false }));
     stump.castShadow = true; ring.rotation.x = -Math.PI / 2; stump.visible = ring.visible = false; this.root.add(stump, ring);
     L = { f, o, B, d: o.userData, dangle: new Dangle(o), stump, ring, q: new THREE.Quaternion(), p: new THREE.Vector3(), v: new THREE.Vector3(), n: 1, nv: 0, was: null, land: 0 }; this.made.set(f, L); return L;
   }

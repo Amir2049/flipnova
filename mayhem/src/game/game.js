@@ -4,7 +4,10 @@ import { FLOOR } from './floor.js';
 import { pickPowerup } from './powerups.js';
 import { KilnJars } from './kiln.js';
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
+import { solid } from '../render/lite.js';
 import { LEVELS, AutoLevel, levelOf } from '../render/levels.js';
+import { LITE } from '../render/lite.js';
 import { Stage } from '../render/stage.js';
 import { Album } from './album.js';
 import { Training, TrainingRules } from './training.js';
@@ -146,9 +149,9 @@ export class Game {
   }
 
   /** 'auto' starts from what this device settled on last time (phones: light, computers: high) and follows the frame times */
-  _firstLevel() { const S = this.settings; if (S.graphics !== 'auto') return levelOf(S.graphics); let v = null; try { v = localStorage.getItem('mayhem.level'); } catch { /* private mode */ } return v !== null && LEVELS[+v] ? +v : matchMedia('(pointer: coarse)').matches ? 2 : 0; }
+  _firstLevel() { const S = this.settings; if (S.graphics !== 'auto') return levelOf(S.graphics); let v = null; try { v = localStorage.getItem(LITE.on ? 'mayhem.level.light' : 'mayhem.level'); } catch { /* private mode */ } return v !== null && LEVELS[+v] ? +v : LITE.on ? ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 1) : 0; }
   setGraphics(name, save = true) { this.settings.graphics = name; const l = this._firstLevel(); this.auto = name === 'auto' ? new AutoLevel(l) : null; if (l !== this.stage.level) this.stage.setLevel(l); if (save) this.saveFeel(); }
-  _watch(ms) { const l = this.auto?.feed(ms / 1000); if (l == null) return; this.stage.setLevel(l); this.log('graphics', { level: LEVELS[l].name }); try { localStorage.setItem('mayhem.level', l); } catch { /* private mode */ } }
+  _watch(ms) { const l = this.auto?.feed(ms / 1000); if (l == null) return; this.stage.setLevel(l); this.log('graphics', { level: LEVELS[l].name }); try { localStorage.setItem(LITE.on ? 'mayhem.level.light' : 'mayhem.level', l); } catch { /* private mode */ } }
 
   later(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
   hitStop(s) { this.hitStopT = Math.max(this.hitStopT, s); }
@@ -435,9 +438,9 @@ export class Game {
     const fill = new THREE.Mesh(new THREE.CircleGeometry(KOTH.radius - 0.16, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false }));
     fill.rotation.x = -Math.PI / 2;
     // the flag: a clay pole with a pennant (flag.py stands it at the map's flag position)
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.2, 10), new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.8 }));
+    const pole = new THREE.Mesh(GEO.cylinder(0.04, 0.05, 2.2, 10), solid({ color: 0x8a6a4a, roughness: 0.8 }));
     pole.position.y = 1.1;
-    const pen = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.05), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
+    const pen = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.05), solid({ color: 0xffffff, roughness: 0.7 }));
     pen.position.set(0.33, 1.95, 0);
     g.add(disc, fill, pole, pen);
     g.position.copy(this.hillPos);
@@ -608,14 +611,32 @@ export class Game {
 
   // ------------------------------------------------------------------ frame
   _raf(now) {
-    requestAnimationFrame((t) => this._raf(t));
-    const real = Math.min(0.1, (now - this._last) / 1000);
-    if (!this.manual) this._watch(now - this._last);
+    requestAnimationFrame((t) => this._raf(t)); if (this._skip(now)) return;
+    const real = this._beat(Math.min(0.1, (now - this._last) / 1000));
+    if (!this.manual && !(LITE.on && this._idle())) this._watch(now - this._last);
     this._last = now;
     if (this.net?.on) { this.net.raf(now); return; }
     if (this.manual) return;
     this.frame(real);
   }
+
+  /**
+   * How often a picture is drawn: at most 90 a second (a 120 Hz phone draws every second one: half the heat, no difference
+   * to see), every second picture of that when the device cannot hold it (AutoLevel.half), and 30 a second behind menus.
+   */
+  _skip(now) {
+    const P = (this._pace ||= { last: now, gap: 1000 / 60, n: 0 }), d = now - P.last; P.last = now; if (d > 3 && d < 60) P.gap += (Math.min(P.gap * 1.5, d) - P.gap) * (d < P.gap ? 0.2 : 0.02);      // the screen's own rhythm: the short gaps tell it
+    let k = Math.max(1, Math.ceil(11 / P.gap - 0.1)); if (this.auto?.half) k *= 2; if (LITE.on && this._idle()) k = Math.max(k, Math.round(33.3 / P.gap)); P.n++; if (P.n < k) return true; P.n = 0; return false;
+  }
+  /** a screen that draws 60 (or 30) times a second gets exactly one (two) steps a picture, whatever the clock jitters */
+  _beat(real) { const a = (this._mean = (this._mean ?? 1 / 60) + (Math.min(real, 0.05) - (this._mean ?? 1 / 60)) * 0.06), k = Math.round(a * 60), n = Math.round(real * 60); return k >= 1 && Math.abs(a * 60 - k) < 0.03 * k && n >= 1 && Math.abs(real * 60 - n) < 0.35 ? n / 60 : real; }
+  /** other screens (90, 75 Hz) draw between two steps: what moves is shown where it will be by then, and put back */
+  _ahead(k) {
+    const t = this._acc * k; for (const f of this.fighters) if (f.alive && !f.parked && f.state === 'normal') { const v = f.body.linvel(); f.model.position.x += v.x * t; f.model.position.z += v.z * t; f.ring.position.x += v.x * t; f.ring.position.z += v.z * t; f.blob.position.x += v.x * t; f.blob.position.z += v.z * t; }
+    for (const it of this.items.list) if (!it.heldBy && it.body && it.mesh) { const v = it.body.linvel(); it.mesh.position.x += v.x * t; it.mesh.position.z += v.z * t; }
+  }
+  /** nobody is playing: a menu, a pause, the title */
+  _idle() { return !this.manual && (this.paused || this.attract || !this.match); }
 
   frame(real, draw = true) {
     const t0 = performance.now();
@@ -630,7 +651,8 @@ export class Game {
     if (this.hitStopT > 0) { this.hitStopT -= real; dt *= 0.05; }
     this._acc = (this._acc || 0) + dt;
     let n = 0;
-    while (this._acc >= FIXED_DT && n < 12) { this.simStep(FIXED_DT); this._acc -= FIXED_DT; n++; }
+    while (this._acc >= FIXED_DT - 1e-9 && n < 6) { this.simStep(FIXED_DT); this._acc -= FIXED_DT; n++; }
+    if (this._acc > FIXED_DT) this._acc = 0;      // it cannot keep up: a little slower, never a growing debt
     const t1 = performance.now();
     this.perf.sim.push(t1 - t0); if (this.perf.sim.length > 600) this.perf.sim.shift();
     for (const f of this.fighters) f.update(dt);
@@ -658,7 +680,7 @@ export class Game {
   render(real) {
     this.stage.finish.uniforms.uGain.value.setScalar(1 + this.stage.flash * 0.35);
     clayGlobals.uBoilAmp.value = this.settings.boil ? 0.0012 : 0;
-    this.stage.render(real, this.time, this.settings.boil ? 12 : 0);
+    const ahead = this._acc > 0.002 && !this.net?.on && !this.paused && !this.replay.playing && this.match; if (ahead) this._ahead(1); this.stage.render(real, this.time, this.settings.boil ? 12 : 0); if (ahead) this._ahead(-1);
     if (this._left && this.match?.t > 0.3) { sweep(this._left, this.scene); this._left = null; }
   }
 

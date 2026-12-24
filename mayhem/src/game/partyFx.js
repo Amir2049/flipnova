@@ -1,14 +1,15 @@
 // Visuals for Balloon Brawl and Gem Rush (modesClay.js). Render-side only: the rules hold the numbers.
 import { rnd } from '../core/rng.js';
 import * as THREE from 'three';
+import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 
 const _v = new THREE.Vector3();
 let BAL = null;
 function balloonParts() {
   if (BAL) return BAL;
-  const body = new THREE.SphereGeometry(0.27, 20, 14); body.scale(1, 1.18, 1);
-  const knot = new THREE.ConeGeometry(0.06, 0.09, 8); knot.translate(0, -0.34, 0);
+  const body = GEO.sphere(0.27, 20, 14); body.scale(1, 1.18, 1);
+  const knot = GEO.cone(0.06, 0.09, 8); knot.translate(0, -0.34, 0);
   return (BAL = { body, knot });
 }
 
