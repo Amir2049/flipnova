@@ -1,7 +1,7 @@
 # Project Mayhem: Clay World
 
 A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamepads, bots) or up to four friends online, in the browser.
-**MINI GAMES, and nothing else.** One press on PLAY and four fighters are in: twenty different games of about half a minute each. A card says what to do, one of you wins a star, whoever is last picks the next game from three cards, and the first with three stars takes **THE BELT**.
+**A brawl of clay.** One press on FIGHT and four fighters are in: the last one standing wins the round, three rounds win the match and **THE BELT**. Every round is on another arena, and every arena has a machine that works for whoever sets it off: ropes that throw you back, a train, a wrecking ball, a bull, cannons, stamps, a giant pinball table. Weapons fall from the sky, whoever is last picks the rule of the next round. MORE FIGHTS has 2 VS 2, KO RUSH, COLOSSUS and others; **MINI GAMES** has twenty different games of about half a minute.
 The games: grab gems, throw people into the beast's mouth, be the beast, hold the lamp, hot potato, sumo, clay hockey, freeze tag, bomb rain, paint the ground, and ten more.
 You wear the belt until somebody takes it, and a link lets a friend fight your fighter for it. Up to four friends play the same thing online.
 Every game you win for the first time opens the parts of another creature: build your own fighter from the head, body, arms and legs of thirteen (28,561 of them before colours).

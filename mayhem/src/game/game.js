@@ -149,7 +149,7 @@ export class Game {
   _me() { let me = null; for (const f of this.fighters) { if (f.isBot || f.enemy) continue; if (this.net?.on && f.slot !== this.net.me) continue; if (me) return null; me = f; } return me; }
   /** looks only: everybody else counts as far as `view` metres from me; whoever is farther has a face at the edge of the screen (ui.js _far) */
   _near(pts) {
-    const me = this.lone, C = this.camera, st = this.match?.state, on = me && me.alive && (st === 'fight' || st === 'intro') && !me.colossus; C.near = !!on; if (!on) return pts;
+    const me = this.lone, C = this.camera, st = this.match?.state, on = me && me.alive && (st === 'fight' || st === 'intro') && !me.colossus; C.near = !!on; C.head = this.attract || this.training ? 0 : 0.055; if (!on) return pts;
     const c = me.center(new THREE.Vector3()), r = this.mini ? this.mini.view ?? 3 : 4, out = [c, new THREE.Vector3(c.x, c.y - 0.5, c.z + 1.3)]; for (const p of pts) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), k = d > r ? r / d : 1; out.push(new THREE.Vector3(c.x + x * k, k < 1 ? c.y + (p.y - c.y) * k : p.y, c.z + z * k * (k < 1 ? 0.75 : 1))); } return out;
   }
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */

@@ -652,3 +652,7 @@ what is not known: `docs/specs/2026-12-23-one-world-design.md`.
 ## 8.0: MINI GAMES (2026-12-24)
 
 **Verdict: in, and it is the only mode.** The user asked for one thing to do instead of a menu of modes. Twenty games of half a minute, a card before each, a star for the winner, the last one picks the next, three stars take the belt. The Giant Road and the classic modes left the menus; their rules live on inside the twenty. Rules, review, all measured numbers and what is not known: `docs/specs/2026-12-24-mini-games-design.md`.
+
+## 9.0: THE FIGHT again (2026-12-24)
+The owner found the mini games alone not fun and did not like the floors that fall apart. The brawl is the main game again, on seven new solid arenas with one machine each, with seven weapons, 2 VS 2 and three new round rules; the mini games are the second button. Design: `docs/specs/2026-12-24-fight-again-design.md`.
+Verdict: build. Every machine answers the review's questions the same way: the button is PUNCH, running or standing somewhere; the warning is on the floor; the one who set it off gets the credit.

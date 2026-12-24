@@ -249,7 +249,7 @@ export class Conquest extends RulesBase {
 // punch the puck into their goal; 'Score to Win' 1; no bombs, no pick-ups; after a goal the puck dies 1 s
 // later and a new one drops in the middle 3 s after that (also 3 s after it falls off).
 export class Hockey extends RulesBase {
-  constructor(key, fighters, rng) { super(key, fighters, rng); this.toWin = 1; this.puckT = -1; this.respawnPuckT = -1; }
+  constructor(key, fighters, rng) { super(key, fighters, rng); this.toWin = 1; this.puckT = -1; this.respawnPuckT = -1; this.wait = 3; }
   get powerups() { return false; }
   mask(inp) { inp.bomb = false; inp.grab = false; return inp; }
   setup(env) {
@@ -266,8 +266,8 @@ export class Hockey extends RulesBase {
       for (const t of [0, 1]) if (p.y < 2 && inRect(p, this.goals[t])) { this._addTeam(t, 1, { f: null }); this.puckT = 1.0; break; }
       if (this.teamScore[0] >= this.toWin || this.teamScore[1] >= this.toWin) return this._teamWin(this.teamScore[0] >= this.toWin ? 0 : 1);
     }
-    if (this.puckT >= 0 && (this.puckT -= dt) < 0) { pk.remove(); this.respawnPuckT = 3.0; }
-    if (pk?.lost && this.respawnPuckT < 0) { pk.remove(); this.respawnPuckT = 3.0; }
+    if (this.puckT >= 0 && (this.puckT -= dt) < 0) { pk.remove(); this.respawnPuckT = this.wait; }
+    if (pk?.lost && this.respawnPuckT < 0) { pk.remove(); this.respawnPuckT = this.wait; }
     if (this.respawnPuckT >= 0 && (this.respawnPuckT -= dt) < 0) { this.puck = this.env.ball('puck', this.home); this.events.push({ type: 'puck' }); }
     if (ctx.timeUp) { const p = this.half && this.teamScore[0] === this.teamScore[1] && !pk.dead ? pk.pos() : null, G = (t) => (this.goals[t].x[0] + this.goals[t].x[1]) / 2; return p ? this._teamWin(Math.abs(G(0) - p.x) < Math.abs(G(1) - p.x) ? 0 : 1) : this._teamBest(); }      // half: no goal? whoever has the puck on his side loses
   }

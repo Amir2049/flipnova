@@ -25,6 +25,7 @@ export class GroupCamera {
     this.pan = 0; this.panV = 0; this.panTarget = 0;
     this.fovX = 45; this.fovY = 30; this.fovXs = 45; this.fovYs = 30;
     this.shakeAmt = 0; this.shakeP = V(); this.shakeV = V(); this.shakeMul = 1;
+    this.head = 0;                       // how much of the picture's height the shot is raised by, so the cards at the top cover nobody
     this.zoomPunch = 0; this.focus = null; this.t = 0; this._ms = 0; this._seed = 12345;
   }
   shake(a) { this.shakeAmt += 0.12 * a * 6 * this.shakeMul; }   // original adds 0.12*amount; our callers pass 0..1; shakeMul = setting (0 = off)
@@ -123,6 +124,6 @@ export class GroupCamera {
     this.cam.position.set(this.pan + jit, this.height, this.back).add(this.shakeP);
     this.cam.fov = fov; this.cam.updateProjectionMatrix();
     this.cam.up.set(0, 1, 0);
-    const T = this.target.clone().add(this.shakeP); this._lift = (this._lift || 0) + ((this.near ? 0.25 : 0) - (this._lift || 0)) * Math.min(1, dt * 3); T.y += this._lift; this.cam.lookAt(T);      // near: room at the top for the cards
+    const T = this.target.clone().add(this.shakeP); const tall = 2 * T.distanceTo(this.cam.position) * Math.tan(fov * D / 2); this._lift = snap ? tall * this.head : (this._lift || 0) + (tall * this.head - (this._lift || 0)) * Math.min(1, dt * 3); T.y += this._lift; this.cam.lookAt(T);      // near: room at the top for the cards
   }
 }

@@ -449,7 +449,7 @@ export class UI {
   }
   /** one headline at a time (hype.js): a better story takes over, a smaller one is dropped */
   hype(h, f) {
-    if (this.g.attract || !this.hypeEl || (this.hypeT > 0.5 && h.p < this.hypeP)) return;
+    if (this.g.attract || !this.hypeEl || (this.hypeT > 0.5 && h.p < this.hypeP) || (this.bannerT > 0.25 && h.p < 9)) return;
     if (this.g.mini && (h.p < 7 || this.g.match?.state !== 'fight' || (this.bannerT > 0.25 && h.p < 12))) return;      // a mini game is half a minute: only what matters, and one thing at a time
     const E = this.hypeEl; E.className = 'hype'; void E.offsetWidth; E.className = 'hype on p' + Math.min(3, Math.floor(h.p / 3));
     E.style.setProperty('--c', f ? hex(f.color) : '#ffe25a');
@@ -460,7 +460,7 @@ export class UI {
   twistPick(P) {
     this.pickEl?.remove(); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none';
     const E = (this.pickEl = el('div', 'pick interactive')); E.style.setProperty('--pcol', hex(P.who.color));
-    E.innerHTML = `<div class="ph"><img src="${this.portrait(P.who.charKey, this.pals?.[P.who.slot] ?? 0)}"><span><b>${P.who.name}</b> is last: ${P.bot ? 'choosing the rule…' : 'pick the rule!'}</span></div>`;
+    E.innerHTML = `<div class="ph"><img src="${this.portrait(P.who.charKey, this.pals?.[P.who.slot] ?? 0)}"><span><b>${P.who.name}</b> ${P.who.name === 'YOU' ? 'are' : 'is'} last: ${P.bot ? 'choosing the rule…' : 'pick the rule!'}</span></div>`;
     const row = el('div', 'cards'); P.cards.forEach((k, i) => { const T = TWISTS[k], c = el('div', 'tw', `<i>${T.icon}</i><b>${T.name}</b><small>${T.line}</small>`); c.style.setProperty('--tc', T.color); c.onclick = () => { const N = this.g.net; if (N?.on) { if (P.who.slot === N.me) N.cmd({ k: 'pick', i }); } else if (!P.bot) P.choose(i); }; row.append(c); });
     E.append(row, el('div', 'pt', '<i></i>')); this.layers.hud.append(E); this.pickState = '';
   }
@@ -540,7 +540,7 @@ export class UI {
   toast(f, text, cls = '') {
     if (this.g.attract || !text) return;
     const p = f.center(new THREE.Vector3()).add(new THREE.Vector3(0, 1.3, 0)).project(this.g.stage.camera), now = performance.now(), me = this.g.lone, big = /tell|mega|tick|yum/.test(cls);
-    const L = (this.toasts = (this.toasts || []).filter((o) => o.t.isConnected)), tag = String(text).replace(/[\d×x+\-/ ]/g, ''); for (const o of L) if (f.slot !== undefined && o.f === f || (tag && o.tag === tag && now - o.at < 700)) o.t.remove();      // one word at a time over a head, never the same word twice
+    const L = (this.toasts = (this.toasts || []).filter((o) => o.t.isConnected)), tag = String(text).replace(/[\d×x+\-/ ]/g, '') || '#'; for (const o of L) if (f.slot !== undefined && o.f === f || (tag && o.tag === tag && now - o.at < 700)) o.t.remove();      // one word at a time over a head, never the same word twice
     const other = me && f !== me && f.slot !== undefined && !big; if (other && (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || L.filter((o) => o.t.isConnected).length > 1)) return;      // what others do: only in the picture, and not all at once
     const t = el('div', 'toast' + (cls ? ' ' + cls : '') + (other ? ' other' : ''), text); L.push({ t, f, tag, at: now });
     t.style.left = Math.max(9, Math.min(91, (p.x * 0.5 + 0.5) * 100)) + '%'; t.style.top = `max(${big ? 20 : 27}%, ${Math.min(96, (-p.y * 0.5 + 0.5) * 100)}%)`;
@@ -682,7 +682,7 @@ export class UI {
     if (g.training) this.coach(g.training);
     if (m.state === 'intro' && !g.attract && !g.training && !m.pick && !m.rules?.boss) {
       const n = Math.ceil(m.introT - m.t);
-      if (n !== this._lastCount && n > 0 && n <= 3) { this._lastCount = n; if (!g.mini) this.banner(String(n), '#ffffff', '', 0.8); g.audio.play('countdown_tick'); }
+      if (n !== this._lastCount && n > 0 && n <= 3) { this._lastCount = n; if (!g.mini && !this.cardEl) this.banner(String(n), '#ffffff', '', 0.8); g.audio.play('countdown_tick'); }
     } else this._lastCount = null;
   }
 }

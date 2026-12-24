@@ -247,7 +247,7 @@ export class Bot {
     const me = f.center(_b), mx = me.x, mz = me.z;
     if (f.emo.gloat > 1.2 && !this.showedOff) {
       this.showedOff = true;
-      if (rng.next() < 0.6 && !f.holding && !q.phase) this.tauntT = g.time + 0.25;
+      if (rng.next() < 0.3 && !f.holding && !q.phase) this.tauntT = g.time + 0.25;
     } else if (f.emo.gloat <= 0) this.showedOff = false;
     if (this.tauntT && g.time > this.tauntT) {
       const close = g.fighters.some((e) => e !== f && e.alive && e.state === 'normal' && Math.hypot(e.center(_a).x - mx, _a.z - mz) < 4.5);
