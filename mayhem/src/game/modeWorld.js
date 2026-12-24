@@ -78,8 +78,12 @@ export class ModeWorld {
   eat(f) { if (f.alive) f.eliminate('eaten'); }
   /** his jaws take somebody off the rim */
   nip(f) { if (f.state === 'ledge' && f.grip) this.g.ledges.drop(f, this.g, 'nip'); }
-  /** the breath he draws */
-  suck(p, o, s, dt) { const c = o.center(), dx = p.x - c.x, dz = p.z - c.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 0.1) return; const k = s * dt; if (o.ragdoll?.active && !o.ragdoll.pinned) { o.ragdoll.applyImpulseAll({ x: dx / d * k, y: 0, z: dz / d * k }); return; } const v = o.body.linvel(); o.body.setLinvel({ x: v.x + dx / d * k, y: v.y, z: v.z + dz / d * k }, true); }
+  /** the breath he draws: as if the ground slid toward him at s m/s, so running away is slow and standing still is fatal */
+  suck(p, o, s, dt) {
+    const c = o.center(), dx = p.x - c.x, dz = p.z - c.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 0.1) return; const x = dx / d, z = dz / d;
+    if (o.ragdoll?.active && !o.ragdoll.pinned) { const k = s * 5 * dt; o.ragdoll.applyImpulseAll({ x: x * k, y: 0, z: z * k }); return; }
+    const v = o.body.linvel(), along = v.x * x + v.z * z, I = o.stun > 0 ? 0 : (o.input.mx * x + o.input.mz * z) * 4.6, k = Math.min(s + I - along, 45 * dt); if (k > 0) o.body.setLinvel({ x: v.x + x * k, y: v.y, z: v.z + z * k }, true);
+  }
   fling(f, v) { f.body.setLinvel(v, true); f.anim?.faces?.push?.('panic', 0.8, 8); }
   /** crates do not stop a giant */
   smash(f) { const g = this.g, c = f.center(), R = 0.31 * f.effects.mod('size') + 0.12; for (const it of [...g.items.list]) if ((it.kind === 'crate' || it.kind === 'barrel') && !it.dead && !it.heldBy) { const p = it.body.translation(); if (Math.hypot(p.x - c.x, p.z - c.z) < R + it.radius && Math.abs(p.y - c.y) < 1.2) { g.items.shatter(it); g.camera.shake(0.2); } } }

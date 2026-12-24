@@ -30,7 +30,8 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 | AI | `ai.js` (port of SpazBot plus our own rules, including slams) |
 | UI | `ui/ui.js`, `ui/touch.js`, `ui/style.css` |
 | Render | `render/clayMaterial.js` (clay shader, craters), `render/stage.js` |
-| COLOSSUS (the main game) | `colossus.js` (all rules, render-free; a body of n lumps is an entry `clay` in the `EffectSet`: size, knock, power, move, reach), `colossusFx.js` (draws and announces the rules' events), helpers in `modeWorld.js` (`floor`, `rim`, `shock`, `fall`, `crowd`) |
+| FEED THE BEAST (the main game) | `feast.js` (rules on top of `colossus.js`, render-free; the beast is part of the rules: `B` = where he is and what he does), `feastFx.js` (acting, sounds, words; made by `ColossusFx`), `render/beast.js` (his body, posed by one list of numbers), `belly.js` (what he wears) |
+| COLOSSUS | `colossus.js` (all rules, render-free; a body of n lumps is an entry `clay` in the `EffectSet`: size, knock, power, move, reach), `colossusFx.js` (draws and announces the rules' events), helpers in `modeWorld.js` (`floor`, `rim`, `shock`, `fall`, `crowd`) |
 | GIANT ROAD | `road.js` (`GiantRoad extends Colossus`: `BOSSES`, `ROAD`, render-free), `roadBook.js` (medals, saved as `mayhem.road` with a copy), `roadFx.js` (ice, steam, whirlpool, sounds, headlines), `ui/roadUi.js` (the road, the card, the bar, the result). The giant is the last fighter, `f.boss`, team 1; his bot has the `skill` of `BOSSES`; the small ones are `modeWorld.mob` |
 | Climb and catch | `climb.js` (`Ride`, `Reach`; state `'ride'`, body parked like on the ledge: ask `f.parked`), `catch.js` (`Hands`), `mega.js` (the thirteen signatures of a giant: waves, cracks, traps) |
 | Heads off | `heads.js` (`Heads`, numbers in `HEAD`, render-free: off, flying, worn, used, on the way home; its clay is `Clay.hats` / the head's `k`), `headsFx.js` (the loose heads, which copy the face bones of their body every frame, the tower, the stump, headlines). `fighter.wearMove(key, big)` lends a big move, `f.isMega` says whether it is a colossal one |
@@ -72,4 +73,4 @@ Two to four friends, plus up to 2 bots while there is room. No server of ours. W
 - `floor.js` (slabs, states, blows, `SlabShape`: distance to the edge and to holes; render-free), `stages.js` (the six stages as data; `layoutOf(id)` looks like a map file), `stageLife.js` (volcano and worm, render-free), `slabWorld.js` (glue: colliders of both engines, events, sounds, who falls), `src/render/slabMesh.js` and `src/render/stageSets.js` (looks only).
 - `arena.slabs` exists only on a stage; everything else asks `arena.slabs?.`. Map ids `cake`, `volcano`, `jelly`, `ice`, `moon`, `desert` have no json and no glb.
 - A bot looks at the ground with `arena.eyes = true` (`edgeDistance` and `inside` then count shaking slabs as gone). Set only inside `Bot.step`.
-- `game.forceStage = id` pins the map of COLOSSUS in tests.
+- `game.forceStage = id` pins the map of a mode on the breaking stages in tests.

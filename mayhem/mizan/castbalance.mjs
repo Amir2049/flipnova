@@ -3,8 +3,8 @@
 import fs from 'fs'; import { ensureServer, launch, arg } from './lib.mjs';
 if (process.argv[2] === '--sum') {
   const T = {}; for (const f of process.argv.slice(3)) for (const l of fs.readFileSync(f, 'utf8').split('\n')) if (l[0] === '{') { const r = JSON.parse(l), t = (T[r.c] ||= { n: 0, win: 0, share: 0, stands: 0, chips: 0, lost: 0, lumps: 0, sigs: 0, sigHits: 0, falls: 0, min: 0, seat: [0, 0, 0, 0] }); t.n++; for (const k of ['win', 'share', 'stands', 'chips', 'lost', 'lumps', 'sigs', 'sigHits', 'falls', 'min']) t[k] += r[k]; }
-  const f = (v, d = 1) => v.toFixed(d).padStart(7); console.log('fighter    rounds  wins%  share%  giant/r  per min: chips   lost  lumps   sigs  sig hits  falls');
-  for (const [c, t] of Object.entries(T).sort((a, b) => b[1].share / b[1].n - a[1].share / a[1].n)) console.log(c.padEnd(10), String(t.n).padStart(6), f(100 * t.win / t.n, 0), f(100 * t.share / t.n), f(t.stands / t.n, 2), '        ', f(t.chips / t.min), f(t.lost / t.min), f(t.lumps / t.min), f(t.sigs / t.min), f(t.sigHits / t.min), f(t.falls / t.min, 2)); process.exit(0);
+  const f = (v, d = 1) => v.toFixed(d).padStart(7); console.log('fighter    rounds  wins%  share%  giant/r  per min: chips   lost  lumps   sigs  sig hits  falls  bites/r');
+  for (const [c, t] of Object.entries(T).sort((a, b) => b[1].share / b[1].n - a[1].share / a[1].n)) console.log(c.padEnd(10), String(t.n).padStart(6), f(100 * t.win / t.n, 0), f(100 * t.share / t.n), f(t.stands / t.n, 2), '        ', f(t.chips / t.min), f(t.lost / t.min), f(t.lumps / t.min), f(t.sigs / t.min), f(t.sigHits / t.min), f(t.falls / t.min, 2), f((t.bites || 0) / t.n)); process.exit(0);
 }
 const MIX = arg('mix', '0') !== '0', PAL = ':0000';
 const srv = await ensureServer(+arg('port', 5173)), { browser, page, logs } = await launch({ width: 640, height: 360 }); await page.goto(`${srv.url}?mizan=1&quality=low&ode=${arg('ode', '1')}&seed=${arg('seed', 1)}`); await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 90000 });

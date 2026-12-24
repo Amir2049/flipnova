@@ -52,7 +52,7 @@ export class BeastMesh {
     else if (k === 'chef') { H.add(cyl(0.4, 0.42, 0.42, 22), 0xffffff, { at: [0, 0.2, 0] }); for (let i = 0; i < 6; i++) H.add(ball(0.26, 12, 9), 0xffffff, { at: [Math.sin(i * 1.047) * 0.27, 0.55, Math.cos(i * 1.047) * 0.27] }); H.add(ball(0.3, 12, 9), 0xffffff, { at: [0, 0.68, 0] }); }
     else if (k === 'crown') { H.add(cyl(0.45, 0.4, 0.3, 26), 0xffc22e, { at: [0, 0.15, 0] }); for (let i = 0; i < 6; i++) { const a = i * 1.047; H.add(cone(0.13, 0.36, 6), 0xffc22e, { at: [Math.sin(a) * 0.38, 0.44, Math.cos(a) * 0.38] }).add(ball(0.075, 8, 6), [0xe8303a, 0x3a9af0][i & 1], { at: [Math.sin(a) * 0.44, 0.15, Math.cos(a) * 0.44] }); } }
     else if (k === 'top') H.add(cyl(0.62, 0.62, 0.07, 28), 0x2a2030, { at: [0, 0.03, 0] }).add(cyl(0.4, 0.38, 0.75, 26), 0x2a2030, { at: [0, 0.42, 0] }).add(cyl(0.405, 0.4, 0.14, 26), 0xd83a4a, { at: [0, 0.16, 0] });
-    const m = H.mesh({ scale: 1.5 }); m.castShadow = true; m.position.set(0, 0.8, 0.42); m.rotation.set(-0.22, 0, 0.12); m.scale.setScalar(0.95); this.up.add(m);
+    const m = H.mesh({ scale: 1.5 }); m.castShadow = true; m.position.set(0.02, 0.98, 0.62); m.rotation.set(-0.12, 0, 0.14); m.scale.setScalar(1.35); this.up.add(m);
   }
   legsOf(hex) { this.legMat.color.setHex(hex); }
 

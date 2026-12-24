@@ -14,8 +14,8 @@ export const FEAST = {
   out: 1.5, speed: 7, turn: 0.55, sniff: 0.5,     // how far from the rim he swims, m/s; seconds between looks round
   chew: 1.0, aim: 1.25, fly: 0.8, at: 1.7,        // chewing; pointing; the way back; how high his mouth is
   land: { r: 1.5, push: 5.2, up: 3.2, dmg: 60 }, cursor: 8.5,      // spat out you are a cannonball; m/s of the mark you steer
-  first: 11, every: 15, warn: 1.3, open: 7, r: 1.15, suck: 4.4, pull: 15,        // OPEN WIDE
-  stare: 1.3, snap: 0.55, near: 1.6,              // hanging: how long he looks, how long the jaws stay open, how near he must be
+  first: 11, every: 15, warn: 1.3, open: 7, r: 1.15, suck: 4.4, pull: 2.7,        // OPEN WIDE
+  stare: 1.0, snap: 0.5, near: 1.6,              // hanging: how long he looks, how long the jaws stay open, how near he must be
   hold: 12, starve: 75, end: 120, rest: 7,        // a giant's seconds; when he starves (every meal is double, the floor goes); the very end
 };
 const TAU = 6.283185307179586, wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
@@ -26,7 +26,7 @@ export class Feast extends Colossus {
   constructor(key, fighters, rng) {
     super(key, fighters, rng); this.feast = true;
     this.bites = new Map(fighters.map((f) => [f, 0])); this.eaten = new Map(fighters.map((f) => [f, []])); this.score = new Map(fighters.map((f) => [f, 0]));
-    this.B = { a: 2.7, x: 0, z: -8, mode: 'prowl', t: 0, who: null, mouth: null, look: null }; this.nextOpen = FEAST.first; this.sniffT = 0; this.was = null; this.aims = new Map(); this.flying = new Map(); this.starving = false; this.top = null; this.tops = 0; this.done = null;
+    this.B = { a: 1.95, x: 0, z: -8, mode: 'prowl', t: 0, who: null, mouth: null, look: null }; this.nextOpen = FEAST.first; this.sniffT = 0; this.was = null; this.aims = new Map(); this.flying = new Map(); this.starving = false; this.top = null; this.tops = 0; this.done = null;
   }
   get length() { return 1e9; }                     // no last stand: the round is over when somebody has fed him five
   get respawnTime() { return FEAST.chew + FEAST.aim; }
@@ -124,10 +124,10 @@ export class Feast extends Colossus {
     const L = B.look, hang = L?.alive && L.state === 'ledge';
     if (this.nextOpen <= 0 && !hang && !this.rising) return this._openAt();
     if (B.mode === 'stare') {
-      if (!hang || L !== B.who) { B.mode = 'prowl'; B.t = 0; return; } const E = L.edge || L.center(); this._swim(dt, Math.atan2(E.x, E.z), 1.6);
+      if (!hang || L !== B.who) { B.mode = 'prowl'; B.t = 0; return; } const E = L.edge || L.center(); this._swim(dt, Math.atan2(E.x, E.z), 3);
       if (!B.jaws && B.t > FEAST.stare) { B.jaws = true; this.events.push({ type: 'jaws', f: L }); } if (B.jaws && B.t > FEAST.stare + FEAST.snap) { B.jaws = false; B.t = 0; if (L.grip?.phase !== 'climb') { e.nip?.(L); this.events.push({ type: 'nip', f: L }); } } return;
     }
-    if (!L) return; const c = hang ? L.edge || L.center() : L.center(), left = this._swim(dt, Math.atan2(c.x, c.z), hang ? 1.6 : FEAST.turn);
+    if (!L) return; const c = hang ? L.edge || L.center() : L.center(), left = this._swim(dt, Math.atan2(c.x, c.z), hang ? 3 : FEAST.turn);
     if (hang && left * this.rimAt(B.a) < FEAST.near) { B.mode = 'stare'; B.t = 0; B.who = L; B.jaws = false; this.events.push({ type: 'stare', f: L }); }
   }
   /** OPEN WIDE: where most of them are, but never twice in the same place and never in front */
@@ -143,7 +143,7 @@ export class Feast extends Colossus {
     for (const f of this.fighters) {
       if (!f.alive || f.heldBy || f.invuln > 0 || this.rising?.f === f || f.state === 'ride') continue; const c = f.center(), dx = M.x - c.x, dz = M.z - c.z, d = Math.sqrt(dx * dx + dz * dz); if (d > FEAST.suck || c.y > 2.6) continue;
       if (d < (f.colossus ? FEAST.r + 0.25 : FEAST.r) && c.y < 2.1) { this.gulped = f; e.eat?.(f); this.gulped = null; if (this.done) return; continue; }
-      if (!f.parked) e.suck?.(M, f, FEAST.pull * (1 - 0.65 * d / FEAST.suck) * (f.colossus ? 0.5 : 1), dt);
+      if (!f.parked) e.suck?.(M, f, FEAST.pull * (1 - 0.72 * d / FEAST.suck) * (f.colossus ? 0.5 : 1), dt);
     }
     for (const l of this.lumps) if (!l.to) { const dx = M.x - l.x, dz = M.z - l.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 2.6 && d > 0.05) { l.landed = false; l.vx = dx / d * 3; l.vz = dz / d * 3; l.vy = Math.max(l.vy, 0.6); } }
   }

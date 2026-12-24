@@ -36,7 +36,7 @@ export const beltUi = {
   _titleMenu() {
     const g = this.g, B = g.belt, [big, line] = this._beltWords(), W = el('div', 'menu beltmenu'), pic = el('img', 'beltpic'); pic.src = this.beltPic(B.mine ? B.n : B.rival.n); pic.alt = '';
     const go = this.button(big, () => (B.fresh && !B.d.dare ? this.startTitle() : this.beltCard())), fr = this.button('PLAY WITH FRIENDS', () => this.friends()), more = this.button('MORE', () => this.more()); go.classList.add('hero');
-    const row = el('div', 'brow'); row.append(fr, more); W.append(pic, el('div', 'beltline', line), go, row); return [W, [go, fr, more], B.d.best > 1 ? `Your record: ${times(B.d.best, 'defence').toLowerCase()} in a row` : `Throw them in his mouth. First to ${FEAST.win} bites wins`];
+    const row = el('div', 'brow'); row.append(fr, more); W.append(pic, el('div', 'beltline', line), go, row); return [W, [go, fr, more], B.d.best > 1 ? `Your record: ${times(B.d.best, 'defence').toLowerCase()} in a row` : `Throw them in his mouth: first to ${FEAST.win} bites wins`];
   },
   _sub(title, mode, bs, note) {
     const L = this.layers.title; L.innerHTML = ''; const p = el('div', 'panel sub'), G = el('div', 'subgrid'); p.append(el('h2', '', title)); for (const b of bs) G.append(b); if (note) p.append(el('div', 'netsub', note)); p.append(G); L.append(p); this.setNav(bs, bs.length > 5 ? 2 : 0); this.show('title'); this.mode = mode;

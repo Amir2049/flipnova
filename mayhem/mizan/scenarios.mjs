@@ -60,6 +60,33 @@ const SCENARIOS = {
     S.fresh({ mode: 'colossus' }); const R = MIZAN.game.match.rules, a = S.f(0), b = S.f(1); S.place(0, 3, 6, 0); S.place(1, 6, 6, -1.57); R.clay.get(a).own = 20; S.run(1.6); if (!a.colossus) return { ok: false, detail: 'no colossus' }; b.sig.cd = 5;
     let hits = 0; while (a.colossus && hits < 60) { a.takeHit(150, { x: 0.5, y: 0.5, z: 0 }, b, 'punch', {}); hits++; S.run(0.15); } S.run(0.2); const down = a.state !== 'normal', left = R.n(a), free = R.lumps.length; S.run(2);
     return { ok: !a.colossus && hits >= 5 && down && left === 8 && free >= 6 && b.stats.toppled === 1 && b.sig.cd <= 0 && a.anim.model.scale.y < 1.5, detail: hits + ' hits of 150; lying ' + down + ', he keeps ' + left + ', on the floor ' + free + '; slayer ' + b.stats.toppled + '; drawn ' + a.anim.model.scale.y.toFixed(2) };`,
+  feast_bite: `
+    // over the edge and he is eaten; the bite goes to whoever hit him last; then he is spat back out, onto the mark
+    const R = {}; for (const st of ['cake', 'moon']) {
+      S.fresh({ mode: 'feast', stage: st }); const G = MIZAN.game, r = G.match.rules, a = S.f(0), b = S.f(1); r.nextOpen = 99; a.gripN = 99; S.place(1, -2, 0); const x = r.rimAt(Math.PI / 2); S.place(0, x + 0.5, 0); a.lastHitBy = b; a.lastHitT = G.time; let n = 0; while (a.alive && n++ < 240) S.run(1 / 60); const bites = r.bites.get(b), t0 = G.time; const M = r.aims.get(a); if (M) { M.x = 1.5; M.z = 0.5; }
+      const bot = a.isBot; n = 0; while (!a.alive && n++ < 240) { const m = r.aims.get(a); if (m) { m.x = 1.5; m.z = 0.5; } S.run(1 / 60); } const back = G.time - t0; n = 0; S.run(0.3); while (!a.grounded && n++ < 180) S.run(1 / 60); const p = S.pos(0); R[st] = [bites, +back.toFixed(2), +Math.hypot(p[0] - 1.5, p[2] - 0.5).toFixed(2), a.stats.eaten]; }
+    return { ok: ['cake', 'moon'].every((k) => R[k][0] === 1 && R[k][1] > 1.9 && R[k][1] < 2.6 && R[k][2] < 1.6 && R[k][3] === 1), detail: JSON.stringify(R) + ' [bites, away s, metres from the mark, eaten]' };`,
+  feast_wide: `
+    // he opens wide: whoever stands in his breath is drawn in, and it counts double
+    S.fresh({ mode: 'feast', stage: 'cake' }); const G = MIZAN.game, r = G.match.rules, a = S.f(0), b = S.f(1); r.nextOpen = 0; S.place(0, 0, 0.6); S.place(1, 0.8, 0.9); S.run(3); const M = r.B.mouth, wide = r.B.mode === 'wide' && !!M; if (!wide) return { ok: false, detail: 'he is ' + r.B.mode };
+    const L = Math.hypot(M.x, M.z); S.place(0, M.x * (L - 2.2) / L, M.z * (L - 2.2) / L); S.run(0.2); const p0 = S.pos(0); a.lastHitBy = b; a.lastHitT = G.time; let n = 0; while (a.alive && n++ < 360) { a.lastHitBy = b; a.lastHitT = G.time; S.run(1 / 60); }
+    return { ok: !a.alive && r.bites.get(b) === 2, detail: 'eaten ' + !a.alive + ' after ' + (n / 60).toFixed(1) + ' s in his breath, bites ' + r.bites.get(b) + ', mouth at z ' + M.z.toFixed(1) };`,
+  feast_run: `
+    // and whoever runs from him gets away
+    S.fresh({ mode: 'feast', stage: 'cake' }); const G = MIZAN.game, r = G.match.rules, a = S.f(0); r.nextOpen = 0; S.place(0, 0, 0.6); S.place(1, 0.8, 0.9); S.run(3); const M = r.B.mouth, L = Math.hypot(M.x, M.z); S.place(0, M.x * (L - 2.2) / L, M.z * (L - 2.2) / L); S.hold(0, { mx: -M.x / L, mz: -M.z / L }, 0.9); const p = S.pos(0), d = Math.hypot(p[0] - M.x, p[2] - M.z), E = S.events().filter((e) => /mode_|elim|ledge/.test(e.type)).map((e) => e.type).join();
+    return { ok: a.alive && d > 4, detail: 'after 0.9 s of running he is ' + d.toFixed(1) + ' m from the mouth, ' + a.state + ' at ' + p + ' ' + E };`,
+  feast_nip: `
+    // hanging by the fingers: he comes, looks, and snaps; climb at once and you are safe
+    const R = {}; for (const how of ['nothing', 'jump']) { S.fresh({ mode: 'feast', stage: 'cake' }); const G = MIZAN.game, r = G.match.rules, a = S.f(0); r.nextOpen = 99; S.place(1, -2, 0); S.place(0, 0, r.rimAt(0) - 0.4, 0); MIZAN.input('v0', { mz: 1 }); let n = 0; while (a.state !== 'ledge' && a.alive && n++ < 240) S.run(1 / 60); MIZAN.input('v0', {}); const got = a.state === 'ledge'; S.run(0.4); if (how === 'jump') S.hold(0, { jump: true }, 0.1); S.run(4.5); const E = S.events().map((e) => e.type); R[how] = [got, E.includes('mode_stare'), E.includes('mode_nip'), a.stats.eaten || 0]; }
+    return { ok: R.nothing[0] && R.nothing[1] && R.nothing[2] && R.nothing[3] === 1 && R.jump[0] && !R.jump[2] && !R.jump[3], detail: JSON.stringify(R) + ' [hung, he looked, he snapped, eaten]' };`,
+  feast_giant: `
+    // twenty lumps: a giant for twelve seconds, then small again, and the round goes on
+    S.fresh({ mode: 'feast', stage: 'cake' }); const G = MIZAN.game, r = G.match.rules, a = S.f(0); r.nextOpen = 99; S.place(0, 0, 0.8); S.place(1, -5, 0); S.f(1).invuln = 60; r.clay.get(a).own = 24; S.run(1.6); const big = !!a.colossus, t0 = G.time; let n = 0; while (a.colossus && n++ < 1200) S.run(1 / 60);
+    const t = G.time - t0; S.run(0.5); return { ok: big && !a.colossus && t > 10 && t < 13 && G.match.state === 'fight' && a.anim.sizeK < 1.5, detail: 'giant ' + big + ' for ' + t.toFixed(1) + ' s; then ' + G.match.state + ', clay ' + r.n(a) };`,
+  feast_win: `
+    // the seventh bite is the last
+    S.fresh({ mode: 'feast', stage: 'cake' }); const G = MIZAN.game, r = G.match.rules, a = S.f(0), b = S.f(1); r.nextOpen = 99; r.bites.set(b, 6); a.gripN = 99; S.place(1, -2, 0); S.place(0, r.rimAt(Math.PI / 2) + 0.5, 0); a.lastHitBy = b; a.lastHitT = G.time; S.run(1.2);
+    return { ok: G.match.state === 'roundEnd' && G.match.winner === b && G.match.result.how === 'feast', detail: G.match.state + ', won by ' + G.match.winner?.name + ' (' + G.match.result?.how + ')' };`,
   colossus_stand: `
     // nobody brings him down: the round is his
     S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 22; S.run(1.4); const t0 = G.time; let n = 0; while (G.match.state === 'fight' && n++ < 1200) S.run(1 / 60);
@@ -216,7 +243,7 @@ const SCENARIOS = {
     S.fresh({ chars: ['titan', 'yeti'] }); const g = MIZAN.game; g._twist('swap', S.f(0)); S.place(0, -2, 5.6, Math.PI / 2); S.place(1, 1, 5.6, -Math.PI / 2); S.f(0).sig.cd = 0; S.hold(0, { punch: true }, 0.8); S.run(1); const e = S.events().find((x) => x.type === 'sig'), slow = S.f(1).effects.has('snow'); S.f(0).borrowMove(null);
     return { ok: !!e && e.move === 'yeti' && slow && S.f(0).sigKey === 'titan', detail: 'titan did ' + (e && e.move) + ', slowed ' + slow + ', gives it back ' + (S.f(0).sigKey === 'titan') };`,
   crown_falls: `
-    S.fresh({ chars: ['titan', 'gallo', 'buzo'] }); const g = MIZAN.game; for (const i of [1, 2, 1]) { S.f(i).lastHitBy = S.f(0); S.f(i).lastHitT = g.time; S.f(i).lives = 5; S.f(i).eliminate('ko'); S.run(3.4); } const wore = g.hype.crown, seen = g.crown.group.visible;
+    S.fresh({ chars: ['titan', 'gallo', 'buzo'] }); const g = MIZAN.game; S.run(0.1); for (const i of [1, 2, 1]) { S.f(i).lastHitBy = S.f(0); S.f(i).lastHitT = g.time; S.f(i).lives = 5; S.f(i).eliminate('ko'); S.run(3.4); } const wore = g.hype.crown, seen = g.crown.group.visible;
     S.f(1).hp = 300; S.f(1).sig.cd = 7; S.f(0).lives = 5; S.f(0).lastHitBy = S.f(1); S.f(0).lastHitT = g.time; S.f(0).eliminate('ko'); S.run(0.1);
     return { ok: wore === 0 && seen && g.hype.crown === null && S.f(1).sig.cd <= 0 && S.f(1).hp === 600, detail: 'crown on ' + wore + ' (drawn ' + seen + '), then ' + g.hype.crown + '; signature wait ' + S.f(1).sig.cd + ', hp ' + S.f(1).hp };`,
   replay_clean: `

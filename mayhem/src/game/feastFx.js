@@ -71,6 +71,7 @@ export class FeastFx {
     else if (B.mode === 'stare') { T.y = z > 3 ? -1.35 : -0.35; T.open = B.jaws ? 1 : 0.12 + 0.1 * Math.sin(this.t * 5); T.pitch = -0.55; T.lid = 0; T.tongue = B.jaws ? 0.4 : 0.8 * Math.abs(Math.sin(this.t * 3)); look = B.who; x = S.x; z = S.z; }
     else {      // he swims round and looks; in front only his eyes come up, or he would hide the fight
       const f = Math.max(0, Math.min(1, (z + 1) / 5)); x = S.x; z = S.z; T.y = 0.15 - 1.75 * f + 0.14 * Math.sin(this.t * 1.9); if ((this.lick -= dt) < 0) { T.tongue = 1; T.open = 0.4; if (this.lick < -0.6) this.lick = 3 + Math.random() * 5; }
+      if (g.attract && !on && !over) this.hello = 1;      // behind the title he waits with his mouth open
       if (this.hello > 0 && !on && !over) { this.hello -= dt; T.y += 0.8; T.open = 0.9; T.tongue = 1; T.lid = 0; } if (over) { T.lid = 0.6; T.puff = 0.5; T.y += 0.25; }
     }
     // about to spit: cheeks full, eyes crossed, then out with it
