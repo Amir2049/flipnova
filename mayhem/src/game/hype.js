@@ -46,6 +46,7 @@ export class Hype {
 const n1 = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
 export const AWARDS = [
   ['bites', 3, 'HEAD CHEF', (n) => `served ${n} bites`, 1.35], ['eaten', 4, "TODAY'S SPECIAL", (n) => `was eaten ${n} times`, 1.3],
+  ['teeth', 3, 'THE DENTIST', (n) => `knocked out ${n} teeth`, 1.45], ['wishes', 5, 'ROOM SERVICE', (n) => `brought it ${n} times`, 1.35], ['chomps', 8, 'BIG APPETITE', (n) => `bit off ${n} lumps`, 1.4], ['fed', 8, 'BEST PARENT', (n) => `fed it ${n} lumps`, 1.35],
   ['toppled', 1, 'GIANT SLAYER', (n) => `brought down ${n === 1 ? 'a colossus' : n + ' giants'}`, 1.6], ['giants', 2, 'GROWING BOY', (n) => `was the colossus ${n} times`, 1.35], ['lumps', 25, 'CLAY HOARDER', (n) => `picked up ${n} lumps`, 1.0],
   ['slabs', 5, 'DEMOLITION CREW', (n) => `broke ${n} pieces off the world`, 1.1],
   ['kos', 2, 'WRECKING BALL', (n) => n1(n, 'knock-out'), 1.3], ['falls', 2, "GRAVITY'S BEST FRIEND", (n) => `fell off ${n} times`, 1.2], ['ghost', 3, 'HAUNTED HOUSE', (n) => n1(n, 'pie') + ' from the other side', 1.25],
@@ -65,6 +66,7 @@ export function awards(rows) {
   });
   for (const c of C.sort((a, b) => b.s - a.s)) if (!out[c.i]) out[c.i] = { key: c.k, title: c.title, line: c.line };
   const spare = [['THE PACIFIST', (r) => `only ${Math.round(r.damage || 0)} damage dealt`], ['THE TOURIST', () => 'came for the view'], ['INNOCENT BYSTANDER', () => 'saw everything'], ['QUIET PROFESSIONAL', () => 'nobody noticed a thing']];
+  if (rows.length && !rows.some((r) => (r.damage || 0) >= 100)) spare[0] = ['GOOD COMPANY', () => 'glad to be here'];      // where nobody hits, nobody is a pacifist
   const left = rows.map((r, i) => [r.damage || 0, i]).filter(([, i]) => !out[i]).sort((a, b) => a[0] - b[0]);
   left.forEach(([, i], j) => { const [title, line] = spare[j % spare.length]; out[i] = { key: 'spare', title, line: line(rows[i]) }; });
   return out;

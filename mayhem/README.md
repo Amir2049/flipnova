@@ -4,6 +4,7 @@ A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamep
 **Take THE BELT, keep it, send it to a friend.** Win one fight and you wear it; then everybody comes for it, and a link lets a friend fight your fighter for it.
 **Break the world.** Six stages of clay slabs that crack, fall and grow back: a cake, a volcano, a jelly, an iceberg, the moon, a worm's desert. Eight of the classic modes travel through them too, a new one every round.
 **FEED THE BEAST** is the main game: a hungry beast lives under the island. Knock people off, or throw them in when he lays his chin on the rim and opens wide (that counts double). First to seven bites wins. Eaten? He spits you out where you point, onto their heads.
+**Three more games with the beasts:** BE THE BEAST (everybody has a turn as the monster), BEAST WISHES (six beasts want six different things; the fights for the belt are played like this) and RAISE YOUR BEAST (feed an egg, then ride what hatched).
 Your clay is your size: hits knock lumps off, run over lumps and they stick to you, reach 20 and you are a giant for a while. GRAB a giant to climb him and punch his head; GRAB just before a fist lands to catch it.
 A blow that floors you can take your **head** off: it flies, rolls and goes on shouting, and whoever puts it on has your big move, once.
 In the **CLAY WORKSHOP** you build your own fighter from the head, body, arms and legs of any of the thirteen (28,561 of them before colours), keep three, and play them anywhere, online too.

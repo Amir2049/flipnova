@@ -644,3 +644,7 @@ what is not known: `docs/specs/2026-12-23-one-world-design.md`.
 ## 7.0: FEED THE BEAST (2026-12-24)
 
 **Verdict: in, and it is the main game.** The goal was the user's standing complaint, and adding things around it (the giant, the belt, the tour) had not cured it. Now it is one sentence: throw them in his mouth, seven bites win. Falling off, which happened most and counted for nothing, is the goal itself; nobody waits longer than three seconds; the clay, the giant and the breaking floor are tools for it. Goal moments went from 1 a round to 13 a minute with bots, and being ahead early no longer decides the round. Rules, numbers and the comparison: `docs/specs/2026-12-24-feed-the-beast-design.md`.
+
+## 7.1: THREE BEAST GAMES (2026-12-24)
+
+**Verdict: in, all three, beside the older games, which did not change.** The user wanted different goals and many beasts, not one goal everywhere. BE THE BEAST gives everybody a turn as the monster; BEAST WISHES gives each of the six worlds a goal of its own and is what the belt is fought for; RAISE YOUR BEAST is a nursery and then a rodeo. The rules, the review and all measured numbers: `docs/specs/2026-12-24-three-beast-games-design.md`. The most useful number: with a fall costing half a beast, whoever fed best won no more often than chance; now it is 6 of 9 bot rounds. No person has played them yet.

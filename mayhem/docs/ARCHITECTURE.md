@@ -30,6 +30,7 @@ Timers use `game.later()` (sim time), never `setTimeout`. Every gameplay fact is
 | AI | `ai.js` (port of SpazBot plus our own rules, including slams) |
 | UI | `ui/ui.js`, `ui/touch.js`, `ui/style.css` |
 | Render | `render/clayMaterial.js` (clay shader, craters), `render/stage.js` |
+| The three sister games | `bebeast.js` + `tricks.js`, `wishes.js`, `raise.js` (rules, render-free), `bebeastFx.js`, `wishesFx.js`, `raiseFx.js` (drawing, sounds, words; made by `ColossusFx`), `src/ui/beastUi.js` (cards, tips, phone words) |
 | FEED THE BEAST (the main game) | `feast.js` (rules on top of `colossus.js`, render-free; the beast is part of the rules: `B` = where he is and what he does), `feastFx.js` (acting, sounds, words; made by `ColossusFx`), `render/beast.js` (his body, posed by one list of numbers), `belly.js` (what he wears) |
 | COLOSSUS | `colossus.js` (all rules, render-free; a body of n lumps is an entry `clay` in the `EffectSet`: size, knock, power, move, reach), `colossusFx.js` (draws and announces the rules' events), helpers in `modeWorld.js` (`floor`, `rim`, `shock`, `fall`, `crowd`) |
 | GIANT ROAD | `road.js` (`GiantRoad extends Colossus`: `BOSSES`, `ROAD`, render-free), `roadBook.js` (medals, saved as `mayhem.road` with a copy), `roadFx.js` (ice, steam, whirlpool, sounds, headlines), `ui/roadUi.js` (the road, the card, the bar, the result). The giant is the last fighter, `f.boss`, team 1; his bot has the `skill` of `BOSSES`; the small ones are `modeWorld.mob` |

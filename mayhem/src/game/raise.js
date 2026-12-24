@@ -8,12 +8,12 @@ import { Colossus, COL } from './colossus.js';
 import { Feast } from './feast.js';
 
 export const RAISE = {
-  time: 42, mount: 2.7, fight: 34,               // seconds of each part
-  keep: 8, hatch: 3, near: 2.0, eat: 0.13, egg: 8,          // the clay that stays yours; how near the egg; seconds a lump; what a beast weighs that nobody fed
+  time: 42, mount: 2.7, fight: 30,               // seconds of each part
+  keep: 8, hatch: 3, near: 2.0, eat: 0.13, egg: 6, worth: 1.7,          // the clay that stays yours; how near the egg; seconds a lump; what a beast weighs that nobody fed, and what a lump it ate adds
   more: 1.35,                                    // the well throws one more lump every so often
   raid: { n: 2, gap: 0.4, after: 3, mad: 4, r: 1.05 },        // knocked out of it by a fist; three times, and it is angry for a while and nobody touches it
   wind: 0.2, cool: 0.55, miss: 0.85, reach: 0.55, cone: 0.35, take: 2, tail: 0.45, lunge: 7.5, push: 5.5,
-  slam: { air: 0.28, heavy: 18, r: 2.5, push: 6.5, up: 3.2 }, min: 5, cap: 60, back: 1.7,
+  slam: { air: 0.28, heavy: 18, r: 2.5, push: 6.5, up: 3.2 }, min: 5, cap: 60, back: 1.7, fall: 5,          // a fall in the rodeo takes five lumps, not half of what it grew
 };
 export const KIND_LIST = ['worm', 'dragon', 'angler', 'walrus', 'alien', 'toad'];
 const TAU = 6.283185307179586;
@@ -27,6 +27,7 @@ export class Raise extends Colossus {
   }
   get length() { return 1e9; }
   get cap() { return this.phase === 'fight' ? RAISE.cap : COL.cap; }
+  get dropMax() { return this.phase === 'fight' ? RAISE.fall : 99; }
   get respawnTime() { return RAISE.back; }
   get clockLeft() { return Math.max(0, this.phase === 'raise' ? RAISE.time - this.t : this.phase === 'fight' ? RAISE.fight - this.t : RAISE.fight); }
   rimAt(a) { return Feast.prototype.rimAt.call(this, a); }
@@ -36,7 +37,7 @@ export class Raise extends Colossus {
     const n = this.fighters.length; this.fighters.forEach((f, i) => { const a = (i + 0.5) / n * TAU + (n === 2 ? Math.PI / 2 : n === 3 ? 0.2 : 0), p = this.spot(a, -1.35), o = this.spot(a, 0.35); this.nests.set(f, { a, x: p.x, z: p.z, ox: o.x, oz: o.z, eatT: 0, gap: 0, raids: 0, mad: 0, sinceRaid: 9 }); env.sweep?.(p.x, p.z, 2.4); });      // no crate stands in front of a mouth
   }
   /** how many lumps his beast is */
-  mass(f) { return this.phase === 'fight' ? this.n(f) : RAISE.egg + this.fed.get(f); }
+  mass(f) { return this.phase === 'fight' ? this.n(f) : RAISE.egg + Math.round(RAISE.worth * this.fed.get(f)); }
   _fit(f, size = 0) {
     if (this.phase === 'raise') super._fit(f, size); else { const C = this.clay.get(f), k = Math.min(1, C.n / 40); f.clayN = COL.start; f.effects?.add('clay', { dur: 1e9, tags: ['clay'], mods: { size: 1, knock: 0.95 - 0.6 * k, power: 1, move: 1.1 - 0.3 * k, reach: 1 } }); }
     if (this.fed) this.score.set(f, this.mass(f));
@@ -86,7 +87,7 @@ export class Raise extends Colossus {
   /** time: everybody is on his way to his own */
   _bell() {
     this.phase = 'mount'; this.t = 0; this.env.mend?.(); this.lumps.length = 0; this.events.push({ type: 'mountup' }); this.log = this.fighters.map((f) => this.mass(f));
-    for (const f of this.fighters) { const C = this.clay.get(f), m = RAISE.egg + this.fed.get(f); this.heads.mend?.(f); C.own = m; C.skin = []; C.hats = 0; C.loose = 0; this._fit(f); this.riders.set(f, { wind: 0, cool: 0.15, air: 0, think: 0, on: false }); if (!f.alive) f.respawnT = Math.min(f.respawnT ?? 0.3, 0.3); }
+    for (const f of this.fighters) { const C = this.clay.get(f), m = RAISE.egg + Math.round(RAISE.worth * this.fed.get(f)); this.heads.mend?.(f); C.own = m; C.skin = []; C.hats = 0; C.loose = 0; this._fit(f); this.riders.set(f, { wind: 0, cool: 0.15, air: 0, think: 0, on: false }); if (!f.alive) f.respawnT = Math.min(f.respawnT ?? 0.3, 0.3); }
   }
   _mount() {
     for (const [f, Q] of this.riders) {

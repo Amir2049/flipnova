@@ -60,6 +60,8 @@ export class Colossus extends RulesBase {
   get respawnTime() { return COL.respawn; }
   get length() { return COL.length; }
   get cap() { return COL.cap; }
+  /** a fall takes half of it, and never more than this */
+  get dropMax() { return 99; }
   get powerups() { return false; }
   get kiln() { return false; }
   get traits() { return false; }
@@ -130,7 +132,7 @@ export class Colossus extends RulesBase {
     const C = this.clay.get(f); if (!C) return;
     if (f.colossus) return this._topple(f, killer, true);
     if (this.rising?.f === f) this.rising = null;
-    this.heads.died(f); const n = Math.min(Math.ceil(C.base / 2), C.base - 1);
+    this.heads.died(f); const n = Math.min(Math.ceil(C.base / 2), C.base - 1, this.dropMax);
     this._splash(f, n); if (C.base < COL.back) C.own += COL.back - C.base;
     this._fit(f); this.events.push({ type: 'splash', f, by: killer && killer !== f ? killer : null, n });
   }

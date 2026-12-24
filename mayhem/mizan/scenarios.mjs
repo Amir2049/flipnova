@@ -111,11 +111,11 @@ const SCENARIOS = {
   raise_ride: `
     // the bell: everybody on his own animal; PUNCH bites clay off whoever is in front; the biggest wins on time
     S.fresh({ mode: 'raise', stage: 'ice' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.run(0.1); R.fed.set(a, 14); R.fed.set(b, 10); R.t = 41.9; let n = 0; while (R.phase !== 'fight' && n++ < 400) S.run(1 / 60); const up = [a, b].every((f) => f.alive && G.colo.feast.pets.get(f).out), sat = a.model.position.y; S.run(0.3); a.invuln = b.invuln = 0;
-    S.place(0, 0, -1, 0); S.place(1, 0, 1, Math.PI); S.run(0.1); const m = R.n(b); S.hold(0, { punch: true }, 0.05); S.run(0.4); const bit = m - R.n(b); R.t = 33.9; S.run(0.4);
+    S.place(0, 0, -1, 0); S.place(1, 0, 1, Math.PI); S.run(0.1); const m = R.n(b); S.hold(0, { punch: true }, 0.05); S.run(0.4); const bit = m - R.n(b); R.t = 29.9; S.run(0.4);
     return { ok: up && sat > 0.5 && bit >= 2 && G.match.state === 'roundEnd' && G.match.winner === a, detail: 'mounted ' + up + ' at ' + sat.toFixed(2) + ' m, bit off ' + bit + ', won by ' + G.match.winner?.name };`,
   wishes_six: `
     // each beast pays for what he wants, in the real worlds
-    const out = {}; const go = (st) => { S.fresh({ mode: 'wishes', stage: st }); S.run(0.1); const R = MIZAN.game.match.rules; S.place(1, 0, 0, 0); return R; }, a = () => S.f(0), wait = (f, k = 600) => { let n = 0; while (!f() && n++ < k) S.run(1 / 60); return n < k; };
+    const out = {}; const go = (st) => { S.fresh({ mode: 'wishes', stage: st }); S.run(0.1); const R = MIZAN.game.match.rules; S.place(1, 3, -1, 0); return R; }, a = () => S.f(0), wait = (f, k = 600) => { let n = 0; while (!f() && n++ < k) S.run(1 / 60); return n < k; };
     { const R = go('ice'); wait(() => R.things.some((o) => o.lies)); for (let i = 0; i < 40 && R.load(a()) < 1; i++) { const o = R.things.find((q) => q.lies && !q.on); if (o) S.place(0, o.x, o.z, 0); S.run(0.1); } out.fish = R.load(a()) > 0; }
     { const R = go('jelly'); for (let i = 0; i < 40 && R.lamp.on !== a(); i++) { S.place(0, R.lamp.x, R.lamp.z, 0); S.run(0.1); } S.run(2.2); out.lamp = R.lamp.on === a() && R.pts.get(a()) >= 2; }
     { const R = go('moon'); for (let i = 0; i < 25; i++) { S.place(1, R.spotL.x > 0 ? -4 : 4, 0, 0); S.place(0, R.spotL.x, R.spotL.z, 0); S.run(0.1); } out.dance = R.pts.get(a()) >= 2; }
@@ -947,7 +947,7 @@ const setup = () => {
 
 const srv = await ensureServer(+arg('port', 5173));
 const { browser, page, logs } = await launch({ width: 960, height: 540 });
-await page.goto(`${srv.url}?mizan=1&quality=low&seed=7${arg("ode", "") ? "&ode=1" : ""}`);
+await page.goto(`${srv.url}?mizan=1&quality=low&seed=7${+arg("ode", 0) ? "&ode=1" : ""}`);
 await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
 await page.evaluate(setup);
 const results = [];

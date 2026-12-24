@@ -1,0 +1,13 @@
+// The ends of the three beast games and the screens around them: results, lobby, help. The clock is moved on, the rest is the game's own.
+//   node mizan/kinends.mjs [--port 5195] → out/ends/
+import { ensureServer, launch, arg, OUT } from './lib.mjs'; import fs from 'fs';
+const dir = OUT + '/ends'; fs.mkdirSync(dir, { recursive: true }); const srv = await ensureServer(+arg('port', 5173)), { browser, page, logs } = await launch({ width: 1280, height: 720 });
+await page.goto(`${srv.url}?mizan=1&quality=low&ode=1&seed=4`); await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 120000 });
+for (const mode of ['bebeast', 'wishes', 'raise']) {
+  const r = await page.evaluate((mode) => { const G = MIZAN.game; MIZAN.manual(true); G.forceStage = 'jelly'; Object.assign(G.settings, { mode, party: false, roundsToWin: 1, replays: true }); MIZAN.start(['titan', 'croco', 'yeti'].map((c, i) => ({ char: c, bot: true, skill: 0.8, easy: 0, name: ['Sam', 'BOT 1', 'BOT 2'][i] }))); MIZAN.skipIntro(); const m = G.match; let n = 0, rep = 0; if (mode === 'raise') { G.frame(1 / 60, false); m.rules.fed.set(G.fighters[0], 12); m.rules.t = 41; }
+    while (G.match === m && m.state !== 'results' && n++ < 60 * 170) { G.frame(1 / 60, false); if (G.replay.playing) rep++; } for (let i = 0; i < 90; i++) G.frame(1 / 60, false); G.frame(1 / 60, true); return [mode, m.state, 'after ' + (n / 60).toFixed(0) + ' s', 'replay frames ' + rep, m.result?.how, document.querySelector('.layer.on .panel')?.innerText.replace(/\s+/g, ' ').slice(0, 260)]; }, mode); console.log(r.join(' | '));
+  await page.waitForTimeout(1500); console.log('  numbers on the cards and in the rules:', await page.evaluate(() => { const G = MIZAN.game, R = G.match.rules; G.frame(1 / 60, true); return [...document.querySelectorAll('.kin b')].map((b) => b.textContent).join() + ' = ' + G.fighters.map((f) => (R.mass ? R.mass(f) : R.pts.get(f))).join(); }));
+  for (const [w, h] of [[1280, 720], [844, 390]]) { await page.setViewportSize({ width: w, height: h }); await page.evaluate(() => MIZAN.game.frame(1 / 60, true)); await page.waitForTimeout(2600); await page.screenshot({ path: `${dir}/${mode}_${w}.png` }); } await page.setViewportSize({ width: 1280, height: 720 });
+}
+await page.evaluate(() => { const G = MIZAN.game; G.ui.title?.(); G.ui.help(); G.ui.show?.('help'); }); await page.waitForTimeout(400); await page.screenshot({ path: `${dir}/help.png` });
+const e = logs.filter((l) => /\[error\]|pageerror/i.test(l)); console.log('page errors ' + e.length, e.slice(0, 3).join('\n')); await browser.close(); srv.stop?.(); process.exit(0);
