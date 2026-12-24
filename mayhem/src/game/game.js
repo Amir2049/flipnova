@@ -141,6 +141,13 @@ export class Game {
     this.bots.clear();
     if (this.camera) { this.camera.arena = this.arena; this._cameraBounds(); }
   }
+  /** the one person at this screen: the camera stays near him, so that faces and fists can be seen on a small screen. null: nobody, or several */
+  get lone() { if (this.attract || !this.mini || this.colo?.R?.phase === 'aim') return null; let me = null; for (const f of this.fighters) { if (f.isBot || f.enemy) continue; if (this.net?.on && f.slot !== this.net.me) continue; if (me) return null; me = f; } return me; }
+  /** looks only: everybody else counts as far as `view` metres from me; whoever is farther has a face at the edge of the screen (ui.js _far) */
+  _near(pts) {
+    const me = this.lone, C = this.camera, st = this.match?.state, on = me && me.alive && (st === 'fight' || st === 'intro') && !me.colossus; C.near = !!on; if (!on) return pts;
+    const c = me.center(new THREE.Vector3()), r = this.mini.view ?? 3, out = [c, new THREE.Vector3(c.x, c.y - 0.5, c.z + 1.3)]; for (const p of pts) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), k = d > r ? r / d : 1; out.push(new THREE.Vector3(c.x + x * k, k < 1 ? c.y + (p.y - c.y) * k : p.y, c.z + z * k * (k < 1 ? 0.75 : 1))); } return out;
+  }
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
   _cameraBounds() {
     if (this.arena.mapId === 'gran') { this.camera.aoiRadius = 3.4; this.camera.bounds = { x: [-20, 20], y: [-3, 8], z: [-10, 10] }; return; }
@@ -228,7 +235,7 @@ export class Game {
       f.spawn(p, Math.atan2(-p.x, -p.z));
       m.rules.onSpawned?.(f);
     });
-    this.camera.update(0, this.fighters.map((f) => f.center()), { snap: true });
+    this.camera.update(0, this._near(this.fighters.map((f) => f.center())), { snap: true });
     this.log('round_start', { round: m.round });
     m.twist = null; m.sudden = false; m.tw = {}; m.pick = null; if (this.training) { m.introT = 0.6; this.training.begin(); }
     if (!this.attract && !this.mini && this.settings.twists && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
@@ -552,6 +559,7 @@ export class Game {
       case 'frozen': ui?.toast?.(e.f, '❄ FROZEN', 'dmg'); return true;
       case 'splash': if (e.n > 2) { A.play('splat', { vol: 0.9, pitch: 0.8 }); ui?.toast?.(e.f, `SPLASH +${e.n}`, 'score'); } return true;
       case 'thaw': A.play('heal', { vol: 0.7 }); ui?.toast?.(e.by, 'THAWED +1', 'score'); return true;
+      case 'outside': if (e.f === this.lone) { ui?.hype?.({ p: 13, key: 'outside', text: 'GET BACK IN!', sub: 'one second' }, null); A.play('countdown_tick', { vol: 0.9 }); } return true;
       case 'swallowed': A.play('gulp', { vol: 0.9 }); ui?.toast?.(e.f, 'SWALLOWED!', 'dmg'); return true;
       case 'botspawn': return true;
     }
@@ -687,7 +695,7 @@ export class Game {
     if (!this.attract && this.settings.replays && (this.match?.state === 'fight' || this.match?.state === 'roundEnd')) this.replay.record(dt);
     // somebody hangs off the front rim: tip the picture down so his hands are not under the bottom edge
     this.camera.low = this.fighters.some((f) => f.state === 'ledge' && f.edge?.z > 3);
-    this.camera.update(real, pts);
+    this.camera.update(real, this._near(pts));
     this.stage.updateKey(this.camera.target.clone().setY(0));
     if (draw) this.render(real);
     this.perf.render.push(performance.now() - t1); if (this.perf.render.length > 600) this.perf.render.shift();

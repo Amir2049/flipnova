@@ -332,7 +332,7 @@ export class UI {
     this.bannerEl = el('div', 'banner');
     this.feedEl = el('div', 'feed'); this.hypeEl = el('div', 'hype'); this.hypeT = 0; this.hypeP = 0; this.twistEl = el('div', 'twistchip'); this.pickEl = null; this.pals = players.map((p) => p.pal ?? 0);
     this.giantEl = el('div', 'giantbar', '<img><div class="gw"><b></b><div class="pips"></div></div><em></em>'); this.giantOn = null;
-    const feast = this.g.settings.mode === 'feast' && !this.g.training, kin = this.beastMode() && !this.g.training, big = (feast || kin || this.g.settings.mode === 'colossus' || this.g.settings.mode === 'giantroad') && !this.g.training; this.cards.forEach((c, i) => { if (players[i].boss) c.style.display = 'none'; }); if (this.g.settings.mode === 'giantroad') this.timerEl.style.display = 'none'; L.classList.toggle('clayhud', !!big); L.classList.toggle('minihud', !!this.g.mini); L.classList.toggle('feasthud', feast || kin); L.classList.toggle('kinhud', kin); this.feastTipEl = null;
+    const feast = this.g.settings.mode === 'feast' && !this.g.training, kin = this.beastMode() && !this.g.training, big = (feast || kin || this.g.settings.mode === 'colossus' || this.g.settings.mode === 'giantroad') && !this.g.training; this.cards.forEach((c, i) => { if (players[i].boss) c.style.display = 'none'; }); if (this.g.settings.mode === 'giantroad') this.timerEl.style.display = 'none'; L.classList.toggle('clayhud', !!big); L.classList.toggle('minihud', !!this.g.mini); this.g.fighters.forEach((f, i) => this.cards[i]?.classList.toggle('mine', !f.isBot && (!this.g.net?.on || f.slot === this.g.net.me))); this._farClear(); L.classList.toggle('feasthud', feast || kin); L.classList.toggle('kinhud', kin); this.feastTipEl = null;
     if (big) this.cards.forEach((c) => { c.querySelector('.bar').className = 'claybar'; c.querySelector('.claybar').innerHTML = '<i></i>'.repeat(COL.target); if (feast) c.append(el('div', 'bites', '<i></i>'.repeat(this.g.mini?.win ?? FEAST.win))); if (kin) this.kinCard(c); });
     L.append(top, this.timerEl, this.twistEl, this.giantEl, this.bannerEl, this.hypeEl, this.feedEl);
   }
@@ -497,7 +497,7 @@ export class UI {
     else this.banner('DRAW!', '#ffffff', '', 3);
   }
   feed(f, by, cause) {
-    if (this.g.attract || !this.feedEl) return;
+    if (this.g.attract || !this.feedEl) return; const me = this.g.lone; if (me && f !== me && by !== me) return;      // one person: only what concerns him
     const d = el('div');
     const name = (x) => `<b style="--pc:${hex(x.color)}">${x.name}</b>`;
     const [icon, line] = howLine(f, by, cause); d.innerHTML = `<i>${icon}</i>` + line.replace('{b}', () => name(f)).replace('{a}', () => name(by || f));
@@ -516,6 +516,19 @@ export class UI {
   _hangs() {
     if (!this.hangs?.size) return; const q = new THREE.Vector3();
     for (const [f, E] of this.hangs) { if (!f.parked) { this.hang(f, false); continue; } f.headPos(q); q.add((this._up3 ??= new THREE.Vector3()).set(0, 1.45, 0).applyQuaternion(this.g.stage.camera.quaternion)); q.project(this.g.stage.camera); const w = 1 + 50 * (E.offsetWidth || 260) / (window.innerWidth || 1280); E.style.left = Math.min(100 - w, Math.max(w, (q.x * 0.5 + 0.5) * 100)) + '%'; E.style.top = Math.min(92, Math.max(this.giantEl?.classList.contains('on') ? 5 + 100 * (this.giantEl.getBoundingClientRect().bottom + E.offsetHeight) / (window.innerHeight || 720) : 20, (-q.y * 0.5 + 0.5) * 100)) + '%'; }
+  }
+  _farClear() { for (const e of this.farEls || []) e?.remove(); this.farEls = []; this.meEl?.remove(); this.meEl = null; }
+  /** one person on this screen: a mark over his own head, and whoever is outside the picture has his face at its edge */
+  _far() {
+    const g = this.g, me = g.lone, on = me && this.mode === 'match' && g.camera.near && !g.replay?.playing; if (!on) { if (this.meEl) this._farClear(); return; }
+    const L = this.layers.hud, W = L.clientWidth, H = L.clientHeight, V = this._fv ||= new THREE.Vector3(), cam = g.stage.camera; this.farEls ||= [];
+    if (!this.meEl) { this.meEl = el('div', 'memark', '<b>YOU</b>'); this.meEl.style.setProperty('--pcol', hex(me.color)); L.append(this.meEl); }
+    me.center(V); V.y += 1.25; V.project(cam); this.meEl.style.transform = `translate(${((V.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-V.y * 0.5 + 0.5) * H).toFixed(1)}px)`; this.meEl.classList.toggle('calm', g.match.state === 'fight' && g.match.roundT > 4);
+    g.fighters.forEach((f, i) => {
+      let E = this.farEls[i]; const live = f !== me && f.alive && !f.enemy; if (live) f.center(V).project(cam); const out = live && (Math.abs(V.x) > 1.02 || V.y < -1.04 || V.y > 1.02);
+      if (!out) { if (E) E.style.display = 'none'; return; } if (!E) { E = this.farEls[i] = el('div', 'faredge', '<i></i>'); const I = el('img'); I.src = this.portrait(f.charKey, this.pals?.[i] ?? 0); E.append(I); E.style.setProperty('--pcol', hex(f.color)); L.append(E); }
+      const k = 1 / Math.max(Math.abs(V.x), Math.abs(V.y)), x = Math.min(W - 24, Math.max(24, (V.x * k * 0.5 + 0.5) * W)), y = Math.min(H - 24, Math.max(24, (-V.y * k * 0.5 + 0.5) * H)); E.style.display = ''; E.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`; E.firstChild.style.transform = `rotate(${Math.atan2(-V.y * H, V.x * W).toFixed(2)}rad)`;
+    });
   }
   toast(f, text, cls = '') {
     if (this.g.attract || !text) return;
@@ -596,7 +609,7 @@ export class UI {
     });
   }
   update(dt) {
-    this._pops(dt); this._pick(); this._hangs(); this._news(dt);
+    this._pops(dt); this._far(); this._pick(); this._hangs(); this._news(dt);
     if (this.hypeT > 0 && !this.g.replay?.playing && (this.hypeT -= dt) <= 0) { this.hypeEl.classList.remove('on'); this.hypeP = 0; }
     const E = this.edges();
     if (E.some((e) => e.any || e.ok)) this.g.audio.resume();

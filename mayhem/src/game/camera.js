@@ -38,7 +38,7 @@ export class GroupCamera {
   get trauma() { return this.shakeAmt; }
 
   _aim(points) {
-    const B = this.bounds, R = this.aoiRadius;
+    const B = this.bounds, R = this.near ? 1.75 : this.aoiRadius;
     const pos = new THREE.Vector3(this.pan, this.height, this.back);
     if (!points.length) { this._tgt.set(0, 0.5, 0); this.fovX = 45; this.fovY = 30; this.panTarget = 0; return pos; }
     // clamp each AOI into the bounds (a sphere bigger than the bounds sits at the bounds' centre)
@@ -93,9 +93,10 @@ export class GroupCamera {
       }
       this._ms += ms;
       const steps = Math.floor(this._ms); this._ms -= steps;
+      const kT = this.near ? 0.00004 : 0.000012, dT = this.near ? 0.0115 : 0.006;      // near: he runs, the picture has to keep up
       for (let i = 0; i < steps; i++) {
         // target spring: speed 0.000012, damping 0.006 per ms
-        this._vel.addScaledVector(V().subVectors(this._tgt, this.target), 0.000012).multiplyScalar(1 - 0.006);
+        this._vel.addScaledVector(V().subVectors(this._tgt, this.target), kT).multiplyScalar(1 - dT);
         this.target.add(this._vel);
         this.panV += 0.00004 * (this.panTarget - this.pan); this.panV *= 0.97;
         if (this.pan > PAN_MAX) this.panV -= (this.pan - PAN_MAX) * 0.00003;
@@ -122,6 +123,6 @@ export class GroupCamera {
     this.cam.position.set(this.pan + jit, this.height, this.back).add(this.shakeP);
     this.cam.fov = fov; this.cam.updateProjectionMatrix();
     this.cam.up.set(0, 1, 0);
-    this.cam.lookAt(this.target.clone().add(this.shakeP));
+    const T = this.target.clone().add(this.shakeP); this._lift = (this._lift || 0) + ((this.near ? 0.25 : 0) - (this._lift || 0)) * Math.min(1, dt * 3); T.y += this._lift; this.cam.lookAt(T);      // near: room at the top for the cards
   }
 }

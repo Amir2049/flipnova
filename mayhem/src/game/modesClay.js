@@ -71,6 +71,8 @@ export class ClaySumo extends RulesBase {
   get powerups() { return false; }
   mask(inp) { inp.bomb = false; return inp; }
   canRespawn() { return false; }
+  /** everybody starts inside, facing the middle */
+  spawnFor(f) { if (!this.inside) return null; const i = this.fighters.indexOf(f), a = Math.PI / 4 + i * Math.PI / 2; return { x: Math.cos(a) * 3.6, z: Math.sin(a) * 3.2 }; }
   get radius() { return this.r1 + (this.r0 - this.r1) * Math.max(0, 1 - this.clock / this.shrink); }
   setup(env) { super.setup(env); this.c = { x: 0, y: 0, z: 0 }; this.ring = env.region(this.c, this.r0, 0xffc22e); }
   step(dt, ctx) {
@@ -79,7 +81,7 @@ export class ClaySumo extends RulesBase {
     for (const f of this.fighters) {
       if (!f.alive) continue;
       const t = flat(f.center(), this.c) > R ? (this.out.get(f) || 0) + dt : 0;
-      this.out.set(f, t);
+      if (t > 0 && !this.out.get(f) && this.clock > 0.5) this.events.push({ type: 'outside', f }); this.out.set(f, t);
       if (t > 1.5) { this.events.push({ type: 'swallowed', f }); this.env.kill(f); }
     }
     const alive = this.fighters.filter((f) => f.alive || f.lives > 0);
