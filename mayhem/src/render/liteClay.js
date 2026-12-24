@@ -106,13 +106,19 @@ export const glossOf = (kind, k = {}) => Math.min(1, Math.max(GLOSS[kind] ?? 0.0
 export function liteClay(o, k, clayGlobals, clayCraters) {
   const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(o.color ?? 0xcc8866), vertexColors: !!o.vertexColors }), fx = o.fx || null, world = !!o.worldSpace, craters = !!o.craters && world, baked = !!o.baked;
   const u = { uClayTex: { value: detail() }, uClayScale: { value: (o.scale ?? 2.4) * (k.cavity ? 1 : 0.8) }, uClayBump: { value: 0.012 * k.bump }, uClayMottle: { value: 2 * k.mottle + (k.cavity ? 0.9 * k.cavity : 0) }, uClayWrap: { value: k.wrap }, uClayGloss: { value: glossOf(o.kind || 'clay', k) }, uDetailMul: clayGlobals.uDetailMul };
-  m.userData.clay = u; m.userData.kind = o.kind || 'clay'; m.customProgramCacheKey = () => 'lite1' + (world ? 'w' : '') + (fx ? 'f' : '') + (craters ? 'c' : '') + (baked ? 'b' : '') + (k.cavity ? 'h' : '');
+  m.userData.clay = u; m.userData.kind = o.kind || 'clay'; m.customProgramCacheKey = () => 'lite2' + (world ? 'w' : '') + (fx ? 'f' : '') + (craters ? 'c' : '') + (baked ? 'b' : '') + (k.cavity ? 'h' : '');
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, fx || {}, craters ? clayCraters : {}); m.userData.shader = sh;
     sh.defines = { ...(sh.defines || {}), ...(world ? { CLAY_WORLD: '' } : {}), ...(baked ? { CLAY_BAKED: '' } : {}), ...(k.cavity ? { CLAY_HAND: '' } : {}), ...(craters ? { CLAY_CRATERS: clayCraters.uCraters.value.length } : {}), ...(fx ? { CLAY_FX: '', CLAY_DENTS: fx.uDents.value.length, CLAY_PATCHES: fx.uPatch.value.length } : {}) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_PARS).replace('#include <begin_vertex>', VERT);
     if (fx) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', 'mvPosition = viewMatrix * (uSquashW * (modelMatrix * mvPosition));')).replace('#include <worldpos_vertex>', THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = uSquashW * (modelMatrix * worldPosition);'));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_PARS).replace('#include <color_fragment>', COLOUR).replace('#include <normal_fragment_maps>', BUMP).replace('#include <lights_lambert_pars_fragment>', LIGHT)
+      .replace('#include <opaque_fragment>', `
+        #ifdef CLAY_FX      // fighters: light from behind on their edges, so that they stand out from any floor
+        { vec3 clayV = normalize(vViewPosition); float clayR = 1.0 - saturate(dot(normal, clayV)); clayR *= clayR; float clayUp = smoothstep(-0.25, 0.75, dot(normal, normalize(mat3(viewMatrix) * vec3(0.25, 0.8, -0.55))));
+          outgoingLight = outgoingLight * 1.1 + clayR * clayUp * 0.95 * mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.86), 0.55); }
+        #endif
+        #include <opaque_fragment>`)
       .replace('#include <lights_lambert_fragment>', 'LambertMaterial material; material.diffuseColor = diffuseColor.rgb; material.specularStrength = clayGloss;');
   };
   return m;

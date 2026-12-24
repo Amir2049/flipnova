@@ -90,5 +90,7 @@ export class WeaponsFx {
     if (k === 'hammer') { o.squashT = 0.9; o.anim.squashV -= 6; } if (k === 'bat') { A.play('crate_hit', { pos: c, vol: 1, pitch: 1.5 }); if (big) A.play('crowd_cheer', { vol: 0.35 }); } if (k === 'fish') { A.play('splat', { pos: c, vol: 0.7, pitch: 1.2 }); for (let i = 0; i < 4; i++) V.symbol('drop', c.x, c.y + 0.4, c.z, dir.x, dir.z); } if (k === 'pan') { A.play('bell', { pos: c, vol: 0.6, pitch: 0.9 }); g.ui?.toast?.(f, 'BONG!', 'combo'); V.stars(c, 5); } if (k === 'lolly') { A.play('crate_hit', { pos: c, vol: 0.9, pitch: 1.8 }); V.chunks(c.x, c.y, c.z, 0xcdeeff, 6); }
   }
 }
+/** what PUNCH is called with it in the hand (the phone's button) */
+export const ARM_WORD = { hammer: 'SMASH', bat: 'SWING', fish: 'SLAP', pan: 'BONG', plunger: 'FIRE', lolly: 'FREEZE', tube: 'FIRE' };
 export const ARM_ICON = { hammer: '🔨', bat: '🏏', fish: '🐟', pan: '🍳', plunger: '🪠', lolly: '🍭', tube: '💥' };
 export const ARM_KO = { hammer: '{a} hammered {b} flat!', bat: '{a} hit {b} out of the park!', fish: '{a} slapped {b} with a fish!', pan: '{a} served {b} a frying pan!', plunger: '{a} reeled {b} in!', lolly: '{a} put {b} on ice!', tube: '{a} shot {b} off the map!' };

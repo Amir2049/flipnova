@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clayGlobals } from './clayMaterial.js';
 import { levelAt } from './levels.js';
 import { LITE } from './lite.js';
+import { GlowPass } from './glow.js';
 
 // "Miniature set" final pass: tilt-shift focus band, colour grade, vignette, film grain.
 // 4x-MSAA silhouettes throw one-pixel fireflies (NaN, or a grazing highlight far over 1). Tone mapping turns both into
@@ -31,7 +32,7 @@ const DespeckleShader = {
 
 const FinishShader = {
   uniforms: {
-    tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 },
+    tDiffuse: { value: null }, tGlow: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 },
     uFocusY: { value: 0.5 }, uFocusW: { value: 0.28 }, uBlur: { value: 2.2 },
     uLift: { value: new THREE.Vector3(0.02, 0.012, 0.03) }, uGain: { value: new THREE.Vector3(1.02, 1.0, 0.96) },
     uSat: { value: 1.16 }, uContrast: { value: 1.09 }, uVignette: { value: 0.32 }, uGrain: { value: 0.035 },
@@ -39,7 +40,7 @@ const FinishShader = {
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uTime, uFocusY, uFocusW, uBlur, uSat, uContrast, uVignette, uGrain, uWarm, uBloom, uBloomTh;
+    uniform sampler2D tDiffuse, tGlow; uniform vec2 uRes; uniform float uTime, uFocusY, uFocusW, uBlur, uSat, uContrast, uVignette, uGrain, uWarm, uBloom, uBloomTh;
     uniform vec3 uLift, uGain; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     // a 4x-MSAA edge pixel can resolve to NaN/Inf (a shader evaluated off its triangle at the pixel centre); clamp()
@@ -64,17 +65,7 @@ const FinishShader = {
         }
         c = acc / wsum;
       }
-      // glow: a wide golden-angle spiral picks up only the brightest bits (lava, embers, blasts, gift bursts)
-      if (uBloom > 0.0) {
-        vec3 gl = vec3(0.0);
-        for (int i = 0; i < 16; i++) {
-          float a = float(i) * 2.39996; float rr = (4.0 + sqrt(float(i) + 0.5) * 7.0) * uRes.y / 540.0;
-          vec3 s = tap(vUv + vec2(cos(a), sin(a)) * rr / uRes);
-          float sl = max(s.r, max(s.g, s.b));
-          gl += s * smoothstep(uBloomTh, 1.0, sl);
-        }
-        c += gl / 16.0 * uBloom * 2.0;
-      }
+      if (uBloom > 0.0) c += texture2D(tGlow, vUv).rgb * uBloom * 1.7;      // glow.js
       // grade (display space): lift/gain, warm shadows, saturation, contrast
       c = c * uGain + uLift * (1.0 - c);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -170,7 +161,7 @@ export class Stage {
       G.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: L.ao });
       G.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); C.addPass(G);
     }
-    C.addPass(this.output ||= new OutputPass()); C.addPass(this.finish); this.setGrade(this.grade);
+    C.addPass(this.output ||= new OutputPass()); this.glow?.dispose(); C.addPass((this.glow = new GlowPass(this.finish))); C.addPass(this.finish); this.setGrade(this.grade);
     if (this.w) this.resize(this.w, this.h);
   }
 
@@ -201,7 +192,7 @@ export class Stage {
   /** a world's colour grade on top of the lighting preset (worlds.js): saturation, warmth, contrast, bloom */
   setGrade(gr = {}) {
     const U = this.finish?.uniforms; if (!U) return; this.grade = gr;
-    U.uSat.value = gr.sat ?? 1.16; U.uWarm.value = gr.warm ?? 0.04; U.uContrast.value = gr.contrast ?? 1.09; U.uVignette.value = gr.vignette ?? 0.32;
+    U.uSat.value = gr.sat ?? 1.16; U.uWarm.value = gr.warm ?? 0.04; U.uContrast.value = gr.contrast ?? 1.09; U.uVignette.value = (gr.vignette ?? 0.32) * 0.6;
     U.uBloom.value = levelAt(this.level).bloom ? gr.bloom ?? 0.3 : 0; U.uBloomTh.value = gr.threshold ?? 0.9;
   }
 

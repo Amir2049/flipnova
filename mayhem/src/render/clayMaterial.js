@@ -91,7 +91,7 @@ export function makeClayMaterial(o = {}) {
   m.userData.clay = u;
   m.userData.kind = o.kind || 'clay';
   const fx = o.fx || null, craters = !!o.craters && !!o.worldSpace;
-  m.customProgramCacheKey = () => 'clay-v5-' + (k.cavity ? 'h' : '') + (o.worldSpace ? 'w' : 'o') + (o.boil === false ? 'nb' : 'b') + (fx ? 'fx' : '') + (craters ? 'cr' : '');
+  m.customProgramCacheKey = () => 'clay-v6-' + (k.cavity ? 'h' : '') + (o.worldSpace ? 'w' : 'o') + (o.boil === false ? 'nb' : 'b') + (fx ? 'fx' : '') + (craters ? 'cr' : '');
   const boil = o.boil !== false;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, clayGlobals, fx || {});
@@ -196,6 +196,10 @@ export function makeClayMaterial(o = {}) {
       // HDR fireflies: one NaN/Inf or extreme sample at a silhouette survives the 4x MSAA resolve as a white dot
       // after tone mapping (seen on every wrestler's outline at game distance). Sanitise and cap the radiance.
       .replace('#include <opaque_fragment>', `outgoingLight = (any(isnan(outgoingLight)) || any(isinf(outgoingLight))) ? diffuseColor.rgb * 0.4 : min(outgoingLight, vec3(6.0));
+        #ifdef CLAY_FX      // fighters: light from behind on their edges, so that they stand out from any floor
+        { vec3 clayV = normalize(vViewPosition); float clayR = 1.0 - saturate(dot(normal, clayV)); clayR *= clayR; float clayUp = smoothstep(-0.25, 0.75, dot(normal, normalize(mat3(viewMatrix) * vec3(0.25, 0.8, -0.55))));
+          outgoingLight = outgoingLight * 1.04 + clayR * clayUp * 1.05 * mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.86), 0.55); }
+        #endif
         #include <opaque_fragment>`)
       .replace('#include <color_fragment>', `
         #if defined(CLAY_HAND) && defined(USE_COLOR_ALPHA)

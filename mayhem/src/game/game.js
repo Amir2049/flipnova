@@ -47,6 +47,7 @@ import { Ghosts } from './ghosts.js';
 import { Ledges } from './ledge.js';
 import { Climbs } from './climb.js';
 import { Weapons } from './weapons.js';
+import { Marks } from '../render/marks.js';
 import { WeaponsFx } from './weaponsFx.js';
 import { Replay, REPLAY } from './replay.js';
 
@@ -136,7 +137,7 @@ export class Game {
       this._odeAcc = 0;
     }
     // particles are cosmetic: their own seeded generator, so how many sparks a hit throws never changes a round
-    if (!this.vfx) this.vfx = new VFX(this.scene, new RNG(((this.opts.seed ?? 1234) ^ 0x2c1b3c6d) >>> 0), { stepFps: this.settings.stopMotion });
+    if (!this.vfx) this.vfx = new VFX(this.scene, new RNG(((this.opts.seed ?? 1234) ^ 0x2c1b3c6d) >>> 0), { stepFps: this.settings.stopMotion }); this.vfx.marks ||= new Marks(this.scene, this.vfx.rng); this.vfx.marks.inside = (x, z) => this.arena.inside(x, z, 0.25); this.vfx.marks.clear();
     this.items = new Items(this);
     this.kiln?.dispose(); this.kiln = new KilnJars(this);   // our side surprise boxes (kiln.js)
     this.fighters = [];
@@ -149,7 +150,7 @@ export class Game {
   /** looks only: everybody else counts as far as `view` metres from me; whoever is farther has a face at the edge of the screen (ui.js _far) */
   _near(pts) {
     const me = this.lone, C = this.camera, st = this.match?.state, on = me && me.alive && (st === 'fight' || st === 'intro') && !me.colossus; C.near = !!on; if (!on) return pts;
-    const c = me.center(new THREE.Vector3()), r = this.mini ? this.mini.view ?? 3 : 5, out = [c, new THREE.Vector3(c.x, c.y - 0.5, c.z + 1.3)]; for (const p of pts) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), k = d > r ? r / d : 1; out.push(new THREE.Vector3(c.x + x * k, k < 1 ? c.y + (p.y - c.y) * k : p.y, c.z + z * k * (k < 1 ? 0.75 : 1))); } return out;
+    const c = me.center(new THREE.Vector3()), r = this.mini ? this.mini.view ?? 3 : 4, out = [c, new THREE.Vector3(c.x, c.y - 0.5, c.z + 1.3)]; for (const p of pts) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), k = d > r ? r / d : 1; out.push(new THREE.Vector3(c.x + x * k, k < 1 ? c.y + (p.y - c.y) * k : p.y, c.z + z * k * (k < 1 ? 0.75 : 1))); } return out;
   }
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
   _cameraBounds() {
@@ -243,7 +244,7 @@ export class Game {
     this.log('round_start', { round: m.round });
     m.twist = null; m.sudden = false; m.tw = {}; m.pick = null; if (this.training) { m.introT = 0.6; this.training.begin(); }
     if (!this.attract && !this.mini && this.settings.twists && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
-      const who = picker(this.fighters, m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0), cards = who ? deal(m.rules, this.rng, m.lastTwist) : [];
+      const who = picker(this.fighters, m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0), cards = who ? deal(m.rules, this.rng, m.lastTwist, TWIST.cards, { arms: this.arms.on, venue: !!this.arena.venue && this.arena.mapId !== 'ring' }) : [];
       if (cards.length > 1) { m.pick = new Pick(who, cards, this.rng, who.isBot); this.ui?.twistPick?.(m.pick); }
     }
     if (!m.pick) this.ui?.roundIntro?.(m.round);
@@ -404,7 +405,7 @@ export class Game {
 
   /** the card is chosen: the whole round is played by it (twists.js) */
   _twist(key, who) {
-    const m = this.match; m.twist = m.lastTwist = key; m.lastPicker = who.slot;
+    const m = this.match; if (key === 'mad') this.arena.venue?.sudden(this); m.twist = m.lastTwist = key; m.lastPicker = who.slot;
     if (key === 'swap') for (const [f, k] of swapMoves(this.fighters)) f.borrowMove(k);
     this.log('twist', { who: who.name, key }); this.audio.play('powerup_spawn', { vol: 0.8 });
     this.ui?.twistOn?.(TWISTS[key]); this.ui?.roundIntro?.(m.round);

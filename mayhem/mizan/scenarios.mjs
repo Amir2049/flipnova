@@ -915,6 +915,51 @@ const SCENARIOS = {
     MIZAN.ui.damageCount = orig;
     const dom = document.querySelectorAll('.dmgcount').length;
     return { ok: maxHp > 0 && (maxHp >= 350) === (seen.length > 0), detail: 'max punch ' + maxHp + ' hp, counts shown ' + JSON.stringify(seen) + ', on screen now ' + dom };`,
+  // ---- 9.0: the arenas' machines (machines.js) and the weapons (weapons.js), with real bodies on both engines
+  venue_ropes: `
+    const G = MIZAN.game; S.fresh({ stage: 'ring' }); S.place(1, -5, -3); S.place(0, 5, 0, Math.PI / 2); MIZAN.input('v0', { mx: 1 }); let back = 0, x = 0;
+    for (let k = 0; k < 90; k++) { S.run(1 / 60); x = Math.max(x, S.pos(0)[0]); back = Math.min(back, S.f(0).body.linvel().x); } MIZAN.input('v0', {});
+    return { ok: back < -5 && S.f(0).alive && x < 8.4 && S.events().some((e) => e.type === 'rope'), detail: 'reached x ' + x.toFixed(2) + ', thrown back at ' + back.toFixed(1) + ' m/s, alive ' + S.f(0).alive };`,
+  venue_train: `
+    const G = MIZAN.game; S.fresh({ stage: 'station' }); const M = G.arena.venue.machine, b = M.M.buttons[0]; S.place(1, 1.5, -0.3); S.place(0, b[0], b[1] + 1.2); S.walkTo(0, b[0], b[1], 1.5); let up = 0; for (let k = 0; k < 220; k++) { S.run(1 / 60); up = Math.max(up, Math.hypot(S.f(1).body.linvel().x, S.f(1).body.linvel().z)); }
+    const hit = S.f(1).hp < 1000 || !S.f(1).alive || S.f(1).lives < 2; return { ok: hit && S.f(1).lastWhat === 'train' && S.f(0).hp === 1000, detail: 'hp ' + Math.round(S.f(1).hp) + ', lives ' + S.f(1).lives + ', by ' + S.f(1).lastWhat + ', caller hp ' + Math.round(S.f(0).hp) };`,
+  venue_ball: `
+    const G = MIZAN.game; S.fresh({ stage: 'yard' }); S.place(1, 2.6, 0); S.place(0, -1.75, 0, Math.PI / 2); let v = 0; for (let n = 0; n < 4 && S.f(1).hp === 1000; n++) { S.hold(0, { punch: true, mx: 0.3 }, 0.08); S.run(0.7); v = Math.max(v, Math.hypot(G.arena.venue.machine.vx, G.arena.venue.machine.vz)); }
+    return { ok: S.f(1).hp < 1000 && S.f(1).lastWhat === 'ball', detail: 'ball at ' + v.toFixed(1) + ' m/s, hp ' + Math.round(S.f(1).hp) + ' ' + S.f(1).lastWhat };`,
+  venue_bull: `
+    const G = MIZAN.game; S.fresh({ stage: 'bull' }); const M = G.arena.venue.machine; S.place(1, M.x, M.z + 5); S.place(0, M.x, M.z - 1.55, 0); S.hold(0, { punch: true, mz: 0.3 }, 0.08); S.run(2.6);
+    return { ok: (S.f(1).hp < 1000 || S.f(1).lives < 2) && S.f(1).lastWhat === 'bull', detail: 'phase ' + M.phase + ', hp ' + Math.round(S.f(1).hp) + ' ' + S.f(1).lastWhat };`,
+  venue_cannon: `
+    const G = MIZAN.game; S.fresh({ stage: 'ship' }); const M = G.arena.venue.machine, q = M.guns[0]; const s = Math.sin(q.yaw), c = Math.cos(q.yaw); S.place(1, q.x + s * 6, q.z + c * 6); S.place(0, q.x - s * 1.2, q.z - c * 1.2, q.yaw); if (!G.arena.inside(q.x - s * 1.2, q.z - c * 1.2)) S.place(0, q.x + c * 1.15, q.z - s * 1.15, Math.atan2(-c, s)); S.hold(0, { punch: true }, 0.08); S.run(1.6);
+    return { ok: S.events().some((e) => e.type === 'cannon' || e.what === 'cannon') && S.f(1).hp < 1000, detail: 'fuse/cool ' + q.fuse.toFixed(2) + '/' + q.cool.toFixed(1) + ', hp ' + Math.round(S.f(1).hp) + ' ' + S.f(1).lastWhat + ' ' + S.events().map((e) => e.type).slice(0, 8).join() };`,
+  venue_stamp: `
+    const G = MIZAN.game; S.fresh({ stage: 'factory' }); const M = G.arena.venue.machine, b = M.M.buttons[0], t = M.M.stamps[0]; S.place(1, t.x, t.z); S.place(0, b[0], b[1] + 1.3); S.walkTo(0, b[0], b[1], 1.5); S.run(1.2);
+    return { ok: S.f(1).hp < 1000 && S.f(1).lastWhat === 'stamp', detail: 'hp ' + Math.round(S.f(1).hp) + ' ' + S.f(1).lastWhat };`,
+  venue_bumper: `
+    const G = MIZAN.game; S.fresh({ stage: 'pinball' }); const b = G.arena.venue.machine.M.bumpers[2]; S.place(1, -5, 4); S.place(0, b[0] - 2.4, b[1], Math.PI / 2); MIZAN.input('v0', { mx: 1 }); let back = 0; for (let k = 0; k < 60; k++) { S.run(1 / 60); back = Math.min(back, S.f(0).body.linvel().x); } MIZAN.input('v0', {});
+    return { ok: back < -3 && S.f(0).alive && S.f(0).hp > 990, detail: 'thrown back at ' + back.toFixed(1) + ' m/s, hp ' + Math.round(S.f(0).hp) };`,
+  arm_bat: `
+    const G = MIZAN.game; S.fresh({ stage: 'yard' }); S.place(0, -4, 3.4, Math.PI / 2); S.place(1, -2.8, 3.4); MIZAN.arm(0, 'bat'); const x0 = S.pos(1)[0]; S.hold(0, { punch: true }, 0.05); let far = 0, up = 0; for (let k = 0; k < 70; k++) { S.run(1 / 60); const p = S.pos(1); far = Math.max(far, p[0] - x0); up = Math.max(up, p[1]); }
+    return { ok: far > 3 && S.f(0).arm?.uses === 4, detail: 'flew ' + far.toFixed(1) + ' m, up to ' + up.toFixed(1) + ' m, uses left ' + S.f(0).arm?.uses };`,
+  arm_plunger: `
+    const G = MIZAN.game; S.fresh({ stage: 'yard' }); S.place(0, -4, 3.4, Math.PI / 2); S.place(1, 0.6, 3.4); MIZAN.arm(0, 'plunger'); const d0 = S.pos(1)[0] - S.pos(0)[0]; S.hold(0, { punch: true }, 0.05); S.run(1.2); const d1 = Math.abs(S.pos(1)[0] - S.pos(0)[0]);
+    return { ok: d1 < d0 - 2, detail: d0.toFixed(1) + ' m apart, then ' + d1.toFixed(1) };`,
+  arm_tube: `
+    const G = MIZAN.game; S.fresh({ stage: 'yard' }); S.place(0, -3, 3.4, Math.PI / 2); S.place(1, 1.5, 3.4); MIZAN.arm(0, 'tube'); const x0 = S.pos(0)[0]; S.hold(0, { punch: true }, 0.05); let kick = 0; for (let k = 0; k < 90; k++) { S.run(1 / 60); kick = Math.min(kick, S.pos(0)[0] - x0); }
+    return { ok: S.f(1).hp < 1000 && kick < -0.4, detail: 'target hp ' + Math.round(S.f(1).hp) + ', kicked back ' + kick.toFixed(2) + ' m' };`,
+  arm_drop_toss: `
+    const G = MIZAN.game; S.fresh({ stage: 'yard' }); S.place(0, -4, 3.4, Math.PI / 2); S.place(1, 0, 3.4); MIZAN.arm(0, 'pan'); S.hold(0, { grab: true }, 0.05); S.run(0.8); const hit = S.f(1).hp < 1000, free = !S.f(0).arm; MIZAN.arm(0, 'fish'); S.f(0).takeHit(600, { x: 0, y: 4, z: 0 }, S.f(1), 'punch', { ko: 1 }); S.run(0.3);
+    return { ok: hit && free && !S.f(0).arm && MIZAN.arms().length > 0, detail: 'thrown pan hit ' + hit + ', a knock-out drops the fish: ' + !S.f(0).arm };`,
+  arm_hold_punch: `
+    // a full signature with something in his hands: PUNCH still swings, and nothing breaks
+    const G = MIZAN.game; S.fresh({ stage: 'yard' }); S.place(0, -4, 3.4, Math.PI / 2); S.place(1, 3, 3.4); MIZAN.arm(0, 'hammer'); S.f(0).sig.cd = 0; S.hold(0, { punch: true }, 1.4); S.run(1); const st = S.f(0).state;
+    return { ok: S.f(0).stats.punches > 0 && st === 'normal' && [...S.pos(0)].every(Number.isFinite), detail: 'punches ' + S.f(0).stats.punches + ', state ' + st + ', arm ' + S.f(0).arm?.kind };`,
+  team_brawl: `
+    const G = MIZAN.game; S.fresh({ stage: 'ring', mode: 'teambrawl', chars: ['titan', 'relampago', 'croco', 'gallo'], lives: 1 }); const T = G.fighters.map((f) => f.team); S.place(0, -2, 0, Math.PI / 2); S.place(2, -0.8, 0); S.hold(0, { punch: true }, 0.08); S.run(0.4); const mate = S.f(2).hp;
+    for (const i of [1, 3]) S.f(i).body.setTranslation({ x: 14, y: -4, z: 0 }, true); S.run(1.5); const R = G.match.result;
+    return { ok: T.join() === '0,1,0,1' && G.match.state !== 'fight' && R?.team === 0, detail: 'teams ' + T.join() + ', ended ' + G.match.state + ' for team ' + R?.team + ', a punch at his mate leaves hp ' + Math.round(mate) };`,
+  sudden_ropes: `
+    const G = MIZAN.game; S.fresh({ stage: 'ring' }); G.arena.venue.sudden(G); S.place(1, -4, 0); S.place(0, 5, 0, Math.PI / 2); MIZAN.input('v0', { mx: 1 }); S.run(1.6); MIZAN.input('v0', {}); return { ok: S.pos(0)[1] < 0 || !S.f(0).alive || S.f(0).state === 'ledge' || S.f(0).lives < 2, detail: 'the ropes are down: at ' + S.pos(0) + ' ' + S.f(0).state };`,
 };
 
 const setup = () => {
@@ -925,7 +970,7 @@ const setup = () => {
     pos: (i) => S.posOf(G.fighters[i]),
     events: () => MIZAN.events(), audio: () => MIZAN.audioLog(),
     fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'], stage = 'gran' } = {}) {
-      MIZAN.game.forceStage = stage;       // the rules of the clay are checked on the first map, where there is room; the stages have scenarios of their own
+      G.settings.solid = false; MIZAN.game.forceStage = stage;       // the rules of the clay are checked on the first map, where there is room; the stages have scenarios of their own
       G.settings.lives = lives; G.settings.mode = mode; G.settings.weapons = false;      // nothing falls from the sky by itself while something else is measured
       const ps = [{ char: chars[0], bot: bots, dev: 'v0' }, { char: chars[1], bot: bots, dev: 'v1' }];
       chars.slice(2).forEach((char, i) => ps.push({ char, dev: 'v' + (i + 2) }));

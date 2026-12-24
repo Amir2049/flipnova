@@ -154,6 +154,8 @@ export class ModeRules {
 export class TeamBrawl extends ModeRules {
   constructor(key, fighters, rng) { super('elimination', fighters, rng); this.key = 'teambrawl'; this.kind = 'team'; }
   get teams() { return true; }
+  /** how many lives each side still has */
+  get teamScore() { const n = [0, 0]; for (const f of this.fighters) n[f.team] += Math.max(0, f.lives); return n; }
   step(dt, ctx) {
     const sum = [0, 0]; for (const f of this.fighters) if (f.alive || f.lives > 0) sum[f.team] += 1e4 + f.lives * 1e4 + (f.alive ? f.hp : 0); if (sum[0] && sum[1] && !ctx.timeUp) return; if (sum[0] === sum[1]) return { winner: null };
     const team = sum[0] > sum[1] ? 0 : 1; return { winner: this.fighters.filter((f) => f.team === team).sort((a, b) => b.alive - a.alive || b.hp - a.hp || a.slot - b.slot)[0], team };

@@ -12,19 +12,22 @@ export const TWISTS = {
   glass: { name: 'GLASS JAWS', line: 'every hit hurts 2.5x more', icon: '💥', color: '#ff7a6a', needs: 'hp', mods: { hurt: 2.5 } },
   bombs: { name: 'BOMB PARTY', line: 'three bombs each, all round long', icon: '💣', color: '#8f9bff', needs: 'bomb' },
   sudden: { name: 'SUDDEN DEATH', line: 'every hit counts double', icon: '⏳', color: '#ff7a6a', hidden: true, mods: { hurt: 2, knock: 1.5 } },
+  hammers: { name: 'HAMMER TIME', line: 'a big hammer in every hand', icon: '🔨', color: '#ff6a4a', needs: 'arms' },
+  armed: { name: 'ARMS RACE', line: 'it is raining weapons', icon: '🍳', color: '#ffb02e', needs: 'arms' },
+  mad: { name: 'MAD MACHINE', line: 'the arena never rests', icon: '⚙️', color: '#c46aff', needs: 'venue' },
   rain: { name: 'BOMB RAIN', line: 'bombs fall from the sky', icon: '☔', color: '#ff9a4a', needs: 'bomb' },
 };
 export const TWIST = { cards: 3, time: 6, botTime: 1.5, show: 1.1, rainEvery: [1.3, 2.4], sudden: 45 };
 const HP_MODES = new Set(['elimination', 'teambrawl', 'deathmatch', 'koth', 'keepaway', 'chosenone', 'ctf', 'assault', 'conquest']);
 
 /** the twists that mean something in this mode: a mode that takes your fists away gets no fist twist */
-export function fitting(rules) {
+export function fitting(rules, has = {}) {
   const can = rules.mask({ punch: true, bomb: true, grab: true, jump: true, mx: 0, mz: 0 });
-  return Object.keys(TWISTS).filter((k) => { if (TWISTS[k].hidden) return false; const n = TWISTS[k].needs; return !n || (n === 'hp' ? HP_MODES.has(rules.key) : can[n]); });
+  return Object.keys(TWISTS).filter((k) => { if (TWISTS[k].hidden) return false; const n = TWISTS[k].needs; return !n || (n === 'arms' || n === 'venue' ? !!has[n] : n === 'hp' ? HP_MODES.has(rules.key) : can[n]); });
 }
 /** three different cards, never last round's twist */
-export function deal(rules, rng, last = null, n = TWIST.cards) {
-  const bag = fitting(rules).filter((k) => k !== last), out = [];
+export function deal(rules, rng, last = null, n = TWIST.cards, has = {}) {
+  const bag = fitting(rules, has).filter((k) => k !== last), out = [];
   while (out.length < n && bag.length) out.push(bag.splice(Math.floor(rng.next() * bag.length), 1)[0]);
   return out;
 }

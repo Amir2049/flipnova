@@ -491,3 +491,9 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .brow.two .btn { font-size: 25px; min-width: 208px; --bg: #ffc22e; padding: 10px 22px 13px; } .brow.two .btn:last-child { --bg: #4fb8ff; --fg: #fff; } .beltmenu .brow:not(.two) .btn { font-size: 19px; padding: 7px 20px 10px; }
 .minicard.arena .mc > i { font-size: 46px; } .gamespanel.fights .gcard small { white-space: normal; }
 @media (max-height: 480px) { .brow.two .btn { font-size: 17px; min-width: 150px; padding: 6px 14px 8px; } .beltmenu .brow { margin-top: 1px; } .beltmenu .brow:not(.two) .btn { font-size: 14px; padding: 5px 13px 7px; } }
+.layer.title:has(.beltmenu) .logo .sub { display: none; }
+.toast.other { font-size: 19px; opacity: .9; }
+@media (max-height: 500px) { .minihud .timer, .minihud.clayhud .timer { left: 10px; top: 44px; transform: none; } .minihud .timer.beat { animation: beatl .35s ease-out; } .minihud .feed { top: 76px; } .toast.other { font-size: 14px; } .toast.sig, .toast.combo { font-size: 22px; } } @keyframes beatl { 30% { transform: scale(1.2) rotate(-2deg); } }
+.card .arm { position: absolute; right: -9px; bottom: -11px; width: 36px; height: 36px; border-radius: 50%; background: var(--cream); box-shadow: 0 0 0 3px var(--pcol), 0 3px 0 rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; font-size: 20px; animation: cardin .25s steps(4); z-index: 2; } .card .arm i { position: absolute; right: -6px; bottom: -5px; min-width: 16px; padding: 0 3px 1px; box-sizing: border-box; border-radius: 9px; background: var(--ink); color: #fff; font: 13px 'Lilita One'; text-align: center; }
+@media (max-height: 500px) { .card .arm { width: 25px; height: 25px; font-size: 14px; right: -5px; bottom: -8px; } .card .arm i { font-size: 10px; min-width: 12px; } }
+.minihud.fighthud .card .bar { height: 9px; margin-bottom: 3px; }

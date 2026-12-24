@@ -52,7 +52,7 @@ export const miniUi = {
     const R = m.result || {}, M = this.g.mini, need = this.g.settings.roundsToWin, col = (f) => hex(f.color), n = (f) => m.wins.get(f) || 0, book = this.g.minis, mine = this.miniNew; this.miniNew = null;
     const got = R.team !== undefined ? this.g.fighters.filter((f) => f.team === R.team) : R.winners || (w ? [w] : []), one = got.length === 1 ? got[0] : null, names = got.map((f) => f.name).join(' + ');
     const part = mine && this.g.workshop.opened(book.count), sub = mine ? (part ? `your first win here: ${charDef(part).name}'s parts are yours to build with` : `your first win in ${M.name} · ${book.count} of ${book.total} games`) : one ? (R.how === 'hunt' ? 'the beast ate everybody' : need > 1 ? `★ ${n(one)} of ${need}` : '') : 'a star for each of them';
-    if (!got.length) this.banner('NOBODY!', '#ffffff', 'no star this time', 2.4); else this.banner(one ? `${one.name} WINS` : R.how === 'escaped' ? 'THEY GOT AWAY!' : names, one ? col(one) : R.team !== undefined ? col(got[0]) : '#ffc22e', one || R.how !== 'escaped' ? sub : `a star for ${names}`, 2.4);
+    if (!got.length) this.banner('NOBODY!', '#ffffff', 'no star this time', 2.4); else this.banner(one ? this.winsLine(one.name) : R.how === 'escaped' ? 'THEY GOT AWAY!' : names, one ? col(one) : R.team !== undefined ? col(got[0]) : '#ffc22e', one || R.how !== 'escaped' ? sub : `a star for ${names}`, 2.4);
   },
 
   // ------------------------------------------------------------------ the match, and all the games

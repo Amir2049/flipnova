@@ -124,6 +124,7 @@ export class VFX {
       this.emit('chunk', { x, y, z, vx: Math.cos(a) * s, vy: r.range(2, 4.5), vz: Math.sin(a) * s, size: r.range(0.05, 0.09), life: r.range(0.7, 1.1), drag: 0.6, grav: 18, grow: 0, bounce: true,
         color: _c.set(body ?? 0xc98a5c).offsetHSL(0, 0, r.range(-0.08, 0.04)).getHex() });
     }
+    if (dmg >= 110 && body !== null) this.marks?.add(x + (d ? d.x * 0.8 : 0) + r.range(-0.3, 0.3), z + (d ? d.z * 0.8 : 0) + r.range(-0.3, 0.3), body, 0.16 + 0.26 * heavy);
     const bx = d ? x - d.x * 0.18 : x, bz = d ? z - d.z * 0.18 : z;
     this.puff(bx, y, bz, { count: 3, color: 0xffffff, size: 0.18, speed: 1.8 });
   }
@@ -180,6 +181,7 @@ export class VFX {
   }
 
   update(dt) {
+    this.marks?.update(dt);
     this._acc += dt;
     for (const pool of Object.values(this.pools)) {
       for (let i = pool.ps.length - 1; i >= 0; i--) {
