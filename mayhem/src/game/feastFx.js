@@ -15,17 +15,19 @@ export class FeastFx {
     this.ringG = new THREE.RingGeometry(0.86, 1, 56); this.dotG = new THREE.CircleGeometry(0.16, 24); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(this.ringG, new THREE.MeshBasicMaterial({ color: 0xff4a6a, transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2; fx.root.add(m); this.rings.push(m); }
   }
   say(p, key, text, sub, f = null, every = 0) { const g = this.g; if (g.attract || (every && g.time - (this.said[key] ?? -99) < every)) return; this.said[key] = g.time; g.ui?.hype?.({ p, key, text, sub }, f); }
+  /** somebody who plays on this screen */
+  mine(f) { const N = this.g.net; return !!f && !f.isBot && !f.enemy && (!N?.on || f.slot === N.me); }
   get mouth() { const P = this.P; return _v.set(P.x + Math.sin(P.yaw) * 1.3, P.y + 0.2, P.z + Math.cos(P.yaw) * 1.3); }
   /** what else has to be in the picture */
   points() {
     const B = this.R.B, L = [], E = this.eat, box = (x, z, o) => { const r = Math.hypot(x, z) || 1; L.push(new THREE.Vector3(x + x / r * o, z < 2 ? 2.7 : 0.2, z + z / r * o), new THREE.Vector3(x + x / r * o, -0.6, z + z / r * o * 0.5)); };      // his whole head, not only his lips
     if (B.mode === 'wide' || B.mode === 'warn') { const p = this.R.spot(B.to, 0.4); box(p.x, p.z, 1.3); } else if (E && E.t < 0.95) box(E.x, E.z, 0.7);
-    for (const [f, A] of this.R.aims) if (!f.isBot) L.push(new THREE.Vector3(A.x, 0.6, A.z)); if (this.g.match?.state === 'intro') box(this.P.x, this.P.z, 0.2); if (this.spit > 0) { const m = this.mouth; L.push(new THREE.Vector3(m.x, 1.6, m.z)); } return L;
+    for (const [f, A] of this.R.aims) if (this.mine(f)) L.push(new THREE.Vector3(A.x, 0.6, A.z)); if (this.g.match?.state === 'intro') box(this.P.x, this.P.z, 0.2); if (this.spit > 0) { const m = this.mouth; L.push(new THREE.Vector3(m.x, 1.6, m.z)); } return L;
   }
 
   // ------------------------------------------------------------------ what happened
   event(e) {
-    const g = this.g, A = g.audio, V = g.vfx, ui = g.ui, f = e.f, me = (x) => x && !x.isBot;
+    const g = this.g, A = g.audio, V = g.vfx, ui = g.ui, f = e.f, me = (x) => this.mine(x);
     switch (e.type) {
       case 'lunge': A.play('windmill_creak', { pos: f.center(_v), vol: 0.7, pitch: 0.55 }); return true;
       case 'missed': this.snapT = 0.35; A.play('stamp', { pos: f.center(_v), vol: 0.9, pitch: 1.5 }); if (me(f)) { ui?.toast?.(f, 'SO CLOSE!', 'catch'); g.rumble?.(f, 0.5, 120); } return true;
@@ -35,7 +37,7 @@ export class FeastFx {
         if (g.attract) return true; if (me(who)) g.rumble?.(who, 1, 260);
         if (e.type === 'snack') { ui?.toastAt?.({ x: M.x, y: 1.6, z: M.z }, YUM[this.n % YUM.length], 'yum'); if (me(f)) this.say(3, 'self', 'YOU FED YOURSELF TO HIM', 'nobody gets a bite for that', f, 12); return true; }
         ui?.toastAt?.({ x: M.x, y: 1.6, z: M.z }, e.k > 1 ? `${YUM[this.n % YUM.length]} ×2` : YUM[this.n % YUM.length], e.k > 1 ? 'yum big' : 'yum'); ui?.bite?.(e.f, who, { x: M.x, y: 0.8, z: M.z }, e.k, e.n); g.hitStop?.(e.last ? 0.12 : 0.05); if (me(e.f)) { g.rumble?.(e.f, 0.7, 160); A.play('powerup_pickup', { vol: 0.7, pitch: 1.2 + 0.12 * Math.min(4, e.n) }); }
-        const left = FEAST.win - e.n; if (e.last) this.say(15, 'full', 'HE IS FULL!', `${e.f.name} fed him ${e.n} bites`, e.f); else if (left === 1 && this.last !== e.f) { this.last = e.f; this.say(12, 'one', 'ONE MORE BITE!', `and ${e.f.name} wins. Stop ${me(e.f) ? 'them? Never' : e.f.name}!`, e.f); A.play('bell', { vol: 0.8, pitch: 1.2 }); } else if (e.how === 'giant') this.say(11, 'big', 'GIANT MEAL! ×2', `${e.f.name} threw a giant in`, e.f); else if (e.how === 'wide') this.say(9, 'big', 'RIGHT IN THE MOUTH! ×2', `${e.f.name} has ${e.n} of ${FEAST.win}`, e.f); else if (this.R.top === e.f && this.lead && this.lead !== e.f) this.say(6, 'lead', `${up(e.f.def.name)} TAKES THE LEAD`, `${e.n} of ${FEAST.win} bites`, e.f, 4);
+        const left = FEAST.win - e.n; if (e.last) this.say(15, 'full', 'HE IS FULL!', `${e.f.name} fed him ${e.n} bites`, e.f); else if (left === 1 && this.last !== e.f) { this.last = e.f; this.say(12, 'one', 'ONE MORE BITE!', `and ${e.f.name} wins. ${me(e.f) ? 'Go!' : `Stop ${e.f.name}!`}`, e.f); A.play('bell', { vol: 0.8, pitch: 1.2 }); } else if (e.how === 'giant') this.say(11, 'big', 'GIANT MEAL! ×2', `${e.f.name} threw a giant in`, e.f); else if (e.how === 'wide') this.say(9, 'big', 'RIGHT IN THE MOUTH! ×2', `${e.f.name} has ${e.n} of ${FEAST.win}`, e.f); else if (this.R.top === e.f && this.lead && this.lead !== e.f) this.say(6, 'lead', `${up(e.f.def.name)} TAKES THE LEAD`, `${e.n} of ${FEAST.win} bites`, e.f, 4);
         if (this.R.top) this.lead = this.R.top; return true; }
       case 'stare': A.play('ledge_pull', { pos: f.center(_v), vol: 0.8, pitch: 0.5 }); if (me(f)) this.say(5, 'stare', 'HE SEES YOU!', 'climb before he snaps', f, 8); return true;
       case 'jaws': A.play('windmill_creak', { pos: f.center(_v), vol: 1, pitch: 0.7 }); return true;
@@ -51,7 +53,7 @@ export class FeastFx {
     return false;
   }
   /** the words over a giant (colossusFx.js) */
-  giantSub(f) { return `throw ${f.isBot || this.g.fighters.filter((x) => !x.isBot).length > 1 ? 'the giant' : 'them all'} in: ${f.isBot ? 'a giant counts double' : 'nobody can stop you now'}`; }
+  giantSub(f) { return this.mine(f) ? 'throw them all in: nobody can stop you now' : 'a giant in his mouth counts double'; }
 
   // ------------------------------------------------------------------ once a drawn frame
   /** is he under the island here? (he does not swim through clay) */
@@ -99,7 +101,7 @@ export class FeastFx {
     const A = this.R.aims, g = this.g; for (const [f, m] of this.marks) if (!A.has(f)) { this.fx.root.remove(m); m.children.forEach((c) => c.material.dispose()); this.marks.delete(f); }
     for (const [f, a] of A) {
       if (f.alive) continue; let m = this.marks.get(f); if (!m) { m = new THREE.Group(); for (const G of [this.ringG, this.dotG]) { const q = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ color: f.color.getHex(), transparent: true, opacity: 0.9, depthWrite: false })); q.rotation.x = -Math.PI / 2; q.renderOrder = 3; m.add(q); } this.fx.root.add(m); this.marks.set(f, m); }
-      const show = (f.respawnT ?? 0) < FEAST.aim; m.visible = show; const u = Math.max(0, Math.min(1, (f.respawnT ?? 0) / FEAST.aim)), k = f.isBot ? 0.6 : 1; m.position.set(a.x, 0.07, a.z); m.children[0].scale.setScalar((0.55 + 1.5 * u) * (0.7 + 0.3 * k)); m.children[1].scale.setScalar(k * (1 + 0.25 * Math.sin(this.t * 14))); m.children.forEach((c) => { c.material.opacity = f.isBot ? 0.55 : 0.95; });
+      const show = (f.respawnT ?? 0) < FEAST.aim; m.visible = show; const u = Math.max(0, Math.min(1, (f.respawnT ?? 0) / FEAST.aim)), k = this.mine(f) ? 1 : 0.6; m.position.set(a.x, 0.07, a.z); m.children[0].scale.setScalar((0.55 + 1.5 * u) * (0.7 + 0.3 * k)); m.children[1].scale.setScalar(k * (1 + 0.25 * Math.sin(this.t * 14))); m.children.forEach((c) => { c.material.opacity = k < 1 ? 0.55 : 0.95; });
     }
   }
 
