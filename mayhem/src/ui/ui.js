@@ -8,7 +8,7 @@ import { COL } from '../game/colossus.js';
 import { FEAST } from '../game/feast.js';
 import { NAMES } from '../game/tricks.js';
 import { CHARACTERS } from '../game/assets.js';
-import { charDef, partOf } from '../game/mix.js';
+import { charDef, mixOf, partOf } from '../game/mix.js';
 import { PLAYER_COLORS } from '../game/game.js';
 import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
@@ -71,7 +71,7 @@ export class UI {
   // ------------------------------------------------------------------ portraits (rendered from the real clay models)
   portrait(charKey, pal = 0) {
     const key = charKey + ':' + pal;
-    if (this.portraits.has(key)) return this.portraits.get(key);
+    if (this.portraits.has(key)) return this.portraits.get(key); if (this.g.assets.faces?.has(key)) return this.g.assets.faces.get(key);      // (finished pictures; only mixed fighters are drawn here)
     const g = this.g;
     const scene = new THREE.Scene();
     smallLight(scene, g.stage, 0.4);
@@ -87,25 +87,26 @@ export class UI {
     const eye = at('eyeL'), mouth = at('mouth');
     const y = eye && mouth ? (eye.y + mouth.y) / 2 + 0.04 : 0.98, far = eye && mouth ? Math.min(1.35, Math.max(1, (eye.y - mouth.y) / 0.15)) * (partOf(charKey, 'h') === 'croco' ? 0.74 : 1) : 1;
     cam.position.set(0.55 * far, y + 0.2 * far, 1.7 * far); cam.lookAt(0, y, 0);
+    const M = mixOf(charKey), soon = M && this.g.assets.faces?.get(`${M.h}:${M.p[0]}`);      // a mixed fighter: the picture of whose head it is, until his own is ready
+    if (soon) { const at = `${soon}#${key}`; this.portraits.set(key, at); this._snap(scene, cam, 256, 256, (url) => { this.portraits.set(key, url); for (const i of document.images) if (i.src === at) i.src = url; }); return at; }
     const url = this._snap(scene, cam, 256, 256);
     this.portraits.set(key, url);
     return url;
   }
-  /** a scene of its own, rendered once into a picture for the screens */
-  _snap(scene, cam, w, h) {
+  /** a scene of its own, rendered once into a picture for the screens. then: take the answer when the graphics chip has it, without standing still for it */
+  _snap(scene, cam, w, h, then = null) {
     const R = this.g.stage.renderer, rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 });
-    const prev = R.getRenderTarget(), ptm = R.toneMapping;
-    R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam); R.setRenderTarget(prev);
-    const px = new Uint8Array(w * h * 4);
-    R.readRenderTargetPixels(rt, 0, 0, w, h, px);
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), row = w * 4;
-    for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * row, (h - y) * row), y * row);
-    // to sRGB (render target is linear)
-    for (let i = 0; i < img.data.length; i += 4) for (let k = 0; k < 3; k++) { const v = img.data[i + k] / 255; img.data[i + k] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); }
-    ctx.putImageData(img, 0, 0);
-    const url = c.toDataURL();
-    rt.dispose(); R.toneMapping = ptm;
+    const px = new Uint8Array(w * h * 4), draw = () => { const prev = R.getRenderTarget(), ptm = R.toneMapping; R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam); R.setRenderTarget(prev); R.toneMapping = ptm; };
+    const pic = () => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), row = w * 4;
+      for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+      // to sRGB (render target is linear)
+      for (let i = 0; i < img.data.length; i += 4) for (let k = 0; k < 3; k++) { const v = img.data[i + k] / 255; img.data[i + k] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); }
+      ctx.putImageData(img, 0, 0); return c.toDataURL();
+    };
+    if (then) { const was = R.getRenderTarget(); R.setRenderTarget(rt); const made = R.compileAsync(scene, cam); R.setRenderTarget(was); made.then(() => { draw(); return R.readRenderTargetPixelsAsync(rt, 0, 0, w, h, px); }).then(() => then(pic())).catch(() => {}).finally(() => rt.dispose()); return null; }
+    draw(); R.readRenderTargetPixels(rt, 0, 0, w, h, px); const url = pic(); rt.dispose();
     return url;
   }
 
@@ -528,7 +529,7 @@ export class UI {
   /** one person on this screen: a mark over his own head, and whoever is outside the picture has his face at its edge */
   _far() {
     const g = this.g, me = g.lone, on = me && this.mode === 'match' && g.camera.near && !g.replay?.playing; if (!on) { if (this.meEl) this._farClear(); return; }
-    const L = this.layers.hud, W = L.clientWidth, H = L.clientHeight, V = this._fv ||= new THREE.Vector3(), cam = g.stage.camera; this.farEls ||= [];
+    const L = this.layers.hud, Z = (this._farZ ||= { n: 0 }); if (Z.n-- <= 0) { Z.n = 45; Z.w = L.clientWidth; Z.h = L.clientHeight; } const W = Z.w, H = Z.h, V = this._fv ||= new THREE.Vector3(), cam = g.stage.camera; this.farEls ||= [];
     if (!this.meEl) { this.meEl = el('div', 'memark', '<b>YOU</b>'); this.meEl.style.setProperty('--pcol', hex(me.color)); L.append(this.meEl); }
     me.center(V); V.y += 1.25; V.project(cam); this.meEl.style.transform = `translate(${((V.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-V.y * 0.5 + 0.5) * H).toFixed(1)}px)`; this.meEl.classList.toggle('calm', g.match.state === 'fight' && g.match.roundT > 4);
     g.fighters.forEach((f, i) => {

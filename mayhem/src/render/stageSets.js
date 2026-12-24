@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import * as GEO from './geo.js';
 import { makeClayMaterial } from './clayMaterial.js';
 import { RNG } from '../core/rng.js';
+import { LITE } from './lite.js';
 import { Pile, ball, cyl, cone, lathe } from './shapes.js';
 
 const V = (x, y) => new THREE.Vector2(x, y), TAU = Math.PI * 2, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
@@ -74,7 +75,7 @@ export class StageSet {
   constructor(id, world) {
     this.id = id; this.w = world; this.K = LOOKS[id]; this.root = new THREE.Group(); this.root.name = 'set'; this.r = new RNG(31 + id.length * 7); this.t = 0; this.joy = 0; this.flames = []; this.shots = [];
     const P = new Pile(), G = new Pile(); SETS[id](this, P, G, this.r); this.folkSeats = this._seats(P);
-    this.root.add(P.mesh({ shadow: true })); if (G.idx.length) this.root.add(G.mesh({ roughness: 0.22, clearcoat: 0.8, bump: 0.1, ...(id === 'volcano' ? { emissive: 1 } : {}) }));
+    this.root.add(P.mesh({ shadow: !LITE.on })); if (G.idx.length) this.root.add(G.mesh({ roughness: 0.22, clearcoat: 0.8, bump: 0.1, ...(id === 'volcano' ? { emissive: 1 } : {}) }));
     if (id === 'volcano') { const m = this.root.children.at(-1).material; m.emissive = new THREE.Color(0xff5a10); m.emissiveIntensity = 1.5; }
     if (this.flames.length) this._flames(); this._folk(); if (id === 'desert') this._worm(); if (id === 'volcano') this._lava();
   }

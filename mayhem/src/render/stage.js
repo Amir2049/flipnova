@@ -118,6 +118,7 @@ export class Stage {
   constructor(canvas, { level = 0, width, height, keep = false } = {}) {
     this.canvas = canvas; this.level = level; const { shadow: sm } = levelAt(level), lite = LITE.on;
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: lite, alpha: !lite, stencil: false, powerPreference: lite ? 'default' : 'high-performance', preserveDrawingBuffer: keep }));      // (keeping the last picture is for screenshots; it costs phones a copy per frame)
+    r.debug.checkShaderErrors = keep;      // asking the driver whether a shader is right makes it finish at once; only the measuring scripts ask
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -136,7 +137,7 @@ export class Stage {
     this.fill = new THREE.DirectionalLight(0xffffff, 0.5);
     this.scene.add(this.hemi, this.key, this.key.target, this.fill);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(250, lite ? 16 : 32, lite ? 10 : 16), new THREE.ShaderMaterial({ ...SkyShader, uniforms: THREE.UniformsUtils.clone(SkyShader.uniforms), side: THREE.BackSide, depthWrite: false, fog: false }));
-    this.sky.renderOrder = -1; this.sky.frustumCulled = false;
+    this.sky.renderOrder = 1e4; this.sky.frustumCulled = false;      // after everything solid: it only fills what is still empty
     this.scene.add(this.sky);
     this.setShadowBounds(14);
 

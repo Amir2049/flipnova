@@ -2,6 +2,7 @@
 // a spot of shine for eyes and glaze. No environment, no boil. The names inside match clayMaterial.js where it matters:
 // dents, squash, stuck-on patches and craters work the same.
 import * as THREE from 'three';
+import { liteSet } from './liteSet.js';
 
 /** one texture for all of the clay (tools/lite.mjs): r, g = height and dirt of the hand-worked clay, b, a = the plain clay's. Grey until it has arrived */
 let _tex = null;
@@ -106,7 +107,8 @@ export const glossOf = (kind, k = {}) => Math.min(1, Math.max(GLOSS[kind] ?? 0.0
 export function liteClay(o, k, clayGlobals, clayCraters) {
   const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(o.color ?? 0xcc8866), vertexColors: !!o.vertexColors }), fx = o.fx || null, world = !!o.worldSpace, craters = !!o.craters && world, baked = !!o.baked;
   const u = { uClayTex: { value: detail() }, uClayScale: { value: (o.scale ?? 2.4) * (k.cavity ? 1 : 0.8) }, uClayBump: { value: 0.012 * k.bump }, uClayMottle: { value: 2 * k.mottle + (k.cavity ? 0.9 * k.cavity : 0) }, uClayWrap: { value: k.wrap }, uClayGloss: { value: glossOf(o.kind || 'clay', k) }, uDetailMul: clayGlobals.uDetailMul };
-  m.userData.clay = u; m.userData.kind = o.kind || 'clay'; m.customProgramCacheKey = () => 'lite2' + (world ? 'w' : '') + (fx ? 'f' : '') + (craters ? 'c' : '') + (baked ? 'b' : '') + (k.cavity ? 'h' : '');
+  m.userData.kind = o.kind || 'clay'; if (!fx && !baked && u.uClayGloss.value < 0.5) return liteSet(m, u, { world, craters, hand: !!k.cavity }, clayCraters);      // everything that is not a fighter and does not shine
+  m.userData.clay = u; m.customProgramCacheKey = () => 'lite2' + (world ? 'w' : '') + (fx ? 'f' : '') + (craters ? 'c' : '') + (baked ? 'b' : '') + (k.cavity ? 'h' : '');
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, fx || {}, craters ? clayCraters : {}); m.userData.shader = sh;
     sh.defines = { ...(sh.defines || {}), ...(world ? { CLAY_WORLD: '' } : {}), ...(baked ? { CLAY_BAKED: '' } : {}), ...(k.cavity ? { CLAY_HAND: '' } : {}), ...(craters ? { CLAY_CRATERS: clayCraters.uCraters.value.length } : {}), ...(fx ? { CLAY_FX: '', CLAY_DENTS: fx.uDents.value.length, CLAY_PATCHES: fx.uPatch.value.length } : {}) };

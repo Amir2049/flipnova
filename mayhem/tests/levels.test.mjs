@@ -14,3 +14,4 @@ test('a tab that was away does not count as a slow device', () => { const A = ne
 test('every level asks for no more than the one above it', () => { for (let i = 1; i < LEVELS.length; i++) for (const k of ['ratio', 'ao', 'msaa', 'shadow']) assert.ok(LEVELS[i][k] <= LEVELS[i - 1][k], LEVELS[i].name + ' ' + k); });
 test('a device so slow that every frame takes half a second still goes down', () => { const cost = [0.5, 0.45, 0.35, 0.12, 0.08], A = new AutoLevel(0); play(A, (l) => cost[l], 40); assert.ok(A.level >= 3, 'level ' + A.level); });
 test('three slow loads far apart change nothing', () => { const A = new AutoLevel(0); for (let i = 0; i < 600; i++) assert.equal(A.feed(i % 150 ? 1 / 60 : 0.6), null); });
+test('a settled phone that grows hot gets the smallest picture', () => { const A = new AutoLevel(1); play(A, () => 1 / 30, 60); assert.ok(A.done && A.half); assert.equal(A.level, 1); play(A, (l) => (l < 4 ? 0.07 : 0.033), 20); assert.equal(A.level, 4); });

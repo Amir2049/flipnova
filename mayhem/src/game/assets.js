@@ -38,11 +38,16 @@ export async function loadGLB(url) {
   return cache.get(url);
 }
 
+/** the faces on the cards, one small file of finished pictures (made by mizan/facepack.mjs): 'titan:0' -> address. Without it they are drawn when they are needed */
+async function loadFaces() {
+  try { const r = await fetch('models/faces.bin'); if (!r.ok) return null; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), L = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); return new Map(Object.entries(L).map(([k, [at, len]]) => [k, URL.createObjectURL(new Blob([new Uint8Array(b, 4 + n + at, len)], { type: 'image/webp' }))])); } catch { return null; }
+}
+
 export class Assets {
   /** first: the fighters the first fight needs (null: all, and every map). The rest comes behind it: see all() */
   async load(onProgress = () => {}, first = null) {
     const keys = first || Object.keys(CHARACTERS), files = ['models/arena.glb', 'models/props.glb', ...keys.map((k) => CHARACTERS[k].file)];
-    let n = 0;
+    let n = 0; const faces = loadFaces();
     const res = await Promise.all(files.map(async (f) => { const g = await loadGLB(f); onProgress(++n / files.length, f); return g; }));
     this.arena = res[0];
     clayify(this.arena.scene, { grass: { kind: 'ground', worldSpace: true, scale: 1.2, craters: true }, earth: { kind: 'ground', worldSpace: true, scale: 0.9, craters: true },
@@ -55,7 +60,7 @@ export class Assets {
     catch (e) { console.warn('world props missing: ' + e.message); }
     this.chars = {};
     keys.forEach((k, i) => { this.chars[k] = res[2 + i]; });
-    this.maps = {}; if (!first) await this.all(); return this;
+    this.maps = {}; this.faces = await faces; if (!first) await this.all(); return this;
   }
   /** whose models are here */
   get here() { return Object.keys(this.chars); }

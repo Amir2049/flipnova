@@ -1,11 +1,12 @@
 // Game orchestrator: fixed-step simulation (120 Hz), render at display rate, match/round flow.
+import { warm, Warmer, calibrate } from '../render/warm.js';
 import { things, sweep } from '../render/sweep.js';
 import { FLOOR } from './floor.js';
 import { pickPowerup } from './powerups.js';
 import { KilnJars } from './kiln.js';
 import * as THREE from 'three';
 import * as GEO from '../render/geo.js';
-import { solid } from '../render/lite.js';
+import { solid, liteChoice, markSlow } from '../render/lite.js';
 import { LEVELS, AutoLevel, levelOf } from '../render/levels.js';
 import { LITE } from '../render/lite.js';
 import { Stage } from '../render/stage.js';
@@ -79,7 +80,8 @@ export class Game {
     this.minis = new MiniBook(); this.album.book = this.workshop.book = this.minis; this.practice = false; this.belly = new Belly(); this.belt = new Belt(); this.belt.open = (c) => this.workshop.open(c); this.workshop.belt = this.belt; this.beltMesh = new BeltMesh(); this.couch = null;      // couch: who wears it among the people on this screen
   }
 
-  async init(onProgress) {
+  /** before: what the first picture will show (the title), done while the loading bar is still there */
+  async init(onProgress, before = null) {
     await initPhysics();
     if (this.settings.ode) {      // ?ode=1: fighters on Ballistica's spaz body in ODE (public/ode/ode.wasm)
       const res = await fetch(`${import.meta.env?.BASE_URL ?? '/'}ode/ode.wasm`);
@@ -106,12 +108,28 @@ export class Game {
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
     this._last = performance.now();
+    before?.(); await this.warm(); if (before && this.auto && !this._known()) await this._measure(); this._last = performance.now();
     if (!this.opts.noLoop) requestAnimationFrame((t) => this._raf(t));
     return this;
   }
 
   /** who has to be here before the first fight can start: you, whoever has the belt, and a few more */
   _firstCast() { const s = this.net?._slot(), me = s ? s.mix || Object.keys(CHARACTERS)[s.char] : 'titan', L = new Set([me, this.belt.rival.key].flatMap((k) => PARTS.map((p) => partOf(k, p)))); for (const k of ['titan', 'croco', 'robot', 'relampago']) if (L.size < 4) L.add(k); return [...L]; }
+  /** the shaders of the first picture now, all the others behind the title (render/warm.js). all: every one now (the measuring scripts) */
+  async warm(all = false) {
+    if (!this._warmer) { if (this.match) this.frame(1 / 60, false); await warm(this.stage); this._warmer = new Warmer(this.stage, this.assets.character(this.assets.here[0])); }
+    if (all) for (let i = 0; i < 2000 && this._warmer.left; i++) { this._warmer.step(8); this.stage.render(0, 0); if (i % 8 === 7) await new Promise((ok) => setTimeout(ok, 10)); }
+  }
+  /** this device found its level another day */
+  _known() { try { return localStorage.getItem(LITE.on ? 'mayhem.level2.light' : 'mayhem.level2') !== null; } catch { return false; } }
+  _keep(l) { try { localStorage.setItem(LITE.on ? 'mayhem.level2.light' : 'mayhem.level2', l); } catch { /* private mode */ } }
+  /** the first level for this device, measured (render/warm.js). A computer that cannot hold even the plain full picture starts again, once, with the light one */
+  async _measure() {
+    try {
+      const { level, ms } = await calibrate(this.stage, this.stage.level, LEVELS.length - 1); this.gpu = { level, ms: +ms.toFixed(1) }; this._keep(level); this.auto = new AutoLevel(level); if (level === LEVELS.length - 1 && ms > 30) this.auto.half = true;
+      if (!LITE.on && level >= 3 && ms > 14 && liteChoice.get() === 'auto' && !/[?&]lite=/.test(location.search) && !sessionStorage.getItem('mayhem.again')) { sessionStorage.setItem('mayhem.again', '1'); markSlow(); location.reload(); await new Promise(() => {}); }
+    } catch (e) { console.warn('measure: ' + e.message); }
+  }
   /** a moment when a hiccup hurts nobody: not in the middle of somebody's fight */
   calm(hurry) { return new Promise((ok) => { const look = () => (hurry() || !(this.match?.state === 'fight' && !this.attract) ? ok() : setTimeout(look, 250)); setTimeout(look, 30); }); }
 
@@ -161,9 +179,9 @@ export class Game {
   }
 
   /** 'auto' starts from what this device settled on last time (phones: light, computers: high) and follows the frame times */
-  _firstLevel() { const S = this.settings; if (S.graphics !== 'auto') return levelOf(S.graphics); let v = null; try { v = localStorage.getItem(LITE.on ? 'mayhem.level.light' : 'mayhem.level'); } catch { /* private mode */ } return v !== null && LEVELS[+v] ? +v : LITE.on ? ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 1) : 0; }
+  _firstLevel() { const S = this.settings; if (S.graphics !== 'auto') return levelOf(S.graphics); let v = null; try { v = localStorage.getItem(LITE.on ? 'mayhem.level2.light' : 'mayhem.level2'); } catch { /* private mode */ } return v !== null && LEVELS[+v] ? +v : LITE.on ? ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 1) : 0; }
   setGraphics(name, save = true) { this.settings.graphics = name; const l = this._firstLevel(); this.auto = name === 'auto' ? new AutoLevel(l) : null; if (l !== this.stage.level) this.stage.setLevel(l); if (save) this.saveFeel(); }
-  _watch(ms) { const l = this.auto?.feed(ms / 1000); if (l == null) return; this.stage.setLevel(l); this.log('graphics', { level: LEVELS[l].name }); try { localStorage.setItem(LITE.on ? 'mayhem.level.light' : 'mayhem.level', l); } catch { /* private mode */ } }
+  _watch(ms) { const l = this.auto?.feed(ms / 1000); if (l == null) return; this.stage.setLevel(l); this.log('graphics', { level: LEVELS[l].name }); this._keep(l); }
 
   later(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
   hitStop(s) { this.hitStopT = Math.max(this.hitStopT, s); }
@@ -641,7 +659,7 @@ export class Game {
   // ------------------------------------------------------------------ frame
   _raf(now) {
     requestAnimationFrame((t) => this._raf(t)); if (this._skip(now)) return;
-    const real = this._beat(Math.min(0.1, (now - this._last) / 1000));
+    const real = this._beat(Math.min(0.1, Math.max(0, (now - this._last) / 1000)));      // (after a long load the clock of a picture may lie before "last")
     if (!this.manual && !(LITE.on && this._idle())) this._watch(now - this._last);
     this._last = now;
     if (this.net?.on) { this.net.raf(now); return; }
@@ -655,7 +673,7 @@ export class Game {
    */
   _skip(now) {
     const P = (this._pace ||= { last: now, gap: 1000 / 60, n: 0 }), d = now - P.last; P.last = now; if (d > 3 && d < 60) P.gap += (Math.min(P.gap * 1.5, d) - P.gap) * (d < P.gap ? 0.2 : 0.02);      // the screen's own rhythm: the short gaps tell it
-    let k = Math.max(1, Math.ceil(11 / P.gap - 0.1)); if (this.auto?.half) k *= 2; if (LITE.on && this._idle()) k = Math.max(k, Math.round(33.3 / P.gap)); P.n++; if (P.n < k) return true; P.n = 0; return false;
+    let k = Math.max(1, Math.ceil(11 / P.gap - 0.1)); if (this.auto?.half) { if (now - (P.at || 0) < Math.max(2 * k * P.gap, 33) * 0.8) return true; P.at = now; P.n = 0; return false; } if (LITE.on && this._idle()) k = Math.max(k, Math.round(33.3 / P.gap)); P.n++; if (P.n < k) return true; P.n = 0; return false;
   }
   /** a screen that draws 60 (or 30) times a second gets exactly one (two) steps a picture, whatever the clock jitters */
   _beat(real) { const a = (this._mean = (this._mean ?? 1 / 60) + (Math.min(real, 0.05) - (this._mean ?? 1 / 60)) * 0.06), k = Math.round(a * 60), n = Math.round(real * 60); return k >= 1 && Math.abs(a * 60 - k) < 0.03 * k && n >= 1 && Math.abs(real * 60 - n) < 0.35 ? n / 60 : real; }
@@ -709,6 +727,7 @@ export class Game {
   render(real) {
     this.stage.finish.uniforms.uGain.value.setScalar(1 + this.stage.flash * 0.35);
     clayGlobals.uBoilAmp.value = this.settings.boil ? 0.0012 : 0;
+    if (this._warmer?.left && !this.opts.keep && (this.attract || this.match?.state !== 'fight')) this._warmer.step(this.attract ? 2 : 1);      // shaders for later, where a hiccup hurts nobody
     const ahead = this._acc > 0.002 && !this.net?.on && !this.paused && !this.replay.playing && this.match; if (ahead) this._ahead(1); this.stage.render(real, this.time, this.settings.boil ? 12 : 0); if (ahead) this._ahead(-1);
     if (this._left && this.match?.t > 0.3) { sweep(this._left, this.scene); this._left = null; }
   }

@@ -328,7 +328,7 @@ function noiseTex() {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0, a = 0.55; [8, 16, 32].forEach((p, k) => { const u = x * p / N, w = y * p / N, i = Math.floor(u), j = Math.floor(w), fx = s(u - i), fy = s(w - j), at = (X, Y) => H[k][(Y % p) * p + (X % p)]; v += a * ((at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy); a *= 0.5; }); d.fill(Math.min(255, v * 255), (y * N + x) * 4, (y * N + x) * 4 + 4); }
   _noise = new THREE.DataTexture(d, N, N); _noise.wrapS = _noise.wrapT = THREE.RepeatWrapping; _noise.magFilter = THREE.LinearFilter; _noise.minFilter = THREE.LinearMipmapLinearFilter; _noise.generateMipmaps = true; _noise.needsUpdate = true; return _noise;
 }
-function shallowSea(look) {
+export function shallowSea(look) {
   return new THREE.ShaderMaterial({ fog: true, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uA: { value: new THREE.Color(look.a) }, uB: { value: new THREE.Color(look.b) }, uG: { value: new THREE.Color(look.glow) }, uFlow: { value: look.flow }, uScale: { value: look.scale / 8 }, uGlow: { value: look.glowAmt }, uN: { value: noiseTex() } }]),
     vertexShader: `varying vec2 vP;
       #include <fog_pars_vertex>

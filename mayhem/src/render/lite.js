@@ -10,7 +10,11 @@ const KEY = 'mayhem.lite', ls = (f) => { try { return f(localStorage); } catch {
 /** ?lite=1|0, then what the player chose, then what this device is */
 export function chooseLite(q = new URLSearchParams(''), only = false) {
   const ask = q.get('lite'), own = ls((s) => s.getItem(KEY)), touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  LITE.only = only; LITE.on = only || (ask !== null ? ask === '1' : own === '1' || own === '0' ? own === '1' : touch || slow()); if (LITE.on) cheapChunks(); return LITE.on;
+  LITE.only = only; LITE.on = only || (ask !== null ? ask === '1' : own === '1' || own === '0' ? own === '1' : touch || slow() || (!q.get('mizan') && painted())); if (LITE.on) cheapChunks(); return LITE.on;
+}
+/** no graphics chip at all: the processor paints every dot (an old computer, a remote desktop, a browser with acceleration switched off) */
+function painted() {
+  try { const g = document.createElement('canvas').getContext('webgl2'), x = g?.getExtension('WEBGL_debug_renderer_info'), n = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : ''; g?.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(n); } catch { return false; }
 }
 /** the player's own choice (settings), or null: up to the device */
 export const liteChoice = { get: () => { const v = ls((s) => s.getItem(KEY)); return v === '1' ? 'light' : v === '0' ? 'full' : 'auto'; }, set: (v) => ls((s) => (v === 'auto' ? s.removeItem(KEY) : s.setItem(KEY, v === 'light' ? '1' : '0'))) };

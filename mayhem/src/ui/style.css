@@ -96,7 +96,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .help { font-weight: 700; line-height: 1.7; font-size: 16px; }
 .help kbd { font-family: 'Lilita One'; background: var(--cream2); border-radius: 8px; padding: 1px 8px 3px; box-shadow: 0 3px 0 rgba(58,36,24,.3); }
 .help .credits { margin-top: 14px; font-size: 11.5px; line-height: 1.45; font-weight: 600; opacity: .75; }
-.loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; background: #9fd3f2; pointer-events: auto; font-family: 'Lilita One'; font-size: 28px; color: var(--ink); }
+.loading { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; flex-direction: column; background: #9fd3f2; pointer-events: auto; font-family: 'Lilita One'; font-size: 28px; color: var(--ink); }
 .loading .pb { width: 320px; height: 26px; border-radius: 14px; background: var(--cream); box-shadow: var(--clay-shadow); margin-top: 18px; overflow: hidden; }
 .loading .pb i { display: block; height: 100%; width: 0; background: var(--red); border-radius: 14px; }
 

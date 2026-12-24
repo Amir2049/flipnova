@@ -11,19 +11,22 @@ export const LEVELS = [
 ];
 /** the same five steps for the light picture (lite.js): it has no filters to leave out, so they are fewer dots and a shadow drawn less often */
 const LIGHT = [
-  { name: 'high', ratio: 1.75, shadow: 1024, every: 1 }, { name: 'medium', ratio: 1.4, shadow: 1024, every: 2 }, { name: 'light', ratio: 1.15, shadow: 1024, every: 2 },
+  { name: 'high', ratio: 1.75, shadow: 1024, every: 2 }, { name: 'medium', ratio: 1.4, shadow: 1024, every: 2 }, { name: 'light', ratio: 1.15, shadow: 1024, every: 2 },
   { name: 'low', ratio: 0.9, shadow: 512, every: 3 }, { name: 'lowest', ratio: 0.7, shadow: 512, every: 4 },
 ];
 export const levelAt = (i) => (LITE.on ? LIGHT : LEVELS)[i];
 export const levelOf = (name) => Math.max(0, LEVELS.findIndex((l) => l.name === name));
 
-const WINDOW = 1.5, SLOW = 1 / 42, CRAWL = 1 / 22, SMOOTH = 1 / 56, CALM = 12, HICCUP = 0.3, AWAY = 2.5;
+const WINDOW = 0.9, SLOW = 1 / 42, CRAWL = 1 / 22, SMOOTH = 1 / 56, CALM = 20, HICCUP = 0.3, AWAY = 2.5;
 export class AutoLevel {
-  constructor(level = 1) { this.level = level; this.best = 0; this.done = false; this.heavy = 0; this._reset(); this.calm = 0; this.useless = 0; this.before = 0; this.trial = 0; this.from = level; this.half = false; }      // half: it cannot hold the full rate whatever is left out. A steady half looks better than a stumbling whole
+  constructor(level = 1) { this.level = level; this.best = 0; this.done = false; this.heavy = 0; this._reset(); this.calm = 0; this.useless = 0; this.before = 0; this.trial = 0; this.from = level; this.half = false; this.low = 0; }      // half: it cannot hold the full rate whatever is left out. A steady half looks better than a stumbling whole
   _reset() { this.t = 0; this.n = 0; }
   /** one drawn frame that took dt seconds; returns the new level when it changes, else null */
   feed(dt) {
-    if (this.done) return null; if (!(dt > 0) || dt > AWAY) { this._reset(); return null; }       // the tab was away
+    if (!(dt > 0) || dt > AWAY) { this._reset(); return null; }       // the tab was away
+    if (this.done) {      // settled; but a phone that has grown hot may fall under a steady half: then the smallest picture at once
+      if (dt > HICCUP) return null; this.t += dt; this.n++; if (this.t < WINDOW) return null; const slow = this.t / this.n > CRAWL; this._reset(); this.low = slow ? this.low + 1 : 0; if (this.low < 3 || this.level >= LEVELS.length - 1) return null; this.low = 0; return this._to(LEVELS.length - 1);
+    }
     if (dt > HICCUP) { if (++this.heavy < 3) { this._reset(); return null; } }                    // once: something loaded. Again and again: this device really is that slow
     else this.heavy = Math.max(0, Math.min(this.heavy, 6) - 0.1);
     this.t += dt; this.n++; if (this.t < WINDOW) return null; const avg = this.t / this.n; this._reset(); if (this.trial > 0) this.trial--;
@@ -36,7 +39,7 @@ export class AutoLevel {
       if (this.level >= LEVELS.length - 1) { this.done = this.half = true; if (!LITE.on) markSlow(); return null; } if (!this.useless) this.from = this.level; this.before = avg; return this._to(Math.min(LEVELS.length - 1, this.level + (avg > CRAWL ? 2 : 1)));
     }
     this.useless = 0; this.calm = avg < SMOOTH ? this.calm + 1 : 0;
-    if (this.calm >= CALM && this.level > this.best) { this.calm = 0; this.trial = 4; return this._to(this.level - 1); }
+    if (this.calm >= CALM && this.level > this.best) { this.calm = 0; this.trial = 7; return this._to(this.level - 1); }
     return null;
   }
   _to(l) { if (l === this.level) return null; this.level = l; return l; }
