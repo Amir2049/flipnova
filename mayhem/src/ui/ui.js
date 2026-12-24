@@ -122,7 +122,7 @@ export class UI {
   setNav(buttons, cols = 0) { this.nav = { buttons, i: 0, cols }; this._focus(); }
   _focus() { if (!this.nav) return; this.nav.buttons.forEach((b, i) => b.classList.toggle('focus', i === this.nav.i)); this.nav.buttons[this.nav.i]?.onfocusnav?.(); }
   _navStep(E) {
-    if (!this.nav) return; const now = performance.now(); if (now < (this.hushUntil || 0)) { if (E.some((e) => e.left || e.right || e.up || e.down || e.ok)) this.hushUntil = now + 500; return; }      // hands still fighting: wait until they rest
+    if (!this.nav) return; const now = performance.now(); if (now < (this.hushUntil || 0)) { if (E.some((e) => e.left || e.right || e.up || e.down || e.ok)) this.hushUntil = now + 750; return; }      // hands still fighting: wait until they rest
     for (const e of E) {
       if (this.nav.rows) {                                           // rows of different lengths (the workshop)
         const N = this.nav, R = N.rows, b = N.buttons[N.i]; let r = R.findIndex((x) => x.includes(b)), c = R[r].indexOf(b); const n = R[r].length, r0 = r, c0 = c;

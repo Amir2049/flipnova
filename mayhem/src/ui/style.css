@@ -481,3 +481,4 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 @media (max-height: 500px) { .mgo { margin-top: 8px; font-size: 12px; } .mgo kbd { font-size: 11.5px; } }
 /* the number that decides a game is the biggest thing on a card */
 .minihud .lives .mscore { color: var(--ink); text-shadow: none; font-size: 22px; line-height: 1; } @media (max-height: 500px) { .minihud .lives .mscore { font-size: 17px; } }
+.panel .row-btns .btn.focus::before, .netpanel .btn.focus::before { content: none; } .gamespanel .netsub { max-width: none; } .beltres .board { margin: 4px auto 10px; }
