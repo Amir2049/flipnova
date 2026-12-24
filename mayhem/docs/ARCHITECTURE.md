@@ -75,3 +75,10 @@ Two to four friends, plus up to 2 bots while there is room. No server of ours. W
 - `arena.slabs` exists only on a stage; everything else asks `arena.slabs?.`. Map ids `cake`, `volcano`, `jelly`, `ice`, `moon`, `desert` have no json and no glb.
 - A bot looks at the ground with `arena.eyes = true` (`edgeDistance` and `inside` then count shaking slabs as gone). Set only inside `Bot.step`.
 - `game.forceStage = id` pins the map of a mode on the breaking stages in tests.
+
+## Mini games and the light picture (8.0)
+- `src/game/minis.js` (render-free): the twenty games as data, the stars, the cards, who picks. `game.mini` is the entry being played or null; `settings.mini` its key, `settings.mode` the rules class under it. `game._nextParty(key)` builds the next round and carries the stars over. `match.t`/`match.set`: the card before a game, and who has pressed (`_ready`).
+- `src/game/miniBook.js`: which games this device has won (`mayhem.minis`); `workshop.js` opens parts by it, `album.js` the midnight colour.
+- `src/ui/miniUi.js`: card, star board, picking, list of games, MY FIGHTER, `startMinis()` (PLAY) and `tryGame(key)` (practice of one).
+- Online the host sends the order of games and the first one; picks travel in the same stream as the buttons (`{ k: 'pick' }`).
+- `src/render/lite.js`: whether this device gets the light picture (phones, `?lite=1`, or a device that proved too slow last time). Looks only. Never read `LITE` in rules.

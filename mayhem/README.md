@@ -1,14 +1,11 @@
 # Project Mayhem: Clay World
 
 A claymation arena-brawl party game for 1–4 local players (keyboard ×2, gamepads, bots) or up to four friends online, in the browser.
-**Take THE BELT, keep it, send it to a friend.** Win one fight and you wear it; then everybody comes for it, and a link lets a friend fight your fighter for it.
-**Break the world.** Six stages of clay slabs that crack, fall and grow back: a cake, a volcano, a jelly, an iceberg, the moon, a worm's desert. Eight of the classic modes travel through them too, a new one every round.
-**FEED THE BEAST** is the main game: a hungry beast lives under the island. Knock people off, or throw them in when he lays his chin on the rim and opens wide (that counts double). First to seven bites wins. Eaten? He spits you out where you point, onto their heads.
-**Three more games with the beasts:** BE THE BEAST (everybody has a turn as the monster), BEAST WISHES (six beasts want six different things; the fights for the belt are played like this) and RAISE YOUR BEAST (feed an egg, then ride what hatched).
-Your clay is your size: hits knock lumps off, run over lumps and they stick to you, reach 20 and you are a giant for a while. GRAB a giant to climb him and punch his head; GRAB just before a fist lands to catch it.
-A blow that floors you can take your **head** off: it flies, rolls and goes on shouting, and whoever puts it on has your big move, once.
-In the **CLAY WORKSHOP** you build your own fighter from the head, body, arms and legs of any of the thirteen (28,561 of them before colours), keep three, and play them anywhere, online too.
-**GIANT ROAD** is for one to four players against thirteen giants in a row, each with a rule of his own, with medals to better. It is under MORE, with the mini games and 28 classic modes.
+**MINI GAMES, and nothing else.** One press on PLAY and four fighters are in: twenty different games of about half a minute each. A card says what to do, one of you wins a star, whoever is last picks the next game from three cards, and the first with three stars takes **THE BELT**.
+The games: grab gems, throw people into the beast's mouth, be the beast, hold the lamp, hot potato, sumo, clay hockey, freeze tag, bomb rain, paint the ground, and ten more.
+You wear the belt until somebody takes it, and a link lets a friend fight your fighter for it. Up to four friends play the same thing online.
+Every game you win for the first time opens the parts of another creature: build your own fighter from the head, body, arms and legs of thirteen (28,561 of them before colours).
+Phones get a light picture of their own: about a sixth of the triangles, no filters, the same rules.
 
 ```bash
 cd mayhem
@@ -37,7 +34,7 @@ npm run build      # static build in dist/
 - **Ported from Ballistica (MIT code only, no assets)**: the bot AI, the group camera, the five bomb types (normal, ice, sticky, impact, land mine) and all nine power-ups (triple bombs, ice/sticky/impact bombs, land mines, boxing gloves, shield, health, curse) with their original numbers. Details in `docs/ENGINE_DECISION.md`.
 - **Physics** (Rapier at 120 Hz): ragdoll knock-outs, carrying and throwing, bomb blasts, hit-stop, and slow motion on the final knock-out.
 - **Sound**: 33 licensed SFX events with variants, built from CC0/CC-BY recordings by `tools/audio/build_audio.py`. **There is no music.** Sources are listed in `docs/AUDIO_LICENSES.md`.
-- **MIZAN** (`mizan/`): automated play and inspection: smoke matches, 119 gameplay scenarios, the Clay Visual Inspector, and video recording with the game's real audio.
+- **MIZAN** (`mizan/`): automated play and inspection: smoke matches, 131 gameplay scenarios, the Clay Visual Inspector, and video recording with the game's real audio.
 
 ## Docs
 - `docs/ENGINE_DECISION.md`: why Three.js + Rapier and not Ballistica.
