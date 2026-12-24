@@ -9,10 +9,10 @@ import { Feast, FEAST } from './feast.js';
 /** win: points; say/how: on the screen; person: what somebody in his mouth is worth */
 export const WISH = {
   worm: { id: 'face', win: 13, person: 1, say: 'HE WANTS THAT ONE!', how: 'throw in whoever he thinks of: 3 points', wanted: 3, time: 15, safe: 1 },
-  dragon: { id: 'people', win: 7, person: 1, say: 'HE WANTS PEOPLE!', how: 'throw them in his mouth' },
+  dragon: { id: 'people', win: 6, person: 1, say: 'HE WANTS PEOPLE!', how: 'throw them in his mouth' },
   angler: { id: 'lamp', win: 24, person: 2, say: 'SHE WANTS HER LAMP!', how: 'hold it: a point every second', r: 1.0, grace: 0.55 },
   walrus: { id: 'fish', win: 12, person: 1, say: 'HE WANTS FISH!', how: 'carry them to his open mouth', n: 7, carry: 3, r: 0.95, every: 1.1, give: 2.5, each: 0.16 },
-  alien: { id: 'dance', win: 36, person: 2, say: 'HE WANTS A DANCE!', how: 'be alone in the light', r: 1.75, beat: 0.5, speed: 1.15 },
+  alien: { id: 'dance', win: 25, person: 2, say: 'HE WANTS A DANCE!', how: 'be alone in the light', r: 1.75, beat: 0.5, speed: 1.15 },
   toad: { id: 'flies', win: 24, person: 1, say: 'HE WANTS FLIES!', how: 'catch them, the golden one counts 3', n: 6, r: 0.85, every: 1.0, gold: 13, golden: 3 },
 };
 const TAU = 6.283185307179586, clampTo = (v, m) => (v > m ? m : v < -m ? -m : v);

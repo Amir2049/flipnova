@@ -1,7 +1,7 @@
 // The sisters of FEED THE BEAST on the screen: points on the cards, whose turn it is, and one line of help while somebody learns.
 import * as THREE from 'three';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-const KIN = new Set(['bebeast', 'wishes']), hex = (c) => '#' + (c?.getHex ? c.getHex() : c ?? 0xffffff).toString(16).padStart(6, '0');
+const KIN = new Set(['bebeast', 'wishes', 'raise']), hex = (c) => '#' + (c?.getHex ? c.getHex() : c ?? 0xffffff).toString(16).padStart(6, '0');
 
 export const beastUi = {
   beastMode() { return KIN.has(this.g.settings.mode); },
@@ -31,6 +31,14 @@ export const beastUi = {
     this.timerEl.classList.toggle('starve', R.starving); const me = this._onlyMe(); if (this.wSeen === undefined) { try { this.wSeen = JSON.parse(localStorage.getItem('mayhem.wishes')) || {}; } catch { this.wSeen = {}; } if (typeof this.wSeen !== 'object') this.wSeen = {}; } if (!me || this.g.attract || this.g.match.state !== 'fight') return this._ftip('');
     const S = this.wSeen, id = R.W.id, k = (x) => `<kbd>${this.keyFor(x)}</kbd>`, n = R.load?.(me) || 0; if (R.wT !== undefined || (S[id] || 0) < 2) { if (R.wT === undefined) { S[id] = (S[id] || 0) + 1; try { localStorage.setItem('mayhem.wishes', JSON.stringify(S)); } catch { /* private mode */ } } R.wT = (R.wT || 0) + dt; } if (!me.alive || !(R.wT < 22)) return this._ftip('');
     this._ftip({ face: R.wanted === me ? 'HE WANTS <i>YOU</i>: STAY AWAY FROM THE EDGE' : `${k('punch')} KNOCK IN THE ONE WITH THE ARROW: <i>3 POINTS</i>`, people: `${k('punch')} KNOCK THEM OFF THE ISLAND: HE EATS THEM`, lamp: R.lamp?.on === me ? 'KEEP IT! EVERY SECOND IS A POINT' : R.lamp?.on ? `${k('punch')} HIT WHOEVER HAS THE LAMP` : `${k('move')} RUN INTO THE LAMP TO PICK IT UP`, fish: n ? (R.B.mode === 'wide' ? 'RUN TO HIS MOUTH, <i>BUT NOT INTO IT</i>' : 'WAIT FOR HIS MOUTH, YOU CAN CARRY 3') : `${k('move')} RUN OVER THE FISH TO PICK THEM UP`, dance: R.spotL?.on === me ? 'KEEP DANCING! PUSH THE OTHERS OUT' : `${k('move')} INTO THE LIGHT: <i>ONLY ALONE COUNTS</i>`, flies: `${k('move')} RUN THEM DOWN, THE GOLDEN ONE IS WORTH 3` }[id]);
+  },
+  /** RAISE YOUR BEAST: how big he is */
+  _raiseHud(R, dt) {
+    this.g.fighters.forEach((f, i) => { const c = this.cards[i]; if (!c) return; const n = R.mass(f), K = c.querySelector('.kin'); if (+c.dataset.kn !== n) { const was = +(c.dataset.kn || 0); c.dataset.kn = n; const b = K.querySelector('b'); b.textContent = n; let u = K.querySelector('u'); if (!u) { K.querySelector('span').innerHTML = '<u><i></i></u>'; u = K.querySelector('u'); K.classList.add('way'); } u.firstChild.style.width = Math.min(100, n / 36 * 100) + '%'; b.classList.remove('new', 'less'); void b.offsetWidth; b.classList.add(n >= was ? 'new' : 'less'); } c.classList.toggle('lead', R.top === f); });
+    const me = this._onlyMe(), k = (x) => `<kbd>${this.keyFor(x)}</kbd>`; if (this.rSeen === undefined) { try { this.rSeen = JSON.parse(localStorage.getItem('mayhem.raise')) || {}; } catch { this.rSeen = {}; } if (typeof this.rSeen !== 'object') this.rSeen = {}; } if (!me || !me.alive || this.g.attract || this.g.match.state !== 'fight') return this._ftip('');
+    const S = this.rSeen, n = (x) => S[x] || 0, done = (x) => { S[x] = n(x) + 1; try { localStorage.setItem('mayhem.raise', JSON.stringify(S)); } catch { /* private mode */ } }, fed = R.fed.get(me), extra = R.clay.get(me).base > 9, id = R.phase === 'raise' ? (n('feed') < 3 ? (extra ? 'feed' : 'pick') : n('raid') < 1 && R.t > 14 ? 'raid' : '') : R.phase === 'fight' ? (n('bite') < 3 ? 'bite' : n('tail') < 2 ? 'tail' : '') : '';
+    if (fed !== this.rFed) { if (fed > (this.rFed || 0) && n('feed') < 3) { this.rN = (this.rN || 0) + 1; if (this.rN >= 4) { this.rN = 0; done('feed'); } } this.rFed = fed; } if (id === 'raid' || id === 'tail') { this.rT = (this.rT || 0) + dt; if (this.rT > 7) { this.rT = 0; done(id); } } const C = me.stats.chomps || 0; if (C !== this.rC) { if (C > (this.rC || 0) && id === 'bite') done('bite'); this.rC = C; }
+    this._ftip({ pick: `${k('punch')} KNOCK CLAY OFF THEM AND RUN OVER IT`, feed: `CARRY IT TO THE EGG IN <i>YOUR COLOUR</i>: STAND BESIDE IT`, raid: `${k('punch')} THEIR BEAST SPITS OUT CLAY TOO`, bite: `${k('punch')} BITE A PIECE OFF THEM`, tail: 'BITE THEM FROM BEHIND: <i>TWICE AS MUCH</i>' }[id] || '');
   },
   _turnTip(R, dt) {
     const g = this.g, me = this._onlyMe(); if (this.kSeen === undefined) { try { this.kSeen = JSON.parse(localStorage.getItem('mayhem.bebeast')) || {}; } catch { this.kSeen = {}; } if (typeof this.kSeen !== 'object') this.kSeen = {}; }

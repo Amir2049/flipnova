@@ -59,6 +59,7 @@ export class Colossus extends RulesBase {
   get respawns() { return true; }
   get respawnTime() { return COL.respawn; }
   get length() { return COL.length; }
+  get cap() { return COL.cap; }
   get powerups() { return false; }
   get kiln() { return false; }
   get traits() { return false; }
@@ -204,7 +205,7 @@ export class Colossus extends RulesBase {
     this.events.push({ type: 'well', n });
   }
   _lumps(dt) {
-    const F = this.fighters.filter((f) => f.alive && f.state === 'normal' && !f.heldBy && !f.colossus && this.rising?.f !== f && this.n(f) < COL.cap);      // a colossus is full: what comes off him stays off
+    const F = this.fighters.filter((f) => f.alive && f.state === 'normal' && !f.heldBy && !f.colossus && this.rising?.f !== f && this.n(f) < this.cap);      // a colossus is full: what comes off him stays off
     for (let i = this.lumps.length - 1; i >= 0; i--) {
       const L = this.lumps[i]; L.age += dt;
       if (L.age > COL.grace && (L.landed || L.vy < 0)) {
@@ -218,7 +219,7 @@ export class Colossus extends RulesBase {
         if (best) {
           const c = best.center(), dx = c.x - L.x, dy = c.y - 0.2 - L.y, dz = c.z - L.z, d = Math.hypot(dx, dy, dz) || 1, s = Math.min(d, COL.zip * dt);
           L.x += dx / d * s; L.y += dy / d * s; L.z += dz / d * s; L.landed = false; L.vx = L.vz = 0; L.vy = -0.01;
-          if (d < COL.take) { this.lumps.splice(i, 1); this._take(best, L); if (this.n(best) >= COL.cap) F.splice(F.indexOf(best), 1); }
+          if (d < COL.take) { this.lumps.splice(i, 1); this._take(best, L); if (this.n(best) >= this.cap) F.splice(F.indexOf(best), 1); }
           continue;
         }
       }

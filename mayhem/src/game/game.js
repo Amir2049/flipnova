@@ -217,7 +217,7 @@ export class Game {
     this.fighters.forEach((f, i) => {
       f.lives = m.rules.lives ?? this.settings.lives;
       f.celebrate = false;
-      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0, saves: 0, yanks: 0, lumps: 0, chips: 0, giants: 0, teeth: 0, wishes: 0, toppled: 0 }; f.borrowMove(null); f.outT = 0;
+      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0, saves: 0, yanks: 0, lumps: 0, chips: 0, giants: 0, teeth: 0, wishes: 0, fed: 0, chomps: 0, toppled: 0 }; f.borrowMove(null); f.outT = 0;
       const sp = m.rules.spawnFor(f), p = sp ? new THREE.Vector3(sp.x, 0, sp.z) : spawns[(i + (m.rules.clayRules ? m.round - 1 : 0)) % spawns.length];      // COLOSSUS: the corners go round, one place a round
       f.spawn(p, Math.atan2(-p.x, -p.z));
       m.rules.onSpawned?.(f);

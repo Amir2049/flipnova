@@ -20,7 +20,7 @@ function env(points, extra = {}) {
 const run = (R, secs, ctx = {}) => { let r; for (let i = 0; i < Math.round(secs * 120) && !r; i++) r = R.step(1 / 120, ctx); return r; };
 
 test('every mode has a label, a kind and its own map', () => {
-  assert.equal(MODE_KEYS.length, 31); assert.equal(MODE_KEYS[0], 'feast');      // the main game comes first (the lobby counts on it)
+  assert.equal(MODE_KEYS.length, 32); assert.equal(MODE_KEYS[0], 'feast');      // the main game comes first (the lobby counts on it)
   for (const k of MODE_KEYS) assert.ok(MODES[k].map, k);
   for (const k of MODE_KEYS) assert.ok(['ffa', 'team', 'coop'].includes(MODES[k].kind), k);
 });

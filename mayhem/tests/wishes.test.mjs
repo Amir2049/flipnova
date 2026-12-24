@@ -19,8 +19,8 @@ test('wishes: GOBBLER wants the leader: he counts three, anybody else one, and w
   const { g, F, run, push } = world('worm'); const [a, b, c] = F; g.pts.set(b, 4); run(0.1); assert.equal(g.wanted, b); push(b, a); run(0.1); assert.equal(g.pts.get(a), 3); assert.equal(g.wanted, null); push(c, a); run(0.1); assert.equal(g.pts.get(a), 4);
   run(3); assert.ok(g.wanted && g.wanted !== b, 'never the same one twice'); const w = g.wanted, n = g.pts.get(w); g.nextOpen = 99; run(WISH.worm.time + 0.2); assert.equal(g.pts.get(w), n + 1);
 });
-test('wishes: CINDER wants people, and seven are enough', () => {
-  const { g, F, run, push } = world('dragon'); const [a, b] = F; g.pts.set(a, 6); push(b, a); const r = run(0.2); assert.equal(r?.winner, a); assert.equal(r.how, 'wish');
+test('wishes: CINDER wants people, and six are enough', () => {
+  const { g, F, run, push } = world('dragon'); const [a, b] = F; g.pts.set(a, 5); push(b, a); const r = run(0.2); assert.equal(r?.winner, a); assert.equal(r.how, 'wish');
 });
 test('wishes: fish are picked up, three at most, dropped by a blow, and a point each at his open mouth', () => {
   const { g, F, run } = world('walrus'); const [a, b] = F; g.nextOpen = 99; F.forEach((f, i) => (f.p = { x: 0, y: 9, z: i })); const nap = () => (g.nextOpen = 99); run(9, nap); assert.ok(g.things.filter((o) => o.lies).length >= 5);

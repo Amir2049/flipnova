@@ -103,6 +103,26 @@ const SCENARIOS = {
       S.fresh({ mode: 'bebeast', stage: st }); const G = MIZAN.game, R = G.match.rules; S.run(0.1); const r = R.rider, o = S.f(0) === r ? S.f(1) : S.f(0), i = o === S.f(0) ? 0 : 1; S.run(3.2); R.B.a = Math.PI; R.B.cool = 0; o.invuln = 0; o.gripN = 99; const q = R.biteAt(d); S.place(i, q.x, q.z, st === 'jelly' ? Math.PI : 0); const hp = o.hp; S.run(0.1); const p0 = S.pos(i); S.hold(1 - i, { grab: true }, 0.1); S.run(R.K.tell + R.K.t + 0.3); const E = S.events().map((e) => e.type), p = S.pos(i);
       out[st] = [R.K.name, E.includes('mode_tell') && E.includes('mode_trick'), R.pts.get(r) > 0 ? 'eaten' : o.dazed || o.state === 'ko' || E.includes('mode_dazed') ? 'dazed' : o.hp < hp ? 'hurt' : Math.hypot(p[0] - p0[0], p[2] - p0[2]) > 0.8 ? 'moved' : 'nothing']; }
     return { ok: Object.values(out).every((x) => x[1] && x[2] !== 'nothing'), detail: JSON.stringify(out) };`,
+  raise_feed: `
+    // clay is carried to your egg; it hatches; a fist gets some out of somebody else's
+    S.fresh({ mode: 'raise', stage: 'cake' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1), N = R.nests.get(a), P = G.colo.feast.pets.get(a); S.place(1, 0, 0, 0); S.place(0, 0.8, 0.8, 0); R.fed.set(a, 0); R.clay.get(a).own = 15; S.run(0.2); const egg = P.egg.visible; S.place(0, N.x, N.z, 0); S.run(2); const fed = R.fed.get(a), born = P.born && !P.egg.visible;
+    S.place(0, 0, 0, 0); const l = Math.hypot(N.ox, N.oz), k = 1.5; S.place(1, N.ox - N.ox / l * k, N.oz - N.oz / l * k, Math.atan2(N.ox, N.oz)); S.run(0.1); S.hold(1, { punch: true }, 0.05); S.run(0.6);
+    return { ok: egg && fed >= 7 && born && R.fed.get(a) === fed - 2, detail: 'egg first ' + egg + ', fed ' + fed + ', hatched ' + born + ', after a fist ' + R.fed.get(a) };`,
+  raise_ride: `
+    // the bell: everybody on his own animal; PUNCH bites clay off whoever is in front; the biggest wins on time
+    S.fresh({ mode: 'raise', stage: 'ice' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0), b = S.f(1); S.run(0.1); R.fed.set(a, 14); R.fed.set(b, 10); R.t = 41.9; let n = 0; while (R.phase !== 'fight' && n++ < 400) S.run(1 / 60); const up = [a, b].every((f) => f.alive && G.colo.feast.pets.get(f).out), sat = a.model.position.y; S.run(0.3); a.invuln = b.invuln = 0;
+    S.place(0, 0, -1, 0); S.place(1, 0, 1, Math.PI); S.run(0.1); const m = R.n(b); S.hold(0, { punch: true }, 0.05); S.run(0.4); const bit = m - R.n(b); R.t = 33.9; S.run(0.4);
+    return { ok: up && sat > 0.5 && bit >= 2 && G.match.state === 'roundEnd' && G.match.winner === a, detail: 'mounted ' + up + ' at ' + sat.toFixed(2) + ' m, bit off ' + bit + ', won by ' + G.match.winner?.name };`,
+  wishes_six: `
+    // each beast pays for what he wants, in the real worlds
+    const out = {}; const go = (st) => { S.fresh({ mode: 'wishes', stage: st }); S.run(0.1); const R = MIZAN.game.match.rules; S.place(1, 0, 0, 0); return R; }, a = () => S.f(0), wait = (f, k = 600) => { let n = 0; while (!f() && n++ < k) S.run(1 / 60); return n < k; };
+    { const R = go('ice'); wait(() => R.things.some((o) => o.lies)); for (let i = 0; i < 40 && R.load(a()) < 1; i++) { const o = R.things.find((q) => q.lies && !q.on); if (o) S.place(0, o.x, o.z, 0); S.run(0.1); } out.fish = R.load(a()) > 0; }
+    { const R = go('jelly'); for (let i = 0; i < 40 && R.lamp.on !== a(); i++) { S.place(0, R.lamp.x, R.lamp.z, 0); S.run(0.1); } S.run(2.2); out.lamp = R.lamp.on === a() && R.pts.get(a()) >= 2; }
+    { const R = go('moon'); for (let i = 0; i < 25; i++) { S.place(1, R.spotL.x > 0 ? -4 : 4, 0, 0); S.place(0, R.spotL.x, R.spotL.z, 0); S.run(0.1); } out.dance = R.pts.get(a()) >= 2; }
+    { const R = go('desert'); wait(() => R.things.length > 1); for (let i = 0; i < 40 && !R.pts.get(a()); i++) { const o = R.things[0]; if (o) S.place(0, o.x, o.z, 0); S.run(0.05); } out.flies = R.pts.get(a()) > 0; }
+    { const R = go('cake'); R.wanted = S.f(1); const b = S.f(1); b.lastHitBy = a(); b.lastHitT = MIZAN.game.time; S.place(1, 0, 30, 0); wait(() => !b.alive, 300); S.run(0.2); out.face = R.pts.get(a()); }
+    { const R = go('volcano'); const b = S.f(1); b.lastHitBy = a(); b.lastHitT = MIZAN.game.time; S.place(1, 0, 30, 0); wait(() => !b.alive, 300); S.run(0.2); out.people = R.pts.get(a()); }
+    return { ok: out.fish && out.lamp && out.dance && out.flies && out.face === 3 && out.people === 1, detail: JSON.stringify(out) };`,
   colossus_stand: `
     // nobody brings him down: the round is his
     S.fresh({ mode: 'colossus' }); const G = MIZAN.game, R = G.match.rules, a = S.f(0); S.place(0, 3, 6, 0); S.place(1, -5, 5, 0); R.clay.get(a).own = 22; S.run(1.4); const t0 = G.time; let n = 0; while (G.match.state === 'fight' && n++ < 1200) S.run(1 / 60);

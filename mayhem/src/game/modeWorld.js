@@ -84,6 +84,10 @@ export class ModeWorld {
   hide(f) {
     if (!f.alive) return; f.lastPos = f.center(new THREE.Vector3()); f.ride = null; f.reach = null; f.heldBy?.dropHeld(); if (f.holding) f.dropHeld(); f.ragdoll.deactivate(); f.body.setEnabled(false); f.body.setTranslation({ x: 0, y: -50, z: 0 }, false); f.state = 'dead'; f.grip = null; f.setVisible(false);
   }
+  /** nothing stands about here */
+  sweep(x, z, r) { for (const it of [...this.g.items.list]) { const p = it.body?.translation(); if (p && Math.hypot(p.x - x, p.z - z) < r) this.g.items.remove(it); } }
+  /** he is put down here, whatever he was doing */
+  put(f, x, z, yaw) { if (f.heldBy) f.heldBy.dropHeld(); if (f.holding) f.dropHeld(); f.grip = null; f.ride = null; f.spawn(new THREE.Vector3(x, 0.9, z), yaw); f.invuln = 0.6; }
   /** a new turn: the floor is whole again */
   mend() { const F = this.g.arena.slabs?.F; if (F) { F.mend(); F.heal(99); } }
   crack(x, z, by, hard) { this.g.arena.slabs?.blow({ x, y: 0, z }, hard ? 'stomp' : 'slam', by); }
@@ -109,6 +113,8 @@ export class ModeWorld {
     if (o.odeI === undefined && o.grounded && o.input.mx * o.input.mx + o.input.mz * o.input.mz < 0.04) { const q = o.body.translation(); o.body.setTranslation({ x: q.x + x * s * dt, y: q.y, z: q.z + z * s * dt }, true); return; }      // the reserve engine's walker stops dead when nobody pushes the stick: carry him
     const v = o.body.linvel(), along = v.x * x + v.z * z, I = o.stun > 0 ? 0 : (o.input.mx * x + o.input.mz * z) * 4.6, k = Math.min(s + I - along, 45 * dt); if (k > 0) o.body.setLinvel({ x: v.x + x * k, y: v.y, z: v.z + z * k }, true);
   }
+  /** a spring forward, on top of what he is doing */
+  lunge(f, x, z) { const v = f.body.linvel(); f.body.setLinvel({ x: v.x * 0.4 + x, y: Math.max(v.y, 1.2), z: v.z * 0.4 + z }, true); }
   fling(f, v) { f.body.setLinvel(v, true); f.anim?.faces?.push?.('panic', 0.8, 8); }
   /** crates do not stop a giant */
   smash(f) { const g = this.g, c = f.center(), R = 0.31 * f.effects.mod('size') + 0.12; for (const it of [...g.items.list]) if ((it.kind === 'crate' || it.kind === 'barrel') && !it.dead && !it.heldBy) { const p = it.body.translation(); if (Math.hypot(p.x - c.x, p.z - c.z) < R + it.radius && Math.abs(p.y - c.y) < 1.2) { g.items.shatter(it); g.camera.shake(0.2); } } }
