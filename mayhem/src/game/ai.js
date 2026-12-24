@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { angleDiff } from '../core/rng.js';
 import { SIGNATURES } from './signature.js';
 import { CLIMB } from './climb.js';
+import { armReach } from './weapons.js';
 
 // per-character personalities, values from Ballistica's bot classes
 const PROFILES = {
@@ -129,10 +130,25 @@ export class Bot {
     this._sigTick(dt, o, rng);
     this._fingerTick(o, rng); this._reach(o, rng);
     this._catchTick(o, rng); this._dodge(o, rng);
+    this._armTick(dt, o, rng);
     if (f.colossus) this._giantHand(dt, o, rng); else if (!f.bigMove) this._mountTick(dt, o, rng);
     return o;
   }
 
+  /** something in his hand (weapons.js): close enough and it comes down; the shooting ones want a line. Under a lifted hammer he jumps aside, if he sees it */
+  _armTick(dt, o, rng) {
+    const f = this.f, g = this.g, W = f.arm; if (f.enemy && !W) return;
+    if (!f.colossus && !f.holding) for (const e of g.fighters) {
+      const S = e.swing; if (!S || e === f || S.done || S.A.wind < 0.2 || (f.team !== undefined && e.team === f.team)) continue; const c = e.center(_a), me = f.center(_b), dx = me.x - c.x, dz = me.z - c.z, d = Math.hypot(dx, dz) || 1; if (d > (S.A.shot ? 7 : 2.4) || Math.abs(angleDiff(e.yaw, Math.atan2(dx, dz))) > (S.A.shot ? 0.3 : 0.8)) continue;
+      const id = e.slot * 1000 + S.n; if (this.sawArm !== id) { this.sawArm = id; this.duckArm = rng.next() < 0.1 + 0.5 * this.skill; } if (!this.duckArm) continue; const s = Math.sin(e.yaw) * dz - Math.cos(e.yaw) * dx > 0 ? 1 : -1, x = -Math.cos(e.yaw) * s, z = Math.sin(e.yaw) * s;
+      if (g.arena.inside(me.x + x * 1.3, me.z + z * 1.3, 0.35)) { o.mx = x; o.mz = z; o.walk = false; o.punch = false; return; }
+    }
+    if (!W) return; o.grab = false; if (f.swing || f.holding || f.sig.phase || f.stun > 0) { if (f.swing) o.punch = false; return; } o.punch = o.bomb = false; if (this.mode === 'throw') this.mode = 'charge';
+    const e = this.target(f.center(_b)); if (!e) return; const c = e.center(_a), me = f.center(_b), dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz) || 1, off = Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz))), R = armReach(W.A); if (Math.abs(c.y - me.y) > 1.2 || f.punchCD > 0) return;
+    if (d < R && W.A.shot) { o.mx = dx / d * 0.15; o.mz = dz / d * 0.15; }
+    if (d < R && off < (W.A.shot ? 0.22 : 0.9) && rng.next() < dt * (2.2 + 9 * this.skill)) { if (W.A.kick && g.arena.edgeDistance(me.x - dx / d * 1.6, me.z - dz / d * 1.6) < 0.3 && this.skill > 0.4) return; o.punch = !f.prev.punch; }
+    else if (W.uses <= 1 && d > 2.2 && d < 5 && off < 0.25 && !W.A.shot && rng.next() < dt * (0.4 + 1.6 * this.skill)) o.grab = !f.prev.grab;
+  }
   /** a fist on its way: GRAB it (catch.js). One look at every punch; the slow last one of a combo is the easy one */
   _catchTick(o, rng) {
     const f = this.f, g = this.g; if (f.colossus || f.holding || f.sig.phase || f.stun > 0 || f.enemy || f.grabCD > 0) return; const me = f.center(_b);
@@ -377,6 +393,10 @@ export class Bot {
     // --- our rule: crack open a nearby Kiln Jar (kiln.js)
     const jar = g.kiln?.nearest(me.x, me.z, 8);
     if (jar && this.mode !== 'throw' && g.arena.inside(jar.x, jar.z, 1.0)) { this.moveTo(me, jar.x, jar.z, 0.9); return; }
+
+    // --- our rule: a weapon lies there (weapons.js): the whole ring runs for it
+    const arm = !f.arm && !f.holding && !f.enemy && !f.colossus && this.mode !== 'throw' && g.arms?.list.reduce((b, W) => { if (W.state !== 'ground' && !(W.sky && W.y < 7)) return b; const d = Math.hypot(W.x - me.x, W.z - me.z); return d < (b ? b.d : 4.5 + 4.5 * this.skill) && g.arena.inside(W.x, W.z, 0.3) ? { W, d } : b; }, null);
+    if (arm) { this.running = arm.d > 2.5; this.moveTo(me, arm.W.x, arm.W.z, 1); o.walk = !this.running; return; }
 
     // --- our rule: grab a nearby power-up
     const pu = g.items.list.find((i) => i.kind === 'powerup' && i.landed && i.pu !== 'curse' && (i.pu !== 'health' || f.hp < 700 || f.buffs.curseT > 0) &&

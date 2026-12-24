@@ -264,7 +264,7 @@ export class Fighter {
     this.yaw = yaw; resetTurn(this.turn, yaw); this.turn.balance = 0; this.turn.runGas = 0; this._odeStand(); this._resetPunch(); this.velSm = null; this.gear = 0; this.runGas = 0; this.speedSm = 0; this.grabT = -1; this.stun = 0; this.koT = 0; this.action = null;
     this.invuln = TUNE.invuln;
     this.clay.clear();
-    this.holding = null; this.heldBy = null;
+    this.holding = null; this.heldBy = null; this.swing = null;
     if (!this.colossus && this.sig.k !== SIG) this.mega(false); this.sig.reset(); this.taunt = null; this.combo = { n: 0, t: 0 }; this.fin = null; this.sunk = false; this.sink = 0; this.bubble = null; this.sulkT = null; this.anim.hideHand = null; this.anim.faces.clear(); this.anim.dangle.reset();
     this.buffs = Fighter.freshBuffs();   // a new spaz starts with nothing
     this.effects.clear();
@@ -426,12 +426,12 @@ export class Fighter {
     // SetPickupPressed / SetBombPressed -> Throw)
     this.punchBuf = (this.punchBuf ?? 0) - dt;
     if (pressed('punch')) { if (this.holding) this.throwHeld(false); else this.punchBuf = 0.18; }      // a press a little early still counts, once
-    if (this.punchBuf > 0 && this.punchCD <= 0 && !this.holding) { this.punchBuf = 0; this._startPunch(); }
+    if (this.punchBuf > 0 && this.punchCD <= 0 && !this.holding) { this.punchBuf = 0; if (this.arm) g.arms.swing(this); else this._startPunch(); }
     // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
     // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
     this.grabCD -= dt;
     if (this.colossus) { if (pressed('grab') && !this.sig.phase) (this.reach ??= new Reach()).start(); }        /* a giant's hand is another thing: it plucks people off him (climb.js) */
-    else if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.grabCD <= 0) { this.hands.press(g.time); this.grabPressT = g.time; this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
+    else if (pressed('grab')) { if (this.holding) this.throwHeld(false); else if (this.arm) g.arms.toss(this); else if (this.grabCD <= 0) { this.hands.press(g.time); this.grabPressT = g.time; this.grabT = 0.064; this.grabCD = 0.352; this.action = 'grabReach'; this.actionT = 0; } }
     if (this.grabT >= 0) { this.grabT -= dt; if (this.grabT < 0 && !this.holding) this._tryGrab(); }
     if (pressed('bomb')) {
       if (this.holding) this.throwHeld(true);
@@ -744,6 +744,7 @@ export class Fighter {
     if (!this.alive || this.invuln > 0 || this.sunk) return;
     if (attacker && attacker !== this && attacker.team === this.team && g.match?.rules?.boss) return;       // the Giant Road: friends stand together
     if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
+    if (this.arm && g.arms.guard(this, attacker, dmg, cause)) return;                 // a frying pan held up (weapons.js)
     if (this.state === 'ride') this.game.climbs.knocked(this);                        // and off a giant's back (climb.js)
     if (this.state === 'ledge') this.game.ledges.drop(this, this.game, cause);        // a real blow (a bomb, a signature) takes him off the rim (ledge.js)
     dmg *= this.effects?.mod('hurt') ?? 1;        // GLASS JAWS
@@ -1154,7 +1155,7 @@ export class Fighter {
     const ned = this.game.nearestEnemy?.(this), nd = ned ? ned.center(_v).distanceTo(this.center(_v2)) : 9, hb = this.holding?.ent?.kind === 'bomb' ? this.holding.ent : null;
     const c0 = this.body.translation(), over = !this.grounded && v.y < -3 && this.state === 'normal' && this.game.arena && !this.game.arena.inside(c0.x, c0.z, 0);
     return {
-      act: this._act(), fin: this.fin, headless: !!this.headless && !this.hats?.length, fight: this.state === 'normal' ? clamp((3.6 - nd) / 1.4, 0, 1) : 0,
+      act: this._act(), fin: this.fin, arm: this.arm && !this.holding ? this.arm.A.style : null, swing: this.swing ? { t: this.swing.t, wind: this.swing.A.wind, dur: this.swing.A.dur, style: this.swing.A.style, n: this.swing.n } : null, headless: !!this.headless && !this.hats?.length, fight: this.state === 'normal' ? clamp((3.6 - nd) / 1.4, 0, 1) : 0,
       frozen: this.buffs.frozen > 0, burning: this.effects.has('burn'), bubble: !!this.bubble, dazed: this.effects.has('spores') || this.stun > 0.3, falling: over ? 2 : 0,
       holdingBomb: !!hb, fuse: hb ? hb.fuse : 9,
       speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,

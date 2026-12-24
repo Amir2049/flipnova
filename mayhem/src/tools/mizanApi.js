@@ -62,6 +62,7 @@ stages: STAGE_KEYS, beltTools: { wear, charDef, shoot(U, m) { const S = new THRE
       b.thrownBy = game.fighters[owner]; b.thrownT = game.time;
       return b.type;
     },
+    arm: (i, kind) => { const f = game.fighters[i]; if (f.arm) game.arms._gone(f.arm, 'gone'); return !!game.arms.give(f, kind); }, dropArm: (kind, x, z) => !!game.arms.drop(kind, x, z), arms: () => game.arms.list.map((W) => ({ kind: W.kind, state: W.state, uses: W.uses, by: W.f?.name ?? null, pos: [W.x, W.y, W.z].map((v) => +v.toFixed(2)) })),
     pick: (last) => pickPowerup(game.rng, last),
     give(i, kind) { applyPowerup(game.fighters[i], kind); return { ...game.fighters[i].buffs }; },
     buffs: (i) => ({ ...game.fighters[i].buffs }),

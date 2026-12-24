@@ -926,7 +926,7 @@ const setup = () => {
     events: () => MIZAN.events(), audio: () => MIZAN.audioLog(),
     fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'], stage = 'gran' } = {}) {
       MIZAN.game.forceStage = stage;       // the rules of the clay are checked on the first map, where there is room; the stages have scenarios of their own
-      G.settings.lives = lives; G.settings.mode = mode;
+      G.settings.lives = lives; G.settings.mode = mode; G.settings.weapons = false;      // nothing falls from the sky by itself while something else is measured
       const ps = [{ char: chars[0], bot: bots, dev: 'v0' }, { char: chars[1], bot: bots, dev: 'v1' }];
       chars.slice(2).forEach((char, i) => ps.push({ char, dev: 'v' + (i + 2) }));
       if (four) ps.push({ char: 'titan', bot: true, pal: 1 }, { char: 'relampago', bot: true, pal: 1 });

@@ -46,6 +46,8 @@ import { ColossusFx } from './colossusFx.js';
 import { Ghosts } from './ghosts.js';
 import { Ledges } from './ledge.js';
 import { Climbs } from './climb.js';
+import { Weapons } from './weapons.js';
+import { WeaponsFx } from './weaponsFx.js';
 import { Replay, REPLAY } from './replay.js';
 
 export const BOSS_COLOR = 0xe0559a;      // the giant's own clay on the Giant Road: a colour no player has
@@ -98,7 +100,7 @@ export class Game {
     this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.sigs = new Signatures(this.scene); this.emotes = new Emotes(this.scene);
-    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this);
+    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this);
     this._tapReplay();
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -210,7 +212,7 @@ export class Game {
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.mini ? (m.round === 1 ? MATCH.first : MATCH.card) : this.settings.mode === 'giantroad' ? 3.4 : 2.6; if (this.mini && m.played.at(-1) !== this.settings.mini) m.played = [...m.played, this.settings.mini]; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear(); this.arena.slabs?.reset();
-    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.hype.newRound(); this.lastKO = null;
+    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.arms.reset(); this.armsFx.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
@@ -230,7 +232,7 @@ export class Game {
     this.fighters.forEach((f, i) => {
       f.lives = m.rules.lives ?? this.settings.lives;
       f.celebrate = false;
-      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0, saves: 0, yanks: 0, lumps: 0, chips: 0, giants: 0, teeth: 0, wishes: 0, fed: 0, chomps: 0, toppled: 0 }; f.borrowMove(null); f.outT = 0;
+      f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0, saves: 0, yanks: 0, arms: 0, armHits: 0, lumps: 0, chips: 0, giants: 0, teeth: 0, wishes: 0, fed: 0, chomps: 0, toppled: 0 }; f.borrowMove(null); f.outT = 0;
       const sp = m.rules.spawnFor(f), p = sp ? new THREE.Vector3(sp.x, 0, sp.z) : spawns[(i + (m.rules.clayRules ? m.round - 1 : 0)) % spawns.length];      // COLOSSUS: the corners go round, one place a round
       f.spawn(p, Math.atan2(-p.x, -p.z));
       m.rules.onSpawned?.(f);
@@ -344,7 +346,7 @@ export class Game {
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
     if (m.rules?.clayRules) this.modeWorld.crowd(dt); else if (!this.mini) this.traits.step(dt, this);
-    this.sigs.step(dt, this);
+    this.sigs.step(dt, this); this.arms.step(dt);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
@@ -684,7 +686,7 @@ export class Game {
     this.kiln?.update(this.time);
     this.modeWorld?.update(dt); this.colo?.update(dt); this.training?.draw(dt);
     this.traits.update();
-    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this);
+    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this); this.armsFx.update(dt);
     this.crown.update(dt, this.attract || this.colo || this.hype.crown === null ? null : this.fighters.find((f) => f.slot === this.hype.crown && !f.enemy), this.time);
     this.vfx.update(dt);
     this.arena.update(dt, this.time);

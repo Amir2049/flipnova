@@ -11,6 +11,7 @@ import { clamp, damp, rnd } from '../core/rng.js';
 import { solveTwoBone } from './limbIK.js';
 import { PUNCH } from './punch.js';
 import { JUMP, clipOf, ease } from './moves.js';
+import { armPose } from './armPose.js';
 import { personaOf } from './mix.js';
 import { FACES, CHANNELS, FaceDirector, stateFace } from './expressions.js';
 import { Dangle } from './dangle.js';
@@ -347,6 +348,9 @@ export class Animator {
       const h = this._l(s.holdPos, s, new THREE.Vector3());
       want.L = { tgt: h.clone().add(new THREE.Vector3(0.14 * r.k, 0, 0)), gain: gainOf(40), w: 1 };
       want.R = { tgt: h.clone().add(new THREE.Vector3(-0.14 * r.k, 0, 0)), gain: gainOf(40), w: 1 };
+    } else if (s.arm && s.grabMs >= 160) {      // something big in his right hand (weapons.js): the hands go where the thing goes
+      const P = armPose(s.arm, s.swing), fast = !!s.swing;
+      want.R = { tgt: bs(...P.R), gain: gainOf(50), w: 1, exact: fast, armed: true }; if (P.L) want.L = { tgt: bs(...P.L), gain: gainOf(50), w: 1, exact: fast, armed: true };
     } else if (s.punchMs < 300 && s.fin !== 'headbutt') {
       const m = s.punchRight ? -1 : 1, P = s.punchRight ? 'R' : 'L', O = s.punchRight ? 'L' : 'R';
       want[P] = { tgt: this._l(s.fist, s, new THREE.Vector3()), w: 1, exact: true };   // the hand IS the fist
@@ -369,7 +373,7 @@ export class Animator {
     const steps = Math.max(1, Math.round(dt / PUNCH.step));
     for (const [S, sg] of SIDES) {
       const H = this.hands[S], W = want[S];
-      const wt = W ? W.w * (1 - comedy) : 0;
+      const wt = W ? W.w * (1 - (W.armed ? this.actW : comedy)) : 0;
       if (H.w < 0.02 && wt > 0) { B['hand' + S].updateMatrixWorld(true); this._l(B['hand' + S].getWorldPosition(new THREE.Vector3()), s, H.p); H.v.set(0, 0, 0); }
       H.w = W?.exact ? wt : damp(H.w, wt, 16, dt);
       if (W) {
@@ -557,6 +561,7 @@ export class Animator {
       for (const [S, sg] of SIDES) { this.set('upperarm' + S, -2.75, 0, sg * 0.18); this.set('forearm' + S, -0.55); }
       this.set('spine', -0.12); mt.frown = 0.4;
     }
+    if (s.swing) { const P = armPose(s.arm, s.swing); this.set('chest', P.lean ? P.lean * 0.6 : 0, P.turn || 0); this.set('spine', P.lean ? P.lean * 0.5 : 0, (P.turn || 0) * 0.5); this.set('hips', 0, (P.turn || 0) * 0.3); mt.open = 0.7; }
     if (a === 'throw') {
       const k = at < 0.08 ? at / 0.08 : Math.max(0, 1 - (at - 0.08) / 0.25);
       for (const [S, sg] of SIDES) { this.set('upperarm' + S, -2.6 + 1.8 * k, 0, sg * 0.15); this.set('forearm' + S, -0.4); }

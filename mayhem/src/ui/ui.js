@@ -16,6 +16,7 @@ import { CONTROLS, saveControls, PAD_NAMES } from '../core/input.js';
 import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
 import { TWISTS } from '../game/twists.js';
 import { awards } from '../game/hype.js';
+import { ARM_KO, ARM_ICON } from '../game/weaponsFx.js';
 import { GHOST, RETURNS } from '../game/ghosts.js';
 import { onlineUi } from './onlineUi.js';
 import { clubUi } from './clubUi.js';
@@ -36,6 +37,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 /** the lobby offers three games: FEED THE BEAST (the game), the mini games one after another, and the classic modes one at a time */
 export function howLine(f, by, cause) {
   const how = by ? f.lastHow : '', fell = cause === 'fall' || cause === 'eaten';
+  if (by && how === 'arm' && ARM_KO[f.lastArm]) return [ARM_ICON[f.lastArm], ARM_KO[f.lastArm]];
   if (!by) return fell ? ['🕳️', '{b} took a tumble!'] : ['💨', '{b} went poof!'];
   return { ate: ['😋', '{a} ate {b}!'], yank: ['🫳', '{a} dragged {b} off the edge!'], stomp: ['🦶', '{a} jumped on the fingers of {b}!'], fingers: ['✊', '{a} punched {b} off the ledge!'], throw: ['🤾', fell ? '{a} threw {b} overboard!' : '{a} threw {b} too hard!'],
     blast: ['💣', fell ? '{a} blew {b} off the island!' : '{a} blew {b} to bits!'], hit: ['💣', '{a} blew {b} away!'], sig: ['⭐', `{a} finished {b} with ${by.S?.name || 'a signature'}!`], pie: ['🥧', '{a} pied {b} off the edge!'], impact: ['📦', '{a} hit {b} with the furniture!'] }[how]
