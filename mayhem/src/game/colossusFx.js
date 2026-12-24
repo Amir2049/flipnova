@@ -8,6 +8,7 @@ import { RoadFx } from './roadFx.js';
 import { HeadsFx } from './headsFx.js';
 import { FeastFx } from './feastFx.js';
 import { BeBeastFx } from './bebeastFx.js';
+import { WishesFx } from './wishesFx.js';
 
 const RAW = 0xc07a4a, _v = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
 const clay = (color, kind) => makeClayMaterial({ color, scale: 6, boil: false, ...(kind ? { kind } : {}) });
@@ -41,7 +42,7 @@ export class ColossusFx {
     this._well(); this.crown = new CrownMesh(g.scene); this.crown.big = true;
     this.disc = new THREE.Mesh(new THREE.RingGeometry(0.7, 1, 72), clockMat(0xffffff)); this.disc.rotation.x = -Math.PI / 2; this.disc.visible = false; this.disc.renderOrder = 2; this.root.add(this.disc);
     this.road = rules.boss ? new RoadFx(this, lumpGeo(), clockMat) : null;
-    this.heads = new HeadsFx(this); this.feast = rules.turns ? new BeBeastFx(this) : rules.feast ? new FeastFx(this) : null;
+    this.heads = new HeadsFx(this); this.feast = rules.turns ? new BeBeastFx(this) : rules.wishes ? new WishesFx(this) : rules.feast ? new FeastFx(this) : null;
     for (const f of rules.fighters) this.skin(f);
   }
   colorOf(slot) { return slot < 0 ? RAW : this.R.fighters.find((f) => f.slot === slot)?.color.getHex() ?? RAW; }

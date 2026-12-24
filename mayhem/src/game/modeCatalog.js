@@ -3,8 +3,9 @@
 export const MODES = {
   // the main game (feast.js). A new world every round, always in this order
   feast: { label: 'FEED THE BEAST', short: 'Throw them in his mouth · first to 7 bites wins', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
-  // its sisters: the same beasts, other games (bebeast.js)
+  // its sisters: the same beasts, other games (bebeast.js, wishes.js)
   bebeast: { label: 'BE THE BEAST', short: 'Everybody has a turn as the monster · eat the others · most points wins', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
+  wishes: { label: 'BEAST WISHES', short: 'Every beast wants something else · bring it to him', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   colossus: { label: 'COLOSSUS', short: 'Punch clay off them · scoop it up · become the giant', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   elimination: { label: 'ELIMINATION', short: 'Last one standing wins the round', kind: 'ffa', map: 'gran' },
   deathmatch: { label: 'DEATHMATCH', short: 'First to 5 KOs · instant respawn', kind: 'ffa', map: 'pines' },

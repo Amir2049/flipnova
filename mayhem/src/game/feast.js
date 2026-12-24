@@ -29,6 +29,7 @@ export class Feast extends Colossus {
     this.B = { a: 1.95, x: 0, z: -8, mode: 'prowl', t: 0, who: null, mouth: null, look: null }; this.nextOpen = FEAST.first; this.sniffT = 0; this.was = null; this.aims = new Map(); this.flying = new Map(); this.starving = false; this.top = null; this.tops = 0; this.done = null;
   }
   get length() { return 1e9; }                     // no last stand: the round is over when somebody has fed him five
+  get win() { return FEAST.win; }
   get respawnTime() { return FEAST.chew + FEAST.aim; }
   setup(env) {
     super.setup(env); this.ring = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * TAU, s = Math.sin(a), c = Math.cos(a); let r = 14; while (r > 2 && !env.inside(s * r, c * r, 0)) r -= 0.2; return r; });
@@ -48,7 +49,7 @@ export class Feast extends Colossus {
     if (by) {
       const n = this.bites.get(by) + k; this.bites.set(by, n); this.score.set(by, n); for (let i = 0; i < k; i++) this.eaten.get(by).push(f.slot); if (by.stats) by.stats.bites = (by.stats.bites || 0) + k;
       const L = this._first(); if (L !== this.top) { if (this.top) this.tops++; this.top = L; }
-      this.events.push({ type: 'bite', f: by, who: f, n, k, how: giant ? 'giant' : wide ? 'wide' : this.starving ? 'starving' : null, last: n >= FEAST.win }); if (n >= FEAST.win) this.done ??= by;
+      this.events.push({ type: 'bite', f: by, who: f, n, k, how: giant ? 'giant' : wide ? 'wide' : this.starving ? 'starving' : null, last: n >= this.win }); if (n >= this.win) this.done ??= by;
     } else this.events.push({ type: 'snack', f, wide });
     if (f.stats) f.stats.eaten = (f.stats.eaten || 0) + 1;
     const L = this._first(), c = L && L !== f && L.alive ? L.center() : { x: 0, z: 0 }; this.aims.set(f, { x: c.x, z: c.z });      // his mark starts on whoever is ahead: that is whom he wants
