@@ -12,6 +12,14 @@ export const WORLDS = {
   moon: { label: 'THE MOON', grade: { sat: 1.18, warm: 0, contrast: 1.12, vignette: 0.42, bloom: 0.35, threshold: 0.9 }, preset: 'space', plants: false, fall: { color: 0xfff2c0, n: 120, speed: 0.15, size: 0.06, drift: 0.3, glow: true }, under: null },
   jelly: { label: 'THE JELLY', grade: { sat: 1.28, warm: 0.02, contrast: 1.06, bloom: 0.35, threshold: 0.92 }, preset: 'candy', plants: false, fall: { color: 0xffffff, n: 200, speed: 0.8, size: 0.08, drift: 0.5, rainbow: true }, under: { color: 1, emissive: 1 }, sea_look: { a: 0x7a3fd0, b: 0xc79bff, glow: 0xffe0ff, flow: 0.2, scale: 0.08, glowAmt: 0.5 } },
   desert: { label: "THE WORM'S DESERT", grade: { sat: 1.16, warm: 0.08, contrast: 1.1, bloom: 0.3, threshold: 0.92 }, preset: 'dunes', plants: false, fall: { color: 0xf2d39a, n: 240, speed: 0.5, size: 0.06, drift: 2.2 }, under: { color: 1, emissive: 1 }, sea_look: { a: 0xc98a4a, b: 0xf0c27a, glow: 0xfff0c8, flow: 0.12, scale: 0.06, glowAmt: 0.25 } },
+  // the arenas of the fight (venues.js, venueSets.js)
+  ring: { label: 'THE BIG RING', grade: { sat: 1.16, warm: 0.02, contrast: 1.12, vignette: 0.34, bloom: 0.3, threshold: 0.92 }, preset: 'night', plants: false, fall: { color: 0xffe9a0, n: 90, speed: 0.25, size: 0.05, drift: 0.3, glow: true }, under: null },
+  station: { label: 'CLAY STATION', grade: { sat: 1.18, warm: 0.02, contrast: 1.1, bloom: 0.25, threshold: 0.94 }, preset: 'studio', plants: false, fall: null, under: null },
+  yard: { label: 'THE WRECKING YARD', grade: { sat: 1.18, warm: 0.05, contrast: 1.1, bloom: 0.25, threshold: 0.94 }, preset: 'dunes', plants: false, fall: null, under: null },
+  pinball: { label: 'PINBALL', grade: { sat: 1.24, warm: 0, contrast: 1.14, vignette: 0.36, bloom: 0.45, threshold: 0.86 }, preset: 'arcade', plants: false, fall: { color: 0xffffff, n: 110, speed: 0.2, size: 0.06, drift: 0.4, rainbow: true, glow: true }, under: null },
+  bull: { label: 'THE BULL', grade: { sat: 1.2, warm: 0.07, contrast: 1.1, bloom: 0.28, threshold: 0.93 }, preset: 'dunes', plants: false, fall: { color: 0xffd8a0, n: 120, speed: 0.4, size: 0.05, drift: 1.4 }, under: null },
+  ship: { label: 'THE CLAY PIRATES', grade: { sat: 1.2, warm: 0.02, contrast: 1.1, bloom: 0.28, threshold: 0.94 }, preset: 'party', plants: false, fall: null, under: { color: 1, emissive: 1 }, sea_look: { a: 0x1478b8, b: 0x3fc0e0, glow: 0xe8fbff, flow: 0.3, scale: 0.09, glowAmt: 0.5 } },
+  factory: { label: 'THE STAMP FACTORY', grade: { sat: 1.18, warm: 0.02, contrast: 1.12, vignette: 0.32, bloom: 0.28, threshold: 0.93 }, preset: 'hall', plants: false, fall: null, under: null },
   candy: { label: 'CANDY CLAY', grade: { sat: 1.24, warm: 0.02, contrast: 1.05, bloom: 0.35, threshold: 0.92 }, grass: 0xf7a6c8, earth: 0x8a5a3c, preset: 'candy', plants: false, fall: { color: 0xffffff, n: 300, speed: 1.0, size: 0.08, drift: 0.5, rainbow: true }, under: { color: 0xff9ad0, emissive: 0x5a1a40 } },
 };
 // set dressing (tools/blender/build_world_props.py → world_props.glb): rim = small pieces on the island rims,
@@ -35,6 +43,7 @@ export const MAP_WORLD = {
   pan: 'lava', dojo: 'lava', corners: 'lava',
   loop: 'candy', gridiron: 'candy',
   cake: 'cake', volcano: 'volcano', ice: 'ice', moon: 'moon', jelly: 'jelly', desert: 'desert',
+  ring: 'ring', station: 'station', yard: 'yard', pinball: 'pinball', bull: 'bull', ship: 'ship', factory: 'factory',
 };
 export function worldOf(mapId) { return WORLDS[MAP_WORLD[mapId] || 'meadow']; }
 export function worldKey(mapId) { return MAP_WORLD[mapId] || 'meadow'; }

@@ -667,17 +667,21 @@ export class Fighter {
     let first = this.punchHit.size === 0;
     const F = this.fin;
     if (g.match?.rules?.beastHit?.(c, r, this)) { this.punchHit.add('beast'); return; }      // his chin lies there (bebeast.js)
+    if (!this.punchHit.has('machine') && g.arena.venue?.hit(this, c.x, c.z, r, this.punchDir, F ? 1.3 : 1)) { this.punchHit.add('machine'); this.fin = null; }      // the arena's machine (machines.js)
+    const lar = this.ropeT > g.time ? g.arena.venue?.S.M : null;      // fresh off the ropes: a lariat
     for (const o of g.fighters) {
       if (o === this || !o.alive || this.punchHit.has(o) || o.heldBy === this) continue;
       if (o.bodyDistance(c) - (o.bodyPad ?? 0) > r) continue;
       this.punchHit.add(o);
       if (catches(o, this, g.time)) { caught(g, o, this, F, this.punchDir); return; }        // he has my fist (catch.js)
       const h = hit();
+      if (lar) { h.hp *= lar.power; h.koTime = Math.max(h.koTime, 0.7); this.ropeT = 0; g.log('lariat', { who: this.name, on: o.name }); g.ui?.toast?.(this, 'LARIAT!', 'combo'); g.camera.shake(0.4); }
       if (F) { h.hp *= COMBO.dmg; h.koTime = Math.max(h.koTime, COMBO.ko); }
       // RigidBody::ApplyImpulse: force along the fist's motion, y doubled, x1.8, for one step, on the
       // Ballistica body mass (1.392 kg for a whole spaz)
       const dv = new THREE.Vector3(fdir.x * h.force, fdir.y * h.force * 2, fdir.z * h.force).multiplyScalar(P.step / BS_MASS.fighter * TUNE.punchKnock * (F ? COMBO.knock : 1));
       if (F) { const l = Math.hypot(dv.x, dv.z) || 1, s = Math.max(l, 3.6 / Math.sqrt(Math.max(0.7, o.def.mass))); dv.x *= s / l; dv.z *= s / l; dv.y = Math.max(dv.y, F === 'uppercut' ? 4.6 : F === 'hammer' ? 1 : 2.4); }
+      if (lar) { dv.x += this.punchDir.x * lar.push; dv.z += this.punchDir.z * lar.push; dv.y = Math.max(dv.y, 3.6); }
       // game feel (docs/GAME_FEEL.md, "Hits"): every landed punch visibly shoves. A standing jab used to move its
       // target 0.3 m/s, which read as the fist passing through. Floor on the horizontal push (heavier wrestlers move
       // less); shields and Kiln gifts still scale it in takeHit. Knock-outs keep the Ballistica impulse.
@@ -1269,7 +1273,7 @@ export class Fighter {
       this._stepIx = stepIx;
       const lv = this.body.linvel(), sp = Math.hypot(lv.x, lv.z), gap = 0.42 - 0.14 * clamp(sp / 6.5, 0, 1);
       if (this.grounded && sp > 1.2 && this.game.time - (this._stepT ?? -9) >= gap) {
-        this._stepT = this.game.time; const [fp, fv] = this.game.arena.slabs?.foot(this, t, sp, this.game) || this.game.arena.bits?.K.step || [1, 1];
+        this._stepT = this.game.time; const [fp, fv] = this.game.arena.slabs?.foot(this, t, sp, this.game) || this.game.arena.venue?.step2 || this.game.arena.bits?.K.step || [1, 1];
         if (this.colossus) { this.game.audio.play('land_heavy', { pos: t, vol: 0.55, pitch: 0.62 }); this.game.camera.shake(0.09); this.game.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.34, speed: 2, flat: true }); }      // you feel him walk
         else this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9) * fv, pitch: fp * (this.def.mass > 1 ? 0.85 : 1.1) * (big => big > 1 ? 1 - 0.3 * (big - 1) : 1 + 0.6 * (1 - big))(this._sz || 1) });
       }

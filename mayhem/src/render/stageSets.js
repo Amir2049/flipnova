@@ -9,12 +9,12 @@ import { Pile, ball, cyl, cone, lathe } from './shapes.js';
 
 const V = (x, y) => new THREE.Vector2(x, y), TAU = Math.PI * 2, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
 /** a hand-pressed lump: a ball pushed about */
-function rock(rng, r = 1, k = 0.24, d = 2) { const g = GEO.ico(r, d), a = g.attributes.position, f = [rng.range(1, 3), rng.range(1, 3), rng.range(1, 3), rng.range(0, 6)]; for (let i = 0; i < a.count; i++) { _p.fromBufferAttribute(a, i); const u = 1 + k * Math.sin(_p.x / r * f[0] * 2 + f[3]) * Math.cos(_p.z / r * f[1] * 2 + _p.y / r * f[2]); a.setXYZ(i, _p.x * u, _p.y * u, _p.z * u); } g.computeVertexNormals(); return g; }
-const around = (n, r0, r1, rng, fn, back = 0.12) => { for (let i = 0; i < n; i++) { const a = Math.PI * (1 + back) + (i + rng.range(0.15, 0.85)) / n * Math.PI * (1 - 2 * back), r = rng.range(r0, r1); fn(Math.cos(a) * r, Math.sin(a) * r * 0.8, rng, i); } };
+export function rock(rng, r = 1, k = 0.24, d = 2) { const g = GEO.ico(r, d), a = g.attributes.position, f = [rng.range(1, 3), rng.range(1, 3), rng.range(1, 3), rng.range(0, 6)]; for (let i = 0; i < a.count; i++) { _p.fromBufferAttribute(a, i); const u = 1 + k * Math.sin(_p.x / r * f[0] * 2 + f[3]) * Math.cos(_p.z / r * f[1] * 2 + _p.y / r * f[2]); a.setXYZ(i, _p.x * u, _p.y * u, _p.z * u); } g.computeVertexNormals(); return g; }
+export const around = (n, r0, r1, rng, fn, back = 0.12) => { for (let i = 0; i < n; i++) { const a = Math.PI * (1 + back) + (i + rng.range(0.15, 0.85)) / n * Math.PI * (1 - 2 * back), r = rng.range(r0, r1); fn(Math.cos(a) * r, Math.sin(a) * r * 0.8, rng, i); } };
 
-const SEA = -9;
+export const SEA = -9;
 /** folk: one little body, looking to +Z. K: colours */
-const FOLK = {
+export const FOLK = {
   cake(P) { P.add(ball(0.5, 14, 10), 0xd98f4e, { scale: [0.8, 1, 0.55], at: [0, 0.5, 0] }).add(ball(0.42, 14, 10), 0xe09a58, { at: [0, 1.25, 0] }); for (const s of [-1, 1]) P.add(ball(0.17, 8, 6), 0xd98f4e, { at: [0.5 * s, 0.75, 0.05], scale: [1.4, 0.8, 0.8] }).add(ball(0.06, 6, 5), 0x2a1a12, { at: [0.15 * s, 1.32, 0.37] }); for (const y of [0.3, 0.55, 0.8]) P.add(ball(0.06, 6, 5), 0xffffff, { at: [0, y, 0.3] }); P.add(GEO.torus(0.15, 0.03, 5, 10, Math.PI), 0xffffff, { at: [0, 1.2, 0.36], rot: [0, 0, Math.PI] }); },
   volcano(P) { P.add(ball(0.5, 14, 10), 0xd8402a, { scale: [0.95, 0.9, 0.85], at: [0, 0.55, 0] }); for (const s of [-1, 1]) P.add(cone(0.11, 0.34, 8), 0xffd27a, { at: [0.26 * s, 1.08, 0], rot: [0, 0, -0.35 * s] }).add(ball(0.13, 8, 6), 0xffffff, { at: [0.18 * s, 0.68, 0.36] }).add(ball(0.06, 6, 5), 0x1a0a0a, { at: [0.18 * s, 0.68, 0.48] }); P.add(ball(0.12, 8, 5), 0x4a0c08, { at: [0, 0.42, 0.4], scale: [1.4, 0.6, 0.5] }); },
   ice(P) { P.add(ball(0.55, 14, 10), 0x2b3550, { scale: [0.8, 1.15, 0.75], at: [0, 0.62, 0] }).add(ball(0.46, 12, 8), 0xffffff, { scale: [0.8, 1.05, 0.5], at: [0, 0.56, 0.22] }).add(cone(0.1, 0.26, 7), 0xff9a2e, { at: [0, 0.92, 0.52], rot: [Math.PI / 2, 0, 0] }); for (const s of [-1, 1]) P.add(ball(0.06, 6, 5), 0x101018, { at: [0.15 * s, 1.03, 0.42] }).add(ball(0.2, 8, 6), 0x2b3550, { at: [0.46 * s, 0.6, 0], scale: [0.35, 1.5, 0.8], rot: [0, 0, 0.3 * s] }).add(ball(0.14, 7, 5), 0xff9a2e, { at: [0.17 * s, 0.04, 0.2], scale: [1, 0.4, 1.5] }); },
@@ -22,10 +22,10 @@ const FOLK = {
   jelly(P) { P.add(ball(0.46, 14, 10), 0xff6a8a, { at: [0, 0.45, 0] }).add(ball(0.38, 14, 10), 0xff6a8a, { at: [0, 1.08, 0] }); for (const s of [-1, 1]) P.add(ball(0.16, 8, 6), 0xff6a8a, { at: [0.28 * s, 1.42, 0] }).add(ball(0.055, 6, 5), 0x3a1020, { at: [0.13 * s, 1.15, 0.34] }).add(ball(0.17, 8, 6), 0xff6a8a, { at: [0.43 * s, 0.68, 0.1] }); P.add(ball(0.08, 6, 5), 0xffc0d0, { at: [0, 1.02, 0.36] }); },
   desert(P) { P.add(ball(0.4, 14, 10), 0xc98a4c, { scale: [0.75, 1.35, 0.7], at: [0, 0.6, 0] }).add(ball(0.34, 14, 10), 0xd49a5a, { at: [0, 1.32, 0.04] }).add(ball(0.28, 10, 8), 0xf2d6a4, { scale: [0.75, 1.4, 0.5], at: [0, 0.6, 0.2] }).add(ball(0.08, 6, 5), 0x3a2418, { at: [0, 1.28, 0.38] }); for (const s of [-1, 1]) P.add(ball(0.12, 7, 5), 0x5a3a22, { at: [0.14 * s, 1.4, 0.24] }).add(ball(0.05, 6, 5), 0x120a06, { at: [0.14 * s, 1.41, 0.34] }).add(ball(0.09, 6, 5), 0xc98a4c, { at: [0.26 * s, 1.56, 0] }); },
 };
-const seatOf = { cake: 0xfff0f6, volcano: 0x3a2c30, ice: 0xeaf6ff, moon: 0xb9b4c4, jelly: 0x6fe0b0, desert: 0xd9a868 };
+export const seatOf = { cake: 0xfff0f6, volcano: 0x3a2c30, ice: 0xeaf6ff, moon: 0xb9b4c4, jelly: 0x6fe0b0, desert: 0xd9a868 };
 
 /** the scenery. Each fills P (matte), G (shiny or glowing) and may add things that move */
-const SETS = {
+export const SETS = {
   cake(S, P, G, r) {
     S.pillar([[2.3, -1.4], [2.4, -5.4], [2.6, -6.6], [5.6, -6.8], [5.9, -7.1], [5.9, -8.4], [5.7, -8.7], [9.6, -8.75], [10.1, -8.5], [10.3, -8.6], [10, -9.1], [0, -9.2]], [[-2.2, 0xe8b066], [-3.0, 0xfff4e4], [-4.4, 0xd99c52], [-4.9, 0xc8324c], [-6.5, 0xe8b066], [-7.3, 0x8a4c2a], [-8.72, 0x6e3a20], [-99, 0xb8d8ea]]);
     for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; P.add(ball(0.5, 12, 9), 0xfff4f8, { at: [Math.cos(a) * 5.6, -6.7, Math.sin(a) * 4.6], scale: [1, 0.8, 1] }); G.add(ball(0.32, 12, 9), 0xe0203c, { at: [Math.cos(a) * 5.6, -6.15, Math.sin(a) * 4.6] }); }
@@ -68,7 +68,7 @@ const SETS = {
     for (const [x, z, s] of [[-14, 3, 2], [14.5, 2, 2.3], [13.4, 8.4, 1.3], [-13, 8.6, 1.2]]) P.add(rock(r, s, 0.14), 0xcf8748, { at: [x, SEA + 0.3, z], scale: [1.1, 0.9, 1], dark: 0.35 });
   },
 };
-const LOOKS = { cake: { splash: 0xffc0dc }, volcano: { splash: 0xff7a1c, glow: 1.4 }, ice: { splash: 0xe8f8ff }, moon: { splash: 0xffe08a }, jelly: { splash: 0xff9ad0 }, desert: { splash: 0xf0cf90 } };
+export const LOOKS = { cake: { splash: 0xffc0dc }, volcano: { splash: 0xff7a1c, glow: 1.4 }, ice: { splash: 0xe8f8ff }, moon: { splash: 0xffe08a }, jelly: { splash: 0xff9ad0 }, desert: { splash: 0xf0cf90 } };
 
 export class StageSet {
   constructor(id, world) {
@@ -87,7 +87,7 @@ export class StageSet {
   stars(n) { const p = []; for (let i = 0; i < n; i++) { const a = this.r.range(0, TAU), y = this.r.range(-0.75, 0.85), k = Math.sqrt(1 - y * y); p.push(Math.cos(a) * k * 150, y * 150, Math.sin(a) * k * 150); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff6dc, size: 0.75, fog: false, sizeAttenuation: true })); m.frustumCulled = false; this.root.add(m); }
   /** three stands of little folk behind and beside the stage */
   _seats(P) { const L = [], c = seatOf[this.id]; for (const [x, z, n, y, w] of [[-9.4, -12.2, 7, -1.5, 3.6], [0, -13.4, 9, -1.1, 4.6], [9.4, -12.2, 7, -1.5, 3.6]]) { P.add(ball(1, 26, 14), c, { at: [x, y - 0.8, z], scale: [w, 0.85, 1.5], dark: 0.45 }).add(cone(w * 0.62, 6, 18), c, { at: [x, y - 4.1, z], rot: [Math.PI, 0, 0], scale: [1, 1, 0.45], dark: -0.5 }); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1; L.push({ x: x + u * w * 0.86, y: y - 0.05 - 0.36 * u * u, z: z + (i & 1 ? 0.45 : -0.35), s: this.r.range(0.72, 0.95), ph: this.r.range(0, 6), hop: 0, v: 0 }); } } return L; }
-  _folk() { const P = new Pile(); FOLK[this.id](P); const n = this.folkSeats.length; this.folk = new THREE.InstancedMesh(P.geo(), makeClayMaterial({ color: 0xffffff, kind: 'toy', vertexColors: true, scale: 3, boil: false }), n); this.folk.castShadow = false; this.folk.frustumCulled = false; const T = { cake: [0xffffff, 0xf4d8c0, 0xd8b090], volcano: [0xffffff, 0xffc890, 0xd890c0], ice: [0xffffff, 0xe4ecff, 0xffffff], moon: [0xffffff, 0xc8f0ff, 0xffe0ff], jelly: [0xffffff, 0xffff90, 0xb0ffd0, 0xc8b0ff], desert: [0xffffff, 0xffe8c8, 0xe0c0a0] }[this.id]; for (let i = 0; i < n; i++) this.folk.setColorAt(i, _c.set(T[i % T.length])); this.root.add(this.folk);
+  _folk() { const P = new Pile(); FOLK[this.id](P); const n = this.folkSeats.length; this.folk = new THREE.InstancedMesh(P.geo(), makeClayMaterial({ color: 0xffffff, kind: 'toy', vertexColors: true, scale: 3, boil: false }), n); this.folk.castShadow = false; this.folk.frustumCulled = false; const T = { cake: [0xffffff, 0xf4d8c0, 0xd8b090], volcano: [0xffffff, 0xffc890, 0xd890c0], ice: [0xffffff, 0xe4ecff, 0xffffff], moon: [0xffffff, 0xc8f0ff, 0xffe0ff], jelly: [0xffffff, 0xffff90, 0xb0ffd0, 0xc8b0ff], desert: [0xffffff, 0xffe8c8, 0xe0c0a0] }[this.id] || [0xffffff, 0xffb0b0, 0xb8dcff, 0xffe69a, 0xc8f4b8, 0xe2c4ff]; for (let i = 0; i < n; i++) this.folk.setColorAt(i, _c.set(T[i % T.length])); this.root.add(this.folk);
     const F = new Pile(); F.add(cyl(0.022, 0.022, 0.95, 5), 0xf4ecd8, { at: [0, 0.47, 0] }); const g = F.geo(); this.poles = new THREE.InstancedMesh(g, makeClayMaterial({ color: 0xffffff, kind: 'toy', vertexColors: true, scale: 3, boil: false }), 9); const c = new THREE.PlaneGeometry(0.62, 0.36, 5, 1); c.translate(0.32, 0.75, 0); this.cloth = new THREE.InstancedMesh(c, makeClayMaterial({ color: 0xffffff, kind: 'toy', scale: 3, boil: false, side: THREE.DoubleSide }), 9); this.cloth0 = c.attributes.position.array.slice(); for (const m of [this.poles, this.cloth]) { m.frustumCulled = false; m.castShadow = false; m.count = 0; this.root.add(m); }
     this.eye = { x: 0, z: 0 }; this.mood = { duck: 0, oh: 0, blow: 0, wave: -1, party: 0, flag: 0, bored: 0 }; this.colour = new THREE.Color(0xffffff); }
   /** something happened: they jump */

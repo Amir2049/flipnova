@@ -17,14 +17,17 @@ import { worldOf, worldKey } from './worlds.js';
 import { MapBits } from '../render/stageBits.js';
 import { STAGES, layoutOf } from './stages.js';
 import { SlabWorld } from './slabWorld.js';
+import { VENUE_KEYS, venueLayout } from './venues.js';
+import { Venue } from './venue.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 export { superellipse };
 
 for (const id of Object.keys(STAGES)) MAPS[id] = layoutOf(id);
+for (const id of VENUE_KEYS) MAPS[id] = venueLayout(id);
 
 export class Arena {
   constructor(assets, phys, scene, rng, mapId = 'gran') {
-    if (!MAPS[mapId] || (mapId !== 'gran' && !MAPS[mapId].slabs && !assets.maps?.[mapId])) mapId = 'gran';
+    if (!MAPS[mapId] || (mapId !== 'gran' && !MAPS[mapId].slabs && !MAPS[mapId].venue && !assets.maps?.[mapId])) mapId = 'gran';
     this.mapId = mapId;
     const LAYOUT = this.layout = MAPS[mapId];
     this.phys = phys;
@@ -33,7 +36,7 @@ export class Arena {
     this.root = new THREE.Group();
     this.root.name = 'arena';
     scene.add(this.root);
-    const S = LAYOUT.slabs, vis = S ? new THREE.Group() : mapId === 'gran' ? assets.arena.scene.clone() : this._mapVisual(assets, LAYOUT, mapId);
+    const S = LAYOUT.slabs || LAYOUT.venue, vis = S ? new THREE.Group() : mapId === 'gran' ? assets.arena.scene.clone() : this._mapVisual(assets, LAYOUT, mapId);
     this.root.add(vis);
     vis.traverse((o) => {
       if (!o.isMesh) return;
@@ -45,12 +48,13 @@ export class Arena {
     this.clay = new ClayBeds(LAYOUT, this.root);
     this.island = this.layout.island || { a: 12, b: 7 };
     this.world = worldOf(mapId);
-    if (S) { this.groundBody = phys.world.createRigidBody(RAPIER.RigidBodyDesc.fixed()); this.slabs = new SlabWorld(this, mapId); }
-    this.shape = S ? this.slabs.shape : new ArenaShape(LAYOUT);
+    if (LAYOUT.slabs) { this.groundBody = phys.world.createRigidBody(RAPIER.RigidBodyDesc.fixed()); this.slabs = new SlabWorld(this, mapId); }
+    this.shape = this.slabs ? this.slabs.shape : new ArenaShape(LAYOUT);
     this.lands = this.shape.lands;
     this.bridges = this.shape.bridges;
     this.killY = this.layout.killY;
     this.spawns = this.layout.spawns.map((p) => new THREE.Vector3(...p));
+    if (LAYOUT.venue) this.venue = new Venue(this, mapId);
     this._ambience();
     if (!S) this.bits = new MapBits(worldKey(mapId), Math.max(...(this.lands || []).map((l) => l.b - l.cz), 6), this.root);
     this._colliders();
@@ -196,7 +200,7 @@ export class Arena {
       for (const im of insts) { im.count = k; im.instanceMatrix.needsUpdate = true; this.root.add(im); }
       return insts;
     };
-    if (this.slabs) return;      // a stage brings its own scenery (render/stageSets.js)
+    if (this.slabs || this.venue) return;      // a stage brings its own scenery (render/stageSets.js)
     const L0 = this.lands[0], { a, b } = L0;
     const anywhere = () => { const Lp = rng.pick(this.lands); return [Lp.cx + rng.range(-Lp.a, Lp.a), Lp.cz + rng.range(-Lp.b, Lp.b)]; };
     const rim = () => { const L = rng.chance(0.75) ? L0 : rng.pick(this.lands); const t = rng.range(0, Math.PI * 2); const s = rng.range(0.82, 0.97); const [x, z] = superellipse(L.a * s, L.b * s, L.n, t); return [L.cx + x, L.cz + z]; };
@@ -301,7 +305,7 @@ export class Arena {
 
   update(dt, t) {
     if (!LITE.on || (this._air = (this._air || 0) + dt) > 0.03) { this._ambienceStep(LITE.on ? this._air : dt, t); this._air = 0; } this.ropes?.draw();
-    this.clay?.update(dt); this.slabs?.update(dt, this.game); this.bits?.update(dt, this.game);
+    this.clay?.update(dt); this.slabs?.update(dt, this.game); this.venue?.update(dt, this.game); this.bits?.update(dt, this.game);
     if (this.blades) this.blades.rotation.z -= dt * 0.7;
     for (const b of this.bouncers) {
       // spring-damped squash after a bounce (claymation wobble)

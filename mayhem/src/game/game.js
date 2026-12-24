@@ -121,7 +121,7 @@ export class Game {
     if (this.phys) {
       for (const f of this.fighters) f.dispose();
       this.items?.clear();
-      this.scene.remove(this.arena.root); this.arena.slabs?.dispose(); this.arena.bits?.dispose();
+      this.scene.remove(this.arena.root); this.arena.slabs?.dispose(); this.arena.venue?.dispose(); this.arena.bits?.dispose();
       this.vfx?.clear();
     }
     clearCraters();   // a fresh lump of arena clay
@@ -153,7 +153,7 @@ export class Game {
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
   _cameraBounds() {
     if (this.arena.mapId === 'gran') { this.camera.aoiRadius = 3.4; this.camera.bounds = { x: [-20, 20], y: [-3, 8], z: [-10, 10] }; return; }
-    this.camera.aoiRadius = this.arena.slabs ? 2.9 : 3.4; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    this.camera.aoiRadius = this.arena.slabs || this.arena.venue ? 2.9 : 3.4; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const L of this.arena.lands) { x0 = Math.min(x0, L.cx - L.a); x1 = Math.max(x1, L.cx + L.a); z0 = Math.min(z0, L.cz - L.b); z1 = Math.max(z1, L.cz + L.b); }
     this.camera.bounds = { x: [x0 - 3, x1 + 3], y: [-3, 8], z: [z0 - 2.5, z1 + 2.5] };
   }
@@ -211,7 +211,7 @@ export class Game {
     const m = this.match;
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.mini ? (m.round === 1 ? MATCH.first : MATCH.card) : this.settings.mode === 'giantroad' ? 3.4 : 2.6; if (this.mini && m.played.at(-1) !== this.settings.mini) m.played = [...m.played, this.settings.mini]; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
-    this.items.clear(); this.arena.slabs?.reset();
+    this.items.clear(); this.arena.slabs?.reset(); this.arena.venue?.reset();
     this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.arms.reset(); this.armsFx.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
     this.audio.stopAll();
@@ -337,7 +337,7 @@ export class Game {
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
     this.training?.step(dt);
-    this.arena.slabs?.step(dt, this);
+    this.arena.slabs?.step(dt, this); this.arena.venue?.step(dt, this);
     this.ledges.step(dt, this); this.climbs.step(dt, this);
     this.ghosts.step(dt, this, (f) => this.input.read(this.devices.get(f) || ''));
     this.items.step(dt);

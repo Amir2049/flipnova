@@ -112,6 +112,10 @@ export const LIGHT_PRESETS = {
   dunes: { key: [0xffd49a, 3.4], keyDir: [-7, 8, 4], fill: [0xa8b8ff, 0.5], fillDir: [7, 3, -6], hemi: [0xffe2b8, 0xb4733f, 0.6], env: 0.28, exposure: 1.0, bg: 0xf2c88f, fog: 0xf0cf9a, sky: [0x6aa8d8, 0xf8dcae, 0x9a6a3a] },
   lava: { key: [0xffe0c4, 2.9], keyDir: [-6, 9, 5], fill: [0xff8a4a, 0.9], fillDir: [4, -3, 3], hemi: [0xd0b4b0, 0xff8a4a, 0.85], env: 0.26, exposure: 1.05, bg: 0x3a1a18, fog: 0x4a2018, sky: [0x1e0e10, 0x8a2a14, 0xff4a10] },
   candy: { key: [0xfff0f6, 3.0], keyDir: [-5, 11, 6], fill: [0xb8a0ff, 0.7], fillDir: [6, 4, -5], hemi: [0xffe0f0, 0xc98aa8, 0.65], env: 0.32, exposure: 1.0, bg: 0xf9d2e6, fog: 0xf6dcea, sky: [0xb89aff, 0xffe0ef, 0x7a5ab8] },
+  // the arenas of the fight (game/venues.js): a hall at night, an arcade, a factory
+  night: { key: [0xfff2dc, 3.6], keyDir: [-3, 12, 5], fill: [0x7a94ff, 0.9], fillDir: [6, 4, -6], hemi: [0xb8c4f4, 0x6a5a78, 0.62], env: 0.26, exposure: 1.0, bg: 0x141c3e, fog: 0x1a2450, sky: [0x0c1230, 0x2a3872, 0x0a0f28] },
+  arcade: { key: [0xfff0f4, 3.2], keyDir: [-4, 12, 6], fill: [0xff5ac8, 1.0], fillDir: [7, 3, -5], hemi: [0xb0a4ff, 0x7a4ab0, 0.7], env: 0.28, exposure: 1.0, bg: 0x150a3c, fog: 0x1e0f52, sky: [0x0c0628, 0x43208a, 0x0a0522] },
+  hall: { key: [0xfff0d8, 3.2], keyDir: [-5, 12, 6], fill: [0x9fd0ff, 0.7], fillDir: [6, 4, -5], hemi: [0xdfeaf4, 0x8a8078, 0.65], env: 0.3, exposure: 1.0, bg: 0x5a6c7e, fog: 0x64788c, sky: [0x3a4a5a, 0x8aa0b4, 0x28323c] },
   // the stages (game/stages.js)
   party: { key: [0xfff0da, 3.1], keyDir: [-5, 11, 6], fill: [0x9fd0ff, 0.6], fillDir: [6, 4, -5], hemi: [0xe4f2ff, 0xe8b8c8, 0.62], env: 0.32, exposure: 1.0, bg: 0x9fdcf4, fog: 0xb8e6f6, sky: [0x4fb4ea, 0xd4f2fb, 0x3a9ac8] },
   forge: { key: [0xffe0c4, 3.1], keyDir: [-6, 9, 5], fill: [0xff8a4a, 1.0], fillDir: [4, -3, 3], hemi: [0xccaeb0, 0xff8a4a, 0.85], env: 0.27, exposure: 1.05, bg: 0x4a1f26, fog: 0x7a2f22, sky: [0x2c1630, 0xc2481e, 0xff5a14] },
