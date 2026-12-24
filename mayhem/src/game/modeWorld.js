@@ -73,6 +73,14 @@ export class ModeWorld {
     this.g.match?.rules?.heads?.kick(c.x, c.z, S.r, S.push * 0.7); if (S.what === 'stomp') this.g.arena.slabs?.blow({ x: c.x, y: 0, z: c.z }, 'stomp', f); this.g.log('shock', { who: f.name, what: S.what, hits }); this.g.colo?.shock(f, S);
   }
   shake(f) { this.g.climbs.shake(f); }
+  // the beast (feast.js)
+  gravity() { return -this.g.phys.world.gravity.y; }
+  eat(f) { if (f.alive) f.eliminate('eaten'); }
+  /** his jaws take somebody off the rim */
+  nip(f) { if (f.state === 'ledge' && f.grip) this.g.ledges.drop(f, this.g, 'nip'); }
+  /** the breath he draws */
+  suck(p, o, s, dt) { const c = o.center(), dx = p.x - c.x, dz = p.z - c.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 0.1) return; const k = s * dt; if (o.ragdoll?.active && !o.ragdoll.pinned) { o.ragdoll.applyImpulseAll({ x: dx / d * k, y: 0, z: dz / d * k }); return; } const v = o.body.linvel(); o.body.setLinvel({ x: v.x + dx / d * k, y: v.y, z: v.z + dz / d * k }, true); }
+  fling(f, v) { f.body.setLinvel(v, true); f.anim?.faces?.push?.('panic', 0.8, 8); }
   /** crates do not stop a giant */
   smash(f) { const g = this.g, c = f.center(), R = 0.31 * f.effects.mod('size') + 0.12; for (const it of [...g.items.list]) if ((it.kind === 'crate' || it.kind === 'barrel') && !it.dead && !it.heldBy) { const p = it.body.translation(); if (Math.hypot(p.x - c.x, p.z - c.z) < R + it.radius && Math.abs(p.y - c.y) < 1.2) { g.items.shatter(it); g.camera.shake(0.2); } } }
   /** big bodies take up room: everyone's physics body is the same size, so the rest of him is pushed apart here */

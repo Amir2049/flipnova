@@ -183,8 +183,8 @@ export class Colossus extends RulesBase {
     }
     if (this.giant) return;
     const up = this.fighters.filter((f) => f.alive && f.state === 'normal' && !f.heldBy && f.grounded !== false);
-    if (this.rest <= 0) { const f = up.filter((x) => this.n(x) >= COL.target).sort((a, b) => this._order(a, b))[0]; if (f) { this._rise(f, this.clock >= COL.length); return; } }
-    if (this.clock >= COL.length && this.rest <= 0) { const f = this._big(); if (up.includes(f)) this._rise(f, true); }
+    if (this.rest <= 0) { const f = up.filter((x) => this.n(x) >= COL.target).sort((a, b) => this._order(a, b))[0]; if (f) { this._rise(f, this.clock >= this.length); return; } }
+    if (this.clock >= this.length && this.rest <= 0) { const f = this._big(); if (up.includes(f)) this._rise(f, true); }
     const L = this._big(); if (L && L !== this.lead && this.n(L) > this.n(this.lead)) { this.lead = L; this.leads++; }
   }
   _order(a, b) { return this.n(b) - this.n(a) || (b.stats?.damage || 0) - (a.stats?.damage || 0) || (a.slot ?? 0) - (b.slot ?? 0); }

@@ -280,7 +280,7 @@ export class Bot {
     // --- our rule: carrying a wrestler (or crate) -> walk to the nearest edge and throw them off
     if (f.holding && f.holding.ent?.kind !== 'bomb' && !MODE_OBJ.has(f.holding.ent?.kind)) {
       this.carryT += THINK;
-      const out = this.voidDir(me);
+      const maw = g.match?.rules?.throwTo?.(me), out = maw || this.voidDir(me);      // the open mouth first (feast.js)
       this.carryOut = { x: out.x, z: out.z };
       // Ballistica weakens a throw made within 0.5 s of the pick-up, and a whole wrestler only flies ~2 m:
       // a standing throw carries a wrestler only ~0.7 m: get right up to the drop (~0.5 m), keep walking

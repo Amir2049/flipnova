@@ -936,11 +936,11 @@ export class Fighter {
     this.state = 'dead';
     this.setVisible(false);
     this.lives = Math.max(0, this.lives - 1);
-    if (cause === 'fall') this.stats.falls++;
+    if (cause === 'fall' || cause === 'eaten') this.stats.falls++;
     const credit = this.lastHitBy && g.time - this.lastHitT < 6 ? this.lastHitBy : null;
     if (credit && credit !== this) credit.stats.kos++;
     if (cause === 'ko') { g.vfx.poof(c.x, c.y, c.z); g.audio.play('eliminated', { pos: c }); }
-    else { g.audio.play('fall_off', { pos: c, vol: 0.9 }); }
+    else if (cause !== 'eaten') { g.audio.play('fall_off', { pos: c, vol: 0.9 }); }
     // the others react: whoever earned it gloats, everyone else nearby has a laugh
     if (credit && credit !== this && credit.alive) { credit.emo.gloat = 1.8; credit.anim.faces.push(credit.P.face.ko, 1.8, 2); }
     for (const o of g.fighters) if (o !== this && o !== credit && o.state === 'normal' && o.center(_v).distanceTo(c) < 10) { o.emo.laugh = 1.3; o.anim.faces.push('laugh', 1.3, 1.5); }

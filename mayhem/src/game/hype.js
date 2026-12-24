@@ -45,6 +45,7 @@ export class Hype {
 /** awards for the last screen: everyone gets one, the one he deserves most. rows: [{ kos, falls, … }] -> [{ title, line }] */
 const n1 = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
 export const AWARDS = [
+  ['bites', 3, 'HEAD CHEF', (n) => `served ${n} bites`, 1.35], ['eaten', 4, "TODAY'S SPECIAL", (n) => `was eaten ${n} times`, 1.3],
   ['toppled', 1, 'GIANT SLAYER', (n) => `brought down ${n === 1 ? 'a colossus' : n + ' giants'}`, 1.6], ['giants', 2, 'GROWING BOY', (n) => `was the colossus ${n} times`, 1.35], ['lumps', 25, 'CLAY HOARDER', (n) => `picked up ${n} lumps`, 1.0],
   ['slabs', 5, 'DEMOLITION CREW', (n) => `broke ${n} pieces off the world`, 1.1],
   ['kos', 2, 'WRECKING BALL', (n) => n1(n, 'knock-out'), 1.3], ['falls', 2, "GRAVITY'S BEST FRIEND", (n) => `fell off ${n} times`, 1.2], ['ghost', 3, 'HAUNTED HOUSE', (n) => n1(n, 'pie') + ' from the other side', 1.25],

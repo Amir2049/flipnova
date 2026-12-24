@@ -17,7 +17,7 @@ export function clearSide(g, look, sq, others = [], dist = 4.7) {
   return new THREE.Vector3(Math.sin(best), 0, Math.cos(best));
 }
 
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 export class Replay {
   constructor(game) { this.g = game; this.max = REPLAY.fps * REPLAY.keep; this.playing = null; this.clear(); }
   clear() { if (this.playing) this.stop(); this.frames = []; this.acc = 0; this.fx = []; this.sfx = []; this.nodes = new Map(); }
@@ -40,16 +40,16 @@ export class Replay {
   record(dt) {
     const g = this.g; this.acc += dt; if (this.acc < 1 / REPLAY.fps) return; this.acc %= 1 / REPLAY.fps;
     const old = this.frames.length >= this.max ? this.frames.shift() : null;
-    this.frames.push({ t: g.time, who: g.fighters.map((f, i) => { const o = old?.who[i]; const c = f.alive ? f.center(new THREE.Vector3()) : null; return { f, a: this._snap(f, o?.f === f ? o.a : null), c }; }),
+    this.frames.push({ t: g.time, beast: g.colo?.feast?.snap(old?.beast), who: g.fighters.map((f, i) => { const o = old?.who[i]; const c = f.alive ? f.center(new THREE.Vector3()) : null; return { f, a: this._snap(f, o?.f === f ? o.a : null), c }; }),
       things: this._things().map((m) => [m, m.position.clone(), m.quaternion.clone(), m.scale.clone(), m.visible]) });
     const t0 = this.frames[0].t; while (this.fx.length && this.fx[0][0] < t0) this.fx.shift(); while (this.sfx.length && this.sfx[0][0] < t0) this.sfx.shift();
   }
   /** is there a clip of that hit? */
   has(t) { return this.frames.length > 10 && this.frames[0].t <= t - 0.4 && this.frames[this.frames.length - 1].t >= t + 0.1; }
 
-  start(victim, by, hitT) {
+  start(victim, by, hitT, koT = hitT) {
     if (this.playing || !this.has(hitT)) return false;
-    const g = this.g, F = this.frames, t0 = Math.max(F[0].t, hitT - REPLAY.before), t1 = Math.min(F[F.length - 1].t, hitT + REPLAY.after), last = F[F.length - 1];
+    const g = this.g, F = this.frames, t0 = Math.max(F[0].t, hitT - REPLAY.before), t1 = Math.min(F[F.length - 1].t, Math.max(hitT + REPLAY.after, F[F.length - 1].beast ? Math.min(koT + 0.75, hitT + 2.6) : 0)), last = F[F.length - 1];
     const at = F.find((x) => x.t >= hitT) || last, cv = at.who.find((w) => w.f === victim)?.c || victim.lastPos, ca = at.who.find((w) => w.f === by)?.c || cv;
     // stand to the side of the blow, on the near side of the arena, and look straight at it
     const d = _a.set(cv.x - ca.x, 0, cv.z - ca.z); if (d.lengthSq() < 0.02) d.set(1, 0, 0); d.normalize(); const look = cv.clone().lerp(ca, 0.45), side = clearSide(g, look, Math.atan2(-d.z, d.x), at.who.filter((w) => w.c && w.f !== victim && w.f !== by).map((w) => [w.c.x, w.c.z, 0.7]));
@@ -63,6 +63,7 @@ export class Replay {
     const g = this.g, P = this.playing, F = this.frames; while (P.i < F.length - 2 && F[P.i + 1].t <= P.t) P.i++;
     const A = F[P.i], B = F[Math.min(P.i + 1, F.length - 1)], u = Math.min(1, Math.max(0, (P.t - A.t) / Math.max(1e-3, B.t - A.t)));
     A.who.forEach((w, i) => { if (g.fighters.includes(w.f)) this._pose(w.f, w.a, B.who[i]?.f === w.f ? B.who[i].a : w.a, u); });
+    const beast = A.beast && g.colo?.feast?.show(A.beast, B.beast || A.beast, u);
     const now = new Set(); for (const [m, p, q, s, v] of A.things) { now.add(m); if (!m.parent) { g.scene.add(m); P.added.push(m); } m.position.copy(p); m.quaternion.copy(q); m.scale.copy(s); m.visible = v; }
     const next = new Map(B.things.map((x) => [x[0], x])); for (const [m, p] of A.things) { const n = next.get(m); if (n && p.distanceToSquared(n[1]) < 4) m.position.lerpVectors(p, n[1], u); }
     for (const m of [...P.added, ...P.live.map((x) => x[0])]) if (!now.has(m)) m.visible = false;
@@ -70,7 +71,7 @@ export class Replay {
     while (P.sI >= 0 && P.sI < this.sfx.length && this.sfx[P.sI][0] <= P.t) { const [, ev, o] = this.sfx[P.sI++]; g.audio.play(ev, { ...o, pitch: (o.pitch ?? 1) * 0.62, vol: (o.vol ?? 1) * 0.9 }); }
     g.vfx.update(dt);
     // the camera: eye level, slowly closing in; after the blow it turns with whoever is flying
-    const v = A.who.find((w) => w.f === P.victim)?.c, T = P.look, a = A.who.find((w) => w.f === P.by)?.c || v;
+    const v = A.who.find((w) => w.f === P.victim)?.c || (beast && _c.set(beast.x, beast.y + 0.4, beast.z)), T = P.look, a = A.who.find((w) => w.f === P.by)?.c || v;
     let far = P.far ?? 0; if (v) { const after = P.t > P.hitT; _b.copy(v).lerp(a, after ? 0.35 : 0.45); _b.y = Math.max(_b.y, -1); T.lerp(_b, 1 - Math.exp(-dt * 8)); far += (Math.min(3.5, Math.max(0, v.distanceTo(a) - 1.6) * 0.8) - far) * (1 - Math.exp(-dt * 6)); }   // both stay in the picture
     P.far = far;
     const cam = g.stage.camera, k = Math.min(1, P.real / 2.6), dist = (4.7 - 1.3 * k) * (1 + 0.75 * P.big) + far /* a giant needs room: crown to feet */, orbit = -0.28 + 0.5 * k, c = Math.cos(orbit), s = Math.sin(orbit), sx = P.side.x * c - P.side.z * s, sz = P.side.x * s + P.side.z * c;
@@ -90,7 +91,7 @@ export class Replay {
     for (const m of P.added) m.removeFromParent();
     for (const [f, a] of P.base) if (g.fighters.includes(f)) this._pose(f, a, a, 0);
     for (const [m, p, q, s, v] of P.live) { m.position.copy(p); m.quaternion.copy(q); m.scale.copy(s); m.visible = v; }
-    for (const [o, v] of P.hid) o.visible = v;
+    for (const [o, v] of P.hid) o.visible = v; g.colo?.feast?.back();
     g.vfx.clear(); g.stage.camera.fov = P.fov; g.stage.camera.updateProjectionMatrix(); g.ui?.replay?.(false);
   }
 }

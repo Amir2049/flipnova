@@ -16,7 +16,7 @@ test('a mode that goes round the stages starts on its own map, then a stage it h
     for (const id of M.maps) assert.ok(known(id), k + ': no such map ' + id);
     for (const id of M.maps.slice(1)) assert.ok(STAGES[id], k + ': ' + id + ' is not a breaking stage');
   }
-  assert.equal(n, 9);
+  assert.equal(n, 10);
 });
 
 test('where people come back to life the floor grows back too', () => {

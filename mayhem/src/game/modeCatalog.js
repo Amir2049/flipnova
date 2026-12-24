@@ -1,7 +1,8 @@
 // The mode list: label, one-line rule, kind and map. No imports, so every rules file can read it.
 // every mode, its kind (free-for-all / two teams / co-op against bots) and its own map (src/game/maps/<map>.json)
 export const MODES = {
-  // the main game. A new world every round, always in this order
+  // the main game (feast.js). A new world every round, always in this order
+  feast: { label: 'FEED THE BEAST', short: 'Throw them in his mouth · first to 7 bites wins', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   colossus: { label: 'COLOSSUS', short: 'Punch clay off them · scoop it up · become the giant', kind: 'ffa', map: 'cake', maps: ['cake', 'volcano', 'jelly', 'ice', 'moon', 'desert'] },
   elimination: { label: 'ELIMINATION', short: 'Last one standing wins the round', kind: 'ffa', map: 'gran' },
   deathmatch: { label: 'DEATHMATCH', short: 'First to 5 KOs · instant respawn', kind: 'ffa', map: 'pines' },
@@ -31,7 +32,7 @@ export const MODES = {
   ninjafight: { label: 'NINJA FIGHT', short: 'Beat the ninja chargers as fast as you can', kind: 'coop', map: 'dojo' },
   runaround: { label: 'RUNAROUND', short: 'Stop the bots reaching the end · 10 lives', kind: 'coop', map: 'road' },
 };
-// The breaking stages are not only for COLOSSUS. These modes start on their own map and then go round the stages, one a round.
+// The breaking stages are not only for the main game. These modes start on their own map and then go round the stages, one a round.
 // back: seconds until a fallen piece grows again (nobody waits for his turn on a floor that has gone); none: the floor only gets smaller
 const ROUNDS = {
   elimination: { on: ['cake', 'volcano', 'ice', 'jelly', 'desert', 'moon'] },
@@ -47,8 +48,8 @@ for (const [k, r] of Object.entries(ROUNDS)) Object.assign(MODES[k], { maps: [MO
 // the road of the thirteen giants (road.js): its own screen, its own maps; not one of the classic modes
 MODES.giantroad = { label: 'GIANT ROAD', short: 'Thirteen giants, one after the other · alone or together', kind: 'boss', map: 'gran' };
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
-// What the lobby and the online room offer: COLOSSUS (0), the GIANT ROAD (-2), a playlist of mini games (-1), or one classic mode of your choice (1 and up).
-export const gameLabel = (m) => (m === 0 ? 'GAME: COLOSSUS' : m === -2 ? 'GAME: GIANT ROAD' : m < 0 ? 'GAME: ★ MINI GAMES' : 'GAME: CLASSIC');
+// What the lobby and the online room offer: FEED THE BEAST (0), the GIANT ROAD (-2), a playlist of mini games (-1), or one classic mode of your choice (1 and up).
+export const gameLabel = (m) => (m === 0 ? 'GAME: FEED THE BEAST' : m === -2 ? 'GAME: GIANT ROAD' : m < 0 ? 'GAME: ★ MINI GAMES' : 'GAME: CLASSIC');
 export const nextGame = (m) => (m === 0 ? -2 : m === -2 ? -1 : m < 0 ? 1 : 0);
 export const modeLabel = (m) => `${MODES[MODE_KEYS[m]].label}${{ ffa: '', team: ' · TEAMS', coop: ' · CO-OP' }[MODES[MODE_KEYS[m]].kind]}`;
 export const nextClassic = (m) => (m + 1 >= MODE_KEYS.length ? 1 : m + 1);

@@ -4,6 +4,7 @@ import { SIG, SIGNATURES } from '../game/signature.js';
 import * as THREE from 'three';
 import { TRAITS, THEFT } from '../game/traits.js';
 import { COL } from '../game/colossus.js';
+import { FEAST } from '../game/feast.js';
 import { CHARACTERS } from '../game/assets.js';
 import { charDef, partOf } from '../game/mix.js';
 import { PLAYER_COLORS } from '../game/game.js';
@@ -28,9 +29,9 @@ const hex = (c) => '#' + new THREE.Color(c).getHexString();
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
 /** why he went, in a few words: A did it, B went */
-/** the lobby offers three games: COLOSSUS (the game), the mini games one after another, and the classic modes one at a time */
+/** the lobby offers three games: FEED THE BEAST (the game), the mini games one after another, and the classic modes one at a time */
 export function howLine(f, by, cause) {
-  const how = by ? f.lastHow : '', fell = cause === 'fall';
+  const how = by ? f.lastHow : '', fell = cause === 'fall' || cause === 'eaten';
   if (!by) return fell ? ['🕳️', '{b} took a tumble!'] : ['💨', '{b} went poof!'];
   return { yank: ['🫳', '{a} dragged {b} off the edge!'], stomp: ['🦶', '{a} jumped on the fingers of {b}!'], fingers: ['✊', '{a} punched {b} off the ledge!'], throw: ['🤾', fell ? '{a} threw {b} overboard!' : '{a} threw {b} too hard!'],
     blast: ['💣', fell ? '{a} blew {b} off the island!' : '{a} blew {b} to bits!'], hit: ['💣', '{a} blew {b} away!'], sig: ['⭐', `{a} finished {b} with ${by.S?.name || 'a signature'}!`], pie: ['🥧', '{a} pied {b} off the edge!'], impact: ['📦', '{a} hit {b} with the furniture!'] }[how]
@@ -48,7 +49,7 @@ export class UI {
     this.portraits = new Map();
     this.nav = null;
     this.slots = [null, null, null, null];
-    this.lobbyOpts = { fill: true, lives: 2, rounds: 2, mode: 0, boss: 0, pals: 1 };   // COLOSSUS first (modeCatalog.js)
+    this.lobbyOpts = { fill: true, lives: 2, rounds: 2, mode: 0, boss: 0, pals: 1 };   // the main game first (modeCatalog.js)
     this.layers.loading.innerHTML = `<div class="loading">SCULPTING THE CLAY…<div class="pb"><i></i></div></div>`;
     this.show('loading');
   }
@@ -145,7 +146,7 @@ export class UI {
   // ------------------------------------------------------------------ title
   title() {
     const g = this.g; if (!g.net?.on) g.couch = null;
-    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mode = 'colossus'; }      // behind the title the bots play the main game
+    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mode = 'feast'; }      // behind the title the bots play the main game
     if (!g.match || !g.attract) {      // behind the title: you and whoever wants the belt, one of them wears it
       const B = g.belt, r = B.rival, me = this._self(), here = g.assets.whole ? undefined : g.assets.here, seen = [], ok = (k) => ['h', 'b', 'a', 'l'].every((p) => g.assets.chars[partOf(k, p)]), as = (o) => (ok(o.key) ? { char: o.key, pal: o.pal } : botLook(Math.random, seen, here));
       g.startMatch([0, 1, 2, 3].map((i) => { const b = i === 0 ? as(me) : i === 1 ? as(r) : botLook(Math.random, seen, here); seen.push(b.char); return { name: 'BOT', charKey: b.char, palette: charDef(b.char).palettes[b.pal], pal: b.pal, isBot: true, skill: 0.75, belt: i === (B.mine ? 0 : 1) ? (B.mine ? B.n : r.n) : undefined }; }), { attract: true });
@@ -167,19 +168,20 @@ export class UI {
     L.innerHTML = '';
     const p = el('div', 'panel');
     p.innerHTML = `<h2>HOW TO PLAY</h2><div class="help">
-      <b class="hh">COLOSSUS</b> Your clay is your size, your strength and your life.<br>
-      <b>1. Hit</b> somebody and lumps of clay fly off. <b>2. Run over them</b> and they stick to you. <b>3. Get to 20</b> and you grow into the <b>COLOSSUS</b>.<br>
-      <b>Heads come off</b>: knock somebody down and his head flies. Put it on and <b>hold PUNCH</b>: his big move is yours, once. Lost your own? Run, without it you have no big move. A giant's head has his <b>colossal</b> one.<br>
-      Survive until the ring under you runs out and the round is yours. Everybody else: hit the giant till it falls apart, there is clay for all of you.<br>
-      <b>Climb him</b>: <b>GRAB</b> next to a giant puts you on his back. From the top of his head one punch takes <b>two</b> lumps and spoils his big move. He can pluck you off and throw you: <b>JUMP</b> before he does.<br>
-      <b>The floor breaks</b>: bombs, slams and big moves crack it, a second one drops it into the deep. A colossus is so heavy that it cracks under his feet: only the <b>middle</b> always holds. Bring him down and the floor grows back. Six worlds, each with a rule of its own.<br>
-      Big hits hard and is hard to move, but slow. Small is quick and flies far. A <b>bomb</b> is made of your own clay. Falling off costs <b>half</b> of it. <b>Crates</b> are full of it. The <b>well</b> in the middle throws the lost clay back every few seconds.<br><br>
+      <b class="hh">FEED THE BEAST</b> A hungry beast lives under the island. Whoever goes over the edge is eaten, and whoever sent them there gets a <b>bite</b>. <b>First to ${FEAST.win} bites wins.</b><br>
+      <b>He opens wide</b>: now and then he lays his chin on the rim and sucks. Whatever goes in then counts <b>double</b>.<br>
+      <b>Eaten?</b> You are never out. <b>Move</b> to point where you want to land, and he spits you out on their heads.<br>
+      <b>Hanging on the edge?</b> <b>JUMP</b> to climb, quickly: he sees you, he comes, and he snaps.<br>
+      <b>Clay</b>: hits knock lumps off them. Run over the lumps and they stick to you. The less clay somebody has, the further they fly. At <b>20</b> you are a <b>giant</b> for a while and throw everybody like crumbs, but a giant that falls in is a <b>double</b> bite too.<br>
+      <b>Climb a giant</b>: <b>GRAB</b> next to one, then punch the head from up there. <b>Heads come off</b>: put one on and <b>hold PUNCH</b>, its big move is yours, once.<br>
+      <b>The floor breaks</b>: bombs, slams and giants crack it, and he waits under the holes. Only the <b>middle</b> always holds. After 75 seconds he is <b>starving</b>: the whole floor cracks and every bite counts double. Six worlds, each with a rule of its own.<br>
+      <b>His belly</b> remembers every bite you ever gave him. Fill it and he burps up something new to wear.<br><br>
       <b class="hh">FIGHTING</b> Three punches in a row end in your fighter's <b>finisher</b>. Punches hit harder at a <b>run</b>. <b>Grab</b>, run, press again to <b>throw</b>; punch to break free. <b>Catch</b>: press <b>GRAB</b> just before a fist lands and it is yours. <b>Jump, then jump again at the top</b> to <b>slam</b>.<br>
       <b>Signature move</b>: when your ring glows, <b>hold PUNCH</b> and let go. Thirteen fighters, thirteen moves. A <b>TAUNT</b> all the way through brings it back sooner.<br>
       <b>The edge</b>: awake hands catch it. <b>JUMP</b> climbs, <b>PUNCH</b> pulls down whoever stands over you. Up there? Punch their fingers.<br><br>
       <b class="hh">GIANT ROAD</b> Thirteen giants, one after the other, alone or with friends. Knock his clay off and <b>pick it up before it crawls back to him</b>. With 20 you are a giant too, for ten seconds. Each of them has a rule of his own, and it gets worse. The faster, the better the medal.<br><br>
       <b class="hh">CLAY WORKSHOP</b> Build your own: a head, a body, arms and legs of anybody you like. The head brings the big move, the body the weight, the arms the punch, the legs the speed. Beat a giant and his parts are yours.<br><br>
-      <b class="hh">MINI GAMES</b> A different game every round, first to 5 stars. Last place picks a <b>twist</b> for the next one. <b class="hh">CLASSIC</b> Twenty-seven modes, pick one. In eight of them every round after the first is on a floor that breaks.<br><br>
+      <b class="hh">MINI GAMES</b> A different game every round, first to 5 stars. Last place picks a <b>twist</b> for the next one. <b class="hh">CLASSIC</b> Twenty-eight modes, pick one. In eight of them every round after the first is on a floor that breaks.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB taunt · Start pause
       <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Bot AI ported from Ballistica by Eric Froemling (MIT) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
@@ -338,8 +340,8 @@ export class UI {
     this.bannerEl = el('div', 'banner');
     this.feedEl = el('div', 'feed'); this.hypeEl = el('div', 'hype'); this.hypeT = 0; this.hypeP = 0; this.twistEl = el('div', 'twistchip'); this.pickEl = null; this.pals = players.map((p) => p.pal ?? 0);
     this.giantEl = el('div', 'giantbar', '<img><div class="gw"><b></b><div class="pips"></div></div><em></em>'); this.giantOn = null;
-    const big = (this.g.settings.mode === 'colossus' || this.g.settings.mode === 'giantroad') && !this.g.training; this.cards.forEach((c, i) => { if (players[i].boss) c.style.display = 'none'; }); if (this.g.settings.mode === 'giantroad') this.timerEl.style.display = 'none'; L.classList.toggle('clayhud', !!big);
-    if (big) this.cards.forEach((c) => { c.querySelector('.bar').className = 'claybar'; c.querySelector('.claybar').innerHTML = '<i></i>'.repeat(COL.target); });
+    const feast = this.g.settings.mode === 'feast' && !this.g.training, big = (feast || this.g.settings.mode === 'colossus' || this.g.settings.mode === 'giantroad') && !this.g.training; this.cards.forEach((c, i) => { if (players[i].boss) c.style.display = 'none'; }); if (this.g.settings.mode === 'giantroad') this.timerEl.style.display = 'none'; L.classList.toggle('clayhud', !!big); L.classList.toggle('feasthud', feast); this.feastTipEl = null;
+    if (big) this.cards.forEach((c) => { c.querySelector('.bar').className = 'claybar'; c.querySelector('.claybar').innerHTML = '<i></i>'.repeat(COL.target); if (feast) c.append(el('div', 'bites', '<i></i>'.repeat(FEAST.win))); });
     L.append(top, this.timerEl, this.twistEl, this.giantEl, this.bannerEl, this.hypeEl, this.feedEl);
   }
   /** COLOSSUS: while one stands, one bar says it all: who, how much clay is left on him, how long he still has to last */
@@ -352,7 +354,7 @@ export class UI {
   _giantLine(f, state) {
     if (state === 'rise') return `${f.def.name} is growing`; const road = this.g.match?.rules?.boss && this.g.match.rules, me = this._onlyMe() === f, q = f.sig;
     if (f.colossus && q.phase && f.S.answer) return me ? f.S.name + '!' : `${f.S.name}! ${{ jump: 'JUMP!', behind: 'GET BEHIND!', move: 'KEEP MOVING!', side: 'FIND THE GAP!' }[f.S.answer]}`;      // the bar is where everybody looks: say what is coming, and what to do about it
-    if (road) return this.bossLine(road); return me ? 'SURVIVE!' : `BRING DOWN ${f.def.name.toUpperCase()}`;
+    if (road) return this.bossLine(road); if (this.g.match?.rules?.feast) return me ? 'THROW THEM ALL IN!' : `FEED HIM ${f.def.name.toUpperCase()}! ×2`; return me ? 'SURVIVE!' : `BRING DOWN ${f.def.name.toUpperCase()}`;
   }
   /** whose thumbs are on the glass: the seat that plays by touch, or the only person here */
   _thumbs() { const g = this.g, P = g.fighters.filter((f) => !f.isBot && !f.enemy); return (g.net?.on ? P.find((f) => f.slot === g.net.me) : P.find((f) => g.devices.get(f) === 'touch') || P.find((f) => g.devices.get(f) === 'all') || (P.length === 1 ? P[0] : null)) || null; }
@@ -375,6 +377,35 @@ export class UI {
     if (!on) { if (this.hatEl) { this.hatEl.remove(); this.hatEl = null; if (me?.hatGo) { this.hatSeen++; try { localStorage.setItem('mayhem.hats', String(this.hatSeen)); } catch { /* private mode */ } } } return false; }
     if (this.tipEl) { this.tipEl.remove(); this.tipEl = null; } if (!this.hatEl?.isConnected) { this.hatEl = el('div', 'claytip'); this.layers.hud.append(this.hatEl); } const t = `<kbd>HOLD ${this.keyFor('punch')}</kbd> ${me.S.name} <i>${me.hats.length > 1 ? 'once' : 'once, then the head goes home'}</i>`; if (this.hatEl.dataset.t !== t) { this.hatEl.dataset.t = t; this.hatEl.innerHTML = t; } return true;
   }
+  /** FEED THE BEAST: seven places on a card, and in each of them the face of who went in */
+  _feastHud(R, dt) {
+    this.g.fighters.forEach((f, i) => { const c = this.cards[i], E = R.eaten.get(f), n = R.bites.get(f), k = E.join() + '|' + (this._fly?.get(f) || 0); if (!c || c.dataset.bt === k) return; c.dataset.bt = k; const P = c.querySelector('.bites').children, show = E.length - (this._fly?.get(f) || 0);
+      for (let j = 0; j < P.length; j++) { const s = j < show ? E[j] : -1, w = s < 0 ? null : this.g.fighters.find((x) => x.slot === s), v = w ? String(s) : ''; if (P[j].dataset.v === v) continue; P[j].dataset.v = v; P[j].className = w ? 'on' : ''; if (!w) P[j].style.removeProperty('--w'); P[j].style.backgroundImage = w ? `url(${this.portrait(w.charKey, this.pals?.[this.g.fighters.indexOf(w)] ?? 0)})` : ''; if (w) P[j].style.setProperty('--w', hex(w.color)); } c.classList.toggle('last', n === FEAST.win - 1); c.classList.toggle('lead', R.top === f && n > 0); });
+    this.timerEl.classList.toggle('starve', R.starving); this._feastTip(R, dt);
+  }
+  /** a bite: the face of who was eaten flies out of the mouth and onto the card of who sent him */
+  bite(f, who, p, k, n) {
+    const L = this.layers.hud, c = this.cards?.[this.g.fighters.indexOf(f)]; if (!c || this.g.attract) return; const P = c.querySelector('.bites')?.children; if (!P) return;
+    const N = this.g.net, mine = !f.isBot && (!N?.on || f.slot === N.me); if (mine) { const G = this.g.belly.feed(k); if (G) this.gift = G; }
+    const v = new THREE.Vector3(p.x, p.y, p.z).project(this.g.stage.camera), B = L.getBoundingClientRect(), x0 = (v.x * 0.5 + 0.5) * B.width, y0 = (-v.y * 0.5 + 0.5) * B.height, Z = B.width / (L.offsetWidth || B.width) || 1; this._fly ||= new Map();
+    for (let i = 0; i < k; i++) { const slot = P[n - k + i]; if (!slot) continue; this._fly.set(f, (this._fly.get(f) || 0) + 1); const q = slot.getBoundingClientRect(), I = el('img', 'fly'); I.src = this.portrait(who.charKey, this.pals?.[this.g.fighters.indexOf(who)] ?? 0); L.append(I);
+      const x1 = q.left - B.left + q.width / 2, y1 = q.top - B.top + q.height / 2, land = () => { I.remove(); this._fly.set(f, Math.max(0, (this._fly.get(f) || 0) - 1)); if (!slot.isConnected || !this.g.match?.rules?.feast) return; this._feastHud(this.g.match.rules, 0); if (!slot.dataset.v) return; c.classList.remove('up'); void c.offsetWidth; c.classList.add('up'); slot.classList.add('new'); if (this.g.match?.state === 'fight') this.g.audio.play('stamp', { vol: 0.45, pitch: 1.5 }); };
+      const A = I.animate([{ transform: `translate(${x0 / Z}px, ${y0 / Z}px) translate(-50%, -50%) scale(.3) rotate(0deg)` }, { transform: `translate(${x0 / Z}px, ${(y0 - 90) / Z}px) translate(-50%, -50%) scale(1.5) rotate(-14deg)`, offset: 0.3, easing: 'ease-in' }, { transform: `translate(${x1 / Z}px, ${y1 / Z}px) translate(-50%, -50%) scale(.42) rotate(0deg)` }], { duration: 750, delay: 140 * i, easing: 'ease-out', fill: 'backwards' }); A.onfinish = land; A.oncancel = land; }
+  }
+  /** the first fights: one line at the bottom when it matters, gone when the thing is done, a few times per device */
+  _feastTip(R, dt) {
+    const g = this.g, m = g.match, me = this._onlyMe(), B = R.B; if (this.fSeen === undefined) { try { this.fSeen = JSON.parse(localStorage.getItem('mayhem.feast')) || {}; } catch { this.fSeen = {}; } if (typeof this.fSeen !== 'object') this.fSeen = {}; } if (this._hatTip()) return this._ftip('');
+    if (!me || g.attract || m.state !== 'fight') return this._ftip(''); const S = this.fSeen, a = R.aims.has(me) && !me.alive, w = B.mode === 'wide' || B.mode === 'warn', k = (x) => `<kbd>${this.keyFor(x)}</kbd>`, n = (x) => S[x] || 0;
+    const id = a ? (me.respawnT < FEAST.aim && n('aim') < 5 ? 'aim' : '') : me.state === 'ledge' ? (n('ledge') < 4 ? 'ledge' : '') : me.colossus ? (n('big') < 2 ? 'big' : '') : w && n('wide') < 4 ? 'wide' : n('hit') < 1 ? 'hit' : n('goal') < 1 ? 'goal' : R.n(me) > 13 && n('clay') < 2 ? 'clay' : '';
+    if (id !== this.fId) { const was = this.fId; this.fId = id; if (was && was !== 'hit') { S[was] = n(was) + 1; this._saveF(); } } if (id === 'hit' && R.bites.get(me) > 0) { S.hit = 1; this._saveF(); } this.fT = id === 'goal' ? (this.fT || 0) + dt : 0; if (this.fT > 6) { S.goal = 1; this._saveF(); this.fId = ''; }
+    this._ftip({ aim: `${k('move')} POINT: HE SPITS YOU OUT ON THEIR HEADS`, ledge: `${k('jump')} CLIMB BEFORE HE SNAPS`, big: 'YOU ARE A GIANT: THROW THEM ALL IN', wide: `${k('grab')} THROW THEM IN HIS MOUTH: IT COUNTS <i>×2</i>`, hit: `${k('punch')} KNOCK THEM OFF THE ISLAND: HE EATS THEM`, goal: `FIRST TO ${FEAST.win} BITES WINS <i>${R.bites.get(me)}/${FEAST.win}</i>`, clay: `${COL.target} CLAY AND YOU ARE A GIANT <i>${R.n(me)}/${COL.target}</i>` }[id] || '');
+  }
+  _saveF() { try { localStorage.setItem('mayhem.feast', JSON.stringify(this.fSeen)); } catch { /* private mode */ } }
+  _ftip(t) { if (!t) { this.feastTipEl?.remove(); this.feastTipEl = null; return; } if (!this.feastTipEl?.isConnected) { this.feastTipEl = el('div', 'claytip'); this.layers.hud.append(this.feastTipEl); } if (this.feastTipEl.dataset.t !== t) { this.feastTipEl.dataset.t = t; this.feastTipEl.innerHTML = t; } }
+  /** what he has in his belly, and what he will burp up next */
+  bellyLine() {
+    const B = this.g.belly, N = B.next, D = el('div', 'belly'); const got = this.gift; this.gift = null; D.innerHTML = `<b>${got ? `BURP! HE FOUND ${got.name}` : 'HIS BELLY'}</b><span><i style="width:${N ? Math.round((B.n - B.last) / (N.at - B.last) * 100) : 100}%"></i></span><small>${N ? `${N.at - B.n} more ${N.at - B.n === 1 ? 'bite' : 'bites'}: ${N.name.toLowerCase()}` : 'he has everything there is'}</small>`; if (got) D.classList.add('got'); return D;
+  }
   /** the first time somebody plays it: one line at the bottom, gone when the thing is done, once per device */
   _clayTip(m, dt) {
     if (this._hatTip()) return;
@@ -395,7 +426,7 @@ export class UI {
     const w = this.g.match.wins.get(f) || 0; if (w > (c._w ?? w)) { const W = c.querySelector('.wins'); W.classList.remove('new'); void W.offsetWidth; W.classList.add('new'); } c._w = w;
   }
   _clayHud(m, dt) {
-    const R = m.rules; this._clayTip(m, dt);
+    const R = m.rules; if (R.feast) this._feastHud(R, dt); else this._clayTip(m, dt);
     this.g.fighters.forEach((f, i) => {
       const c = this.cards[i], C = R.clay.get(f); if (!c || !C) return; const key = C.own + '|' + C.skin.join(',');
       if (c.dataset.cl !== key) {
@@ -454,7 +485,7 @@ export class UI {
   roundIntro(r) { this.layers.hud.classList.remove('over'); if (this.g.attract || this.g.training) return; const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
     const need = this.g.settings.roundsToWin - 1, mp = need > 0 && !M.rules?.coop ? this.g.fighters.filter((f) => (M.wins.get(f) || 0) === need) : [];
     if (mp.length) this.g.later(1.55, () => { if (this.g.match === M && M.state === 'intro') this.hype({ p: 1, text: 'MATCH POINT!', sub: mp.length > 1 ? mp.map((f) => f.name).join(' and ') + ' need one more' : 'one more star and it is over' }, mp.length === 1 ? mp[0] : null); });
- if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } const w = this.g.arena?.world?.label; const S = this.g.arena?.slabs?.S; if (M?.title && this.g.belt.fresh) { this.banner('TITLE FIGHT', '#ffc22e', '20 clay makes you the giant · the giant takes the belt', 1.7); this.countdown = 2.6; return; } if (S && M?.rules?.clayRules) { this.banner(S.name, S.color, S.rule, 1.7); this.countdown = 2.6; return; } if (S) { const K = MODES[this.g.settings.mode]; this.banner(K.label, S.color, `${S.name}: ${(S.other || S.rule).toLowerCase()} · ${K.short}`, 1.9); this.countdown = 2.6; return; } this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
+ if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } const w = this.g.arena?.world?.label; const S = this.g.arena?.slabs?.S; if (M?.title && this.g.belt.fresh) { this.banner('TITLE FIGHT', '#ffc22e', `Throw them in his mouth · ${FEAST.win} bites and the belt is yours`, 1.7); this.countdown = 2.6; return; } if (S && M?.rules?.feast && r === 1) { this.banner('FEED THE BEAST', S.color, `first to ${FEAST.win} bites · ${S.rule}`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.clayRules) { this.banner(S.name, S.color, S.rule, 1.7); this.countdown = 2.6; return; } if (S) { const K = MODES[this.g.settings.mode]; this.banner(K.label, S.color, `${S.name}: ${(S.other || S.rule).toLowerCase()} · ${K.short}`, 1.9); this.countdown = 2.6; return; } this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
   fight() { if (this.g.attract || this.g.training) return; if (this.g.match?.rules?.boss) this.bossFight(this.g.match.rules); this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
@@ -463,6 +494,7 @@ export class UI {
     else if (R.boss !== undefined) this.banner(R.won ? 'GIANT DOWN!' : 'HE GOT AWAY', R.won ? '#7ee07a' : '#e8473a', R.won ? `${R.left} seconds left` : `${R.rest} clay left on him`, 3);
     else if (R.coop) this.banner(R.won ? 'VICTORY!' : 'GAME OVER', R.won ? '#7ee07a' : '#e8473a', `score ${R.score}`, 3);
     else if (w && this.beltBanner(w)) { /* a title fight says what it was about */ }
+    else if (w && (R.how === 'feast' || R.how === 'full')) this.banner(`${w.def.name.toUpperCase()} WINS`, hex(w.color), `${w.name} fed him ${m.rules.bites.get(w)} bites`, 3);
     else if (w && R.how) this.banner(`${w.def.name.toUpperCase()} WINS`, hex(w.color), R.how === 'stand' ? (w.isBot ? 'nobody could bring it down' : `nobody could bring ${w.name} down`) : 'took down the last giant', 3);
     else if (w) this.banner(`${w.name} WINS`, hex(w.color), `${w.def.name} takes round ${m.round}`, 3);
     else this.banner('DRAW!', '#ffffff', '', 3);
@@ -513,9 +545,10 @@ export class UI {
       p.append(t);
     } else if (R.boss === undefined && !bs0) {
       const A = awards(data.rows), pod = el('div', 'podium');
-      data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${data.mode === 'colossus' ? `${r.lumps || 0} clay · ${r.giants ? 'giant ×' + r.giants : r.kos + ' KO'}` : `${r.kos} KO · ${r.falls} falls`}</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
+      data.rows.forEach((r, i) => { const d = el('div', 'pl' + (i ? '' : ' first'), `<img src="${this.portrait(r.f.charKey, this.pals?.[r.f.slot] ?? 0)}"><div class="st">${'★'.repeat(r.wins) || '–'}</div><div class="pn">${r.f.name} · ${r.f.def.name}</div><div class="aw"><b>${A[i].title}</b><small>${A[i].line}</small></div><div class="ks">${data.mode === 'feast' ? `${r.bites || 0} bites · eaten ${r.eaten || 0}×` : data.mode === 'colossus' ? `${r.lumps || 0} clay · ${r.giants ? 'giant ×' + r.giants : r.kos + ' KO'}` : `${r.kos} KO · ${r.falls} falls`}</div>`); d.style.setProperty('--pcol', hex(r.f.color)); d.style.setProperty('--d', (0.25 + 0.22 * (data.rows.length - 1 - i)) + 's'); pod.append(d); });
       p.append(pod);
     }
+    if (data.mode === 'feast') { const b = this.bellyLine(), n = p.querySelector('.nextup'); if (n) n.before(b); else p.append(b); }
     if (this.g.net?.on && !R.coop && R.boss === undefined) { const q = el('div', 'netscore'); q.textContent = this._score(); p.append(q); }
     if (!bs0 && this.beltLine()) p.append(el('div', 'netscore beltscore', this.beltLine()));
     const row = el('div', 'row-btns');
@@ -622,7 +655,7 @@ export class UI {
       if (c.dataset.sk !== f.S.name) { c.dataset.sk = f.S.name; c.querySelector('.sig b').textContent = f.S.name; }
     });
     if (m.rules?.clayRules) this._clayHud(m, dt);
-    const left = Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
+    const left = m.rules?.clockLeft ?? Math.max(0, (m.rules?.length ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
     this.timerEl.textContent = m.rules?.coop ? m.rules.cardText() : m.rules?.teams ? `${m.rules.teamScore[0]} : ${m.rules.teamScore[1]}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     this.timerEl.classList.toggle('hurry', left < 15); const sec = Math.ceil(left);
     if (left < 10 && left > 0 && m.state === 'fight' && sec !== this._lastSec) { this.timerEl.classList.remove('beat'); void this.timerEl.offsetWidth; this.timerEl.classList.add('beat'); if (sec <= 5 && !g.attract && this.timerEl.style.visibility !== 'hidden') g.audio.play('countdown_tick', { vol: 0.5, pitch: 1.35 - sec * 0.05 }); } this._lastSec = sec;

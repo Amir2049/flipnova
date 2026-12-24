@@ -31,6 +31,7 @@ import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
 import { Workshop } from './workshop.js';
 import { Belt, passBelt } from './belt.js';
+import { Belly } from './belly.js';
 import { BeltMesh } from './beltMesh.js';
 import { CHARACTERS } from './assets.js';
 import { partOf, PARTS } from './mix.js';
@@ -68,7 +69,7 @@ export class Game {
     this.manual = false;
     this.perf = { frames: [], sim: [], render: [] };
     this.album = new Album(); this.road = new RoadBook(); this.album.road = this.road; this.workshop = new Workshop(this.album, this.road);
-    this.belt = new Belt(); this.belt.open = (c) => this.workshop.open(c); this.workshop.belt = this.belt; this.beltMesh = new BeltMesh(); this.couch = null;      // couch: who wears it among the people on this screen
+    this.belly = new Belly(); this.belt = new Belt(); this.belt.open = (c) => this.workshop.open(c); this.workshop.belt = this.belt; this.beltMesh = new BeltMesh(); this.couch = null;      // couch: who wears it among the people on this screen
   }
 
   async init(onProgress) {
@@ -311,7 +312,7 @@ export class Game {
       f.step(dt);
       if (f.state === 'dead' && f.lives > 0 && m.state === 'fight' && !f.enemy && m.rules.canRespawn(f)) {
         f.respawnT -= dt;
-        if (f.respawnT <= 0) { const sp = m.rules.spawnFor(f); f.spawn(sp ? new THREE.Vector3(sp.x, 3.5, sp.z) : this._respawnPoint(f), sp ? Math.atan2(-sp.x, -sp.z) : 0); m.rules.onSpawned?.(f); }
+        if (f.respawnT <= 0) { const sp = m.rules.spawnFor(f); f.spawn(sp ? new THREE.Vector3(sp.x, sp.y ?? 3.5, sp.z) : this._respawnPoint(f), sp ? sp.yaw ?? Math.atan2(-sp.x, -sp.z) : 0); m.rules.onSpawned?.(f); }
       }
     }
     if (m.twist && m.state === 'fight') applyTwist(m.twist, m.tw, this.fighters, dt, { rng: this.rng, rain: () => this._meteor() });
@@ -384,7 +385,7 @@ export class Game {
     const m = this.match;
     for (const f of this.fighters) if (!f.enemy) { const T = m.tot.get(f.slot) || {}; for (const k in f.stats) T[k] = (T[k] || 0) + f.stats[k]; m.tot.set(f.slot, T); m.lastKos.set(f.slot, f.stats.kos); }
     const K = this.lastKO;                                   // the blow that ended it, once more and slowly
-    if (!this.attract && this.settings.replays && K && this.time - K.t < 0.5 && w && (!res.coop || res.boss !== undefined)) this.later(REPLAY.wait, () => { if (this.match === m && m.state === 'roundEnd') this.replay.start(K.v, K.by, K.hitT); });
+    if (!this.attract && this.settings.replays && K && this.time - K.t < 0.5 && w && (!res.coop || res.boss !== undefined)) this.later(REPLAY.wait, () => { if (this.match === m && m.state === 'roundEnd') this.replay.start(K.v, K.by, K.hitT, K.t); });
     m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : 3.6; m.winner = w; m.result = res;
     if (res.team !== undefined) {
       // a team win: every member gets the round and the hops
@@ -469,7 +470,8 @@ export class Game {
     for (const e of rules.drain()) {
       this.log('mode_' + e.type, { who: e.f?.name, score: e.score, remaining: e.remaining, state: e.state, team: e.team, pts: e.pts, n: e.n, left: e.left, place: e.place, lap: e.lap, how: e.how });
       if ((e.type === 'toppled' || e.type === 'beaten') && e.by) this.lastKO = { v: e.f, by: e.by, hitT: e.f.lastHitT, t: this.time };
-      if (this.arena.slabs && e.f) { const F = this.arena.slabs.F, p = e.f.center(); if (e.type === 'colossus') F.quake(p.x, p.z, FLOOR.quake, e.f); else if (e.type === 'toppled') { F.mend(); F.heal(FLOOR.heal); } }      // he is born and the world cracks; he falls apart and it closes again
+      if (this.arena.slabs && e.f) { const F = this.arena.slabs.F, p = e.f.center(); if (e.type === 'colossus') F.quake(p.x, p.z, FLOOR.quake, e.f); else if (e.type === 'toppled' || e.type === 'shrunk') { F.mend(); F.heal(FLOOR.heal); } }      // he is born and the world cracks; he falls apart and it closes again
+      if (this.arena.slabs && e.type === 'starve') this.arena.slabs.F.quake(0, 0, 99, null);
       if (this.colo?.event(e) || this.training?.event(e) || this._portedEvent(e)) continue;
       if (e.type === 'kill') { this.audio.play('powerup_pickup', { vol: 0.8, pitch: 1.3 }); this.ui?.toast?.(e.f, `${e.score}/${e.of}`, 'score'); }   // _dingsound + set_score_text
       else if (e.type === 'selfkill') this.ui?.toast?.(e.f, '-1', 'dmg');
@@ -641,6 +643,7 @@ export class Game {
     this.vfx.update(dt);
     this.arena.update(dt, this.time);
     const pts = this.fighters.filter((f) => f.alive).map((f) => f.center(new THREE.Vector3()));
+    if (!this.attract && this.colo?.feast && (this.match?.state === 'fight' || this.match?.state === 'intro')) pts.push(...this.colo.feast.points());
     if (!this.attract) for (const f of this.fighters) if (f.colossus && f.alive) { const c = f.center(new THREE.Vector3()); pts.push(new THREE.Vector3(c.x, c.y + 1.6, c.z), new THREE.Vector3(c.x, 0, c.z + 1.8)); }      // all of the giant in the picture, crown to feet
     for (const G of this.ghosts.map.values()) if (!G.f.isBot) pts.push(new THREE.Vector3(G.x, 1, G.z));   // a person's ghost stays in the picture
     if (!this.attract && this.settings.replays && (this.match?.state === 'fight' || this.match?.state === 'roundEnd')) this.replay.record(dt);
