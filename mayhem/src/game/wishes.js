@@ -24,7 +24,7 @@ export class Wishes extends Feast {
   }
   get win() { return 1e9; }                        // (bites do not end it: points do)
   setup(env) {
-    super.setup(env); this.kind = env.beast?.() || 'worm'; this.W = WISH[this.kind]; const id = this.W.id; this.goldT = this.W.gold || 0;
+    super.setup(env); this.kind = env.beast?.() || 'worm'; this.W = this.winAt ? { ...WISH[this.kind], win: this.winAt } : WISH[this.kind]; const id = this.W.id; this.goldT = this.W.gold || 0;
     if (id === 'fish') { this.nextOpen = 5; } else if (id === 'dance') this.spotL = { x: 0, z: 2, r: this.W.r, to: null, t: 0, on: null }; else if (id === 'lamp') this.lamp = { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, on: null, was: null, wait: 0, t: 0, lies: true };
   }
   get peaceful() { return this.W && this.W.id !== 'people' && this.W.id !== 'face'; }      // nobody turns into a giant while there is something to carry

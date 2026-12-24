@@ -24,12 +24,12 @@ const SPOTS = [1.35, 1.95, 2.6, -2.6, -1.95, -1.35];
 
 export class Feast extends Colossus {
   constructor(key, fighters, rng) {
-    super(key, fighters, rng); this.feast = true;
+    super(key, fighters, rng); this.feast = true; this.F = FEAST;      // F: his clock; a mini game has a shorter one (minis.js)
     this.bites = new Map(fighters.map((f) => [f, 0])); this.eaten = new Map(fighters.map((f) => [f, []])); this.score = new Map(fighters.map((f) => [f, 0]));
     this.B = { a: 1.95, x: 0, z: -8, mode: 'prowl', t: 0, who: null, mouth: null, look: null }; this.nextOpen = FEAST.first; this.sniffT = 0; this.was = null; this.aims = new Map(); this.flying = new Map(); this.starving = false; this.top = null; this.tops = 0; this.done = null;
   }
   get length() { return 1e9; }                     // no last stand: the round is over when somebody has fed him five
-  get win() { return FEAST.win; }
+  get win() { return this.F.win; }
   get respawnTime() { return FEAST.chew + FEAST.aim; }
   setup(env) {
     super.setup(env); this.ring = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * TAU, s = Math.sin(a), c = Math.cos(a); let r = 14; while (r > 2 && !env.inside(s * r, c * r, 0)) r -= 0.2; return r; });
@@ -70,10 +70,10 @@ export class Feast extends Colossus {
   step(dt, ctx) {
     if (this.done) return { winner: this.done, how: 'feast' };
     const r = super.step(dt, ctx); if (r && r.how === 'stand') this._shrink(r.winner);
-    if (!this.starving && this.clock >= FEAST.starve) { this.starving = true; this.events.push({ type: 'starve' }); }
+    if (!this.starving && this.clock >= this.F.starve) { this.starving = true; this.events.push({ type: 'starve' }); }
     this._aim(dt); this._cannon(dt); this._beast(dt);
     if (this.done) return { winner: this.done, how: 'feast' };
-    if (this.clock >= FEAST.end) return { winner: this._first() || this._big(), how: 'full' };
+    if (this.clock >= this.F.end) return { winner: this._first() || this._big(), how: 'full' };
   }
   /** a giant is a giant for a while; then the clay runs off him and he is one of them again */
   _crown(f) { super._crown(f); this.hold = this.holdMax = FEAST.hold; this.tick = Math.ceil(this.hold); }
@@ -139,7 +139,7 @@ export class Feast extends Colossus {
   _wide(dt) {
     const B = this.B, e = this.env;
     if (B.mode === 'warn') { const left = this._swim(dt, B.to, 3); if (B.t < FEAST.warn || left > 0.03) return; B.mode = 'wide'; B.t = 0; const p = this.spot(B.to, -0.1); B.mouth = { x: p.x, z: p.z }; this.events.push({ type: 'wide', x: p.x, z: p.z }); return; }
-    const M = B.mouth, end = B.t > FEAST.open; if (end) { B.mode = 'prowl'; B.t = 0; B.mouth = null; this.nextOpen = this.starving ? 4 : FEAST.every; this.events.push({ type: 'shut' }); return; }
+    const M = B.mouth, end = B.t > FEAST.open; if (end) { B.mode = 'prowl'; B.t = 0; B.mouth = null; this.nextOpen = this.starving ? 4 : this.F.every; this.events.push({ type: 'shut' }); return; }
     if (B.t < 0.3) return;
     for (const f of this.fighters) {
       if (!f.alive || f.heldBy || f.invuln > 0 || this.rising?.f === f || f.state === 'ride') continue; const c = f.center(), dx = M.x - c.x, dz = M.z - c.z, d = Math.sqrt(dx * dx + dz * dz); if (d > FEAST.suck || c.y > 2.6) continue;
@@ -154,7 +154,7 @@ export class Feast extends Colossus {
   // ------------------------------------------------------------------ on the cards, and the bots
   cardText(f) { return `${this.bites.get(f)}`; }
   /** the clock on the screen: until he starves, then until the end */
-  get clockLeft() { return Math.max(0, (this.starving ? FEAST.end : FEAST.starve) - this.clock); }
+  get clockLeft() { return Math.max(0, (this.starving ? this.F.end : this.F.starve) - this.clock); }
   botGoal(f, me) {
     const c = me || f.center(), M = this.B.mouth || (this.B.mode === 'warn' ? this.spot(this.B.to) : null);
     if (M && !f.holding) { const d = Math.hypot(M.x - c.x, M.z - c.z), foe = this._prey(f, c), p = foe?.center(), near = p ? Math.hypot(p.x - c.x, p.z - c.z) : 9; if (d < 2.9 && (near > 1.6 || d < 1.9)) { const h = this.env.home?.(c.x, c.z) || [0, 0]; return { to: { x: h[0], z: h[1] }, speed: 1 }; } }

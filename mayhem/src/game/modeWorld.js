@@ -81,6 +81,7 @@ export class ModeWorld {
   // ---- somebody is the beast (bebeast.js)
   beast() { return BEAST_OF[this.g.arena.mapId]; }
   skill(f) { return this.g.bots.get(f)?.skill ?? 0.6; }
+  stars(f) { return this.g.match?.wins.get(f) || 0; }
   /** he is inside the beast: his own body waits outside the world (no knock-out, no noise) */
   hide(f) {
     if (!f.alive) return; f.lastPos = f.center(new THREE.Vector3()); f.ride = null; f.reach = null; f.heldBy?.dropHeld(); if (f.holding) f.dropHeld(); f.ragdoll.deactivate(); f.body.setEnabled(false); f.body.setTranslation({ x: 0, y: -50, z: 0 }, false); f.state = 'dead'; f.grip = null; f.setVisible(false);

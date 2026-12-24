@@ -46,7 +46,7 @@ export class RulesBase {
   _best(val) {
     const s = [...this.fighters].sort((a, b) => val(b) - val(a));
     if (!s.length) return null;
-    if (s.length > 1 && val(s[0]) === val(s[1])) return null;
+    if (s.length > 1 && val(s[0]) === val(s[1])) { const v = val(s[0]), L = s.filter((f) => val(f) === v); this.tied = L.length < s.length ? L : null; return null; }      // (mini games: a star for each of them)
     return s[0];
   }
   _teamWin(t) { return { team: t, winner: this.fighters.find((f) => f.team === t) || null }; }
@@ -376,7 +376,7 @@ export class Race extends RulesBase {
         this.score.set(f, pr + d);
         const lap = Math.floor((pr + d) / this.N);
         if (lap > Math.floor(pr / this.N)) this.events.push({ type: 'lap', f, lap, of: this.laps });
-        if (pr + d >= this.laps * this.N) { this.finished.push(f); this.events.push({ type: 'finish', f, place: this.finished.length }); if (this.endT < 0) this.endT = 5; }
+        if (pr + d >= this.laps * this.N) { this.finished.push(f); this.events.push({ type: 'finish', f, place: this.finished.length }); if (this.endT < 0) this.endT = this.after ?? 5; }
         break;
       }
     }

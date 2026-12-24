@@ -30,10 +30,10 @@ export const workshopUi = {
     this.mode = 'workshop'; this.show('album'); g.bench.put(mixKey(this.ws.M), 'h'); this._wsDraw(); this._wsPics();
   },
   _wsClose() { const g = this.g; for (const k of this.portraits.keys()) if (k.startsWith('mix:') && !g.workshop.mine.some((m) => k.startsWith(m))) this.portraits.delete(k); g.bench?.dispose(); g.bench = null; this.ws = null; this.mode = 'leaving'; this.layers.album.classList.remove('open'); this.layers.album.innerHTML = ''; },
-  _wsBack() { this._wsClose(); this.g.audio.play('ui_back'); if (this.wsFrom === 'lobby') this.lobby(); else if (this.wsFrom === 'online') this.onlineRoom(); else if (this.wsFrom === 'belt') this.beltCard(); else this.title(); },
+  _wsBack() { this._wsClose(); this.g.audio.play('ui_back'); if (this.wsFrom === 'lobby') this.lobby(); else if (this.wsFrom === 'online') this.onlineRoom(); else if (this.wsFrom === 'belt') this.beltCard(); else if (this.wsFrom === 'title') this.fighterScreen(); else this.title(); },
   /** he goes into the ring: his card in the lobby, or in the room */
   _wsPlay() {
-    const g = this.g, mix = g.workshop.d.keys[g.workshop.d.at], s = { char: KEYS.indexOf(partOf(mix, 'h')), mix, pal: 0 }; if (this.wsFrom === 'online') { g.net.setSlot({ ...s, ready: false }); this._wsBack(); return; } if (this.wsFrom === 'belt' || this.wsFrom === 'title') { g.net.keep(s); this.wsFrom = 'belt'; this._wsBack(); return; }
+    const g = this.g, mix = g.workshop.d.keys[g.workshop.d.at], s = { char: KEYS.indexOf(partOf(mix, 'h')), mix, pal: 0 }; if (this.wsFrom === 'online') { g.net.setSlot({ ...s, ready: false }); this._wsBack(); return; } if (this.wsFrom === 'belt' || this.wsFrom === 'title') { g.net.keep(s); this._wsBack(); return; }
     const i = Math.max(0, this.slots.findIndex(Boolean)); if (this.slots[i]) Object.assign(this.slots[i], s, { ready: false }); else { try { localStorage.setItem('mayhem.online', JSON.stringify({ ...g.net._slot(), ...s, ready: false })); } catch { /* private mode */ } g.net.slots[g.net.me] = { ...g.net._slot(), ...s }; }
     this.wsFrom = 'lobby'; this._wsBack(); if (!this.slots.some(Boolean)) { this.slots[0] = { ...this._mine(g.input.touch.active ? 'touch' : 'kbA'), ...s }; this.renderLobby(); }
   },

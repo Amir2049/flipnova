@@ -3,6 +3,7 @@
 // Every half second they compare a fingerprint of the world: if they ever differ, the round starts again from one seed.
 // Who opened the room keeps the seats (links): a friend whose line is cut dials again by himself and sits down where he was,
 // the match waits for him that long; if he does not come a bot takes his place, and he is back in for the next match.
+import { MINIS, STARS, isMini } from '../game/minis.js';
 import { Lockstep } from './lockstep.js';
 import { hostHub, joinWire, localHub, localJoin, newCode, cleanCode } from './transport.js';
 import { dice } from '../core/rng.js';
@@ -17,7 +18,7 @@ import { Bot } from '../game/ai.js';
 import { BOSSES } from '../game/road.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS), DT = 1 / 60, CHECK = 30, BUILD = import.meta.env?.VITE_SOURCE || 'dev';      // the same source on both sides (vite.config.js)
-const RULES = ['mode', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'replays', 'fistsOnly', 'stopMotion'];
+const RULES = ['mode', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'replays', 'fistsOnly', 'stopMotion'];
 export { cleanName };
 const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 
@@ -26,10 +27,10 @@ const ERRORS = { 'peer-unavailable': 'No open room with this code. Is your frien
 const token = () => newCode() + newCode() + newCode();
 
 export class Online {
-  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.links = []; this.out = new Set(); this.q = new URLSearchParams(location.search); this.own = this._slot(); this.slots = [this.own]; this.score = [0]; this.belt = null; this.opts = { mode: 0, boss: 0, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
+  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.links = []; this.out = new Set(); this.q = new URLSearchParams(location.search); this.own = this._slot(); this.slots = [this.own]; this.score = [0]; this.belt = null; this.opts = { mode: -1, stars: STARS, boss: 0, bots: 2, lives: 2, rounds: 2 }; this.rtt = 0.08; }
   _slot() { let s = {}; try { s = JSON.parse(localStorage.getItem('mayhem.online') || '{}'); } catch { /* private mode */ } return this._cleanSlot(s); }
   _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), mix: mixOf(s.mix) ? s.mix : '', pal: int(s.pal, 6), name: cleanName(s.name), ready: !!s.ready, away: !!s.away }; }
-  _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -2 && o.mode < MODE_KEYS.length ? o.mode : 0, boss: int(o.boss, BOSSES.length), bots: int(o.bots, 3), lives: Math.max(1, int(o.lives, 5)), rounds: Math.max(1, int(o.rounds, 4)) }; }
+  _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -2 && o.mode < MODE_KEYS.length ? o.mode : -1, stars: Math.max(1, Math.min(5, int(o.stars, 6) || STARS)), boss: int(o.boss, BOSSES.length), bots: int(o.bots, 3), lives: Math.max(1, int(o.lives, 5)), rounds: Math.max(1, int(o.rounds, 4)) }; }
   get mine() { return this.own; }
   /** the wire to the host, or to the first friend */
   get w() { return this.links[0]?.w || null; }
@@ -168,7 +169,7 @@ export class Online {
   _config() {
     const o = this.opts, S = this.g.settings, party = o.mode === -1, road = o.mode === -2; let list; if (party) { this.g.newParty(); list = this.g.party.slice(); }
     return { m: Date.now() % 1e9, seed: crypto.getRandomValues(new Uint32Array(1))[0], delay: this._delay(), slots: this.slots.map((s) => this._cleanSlot(s)), bots: o.bots, list,
-      rules: { mode: party ? list[0] : road ? 'giantroad' : MODE_KEYS[o.mode], boss: int(o.boss, BOSSES.length), party, lives: o.lives, roundsToWin: party ? 5 : road ? 1 : o.rounds, roundTime: 120, botSkill: S.botSkill, twists: S.twists, replays: S.replays, fistsOnly: false, stopMotion: 24 } };
+      rules: { mode: party ? MINIS[list[0]].mode : road ? 'giantroad' : MODE_KEYS[o.mode], boss: int(o.boss, BOSSES.length), party, mini: party ? list[0] : null, lives: party ? 1 : o.lives, roundsToWin: party ? o.stars : road ? 1 : o.rounds, roundTime: 120, botSkill: S.botSkill, twists: S.twists, replays: S.replays, fistsOnly: false, stopMotion: 24 } };
   }
   get canStart() { return !this.guest && this.state === 'room' && this.slots.length > 1 && this.slots.every((s) => s.ready && !s.away); }
   /** the host's START */
@@ -192,7 +193,7 @@ export class Online {
     const g = this.g, C = (s, i, bot) => { const ck = s.mix || CHAR_KEYS[s.char]; return { name: s.name || (bot ? 'BOT ' + (i + 1) : 'P' + (i + 1)), charKey: ck, palette: charDef(ck).palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], isBot: bot, device: bot ? null : 'net' + i }; };
     const players = cfg.slots.map((s, i) => C(this._cleanSlot(s), i, this.out.has(i))), n = players.length; for (let b = 0; b < Math.min(int(cfg.bots, 3), SEATS - n); b++) { const i = n + b; let s = ((cfg.seed >>> 0) % 2147483646 + 1 + b * 7919) % 2147483646 + 1; const look = botLook(() => ((s = (s * 48271) % 2147483647) / 2147483647), players.map((p) => p.charKey)); players.push(C({ char: Math.max(0, CHAR_KEYS.indexOf(look.char)), mix: mixOf(look.char) ? look.char : '', pal: look.pal }, i, true)); }      // from the seed: all see the same ones
     if (this.belt && players[this.belt.seat]?.isBot === false) players[this.belt.seat].belt = this.belt.n; players.forEach((p, i) => { if (players.some((x, j) => j < i && x.name === p.name)) p.name += ' ' + (i + 1); });
-    for (const k of RULES) if (k in cfg.rules) g.settings[k] = cfg.rules[k]; g.setStopMotion(24); if (cfg.list) g.party = cfg.list.slice();
+    for (const k of RULES) if (k in cfg.rules) g.settings[k] = cfg.rules[k]; g.practice = false; g.setStopMotion(24); if (cfg.list) g.party = cfg.list.filter(isMini);
     g.rng.s = cfg.seed >>> 0 || 1; dice.s = (cfg.seed ^ 0x9e3779b9) >>> 0 || 1; g.time = 0; g.clock = 0; g._acc = 0; g._odeAcc = 0; g.hitStopT = 0; g.paused = false; g.events.length = 0; g.match = null; g.attract = false; g.bench = null;
     g.input.net = cfg.slots.map(() => ({ mx: 0, mz: 0 })); g.startMatch(players, { carry }); this.ui.mode = 'match'; this.ui.nav = null; this.ui.show('hud');
   }
@@ -240,8 +241,8 @@ export class Online {
   }
   _compare(l, t) {
     const a = this.sums?.get(t), b = l.sums.get(t); if (a === undefined || b === undefined || a === b || (this.mute || 0) > t) return; const m = this.g.match; this.resyncs++; this.mute = t + 240; console.warn('online: worlds differ at tick', t);
-    if (!this.guest) this.cmd({ k: 'again', seed: crypto.getRandomValues(new Uint32Array(1))[0], mode: this.g.settings.mode, round: m?.round || 1, wins: this.g.fighters.filter((f) => !f.enemy).map((f) => m?.wins.get(f) || 0) });
+    if (!this.guest) this.cmd({ k: 'again', seed: crypto.getRandomValues(new Uint32Array(1))[0], mode: this.g.settings.mode, mini: this.g.settings.mini, played: m?.played || [], round: m?.round || 1, wins: this.g.fighters.filter((f) => !f.enemy).map((f) => m?.wins.get(f) || 0) });
   }
-  _again(c) { if (!MODES[c.mode]) return; this.mute = this.ls.tick + 240; this.sums.clear(); for (const l of this.links) l.sums.clear(); const cfg = { ...this.cfg, seed: c.seed, rules: { ...this.cfg.rules, mode: c.mode } }; this._deal(cfg, { round: Math.max(0, c.round - 1), wins: new Map(c.wins.map((w, i) => [i, w])), tot: new Map(), lastKos: new Map(), lastPicker: -1, lastTwist: null }); this.ui.netNote('BACK IN STEP: this round starts again', 2.5); }
+  _again(c) { if (!MODES[c.mode]) return; this.mute = this.ls.tick + 240; this.sums.clear(); for (const l of this.links) l.sums.clear(); const cfg = { ...this.cfg, seed: c.seed, rules: { ...this.cfg.rules, mode: c.mode, mini: isMini(c.mini) ? c.mini : null } }; this._deal(cfg, { round: Math.max(0, c.round - 1), wins: new Map(c.wins.map((w, i) => [i, w])), tot: new Map(), lastKos: new Map(), lastPicker: -1, lastTwist: null, played: Array.isArray(c.played) ? c.played.filter(isMini) : [] }); this.ui.netNote('BACK IN STEP: this round starts again', 2.5); }
 }
 export { cleanCode };

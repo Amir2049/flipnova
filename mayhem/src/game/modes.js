@@ -4,6 +4,7 @@
 
 import { rnd } from '../core/rng.js';
 import { MODES, MODE_KEYS } from './modeCatalog.js';
+import { MINIS } from './minis.js';
 import { KeepAway, ChosenOne, CTF, Assault, Conquest, Hockey, Football, EggHunt, Race, Targets } from './modesObjective.js';
 import { PaintClay, ClaySumo, HotClay, FreezeTag, BalloonBrawl, GemRush, Meltdown, RollingPin, MatRush } from './modesClay.js';
 import { Colossus } from './colossus.js';
@@ -19,7 +20,11 @@ export { TEAM_COLORS, TEAM_NAMES } from './modesObjective.js';
 const PORTED = { feast: Feast, bebeast: BeBeast, wishes: Wishes, raise: Raise, colossus: Colossus, giantroad: GiantRoad, keepaway: KeepAway, chosenone: ChosenOne, ctf: CTF, assault: Assault, conquest: Conquest, hockey: Hockey, football: Football,
   egghunt: EggHunt, race: Race, targets: Targets, onslaught: Onslaught, laststand: LastStand, ninjafight: NinjaFight, runaround: Runaround, paint: PaintClay, sumo: ClaySumo, hotclay: HotClay, freezetag: FreezeTag, balloons: BalloonBrawl, gemrush: GemRush, meltdown: Meltdown, rollingpin: RollingPin, matrush: MatRush };
 /** the rules object for a mode key (unknown keys fall back to Elimination) */
-export function makeRules(key, fighters, rng, opts) { const C = PORTED[key]; return C ? new C(key, fighters, rng, opts) : new ModeRules(key, fighters, rng); }
+export function makeRules(key, fighters, rng, opts) {
+  const C = PORTED[key], r = C ? new C(key, fighters, rng, opts) : new ModeRules(key, fighters, rng), M = MINIS[opts?.mini];
+  if (M?.mode === key) { r.mini = M; M.set?.(r); }      // a mini game: the same rules with short numbers (minis.js)
+  return r;
+}
 
 // deathmatch.py: 'Kills to Win Per Player' default 5, times the largest team (1 in free-for-all)
 export const DM = { killsPerPlayer: 5, respawn: 3.0 };            // _gameactivity.respawn_player: team of 1 -> 3.0 s
@@ -38,13 +43,13 @@ export class ModeRules {
     this.score = new Map(fighters.map((f) => [f, 0]));
     this.events = [];
     if (this.key === 'deathmatch') this.toWin = DM.killsPerPlayer * 1;
-    if (this.key === 'koth') { this.remaining = new Map(fighters.map((f) => [f, KOTH.hold])); this.tickT = KOTH.tick; this.holder = null; this.flagState = 'new'; }
+    if (this.key === 'koth') { this.hold = KOTH.hold; this.remaining = new Map(fighters.map((f) => [f, KOTH.hold])); this.tickT = KOTH.tick; this.holder = null; this.flagState = 'new'; }
     if (this.key === 'meteor') { this.meteorTime = METEOR.start; this.decayT = METEOR.decayEvery[fighters.length > 2 ? 0 : 1]; this.dropT = METEOR.firstDelay; this.deathT = new Map(); this.clock = 0; }
   }
 
   get respawns() { return this.key === 'deathmatch' || this.key === 'koth'; }
   get respawnTime() { return this.key === 'deathmatch' ? DM.respawn : this.key === 'koth' ? KOTH.respawn : null; }
-  get lives() { return this.respawns ? 99 : this.key === 'meteor' ? 1 : null; }   // null: the lobby's lives setting
+  get lives() { return this.respawns ? 99 : this.key === 'meteor' ? 1 : this.mini?.lives ?? null; }   // null: the lobby's lives setting
   get powerups() { return this.key !== 'meteor'; }
   get teams() { return false; }
   get coop() { return false; }
@@ -101,12 +106,12 @@ export class ModeRules {
         if (h) {
           const r = Math.max(0, this.remaining.get(h) - 1);
           this.remaining.set(h, r);
-          this.score.set(h, KOTH.hold - r);
+          this.score.set(h, this.hold - r);
           this.events.push({ type: 'tick', f: h, remaining: r });
           if (r <= 0) return { winner: h };
         }
       }
-      if (ctx.timeUp) return { winner: this._best((f) => KOTH.hold - this.remaining.get(f)) };
+      if (ctx.timeUp) return { winner: this._best((f) => this.hold - this.remaining.get(f)) };
       return;
     }
     // meteor shower
@@ -132,7 +137,7 @@ export class ModeRules {
   _best(val) {
     const s = [...this.fighters].sort((a, b) => val(b) - val(a));
     if (!s.length) return null;
-    if (s.length > 1 && val(s[0]) === val(s[1])) return null;
+    if (s.length > 1 && val(s[0]) === val(s[1])) { const v = val(s[0]), L = s.filter((f) => val(f) === v); this.tied = L.length < s.length ? L : null; return null; }      // (mini games: a star for each of them)
     return s[0];
   }
 

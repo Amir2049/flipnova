@@ -52,10 +52,5 @@ for (const [k, r] of Object.entries(ROUNDS)) Object.assign(MODES[k], { maps: [MO
 // the road of the thirteen giants (road.js): its own screen, its own maps; not one of the classic modes
 MODES.giantroad = { label: 'GIANT ROAD', short: 'Thirteen giants, one after the other · alone or together', kind: 'boss', map: 'gran' };
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
-// What the lobby and the online room offer: the beast games (0 up to MAIN), the GIANT ROAD (-2), a playlist of mini games (-1), or one classic mode of your choice (MAIN and up).
-export const MAIN = MODE_KEYS.indexOf('colossus');
-export const isClassic = (m) => m >= MAIN;
-export const gameLabel = (m) => (m === -2 ? 'GAME: GIANT ROAD' : m < 0 ? 'GAME: ★ MINI GAMES' : m < MAIN ? 'GAME: ' + MODES[MODE_KEYS[m]].label : 'GAME: CLASSIC');
-export const nextGame = (m) => (m === -2 ? -1 : m < 0 ? MAIN : m < MAIN - 1 ? m + 1 : m < MAIN ? -2 : 0);
-export const modeLabel = (m) => `${MODES[MODE_KEYS[m]].label}${{ ffa: '', team: ' · TEAMS', coop: ' · CO-OP' }[MODES[MODE_KEYS[m]].kind]}`;
-export const nextClassic = (m) => (m + 1 >= MODE_KEYS.length ? MAIN : m + 1);
+// Players see one game only: the MINI GAMES (minis.js), which play some of these modes with short numbers. The others are kept for the checks and
+// for the online handshake: opts.mode -1 = the mini games (always, from the menus), -2 = the GIANT ROAD, 0 and up = one of these.

@@ -37,19 +37,19 @@ export function picker(fighters, wins, prev = -1, kos = () => 0) {
 
 /** the choosing itself: stick moves, punch or jump takes it, the clock takes it for you */
 export class Pick {
-  constructor(who, cards, rng, bot = false) { this.who = who; this.cards = cards; this.i = 1 % cards.length; this.t = 0; this.done = null; this.doneT = 0; this.bot = bot; this.armed = false; this.held = 0; this.want = Math.floor(rng.next() * cards.length); }
+  constructor(who, cards, rng, bot = false, T = null) { this.T = { time: T?.pick ?? TWIST.time, bot: T?.bot ?? TWIST.botTime, show: T?.show ?? TWIST.show }; this.who = who; this.cards = cards; this.i = 1 % cards.length; this.t = 0; this.done = null; this.doneT = 0; this.bot = bot; this.armed = false; this.held = 0; this.want = Math.floor(rng.next() * cards.length); }
   choose(i) { if (this.done === null && i >= 0 && i < this.cards.length) { this.i = i; this.done = this.cards[i]; this.doneT = 0; } }
   /** returns the twist once, when the card has been shown long enough */
   step(dt, inp = {}) {
-    if (this.done !== null) { this.doneT += dt; return this.doneT >= TWIST.show ? this.done : null; }
+    if (this.done !== null) { this.doneT += dt; return this.doneT >= this.T.show ? this.done : null; }
     this.t += dt;
-    if (this.bot) { if (this.t > TWIST.botTime * 0.5) this.i = this.want; if (this.t > TWIST.botTime) this.choose(this.want); return null; }
+    if (this.bot) { if (this.t > this.T.bot * 0.5) this.i = this.want; if (this.t > this.T.bot) this.choose(this.want); return null; }
     const x = inp.mx > 0.5 ? 1 : inp.mx < -0.5 ? -1 : 0, ok = !!(inp.punch || inp.jump);
     if (x && x !== this.held) this.i = (this.i + x + this.cards.length) % this.cards.length;
     this.held = x;
     if (!ok) this.armed = true;                               // a button still held from the last round picks nothing
     else if (this.armed && this.t > 0.25) this.choose(this.i);
-    if (this.t >= TWIST.time) this.choose(this.i);
+    if (this.t >= this.T.time) this.choose(this.i);
     return null;
   }
 }

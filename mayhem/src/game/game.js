@@ -39,14 +39,14 @@ import { BeltMesh } from './beltMesh.js';
 import { CHARACTERS } from './assets.js';
 import { partOf, PARTS } from './mix.js';
 import { TWISTS, TWIST, Pick, picker, deal, applyTwist, swapMoves } from './twists.js';
+import { MINIS, STARS, MATCH, shuffle, cards as nextCards, champion, stageOf, isMini } from './minis.js';
+import { MiniBook } from './miniBook.js';
 import { Hype, HYPE, CrownMesh } from './hype.js';
 import { ColossusFx } from './colossusFx.js';
 import { Ghosts } from './ghosts.js';
 import { Ledges } from './ledge.js';
 import { Climbs } from './climb.js';
 import { Replay, REPLAY } from './replay.js';
-// the party playlist: short free-for-all and team mini games, in this order (co-op stays a mode of its own)
-export const PARTY_MODES = ['gemrush', 'meltdown', 'balloons', 'rollingpin', 'matrush', 'paint', 'hotclay', 'sumo', 'freezetag', 'elimination'];   // our own mini games only
 
 export const BOSS_COLOR = 0xe0559a;      // the giant's own clay on the Giant Road: a colour no player has
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
@@ -54,6 +54,7 @@ export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(['auto', 'high', 'medium', 'light', 'low'].includes(v.graphics) ? { graphics: v.graphics } : {}), ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.twists != null ? { twists: !!v.twists } : {}), ...(v.replays != null ? { replays: !!v.replays } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}), ...(v.botSkill != null && +v.botSkill >= 0.2 && +v.botSkill <= 1 ? { botSkill: +v.botSkill } : {}) } : {}; } catch { return {}; } }
 
 export class Game {
+  static MINIS = MINIS;
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
@@ -72,7 +73,7 @@ export class Game {
     this.manual = false;
     this.perf = { frames: [], sim: [], render: [] };
     this.album = new Album(); this.road = new RoadBook(); this.album.road = this.road; this.workshop = new Workshop(this.album, this.road);
-    this.belly = new Belly(); this.belt = new Belt(); this.belt.open = (c) => this.workshop.open(c); this.workshop.belt = this.belt; this.beltMesh = new BeltMesh(); this.couch = null;      // couch: who wears it among the people on this screen
+    this.minis = new MiniBook(); this.album.book = this.minis; this.practice = false; this.belly = new Belly(); this.belt = new Belt(); this.belt.open = (c) => this.workshop.open(c); this.workshop.belt = this.belt; this.beltMesh = new BeltMesh(); this.couch = null;      // couch: who wears it among the people on this screen
   }
 
   async init(onProgress) {
@@ -171,9 +172,11 @@ export class Game {
   /** players: [{ name, charKey, palette, color, device | null, isBot, skill }] */
   startMatch(players, { attract = false, carry = null, training = false, title = false } = {}) {
     this.training?.dispose(); this.training = training ? new Training(this) : null;
+    if (this.settings.party && !training) { if (!isMini(this.settings.mini)) this.newParty(); this.settings.mode = MINIS[this.settings.mini].mode; } else this.settings.mini = null;
+    const mini = MINIS[this.settings.mini] || null; this.mini = mini;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
-    const maps = MODES[mode].maps; this._buildWorld(B ? B.map : maps ? this.forceStage || (title ? this.belt.stage : maps[(carry?.round || 0) % maps.length]) : MODES[mode].map);      // a new world every round
+    const maps = MODES[mode].maps; this._buildWorld(mini ? this.forceStage || stageOf(this.settings.mini, carry?.round || 0) : B ? B.map : maps ? this.forceStage || (title ? this.belt.stage : maps[(carry?.round || 0) % maps.length]) : MODES[mode].map);      // a new world every round
     if (this.arena.slabs) Object.assign(this.arena.slabs.F.o, B ? { back: 10 } : MODES[mode].back ? { back: MODES[mode].back } : {});
     this.timers = [];
     this.timeScale = 1;
@@ -187,7 +190,7 @@ export class Game {
       return f;
     });
     // carry: what a party keeps from one mini game to the next (stars, round number, totals for the awards)
-    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
+    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, played: carry?.played || [], state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
     this.mode = 'match';
     if (!carry) this.hype.newMatch();
     if (!attract) this.ui?.buildHUD?.(players);          // before the round: its banner lives in the HUD
@@ -198,7 +201,7 @@ export class Game {
     this.kiln?.clear();
     const m = this.match;
     m.round++;
-    m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.settings.mode === 'giantroad' ? 3.4 : 2.6; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
+    m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.mini ? (m.round === 1 ? MATCH.first : MATCH.card) : this.settings.mode === 'giantroad' ? 3.4 : 2.6; if (this.mini && m.played.at(-1) !== this.settings.mini) m.played = [...m.played, this.settings.mini]; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear(); this.arena.slabs?.reset();
     this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
@@ -228,7 +231,7 @@ export class Game {
     this.camera.update(0, this.fighters.map((f) => f.center()), { snap: true });
     this.log('round_start', { round: m.round });
     m.twist = null; m.sudden = false; m.tw = {}; m.pick = null; if (this.training) { m.introT = 0.6; this.training.begin(); }
-    if (!this.attract && this.settings.twists && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
+    if (!this.attract && !this.mini && this.settings.twists && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
       const who = picker(this.fighters, m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0), cards = who ? deal(m.rules, this.rng, m.lastTwist) : [];
       if (cards.length > 1) { m.pick = new Pick(who, cards, this.rng, who.isBot); this.ui?.twistPick?.(m.pick); }
     }
@@ -321,7 +324,7 @@ export class Game {
     if (m.twist && m.state === 'fight') applyTwist(m.twist, m.tw, this.fighters, dt, { rng: this.rng, rain: () => this._meteor() });
     // a knock-out round that drags on: every hit counts double, for everyone, and nobody comes back any more
     if (m.state === 'fight' && !this.attract && this.settings.mode === 'elimination' && this.fighters.length > 2 && !m.rules.coop) {
-      if (!m.sudden && m.t > TWIST.sudden) { m.sudden = true; this.log('sudden', {}); this.arena.slabs?.F.quake(0, 0, 99, null); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
+      if (!m.sudden && m.t > (this.mini?.sudden ?? TWIST.sudden) + (this.mini ? m.introT : 0)) { m.sudden = true; this.log('sudden', {}); this.arena.slabs?.F.quake(0, 0, 99, null); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
     this.training?.step(dt);
@@ -333,31 +336,32 @@ export class Game {
     this._bouncers();
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
-    if (m.rules?.clayRules) this.modeWorld.crowd(dt); else this.traits.step(dt, this);
+    if (m.rules?.clayRules) this.modeWorld.crowd(dt); else if (!this.mini) this.traits.step(dt, this);
     this.sigs.step(dt, this);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
     if (m.pick) {                                            // the last player is choosing the twist: the round waits
       const P = m.pick, key = P.step(dt, P.bot ? {} : this.input.read(this.devices.get(P.who) || ''));
-      if (key) { m.pick = null; this._twist(key, P.who); }
+      if (key && P.game) { m.lastPicker = P.who.slot; m.pick = null; this.log('picked', { who: P.who.name, key }); this._nextParty(key); return; } if (key) { m.pick = null; this._twist(key, P.who); }
     } else m.t += dt;
     if (m.state === 'intro' && m.t > m.introT) { m.state = 'fight'; this.ui?.fight?.(); this.log('fight'); }
     else if (m.state === 'fight') {
       m.roundT += dt;
       m.puT -= dt;
-      if (m.puT <= 0) { m.puT = 8.0; if (!this.settings.fistsOnly && m.rules.powerups) this._dropPowerup(); }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
-      const res = m.rules.step(dt, { timeUp: !m.rules.coop && m.roundT > this.settings.roundTime, inHill: (f) => this._inHill(f), dropBomb: (d) => this.later(d, () => this._meteor()) });
+      if (m.puT <= 0) { m.puT = 8.0; if (!this.settings.fistsOnly && m.rules.powerups && (!this.mini || this.mini.items)) this._dropPowerup(); }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
+      const res = m.rules.step(dt, { timeUp: !m.rules.coop && m.roundT > (this.mini?.time ?? this.settings.roundTime), inHill: (f) => this._inHill(f), dropBomb: (d) => this.later(d, () => this._meteor()) });
       this._modeEvents();
       if (res) this._endRound(res.winner, res);
-    } else if (m.state === 'roundEnd') {
+    } else if (m.state === 'roundEnd' && !m.pick) {
       m.endT -= dt;
       if (m.endT <= 0) {
-        let champ = [...m.wins].find(([, w]) => w >= this.settings.roundsToWin);
+        let champ = this.mini ? champion(m.wins, this.settings.roundsToWin) : [...m.wins].find(([, w]) => w >= this.settings.roundsToWin);
         if (m.result?.coop && !this.attract) champ = [m.result.winner, 0];   // co-op: one game, then the results
-        if (m.result?.team !== undefined && champ) m.champTeam = m.result.team;
+        if (m.result?.team !== undefined && champ && !this.mini) m.champTeam = m.result.team;
         if (champ && !this.attract) { m.state = 'results'; m.champion = champ[0]; this._count(m.result || {}, champ[0], true); this.ui?.results?.(this.resultsData()); if (champ[0]) { this.audio.play('match_win'); this.vfx.confetti(champ[0].center(), 120); } this.log('match_end', { champion: champ[0]?.name ?? null, coop: m.result?.coop, won: m.result?.won, score: m.result?.score }); }
-        else if ((this.settings.party || MODES[this.settings.mode].maps) && !this.attract) this._nextParty();
+        else if (this.mini && !this.attract) this._pickGame();
+        else if (MODES[this.settings.mode].maps && !this.attract) this._nextParty();
         else { if (this.attract && champ) for (const k of m.wins.keys()) m.wins.set(k, 0); this.startRound(); }
       }
     }
@@ -365,15 +369,19 @@ export class Game {
 
   /** the maps a mode goes round, one a round */
   modeMaps(k) { return MODES[k].maps || [MODES[k].map]; }
-  /** a new party: the ten games in a new order every time (which order is not part of the simulation) */
-  newParty() { const l = PARTY_MODES.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } this.party = l; return l[0]; }
+  /** a new match: the games in a new order every time (which order is not part of the simulation; online it is sent). first: what it starts with */
+  newParty(first = null) { this.party = shuffle(Math.random, first); this.settings.party = true; this.settings.mini = this.party[0]; this.settings.mode = MINIS[this.party[0]].mode; return this.party; }
+  /** between two games: whoever is last picks the next one from three cards. Nobody is last yet: the next one on the list */
+  _pickGame() {
+    const m = this.match, L = nextCards(this.party || [], m.played, m.players.length), who = picker(this.fighters.filter((f) => !f.enemy), m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0);
+    if (!who || L.length < 2) { this._nextParty(L[0]); return; }
+    m.pick = Object.assign(new Pick(who, L, this.rng, who.isBot, MATCH), { game: true }); this.ui?.gamePick?.(m.pick);
+  }
 
   /** PARTY: every round is a different mini game on its own map; stars carry over between them */
-  _nextParty() {
-    const list = this.party || (this.party = PARTY_MODES.slice());
-    const i = list.indexOf(this.settings.mode), m = this.match;
-    if (this.settings.party) this.settings.mode = list[(i + 1) % list.length];      // COLOSSUS stays itself and changes the map
-    this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist, title: m.title } });
+  _nextParty(key = null) {
+    const m = this.match; if (this.settings.party && isMini(key)) { this.settings.mini = key; this.settings.mode = MINIS[key].mode; }      // (COLOSSUS stays itself and changes the map)
+    this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist, played: m.played, title: m.title } });
   }
 
   /** the card is chosen: the whole round is played by it (twists.js) */
@@ -388,8 +396,9 @@ export class Game {
     const m = this.match;
     for (const f of this.fighters) if (!f.enemy) { const T = m.tot.get(f.slot) || {}; for (const k in f.stats) T[k] = (T[k] || 0) + f.stats[k]; m.tot.set(f.slot, T); m.lastKos.set(f.slot, f.stats.kos); }
     const K = this.lastKO;                                   // the blow that ended it, once more and slowly
-    if (!this.attract && this.settings.replays && K && this.time - K.t < 0.5 && w && (!res.coop || res.boss !== undefined)) this.later(REPLAY.wait, () => { if (this.match === m && m.state === 'roundEnd') this.replay.start(K.v, K.by, K.hitT, K.t); });
-    m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : 3.6; m.winner = w; m.result = res;
+    if (!this.attract && this.settings.replays && K && this.time - K.t < 0.5 && w && (!this.mini || champion(new Map([...m.wins].map(([f, n]) => [f, n + (f === w)])), this.settings.roundsToWin)) && (!res.coop || res.boss !== undefined)) this.later(REPLAY.wait, () => { if (this.match === m && m.state === 'roundEnd') this.replay.start(K.v, K.by, K.hitT, K.t); });
+    if (this.mini && !w && res.team === undefined && m.rules.tied) { res = { ...res, winners: m.rules.tied, tie: true }; w = res.winners[0]; }      // level at the top: a star each
+    m.state = 'roundEnd'; m.endT = this.attract ? 2.5 : this.mini ? 2.7 : 3.6; m.winner = w; m.result = res;
     if (res.team !== undefined) {
       // a team win: every member gets the round and the hops
       for (const f of this.fighters) if (f.team === res.team && !f.enemy) { m.wins.set(f, m.wins.get(f) + 1); f.celebrate = true; }
@@ -398,8 +407,8 @@ export class Game {
       for (const f of this.fighters) if (!f.enemy) f.celebrate = !!res.won;
       if (res.won && w) this.vfx.confetti(w.center(), 70);
     } else if (w) {
-      m.wins.set(w, m.wins.get(w) + 1); w.celebrate = true; this.vfx.confetti(w.center(), 70); this.camera.focus = w.center();
-      for (const o of this.fighters) if (o !== w && o.state === 'normal') { o.emo.grudge = 9; o.emo.grudgeOn = w; }   // the losers glare at the winner
+      const W = res.winners || [w]; for (const f of W) { m.wins.set(f, m.wins.get(f) + 1); f.celebrate = true; } this.vfx.confetti(w.center(), 70); if (W.length === 1) this.camera.focus = w.center();
+      for (const o of this.fighters) if (!W.includes(o) && o.state === 'normal') { o.emo.grudge = 9; o.emo.grudgeOn = w; }   // the losers glare at the winner
     }
     if (!this.attract) for (const f of this.fighters) if (!f.celebrate && !f.enemy) f.sulkT = this.time + 0.3 * (f.slot % 3);   // everyone loses his own way
     this.log('round_end', { winner: w?.name, round: m.round }); this._count(res, w); if (!this.attract && !this.training) this._beltTo(w, res);
@@ -409,16 +418,16 @@ export class Game {
 
   /** the album (album.js) counts what the people on this device did. It reads the match and never touches it */
   _count(res, w, match = false) {
-    if (this.attract || this.training) return; const N = this.net?.on ? this.net : null; if (match && res.boss !== undefined) { this.road.tried(res.boss, res.won); this.roadNews = res.won ? this.road.won(res.boss, res.medal, res.left) : {}; } if (match) { this.album.match(); if (!res.coop) N?.scored(w, this.match.champTeam); }
+    if (this.attract || this.training) return; const N = this.net?.on ? this.net : null; if (match && res.boss !== undefined) { this.road.tried(res.boss, res.won); this.roadNews = res.won ? this.road.won(res.boss, res.medal, res.left) : {}; } if (match) { if (this.mini && this.practice) return; this.album.match(); if (!res.coop) N?.scored(w, this.match.champTeam); }
     for (const f of this.fighters) {
-      if (f.isBot || f.enemy || (N && f.slot !== N.me)) continue; const won = res.coop ? !!res.won : res.team !== undefined ? f.team === res.team : f === w;
-      if (match) { if (won) this.album.win(partOf(f.charKey, 'h')); } else this.album.round(partOf(f.charKey, 'h'), f.stats, won);
+      if (f.isBot || f.enemy || (N && f.slot !== N.me)) continue; const won = res.coop ? !!res.won : match && this.mini ? f === w : res.team !== undefined ? f.team === res.team : res.winners ? res.winners.includes(f) : f === w;
+      if (match) { if (won) this.album.win(partOf(f.charKey, 'h')); } else { this.album.round(partOf(f.charKey, 'h'), f.stats, won); if (won && this.mini && this.minis.win(this.settings.mini) && this.ui) this.ui.miniNew = true; }
     }
   }
 
   /** the match is won: the belt goes to the winner, on his body before the crowd is quiet (belt.js) */
   _beltTo(w, res) {
-    const m = this.match, solo = w && !res.coop && res.team === undefined; if (!solo || m.wins.get(w) < this.settings.roundsToWin) return; const P = m.players[w.slot]; let b = m.belt || null;
+    const m = this.match; if (this.mini) { const c = champion(m.wins, this.settings.roundsToWin); if (!c) return; w = c[0]; } const solo = w && !res.coop && (res.team === undefined || this.mini); if (!solo || m.wins.get(w) < this.settings.roundsToWin) return; const P = m.players[w.slot]; let b = m.belt || null;
     if (m.title) { m.beltNews = this.belt.finish(!w.isBot ? 'me' : { name: P.name, key: w.charKey, pal: P.pal, friend: P.friend }); b = { seat: w.slot, n: w.isBot ? this.belt.rival.n : this.belt.n }; }
     else { const people = this.net?.on ? this.net.slots.length : this.fighters.filter((f) => !f.isBot).length; if (people < 2) return; b = passBelt(b, w.isBot ? null : w.slot); if (this.net?.on) this.net.belt = b; else this.couch = b; }
     const new_ = b && (b.seat !== m.belt?.seat || b.n !== m.belt?.n); m.belt = b; m.players = m.players.map((p, i) => ({ ...p, belt: b?.seat === i ? b.n : undefined })); if (!new_) return;

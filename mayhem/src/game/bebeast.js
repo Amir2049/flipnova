@@ -3,6 +3,8 @@
 //   GRAB is the trick that only this beast has (tricks.js). Whoever he eats, or whoever falls, is a point for him
 //   miss, and his chin lies on the island for a moment: hit it, and one of his teeth is a point for YOU
 // When everybody has had a turn, most points win. Whoever is behind goes last, and knows what it takes.
+// As a mini game (`hunt`, minis.js) there is one turn only: whoever has the fewest stars is the beast, whoever he eats is out,
+// and he wins if he gets everybody; if not, everybody who still stands has won.
 // Render-free (tests/bebeast.test.mjs). bebeastFx.js draws it. Built on the clay, the rim and the spitting of feast.js.
 import { Colossus } from './colossus.js';
 import { Feast, FEAST } from './feast.js';
@@ -15,6 +17,7 @@ export const TURN = {
   r: 0.98, high: 1.7, fast: 0.15, per: 0.028,        // width of the bite; over it you can jump; seconds it takes, and more for every metre
   chew: 1.0, stuck: 0.7, more: 0.55, back: 0.28,       // mouth full; chin on the floor after a miss, longer after a long one; and back
   hurt: 1.05, head: 1.45,                            // a tooth lost; how big his head is for a fist
+  bite: 3,                                          // (a hunt) seconds a tooth costs him
   trick: 6.5, first: 2, spit: 1.15,                   // seconds between tricks; before the first one; the eaten one points where he lands
 };
 const TAU = 6.283185307179586, wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
@@ -27,14 +30,15 @@ export class BeBeast extends Feast {
     Object.assign(this.B, { a: Math.PI, mode: 'change', ext: 0, c: 0, cool: 0 }); this.meals = 0;
   }
   get respawnTime() { return TURN.chew + TURN.spit; }
+  get lives() { return this.hunt ? 1 : 99; }
   get clockLeft() { return this.phase === 'play' ? Math.max(0, this.T - this.t) : this.T; }
   setup(env) { super.setup(env); this.kind = env.beast?.() || 'worm'; this.K = TRICKS[this.kind]; }
   _fit(f, size = 0) { super._fit(f, size); this.score.set(f, this.pts?.get(f) || 0); }
   _add(f, n) { const v = this.pts.get(f) + n; this.pts.set(f, v); this.score.set(f, v); const L = this._first(); if (L !== this.top) { if (this.top) this.tops++; this.top = L; } return v; }
   _first() { let b = null; for (const f of this.fighters) { const n = this.pts.get(f), m = b ? this.pts.get(b) : 0; if (n > m || (b && f === this.top && n === m)) b = f; } return b; }
   /** who is next: whoever has most, so that the last one to go is the one who has to catch up */
-  next() { return this.left.slice().sort((a, b) => this.pts.get(b) - this.pts.get(a) || this.draw.indexOf(a) - this.draw.indexOf(b))[0] || null; }
-  canRespawn(f) { return f !== this.rider; }
+  next() { if (this.hunt) return this.left.slice().sort((a, b) => (this.env.stars?.(a) || 0) - (this.env.stars?.(b) || 0) || !!a.isBot - !!b.isBot || this.draw.indexOf(a) - this.draw.indexOf(b))[0]; return this.left.slice().sort((a, b) => this.pts.get(b) - this.pts.get(a) || this.draw.indexOf(a) - this.draw.indexOf(b))[0] || null; }
+  canRespawn(f) { return f !== this.rider && !this.hunt; }
 
   // ------------------------------------------------------------------ whose turn
   _change() {
@@ -59,6 +63,10 @@ export class BeBeast extends Feast {
     this.t += dt; this._aim(dt); this._cannon(dt); const B = this.B; B.t += dt; this._falling();
     if (this.phase === 'change') { this._changing(dt); return; }
     this._ride(dt);
+    if (this.hunt) {
+      const L = this.fighters.filter((f) => f !== this.rider && f.alive); if (L.length !== this.leftN) { if (L.length === 1 && this.leftN > 1) this.events.push({ type: 'lastone', f: L[0] }); this.leftN = L.length; }
+      if (!L.length) return { winner: this.rider, how: 'hunt' }; if (this.t >= this.T && B.mode !== 'strike' && B.mode !== 'trick') return { winner: L[0], winners: L, how: 'escaped' }; return;
+    }
     if (this.t >= this.T && B.mode !== 'strike' && B.mode !== 'trick') { if (this.left.length) this._change(); else return { winner: this._winner(), how: 'turns' }; }
   }
   /** most points; between equals, whoever was eaten less; else nobody */
@@ -113,7 +121,7 @@ export class BeBeast extends Feast {
   /** a fist at c, r wide (fighter.js). True if it found his chin */
   beastHit(c, r, by) {
     if (!this.soft || by === this.rider || !this.fighters.includes(by)) return false; const h = this.headAt(), dx = c.x - h.x, dz = c.z - h.z, m = TURN.head + r; if (dx * dx + dz * dz > m * m || c.y > 3) return false;
-    const n = this._add(by, 1); this.teeth.set(by, this.teeth.get(by) + 1); if (by.stats) by.stats.teeth = (by.stats.teeth || 0) + 1; this.B.got = 0; this._go('hurt'); this.events.push({ type: 'tooth', f: by, n, x: h.x, z: h.z }); return true;
+    const n = this._add(by, 1); this.teeth.set(by, this.teeth.get(by) + 1); if (by.stats) by.stats.teeth = (by.stats.teeth || 0) + 1; this.B.got = 0; if (this.hunt) this.t += TURN.bite; this._go('hurt'); this.events.push({ type: 'tooth', f: by, n, x: h.x, z: h.z }); return true;
   }
   onExplode(c, owner) { super.onExplode(c); if (owner) this.beastHit({ x: c.x, y: c.y, z: c.z }, 1.2, owner); }
 

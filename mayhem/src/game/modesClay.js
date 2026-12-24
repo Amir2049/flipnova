@@ -102,7 +102,7 @@ export class HotClay extends RulesBase {
   _pick() {
     const alive = this.fighters.filter((f) => f.alive);
     this.hot = alive[Math.floor(this.rng.next() * alive.length)] || null; this.prev = null;
-    this.fuse = 7 + this.rng.next() * 6;
+    this.fuse = (7 + this.rng.next() * 6) * (this.short ?? 1);
     if (this.hot) { this.env.mark(this.hot, true); this.events.push({ type: 'hot', f: this.hot }); }
   }
   step(dt) {
@@ -224,7 +224,7 @@ export class GemRush extends RulesBase {
   onDied(f) { const have = this.score.get(f); if (have > 1) { this.score.set(f, Math.ceil(have / 2)); this.events.push({ type: 'lost', f, n: Math.floor(have / 2) }); } }
   step(dt, ctx) {
     this.clock += dt; this.t -= dt;
-    if (!this.gold && this.length - this.clock <= GEM.gold) { this.gold = true; this.events.push({ type: 'goldrush' }); }
+    if (!this.gold && this.length - this.clock <= (this.goldAt ?? GEM.gold)) { this.gold = true; this.events.push({ type: 'goldrush' }); }
     if (this.t <= 0 && this.gems.length < GEM.max) {
       this.t = GEM.every * (this.gold ? 0.5 : 1);
       const a = this.rng.next() * Math.PI * 2, s = 1.5 + this.rng.next() * 4.5;
