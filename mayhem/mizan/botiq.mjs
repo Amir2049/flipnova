@@ -12,7 +12,7 @@ await page.goto(`${srv.url}?mizan=1&quality=low&ode=${arg('ode', 1)}&seed=${arg(
 const T = [{ win: 0 }, { win: 0 }]; let draws = 0, len = 0, n = 0;
 for (const id of only) {
   const r = await page.evaluate(async ([id, rounds, lives, S, S0]) => {
-    const M = MIZAN, G = M.game, Old = S.some((s) => s.old) ? (await import('/out/ref/ai.js')).Bot : null, st = G.settings; st.party = false; st.mode = 'teambrawl'; st.lives = lives; st.roundsToWin = 99; st.twists = false; st.replays = false; st.weapons = true; G.forceStage = id;
+    const M = MIZAN, G = M.game, Old = S.some((s) => s.old) ? (await import('/out/ref/ai.js')).Bot : null, st = G.settings; st.party = false; st.mode = 'teambrawl'; st.lives = lives; st.roundsToWin = 99; st.twists = false; st.cards = false; st.moments = false; st.replays = false; st.weapons = true; G.forceStage = id;
     const C = [['titan', 'croco', 'robot', 'gallo'], ['yeti', 'hueso', 'buzo', 'pulpo'], ['cacto', 'hongo', 'faraon', 'calabaza'], ['relampago', 'titan', 'croco', 'yeti']], out = { win: [0, 0], draw: 0, len: [], s: [0, 1].map(() => ({ t: 0, dmg: 0, mate: 0, self: 0, punch: 0, land: 0, still: 0, alone: 0, lost: 0, mach: 0, traps: 0, arms: 0, armHits: 0, bombs: 0, bombHit: 0, throws: 0, sigs: 0 })) };
     for (let k = 0; k < rounds; k++) {
       const c = C[k >> 1 & 3], sw = k & 1, of = (f) => S[(f.team + sw) % 2]; M.start(c.map((char, i) => ({ bot: true, char, skill: S[(i % 2 + sw) % 2].skill, easy: S[(i % 2 + sw) % 2].easy })));

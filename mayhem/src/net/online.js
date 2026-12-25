@@ -18,7 +18,7 @@ import { Bot } from '../game/ai.js';
 import { BOSSES } from '../game/road.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS), DT = 1 / 60, CHECK = 30, BUILD = import.meta.env?.VITE_SOURCE || 'dev';      // the same source on both sides (vite.config.js)
-const RULES = ['mode', 'tour', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'replays', 'fistsOnly', 'weapons', 'apart', 'stopMotion'];
+const RULES = ['mode', 'tour', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'cards', 'moments', 'replays', 'fistsOnly', 'weapons', 'apart', 'stopMotion'];
 export { cleanName };
 const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 
@@ -208,7 +208,7 @@ export class Online {
   rematch() { if (!this.guest) this.cmd({ k: 'deal', cfg: this._config() }); }
   toRoom() { this.cmd({ k: 'room' }); }
   _run(c) {
-    if (c.k === 'deal' && c.who === 0 && MODES[c.cfg?.rules?.mode]) { this.cfg = { ...c.cfg, m: this.matchId }; this._deal(this.cfg); } else if (c.k === 'pick') { const P = this.g.match?.pick; if (P && P.who.slot === c.who) P.choose(c.i); }
+    if (c.k === 'deal' && c.who === 0 && MODES[c.cfg?.rules?.mode]) { this.cfg = { ...c.cfg, m: this.matchId }; this._deal(this.cfg); } else if (c.k === 'pick') { const P = this.g.match?.pick; if (P?.draft) P.choose(c.who, c.i); else if (P && P.who.slot === c.who) P.choose(c.i); }
     else if (c.k === 'again' && c.who === 0) this._again(c); else if (c.k === 'gone' && c.who === 0 && c.seat > 0) { this._toBot(c.seat); this.ui.netNote(`${this.nameOf(c.seat)} left: a bot plays on`, 4); } else if (c.k === 'room') { this._toTable(); return true; }
   }
   _toTable() {

@@ -1,0 +1,84 @@
+// CLAY CARDS, STUNTS, MOMENTS (cards.js, stunts.js, moments.js): rules only. No picture, no physics engine.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CARDS, CARD_KEYS, RECIPES, CARD, Cards, Draft, allowed, dealHand, recipesOf, taste } from '../src/game/cards.js';
+import { Stunts, STUNT } from '../src/game/stunts.js';
+import { Moments, MOMENTS, MOMENT } from '../src/game/moments.js';
+import { EffectSet as Effects } from '../src/game/effects.js';
+const DT = 1 / 60, HAS = { bomb: true, arms: true }, rng = (s = 7) => ({ next: () => { s = (s * 16807) % 2147483647; return s / 2147483647; } });
+function man(slot, x, z, o = {}) {
+  const p = { x, y: 0.7, z }, v = { x: 0, y: 0, z: 0 };
+  return { slot, name: 'P' + slot, alive: true, state: 'normal', grounded: true, airT: 0, yaw: 0, lives: 2, hp: 1000, stun: 0, invuln: 0, flat: 0, bombsOut: 0, effects: new Effects(), input: { mx: 0, mz: 0 }, sig: { cd: 5, phase: null }, stats: { punches: 0, taken: 0, taunts: 0, damage: 0 }, buffs: { frozen: 0 }, def: { mass: 1 }, p, v, hits: [],
+    body: { translation: () => p, linvel: () => ({ ...v }), setLinvel: (w) => Object.assign(v, w), mass: () => 1 }, center: () => ({ ...p }), freeze(t) { this.buffs.frozen = t; }, dropHeld() { this.holding = null; },
+    takeHit(d, dv, by, how, q) { this.hits.push({ d, dv, by, how, q }); this.hp -= d; this.stats.taken += d; }, ...o };
+}
+function world(F, hands = {}, S = {}) {
+  const log = [], T = [], R = 12, g = { time: 0, settings: { mode: 'elimination', ...S }, match: { state: 'fight', rules: {}, wins: new Map(), hand: new Map(Object.entries(hands).map(([k, L]) => [+k, L])) }, fighters: F, bots: new Map(), rng: rng(), later: (t, fn) => T.push([g.time + t, fn]), log: (type, o) => log.push({ type, ...o }),
+    items: { list: [], bombs: [], ups: [], spawnBomb(by, t, o) { const b = { T: {}, pos: o.pos, vel: o.vel }; this.bombs.push(b); return b; }, spawnPowerup(k, pos) { this.ups.push(k); return { body: { setLinvel() {} } }; }, explode() { this.blown = (this.blown || 0) + 1; } }, arms: { on: true, list: [], give: (f) => { f.arm = { k: 'bat' }; }, drop() {} },
+    arena: { lands: [1], layout: {}, inside: (x, z, m = 0) => Math.hypot(x, z) < R - m, edgeDistance: (x, z) => R - Math.hypot(x, z), homeFor: () => [0, 0] } };
+  g.cards = new Cards(g); g.stunts = new Stunts(g); g.moments = new Moments(g);
+  const step = (n = 1) => { for (let i = 0; i < n; i++) { g.time += DT; for (const f of F) { f.p.x += f.v.x * DT; f.p.y += f.v.y * DT; f.p.z += f.v.z * DT; f.airT = f.grounded ? 0 : f.airT + DT; } g.cards.step(DT); g.stunts.step(DT); g.moments.step(DT); for (const f of F) f.effects.tick(DT); for (let k = T.length - 1; k >= 0; k--) if (T[k][0] <= g.time) T.splice(k, 1)[0][1](); } };
+  return { g, log, step, on: (t) => log.filter((e) => e.type === t) };
+}
+const air = (f, x = 4, y = 0) => { f.grounded = false; f.airT = 0.3; f.v.x = x; f.v.y = y; f.input = { mx: Math.sign(x), mz: 0 }; };
+
+test('every card has a name, a line that fits, a picture of its own and a limit', () => {
+  assert.ok(CARD_KEYS.length >= 24); const names = new Set(), icons = new Set(); for (const k of CARD_KEYS) { const C = CARDS[k]; assert.ok(C.name && C.line.length <= 40 && C.icon && /^#/.test(C.color) && C.max >= 1 && C.w > 0, k); names.add(C.name); icons.add(C.icon); } assert.equal(names.size, CARD_KEYS.length); assert.equal(icons.size, CARD_KEYS.length);
+});
+test('pairs: both halves exist, every name once, found as soon as both are there', () => {
+  const N = new Set(); for (const [a, b, n] of RECIPES) { assert.ok(CARDS[a] && CARDS[b] && a !== b, n); assert.ok(!N.has(n)); N.add(n); } assert.deepEqual(recipesOf(['moons']), []); assert.deepEqual(recipesOf(['moons', 'cold']), ['ICE PLANET']);
+});
+test('a hand: different cards, never over the limit, nothing that needs what is switched off, chunky and peanut never together', () => {
+  const R = rng(3); for (let i = 0; i < 400; i++) { const mine = ['glide', 'chunky'], H = dealHand(R, mine, 4, {}); assert.equal(new Set(H).size, 4); for (const k of H) assert.ok(k !== 'glide' && k !== 'peanut' && !CARDS[k].needs, k); } assert.ok(allowed([], HAS).includes('bombs')); assert.ok(!allowed([], {}).includes('armed'));
+});
+test('every card comes, and none far more often than another', () => { const R = rng(5), N = {}; for (let i = 0; i < 6000; i++) for (const k of dealHand(R, [], 3, HAS)) N[k] = (N[k] || 0) + 1; for (const k of CARD_KEYS) assert.ok(N[k] > 350 && N[k] < 1400, k + ' ' + N[k]); });
+test('whoever is behind sees one card more; level, everybody sees three', () => {
+  const F = [man(0, 0, 0), man(1, 3, 0), man(2, 0, 3)], Q = world(F); assert.ok(Q.g.cards.draft().hands.every((h) => h.cards.length === 3)); Q.g.match.wins.set(F[0], 1); assert.deepEqual(Q.g.cards.draft().hands.map((h) => h.cards.length), [3, 4, 4]);
+});
+test('choosing: stick and punch, a button held from before takes nothing, time over takes the one in front, bots are quick', () => {
+  const a = man(0, 0, 0), b = man(1, 1, 0, { isBot: true }), D = new Draft([{ who: a, mine: [], cards: ['moons', 'ram', 'feet'] }, { who: b, mine: [], cards: ['boom', 'cold', 'hot'] }], rng()); let I = { mx: 0, punch: true }; const run = (s) => { let r = false; for (let i = 0; i < s * 60; i++) r = D.step(DT, () => I) || r; return r; };
+  run(1); assert.equal(D.of(0).done, null); I = { mx: 1 }; run(0.1); I = { mx: 1, punch: true }; run(0.1); assert.equal(D.of(0).done, 'feet'); assert.ok(run(3)); assert.ok(D.of(1).done);
+  const E = new Draft([{ who: a, mine: [], cards: ['moons', 'ram', 'feet'] }], rng()); I = {}; for (let i = 0; i < 60 * CARD.time + 2; i++) E.step(DT, () => I); assert.equal(E.of(0).done, 'ram'); assert.equal(E.choose(0, 0), false, 'taken is taken');
+});
+test('cards stack and last the whole match; a new life brings back what works once', () => {
+  const a = man(0, 0, 0), Q = world([a, man(1, 6, 0)], { 0: ['moons'] }); const L = Q.g.cards.give(a, 'cold'); assert.deepEqual(L, ['ICE PLANET']); Q.g.cards.give(a, 'moons'); Q.g.cards.reset(); assert.deepEqual(a.C, { moons: 2, cold: 1 }); Q.g.cards.give(a, 'wind'); Q.g.cards.reset(); Q.step(); a.hp = 200; Q.step(); assert.ok(a.hp > 600); a.hp = 100; Q.step(); assert.equal(a.hp, 100, 'once a life'); a.lives = 1; Q.step(2); assert.ok(a.hp > 400);
+});
+test('size and speed go through effects, and end with the hand', () => { const a = man(0, 0, 0), Q = world([a], { 0: ['chunky', 'feet'] }); Q.step(2); assert.ok(a.effects.mod('size') > 1.1 && a.effects.mod('move') > 1.05); Q.g.match.hand = new Map(); Q.g.cards.reset(); Q.step(40); assert.equal(a.effects.mod('size'), 1); });
+test('one strong touch does everything he has: cold, hot and boom, and not again at once', () => {
+  const a = man(0, 0, 0), b = man(1, 1, 0), c = man(2, 1.6, 0.6), Q = world([a, b, c], { 0: ['cold', 'boom'] }); Q.g.cards.touch(a, b); assert.ok(b.buffs.frozen > 0.5); assert.equal(c.hits.length, 1, 'the blast reaches the next one'); const n = b.hits.length; Q.g.cards.touch(a, b); assert.equal(b.hits.length, n); assert.equal(a.hits.length, 0);
+  const h = man(0, 0, 0), k = man(1, 1, 0), W = world([h, k], { 0: ['hot'] }); k.hp = 20; W.g.cards.touch(h, k); assert.ok(k.hp >= 1 && k.effects.has('fire'), 'fire never knocks out by itself');
+});
+test('clay moons hit whoever comes near and nobody on his side', () => { const a = man(0, 0, 0, { team: 0 }), m = man(1, 1.2, 0, { team: 0 }), e = man(2, 0, 1.2, { team: 1 }), Q = world([a, m, e], { 0: ['moons'] }); Q.step(120); assert.equal(m.hits.length, 0); assert.ok(e.hits.length >= 1 && e.hits.length <= 3); assert.equal(e.hits[0].how, 'moon'); });
+test('horns need speed, a front and time to come back', () => { const a = man(0, 0, 0), b = man(1, 0.8, 0), Q = world([a, b], { 0: ['ram'] }); a.v.x = 3; Q.step(); assert.equal(b.hits.length, 0); a.p.x = 0; a.v.x = -6; Q.step(); assert.equal(b.hits.length, 0); a.p.x = 0; a.v.x = 6; Q.step(); assert.equal(b.hits.length, 1); a.p.x = 0; a.v.x = 6; Q.step(); assert.equal(b.hits.length, 1); });
+test('spikes answer fists, not what comes from far away; a thief heals', () => { const a = man(0, 0, 0), b = man(1, 1, 0), Q = world([a, b], { 0: ['spikes'], 1: ['thief'] }); b.hp = 500; Q.g.cards.onHit(a, b, 100, 'moon'); assert.equal(b.hits.length, 0); assert.ok(b.hp > 500); Q.g.cards.onHit(a, b, 100, 'punch'); assert.equal(b.hits.length, 1); assert.equal(b.hits[0].how, 'spikes'); });
+test('rubber pants: over the side and falling he comes back, once', () => { const a = man(0, 13, 0), Q = world([a], { 0: ['bounce'] }); a.p.y = -1.5; a.v.y = -6; a.grounded = false; Q.step(); assert.ok(a.v.y > 10 && a.v.x < 0); a.p.y = -1.5; a.v.y = -6; Q.step(); assert.ok(a.v.y < 0); });
+test('double jump: once in the air for one card, again after the floor', () => { const a = man(0, 0, 0), Q = world([a], { 0: ['double'] }); air(a, 2, -2); assert.ok(Q.g.cards.airJump(a)); assert.ok(a.v.y > 5); assert.ok(!Q.g.cards.airJump(a)); a.grounded = true; Q.step(); a.grounded = false; assert.ok(Q.g.cards.airJump(a)); });
+test('standing still long enough is stone; one step and it is gone', () => { const a = man(0, 0, 0), Q = world([a], { 0: ['statue'] }); Q.step(20); assert.ok(!a.K.stone); Q.step(20); assert.ok(a.K.stone && a.effects.mod('hurt') < 0.6); a.input = { mx: 1, mz: 0 }; Q.step(); assert.ok(!a.K.stone); });
+test('last laugh takes them along; the blast suit makes a blast a ride', () => { const a = man(0, 0, 0, { alive: false }), b = man(1, 1, 0), c = man(2, -1, 0), Q = world([a, b, c], { 0: ['laugh'], 2: ['proof'] }); Q.g.cards.onOut(a, b, 'ko', { x: 0, y: 0.7, z: 0 }); assert.ok(b.hits[0].d > 150); assert.equal(c.hits[0].d, 0); assert.ok(Math.abs(c.hits[0].dv.x) > 3); const n = Q.g.items.bombs.length; Q.g.cards.onOut(a, b, 'void', { x: 0, y: -5, z: 0 }); assert.equal(Q.g.items.bombs.length, n + 1); });
+test('babies have no babies', () => { const a = man(0, 0, 0), Q = world([a], { 0: ['cluster'] }); Q.g.cards.onBomb({ owner: a, T: {} }, a.p); const n = Q.g.items.bombs.length; assert.equal(n, CARD.cluster.n); Q.g.cards.onBomb(Q.g.items.bombs[0], a.p); assert.equal(Q.g.items.bombs.length, n); });
+test('no cards in the mini games, the training or with cards off', () => { const Q = world([man(0, 0, 0)]); assert.ok(Q.g.cards.on); Q.g.mini = {}; assert.ok(!Q.g.cards.on && !Q.g.moments.on); Q.g.mini = null; Q.g.settings.cards = Q.g.settings.moments = false; assert.ok(!Q.g.cards.on && !Q.g.moments.on); Q.g.settings.cards = true; Q.g.settings.mode = 'flag'; assert.ok(!Q.g.cards.on); });
+test('a bot likes what goes with what he has', () => { let n = 0; for (let i = 0; i < 200; i++) { const R = rng(i + 1); if (taste('cold', ['moons'], man(0, 0, 0), R, 1) > taste('cold', [], man(0, 0, 0), R, 1)) n++; } assert.ok(n > 150); });
+
+test('dropkick: only out of a run in the air, aims a little, hits once and hops back', () => {
+  const a = man(0, 0, 0), b = man(1, 2, 0.3), Q = world([a, b]); assert.ok(!Q.g.stunts.tryKick(a), 'not from the floor'); air(a, 1); assert.ok(!Q.g.stunts.tryKick(a), 'not standing still'); air(a, 4); assert.ok(Q.g.stunts.tryKick(a)); Q.step(30); assert.equal(b.hits.length, 1); assert.equal(b.hits[0].how, 'kick'); assert.ok(b.hits[0].dv.x > 4); assert.equal(a.kick, null); assert.ok(a.v.y > 0 && a.v.x < 0); assert.equal(a.stun, 0);
+});
+test('a missed dropkick lands him flat, and that is the price', () => { const a = man(0, 0, 0), Q = world([a, man(1, -5, 0)]); air(a, 4); Q.g.stunts.tryKick(a); Q.step(15); a.grounded = true; Q.step(); assert.ok(a.stun >= STUNT.kick.flat && a.flat > 0 && !a.kick); });
+test('no dropkick with full hands, in mini games or over a mate', () => { const a = man(0, 0, 0, { team: 0 }), b = man(1, 1.2, 0, { team: 0 }), Q = world([a, b]); air(a, 4); a.arm = {}; assert.ok(!Q.g.stunts.tryKick(a)); a.arm = null; Q.g.mini = {}; assert.ok(!Q.g.stunts.tryKick(a)); Q.g.mini = null; assert.ok(Q.g.stunts.tryKick(a)); Q.step(20); assert.equal(b.hits.length, 0); });
+test('whoever is thrown knocks over the one he hits; a mate flies on purpose at somebody and is not hurt', () => {
+  const a = man(0, 0, 0, { team: 0 }), m = man(1, 1, 0, { team: 0, grounded: false }), e = man(2, 3.4, 0.4, { team: 1 }), Q = world([a, m, e]); a.yaw = Math.PI / 2; m.v.x = 3; Q.g.stunts.thrown(a, m); Q.step(40); assert.equal(e.hits.length, 1); assert.equal(e.hits[0].how, 'cannon'); assert.equal(e.hits[0].by, a); assert.equal(m.hp, 1000);
+});
+test('high five: both taunt side by side, and then not again for a while', () => { const a = man(0, 0, 0, { team: 0, taunt: { t: 0 }, hp: 500 }), b = man(1, 1.2, 0, { team: 0, taunt: { t: 0 } }), Q = world([a, b]); Q.g.match.rules.mates = true; Q.step(); assert.equal(a.hp, 760); assert.ok(a.effects.mod('power') > 1.2 && a.sig.cd === 0 && !a.taunt); assert.ok(!Q.g.stunts.fiveReady(0)); a.taunt = b.taunt = { t: 0 }; a.hp = 500; Q.step(); assert.equal(a.hp, 500); });
+
+test('six moments; the first comes early, one at a time, never the same twice', () => {
+  assert.equal(Object.keys(MOMENTS).length, 6); const F = [man(0, 3, 0), man(1, -3, 0)], Q = world(F); Q.step(60 * (MOMENT.first[1] + 0.2)); assert.equal(Q.on('moment').length, 1); let last = null; for (let i = 0; i < 60; i++) { Q.g.moments.start(); const k = Q.g.moments.now.kind; assert.notEqual(k, last); last = k; assert.ok(Q.g.arena.inside(Q.g.moments.now.x, Q.g.moments.now.z, 1.5)); }
+});
+test('piñata: six blows, presents for everybody, health for the last one', () => { const a = man(0, 5, 5, { hp: 300 }), Q = world([a, man(1, -6, 0)]); Q.g.moments.start('pinata', { x: 0, z: 0 }); assert.ok(!Q.g.moments.hit(a, 0, 0, 0.5, { x: 1, z: 0 }), 'still falling'); Q.step(100); for (let i = 0; i < 6; i++) { const N = Q.g.moments.now; assert.ok(N, 'open too early ' + i); assert.ok(Q.g.moments.hit(a, N.x + N.sx, N.z + N.sz, 0.5, { x: 1, z: 0 })); } assert.equal(Q.g.moments.now, null); assert.equal(a.hp, 650); assert.equal(Q.g.items.ups.length, MOMENT.pinata.gifts); });
+test('golden clay: bigger and stronger, and every blow knocks gold off him', () => { const a = man(0, 0, 0), Q = world([a, man(1, 6, 0)]); Q.g.moments.start('gold', { x: 0, z: 0 }); Q.step(100); assert.ok(a.gold && a.effects.mod('size') > 1.5); const t = () => a.effects.list.get('gold').t; const t0 = t(); Q.step(60); const slow = t0 - t(); const t1 = t(); for (let i = 0; i < 4; i++) { a.stats.taken += 100; Q.step(15); } assert.ok(t1 - t() > slow + 1.5); Q.step(700); assert.ok(!a.gold && a.effects.mod('size') === 1); });
+test('extra life: alone it fills, two of them stop it, it brings a mate back', () => {
+  const a = man(0, 0.5, 0, { team: 0 }), b = man(1, -0.5, 0, { team: 1 }), m = man(2, 0, 9, { team: 0, alive: false, lives: 0 }), Q = world([a, b, m]); Q.g.moments.start('heart', { x: 0, z: 0 }); Q.step(300); assert.ok(Q.g.moments.now && !Q.g.moments.now.u); b.p.x = 9; Q.step(140); assert.equal(m.lives, 1); assert.equal(a.lives, 2); assert.equal(Q.g.moments.now, null);
+  const c = man(0, 0, 0), W = world([c, man(1, 6, 0)]); W.g.moments.start('heart', { x: 0, z: 0 }); W.step(240); assert.equal(c.lives, 3);
+});
+test('the chicken runs, tires, stays on the floor and is a card for whoever catches it', () => { const a = man(0, 2, 0), Q = world([a]); Q.g.moments.start('chicken', { x: 0, z: 0 }); let n = 0, got = 0; while (Q.g.moments.now && n++ < 60 * 16) { const N = Q.g.moments.now, dx = N.x - a.p.x, dz = N.z - a.p.z, d = Math.hypot(dx, dz) || 1; Object.assign(a.v, { x: dx / d * 5, y: 0, z: dz / d * 5 }); Q.step(); assert.ok(Math.hypot(N.x, N.z) < 12); } got = (Q.g.match.hand.get(0) || []).length; assert.equal(got, 1); });
+test('the big bomb rolls where it is shoved, belongs to the one who shoved it, and off the edge it is gone', () => { const a = man(0, 9, 9), Q = world([a]); Q.g.moments.start('bomber', { x: 0, z: 0 }); Q.step(100); assert.ok(Q.g.moments.hit(a, 0.5, 0, 0.5, { x: 1, z: 0 })); Q.step(30); assert.ok(Q.g.moments.now.x > 1.5 && Q.g.moments.now.by === a); Q.step(60 * 9); assert.equal(Q.g.items.blown, 1); const W = world([man(0, 9, 9)]); W.g.moments.start('bomber', { x: 9.5, z: 0 }); W.step(100); W.g.moments.hit(W.g.fighters[0], 9, 0, 0.5, { x: 1, z: 0 }, 3); W.step(120); assert.ok(!W.g.items.blown); assert.equal(W.on('moment_end')[0].how, 'lost'); });
+test('presents: exactly one bites', () => { for (let i = 0; i < 12; i++) { const Q = world([man(0, 9, 9)]); Q.g.rng = rng(i + 2); Q.g.moments.start('gifts', { x: 0, z: 0 }); assert.equal(Q.g.moments.now.box.filter((b) => b.bad).length, 1); } });
+test('nothing arrives in sudden death, and the end of the round sweeps it away', () => { const Q = world([man(0, 9, 9)]); Q.g.match.sudden = true; Q.step(60 * 30); assert.equal(Q.on('moment').length, 0); Q.g.moments.start('gold', { x: 0, z: 0 }); Q.g.match.state = 'roundEnd'; Q.step(); assert.equal(Q.g.moments.now, null); });

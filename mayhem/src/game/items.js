@@ -357,7 +357,7 @@ export class Items {
       const k = clamp(1 - d / (R + 0.3), 0, 1);
       const dir = fc.clone().sub(c); dir.y = Math.max(dir.y, 0) + 0.25; dir.normalize();
       const dv = { x: dir.x * BOMB.dv * k * dvMul, y: BOMB.up * (0.4 + k) * dvMul, z: dir.z * BOMB.dv * k * dvMul };
-      f.takeHit((BOMB.dmg * k + 60) * mag, dv, owner, k > 0.35 ? 'blast' : 'hit', { at: c });
+      f.takeHit((BOMB.dmg * k + 60) * mag, dv, owner, k > 0.35 ? 'blast' : 'hit', { at: c, bomb: true });
       if (T.freeze && f.alive) { f.freeze(T.freeze); if (!f.isBot && f.buffs.frozen > 0) this.game.ui?.toast?.(f, 'MASH!', 'sig'); }
     }
     for (const it of [...this.list]) {
@@ -372,6 +372,7 @@ export class Items {
       const dir = _v.clone().sub(c).normalize();
       it.body.applyImpulse({ x: dir.x * BOMB.dv * k * m, y: BOMB.up * k * m * 1.2, z: dir.z * BOMB.dv * k * m }, true);
     }
+    g.moments?.blast(c, owner, R); g.cards?.onBomb(bomb, c);
     for (const s of g.arena.seesaws) {
       const t = s.body.translation();
       if (_v.set(t.x, t.y, t.z).distanceTo(c) < R + 1.5) s.body.applyImpulseAtPoint({ x: 0, y: -900, z: 0 }, { x: c.x, y: t.y, z: c.z }, true);

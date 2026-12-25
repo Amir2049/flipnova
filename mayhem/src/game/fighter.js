@@ -302,7 +302,7 @@ export class Fighter {
     const B = this.buffs;
     B.gloves -= dt; B.bombs -= dt;
     if (B.typeT > 0 && (B.typeT -= dt) <= 0) B.type = 'normal';
-    this.bombCap = this.game.settings.fistsOnly ? 0 : B.bombs > 0 ? 3 : 1;   // fists-only rule: no bombs
+    this.bombCap = this.game.settings.fistsOnly ? 0 : (B.bombs > 0 ? 3 : 1) + 2 * (this.C?.bombs || 0);   // fists-only rule: no bombs
     if (B.frozen > 0) { this._crackIce(); B.frozen -= dt; Object.assign(this.input, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false }); }
     if (B.curseT > 0 && this.alive) {
       B.curseT -= dt;
@@ -426,7 +426,8 @@ export class Fighter {
     // SetPickupPressed / SetBombPressed -> Throw)
     this.punchBuf = (this.punchBuf ?? 0) - dt;
     if (pressed('punch')) { if (this.holding) this.throwHeld(false); else this.punchBuf = 0.18; }      // a press a little early still counts, once
-    if (this.punchBuf > 0 && this.punchCD <= 0 && !this.holding) { this.punchBuf = 0; if (this.arm) g.arms.swing(this); else this._startPunch(); }
+    if (pressed('jump')) this.jumpAt = g.time;
+    if (this.punchBuf > 0 && this.punchCD <= 0 && !this.holding && !g.stunts.soon(this)) { this.punchBuf = 0; if (this.arm) g.arms.swing(this); else if (!g.stunts.tryKick(this)) this._startPunch(); }
     // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
     // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
     this.grabCD -= dt;
@@ -667,7 +668,7 @@ export class Fighter {
     let first = this.punchHit.size === 0;
     const F = this.fin;
     if (g.match?.rules?.beastHit?.(c, r, this)) { this.punchHit.add('beast'); return; }      // his chin lies there (bebeast.js)
-    if (!this.punchHit.has('machine') && g.arena.venue?.hit(this, c.x, c.z, r, this.punchDir, F ? 1.3 : 1)) { this.punchHit.add('machine'); this.fin = null; }      // the arena's machine (machines.js)
+    if (!this.punchHit.has('machine') && (g.arena.venue?.hit(this, c.x, c.z, r, this.punchDir, F ? 1.3 : 1) || g.moments.hit(this, c.x, c.z, r, this.punchDir, F ? 1.6 : 1))) { this.punchHit.add('machine'); this.fin = null; }      // the arena's machine (machines.js)
     const lar = this.ropeT > g.time ? g.arena.venue?.S.M : null;      // fresh off the ropes: a lariat
     for (const o of g.fighters) {
       if (o === this || !o.alive || this.punchHit.has(o) || o.heldBy === this) continue;
@@ -690,7 +691,7 @@ export class Fighter {
         if (hz < floor) { const ux = hz > 1e-4 ? dv.x / hz : this.punchDir.x, uz = hz > 1e-4 ? dv.z / hz : this.punchDir.z; dv.x = ux * floor; dv.z = uz * floor; }
       }
       o.takeHit(h.hp, dv, this, 'punch', { ko: h.koTime, at: c });
-      this.combo.t = COMBO.chain; this.combo.on = o;
+      this.combo.t = COMBO.chain; this.combo.on = o; if (F) g.cards.touch(this, o, 1);
       this.anim.faces.push(F ? this.P.face.land : 'evil', F ? 1 : 0.35, 2);
       if (F) { g.log('combo', { who: this.name, on: o.name, fin: F }); g.vfx.stars(new THREE.Vector3(c.x, c.y - 0.4, c.z), 6); g.ui?.toast?.(this, 'COMBO!', 'combo'); }
       this.lastPunch = { ms: Math.round(ms), power: +power.toFixed(3), angular: +this.pmAng.toFixed(3), linear: +linear.toFixed(2), hp: Math.round(h.hp), ko: +h.koTime.toFixed(2), dv: [dv.x, dv.y, dv.z].map((x) => +x.toFixed(2)) };
@@ -751,6 +752,7 @@ export class Fighter {
     if (this.arm && g.arms.guard(this, attacker, dmg, cause)) return;                 // a frying pan held up (weapons.js)
     if (this.state === 'ride') this.game.climbs.knocked(this);                        // and off a giant's back (climb.js)
     if (this.state === 'ledge') this.game.ledges.drop(this, this.game, cause);        // a real blow (a bomb, a signature) takes him off the rim (ledge.js)
+    if (opts.bomb && this.C?.proof) { dmg = 0; opts = { ...opts, ko: 0 }; dv = { x: dv.x * 1.15, y: dv.y * 1.35, z: dv.z * 1.15 }; }      // BLAST SUIT: a bomb is a lift (cards.js)
     dmg *= this.effects?.mod('hurt') ?? 1;        // GLASS JAWS
     let km = this.effects?.mod('knock') ?? 1;     // Kiln Gifts: a giant shrugs hits off, a shrunk one flies. COLOSSUS: so does a big body
     if (attacker && attacker !== this && cause !== 'blast' && cause !== 'hurl') km *= attacker.effects?.mod('power') ?? 1;      // and a big one hits harder
@@ -786,7 +788,7 @@ export class Fighter {
       this.anim.hit(k, hx * c - hz * sn, hx * sn + hz * c);
       this.anim.faces.push(dmg > 180 || opts.ko > 0 ? this.P.face.heavy : this.P.face.hit, 0.45 + Math.min(0.6, dmg / 400), 5);
     }
-    if (this.holding) this.dropHeld();
+    if (this.holding) this.dropHeld(); g.cards?.onHit(this, attacker, dmg, cause);
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
     if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }
     if (this.state === 'ko') {
@@ -955,7 +957,7 @@ export class Fighter {
     this.respawnT = TUNE.respawn;
     // killed by your own blast (deathmatch.py: killing yourself costs a point)
     const selfKill = !credit && this.lastSelfHitT !== undefined && g.time - this.lastSelfHitT < 6;
-    g.onEliminated(this, credit, cause, selfKill);
+    g.onEliminated(this, credit, cause, selfKill); g.cards?.onOut(this, credit, cause, c);
     this.grip = null;
   }
 
@@ -1068,13 +1070,14 @@ export class Fighter {
   throwHeld(withBomb = false) {
     const h = this._release();
     if (!h) return;
-    if (h.kind === 'fighter') this.game.traits?.onThrow(this, h.ent, this.game);   // power theft: their trait pops out
+    if (h.kind === 'fighter') { this.game.traits?.onThrow(this, h.ent, this.game); this.game.stunts.thrown(this, h.ent); }   // power theft: their trait pops out
+    this.game.cards?.thrown(this, h.ent, h.kind);
     if (h.ode) {   // SpazNode::Throw: power from the smoothed stick, force on them for 50 ms after the drop
       const g = this.game, e = h.ent;
       g.ode.throwHeld(this.odeI, withBomb, !!this.input.bomb);
       e.heldBy = null;
       if (h.kind === 'item') { e.thrownBy = this; e.thrownT = g.time; g.later(0.16, () => !e.dead && !e.heldBy && e.setHeld(false)); }
-      else { e.lastHitBy = this; e.lastHitT = g.time; e.lastHow = 'throw'; }
+      else if (this.team === undefined || e.team !== this.team) { e.lastHitBy = this; e.lastHitT = g.time; e.lastHow = 'throw'; }
       this.lastThrow = { t: g.time, ode: true };
       this.action = 'throw'; this.actionT = 0;
       this.stats.throws++;
@@ -1112,7 +1115,7 @@ export class Fighter {
       const rv = e.ragdoll.velocity();
       e.ragdoll.applyImpulseAll({ x: vel.x - rv.x, y: vel.y - rv.y, z: vel.z - rv.z });
       e.koT = e.grabAwake ? Math.min(e.koT, 0.35) : e.koT;   // thrown: floppy until they land and stop
-      e.lastHitBy = this; e.lastHitT = g.time; e.lastHow = 'throw';
+      if (this.team === undefined || e.team !== this.team) { e.lastHitBy = this; e.lastHitT = g.time; e.lastHow = 'throw'; }
       g.later(0.18, () => e.ragdoll.active && e.ragdoll.setGroups(GROUPS.ragdoll));
     } else {
       const it = h.ent;
@@ -1164,7 +1167,7 @@ export class Fighter {
       holdingBomb: !!hb, fuse: hb ? hb.fuse : 9,
       speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,
       action: this.action, actionT: this.actionT, side: this.side, holding: !!this.holding || this.reach?.who?.state === 'ride',
-      hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
+      kick: this.kick ? Math.min(1, 0.4 + this.kick.t * 12) : this.kickShow > this.game.time ? 1 : 0, flat: this.flat > 0 ? Math.min(1, this.flat * 5) : 0, hurt: 1 - this.hp / TUNE.hp, dizzy: this.stun > 0.3, lookYaw,
       accel: clamp(sp / 6, 0, 1), forcePose: force || (this.action && this.actionT < 0.02),
       // for the Ballistica limb targets (spaz_pose.cc)
       yaw: this.yaw, headTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.head) : 0, hipTwist: this.state === 'normal' ? angleDiff(this.turn.torso, this.turn.pelvis) : 0, rig: this.visRig, runGas: this.runGas, stick: Math.min(1, Math.hypot(this.input.mx, this.input.mz)),
@@ -1249,8 +1252,8 @@ export class Fighter {
     this._sz = this._sz ?? 1; this._szV = (this._szV ?? 0) + ((want - this._sz) * 90 - (this._szV ?? 0) * 9) * Math.min(dt, 0.05); this._sz += this._szV * Math.min(dt, 0.05);
     this.anim.sizeK = Math.max(0.3, this._sz); this.anim.flatK = 0;      // the animator owns model.scale
     if (this.squashT > 0) { this.squashT -= dt; this.anim.flatK = Math.min(1, (0.9 - this.squashT) * 12) * (1 + Math.sin(this.squashT * 30) * 0.05); }      // Rolling Pin: flattened into a clay pancake
-    if (this.effects?.flag('trail') && rnd() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
-    if (this.effects?.has('kiln_mud') && rnd() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
+    if (this.effects?.flag('trail') && this.game.vfx.rng.next() < dt * 30) this.game.vfx.puff(t.x, t.y - 0.8, t.z, { count: 2, color: 0x4ad0ff, size: 0.18, speed: 0.4 });
+    if (this.effects?.has('kiln_mud') && this.game.vfx.rng.next() < dt * 14) this.game.vfx.puff(t.x, t.y - 0.85, t.z, { count: 2, color: 0x6a4424, size: 0.2, speed: 0.6, flat: true });
     if (this.odeI !== undefined && !this.parked) {     // (on the ledge the ODE body is parked and his yaw says where he faces)
       // the whole puppet leans with the ODE torso (stand-body tilt, sway), pivoting at torso height
       const q = this.os.torso.q;

@@ -114,7 +114,8 @@ export class ClayBeds {
       this.slamCD.set(f, (this.slamCD.get(f) || 0) - dt);
       // start a slam: jump pressed again while airborne
       // only near the top of a jump (not falling fast): a press meant to re-jump on landing stays a jump
-      if (jump && !pj && f.state === 'normal' && air > S.minAir && f.body.linvel().y > -S.maxFall && !this.diving.has(f) && this.slamCD.get(f) <= 0 && (f.stun || 0) <= 0 && f.buffs.frozen <= 0) {
+      if (jump && !pj && f.state === 'normal' && air > 0.1 && !this.diving.has(f) && !f.kick && (f.stun || 0) <= 0 && f.buffs.frozen <= 0 && game.cards?.airJump(f)) { /* DOUBLE JUMP (cards.js): the slam comes with the next press */ }
+      else if (jump && !pj && f.state === 'normal' && air > S.minAir && !f.kick && f.body.linvel().y > -S.maxFall && !this.diving.has(f) && this.slamCD.get(f) <= 0 && (f.stun || 0) <= 0 && f.buffs.frozen <= 0) {
         const v = f.body.linvel();
         f.body.setLinvel({ x: v.x * 0.6, y: -S.dive, z: v.z * 0.6 }, true);
         this.diving.set(f, { t: 0 }); this.slamCD.set(f, S.cooldown);
@@ -167,7 +168,7 @@ export class ClayBeds {
     const S = CLAY.slam, E = f.effects;
     const R = S.radius * (E?.mod('slamRadius') ?? 1), push = S.push * (E?.mod('slamPush') ?? 1);   // traits (traits.js)
     const b = this.at(c.x, c.z, feet, 0.15), lift = S.lift * (game.arena.slabs?.S.lift ?? 1);      // (jelly throws higher)
-    let hits = 0; if (feet < 0.5) game.arena.slabs?.blow({ x: c.x, y: 0, z: c.z }, f.colossus ? 'stomp' : (E?.mod('size') ?? 1) > 1.2 ? 'heavySlam' : 'slam', f);
+    let hits = 0; const under = []; if (feet < 0.5) game.arena.slabs?.blow({ x: c.x, y: 0, z: c.z }, f.colossus ? 'stomp' : (E?.mod('size') ?? 1) > 1.2 ? 'heavySlam' : 'slam', f);
     for (const o of game.fighters) {
       if (o === f || !o.alive || o.heldBy) continue;
       const p = o.center(), dx = p.x - c.x, dz = p.z - c.z, dist = Math.hypot(dx, dz);
@@ -178,7 +179,7 @@ export class ClayBeds {
       else { const v = o.body.linvel(); o.body.setLinvel({ x: v.x + dv.x, y: Math.max(v.y, 0) + dv.y, z: v.z + dv.z }, true); }
       if (o.state === 'normal') o.stun = Math.max(o.stun || 0, S.stun);
       o.lastHitBy = f; o.lastHitT = game.time; game.match?.rules?.onSlam?.(o, f, k);
-      hits++;
+      hits++; under.push(o);
     }
     for (const it of game.items.list) {
       if (it.dead || it.heldBy) continue;
@@ -189,6 +190,7 @@ export class ClayBeds {
       // a beat after the landing (the landing itself kills vertical speed on the impact frame)
       game.later(1 / 30, () => { if (f.alive && f.state === 'normal' && !f.heldBy) { const v = f.body.linvel(); f.body.setLinvel({ x: v.x, y: CLAY.slam.bounce, z: v.z }, true); f.anim?.jumped?.(); f.airT = 1; } });
     }
+    game.cards?.onSlam?.(f, under);
     const shaped = b ? b.L.slam() : false;
     game.vfx.puff(c.x, feet + 0.1, c.z, { count: 12, color: shaped ? COLORS.spring : 0xe8dcc0, size: 0.32, speed: 4, flat: true });
     game.audio.play('land_heavy', { pos: c, vol: 1, pitch: 0.8 });

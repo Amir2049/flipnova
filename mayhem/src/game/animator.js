@@ -280,6 +280,7 @@ export class Animator {
     this.faceRig();
     this.limbs(s, this._ikDt);
     if (this.hideHand) this.bones['hand' + this.hideHand]?.scale.setScalar(0.01);   // the robot's fist is out on its spring
+    if (this.handK > 1) for (const [S] of SIDES) if (S !== this.hideHand) this.bones['hand' + S]?.scale.multiplyScalar(this.handK);      // BIG HANDS (cards.js)
     this.model.updateMatrixWorld(true);
     this.dangle.step(this._ikDt, this.push); this._ikDt = 0;
     if (this.mouth) {
@@ -567,6 +568,12 @@ export class Animator {
       for (const [S, sg] of SIDES) { this.set('upperarm' + S, -2.6 + 1.8 * k, 0, sg * 0.15); this.set('forearm' + S, -0.4); }
       this.set('spine', 0.35 * k); this.set('chest', 0.2 * k);
       mt.open = 1;
+    }
+    // a dropkick: lying in the air, both feet first; a miss: flat on his back for a moment (stunts.js)
+    this.kickW = damp(this.kickW || 0, s.kick || 0, s.kick ? 40 : 16, Math.max(this._ikDt, 1 / 60)); this.flatW = damp(this.flatW || 0, s.flat || 0, 14, Math.max(this._ikDt, 1 / 60));
+    if (this.kickW > 0.02 || this.flatW > 0.02) {
+      const w = this.kickW, d = this.flatW, u = Math.max(w, d); this.off.tip -= 1.38 * w + 1.4 * d * (1 - w); this.off.hop += 0.12 * w; this.blendTo('spine', 0.25 * w, 0, 0, u); this.blendTo('chest', 0.2 * w, 0, 0, u); this.blendTo('head', 0.55 * w + 0.2 * d, 0, 0, u);
+      for (const [S, sg] of SIDES) { this.blendTo('thigh' + S, -0.35 * w - 0.5 * d, 0, sg * (0.05 + 0.3 * d), u); this.blendTo('shin' + S, 0.05 * w + 0.7 * d, 0, 0, u); this.blendTo('upperarm' + S, -0.5 * w - 1.3 * d, 0, sg * (1.1 + 0.2 * d), u); this.blendTo('forearm' + S, -0.4, 0, 0, u); }
     }
     // taunts, victory dances, sulking, the signature's wind-up and release: a clip from moves.js owns the body
     if (s.act) this.lastAct = { ...s.act };

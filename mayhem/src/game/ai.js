@@ -14,6 +14,7 @@
 // ours uses the real arena shape, so near an edge bots walk instead of run and never step off.
 // Grabbing dazed wrestlers and tossing them off the island, power-up pickup and lit-bomb dodging
 // are our own rules on top.
+import { stuntTick, momentGoal } from './aiExtras.js';
 import { partOf } from './mix.js';
 import * as THREE from 'three';
 import { angleDiff } from '../core/rng.js';
@@ -138,6 +139,7 @@ export class Bot {
     this._armTick(dt, o, rng);
     if (g.arena.venue && !f.enemy) this._machTick(dt, o, rng);
     if (f.colossus) this._giantHand(dt, o, rng); else if (!f.bigMove) this._mountTick(dt, o, rng);
+    if (!f.enemy && !f.colossus && !g.mini && !g.training) stuntTick(this, dt, o, rng);
     return o;
   }
 
@@ -336,6 +338,9 @@ export class Bot {
         }
       }
     }
+
+    // --- something has arrived in the round and he wants it, or wants it away from him (moments.js)
+    if (!this.static && !f.enemy && g.moments?.now && momentGoal(this, me, o, rng)) return;
 
     // --- ported modes (modesObjective.js / modesCoop.js): the rules name a goal
     this.forced = null;

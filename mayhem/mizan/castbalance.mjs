@@ -13,7 +13,7 @@ for (let r = 0; r < +arg('rounds', 8); r++) {
   const team = []; while (team.length < 4) { if (!bag.length) bag = ALL.slice().sort(() => rnd() - 0.5); const c = bag.pop(); if (!team.includes(c)) team.push(c); }
   if (MIX) { const q = () => ALL[Math.floor(rnd() * 13)]; for (let i = 0; i < 4; i++) team[i] = `mix:${team[i]}.${q()}.${q()}.${q()}${PAL}`; }
   const res = await page.evaluate(([team, r, mode]) => {
-    const G = MIZAN.game; MIZAN.manual(true); Object.assign(G.settings, { mode, party: false, roundsToWin: 9, replays: false }); MIZAN.start(team.map((c) => ({ char: c, bot: true, skill: 0.6 }))); G.match.rules.rng; if (r % 4) { G.match.round = r % 4; G._nextParty(); } MIZAN.skipIntro();
+    const G = MIZAN.game; MIZAN.manual(true); Object.assign(G.settings, { mode, party: false, roundsToWin: 9, replays: false, cards: false, moments: false }); MIZAN.start(team.map((c) => ({ char: c, bot: true, skill: 0.6 }))); G.match.rules.rng; if (r % 4) { G.match.round = r % 4; G._nextParty(); } MIZAN.skipIntro();
     for (let i = 0; i < 300 && G.match.state !== 'fight'; i++) G.frame(1 / 60, false); const m = G.match, R = m.rules, sh = team.map(() => 0), lost = team.map(() => 0), hits = team.map(() => 0); let n = 0; const from = G.events.length;
     for (let i = 0; i < 60 * 150 && m.state === 'fight'; i++) { G.frame(1 / 60, false); if (i % 30 === 0) { const s = G.fighters.reduce((a, f) => a + R.n(f), 0); G.fighters.forEach((f, j) => { sh[j] += R.n(f) / s; }); n++; } }
     for (const e of G.events.slice(from)) { if (e.type === 'mode_chip') { const j = G.fighters.findIndex((f) => f.name === e.who); if (j >= 0) lost[j] += e.n; } if (e.type === 'sig_hit') { const j = G.fighters.findIndex((f) => f.name === e.who); if (j >= 0) hits[j]++; } }

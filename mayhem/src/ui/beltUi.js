@@ -10,7 +10,7 @@ import { SIGNATURES } from '../game/signature.js';
 import { FIGHT } from './fightUi.js';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 /** after a lost fight: one thing to try */
-const TIPS = ['Every arena has a machine. Use it before they do.', 'A weapon on the floor? Walk over it, then {punch}.', 'Last place? You pick the rule of the next round.', 'Hanging on the edge? {jump} climbs back up.', 'Fight with your back to the middle, never to the edge.', 'Ring glowing? Hold {punch} and let go: your big move.', 'Throw them: {grab} to lift, run to the edge, {grab} again.', 'Out of the round? Your ghost can drop pies on whoever is in front.', 'Somebody is grabbing you? Keep pressing {punch}.'];
+const TIPS = ['Every arena has a machine. Use it before they do.', 'A weapon on the floor? Walk over it, then {punch}.', 'Behind? You see one card more than the others.', 'Run, {jump}, then {punch} in the air: a dropkick.', 'Take a card that goes with one you have: look for the +.', 'A golden lump on the floor? Eat it and you are a giant.', 'Hanging on the edge? {jump} climbs back up.', 'Fight with your back to the middle, never to the edge.', 'Ring glowing? Hold {punch} and let go: your big move.', 'Throw them: {grab} to lift, run to the edge, {grab} again.', 'Out of the round? Your ghost can drop pies on whoever is in front.', 'Somebody is grabbing you? Keep pressing {punch}.'];
 const times = (n, s) => `${n} ${s}${n === 1 ? '' : 'S'}`, up = (s) => String(s).toUpperCase();
 
 export const beltUi = {

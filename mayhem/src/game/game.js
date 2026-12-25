@@ -51,6 +51,12 @@ import { Climbs } from './climb.js';
 import { Weapons } from './weapons.js';
 import { Marks } from '../render/marks.js';
 import { WeaponsFx } from './weaponsFx.js';
+import { Cards, dealHand } from './cards.js';
+import { CardsFx } from './cardsFx.js';
+import { Stunts } from './stunts.js';
+import { StuntsFx } from './stuntsFx.js';
+import { Moments } from './moments.js';
+import { MomentsFx } from './momentsFx.js';
 import { Replay, REPLAY } from './replay.js';
 
 export const BOSS_COLOR = 0xe0559a;      // the giant's own clay on the Giant Road: a colour no player has
@@ -63,7 +69,7 @@ export class Game {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
-    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', boss: 0, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
+    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', boss: 0, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, cards: true, moments: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
     this.rng = new RNG(opts.seed ?? 1234);
     this.time = 0;
     this.timeScale = 1;
@@ -104,7 +110,7 @@ export class Game {
     this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.sigs = new Signatures(this.scene); this.emotes = new Emotes(this.scene);
-    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this);
+    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this); this.cards = new Cards(this); this.cardsFx = new CardsFx(this); this.stunts = new Stunts(this); this.stuntsFx = new StuntsFx(this); this.moments = new Moments(this); this.momentsFx = new MomentsFx(this);
     this._tapReplay();
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -223,7 +229,7 @@ export class Game {
       return f;
     });
     // carry: what a party keeps from one mini game to the next (stars, round number, totals for the awards)
-    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, played: carry?.played || [], state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title, duo: !!duo && players.filter((p, i) => !p.isBot && duo[i] === 0).length === 2 }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
+    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, played: carry?.played || [], hand: carry?.hand || new Map(), state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title, duo: !!duo && players.filter((p, i) => !p.isBot && duo[i] === 0).length === 2 }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
     this.mode = 'match';
     if (!carry) this.hype.newMatch();
     if (!attract) this.ui?.buildHUD?.(players);          // before the round: its banner lives in the HUD
@@ -236,7 +242,7 @@ export class Game {
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.mini ? (m.round === 1 ? MATCH.first : MATCH.card) : this.settings.mode === 'giantroad' ? 3.4 : 2.6; if (this.mini && m.played.at(-1) !== this.settings.mini) m.played = [...m.played, this.settings.mini]; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear(); this.arena.slabs?.reset(); this.arena.venue?.reset();
-    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.arms.reset(); this.armsFx.clear(); this.hype.newRound(); this.lastKO = null;
+    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.arms.reset(); this.armsFx.clear(); this.stunts.reset(); this.moments.reset(); this.momentsFx.clear(); this.cardsFx.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
@@ -261,10 +267,12 @@ export class Game {
       f.spawn(p, Math.atan2(-p.x, -p.z));
       m.rules.onSpawned?.(f);
     });
+    if (this.attract && this.cards.on) m.hand = new Map(this.fighters.map((f) => [f.slot, dealHand(this.rng, [], 2, this.cards.has)])); this.cards.reset();
     this.camera.update(0, this._near(this.fighters.map((f) => f.center())), { snap: true });
     this.log('round_start', { round: m.round });
     m.twist = null; m.sudden = false; m.tw = {}; m.pick = null; if (this.training) { m.introT = 0.6; this.training.begin(); }
-    if (!this.attract && !this.mini && this.settings.twists && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
+    if (!this.attract && this.cards.on) this._draft();
+    else if (!this.attract && !this.mini && this.settings.twists && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
       const who = picker(this.fighters, m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0), cards = who ? deal(m.rules, this.rng, m.lastTwist, TWIST.cards, { arms: this.arms.on, venue: !!this.arena.venue && this.arena.mapId !== 'ring' }) : [];
       if (cards.length > 1) { m.pick = new Pick(who, cards, this.rng, who.isBot); this.ui?.twistPick?.(m.pick); }
     }
@@ -370,11 +378,12 @@ export class Game {
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
     if (m.rules?.clayRules) this.modeWorld.crowd(dt); else if (!this.mini) this.traits.step(dt, this);
-    this.sigs.step(dt, this); this.arms.step(dt);
+    this.sigs.step(dt, this); this.arms.step(dt); this.cards.step(dt); this.stunts.step(dt); this.moments.step(dt);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
-    if (m.pick) {                                            // the last player is choosing the twist: the round waits
+    if (m.pick?.draft) { if (m.pick.step(dt, (f) => this.input.read(this.devices.get(f) || ''))) this._drafted(m.pick); }      // everybody is choosing a card (cards.js)
+    else if (m.pick) {                                       // the last player is choosing the twist: the round waits
       const P = m.pick, key = P.step(dt, P.bot ? {} : this.input.read(this.devices.get(P.who) || ''));
       if (key && P.game) { m.lastPicker = P.who.slot; m.pick = null; this.log('picked', { who: P.who.name, key }); this._nextParty(key); return; } if (key) { m.pick = null; this._twist(key, P.who); }
     } else m.t += dt;
@@ -421,14 +430,23 @@ export class Game {
   /** PARTY: every round is a different mini game on its own map; stars carry over between them */
   _nextParty(key = null) {
     const m = this.match; if (this.settings.party && isMini(key)) { this.settings.mini = key; this.settings.mode = MINIS[key].mode; }      // (COLOSSUS stays itself and changes the map)
-    this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist, played: m.played, title: m.title } });
+    this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist, played: m.played, title: m.title, hand: m.hand } });
+  }
+
+  /** before a round of the fight: everybody takes a card; every other round from the third has a rule of its own, and it is known before you choose */
+  _draft() {
+    const m = this.match; m.next = null; if (this.settings.twists && m.round > 2 && m.round % 2) m.next = deal(m.rules, this.rng, m.lastTwist, 1, { arms: this.arms.on, venue: !!this.arena.venue && this.arena.mapId !== 'ring' })[0] || null;
+    m.pick = this.cards.draft(); if (m.pick) { m.introT = 2.2; this.ui?.draft?.(m.pick, m.next); } else if (m.next) this._twist(m.next, null);
+  }
+  _drafted(P) {
+    const m = this.match; m.pick = null; for (const h of P.hands) if (h.done) this.cards.give(h.who, h.done); if (m.next) this._twist(m.next, null); else this.ui?.roundIntro?.(m.round);
   }
 
   /** the card is chosen: the whole round is played by it (twists.js) */
   _twist(key, who) {
-    const m = this.match; if (key === 'mad') this.arena.venue?.sudden(this); m.twist = m.lastTwist = key; m.lastPicker = who.slot;
+    const m = this.match; if (key === 'mad') this.arena.venue?.sudden(this); m.twist = m.lastTwist = key; if (who) m.lastPicker = who.slot;
     if (key === 'swap') for (const [f, k] of swapMoves(this.fighters)) f.borrowMove(k);
-    this.log('twist', { who: who.name, key }); this.audio.play('powerup_spawn', { vol: 0.8 });
+    this.log('twist', { who: who?.name, key }); this.audio.play('powerup_spawn', { vol: 0.8 });
     this.ui?.twistOn?.(TWISTS[key]); this.ui?.roundIntro?.(m.round);
   }
 
@@ -710,7 +728,7 @@ export class Game {
     this.kiln?.update(this.time);
     this.modeWorld?.update(dt); this.colo?.update(dt); this.training?.draw(dt);
     this.traits.update();
-    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this); this.armsFx.update(dt);
+    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this); this.armsFx.update(dt); this.cardsFx.update(dt); this.stuntsFx.update(dt); this.momentsFx.update(dt);
     this.crown.update(dt, this.attract || this.colo || this.hype.crown === null ? null : this.fighters.find((f) => f.slot === this.hype.crown && !f.enemy), this.time);
     this.vfx.update(dt);
     this.arena.update(dt, this.time);
@@ -721,6 +739,7 @@ export class Game {
     if (!this.attract && this.settings.replays && (this.match?.state === 'fight' || this.match?.state === 'roundEnd')) this.replay.record(dt);
     // somebody hangs off the front rim: tip the picture down so his hands are not under the bottom edge
     this.camera.low = this.fighters.some((f) => f.state === 'ledge' && f.edge?.z > 3);
+    const N = this.moments?.now; if (N) pts.push(new THREE.Vector3(N.x, 0.8, N.z));      // what has just arrived belongs in the picture
     this.camera.update(real, this._near(pts));
     this.stage.updateKey(this.camera.target.clone().setY(0));
     if (draw) this.render(real);

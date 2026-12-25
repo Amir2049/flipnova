@@ -51,6 +51,7 @@ export function land(g, f, o, { dmg, dir, push = 0, up = 0, ko = 0, at = null, q
   const m = 1 / Math.sqrt(Math.max(0.7, o.def.mass)), k = ko > 0 ? 1 : 1 / 0.75, ky = ko > 0 ? 1 : 1 / 0.6, was = o.hp, c = at || o.center(new THREE.Vector3());
   o.takeHit(dmg * f.def.power, { x: dir.x * push * m * k, y: up * m * ky, z: dir.z * push * m * k }, f, 'sig', { ko, at: c });
   if (o.hp >= was && o.alive) return false;                   // blinking, or a shield ate it
+  if (!quiet && dmg >= 100) g.cards?.touch(f, o, 1);
   g.vfx.impact(c.x, c.y, c.z, quiet ? 40 : dmg * 1.6, dir, o.clayColor('body'));
   o.hitFlash = 0.8;
   if (!quiet) { g.hitStop(0.05 + Math.min(0.08, dmg / 2500)); g.camera.shake(0.2 + dmg / 900); g.camera.kick(new THREE.Vector3(dir.x, 0, dir.z), 0.9); g.rumble(o, 0.6, 140); }

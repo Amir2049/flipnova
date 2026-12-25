@@ -128,7 +128,7 @@ export class Weapons {
       if (!A.r && r > 0.55 && Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz))) > A.arc) continue;
       if (this._hit(f, o, W, A.r ? d : r > 0.3 ? { x: (dx / r + d.x) / 2, z: (dz / r + d.z) / 2 } : d)) n++;
     }
-    if (g.arena.venue?.hit(f, c.x + (A.r ? 0 : d.x * 0.9), c.z + (A.r ? 0 : d.z * 0.9), A.r ?? 0.6, d, W.kind === 'bat' ? 1.35 : 1.1)) n++;      // the arena's machine (machines.js)
+    if (g.arena.venue?.hit(f, c.x + (A.r ? 0 : d.x * 0.9), c.z + (A.r ? 0 : d.z * 0.9), A.r ?? 0.6, d, W.kind === 'bat' ? 1.35 : 1.1) || g.moments?.hit(f, c.x + (A.r ? 0 : d.x * 0.9), c.z + (A.r ? 0 : d.z * 0.9), A.r ?? 0.6, d, A.dmg > 100 ? 1.6 : 1)) n++;      // the arena's machine (machines.js)
     for (const it of g.items?.list || []) {                       // bombs, crates, barrels: the bat sends a bomb back where it came from
       if (it.heldBy || !it.body) continue; const q = it.body.translation(), dx = q.x - c.x, dz = q.z - c.z, r = Math.hypot(dx, dz); if (r > (A.r ?? A.reach) + it.radius || Math.abs(q.y - p.y) > 1.4 || (!A.r && r > 0.55 && Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz))) > A.arc)) continue;
       const M = it.body.mass(), k = W.kind === 'bat' ? 1 : 0.45; it.body.applyImpulse({ x: d.x * 13 * k * M, y: 4.2 * k * M, z: d.z * 13 * k * M }, true); it.thrownBy = f; it.thrownT = g.time; if (it.kind === 'bomb' && W.kind === 'bat') { n++; g.log?.('arm_bomb', { who: f.name }); }
@@ -146,6 +146,7 @@ export class Weapons {
       if (A.freeze) o.freeze(A.freeze);
       if (A.dizzy) { const T = (o.slaps ||= { n: 0, t: -9 }); T.n = g.time - T.t < ARM.slapWin ? T.n + 1 : 1; T.t = g.time; if (T.n >= A.dizzy) { T.n = 0; o.effects.add('spores', { dur: 1.9, tags: ['spores', 'dizzy'], mods: { spores: 1 }, now: g.time }); g.onArm?.('dizzy', W, f, o); } }
     }
+    if (A.dmg > 100) g.cards?.touch(f, o, 1);
     f.stats.armHits = (f.stats.armHits || 0) + 1; o.lastArm = W.kind; g.log?.('arm_hit', { who: f.name, on: o.name, kind: W.kind, dmg: Math.round(was - o.hp) }); g.onArm?.('hit', W, f, o, { dir, dmg: A.dmg }); return true;
   }
   _shoot(f, W, A, p, d) {

@@ -15,7 +15,7 @@ const SEED = `(() => { const g = window.MIZAN.game; let s = ${+arg('seed', 3)} *
 const LEDGE = { yank: ['ledge_yank'], stomp: ['ledge_stomp'], fingers: ['ledge_fingers', 'off'], save: ['ledge_up', 'close'] }[part];
 if (LEDGE) await page.evaluate('MIZAN.manual(true)').then(() => page.evaluate(SEED));
 const found = await page.evaluate(([chars, part, L]) => {
-  const M = window.MIZAN, g = M.game; M.manual(true); M.setPost(false); g.settings.roundsToWin = 5; g.settings.mode = 'elimination';
+  const M = window.MIZAN, g = M.game; M.manual(true); M.setPost(false); g.settings.cards = false; g.settings.moments = false; g.settings.roundsToWin = 5; g.settings.mode = 'elimination';
   M.start(chars.map((char) => ({ char, bot: true, skill: 0.75 })));
   window.tick = () => { for (const s of [1 / 60, 1 / 60, 1 / 120]) g.frame(s, false); }; window.has = (t) => g.events.some((e) => e.type === t);
   const now = () => (part === 'ghost' ? g.fighters.some((f) => f.ghost?.hits === 2 && !g.ghosts.back.has(f)) : !!g.replay.playing);
@@ -27,7 +27,7 @@ if (!found) { console.log('that moment did not happen with this seed'); process.
 if (LEDGE) {     // the same match again from a fresh page, up to three seconds before it
   await page.reload(); await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 });
   await page.evaluate('MIZAN.manual(true)'); await page.evaluate(SEED);
-  await page.evaluate(([chars, k]) => { const M = window.MIZAN, g = M.game; M.manual(true); M.setPost(false); g.settings.roundsToWin = 5; g.settings.mode = 'elimination'; M.start(chars.map((char) => ({ char, bot: true, skill: 0.75 }))); window.tick = () => { for (const s of [1 / 60, 1 / 60, 1 / 120]) g.frame(s, false); }; window.has = (t) => g.events.some((e) => e.type === t); for (let i = 0; i < k; i++) window.tick(); g.events.length = 0; }, [chars, Math.max(0, found - 72)]);
+  await page.evaluate(([chars, k]) => { const M = window.MIZAN, g = M.game; M.manual(true); M.setPost(false); g.settings.cards = false; g.settings.moments = false; g.settings.roundsToWin = 5; g.settings.mode = 'elimination'; M.start(chars.map((char) => ({ char, bot: true, skill: 0.75 }))); window.tick = () => { for (const s of [1 / 60, 1 / 60, 1 / 120]) g.frame(s, false); }; window.has = (t) => g.events.some((e) => e.type === t); for (let i = 0; i < k; i++) window.tick(); g.events.length = 0; }, [chars, Math.max(0, found - 72)]);
 }
 const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '24', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p', path.join(out, part + '.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
 let left = 24 * (LEDGE ? 7 : part === 'ghost' ? 14 : 24), cut = !!LEDGE;

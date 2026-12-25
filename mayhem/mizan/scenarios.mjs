@@ -272,7 +272,7 @@ const SCENARIOS = {
     S.fresh(); const h = []; for (const on of [0, 1]) { MIZAN.game.match.twist = on ? 'moon' : null; S.place(0, 0, 5.6, 0); S.place(1, 6, -3); S.run(0.6); let y = 0, t = 0; MIZAN.input('v0', { jump: true }); for (let i = 0; i < 130; i++) { S.run(1 / 60); if (i === 5) MIZAN.input('v0', {}); const p = S.pos(0)[1]; y = Math.max(y, p); if (p > 0.95) t += 1 / 60; } h.push(y, t); }
     return { ok: h[2] > h[0] + 0.3 && h[3] > h[1] * 1.3 && h[3] < 2.2, detail: 'jump ' + h[0].toFixed(2) + ' m, ' + h[1].toFixed(2) + ' s in the air; on the moon ' + h[2].toFixed(2) + ' m, ' + h[3].toFixed(2) + ' s' };`,
   twist_pick: `
-    S.fresh({ chars: ['titan', 'gallo', 'buzo'] }); const g = MIZAN.game, m = g.match; g.settings.twists = true; m.wins.set(S.f(1), 1); m.wins.set(S.f(2), 1); g.startRound(); const P = m.pick; if (!P) return { ok: false, detail: 'no cards' };
+    S.fresh({ chars: ['titan', 'gallo', 'buzo'] }); const g = MIZAN.game, m = g.match; g.settings.twists = true; g.settings.cards = false; m.wins.set(S.f(1), 1); m.wins.set(S.f(2), 1); g.startRound(); const P = m.pick; if (!P) return { ok: false, detail: 'no cards' };
     S.run(0.4); const t0 = m.t; MIZAN.input('v0', { mx: 1 }); S.run(0.1); MIZAN.input('v0', {}); S.run(0.1); const i = P.i; MIZAN.input('v0', { punch: true }); S.run(0.1); MIZAN.input('v0', {}); S.run(1.3); const tw = m.twist; S.run(3);
     return { ok: P.who === S.f(0) && t0 === 0 && i === 2 && tw === P.cards[2] && m.state === 'fight' && !m.pick, detail: P.who.name + ' picked from ' + P.cards + ': ' + tw + ', then ' + m.state };`,
   twist_swap: `
@@ -960,6 +960,49 @@ const SCENARIOS = {
     return { ok: T.join() === '0,1,0,1' && G.match.state !== 'fight' && R?.team === 0, detail: 'teams ' + T.join() + ', ended ' + G.match.state + ' for team ' + R?.team + ', a punch at his mate leaves hp ' + Math.round(mate) };`,
   sudden_ropes: `
     const G = MIZAN.game; S.fresh({ stage: 'ring' }); G.arena.venue.sudden(G); S.place(1, -4, 0); S.place(0, G.arena.venue.machine.M.x - 2.6, 0, Math.PI / 2); MIZAN.input('v0', { mx: 1 }); S.run(1.6); MIZAN.input('v0', {}); return { ok: S.pos(0)[1] < 0 || !S.f(0).alive || S.f(0).state === 'ledge' || S.f(0).lives < 2, detail: 'the ropes are down: at ' + S.pos(0) + ' ' + S.f(0).state };`,
+  // ---- 10.0: clay cards (cards.js), stunts (stunts.js), moments (moments.js), with real bodies on both engines
+  card_draft: `
+    const G = MIZAN.game; S.fresh({ stage: 'ring', bots: true, chars: ['titan', 'gallo', 'croco'] }); G.settings.cards = true; G.startRound(); const P = G.match.pick, n = P?.hands?.length; let k = 0; while (G.match.pick && k++ < 700) S.run(1 / 60); const H = G.fighters.map((f) => (G.match.hand.get(f.slot) || []).length); k = 0; while (G.match.state !== 'fight' && k++ < 600) S.run(1 / 60);
+    return { ok: n === 3 && H.every((x) => x === 1) && G.match.state === 'fight', detail: n + ' hands, each took ' + H.join() + ', then ' + G.match.state };`,
+  card_bounce: `
+    const G = MIZAN.game; S.cards({ 0: ['bounce'] }, { stage: 'ship' }); const [hx, hz] = [0, 0], a = 0.4; let r = 6; while (G.arena.inside(Math.sin(a) * r, Math.cos(a) * r, 0)) r += 0.2; S.place(0, Math.sin(a) * (r + 1), Math.cos(a) * (r + 1)); let up = 0, home = false; for (let k = 0; k < 200; k++) { S.run(1 / 60); const p = S.pos(0); up = Math.max(up, S.f(0).body.linvel().y); if (S.f(0).grounded && p[1] > 0) home = true; }
+    return { ok: home && S.f(0).lives === 2 && up > 8, detail: 'back at ' + S.pos(0) + ', thrown up at ' + up.toFixed(1) + ' m/s, lives ' + S.f(0).lives };`,
+  card_double: `
+    const top = (L) => { S.cards({ 0: L }, { stage: 'ring' }); S.place(0, 0, 0); let y = 0; const st = (inp, n) => { MIZAN.input('v0', inp); for (let k = 0; k < n; k++) { S.run(1 / 60); y = Math.max(y, S.pos(0)[1]); } }; st({ jump: true }, 8); st({}, 12); st({ jump: true }, 6); st({}, 60); return y; }; const a = top([]), b = top(['double']); return { ok: b > a + 0.5, detail: 'highest ' + a.toFixed(2) + ' m, with the card ' + b.toFixed(2) };`,
+  card_glide: `
+    const fall = (L) => { S.cards({ 0: L }, { stage: 'ring' }); S.place(0, 0, 0); S.f(0).body.setTranslation({ x: 0, y: 5, z: 0 }, true); MIZAN.input('v0', { jump: true }); S.run(0.1); let k = 6; while (!S.f(0).grounded && k++ < 300) S.run(1 / 60); MIZAN.input('v0', {}); return k / 60; }; const a = fall([]), b = fall(['glide']); return { ok: b > a * 1.5, detail: 'falls ' + a.toFixed(2) + ' s, with the hat ' + b.toFixed(2) };`,
+  card_size: `
+    S.cards({ 0: ['chunky', 'chunky'], 1: ['peanut'] }, { stage: 'ring' }); S.place(0, -2, 0); S.place(1, 2, 0); S.run(1); const a = S.f(0).anim.sizeK, b = S.f(1).anim.sizeK; return { ok: a > 1.25 && b < 0.9 && S.f(0).grounded && S.f(1).grounded, detail: 'drawn ' + a.toFixed(2) + ' and ' + b.toFixed(2) + ' times' };`,
+  card_moons: `
+    S.cards({ 0: ['moons', 'cold'] }, { stage: 'ring' }); S.place(0, 0, 0); S.place(1, 1.15, 0); S.run(1.2); return { ok: S.f(1).hp < 1000 && S.f(1).lastHow === 'moon', detail: 'hp ' + Math.round(S.f(1).hp) + ', by ' + S.f(1).lastHow + ', cold ' + S.f(1).effects.has('cold') };`,
+  card_ram: `
+    S.cards({ 0: ['ram', 'feet'] }, { stage: 'ring' }); S.place(0, -5, 0, Math.PI / 2); S.place(1, 1, 0); MIZAN.input('v0', { mx: 1 }); let v = 0; for (let k = 0; k < 120; k++) { S.run(1 / 60); v = Math.max(v, S.pos(1)[0]); } MIZAN.input('v0', {}); return { ok: S.f(1).hp < 1000 && v > 3, detail: 'hp ' + Math.round(S.f(1).hp) + ', from x 1 to ' + v.toFixed(1) + ' by ' + S.f(1).lastHow };`,
+  card_boom: `
+    const go = (L) => { S.cards({ 0: L }, { stage: 'ring' }); S.place(0, 0, 0, Math.PI / 2); S.place(1, 1, 0); S.f(1).hp = 1000; MIZAN.game.cards.touch(S.f(0), S.f(1), 1); S.run(0.5); return [S.f(0).hp, S.f(1).hp, S.pos(1)[0]]; }; const a = go([]), b = go(['boom']); return { ok: a[1] === 1000 && b[1] < 1000 && b[0] === 1000 && b[2] > a[2] + 0.4, detail: JSON.stringify([a, b]) };`,
+  card_statue: `
+    const go = (L) => { S.cards({ 0: L }, { stage: 'ring' }); S.place(0, 0, 0); S.run(1); S.f(0).takeHit(100, { x: 6, y: 1, z: 0 }, S.f(1), 'punch'); S.run(0.6); return [Math.round(1000 - S.f(0).hp), S.pos(0)[0]]; }; const a = go([]), b = go(['statue']); return { ok: b[0] < a[0] && b[1] < a[1] * 0.5, detail: 'blow of ' + a[0] + ' moves him ' + a[1] + ' m; as a statue ' + b[0] + ' and ' + b[1] };`,
+  card_babies: `
+    const G = MIZAN.game; S.cards({ 0: ['cluster'] }, { stage: 'ring' }); S.place(0, -8, 0); S.place(1, 8, 0); const b = G.items.spawnBomb(null, 'normal', { pos: [0, 0.5, 0] }); b.owner = S.f(0); b.fuse = 0.1; S.f(0).bombsOut = 1; S.run(0.3); const n = G.items.list.filter((x) => x.baby).length; S.run(2.5); return { ok: n === 3 && !G.items.list.some((x) => x.kind === 'bomb') && S.f(0).bombsOut === 0, detail: n + ' babies, all gone after, bombs still counted ' + S.f(0).bombsOut };`,
+  kick_hit: `
+    S.fresh({ stage: 'ring' }); S.place(0, -4, 0, Math.PI / 2); S.place(1, 0.6, 0); S.kick(); let v = 0; for (let k = 0; k < 40; k++) { S.run(1 / 60); v = Math.max(v, S.f(1).body.linvel().x); } return { ok: S.f(1).hp < 1000 && S.f(1).lastHow === 'kick' && S.f(0).stun <= 0, detail: 'hp ' + Math.round(S.f(1).hp) + ' ' + S.f(1).lastHow + ', kicker stun ' + S.f(0).stun.toFixed(2) };`,
+  kick_miss: `
+    S.fresh({ stage: 'ring' }); S.place(0, -4, 0, Math.PI / 2); S.place(1, -4, -5); S.kick(); let st = 0; for (let k = 0; k < 80; k++) { S.run(1 / 60); st = Math.max(st, S.f(0).flat); } S.run(1); return { ok: st > 0.3 && S.f(0).stun <= 0 && S.f(0).state === 'normal', detail: 'flat for ' + st.toFixed(2) + ' s, then on his feet, at ' + S.pos(0) };`,
+  mate_throw: `
+    const G = MIZAN.game; S.fresh({ stage: 'ring', mode: 'teambrawl', chars: ['titan', 'relampago', 'croco', 'gallo'] }); S.place(0, -2, 0, Math.PI / 2); S.place(2, -1.1, 0); S.place(1, 2.2, 0); S.place(3, 6, 5); S.hold(0, { grab: true }, 0.08); S.run(0.8); const held = S.f(0).holding?.ent === S.f(2); S.hold(0, { mx: 1, grab: true }, 0.08); MIZAN.input('v0', {}); S.run(1.4); return { ok: held && S.f(1).lastHow === 'cannon' && S.f(2).hp === 1000, detail: 'held ' + held + ', hit by ' + S.f(1).lastHow + ', hp ' + Math.round(S.f(1).hp) + ', the mate ' + Math.round(S.f(2).hp) + ' ' + S.f(2).state };`,
+  mate_five: `
+    const G = MIZAN.game; S.fresh({ stage: 'ring', mode: 'teambrawl', chars: ['titan', 'relampago', 'croco', 'gallo'] }); S.place(0, -0.7, 0); S.place(2, 0.7, 0); S.place(1, 6, 4); S.place(3, 6, -4); S.f(0).hp = 400; MIZAN.input('v0', { taunt: true }); MIZAN.input('v2', { taunt: true }); S.run(0.2); MIZAN.input('v0', {}); MIZAN.input('v2', {}); return { ok: S.f(0).hp > 600 && S.f(2).effects.has('five'), detail: 'hp ' + Math.round(S.f(0).hp) + ', strong ' + S.f(2).effects.has('five') };`,
+  moment_pinata: `
+    const G = MIZAN.game; S.moment('pinata'); S.place(0, -1.2, 0, Math.PI / 2); let n = 0; while (G.moments.now && n++ < 30) { const N = G.moments.now; S.place(0, N.x + N.sx - 0.85, N.z + N.sz, Math.PI / 2); S.hold(0, { mx: 0.3, punch: true }, 0.06); S.run(0.28); } const e = S.events().find((x) => x.type === 'moment_end'); return { ok: e?.how === 'open' && G.items.list.filter((i) => i.kind === 'powerup').length >= 2, detail: n + ' punches, ' + JSON.stringify(e) + ', presents ' + G.items.list.filter((i) => i.kind === 'powerup').length };`,
+  moment_gold: `
+    const G = MIZAN.game; S.moment('gold'); S.place(0, 0, 0); S.run(0.6); const big = S.f(0).anim.sizeK; S.f(0).takeHit(100, { x: 6, y: 1, z: 0 }, S.f(1), 'punch'); S.run(0.4); const moved = Math.abs(S.pos(0)[0]); S.run(10.5); return { ok: big > 1.4 && S.f(0).anim.sizeK < 1.1 && !S.f(0).gold, detail: 'grew to ' + big.toFixed(2) + ', a blow moved him ' + moved.toFixed(2) + ' m, back to ' + S.f(0).anim.sizeK.toFixed(2) };`,
+  moment_heart: `
+    S.moment('heart'); S.place(0, 0.5, 0); S.place(1, -0.7, 0); S.run(2.4); const two = S.f(0).lives; S.place(1, 7, 0); S.run(2.6); return { ok: two === 2 && S.f(0).lives === 3, detail: 'two of them: ' + two + ' lives, alone: ' + S.f(0).lives };`,
+  moment_chicken: `
+    const G = MIZAN.game; S.moment('chicken'); G.settings.cards = true; S.place(0, -4, 0); let k = 0; while (G.moments.now && k++ < 60 * 15) { const N = G.moments.now, p = S.pos(0), dx = N.x + N.vx * 0.3 - p[0], dz = N.z + N.vz * 0.3 - p[2], d = Math.hypot(dx, dz) || 1; MIZAN.input('v0', { mx: dx / d, mz: dz / d }); S.run(1 / 60); } MIZAN.input('v0', {}); const L = G.match.hand?.get(0) || []; return { ok: L.length === 1, detail: 'caught after ' + (k / 60).toFixed(1) + ' s: ' + L };`,
+  moment_bomber: `
+    const G = MIZAN.game; S.moment('bomber'); S.place(1, 4, 0); S.place(0, -1.4, 0, Math.PI / 2); S.hold(0, { mx: 0.3, punch: true }, 0.08); S.run(0.4); const x = G.moments.now?.x; S.run(7.5); return { ok: x > 0.8 && !G.moments.now && S.f(1).hp < 1000 && S.f(0).alive, detail: 'punched to x ' + x?.toFixed(1) + ', hp of the one it reached ' + Math.round(S.f(1).hp) + ', lives ' + S.f(1).lives };`,
+  moment_gifts: `
+    const G = MIZAN.game; S.moment('gifts'); const B = G.moments.now.box, bad = B.find((b) => b.bad), good = B.find((b) => !b.bad); S.place(0, good.x, good.z); S.run(0.3); const a = S.f(0).hp; const got = !!S.f(0).arm || G.items.list.some((i) => i.kind === 'powerup') || S.f(0).buffs; S.place(1, bad.x, bad.z); S.run(1.6); return { ok: a === 1000 && !!got && (S.f(1).hp < 1000 || S.f(1).lives < 2), detail: 'the good one hp ' + a + ', the bad one hp ' + Math.round(S.f(1).hp) };`,
 };
 
 const setup = () => {
@@ -975,12 +1018,18 @@ const setup = () => {
       const ps = [{ char: chars[0], bot: bots, dev: 'v0' }, { char: chars[1], bot: bots, dev: 'v1' }];
       chars.slice(2).forEach((char, i) => ps.push({ char, dev: 'v' + (i + 2) }));
       if (four) ps.push({ char: 'titan', bot: true, pal: 1 }, { char: 'relampago', bot: true, pal: 1 });
-      MIZAN.manual(true); G.settings.twists = false; G.settings.replays = false; MIZAN.start(ps); MIZAN.skipIntro(); MIZAN.step(2);
+      MIZAN.manual(true); G.settings.twists = false; G.settings.cards = false; G.settings.moments = false; G.settings.replays = false; MIZAN.start(ps); MIZAN.skipIntro(); MIZAN.step(2);
       for (const it of [...G.items.list]) if (it.kind !== 'bomb') G.items.remove(it);   // clean stage for physics tests
       for (const f of G.fighters) f.invuln = 0;                                           // no spawn protection in tests
       MIZAN.clearLogs();
       MIZAN.input('v0', {}); MIZAN.input('v1', {});
     },
+    /** hands of cards by seat, on a clean floor */
+    cards(H, o) { S.fresh(o); G.settings.cards = true; G.match.hand = new Map(Object.entries(H).map(([k, L]) => [+k, L])); G.cards.reset(); },
+    /** one moment, landed in the middle */
+    moment(k) { S.fresh({ stage: 'ring' }); G.settings.moments = true; S.place(0, -7, 0); S.place(1, 7, 0); G.moments.next = 1e9; G.moments.start(k, { x: 0, z: 0 }); S.run(1.6); },
+    /** run right, jump, PUNCH in the air */
+    kick() { S.hold(0, { mx: 1 }, 0.45); S.hold(0, { mx: 1, jump: true }, 0.15); S.hold(0, { mx: 1, punch: true }, 0.08); MIZAN.input('v0', { mx: 1 }); },
     /** a giant of the road (road.js) against two who stand still; he does nothing by himself */
     road(boss) { G.settings.boss = boss; S.fresh({ mode: 'giantroad' }); const B = G.match.rules.boss; B.isBot = false; G.bots.delete(B); B.invuln = 0; for (const it of [...G.items.list]) if (it.kind === 'bomb') G.items.remove(it); S.run(0.2); },
     place(i, x, z, yaw = 0) { MIZAN.place(i, x, z, yaw); S.run(0.1); },
