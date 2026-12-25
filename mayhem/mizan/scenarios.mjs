@@ -917,9 +917,9 @@ const SCENARIOS = {
     return { ok: maxHp > 0 && (maxHp >= 350) === (seen.length > 0), detail: 'max punch ' + maxHp + ' hp, counts shown ' + JSON.stringify(seen) + ', on screen now ' + dom };`,
   // ---- 9.0: the arenas' machines (machines.js) and the weapons (weapons.js), with real bodies on both engines
   venue_ropes: `
-    const G = MIZAN.game; S.fresh({ stage: 'ring' }); S.place(1, -5, -3); S.place(0, 5, 0, Math.PI / 2); MIZAN.input('v0', { mx: 1 }); let back = 0, x = 0;
+    const G = MIZAN.game; S.fresh({ stage: 'ring' }); const X = G.arena.venue.machine.M.x; S.place(1, -5, -3); S.place(0, X - 2.6, 0, Math.PI / 2); MIZAN.input('v0', { mx: 1 }); let back = 0, x = 0;
     for (let k = 0; k < 90; k++) { S.run(1 / 60); x = Math.max(x, S.pos(0)[0]); back = Math.min(back, S.f(0).body.linvel().x); } MIZAN.input('v0', {});
-    return { ok: back < -5 && S.f(0).alive && x < 8.4 && S.events().some((e) => e.type === 'rope'), detail: 'reached x ' + x.toFixed(2) + ', thrown back at ' + back.toFixed(1) + ' m/s, alive ' + S.f(0).alive };`,
+    return { ok: back < -5 && S.f(0).alive && x < X + 1.1 && S.events().some((e) => e.type === 'rope'), detail: 'reached x ' + x.toFixed(2) + ', thrown back at ' + back.toFixed(1) + ' m/s, alive ' + S.f(0).alive };`,
   venue_train: `
     const G = MIZAN.game; S.fresh({ stage: 'station' }); const M = G.arena.venue.machine, b = M.M.buttons[0]; S.place(1, 1.5, -0.3); S.place(0, b[0], b[1] + 1.2); S.walkTo(0, b[0], b[1], 1.5); let up = 0; for (let k = 0; k < 220; k++) { S.run(1 / 60); up = Math.max(up, Math.hypot(S.f(1).body.linvel().x, S.f(1).body.linvel().z)); }
     const hit = S.f(1).hp < 1000 || !S.f(1).alive || S.f(1).lives < 2; return { ok: hit && S.f(1).lastWhat === 'train' && S.f(0).hp === 1000, detail: 'hp ' + Math.round(S.f(1).hp) + ', lives ' + S.f(1).lives + ', by ' + S.f(1).lastWhat + ', caller hp ' + Math.round(S.f(0).hp) };`,
@@ -959,7 +959,7 @@ const SCENARIOS = {
     for (const i of [1, 3]) S.f(i).body.setTranslation({ x: 14, y: -4, z: 0 }, true); S.run(1.5); const R = G.match.result;
     return { ok: T.join() === '0,1,0,1' && G.match.state !== 'fight' && R?.team === 0, detail: 'teams ' + T.join() + ', ended ' + G.match.state + ' for team ' + R?.team + ', a punch at his mate leaves hp ' + Math.round(mate) };`,
   sudden_ropes: `
-    const G = MIZAN.game; S.fresh({ stage: 'ring' }); G.arena.venue.sudden(G); S.place(1, -4, 0); S.place(0, 5, 0, Math.PI / 2); MIZAN.input('v0', { mx: 1 }); S.run(1.6); MIZAN.input('v0', {}); return { ok: S.pos(0)[1] < 0 || !S.f(0).alive || S.f(0).state === 'ledge' || S.f(0).lives < 2, detail: 'the ropes are down: at ' + S.pos(0) + ' ' + S.f(0).state };`,
+    const G = MIZAN.game; S.fresh({ stage: 'ring' }); G.arena.venue.sudden(G); S.place(1, -4, 0); S.place(0, G.arena.venue.machine.M.x - 2.6, 0, Math.PI / 2); MIZAN.input('v0', { mx: 1 }); S.run(1.6); MIZAN.input('v0', {}); return { ok: S.pos(0)[1] < 0 || !S.f(0).alive || S.f(0).state === 'ledge' || S.f(0).lives < 2, detail: 'the ropes are down: at ' + S.pos(0) + ' ' + S.f(0).state };`,
 };
 
 const setup = () => {

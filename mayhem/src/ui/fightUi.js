@@ -25,6 +25,9 @@ export const fightUi = {
   /** 2 VS 2 with a friend: the lobby of this screen, or a room online, already set to it */
   duoLobby() { this.lobbyOpts.mode = MODE_KEYS.indexOf('teambrawl'); this.lobbyOpts.apart = false; this.lobby(); },
   duoRoom() { this.g.net.setOpts({ mode: MODE_KEYS.indexOf('teambrawl'), apart: false }); this.onlineRoom(); },
+  /** the other two buttons: everybody for himself again, if 2 VS 2 was chosen last */
+  allLobby() { const O = this.lobbyOpts; if (O.mode === MODE_KEYS.indexOf('teambrawl')) O.mode = fightAt(0); this.lobby(); },
+  allRoom() { const N = this.g.net; if (N.duo) N.setOpts({ mode: fightAt(0) }); this.onlineRoom(); },
   /** every fight with its line */
   fightsScreen() {
     const L = this.layers.album; L.innerHTML = ''; const p = el('div', 'panel gamespanel fights'), grid = el('div', 'ggrid'), cards = [];

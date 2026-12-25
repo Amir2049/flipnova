@@ -7,7 +7,7 @@ import { KilnJars } from './kiln.js';
 import * as THREE from 'three';
 import * as GEO from '../render/geo.js';
 import { solid, liteChoice, markSlow } from '../render/lite.js';
-import { LEVELS, AutoLevel, levelOf } from '../render/levels.js';
+import { AutoLevel, levelAt, lastLevel, levelOf } from '../render/levels.js';
 import { LITE } from '../render/lite.js';
 import { Stage } from '../render/stage.js';
 import { Album } from './album.js';
@@ -122,12 +122,12 @@ export class Game {
     if (all) for (let i = 0; i < 2000 && this._warmer.left; i++) { this._warmer.step(8); this.stage.render(0, 0); if (i % 8 === 7) await new Promise((ok) => setTimeout(ok, 10)); }
   }
   /** this device found its level another day */
-  _known() { try { return localStorage.getItem(LITE.on ? 'mayhem.level2.light' : 'mayhem.level2') !== null; } catch { return false; } }
-  _keep(l) { try { localStorage.setItem(LITE.on ? 'mayhem.level2.light' : 'mayhem.level2', l); } catch { /* private mode */ } }
+  _known() { try { return localStorage.getItem(LITE.on ? 'mayhem.level3.light' : 'mayhem.level3') !== null; } catch { return false; } }
+  _keep(l) { try { localStorage.setItem(LITE.on ? 'mayhem.level3.light' : 'mayhem.level3', l); } catch { /* private mode */ } }
   /** the first level for this device, measured (render/warm.js). A computer that cannot hold even the plain full picture starts again, once, with the light one */
   async _measure() {
     try {
-      const { level, ms } = await calibrate(this.stage, this.stage.level, LEVELS.length - 1); this.gpu = { level, ms: +ms.toFixed(1) }; this._keep(level); this.auto = new AutoLevel(level); if (level === LEVELS.length - 1 && ms > 30) this.auto.half = true;
+      const { level, ms } = await calibrate(this.stage, this.stage.level, lastLevel()); this.gpu = { level, ms: +ms.toFixed(1) }; this._keep(level); this.auto = new AutoLevel(level); if (level === lastLevel() && ms > 30) this.auto.half = true;
       if (!LITE.on && level >= 3 && ms > 14 && liteChoice.get() === 'auto' && !/[?&]lite=/.test(location.search) && !sessionStorage.getItem('mayhem.again')) { sessionStorage.setItem('mayhem.again', '1'); markSlow(); location.reload(); await new Promise(() => {}); }
     } catch (e) { console.warn('measure: ' + e.message); }
   }
@@ -175,15 +175,15 @@ export class Game {
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
   _cameraBounds() {
     if (this.arena.mapId === 'gran') { this.camera.aoiRadius = 3.4; this.camera.bounds = { x: [-20, 20], y: [-3, 8], z: [-10, 10] }; return; }
-    this.camera.aoiRadius = this.arena.slabs || this.arena.venue ? 2.9 : 3.4; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    this.camera.aoiRadius = this.arena.slabs ? 2.9 : 3.4; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const L of this.arena.lands) { x0 = Math.min(x0, L.cx - L.a); x1 = Math.max(x1, L.cx + L.a); z0 = Math.min(z0, L.cz - L.b); z1 = Math.max(z1, L.cz + L.b); }
     this.camera.bounds = { x: [x0 - 3, x1 + 3], y: [-3, 8], z: [z0 - 2.5, z1 + 2.5] };
   }
 
   /** 'auto' starts from what this device settled on last time (phones: light, computers: high) and follows the frame times */
-  _firstLevel() { const S = this.settings; if (S.graphics !== 'auto') return levelOf(S.graphics); let v = null; try { v = localStorage.getItem(LITE.on ? 'mayhem.level2.light' : 'mayhem.level2'); } catch { /* private mode */ } return v !== null && LEVELS[+v] ? +v : LITE.on ? ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 1) : 0; }
+  _firstLevel() { const S = this.settings; if (S.graphics !== 'auto') return levelOf(S.graphics); let v = null; try { v = localStorage.getItem(LITE.on ? 'mayhem.level3.light' : 'mayhem.level3'); } catch { /* private mode */ } return v !== null && levelAt(+v) ? +v : LITE.on ? ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 1) : 0; }
   setGraphics(name, save = true) { this.settings.graphics = name; const l = this._firstLevel(); this.auto = name === 'auto' ? new AutoLevel(l) : null; if (l !== this.stage.level) this.stage.setLevel(l); if (save) this.saveFeel(); }
-  _watch(ms) { const l = this.auto?.feed(ms / 1000); if (l == null) return; this.stage.setLevel(l); this.log('graphics', { level: LEVELS[l].name }); this._keep(l); }
+  _watch(ms) { const l = this.auto?.feed(ms / 1000); if (l == null) return; this.stage.setLevel(l); this.log('graphics', { level: levelAt(l).name }); this._keep(l); }
 
   later(sec, fn) { this.timers.push({ t: this.time + sec, fn }); }
   hitStop(s) { this.hitStopT = Math.max(this.hitStopT, s); }

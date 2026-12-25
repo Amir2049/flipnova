@@ -39,7 +39,7 @@ export const beltUi = {
   },
   friends() {
     const B = this.g.belt, send = this.button('SEND MY BELT AS A CHALLENGE', () => this.sendBelt(send));
-    this._sub('PLAY WITH FRIENDS', 'sub', [this.button('US TWO vs 2 BOTS · ONLINE', () => this.duoRoom()), this.button('US TWO vs 2 BOTS · THIS SCREEN', () => this.whole(() => this.duoLobby())), this.button('EVERYBODY FIGHTS · ONLINE', () => this.onlineRoom()), this.button('EVERYBODY FIGHTS · THIS SCREEN', () => this.whole(() => this.lobby())), ...(B.mine ? [send] : []), this.button('◀ BACK', () => this.title(), 'small')], B.mine ? 'The challenge is a link: your friend fights your fighter for the belt, any time they like' : 'Win the belt first, and you can send it to a friend as a challenge');
+    this._sub('PLAY WITH FRIENDS', 'sub', [this.button('US TWO vs 2 BOTS · ONLINE', () => this.duoRoom()), this.button('US TWO vs 2 BOTS · THIS SCREEN', () => this.whole(() => this.duoLobby())), this.button('EVERYBODY FIGHTS · ONLINE', () => this.allRoom()), this.button('EVERYBODY FIGHTS · THIS SCREEN', () => this.whole(() => this.allLobby())), ...(B.mine ? [send] : []), this.button('◀ BACK', () => this.title(), 'small')], this.g.input.touch.active ? 'Two phones: ONLINE. One phone holds one player, a second one needs a gamepad' : B.mine ? 'The challenge is a link: your friend fights your fighter for the belt, any time they like' : 'Win the belt first, and you can send it to a friend as a challenge');
   },
   more() {
     const g = this.g, A = g.album, b = (t, fn) => this.button(t, fn), W = (fn) => () => this.whole(fn);

@@ -493,6 +493,7 @@ export class UI {
   roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
     const R = m.result || {}; this.layers.hud.classList.toggle('over', !!R.how);
+    if (this._quiet()) for (const o of this.toasts || []) o.t.remove();
     if (R.team !== undefined && !this.g.mini) this.banner(this.teamWins(R.team), hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
     else if (R.boss !== undefined) this.banner(R.won ? 'GIANT DOWN!' : 'HE GOT AWAY', R.won ? '#7ee07a' : '#e8473a', R.won ? `${R.left} seconds left` : `${R.rest} clay left on him`, 3);
     else if (R.coop) this.banner(R.won ? 'VICTORY!' : 'GAME OVER', R.won ? '#7ee07a' : '#e8473a', `score ${R.score}`, 3);
@@ -528,9 +529,15 @@ export class UI {
     for (const [f, E] of this.hangs) { if (!f.parked) { this.hang(f, false); continue; } f.headPos(q); q.add((this._up3 ??= new THREE.Vector3()).set(0, 1.45, 0).applyQuaternion(this.g.stage.camera.quaternion)); q.project(this.g.stage.camera); const w = 1 + 50 * (E.offsetWidth || 260) / (window.innerWidth || 1280); E.style.left = Math.min(100 - w, Math.max(w, (q.x * 0.5 + 0.5) * 100)) + '%'; E.style.top = Math.min(92, Math.max(this.giantEl?.classList.contains('on') ? 5 + 100 * (this.giantEl.getBoundingClientRect().bottom + E.offsetHeight) / (window.innerHeight || 720) : 20, (-q.y * 0.5 + 0.5) * 100)) + '%'; }
   }
   _farClear() { for (const e of this.farEls || []) e?.remove(); this.farEls = []; this.meEl?.remove(); this.meEl = null; }
+  /** who is who over their heads: my friend in a team, online or here; several people at one screen: P1, P2 */
+  _names(me, on) {
+    const g = this.g, N = (this.nameEls ||= new Map()), M = this.mode === 'match' && !g.replay?.playing && !g.attract && !g.mini && g.match, want = new Set(); if (M) for (const f of g.fighters) if (!f.isBot && !f.enemy && f.alive && f !== me && (me ? on && f.team !== undefined && f.team === me.team : !g.net?.on)) want.add(f);
+    for (const [f, e] of N) if (!want.has(f)) { e.remove(); N.delete(f); } if (!want.size) return; const L = this.layers.hud, V = this._nv ||= new THREE.Vector3(), W = L.clientWidth, H = L.clientHeight;
+    for (const f of want) { let e = N.get(f); if (!e) { e = el('div', 'memark mate', '<b></b>'); e.firstChild.textContent = f.name; e.style.setProperty('--pcol', hex(f.color)); L.append(e); N.set(f, e); } f.center(V); V.y += 1.25; V.project(g.stage.camera); e.style.transform = `translate(${((V.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-V.y * 0.5 + 0.5) * H).toFixed(1)}px)`; }
+  }
   /** one person on this screen: a mark over his own head, and whoever is outside the picture has his face at its edge */
   _far() {
-    const g = this.g, me = g.lone, on = me && this.mode === 'match' && g.camera.near && !g.replay?.playing; if (!on) { if (this.meEl) this._farClear(); return; }
+    const g = this.g, me = g.lone, on = me && this.mode === 'match' && g.camera.near && !g.replay?.playing; this._names(me, on); if (!on) { if (this.meEl) this._farClear(); return; }
     const L = this.layers.hud, Z = (this._farZ ||= { n: 0 }); if (Z.n-- <= 0) { Z.n = 45; Z.w = L.clientWidth; Z.h = L.clientHeight; } const W = Z.w, H = Z.h, V = this._fv ||= new THREE.Vector3(), cam = g.stage.camera; this.farEls ||= [];
     if (!this.meEl) { this.meEl = el('div', 'memark', '<b>YOU</b>'); this.meEl.style.setProperty('--pcol', hex(me.color)); L.append(this.meEl); }
     me.center(V); V.y += 1.25; V.project(cam); this.meEl.style.transform = `translate(${((V.x * 0.5 + 0.5) * W).toFixed(1)}px, ${((-V.y * 0.5 + 0.5) * H).toFixed(1)}px)`; this.meEl.classList.toggle('calm', g.match.state === 'fight' && g.match.roundT > 4);
@@ -540,8 +547,10 @@ export class UI {
       const k = 1 / Math.max(Math.abs(V.x), Math.abs(V.y)), x = Math.min(W - 24, Math.max(24, (V.x * k * 0.5 + 0.5) * W)), y = Math.min(H - 24, Math.max(24, (-V.y * k * 0.5 + 0.5) * H)); E.style.display = ''; E.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`; E.firstChild.style.transform = `rotate(${Math.atan2(-V.y * H, V.x * W).toFixed(2)}rad)`;
     });
   }
+  /** a fight's round is over: who won it is the only word on the screen */
+  _quiet() { const m = this.g.match; return !!m && m.state === 'roundEnd' && !this.g.mini && !m.rules?.boss && !m.rules?.clayRules && !this.g.training; }
   toast(f, text, cls = '') {
-    if (this.g.attract || !text) return;
+    if (this.g.attract || !text || this._quiet()) return;
     const p = f.center(new THREE.Vector3()).add(new THREE.Vector3(0, 1.3, 0)).project(this.g.stage.camera), now = performance.now(), me = this.g.lone, big = /tell|mega|tick|yum/.test(cls);
     const L = (this.toasts = (this.toasts || []).filter((o) => o.t.isConnected)), tag = String(text).replace(/[\d×x+\-/ ]/g, '') || '#'; for (const o of L) if (f.slot !== undefined && o.f === f || (tag && o.tag === tag && now - o.at < 700)) o.t.remove();      // one word at a time over a head, never the same word twice
     const other = me && f !== me && f.slot !== undefined && !big; if (other && (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || L.filter((o) => o.t.isConnected).length > 1)) return;      // what others do: only in the picture, and not all at once

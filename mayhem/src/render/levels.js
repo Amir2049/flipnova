@@ -13,8 +13,9 @@ export const LEVELS = [
 const LIGHT = [
   { name: 'high', ratio: 2.1, shadow: 1536, every: 2, soft: 1 }, { name: 'medium', ratio: 1.75, shadow: 1536, every: 2, soft: 1 }, { name: 'light', ratio: 1.4, shadow: 1024, every: 2, soft: 1 },
   { name: 'low', ratio: 1.15, shadow: 1024, every: 3, soft: 0 }, { name: 'lowest', ratio: 0.9, shadow: 512, every: 4, soft: 0 },
+  { name: 'smallest', ratio: 0.7, shadow: 512, every: 4, soft: 0 },      // only for a phone that cannot hold a steady 30 any other way
 ];
-export const levelAt = (i) => (LITE.on ? LIGHT : LEVELS)[i];
+export const levelAt = (i) => (LITE.on ? LIGHT : LEVELS)[i], lastLevel = () => (LITE.on ? LIGHT : LEVELS).length - 1;
 export const levelOf = (name) => Math.max(0, LEVELS.findIndex((l) => l.name === name));
 
 const WINDOW = 0.9, SLOW = 1 / 42, CRAWL = 1 / 22, SMOOTH = 1 / 56, CALM = 20, HICCUP = 0.3, AWAY = 2.5, STEADY = 1 / 27;
@@ -26,7 +27,7 @@ export class AutoLevel {
   feed(dt) {
     if (!(dt > 0) || dt > AWAY) { this._reset(); return null; }       // the tab was away
     if (this.done) {      // settled; but a phone that has grown hot may fall under a steady half: then the smallest picture at once
-      if (dt > HICCUP) return null; this.t += dt; this.n++; if (this.t < WINDOW) return null; const slow = this.t / this.n > CRAWL; this._reset(); this.low = slow ? this.low + 1 : 0; if (this.low < 3 || this.level >= LEVELS.length - 1) return null; this.low = 0; return this._to(LEVELS.length - 1);
+      if (dt > HICCUP) return null; this.t += dt; this.n++; if (this.t < WINDOW) return null; const slow = this.t / this.n > CRAWL; this._reset(); this.low = slow ? this.low + 1 : 0; if (this.low < 3 || this.level >= lastLevel()) return null; this.low = 0; return this._to(lastLevel());
     }
     if (dt > HICCUP) { if (++this.heavy < 3) { this._reset(); return null; } }                    // once: something loaded. Again and again: this device really is that slow
     else this.heavy = Math.max(0, Math.min(this.heavy, 6) - 0.1);
@@ -37,8 +38,8 @@ export class AutoLevel {
     }
     if (avg > SLOW) {
       if (this.level >= this.keep && avg < STEADY) { this.done = this.half = true; return null; }
-      this.calm = 0; if (this.trial > 0) { this.best = Math.min(LEVELS.length - 1, this.level + 1); this.trial = 0; }                 // the step up was too much: never again
-      if (this.level >= LEVELS.length - 1) { this.done = this.half = true; if (!LITE.on) markSlow(); return null; } if (!this.useless) this.from = this.level; this.before = avg; return this._to(Math.min(LEVELS.length - 1, this.level + (avg > CRAWL ? 2 : 1)));
+      this.calm = 0; if (this.trial > 0) { this.best = Math.min(lastLevel(), this.level + 1); this.trial = 0; }                 // the step up was too much: never again
+      if (this.level >= lastLevel()) { this.done = this.half = true; if (!LITE.on) markSlow(); return null; } if (!this.useless) this.from = this.level; this.before = avg; return this._to(Math.min(lastLevel(), this.level + (avg > CRAWL ? 2 : 1)));
     }
     this.useless = 0; this.calm = avg < SMOOTH ? this.calm + 1 : 0;
     if (this.calm >= CALM && this.level > this.best) { this.calm = 0; this.trial = 7; return this._to(this.level - 1); }

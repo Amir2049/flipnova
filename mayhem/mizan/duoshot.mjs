@@ -1,0 +1,17 @@
+// Pictures of 2 VS 2 with a friend, the way two people get there: PLAY WITH FRIENDS, the lobby of this screen, the room online, the fight, the end of a round.
+// Two keyboards join the lobby by real key presses; in the fight bots move everybody (nobody is here to play).
+//   node mizan/duoshot.mjs [--phone 1] [--apart 1] [--port 5173]
+import { ensureServer, launch, arg, OUT } from './lib.mjs'; import fs from 'fs'; import path from 'path';
+const phone = arg('phone', '0') === '1', dir = path.join(OUT, 'duo'), srv = await ensureServer(+arg('port', 5173)); fs.mkdirSync(dir, { recursive: true });
+const { browser, page, logs } = await launch({ width: phone ? 844 : 1280, height: phone ? 390 : 720 }), tag = phone ? '_phone' : '', shot = async (n) => { await page.waitForTimeout(400); await page.screenshot({ path: path.join(dir, n + tag + '.png') }); };
+await page.goto(`${srv.url}?mizan=2&quality=medium&ode=1&seed=3&lite=${phone ? 1 : 0}`); await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 110000 }); await page.evaluate(async () => { const G = MIZAN.game; MIZAN.manual(true); await G.assets.all(); G.attract = false; G.ui.title(); });
+const click = async (t) => { await page.evaluate((t) => { const b = [...document.querySelectorAll('.btn')].find((e) => e.offsetParent && e.textContent.includes(t)); if (!b) throw new Error('no button ' + t); b.click(); }, t); }, frames = (n) => page.evaluate((n) => { for (let i = 0; i < n; i++) MIZAN.game.frame(1 / 60, i > n - 3); }, n);
+await click('FRIENDS'); await shot('1_friends'); await page.evaluate(() => MIZAN.game.ui.duoRoom()); await shot('2_room');
+await page.evaluate(() => { const U = MIZAN.game.ui; U.title(); U.friends(); }); await click('US TWO vs 2 BOTS · THIS'); await frames(3);
+for (const k of ['KeyF', 'Numpad1']) { await page.keyboard.down(k); await frames(2); await page.keyboard.up(k); await frames(2); } if ((await page.evaluate(() => MIZAN.game.ui.slots.filter(Boolean).length)) < 2) await page.evaluate(() => { const U = MIZAN.game.ui; U.slots[0] ||= U._mine('kbA'); U.slots[1] = { dev: 'kbB', char: 1, pal: 0, ready: false }; U.renderLobby(); });
+await shot('3_lobby'); if (arg('apart', '0') === '1') { await click('SIDES:'); await shot('3_apart'); }
+await page.evaluate(() => { const G = MIZAN.game; G.forceStage = 'ring'; G.ui.startFromLobby(); }); await frames(100); await shot('4_card');
+console.log(JSON.stringify(await page.evaluate(() => { const G = MIZAN.game; return { duo: G.match.duo, teams: G.fighters.map((f) => [f.name, f.isBot, f.team, f.body.translation().x.toFixed(1)]) }; })));
+await page.evaluate(async () => { const G = MIZAN.game, { Bot } = await import('/src/game/ai.js').catch(() => ({})); if (Bot) for (const f of G.fighters) if (!f.isBot) G.bots.set(f, new Bot(f, G, 0.8, 9)); }); await frames(420); await shot('5_fight');
+const end = await page.evaluate(() => { const G = MIZAN.game; let n = 0; while (G.match.state === 'fight' && n++ < 7200) G.frame(1 / 60, false); for (let i = 0; i < 40; i++) G.frame(1 / 60, i > 37); return [G.match.state, (n / 60).toFixed(0) + ' s', document.querySelector('.banner')?.textContent, G.match.result?.team]; }); console.log(JSON.stringify(end)); await shot('6_end');
+const bad = logs.filter((l) => /\[error\]|pageerror/i.test(l)); console.log('page errors', bad.length, bad.slice(0, 3).join('\n')); await browser.close(); srv.stop?.(); process.exit(0);

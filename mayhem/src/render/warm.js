@@ -19,8 +19,9 @@ function samples() {
     for (const shade of [false, true]) { put(clay({ kind }), { shade, cast: true }); put(clay({ kind, vertexColors: true }), { shade }); put(pic(clay({ kind })), { shade }); put(clay({ kind, ...two }), { shade }); put(clay({ kind, vertexColors: true, ...two }), { shade }); for (const many of [1, 2]) { put(clay({ kind }), { many, shade, cast: true }); put(clay({ kind, vertexColors: true }), { many, shade }); } }
     put(clay({ kind, ...see }));
   }
+  if (!LITE.on) for (const kind of ['toy', 'gloss']) for (const shade of [false, true]) for (const vertexColors of [false, true]) put(clay({ kind, vertexColors, boil: true }), { shade });      // clay that boils: what the fighters wear, in the full picture
   put(clay({ kind: 'hand' })); put(clay({ kind: 'hand' }), { shade: true }); put(clay({ kind: 'hand', vertexColors: true })); put(clay({ kind: 'gloss', cavity: 1 })); put(clay({ kind: 'gloss', cavity: 1, vertexColors: true }), { shade: true }); put(clay({ kind: 'ground', worldSpace: true }), { shade: true }); put(clay({ kind: 'ground', worldSpace: true, craters: true }), { shade: true });
-  for (const kind of ['ground', 'jelly']) put(SlabMesh.prototype._material.call({}, { kind, crack: 0, layers: [] }), { shade: true }); if (LITE.on) put(shallowSea({ a: 0x4488aa, b: 0x66aacc, g: 0xffffff, scale: 1, flow: 1 }));
+  for (const kind of ['ground', 'jelly']) put(SlabMesh.prototype._material.call({}, { kind, crack: 0, layers: [] }), { shade: true }); put(shallowSea({ a: 0x4488aa, b: 0x66aacc, g: 0xffffff, scale: 1, flow: 1 }));
   for (const o of [{}, see, two, { ...see, ...two }, { ...see, flatShading: true }]) put(solid(o)); put(solid({}), { shade: true }); for (const many of [1, 2]) { put(solid({}), { many, shade: true }); put(solid({}), { many }); if (!LITE.on) put(new THREE.MeshLambertMaterial(), { many, shade: true }); }
   for (const o of [{}, two, see, { ...see, ...two }, { map: white }, { map: white, ...see }, { vertexColors: true }, { fog: false }, { toneMapped: false, ...see, ...two }, { toneMapped: false }]) put(flat(o)); for (const o of [{}, two, see, { ...see, ...two }]) put(flat(o), { bare: true }); for (const many of [1, 2]) { put(flat({}), { many }); put(flat(see), { many }); put(flat({ toneMapped: false }), { many }); put(flat({ map: white }), { many }); put(flat({ map: white, toneMapped: false }), { many }); }
   { const L = [new THREE.PointsMaterial({ size: 0.1, fog: false }), new THREE.PointsMaterial({ size: 0.1, map: white, vertexColors: true, alphaTest: 0.02, ...see })].map((m) => new THREE.Points(gp, m)); L.push(new THREE.Line(gb, new THREE.LineBasicMaterial())); for (const o of L) { o.frustumCulled = false; root.add(o); kept.push(o.material); } }
@@ -64,6 +65,7 @@ export async function calibrate(stage, level, last, budget = 11) {
   const R = stage.renderer, draw = () => stage.render(0, 0); let ms = 0;
   for (let l = level; ; l++) {
     if (stage.level !== l) stage.setLevel(l); draw(); await finished(R, 2); const n = 4, t0 = performance.now(); for (let i = 0; i < n; i++) draw(); await finished(R, 2); ms = (performance.now() - t0) / n;
-    if (ms <= (LITE.on && l >= 2 ? budget * 1.9 : budget) || l >= last) return { level: l, ms }; if (!LITE.on && ms > budget * 8) { stage.setLevel(last); return { level: last, ms }; }      // hopeless: do not make him wait for every level if (ms > budget * 3) l = Math.min(l + 1, last - 1);
+    if (ms <= (LITE.on && l >= 2 ? budget * 1.9 : budget) || l >= last) return { level: l, ms }; if (!LITE.on && ms > budget * 8) { stage.setLevel(last); return { level: last, ms }; }      // hopeless: do not make him wait for every level
+    if (ms > budget * 3) l = Math.min(l + 1, last - 1);
   }
 }

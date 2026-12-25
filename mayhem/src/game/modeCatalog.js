@@ -57,7 +57,7 @@ export function sides(players, apart = false) {
   const men = players.map((p, i) => (p.isBot ? -1 : i)).filter((i) => i >= 0), T = players.map((_, i) => i % 2); if (men.length === 0 || men.length > 2 || players.length < 3) return T;
   T.fill(1); T[men[0]] = 0; const mate = men.length === 2 && !apart ? men[1] : players.findIndex((p) => p.isBot); T[mate] = 0; return T;
 }
-MODES.teambrawl = { label: '2 VS 2', short: 'You and a friend against two bots · the last team standing wins the round', kind: 'team', map: 'ring', maps: ARENAS };      // last, so that the numbers of the others stay
+MODES.teambrawl = { label: '2 VS 2', short: 'Two against two · the last team standing wins the round', kind: 'team', map: 'ring', maps: ARENAS };      // last, so that the numbers of the others stay
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
 /** the fights on the menus. rounds: never more than this many to win a match */
 export const FIGHTS = [
