@@ -665,3 +665,6 @@ The owner asked for 2 VS 2 with a friend against bots, bots that can fight, bigg
 
 ## 10.0: MUCH MORE INSIDE THE MATCH (2026-12-25)
 The owner: "it needs a lot of additions, it is boring", "inside the match". One idea holds them together: a match is about what you turn into. 26 clay cards that stack (one before every round, 23 pairs), six moments to fight over, the dropkick, thrown bodies that knock others over, and in 2 VS 2 the thrown mate and the high five. Verdict: in. All with the old buttons; no floor falls. Design, review, numbers and what is not known: `docs/specs/2026-12-25-more-in-the-match-design.md`.
+
+## 11.0: EVERY CHARACTER HAS HIS OWN THINGS (2026-12-25)
+The owner: "make the characters have things". Thirteen attacks on PUNCH, thirteen quick moves on TAUNT, thirteen traits and five roles, in the brawl and in 2 VS 2; no new button. Verdict: in. Choosing a fighter is choosing a way to play. Table, review, numbers and what is not known: `docs/specs/2026-12-25-kits-design.md`.
