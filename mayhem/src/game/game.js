@@ -53,6 +53,8 @@ import { Marks } from '../render/marks.js';
 import { WeaponsFx } from './weaponsFx.js';
 import { Cards, dealHand } from './cards.js';
 import { CardsFx } from './cardsFx.js';
+import { Kits } from './kits.js';
+import { KitsFx } from './kitsFx.js';
 import { Stunts } from './stunts.js';
 import { StuntsFx } from './stuntsFx.js';
 import { Moments } from './moments.js';
@@ -69,7 +71,7 @@ export class Game {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
-    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', boss: 0, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, cards: true, moments: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
+    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', boss: 0, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, cards: true, moments: true, kits: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
     this.rng = new RNG(opts.seed ?? 1234);
     this.time = 0;
     this.timeScale = 1;
@@ -110,7 +112,7 @@ export class Game {
     this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.sigs = new Signatures(this.scene); this.emotes = new Emotes(this.scene);
-    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this); this.cards = new Cards(this); this.cardsFx = new CardsFx(this); this.stunts = new Stunts(this); this.stuntsFx = new StuntsFx(this); this.moments = new Moments(this); this.momentsFx = new MomentsFx(this);
+    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this); this.kits = new Kits(this); this.kitsFx = new KitsFx(this); this.cards = new Cards(this); this.cardsFx = new CardsFx(this); this.stunts = new Stunts(this); this.stuntsFx = new StuntsFx(this); this.moments = new Moments(this); this.momentsFx = new MomentsFx(this);
     this._tapReplay();
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -242,7 +244,7 @@ export class Game {
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.mini ? (m.round === 1 ? MATCH.first : MATCH.card) : this.settings.mode === 'giantroad' ? 3.4 : 2.6; if (this.mini && m.played.at(-1) !== this.settings.mini) m.played = [...m.played, this.settings.mini]; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear(); this.arena.slabs?.reset(); this.arena.venue?.reset();
-    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.arms.reset(); this.armsFx.clear(); this.stunts.reset(); this.moments.reset(); this.momentsFx.clear(); this.cardsFx.clear(); this.hype.newRound(); this.lastKO = null;
+    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.arms.reset(); this.armsFx.clear(); this.stunts.reset(); this.kits.reset(); this.kitsFx.clear(); this.moments.reset(); this.momentsFx.clear(); this.cardsFx.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
@@ -378,7 +380,7 @@ export class Game {
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
     if (m.rules?.clayRules) this.modeWorld.crowd(dt); else if (!this.mini) this.traits.step(dt, this);
-    this.sigs.step(dt, this); this.arms.step(dt); this.cards.step(dt); this.stunts.step(dt); this.moments.step(dt);
+    this.sigs.step(dt, this); this.arms.step(dt); this.kits.step(dt); this.cards.step(dt); this.stunts.step(dt); this.moments.step(dt);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
@@ -728,7 +730,7 @@ export class Game {
     this.kiln?.update(this.time);
     this.modeWorld?.update(dt); this.colo?.update(dt); this.training?.draw(dt);
     this.traits.update();
-    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this); this.armsFx.update(dt); this.cardsFx.update(dt); this.stuntsFx.update(dt); this.momentsFx.update(dt);
+    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this); this.armsFx.update(dt); this.cardsFx.update(dt); this.stuntsFx.update(dt); this.kitsFx.update(dt); this.momentsFx.update(dt);
     this.crown.update(dt, this.attract || this.colo || this.hype.crown === null ? null : this.fighters.find((f) => f.slot === this.hype.crown && !f.enemy), this.time);
     this.vfx.update(dt);
     this.arena.update(dt, this.time);

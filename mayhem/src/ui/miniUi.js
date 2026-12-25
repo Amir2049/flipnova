@@ -86,7 +86,7 @@ export const miniUi = {
     const me = this._self(), L = this.layers.title, C = charDef(me.key), g = this.g; L.innerHTML = ''; const p = el('div', 'panel sub mefight'), I = el('img'); I.src = this.portrait(me.key, me.pal);
     const turn = (fn) => () => { this.whole(() => { g.audio.play('ui_hover'); const s = this._mine('all'); Object.assign(s, fn(s)); g.net.keep(s); const i = this.nav?.i || 0; this.fighterScreen(); this.nav.i = i; this._focus(); }); }, mini = (t, label, fn) => { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = fn; return b; };
     const s = this._mine('all'), a = mini('◀', 'previous fighter', turn((x) => this.turnChar(x, -1))), z = mini('▶', 'next fighter', turn((x) => this.turnChar(x, 1))), row = el('div', 'merow'); row.append(a, I, z);
-    p.append(el('h2', '', 'MY FIGHTER'), row, el('b', 'mename'), el('small', 'mesig')); p.querySelector('.mename').textContent = C.name; p.querySelector('.mesig').innerHTML = `<b>${this._sigOf(me.key).name}</b> ${this._sigOf(me.key).tip}`;
+    p.append(el('h2', '', 'MY FIGHTER'), row, el('b', 'mename'), this.kitCard(me.key, 'wide', true)); p.querySelector('.mename').textContent = C.name;
     const col = s.mix ? [] : [this.button('COLOUR', turn((x) => this.turnPal(x, 1)), 'small')], bs = [a, z, ...col, this.button('BUILD YOUR OWN', () => this.whole(() => this.workshop()), 'small'), this.button('◀ DONE', () => this.title(), 'small')], bar = el('div', 'row-btns'); bar.append(...bs.slice(2)); p.append(bar); L.append(p); this.setNav(bs); this.nav.i = 1; this._focus(); this.show('title'); this.mode = 'sub';
   },
 };

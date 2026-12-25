@@ -21,6 +21,7 @@ import { clipOf } from './moves.js';
 import { Reach } from './climb.js';
 import { MEGA, MEGAS } from './mega.js';
 import { Hands, catches, caught } from './catch.js';
+import { KitsFx } from './kitsFx.js';
 
 export const TUNE = {
   hp: 1000,
@@ -341,7 +342,7 @@ export class Fighter {
     if (this.bubble) { const m = inp.jump || inp.punch; if (m && !this.bubble.held) { this.bubble.mash++; this.anim.squashV += 1.5; } this.bubble.held = m; Object.assign(inp, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, taunt: false }); }
     const can = this.stun <= 0 && !this.holding && !this.heldBy && !this.bubble && this.buffs.frozen <= 0;
     const was = q.phase, t0 = q.t; q.cd -= dt * (this.effects.mod('sigRate') - 1);   // SHOWTIME: the wait runs faster
-    const ev = q.step(dt, { held: inp.punch && !this.enemy, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0) && !(this.headless && !this.hats?.length), can, dur: S.dur });
+    const ev = q.step(dt, { held: inp.punch && !this.enemy, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0) && !this.kitQ && !(this.kitA && !this.kitA.done) && !(this.headless && !this.hats?.length), can, dur: S.dur });
     if (ev === 'charge') { this.sigYaw = null; g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 0.9, pitch: 1.5 }); this.anim.faces.push(this.P.face.charge, SIG.max, 6); if (this.isMega) { this.sigSpot = null; g.ui?.toast?.(this, S.name + '!', 'mega'); g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 1, pitch: 0.7 }); g.log('mega_wind', { who: this.name, move: this.sigKey }); } }
     else if (ev === 'cancel') { this.anim.faces.clear(); g.log('sig_cancel', { who: this.name }); }
     else if (ev === 'fire') {
@@ -365,13 +366,14 @@ export class Fighter {
       this.prev.punch = true;                                              // letting go is not a new punch
     }
     // taunt: a promise you cannot keep if someone hits you
-    if (pressed('taunt') && !this.taunt && can && this.grounded && !q.phase && !this.action) { this.taunt = { t: 0, dur: this.P.taunt.dur }; g.log('taunt', { who: this.name }); }
+    if (pressed('taunt') && !this.taunt && can && g.kits.quick(this)) { /* TAUNT is his quick move when it is ready (kits.js) */ }
+    else if (pressed('taunt') && !this.taunt && can && this.grounded && !q.phase && !this.action) { this.taunt = { t: 0, dur: this.P.taunt.dur }; g.log('taunt', { who: this.name }); }
     if (this.taunt) {
       const T = this.taunt, a = T.t; T.t += dt;
       this._clipSfx(this.P.taunt, a, T.t);
       if (!can || Math.hypot(inp.mx, inp.mz) > 0.3 || inp.jump || inp.punch || inp.grab || inp.bomb || !this.grounded) this.taunt = null;
       else if (T.t >= T.dur) {
-        this.taunt = null; this.stats.taunts++; q.hype(); g.audio.play('crowd_cheer', { pos: this.body.translation(), vol: 0.35 }); g.log('taunt_done', { who: this.name });
+        this.taunt = null; this.stats.taunts++; q.hype(); this.kitCd = Math.max(0, (this.kitCd || 0) - 2); g.audio.play('crowd_cheer', { pos: this.body.translation(), vol: 0.35 }); g.log('taunt_done', { who: this.name });
         const c = this.center(new THREE.Vector3());
         g.vfx.stars({ x: c.x, y: c.y, z: c.z }, 7);
         for (const o of g.fighters) if (o !== this && o.state === 'normal' && o.center(_v).distanceTo(c) < 6) { o.emo.grudge = 3; o.emo.grudgeOn = this; }
@@ -427,7 +429,7 @@ export class Fighter {
     this.punchBuf = (this.punchBuf ?? 0) - dt;
     if (pressed('punch')) { if (this.holding) this.throwHeld(false); else this.punchBuf = 0.18; }      // a press a little early still counts, once
     if (pressed('jump')) this.jumpAt = g.time;
-    if (this.punchBuf > 0 && this.punchCD <= 0 && !this.holding && !g.stunts.soon(this)) { this.punchBuf = 0; if (this.arm) g.arms.swing(this); else if (!g.stunts.tryKick(this)) this._startPunch(); }
+    if (this.punchBuf > 0 && this.punchCD <= 0 && !this.holding && !g.stunts.soon(this)) { this.punchBuf = 0; if (this.arm) g.arms.swing(this); else if (!g.stunts.tryKick(this) && !g.kits.attack(this)) this._startPunch(); }
     // pick-up (SetPickupPressed): the grab sphere exists for one step, 8 steps (64 ms) after the press;
     // the next press is possible after kPickupCooldown + delay = 44 steps (352 ms)
     this.grabCD -= dt;
@@ -567,7 +569,7 @@ export class Fighter {
     this.punchRight = K.n > 1 ? !last : Math.abs(this.aVelSm) < 0.3 ? rnd() > 0.5 : this.aVelSm > 0;   // a combo swaps hands
     this.fin = K.n === 3 ? this.P.finisher : null;
     this.side = this.punchRight ? -1 : 1;
-    this.punchCD = this.buffs.gloves > 0 ? PUNCH.cooldownGloves : PUNCH.cooldown;
+    this.punchCD = this.buffs.gloves > 0 ? PUNCH.cooldownGloves : PUNCH.cooldown; this.punchCD /= this.effects.mod('rate');
     if (this.fin) {      // the finisher shows itself first: a longer wind-up, then a step into it
       const w = COMBO.wind; this.punchMs = -w; this.actionT = -w; this.punchStartT += w; this.punchSteps += Math.round(w / PUNCH.step); this.punchCD = COMBO.cd;
       }
@@ -753,6 +755,7 @@ export class Fighter {
     if (this.state === 'ride') this.game.climbs.knocked(this);                        // and off a giant's back (climb.js)
     if (this.state === 'ledge') this.game.ledges.drop(this, this.game, cause);        // a real blow (a bomb, a signature) takes him off the rim (ledge.js)
     if (opts.bomb && this.C?.proof) { dmg = 0; opts = { ...opts, ko: 0 }; dv = { x: dv.x * 1.15, y: dv.y * 1.35, z: dv.z * 1.15 }; }      // BLAST SUIT: a bomb is a lift (cards.js)
+    { const k = g.kits?.hurt(this, attacker, dmg, cause) ?? 1; if (k <= 0) return; dmg *= k; }      // what he is made of (kits.js)
     dmg *= this.effects?.mod('hurt') ?? 1;        // GLASS JAWS
     let km = this.effects?.mod('knock') ?? 1;     // Kiln Gifts: a giant shrugs hits off, a shrunk one flies. COLOSSUS: so does a big body
     if (attacker && attacker !== this && cause !== 'blast' && cause !== 'hurl') km *= attacker.effects?.mod('power') ?? 1;      // and a big one hits harder
@@ -788,7 +791,7 @@ export class Fighter {
       this.anim.hit(k, hx * c - hz * sn, hx * sn + hz * c);
       this.anim.faces.push(dmg > 180 || opts.ko > 0 ? this.P.face.heavy : this.P.face.hit, 0.45 + Math.min(0.6, dmg / 400), 5);
     }
-    if (this.holding) this.dropHeld(); g.cards?.onHit(this, attacker, dmg, cause);
+    if (this.holding) this.dropHeld(); g.cards?.onHit(this, attacker, dmg, cause); g.kits?.onHit(this, attacker, dmg, cause);
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
     if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }
     if (this.state === 'ko') {
@@ -796,7 +799,7 @@ export class Fighter {
       else this.ragdoll.applyImpulseAll(dv);
       this.koT = Math.max(this.koT, 0.6); return;
     }
-    const koTime = opts.ko !== undefined ? opts.ko : (dmg >= TUNE.koThreshold || cause === 'blast' ? TUNE.koBase + dmg / 700 : 0);
+    const koTime = g.kits.koTime(this, opts.ko !== undefined ? opts.ko : (dmg >= TUNE.koThreshold || cause === 'blast' ? TUNE.koBase + dmg / 700 : 0));
     if (this.colossus) {                          // a giant keeps his feet: a blow rocks him, only a big one stops his arm
       const v = this.body.linvel(); this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.4), z: v.z + dv.z * 0.75 }, true);
       if (dmg > 320) { this.stun = Math.max(this.stun, 0.16); this.action = null; }
@@ -957,7 +960,7 @@ export class Fighter {
     this.respawnT = TUNE.respawn;
     // killed by your own blast (deathmatch.py: killing yourself costs a point)
     const selfKill = !credit && this.lastSelfHitT !== undefined && g.time - this.lastSelfHitT < 6;
-    g.onEliminated(this, credit, cause, selfKill); g.cards?.onOut(this, credit, cause, c);
+    g.onEliminated(this, credit, cause, selfKill); g.cards?.onOut(this, credit, cause, c); g.kits?.onOut(this, credit);
     this.grip = null;
   }
 
@@ -1162,7 +1165,7 @@ export class Fighter {
     const ned = this.game.nearestEnemy?.(this), nd = ned ? ned.center(_v).distanceTo(this.center(_v2)) : 9, hb = this.holding?.ent?.kind === 'bomb' ? this.holding.ent : null;
     const c0 = this.body.translation(), over = !this.grounded && v.y < -3 && this.state === 'normal' && this.game.arena && !this.game.arena.inside(c0.x, c0.z, 0);
     return {
-      act: this._act(), fin: this.fin, arm: this.arm && !this.holding ? this.arm.A.style : null, swing: this.swing ? { t: this.swing.t, wind: this.swing.A.wind, dur: this.swing.A.dur, style: this.swing.A.style, n: this.swing.n } : null, headless: !!this.headless && !this.hats?.length, fight: this.state === 'normal' ? clamp((3.6 - nd) / 1.4, 0, 1) : 0,
+      act: this._act(), fin: this.fin, arm: this.arm && !this.holding ? this.arm.A.style : null, kit: this.state === 'normal' && !this.holding ? KitsFx.pose(this) : null, swing: this.swing ? { t: this.swing.t, wind: this.swing.A.wind, dur: this.swing.A.dur, style: this.swing.A.style, n: this.swing.n } : null, headless: !!this.headless && !this.hats?.length, fight: this.state === 'normal' ? clamp((3.6 - nd) / 1.4, 0, 1) : 0,
       frozen: this.buffs.frozen > 0, burning: this.effects.has('burn'), bubble: !!this.bubble, dazed: this.effects.has('spores') || this.stun > 0.3, falling: over ? 2 : 0,
       holdingBomb: !!hb, fuse: hb ? hb.fuse : 9,
       speed: sp, maxSpeed: TUNE.topSpeed * this.def.speed, grounded: this.grounded, vy: v.y, gear: this.gear * this.runGas, skid: this.skid, idleT: this.idleT, holdingFighter: this.holding?.kind === 'fighter', heavy: this.def.mass > 1,
@@ -1281,7 +1284,7 @@ export class Fighter {
         else this.game.audio.play('footstep', { pos: t, vol: clamp(sp / 7, 0.35, 1) * (this.def.mass > 1 ? 1.15 : 0.9) * fv, pitch: fp * (this.def.mass > 1 ? 0.85 : 1.1) * (big => big > 1 ? 1 - 0.3 * (big - 1) : 1 + 0.6 * (1 - big))(this._sz || 1) });
       }
     }
-    this.model.visible = this.sink >= 1 ? false : this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 && this.game.match?.rules?.rising?.f !== this ? Math.floor(this.invuln * 12) % 2 === 0 : true;
+    this.model.visible = this.sink >= 1 || this.effects?.has('apart') ? false : this.invuln > 0 && this.invuln < TUNE.invuln - 0.3 && this.game.match?.rules?.rising?.f !== this ? Math.floor(this.invuln * 12) % 2 === 0 : true;
     this._fx(t.x, t.y - TUNE.centerY, t.z);
     this._placeDecals(t.x, t.z, t.y - TUNE.centerY);
     if (this.odeI !== undefined) {   // squash about the lowest point of the spaz (feet standing, back lying)

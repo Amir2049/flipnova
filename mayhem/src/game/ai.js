@@ -15,6 +15,7 @@
 // Grabbing dazed wrestlers and tossing them off the island, power-up pickup and lit-bomb dodging
 // are our own rules on top.
 import { stuntTick, momentGoal } from './aiExtras.js';
+import { kitTick, kitGoal, stays } from './kitsAi.js';
 import { partOf } from './mix.js';
 import * as THREE from 'three';
 import { angleDiff } from '../core/rng.js';
@@ -139,7 +140,7 @@ export class Bot {
     this._armTick(dt, o, rng);
     if (g.arena.venue && !f.enemy) this._machTick(dt, o, rng);
     if (f.colossus) this._giantHand(dt, o, rng); else if (!f.bigMove) this._mountTick(dt, o, rng);
-    if (!f.enemy && !f.colossus && !g.mini && !g.training) stuntTick(this, dt, o, rng);
+    if (!f.enemy && !f.colossus && !g.mini && !g.training) { stuntTick(this, dt, o, rng); kitTick(this, dt, o, rng); }
     return o;
   }
 
@@ -254,7 +255,7 @@ export class Bot {
     const me = f.center(_b), mx = me.x, mz = me.z;
     if (f.emo.gloat > 1.2 && !this.showedOff) {
       this.showedOff = true;
-      if (rng.next() < 0.3 && !f.holding && !q.phase) this.tauntT = g.time + 0.25;
+      if (rng.next() < 0.3 && !f.holding && !q.phase && !g.kits.ready(f)) this.tauntT = g.time + 0.25;
     } else if (f.emo.gloat <= 0) this.showedOff = false;
     if (this.tauntT && g.time > this.tauntT) {
       const close = g.fighters.some((e) => e !== f && e.alive && e.state === 'normal' && Math.hypot(e.center(_a).x - mx, _a.z - mz) < 4.5);
@@ -267,7 +268,7 @@ export class Bot {
       if (K.seen !== K.on || K.t > (K.was ?? 0)) { K.seen = K.on; this.chain = rng.next() < Math.min(0.9, 1.2 * this.skill - 0.2); }
       K.was = K.t;
       const c = K.on.center(_a), dx = c.x - mx, dz = c.z - mz, d = Math.hypot(dx, dz) || 1;
-      if (this.chain && !(f.colossus && (q.ready || q.phase)) && d < 1.9 && g.arena.inside(mx + dx / d * 0.8, mz + dz / d * 0.8, 0.3)) { o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false; o.punch = f.punchCD < 0.1 && !f.prev.punch; return; }
+      if (this.chain && stays(g, f) && !(f.colossus && (q.ready || q.phase)) && d < 1.9 && g.arena.inside(mx + dx / d * 0.8, mz + dz / d * 0.8, 0.3)) { o.mx = dx / d; o.mz = dz / d; o.jump = o.grab = o.bomb = false; o.punch = f.punchCD < 0.1 && !f.prev.punch; return; }
     } else K.was = 0;
     const S = f.S; if (!S || (f.headless && !f.hats?.length) || f.holding || (this.busy && !f.colossus)) return;
     const e = this.target(me); if (!e) return;
@@ -341,6 +342,7 @@ export class Bot {
 
     // --- something has arrived in the round and he wants it, or wants it away from him (moments.js)
     if (!this.static && !f.enemy && g.moments?.now && momentGoal(this, me, o, rng)) return;
+    if (!this.static && !f.enemy && kitGoal(this, me)) return;
 
     // --- ported modes (modesObjective.js / modesCoop.js): the rules name a goal
     this.forced = null;

@@ -938,6 +938,41 @@ const SCENARIOS = {
   venue_bumper: `
     const G = MIZAN.game; S.fresh({ stage: 'pinball' }); const b = G.arena.venue.machine.M.bumpers[2]; S.place(1, -5, 4); S.place(0, b[0] - 2.4, b[1], Math.PI / 2); MIZAN.input('v0', { mx: 1 }); let back = 0; for (let k = 0; k < 60; k++) { S.run(1 / 60); back = Math.min(back, S.f(0).body.linvel().x); } MIZAN.input('v0', {});
     return { ok: back < -3 && S.f(0).alive && S.f(0).hp > 990, detail: 'thrown back at ' + back.toFixed(1) + ' m/s, hp ' + Math.round(S.f(0).hp) };`,
+  kit_attacks: `
+    // PUNCH is thirteen different things: each lands at its own distance, and not from much further away
+    const K = { titan: 0.85, relampago: 2.2, cacto: 4, yeti: 4, robot: 2.7, hueso: 4, croco: 1.2, gallo: 1.2, hongo: 3.8, pulpo: 2.1, buzo: 2.4, faraon: 2.6, calabaza: 2 }, bad = [], R = []; for (const c in K) {
+      const go = (far) => { S.kit(c, c === 'titan' ? 'yeti' : 'titan', far); S.f(1).body.setLinvel({ x: 0, y: 0, z: 0 }, true); S.hold(0, { punch: true }, 0.08); S.run(1.1); return Math.round(1000 - S.f(1).hp); }; const near = go(K[c]), away = go(c === 'hongo' || c === 'buzo' ? 9 : K[c] + 3.2); R.push(c + ' ' + near); if (!(near > 15)) bad.push(c + ' does not land'); if (away > 0) bad.push(c + ' lands from too far: ' + away); }
+    return { ok: !bad.length, detail: (bad.join(', ') || 'all 13') + ' | ' + R.join(' ') };`,
+  kit_ammo: `
+    // three spines and then an empty hand; they grow back
+    S.kit('cacto', 'titan', 9); const f = S.f(0), n = () => S.events().filter((e) => e.type === 'kit_hit').length; let shot = 0; for (let i = 0; i < 6; i++) { const a = f.ammo; S.hold(0, { punch: true }, 0.06); S.run(0.42); if (f.ammo < a - 0.5) shot++; } const low = f.ammo; S.run(5); return { ok: shot >= 3 && shot <= 5 && low < 1.6 && f.ammo === 3, detail: 'shots ' + shot + ' of 6 presses, left ' + low.toFixed(1) + ', later ' + f.ammo };`,
+  kit_quicks: `
+    // TAUNT is thirteen different things, and then it needs time
+    const bad = [], K = { titan: [2.2, (a, b) => b.hp < 1000 || 'nobody bumped'], relampago: [1.6, (a, b) => S.posOf(a)[0] > S.posOf(b)[0] || 'not behind him: ' + S.posOf(a) + ' ' + S.posOf(b)], cacto: [3.5, (a, b) => b.hp < 1000 || 'the little one does not shoot'], yeti: [2.4, (a, b, G) => G.kits.zones.some((z) => z.kind === 'ice') || 'no ice'], robot: [4, (a) => a.effects.mod('rate') > 1.5 || 'not faster'], hueso: [1.2, (a, b) => a.hp === 1000 && b.hp < 1000 || 'hp ' + a.hp + ' ' + b.hp],
+      croco: [1.8, (a, b) => b.hp < 950 || 'no roll'], gallo: [2, (a, b) => S.posOf(b)[0] > 1.55 || 'not blown away: ' + S.posOf(b)], hongo: [4, (a, b, G) => a.hp > 520 || 'not healed: ' + a.hp], pulpo: [1.4, (a, b, G) => (S.posOf(a)[0] < -1.8 && G.kits.zones.some((z) => z.kind === 'ink')) || 'no jet'], buzo: [2.5, (a) => !!a.coat || 'no coat'], faraon: [3, (a, b) => b.hp < 1000 || 'not wrapped'], calabaza: [1.4, (a, b, G) => (S.posOf(a)[0] < -1.3 && G.kits.puts.some((p) => p.kind === 'scare') || b.hp < 1000) || 'no straw man'] };
+    const G = MIZAN.game; for (const c in K) { S.kit(c, c === 'titan' ? 'yeti' : 'titan', K[c][0]); const [a, b] = G.fighters; if (c === 'hongo') a.hp = 500; S.hold(0, { taunt: true }, 0.08); S.run(c === 'cacto' || c === 'hongo' ? 2 : c === 'hueso' ? 1.3 : c === 'robot' || c === 'yeti' ? 0.5 : 0.8); const r = K[c][1](a, b, G); if (r !== true) bad.push(c + ': ' + r); if (!(a.kitCd > 3)) bad.push(c + ' may do it again at once'); if (S.events().filter((e) => e.type === 'quick').length !== 1) bad.push(c + ' not logged'); }
+    return { ok: !bad.length, detail: bad.join(', ') || 'all 13' };`,
+  kit_mates: `
+    // 2 VS 2: what he throws goes past his friend, and TAUNT side by side is still the high five
+    const G = MIZAN.game; S.kit('yeti', 'titan', 3, { mode: 'teambrawl', chars: ['yeti', 'titan', 'hueso', 'cacto'] }); const F = G.fighters, m = F.find((f) => f !== F[0] && f.team === F[0].team), e = F.filter((f) => f.team !== F[0].team); S.place(0, -3, 0, Math.PI / 2); S.place(F.indexOf(m), -1.4, 0, Math.PI / 2); S.place(F.indexOf(e[0]), 0.6, 0, -Math.PI / 2); S.place(F.indexOf(e[1]), 6, 3); for (const f of F) { f.invuln = 0; f.kitCd = 0; } S.hold(0, { punch: true }, 0.08); S.run(1); const a = [m.hp, Math.round(e[0].hp)];
+    S.place(F.indexOf(e[0]), 6, -3); S.place(0, -4, 0); S.place(F.indexOf(m), -2.9, 0); S.hold(0, { taunt: true }, 0.08); S.hold(F.indexOf(m), { taunt: true }, 0.08); S.run(1.6); const five = S.events().some((x) => x.type === 'high_five'); return { ok: a[0] === 1000 && a[1] < 1000 && five, detail: 'friend ' + a[0] + ', enemy ' + a[1] + ', high five ' + five };`,
+  kit_traits: `
+    // what only one can do: thorns, the brass helmet, wings, the tomb, fur on ice
+    const G = MIZAN.game, bad = [], R = []; S.kit('titan', 'cacto', 0.85); S.hold(0, { punch: true }, 0.08); S.run(0.6); if (!(S.f(0).hp < 1000)) bad.push('no thorns'); R.push('thorns ' + Math.round(1000 - S.f(0).hp));
+    const shot = (v) => { S.kit('yeti', v, 3.5); S.hold(0, { punch: true }, 0.08); S.run(1); return 1000 - S.f(1).hp; }; const t = shot('hueso'), h = shot('buzo'); R.push('snowball ' + Math.round(t) + ', on brass ' + Math.round(h)); if (!(h > 0 && h < t * 0.7)) bad.push('the helmet does nothing');
+    const up = (c) => { S.kit(c, 'titan', 6); let y = 0; const st = (inp, n) => { MIZAN.input('v0', inp); for (let k = 0; k < n; k++) { S.run(1 / 60); y = Math.max(y, S.pos(0)[1]); } }; st({ jump: true }, 8); st({}, 12); st({ jump: true }, 6); st({}, 60); return y; }; const a = up('hueso'), b = up('gallo'); R.push('jump ' + a.toFixed(1) + ', with wings ' + b.toFixed(1)); if (!(b > a + 0.4)) bad.push('no wings');
+    S.kit('titan', 'faraon', 0.85); const f = S.f(1); f.hp = 30; S.hold(0, { punch: true }, 0.08); S.run(0.7); R.push('the mummy ' + (f.alive ? 'lives, hp ' + Math.round(f.hp) : 'is out')); if (!f.alive) bad.push('no tomb');
+    return { ok: !bad.length, detail: (bad.join(', ') || 'ok') + ' | ' + R.join('; ') };`,
+  kit_ice_ink: `
+    // ice: they slide on it, he runs. Ink: slow
+    const G = MIZAN.game, run = (zone, who) => { S.kit(who, 'gallo', 9); S.place(0, -3, 0, Math.PI / 2); if (zone) G.kits.zones.push({ id: 99, kind: zone, f: S.f(1), x: 0, y: S.pos(0)[1] - 0.62, z: 0, r: 3.4, t: 9, life: 9 }); S.hold(0, { mx: 1 }, 1); const x = S.pos(0)[0]; S.run(0.5); return [x, S.pos(0)[0] - x]; }; const a = run(null, 'hueso'), i = run('ice', 'hueso'), k = run('ink', 'hueso'), y = run('ink', 'yeti'), y0 = run(null, 'yeti');
+    return { ok: i[1] > a[1] + 0.25 && k[0] < a[0] - 0.4 && Math.abs(y[0] - y0[0]) < 0.35, detail: 'slides on ' + i[1].toFixed(2) + ' m (floor ' + a[1].toFixed(2) + '); a second in ink ' + (k[0] + 3).toFixed(2) + ' m (floor ' + (a[0] + 3).toFixed(2) + ', fur in ink ' + (y[0] + 3).toFixed(2) + ')' };`,
+  kit_mix: `
+    // a fighter made of parts: the punch of the arms, the quick move of the legs, the trait of the body
+    const key = 'mix:titan.gallo.yeti.robot:0000'; S.kit(key, 'titan', 3.4); const f = S.f(0), K = f.kit; S.hold(0, { punch: true }, 0.08); S.run(1); const hit = S.f(1).hp < 1000; S.hold(0, { taunt: true }, 0.08); S.run(0.3); return { ok: K.atk.name === 'SNOWBALLS' && K.quick.name === 'TURBO' && K.trait === 'wings' && hit && f.effects.mod('rate') > 1.5 && MIZAN.game.kits.has(f, 'wings'), detail: [K.atk.name, K.quick.name, K.trait, 'hit ' + hit].join(', ') };`,
+  kit_not_here: `
+    // the mini games and the lessons keep the fists everybody knows
+    const G = MIZAN.game; S.fresh({ chars: ['cacto', 'titan'], kits: true, mode: 'deathmatch', stage: 'ring' }); const a = G.kits.on; S.place(0, 0, 0, Math.PI / 2); S.place(1, 1.1, 0, -Math.PI / 2); S.hold(0, { mx: 1 }, 0.15); S.hold(0, { mx: 1, punch: true }, 0.2); S.run(0.3); return { ok: !a && G.kits.shots.length === 0 && S.f(1).hp < 1000, detail: 'kits ' + a + ', hp ' + Math.round(S.f(1).hp) };`,
   arm_bat: `
     const G = MIZAN.game; S.fresh({ stage: 'yard' }); S.place(0, -4, 3.4, Math.PI / 2); S.place(1, -2.8, 3.4); MIZAN.arm(0, 'bat'); const x0 = S.pos(1)[0]; S.hold(0, { punch: true }, 0.05); let far = 0, up = 0; for (let k = 0; k < 70; k++) { S.run(1 / 60); const p = S.pos(1); far = Math.max(far, p[0] - x0); up = Math.max(up, p[1]); }
     return { ok: far > 3 && S.f(0).arm?.uses === 4, detail: 'flew ' + far.toFixed(1) + ' m, up to ' + up.toFixed(1) + ' m, uses left ' + S.f(0).arm?.uses };`,
@@ -1012,7 +1047,8 @@ const setup = () => {
     posOf: (f) => { const c = f.center(); return [c.x, c.y, c.z].map((v) => +v.toFixed(2)); },
     pos: (i) => S.posOf(G.fighters[i]),
     events: () => MIZAN.events(), audio: () => MIZAN.audioLog(),
-    fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'], stage = 'gran' } = {}) {
+    fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'], stage = 'gran', kits = false } = {}) {
+      G.settings.kits = kits;      // everybody's own attack (kits.js) has scenarios of its own; everything else is measured with fists
       G.settings.solid = false; MIZAN.game.forceStage = stage;       // the rules of the clay are checked on the first map, where there is room; the stages have scenarios of their own
       G.settings.lives = lives; G.settings.mode = mode; G.settings.weapons = false;      // nothing falls from the sky by itself while something else is measured
       const ps = [{ char: chars[0], bot: bots, dev: 'v0' }, { char: chars[1], bot: bots, dev: 'v1' }];
@@ -1026,6 +1062,8 @@ const setup = () => {
     },
     /** hands of cards by seat, on a clean floor */
     cards(H, o) { S.fresh(o); G.settings.cards = true; G.match.hand = new Map(Object.entries(H).map(([k, L]) => [+k, L])); G.cards.reset(); },
+    /** two of the thirteen with what is theirs, `far` apart on a clean floor, looking at each other; the quick move is ready */
+    kit(a, b = 'titan', far = 1.2, o = {}) { S.fresh({ stage: 'ring', chars: [a, b], kits: true, ...o }); S.place(0, -far / 2, 0, Math.PI / 2); S.place(1, far / 2, 0, -Math.PI / 2); for (const f of G.fighters) { f.kitCd = 0; f.invuln = 0; } },
     /** one moment, landed in the middle */
     moment(k) { S.fresh({ stage: 'ring' }); G.settings.moments = true; S.place(0, -7, 0); S.place(1, 7, 0); G.moments.next = 1e9; G.moments.start(k, { x: 0, z: 0 }); S.run(1.6); },
     /** run right, jump, PUNCH in the air */

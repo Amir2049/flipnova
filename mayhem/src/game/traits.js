@@ -16,6 +16,7 @@
 //   knock       how hard slams shove YOU          (clayBeds.js)
 // So no pair of traits needs special code: RUBBER + HEAVY simply multiplies out.
 import { partOf } from './mix.js';
+import { KIT_TRAITS, kitOf } from './kits.js';
 import * as THREE from 'three';
 import * as GEO from '../render/geo.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
@@ -26,6 +27,7 @@ export const TRAITS = {
     blurb: 'springs and ropes fling you further; your slam bounces you back up' },
   heavy: { label: 'HEAVY', color: 0xb5562e, mods: { slamPush: 1.5, slamRadius: 1.3, knock: 0.65, spring: 0.85, rope: 0.85 },
     blurb: 'bigger, wider slams; slams barely move you; springs and ropes give less' },
+  ...KIT_TRAITS,      // in the fights everybody has one of his own (kits.js)
 };
 // the rest of the cast borrows the two built traits until their own (SLICK, FOAM, PADDED: docs/CHARACTER_DIRECTION.md) exist
 export const NATIVE = { titan: 'heavy', relampago: 'rubber', cacto: 'rubber', yeti: 'heavy', robot: 'heavy', hueso: 'rubber', croco: 'heavy', gallo: 'rubber', hongo: 'rubber', pulpo: 'rubber', buzo: 'heavy', faraon: 'rubber', calabaza: 'rubber' };
@@ -101,7 +103,7 @@ export class Traits {
   }
 
   /** fighter.throwHeld calls this when a wrestler (not an item) is thrown */
-  onThrow(thrower, victim, game) { if (arguments[2]?.match?.rules?.clayRules) return;
+  onThrow(thrower, victim, game) { if (arguments[2]?.match?.rules?.clayRules || (thrower.team !== undefined && thrower.team === victim.team)) return;
     const c = victim.center();
     const b = this.L.drop(victim, { x: c.x, y: c.y + 0.4, z: c.z });
     if (!b) return;
@@ -124,7 +126,7 @@ export class Traits {
       for (const f of [...L.own.keys()]) if (!game.fighters.includes(f)) { L.own.delete(f); L.stolen.delete(f); }
       for (const b of [...L.blobs]) if (!game.fighters.includes(b.owner)) L._kill(b);
     }
-    for (const f of game.fighters) L.register(f, NATIVE[partOf(f.charKey, 'b')] || 'heavy');
+    for (const f of game.fighters) L.register(f, game.kits?.on && !f.enemy ? kitOf(f.charKey).trait : NATIVE[partOf(f.charKey, 'b')] || 'heavy');
     // the thief eliminated: the trait goes home
     for (const f of game.fighters) if (!f.alive && L.stolen.has(f)) this._home(f, L.returnStolen(f), 'thief out', game);
     // blobs fly, land, get picked up

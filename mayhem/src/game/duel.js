@@ -5,6 +5,7 @@
 // `skill` (0.35 easy, 0.6 normal, 0.8 hard, 1 expert) is how often and how soon he does each of these. Same rules as everything here: only g.rng.
 import { angleDiff } from '../core/rng.js';
 import { armReach } from './weapons.js';
+import { kitFight } from './kitsAi.js';
 
 export const DUEL = {
   hit: 0.14, reach: 1.0,         // the fist is out after this long; how far the two may stand apart then
@@ -57,6 +58,7 @@ export function fight(bot, dt, o, rng) {
     else if (d < R * 0.95) { go(nx, nz, d < 0.9 ? 0.05 : 0.3); return; }
     go(dx + v.x * 0.25, dz + v.z * 0.25); return;
   }
+  if (g.kits?.on && f.kit && kitFight(bot, dt, o, rng, { c, m, v, d, nx, nz, go, down, close })) return;      // everybody but Titan: his own attack, his own distance
   // out: a few steps away, a little to the side and never with my back to the drop, then in again
   if (D.st === 'out') {
     const x = m.x - nx * 1.6, z = m.z - nz * 1.6; let ax = -nx + nz * D.side * 0.7, az = -nz - nx * D.side * 0.7; if (!g.arena.inside(x + (ax + nx) * 1.6, z + (az + nz) * 1.6, 1.4)) { const [hx, hz] = g.arena.homeFor(m.x, m.z), hl = len(hx - m.x, hz - m.z) || 1; ax = nz * D.side + (hx - m.x) / hl; az = -nx * D.side + (hz - m.z) / hl; }

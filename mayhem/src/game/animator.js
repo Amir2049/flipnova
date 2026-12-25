@@ -12,6 +12,7 @@ import { solveTwoBone } from './limbIK.js';
 import { PUNCH } from './punch.js';
 import { JUMP, clipOf, ease } from './moves.js';
 import { armPose } from './armPose.js';
+import { kitPose } from './kitPose.js';
 import { personaOf } from './mix.js';
 import { FACES, CHANNELS, FaceDirector, stateFace } from './expressions.js';
 import { Dangle } from './dangle.js';
@@ -352,6 +353,8 @@ export class Animator {
     } else if (s.arm && s.grabMs >= 160) {      // something big in his right hand (weapons.js): the hands go where the thing goes
       const P = armPose(s.arm, s.swing), fast = !!s.swing;
       want.R = { tgt: bs(...P.R), gain: gainOf(50), w: 1, exact: fast, armed: true }; if (P.L) want.L = { tgt: bs(...P.L), gain: gainOf(50), w: 1, exact: fast, armed: true };
+    } else if (s.kit) {      // his own attack or quick move (kitPose.js)
+      const P = kitPose(s.kit), g2 = s.kit.dur < 0.3 ? 80 : 50; want.R = { tgt: bs(...P.R), gain: gainOf(g2), w: 1, exact: true, armed: true }; want.L = { tgt: bs(...P.L), gain: gainOf(g2), w: 1, exact: true, armed: true };
     } else if (s.punchMs < 300 && s.fin !== 'headbutt') {
       const m = s.punchRight ? -1 : 1, P = s.punchRight ? 'R' : 'L', O = s.punchRight ? 'L' : 'R';
       want[P] = { tgt: this._l(s.fist, s, new THREE.Vector3()), w: 1, exact: true };   // the hand IS the fist
@@ -400,8 +403,8 @@ export class Animator {
     // feet: a circle relative to the stand body (spaz_pose.cc "Update legs"), here measured from the ground
     const L = this.legRig;
     if (!L || !B.thighL || !B.footL) return;
-    const O = this.off, lw = ground * (1 - this.skidAmt) * (s.stick > 0 ? 1 : 1 - this.strain) * (1 - Math.min(1, Math.abs(O.tip) * 1.5));
-    this.legW = damp(this.legW, lw, 14, dt);
+    const O = this.off, lw = ground * (1 - (this.kneeW || 0)) * (1 - this.skidAmt) * (s.stick > 0 ? 1 : 1 - this.strain) * (1 - Math.min(1, Math.abs(O.tip) * 1.5));
+    this.legW = this.kneeW > 0.3 ? 0 : damp(this.legW, lw, 14, dt);
     if (this.legW < 0.01) return;
     const kLeg = (L.hipY - L.ankleY) * this.baseScale / 0.4, rg = s.runGas || 0;
     const ss = Math.min(1, (s.stick || 0) * 2);
@@ -563,6 +566,7 @@ export class Animator {
       this.set('spine', -0.12); mt.frown = 0.4;
     }
     if (s.swing) { const P = armPose(s.arm, s.swing); this.set('chest', P.lean ? P.lean * 0.6 : 0, P.turn || 0); this.set('spine', P.lean ? P.lean * 0.5 : 0, (P.turn || 0) * 0.5); this.set('hips', 0, (P.turn || 0) * 0.3); mt.open = 0.7; }
+    if (s.kit) { const P = kitPose(s.kit); this.set('chest', P.lean * 0.5, P.turn); this.set('spine', P.lean * 0.45, P.turn * 0.5); this.set('hips', 0, P.turn * 0.3); mt.open = P.open; if (P.j) for (const j in P.j) this.blendTo(j, P.j[j][0], P.j[j][1], P.j[j][2], 1); this.kneeW = P.legs || 0; } else this.kneeW = 0;
     if (a === 'throw') {
       const k = at < 0.08 ? at / 0.08 : Math.max(0, 1 - (at - 0.08) / 0.25);
       for (const [S, sg] of SIDES) { this.set('upperarm' + S, -2.6 + 1.8 * k, 0, sg * 0.15); this.set('forearm' + S, -0.4); }

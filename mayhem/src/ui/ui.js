@@ -29,6 +29,9 @@ import { miniUi } from './miniUi.js';
 import { fightUi, FIGHT } from './fightUi.js';
 import { RECIPES } from '../game/cards.js';
 import { cardsUi } from './cardsUi.js';
+import { kitUi } from './kitUi.js';
+import { KIT_KO } from '../game/kitsFx.js';
+import { KIT_ICON } from '../game/kits.js';
 import { STARS } from '../game/minis.js';
 import { beastUi } from './beastUi.js';
 import { botLook } from '../game/workshop.js';
@@ -43,6 +46,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 export function howLine(f, by, cause) {
   const how = by ? f.lastHow : '', fell = cause === 'fall' || cause === 'eaten';
   if (by && how === 'arm' && ARM_KO[f.lastArm]) return [ARM_ICON[f.lastArm], ARM_KO[f.lastArm]];
+  if (by && f.lastKit && KIT_KO[f.lastKit] && (how === 'shot' || how === 'crow' || how === 'punch')) return [KIT_ICON[f.lastKit], KIT_KO[f.lastKit]];
   const mach = f.lastWhat && f.game.time - f.lastWhatT < 4 ? f.lastWhat : null; if (by && how === 'machine' && mach) return WHAT_KO[mach]; if (!by && mach) return WHAT_SELF[mach];
   if (!by) return fell ? ['🕳️', '{b} took a tumble!'] : ['💨', '{b} went poof!'];
   return { ate: ['😋', '{a} ate {b}!'], yank: ['🫳', '{a} dragged {b} off the edge!'], stomp: ['🦶', '{a} jumped on the fingers of {b}!'], fingers: ['✊', '{a} punched {b} off the ledge!'], throw: ['🤾', fell ? '{a} threw {b} overboard!' : '{a} threw {b} too hard!'],
@@ -187,11 +191,12 @@ export class UI {
       <b>In the middle of a round</b> something arrives: a piñata, golden clay, a heart, a golden chicken, a big bomb, presents. Get there first.<br>
       <b>Weapons</b> fall from the sky: walk over one to take it, <b>PUNCH</b> swings it, <b>GRAB</b> throws it.<br><br>
       <b class="hh">YOUR HANDS</b> Three <b>punches</b> in a row end in your fighter's finisher; punches hit harder at a run. <b>Grab</b>, run, press again to <b>throw</b>; punch to break free. <b>Jump, then jump again at the top</b> to <b>slam</b>. <b>PUNCH in the air</b> while you run: a <b>dropkick</b>; miss and you lie there. When your ring glows, <b>hold PUNCH</b> and let go: your <b>big move</b>.<br>
+      <b class="hh">EVERYBODY IS DIFFERENT</b> In the fight each fighter has <b>his own PUNCH</b> (some throw things: the dots at your feet are what you have left), <b>his own quick move</b> on the <b>TAUNT</b> button, a big move, and something only he can do. Read his card when you choose him.<br>
       <b>The edge</b>: awake hands catch it. <b>JUMP</b> climbs, <b>PUNCH</b> pulls down whoever stands over you.<br>
       <b>2 VS 2</b>: throw your mate at them. Both <b>TAUNT</b> side by side: a <b>high five</b> heals you both.<br>
       <b>Out?</b> You come back as a ghost and drop pies on them.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
-      <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB taunt · Start pause
+      <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB quick move · Start pause
       <div class="credits"><b>Credits</b> — Three.js (MIT) · Rapier (Apache-2.0) · Lilita One &amp; Nunito (OFL) · Bot AI ported from Ballistica by Eric Froemling (MIT) · Sound effects: Kenney, rubberduck, qubodup, StarNinjas, bart, EZduzziteh, pyranostudios (CC0);
       "Cartoony jump and bounce" YoFrankie! © 2008 Blender Foundation (CC-BY 3.0); "2 High Quality Explosions" Michel Baradari (CC-BY 3.0);
       "Free Crowd Cheering Sounds" Gregor Quendel (CC-BY 4.0); "Breeze" Sharm (CC-BY 3.0); "Fleshy Fight Sounds" Snabisch (OGA-BY 3.0) — all modified. No music.</div></div>`;
@@ -253,7 +258,7 @@ export class UI {
       if (s) {
         const ck = this.slotKey(s), C = charDef(ck), sg = SIGNATURES[partOf(ck, 'h')];
         const img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img);
-        d.append(el('div', 'cname', C.name), el('div', 'tag', C.tagline), el('div', 'sigline', `<b>${sg.name}</b><small>${sg.tip}</small>`), el('div', 'arrows', s.mix ? '◀ ▶ fighter' : '◀ ▶ fighter &nbsp; ▲ ▼ colour'),
+        d.classList.toggle('haskit', this.kitGame(O.mode)); d.append(el('div', 'cname', C.name), ...(this.kitGame(O.mode) ? [this.kitCard(ck)] : [el('div', 'tag', C.tagline), el('div', 'sigline', `<b>${sg.name}</b><small>${sg.tip}</small>`)]), el('div', 'arrows', s.mix ? '◀ ▶ fighter' : '◀ ▶ fighter &nbsp; ▲ ▼ colour'),
           el('div', 'ready' + (s.ready ? ' on' : ''), s.ready ? 'READY!' : 'press JUMP/PUNCH'), el('div', 'dev', s.dev.startsWith('kb') ? KB_LAYOUTS[s.dev].label : s.dev.startsWith('gp') ? 'Gamepad ' + (+s.dev.slice(2) + 1) : s.dev));
         d.classList.add('interactive');
         d.onclick = () => { this._turnSlot(s, 'char', 1); this.renderLobby(); };
@@ -368,7 +373,7 @@ export class UI {
   /** on a phone the buttons say what they do right now: CLIMB next to a giant, PULL on the rim, HIT on his back */
   _touchWords(f) {
     const g = this.g, s = g.training ? 'normal' : f.state /* a lesson names the plain buttons */, near = !g.training && !f.colossus && !f.holding && s === 'normal' && g.fighters.some((G) => G !== f && G.colossus && G.alive && G.state === 'normal' && !(f.team !== undefined && G.team === f.team) && Math.hypot(G.body.translation().x - f.body.translation().x, G.body.translation().z - f.body.translation().z) < 2);
-    const D = g.match?.rules?.words?.(f), W = D || { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : f.arm && !g.training ? 'TOSS' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : f.arm && !g.training ? ARM_WORD[f.arm.kind] : g.stunts?.could(f) ? 'KICK' : f.hats?.length && f.sig.ready && !g.training ? 'HOLD!' : 'PUNCH', jump: s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
+    const D = g.match?.rules?.words?.(f), W = D || { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : f.arm && !g.training ? 'TOSS' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : f.arm && !g.training ? ARM_WORD[f.arm.kind] : g.stunts?.could(f) ? 'KICK' : f.hats?.length && f.sig.ready && !g.training ? 'HOLD!' : g.kits.on && f.kit && !g.training ? f.kit.atk.word : 'PUNCH', jump: s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
     for (const k in W) { const b = this.layers.touch.querySelector('.tb.' + k); if (!b) { this._words = null; continue; } b.querySelector('b').textContent = W[k]; b.classList.toggle('now', /CLIMB|LEAP|PULL|KICK|HIT|THROW|HOLD|TOSS|SMASH|SWING|SLAP|BONG|FIRE|FREEZE/.test(W[k])); b.classList.toggle('off', !W[k]); const h = b.querySelector('small'); if (h) h.style.display = W[k] === 'GRAB' ? '' : 'none'; }
   }
   /** the one person playing on this screen, if there is exactly one */
@@ -686,13 +691,13 @@ export class UI {
         s.firstChild.style.width = (p * 100).toFixed(0) + '%';
         s.className = 'sig' + (q.phase === 'charge' ? ' wind' : q.ready ? ' on' : '');
         if (q.ready && c.dataset.sg !== '1') { c.dataset.sg = '1'; if (!f.isBot && m.state === 'fight') g.audio.play('powerup_pickup', { vol: 0.35, pitch: 1.5 }); } else if (!q.ready) c.dataset.sg = '';
-        if (g.input.touch.active && f === this._thumbs()) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); this._touchWords(f); }
+        if (g.input.touch.active && f === this._thumbs()) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); this._touchWords(f); this._kitTouch(f); } this._kitChip(c, f);
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
       this._headCard(c, f); this._face(c, f); this._handCard(c, f);
       { const n = rules?.sigOf?.(f)?.name || f.S.name; if (c.dataset.sk !== n) { c.dataset.sk = n; c.querySelector('.sig b').textContent = n; } }
     });
-    if (m.rules?.clayRules) this._clayHud(m, dt);
+    if (m.rules?.clayRules) this._clayHud(m, dt); this._kitTip(dt);
     const left = m.rules?.clockLeft ?? Math.max(0, (m.rules?.length ?? g.mini?.time ?? g.settings.roundTime) - (m.rules?.length ? m.rules.clock : m.roundT));
     this.timerEl.textContent = m.rules?.coop ? m.rules.cardText() : m.rules?.teams ? `${m.rules.teamScore[0]} : ${m.rules.teamScore[1]}  ·  ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
     this.timerEl.classList.toggle('hurry', left < 15); const sec = Math.ceil(left);
@@ -704,4 +709,4 @@ export class UI {
     } else this._lastCount = null;
   }
 }
-Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi, beastUi, miniUi, fightUi, cardsUi);
+Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi, beastUi, miniUi, fightUi, cardsUi, kitUi);

@@ -21,7 +21,8 @@ export const ARMS = {
   tube: { name: 'BOOM TUBE', verb: 'IT KICKS BACK', style: 'aim', color: 0x6fae4a, wind: 0.24, dur: 0.75, uses: 2, shot: 'bomb', speed: 13, range: 8.5, kick: 6.2, w: 2 },
 };
 export const ARM = {
-  first: 3.0, every: 9.5, atOnce: 3, lie: 16, fall: 11, pick: 0.95, again: 0.45,      // s to the first, between two, how many at a time, s it lies there, m it falls from, m to pick it up, s before he may pick up again
+  first: 3.0, every: 9.5, kits: [8, 15], atOnce: 3,      // kits: where everybody has his own attack a weapon is a treat, not the fight
+  lie: 16, fall: 11, pick: 0.95, again: 0.45,      // s to the first, between two, how many at a time, s it lies there, m it falls from, m to pick it up, s before he may pick up again
   throwV: 13.5, throwUp: 1.6, throwDmg: 115, throwPush: 6.5, throwUpV: 2.4, throwKo: 0.4, throwR: 0.85, gravity: 20,
   lunge: 3.4, lungeR: 2.4, guardPush: 6.2, guardStun: 0.42, slapWin: 1.1,
 };
@@ -37,7 +38,7 @@ const whereIs = (o) => (o.center ? o.center() : at(o));
 
 export class Weapons {
   constructor(g) { this.g = g; this.list = []; this.reset(); }
-  reset() { for (const f of this.g.fighters) { f.arm = null; f.swing = null; } this.list = []; this.t = 0; this.n = 0; this.last = null; this.nextT = ARM.first; this.id = 0; }
+  reset() { for (const f of this.g.fighters) { f.arm = null; f.swing = null; } this.list = []; this.t = 0; this.n = 0; this.last = null; this.nextT = this.g.kits?.on ? ARM.kits[0] : ARM.first; this.id = 0; }
   get on() { const g = this.g, m = g.match, S = g.settings; return !!m && !g.training && S.weapons !== false && !S.fistsOnly && !m.rules?.clayRules && (g.mini ? !!g.mini.arms : ARMED.has(S.mode)); }
 
   /** one more from the sky. Where: in the middle first, then anywhere with floor under it, away from the last one */
@@ -98,7 +99,7 @@ export class Weapons {
     const g = this.g, m = g.match; if (!m) return;
     if (this.on && m.state === 'fight') {
       this.t += dt; const free = this.list.length, cap = Math.min(ARM.atOnce, Math.max(1, g.fighters.filter((f) => f.alive && !f.enemy).length - 1));
-      if (this.t >= this.nextT) { if (free < cap || m.twist === 'armed') this.drop(m.twist === 'hammers' ? 'hammer' : null); this.nextT = this.t + ARM.every * (m.sudden || m.twist === 'armed' ? 0.4 : 1); }
+      if (this.t >= this.nextT) { if (free < cap || m.twist === 'armed') this.drop(m.twist === 'hammers' ? 'hammer' : null); this.nextT = this.t + (g.kits?.on ? ARM.kits[1] : ARM.every) * (m.sudden || m.twist === 'armed' ? 0.4 : 1); }
       if (m.twist === 'hammers') for (const f of g.fighters) if (f.alive && !f.enemy && !f.arm && f.state === 'normal' && g.time > (f.armT || 0) + 1.2) this.give(f, 'hammer');
     }
     for (const f of g.fighters) this._fighter(f, dt);

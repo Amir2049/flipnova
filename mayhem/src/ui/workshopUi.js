@@ -2,11 +2,10 @@
 // new part. Everything is kept as you go; there is no save button to forget.
 import { CHARACTERS } from '../game/assets.js';
 import { mixOf, mixKey, mixName, charDef, partOf, PARTS, PART_NAME } from '../game/mix.js';
-import { SIGNATURES } from '../game/signature.js';
 import { Turntable } from '../render/turntable.js';
 import { SLOTS } from '../game/workshop.js';
 const KEYS = Object.keys(CHARACTERS), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const DOES = { h: 'the big move, the face, the taunt', b: 'how heavy he is', a: 'how hard he hits, how he finishes', l: 'how fast he runs, how he jumps' };
+const DOES = { h: 'the big move, the face', b: 'how heavy he is, and what only he can do', a: 'his PUNCH: fists, bites, spines, bubbles…', l: 'his quick move, how fast he runs' };
 const STATS = [['SPEED', 'speed', 0.86, 1.14], ['PUNCH', 'power', 0.82, 1.28], ['WEIGHT', 'mass', 0.78, 1.28]];
 
 export const workshopUi = {
@@ -52,7 +51,7 @@ export const workshopUi = {
   _wsDraw() {
     const g = this.g, A = g.assets, S = this.ws, M = S.M, key = mixKey(M), D = charDef(key), was = this.nav?.id, { left, right } = this.wsEl, B = g.workshop; left.innerHTML = right.innerHTML = ''; const rows = [];
     // left: who he is
-    const sig = SIGNATURES[M.h], q = el('div', 'wsig'); q.append(el('b', '', sig.name), el('small', '', sig.tip)); const st = el('div', 'wstats'); for (const [n, k, a, b] of STATS) { const r = el('div', 'wstat'), bar = el('i'), f = el('u'); f.style.width = Math.round(12 + 88 * Math.max(0, Math.min(1, (D[k] - a) / (b - a)))) + '%'; bar.append(f); r.append(el('span', '', n), bar); st.append(r); }
+    const q = this.kitCard(key, 'wsig'); const st = el('div', 'wstats'); for (const [n, k, a, b] of STATS) { const r = el('div', 'wstat'), bar = el('i'), f = el('u'); f.style.width = Math.round(12 + 88 * Math.max(0, Math.min(1, (D[k] - a) / (b - a)))) + '%'; bar.append(f); r.append(el('span', '', n), bar); st.append(r); }
     left.append(el('div', 'wname', mixName(M)), q, st);
     // right: which part, whose, which colour
     const tabs = el('div', 'wtabs'), tb = PARTS.map((p) => { const b = el('button', 'wtab' + (p === S.part ? ' on' : '')); b.append(el('b', '', PART_NAME[p]), el('small', '', CHARACTERS[M[p]].name)); b.dataset.id = 'tab' + p; b.onclick = () => { g.audio.resume(); g.audio.play('ui_hover'); S.part = p; S.note = null; this._wsDraw(); }; tabs.append(b); return b; });

@@ -18,7 +18,7 @@ import { Bot } from '../game/ai.js';
 import { BOSSES } from '../game/road.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS), DT = 1 / 60, CHECK = 30, BUILD = import.meta.env?.VITE_SOURCE || 'dev';      // the same source on both sides (vite.config.js)
-const RULES = ['mode', 'tour', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'cards', 'moments', 'replays', 'fistsOnly', 'weapons', 'apart', 'stopMotion'];
+const RULES = ['mode', 'tour', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'cards', 'moments', 'kits', 'replays', 'fistsOnly', 'weapons', 'apart', 'stopMotion'];
 export { cleanName };
 const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 

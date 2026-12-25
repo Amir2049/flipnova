@@ -9,7 +9,7 @@ await page.waitForFunction(() => window.MIZAN?.ready, null, { timeout: 180000 })
 const only = arg('chars', '');
 const res = await page.evaluate(async (only) => {
   const { CHARACTERS } = await import('/src/game/assets.js'), G = MIZAN.game, out = [];
-  MIZAN.manual(true); G.settings.mode = 'elimination';
+  MIZAN.manual(true); G.settings.mode = 'elimination'; G.settings.kits = false;
   for (const c of only ? only.split(',') : Object.keys(CHARACTERS)) {
     MIZAN.start([{ char: c, dev: 'v0' }, { char: 'titan', dev: 'v1' }]); MIZAN.skipIntro(); MIZAN.step(2);
     for (const it of [...G.items.list]) if (it.kind !== 'bomb') G.items.remove(it);
