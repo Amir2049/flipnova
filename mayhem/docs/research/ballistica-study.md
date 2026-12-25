@@ -156,5 +156,5 @@ Files are in `bascenev1lib/game/`.
 
 ## 9. The rest of a fight (2026-12-25, for 11.3)
 - Shatter: a frozen spaz breaks when an impulse on a body passes a limit; `DoFlyPress` adds 25 to `fly_power_` a press, which fades and pushes along the torso's own up, so whoever lies flat sinks; a flying spaz is held in one plane until he is dead.
-- `powerupbox.py`: 8 s between drops, a box flashes in its last 2.5 s and goes after 8; `POWERUP_WEAR_OFF_TIME` 20 s, warning 2 s before. `spaz.py`: the shield decays, the curse is 5 s.
+- `powerupbox.py`: 8 s between drops, a box starts to flash after 5.5 s and goes after 7 (ours lies there for 8); `POWERUP_WEAR_OFF_TIME` 20 s, warning 2 s before. `spaz.py`: the shield decays, the curse is 5 s.
 - `bomb.py` `Blast`: scorch, light, distortion and a set of pieces for each kind. Epic mode: the same rules, half the clock. What we did with each: `docs/specs/2026-12-25-port-the-rest-design.md`.
