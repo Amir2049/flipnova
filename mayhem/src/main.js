@@ -1,8 +1,5 @@
 import './net/detmath.js';     // first: every later module sees the same Math on every browser
-import '@fontsource/lilita-one/400.css';
-import '@fontsource/nunito/700.css';
-import '@fontsource/nunito/800.css';
-import '@fontsource/nunito/900.css';
+import './ui/fonts.css';
 import './ui/style.css';
 import { chooseLite } from './render/lite.js';
 import { Game } from './game/game.js';

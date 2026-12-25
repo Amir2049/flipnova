@@ -677,3 +677,6 @@ The owner: "keep porting, why only a part?". Ice that breaks, boxes in sets, war
 
 ## 11.4: FEWER THINGS TO CHOOSE FROM (2026-12-25)
 The owner: "what is copied, what is missing, and which modes do we not need?" Every mode measured with bots under one ruler. The list of fights went from eleven to eight and the mini games from twenty to seventeen; SLOW MOTION is a switch on any fight; LAST STAND took the place of ONSLAUGHT. No rules were thrown away. Counts of what comes from Ballistica, the verdict on every mode, and what is not known: `docs/specs/2026-12-25-copied-and-modes-design.md`.
+
+## 12.0: TWO FRIENDS AND A BELT (2026-12-25)
+The owner: "rate the modes honestly, find the main direction, do it, publish it smaller." The direction: a funny fight for you and a friend, for one belt. Two big buttons on the title, alone or with a friend; 2 VS 2 with a friend is a title fight and the one with more knock-outs wears the belt; KO RUSH and COLOSSUS left the menus. Verdict: in; nothing was added to a fight. Marks, review, sizes and what is not known: `docs/specs/2026-12-25-two-and-a-belt-design.md`.

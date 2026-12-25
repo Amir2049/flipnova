@@ -2,7 +2,7 @@
 // packed with KHR_meshopt_compression (meshoptimizer, MIT). Nothing changes type: what comes out of the loader has the same
 // attributes as before, rounded to less than half a millimetre, so the code that cuts and joins bodies sees the same models.
 //   node tools/squeeze.mjs dist/models      packs a folder in place
-import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { MeshoptEncoder as E } from 'meshoptimizer/encoder';
+import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import os from 'os'; import crypto from 'crypto'; import { lighten } from './lite.mjs'; import { MeshoptEncoder as E } from 'meshoptimizer/encoder';
 const COMPS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, TYPES = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, GRID = 0.0005;
 const pad = (n) => (n + 3) & ~3;
 
@@ -39,7 +39,14 @@ export async function squeeze(buf) {
   let js = Buffer.from(JSON.stringify(J)); js = Buffer.concat([js, Buffer.alloc(pad(js.length) - js.length, 32)]); const h = Buffer.alloc(20), b = Buffer.alloc(8); h.write('glTF'); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + js.length + at, 8); h.writeUInt32LE(js.length, 12); h.write('JSON', 16); b.writeUInt32LE(at, 0); b.write('BIN\0', 4);
   return zlib.gzipSync(Buffer.concat([h, js, b, ...parts]), { level: 9 });      // the site sends .glb as it is, so the file is zipped itself (assets.js opens it)
 }
+/** how many of its triangles a model of the full picture keeps: what is left out moves the surface by 1 to 2 cm on an island and by 1 or 2 mm on a body, the shading stays (docs/specs/2026-12-25-two-and-a-belt-design.md). The light ones (lite/) are thin already */
+const KEEP = { arena: 0.42, props: 0.3, world_props: 0.4, cast: 0.38, maps: 0.42 };
+/** f: the file's name inside models/. Thinned, packed and zipped; done once a model, kept in the machine's temporary folder */
+export async function packed(f, buf) {
+  const k = f.startsWith('lite/') ? 0 : KEEP[f.split(/[/.]/)[0]] || 0, name = crypto.createHash('sha256').update(fs.readFileSync(import.meta.filename)).update(fs.readFileSync(path.join(import.meta.dirname, 'lite.mjs'))).update(f).update(buf).digest('hex').slice(0, 24), at = path.join(os.tmpdir(), 'mayhem-models', name);
+  if (fs.existsSync(at)) return fs.readFileSync(at); const o = await squeeze(k && buf[0] !== 0x1f ? (await lighten(buf, k, true)).out : buf); fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at + '.' + process.pid, o); fs.renameSync(at + '.' + process.pid, at); return o;
+}
 /** old models nobody loads any more stay behind */
 export const OLD = /^models\/(proto\/|titan\.glb|relampago\.glb)/;
-export async function squeezeDir(dir) { let a = 0, b = 0, n = 0; for (const f of fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.glb')).sort()) { const p = path.join(dir, f); if (OLD.test('models/' + f)) { fs.rmSync(p); continue; } const s = fs.readFileSync(p), o = await squeeze(s); fs.writeFileSync(p, o); a += s.length; b += o.length; n++; } return `${n} models: ${(a / 1e6).toFixed(1)} MB -> ${(b / 1e6).toFixed(1)} MB`; }
+export async function squeezeDir(dir) { let a = 0, b = 0, n = 0; for (const f of fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.glb')).sort()) { const p = path.join(dir, f); if (OLD.test('models/' + f)) { fs.rmSync(p); continue; } const s = fs.readFileSync(p), o = await packed(f, s); fs.writeFileSync(p, o); a += s.length; b += o.length; n++; } return `${n} models: ${(a / 1e6).toFixed(1)} MB -> ${(b / 1e6).toFixed(1)} MB`; }
 if (process.argv[1] && import.meta.filename === path.resolve(process.argv[1])) console.log(await squeezeDir(process.argv[2]));

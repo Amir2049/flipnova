@@ -67,12 +67,12 @@ export const SLOW = 0.5, SLOW_ROUNDS = 2;
 /** the modes where the last one (or the last team) standing takes the round */
 export const STAND = new Set(['elimination', 'teambrawl', 'classic', 'epic', 'sky']);
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
-/** the fights on the menus: eight, each a different way to fight. rounds: never more than this many to win a match.
- *  The rest of MODES stays: the mini games are made of them, and their numbers are places in MODE_KEYS. Why these eight, with
- *  the measurements: docs/specs/2026-12-25-copied-and-modes-design.md. SLOW MOTION (settings.slow) is a switch on any of them */
+/** the fights on the menus. The game is two people and a belt (BRAWL alone, 2 VS 2 with a friend); four more are a change from it. rounds: never more than this many to win a match.
+ *  The rest of MODES stays: the mini games are made of them, and their numbers are places in MODE_KEYS. Why these, with
+ *  the marks each mode got: docs/specs/2026-12-25-two-and-a-belt-design.md. SLOW MOTION (settings.slow) is a switch on any of them */
 export const FIGHTS = [
-  { k: 'elimination', icon: '🥊', color: '#ff5a4a' }, { k: 'teambrawl', icon: '🤝', color: '#4fa8ff' }, { k: 'classic', icon: '👊', color: '#ff8a3a' }, { k: 'sky', icon: '🪽', color: '#9ad8ff' }, { k: 'deathmatch', icon: '💥', color: '#ffb02e', rounds: 1 }, { k: 'colossus', icon: '🗿', color: '#c46aff', rounds: 1 },
-  { k: 'laststand', icon: '🛡️', color: '#4ad15a', rounds: 1 }, { k: 'giantroad', icon: '🏔️', color: '#e07a3a', rounds: 1 },
+  { k: 'elimination', icon: '🥊', color: '#ff5a4a' }, { k: 'teambrawl', icon: '🤝', color: '#4fa8ff' }, { k: 'classic', icon: '👊', color: '#ff8a3a' },
+  { k: 'laststand', icon: '🛡️', color: '#4ad15a', rounds: 1 }, { k: 'sky', icon: '🪽', color: '#9ad8ff' }, { k: 'giantroad', icon: '🏔️', color: '#e07a3a', rounds: 1 },
 ];
 // THE FIGHT (elimination, 'BRAWL') is the game; the other FIGHTS and the MINI GAMES (minis.js) are one press behind it.
 // Online, opts.mode is a place in MODE_KEYS, -1 = the mini games, -2 = the GIANT ROAD.

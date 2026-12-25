@@ -554,3 +554,8 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 .stepnew { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px auto 2px; padding: 8px 18px; width: fit-content; max-width: 92%; background: #ffd23a; color: #3a2418; border-radius: 16px; box-shadow: 0 4px 0 #c98f12; text-align: left; animation: stepnew .5s cubic-bezier(.2,1.6,.4,1) .5s both; }
 .stepnew i { font-style: normal; font-size: 30px; } .stepnew small { display: block; font-size: 11px; letter-spacing: .06em; opacity: .75; } .stepnew b { margin-right: 8px; }
 @keyframes stepnew { from { transform: scale(.4); opacity: 0; } }
+
+/* the title: alone or the two of you, side by side and just as big */
+.heroes { display: flex; gap: 16px; } .heroes .btn.hero { min-width: 330px; font-size: 34px; } .btn.hero.pals { --bg: #3d8bff; } .btn.hero.pals.focus, .btn.hero.pals:hover { --bg: #5a9dff; } .beltmenu .heroes + .brow .btn { font-size: 21px; padding: 9px 26px 12px; }
+@media (max-height: 500px) { .heroes { gap: 10px; } .heroes .btn.hero { min-width: 215px; font-size: 22px; padding: 11px 16px 15px; } .beltmenu .heroes + .brow { margin-top: 3px; } .beltmenu .heroes + .brow .btn { font-size: 15px; padding: 6px 16px 9px; } }
+@media (max-width: 620px) { .heroes { flex-direction: column; gap: 8px; } }

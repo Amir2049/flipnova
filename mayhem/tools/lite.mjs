@@ -6,7 +6,8 @@ const COMPS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, TYPES = { 5120
 /** triangles a file may keep, and the least a single piece is left with */
 const BUDGET = { cast: 7000, maps: 6500, arena: 34000, props: 12000, world_props: 5000 }, LEAST = 40;
 
-export async function lighten(buf, budget) {
+/** budget: triangles, or with `part` the share of them that stays */
+export async function lighten(buf, budget, part = false) {
   await M.ready; const jl = buf.readUInt32LE(12), J = JSON.parse(buf.toString('utf8', 20, 20 + jl)), bin = buf.subarray(28 + jl, 28 + jl + buf.readUInt32LE(20 + jl));
   const view = (a) => { const A = J.accessors[a], V = J.bufferViews[A.bufferView], n = COMPS[A.type], T = TYPES[A.componentType], row = n * T.BYTES_PER_ELEMENT, st = V.byteStride || row, at = (V.byteOffset || 0) + (A.byteOffset || 0), out = new Uint8Array(A.count * row); for (let i = 0; i < A.count; i++) out.set(bin.subarray(at + i * st, at + i * st + row), i * row); return { A, n, T, d: new T(out.buffer), norm: !!A.normalized }; };
   const scaleOf = (mi) => { const n = J.nodes.find((x) => x.mesh === mi); return Math.max(...(n?.scale || [1, 1, 1])); };
@@ -16,7 +17,7 @@ export async function lighten(buf, budget) {
     return { p, at, idx, count, pos, X, w, s: scaleOf(mi), W: [0.35, 0.35, 0.35, ...(C ? Array(C.n).fill(0.25) : [])] };
   }));
   const cut = (q, err) => { if (q.idx.length / 3 <= LEAST) return q.idx; const least = Math.min(q.idx.length, LEAST * 3), e = err / q.s; const [i] = M.simplifyWithAttributes(q.idx, q.pos, 3, q.X, q.w, q.W.map((w) => w * e * 6), null, least, e, ['ErrorAbsolute', 'Prune']); return i.length ? i : q.idx; };
-  let lo = 1e-4, hi = 0.6, best = null; const total = P.reduce((s, q) => s + q.idx.length / 3, 0);
+  let lo = 1e-4, hi = 0.6, best = null; const total = P.reduce((s, q) => s + q.idx.length / 3, 0); if (part) budget *= total;
   for (let k = 0; k < 14; k++) { const e = Math.sqrt(lo * hi), r = P.map((q) => cut(q, e)), t = r.reduce((s, i) => s + i.length / 3, 0); if (t > budget) lo = e; else { hi = e; best = { r, t, e }; } }
   const parts = [], views = [], acc = []; let at = 0; const old = J.accessors, put = (d, o, target) => { const b = new Uint8Array(d.buffer, d.byteOffset, d.byteLength); views.push({ buffer: 0, byteOffset: at, byteLength: b.length, ...(target ? { target } : {}) }); parts.push(Buffer.from(b), Buffer.alloc(pad(b.length) - b.length)); at += pad(b.length); acc.push({ ...o, bufferView: views.length - 1 }); return acc.length - 1; };
   P.forEach((q, n) => {

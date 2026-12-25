@@ -2,12 +2,13 @@
 // arena's machine does, in one line and one picture, before the round. Rules: modes.js, venues.js, machines.js.
 import { MODES, MODE_KEYS, FIGHTS, SLOW_ROUNDS } from '../game/modeCatalog.js';
 import { TEAM_NAMES } from '../game/modes.js';
+import { MINI_KEYS } from '../game/minis.js';
 import { VENUES } from '../game/venues.js';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const ICON = { ring: '🥊', station: '🚂', yard: '🏗️', pinball: '🎯', bull: '🐂', ship: '🏴‍☠️', factory: '🟥', sky: '🪽', gran: '🏝️' }, OLD = { name: 'THE CLAY ISLAND', rule: 'Mushrooms throw you up, the ropes throw you back, the bridges are narrow', color: '#4ad15a' };
 /** round wins that end a match, and lives a round. One place, so that the title, the lobby and a room online say the same */
 export const FIGHT = { rounds: 3, lives: 2 };
-export const fightAt = (i) => MODE_KEYS.indexOf(FIGHTS[(i + FIGHTS.length) % FIGHTS.length].k);
+const PARTY = { k: 'minis', icon: '🎲', color: '#4fb8ff', label: 'MINI GAMES', short: `${MINI_KEYS.length} short games, another one every round` };
 
 export const fightUi = {
   /** the numbers of a fight: how many rounds win it, how many lives */
@@ -26,19 +27,16 @@ export const fightUi = {
   /** 2 VS 2 with a friend: the lobby of this screen, or a room online, already set to it */
   duoLobby() { this.lobbyOpts.mode = MODE_KEYS.indexOf('teambrawl'); this.lobbyOpts.apart = false; this.lobby(); },
   duoRoom() { this.g.net.setOpts({ mode: MODE_KEYS.indexOf('teambrawl'), apart: false }); this.onlineRoom(); },
-  /** the other two buttons: everybody for himself again, if 2 VS 2 was chosen last */
-  allLobby() { const O = this.lobbyOpts; if (O.mode === MODE_KEYS.indexOf('teambrawl')) O.mode = fightAt(0); this.lobby(); },
-  allRoom() { const N = this.g.net; if (N.duo) N.setOpts({ mode: fightAt(0) }); this.onlineRoom(); },
-  /** every fight with its line */
+  /** a change from the belt: the mini games and the other fights. BRAWL is the big button of the title */
   fightsScreen() {
     const L = this.layers.album; L.innerHTML = ''; const p = el('div', 'panel gamespanel fights'), grid = el('div', 'ggrid'), cards = [];
-    for (const F of FIGHTS) { const b = el('button', 'gcard', `<i>${F.icon}</i><span><b>${MODES[F.k].label}</b><small>${MODES[F.k].short}</small></span>`); b.style.setProperty('--tc', F.color); b.onclick = () => { this.g.audio.resume(); this.g.audio.play('ui_click'); if (F.k === 'giantroad') { this.layers.album.classList.remove('on'); this.whole(() => this.roadScreen(this.g.road.next)); } else this.startFight(F.k, this.lobbyOpts.slow); }; b.onmouseenter = () => { if (this.nav) { this.nav.i = cards.indexOf(b); this._focus(); } }; grid.append(b); cards.push(b); }
-    const row = el('div', 'row-btns'), back = this.button('◀ BACK', () => this.title(), 'small'), slow = this.button(this.slowWord(this.lobbyOpts.slow), () => { const O = this.lobbyOpts; O.slow = !O.slow; slow.textContent = this.slowWord(O.slow); }, 'small'); row.append(back, slow); p.append(el('h2', '', 'MORE FIGHTS'), grid, row); L.append(p); this.mode = 'album'; this.show('album', 'title'); this.layers.title.classList.remove('on'); this.setNav([...cards, back, slow], 2);
+    for (const F of [PARTY, ...FIGHTS.slice(1)]) { const M = MODES[F.k] || F, b = el('button', 'gcard', `<i>${F.icon}</i><span><b>${M.label}</b><small>${M.short}</small></span>`); b.style.setProperty('--tc', F.color); b.onclick = () => { this.g.audio.resume(); this.g.audio.play('ui_click'); if (F === PARTY) { this.layers.album.classList.remove('on'); this.startMinis(); } else if (F.k === 'giantroad') { this.layers.album.classList.remove('on'); this.whole(() => this.roadScreen(this.g.road.next)); } else this.startFight(F.k, this.lobbyOpts.slow); }; b.onmouseenter = () => { if (this.nav) { this.nav.i = cards.indexOf(b); this._focus(); } }; grid.append(b); cards.push(b); }
+    const row = el('div', 'row-btns'), back = this.button('◀ BACK', () => this.title(), 'small'), slow = this.button(this.slowWord(this.lobbyOpts.slow), () => { const O = this.lobbyOpts; O.slow = !O.slow; slow.textContent = this.slowWord(O.slow); }, 'small'); row.append(back, slow); p.append(el('h2', '', 'MORE GAMES'), grid, row); L.append(p); this.mode = 'album'; this.show('album', 'title'); this.layers.title.classList.remove('on'); this.setNav([...cards, back, slow], 2);
   },
   /** before a round: where it is, and what that place does to you */
   arenaCard(r) {
     const g = this.g, id = g.arena.mapId, V = VENUES[id] || (id === 'gran' ? OLD : null), K = MODES[g.settings.mode], M = g.match; if (!V) return false; this.cardEl?.remove(); const E = (this.cardEl = el('div', 'minicard arena')); E.style.setProperty('--tc', V.color); const need = g.settings.roundsToWin;
-    E.innerHTML = `<div class="mc"><i>${ICON[id]}</i><div><small></small><b>${V.name}</b><p>${V.rule}</p></div></div>`; const top = need > 1 ? [...M.wins].filter(([, n]) => n >= need - 1).map(([f]) => f) : [], s = E.querySelector('small'); s.textContent = r > 1 && top.length && !M.rules.coop ? `MATCH POINT: ${top.map((f) => f.name).join(', ')}` : r > 1 ? `ROUND ${r}` : K.label === 'BRAWL' && M.title ? 'TITLE FIGHT · LAST ONE STANDING WINS THE ROUND' : `${K.label} · ${K.short.toUpperCase()}`; if (r > 1 && top.length) s.className = 'mp';
+    E.innerHTML = `<div class="mc"><i>${ICON[id]}</i><div><small></small><b>${V.name}</b><p>${V.rule}</p></div></div>`; const top = need > 1 ? [...M.wins].filter(([, n]) => n >= need - 1).map(([f]) => f) : [], s = E.querySelector('small'); s.textContent = r > 1 && top.length && !M.rules.coop ? `MATCH POINT: ${top.map((f) => f.name).join(', ')}` : r > 1 ? `ROUND ${r}` : K.label === 'BRAWL' && M.title ? 'TITLE FIGHT · LAST ONE STANDING WINS THE ROUND' : M.two ? 'TITLE FIGHT · YOU TWO AGAINST THEM' : `${K.label} · ${K.short.toUpperCase()}`; if (r > 1 && top.length) s.className = 'mp';
     if (r > 1 && !M.rules.coop) E.append(this._board()); this.layers.hud.append(E); this.bannerT = 0; if (this.bannerEl) this.bannerEl.style.display = 'none'; this.countdown = M.introT; return true;
   },
   /** what a lobby or a room says about the chosen game */

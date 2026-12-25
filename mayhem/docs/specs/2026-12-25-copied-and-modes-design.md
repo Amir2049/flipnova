@@ -45,7 +45,7 @@ is played well, so the numbers were read together with what the game is.
 | KING OF THE RING | 85 | 21 | 2 % | 7 % | **off**: all three rounds ran two minutes to the clock; as a mini game it is over in 40 s |
 | FEED THE BEAST | 65 | 29 | 1 % | 11 % | **off**: it is a mini game already, and shorter there |
 
-Eight fights instead of eleven; they fit a phone without scrolling.
+Eight fights instead of eleven; they fit a phone without scrolling. (12.0: KO RUSH and COLOSSUS went too, see `2026-12-25-two-and-a-belt-design.md`.)
 
 **Mini games: seventeen instead of twenty.** Off the list: FREEZE TAG (31 % quiet, 7 flights a minute), JUMP THE PIN (a third of the falls are nobody's doing, 29 % waiting),
 CATCH THE FLIES (GEM RUSH once more, with fewer flights). BOMB RAIN has the fewest flights of all but stays: it is about dodging. What was won in the three still counts.

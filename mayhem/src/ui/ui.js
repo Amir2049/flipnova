@@ -27,6 +27,7 @@ import { clubUi } from './clubUi.js';
 import { roadUi } from './roadUi.js';
 import { workshopUi } from './workshopUi.js';
 import { beltUi } from './beltUi.js';
+import { pairFight, pairUp } from '../game/belt.js';
 import { miniUi } from './miniUi.js';
 import { fightUi, FIGHT } from './fightUi.js';
 import { Announcer } from './announcer.js';
@@ -197,7 +198,7 @@ export class UI {
       <b class="hh">YOUR HANDS</b> Three <b>punches</b> in a row end in your fighter's finisher; punches hit harder at a run. <b>Grab</b>, run, press again to <b>throw</b>; punch to break free. <b>Jump, then jump again at the top</b> to <b>slam</b>. <b>PUNCH in the air</b> while you run: a <b>dropkick</b>; miss and you lie there. When your ring glows, <b>hold PUNCH</b> and let go: your <b>big move</b>.<br>
       <b class="hh">EVERYBODY IS DIFFERENT</b> In the fight each fighter has <b>his own PUNCH</b> (some throw things: the dots at your feet are what you have left), <b>his own quick move</b> on the <b>TAUNT</b> button, a big move, and something only he can do. Read his card when you choose him.<br>
       <b>The edge</b>: awake hands catch it. <b>JUMP</b> climbs, <b>PUNCH</b> pulls down whoever stands over you.<br>
-      <b>2 VS 2</b>: throw your mate at them. Both <b>TAUNT</b> side by side: a <b>high five</b> heals you both.<br>
+      <b>With a friend</b>: you two against two of them, for the same <b>belt</b>; the one with more knock-outs wears it. Throw your mate at them. Both <b>TAUNT</b> side by side: a <b>high five</b> heals you both.<br>
       <b>Out?</b> You come back as a ghost and drop pies on them.<br><br>
       <kbd>Keyboard A</kbd> ${KB_LAYOUTS.kbA.help}<br><kbd>Keyboard B</kbd> ${KB_LAYOUTS.kbB.help}<br>
       <kbd>Gamepad</kbd> Stick move · A jump · X punch · Y grab · B bomb · LB quick move · Start pause
@@ -333,7 +334,7 @@ export class UI {
     });
     if (players.length < 2 && !road) { const { char: ck, pal } = look(); players.push({ name: 'BOT', charKey: ck, palette: charDef(ck).palettes[pal], pal, color: PLAYER_COLORS[1], isBot: true }); }
     this.g.settings.apart = !!this.lobbyOpts.apart; this.g.practice = false; if (road) { this.g.settings.party = false; this.g.settings.slow = false; this.g.settings.mode = 'giantroad'; } else if (this.lobbyOpts.mode === -1) { this.g.newParty(this.g.minis.fresh ? 'gems' : null); this.g.settings.lives = 1; this.g.settings.roundsToWin = this.lobbyOpts.stars; } else this.fightSet(MODE_KEYS[this.lobbyOpts.mode], this.lobbyOpts.rounds, this.lobbyOpts.lives, this.lobbyOpts.slow); this.g.settings.boss = this.lobbyOpts.boss; if (road) { this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = 1; }
-    this.g.startMatch(players);
+    const two = this.lobbyOpts.mode === MODE_KEYS.indexOf('teambrawl') && joined.length === 2 && !this.lobbyOpts.apart ? pairFight(this.g.belt) : null; this.g.startMatch(two ? pairUp(players, two) : players, { two });
     this.mode = 'match';
     this.nav = null;
     this.show('hud');
@@ -512,7 +513,8 @@ export class UI {
     if (this.g.attract) return;
     const R = m.result || {}; this.layers.hud.classList.toggle('over', !!R.how);
     if (this._quiet()) { for (const o of this.toasts || []) o.t.remove(); if (this.twistEl) this.twistEl.style.visibility = 'hidden'; }
-    if (R.team !== undefined && !this.g.mini) this.banner(this.teamWins(R.team), hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
+    if (m.two && this.beltBanner()) { /* two friends and the belt */ }
+    else if (R.team !== undefined && !this.g.mini) this.banner(this.teamWins(R.team), hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
     else if (R.boss !== undefined) this.banner(R.won ? 'GIANT DOWN!' : 'HE GOT AWAY', R.won ? '#7ee07a' : '#e8473a', R.won ? `${R.left} seconds left` : `${R.rest} clay left on him`, 3);
     else if (R.coop) this.banner(R.won ? 'VICTORY!' : 'GAME OVER', R.won ? '#7ee07a' : '#e8473a', `score ${R.score}`, 3);
     else if (w && this.beltBanner(w)) { /* a title fight says what it was about */ }

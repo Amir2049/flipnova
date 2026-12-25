@@ -39,7 +39,7 @@ import { ModeWorld } from './modeWorld.js';
 import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
 import { Workshop } from './workshop.js';
-import { Belt, TOUR, passBelt } from './belt.js';
+import { Belt, TOUR, passBelt, wearerOf } from './belt.js';
 import { Belly } from './belly.js';
 import { BeltMesh } from './beltMesh.js';
 import { CHARACTERS } from './assets.js';
@@ -216,7 +216,7 @@ export class Game {
 
   // ------------------------------------------------------------------ match setup
   /** players: [{ name, charKey, palette, color, device | null, isBot, skill }] */
-  startMatch(players, { attract = false, carry = null, training = false, title = false } = {}) {
+  startMatch(players, { attract = false, carry = null, training = false, title = false, two = null } = {}) {
     this.training?.dispose(); this.training = training ? new Training(this) : null;
     if (this.settings.party && !training) { if (!isMini(this.settings.mini)) this.newParty(); this.settings.mode = MINIS[this.settings.mini].mode; } else this.settings.mini = null;
     const mini = MINIS[this.settings.mini] || null; this.mini = mini;
@@ -238,7 +238,7 @@ export class Game {
       return f;
     });
     // carry: what a party keeps from one mini game to the next (stars, round number, totals for the awards)
-    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, played: carry?.played || [], hand: carry?.hand || new Map(), state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title, duo: !!duo && players.filter((p, i) => !p.isBot && duo[i] === 0).length === 2 }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
+    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, played: carry?.played || [], hand: carry?.hand || new Map(), state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title, two: (carry?.two ?? two) || null, duo: !!duo && players.filter((p, i) => !p.isBot && duo[i] === 0).length === 2 }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
     this.mode = 'match';
     if (!carry) this.hype.newMatch();
     if (!attract) this.ui?.buildHUD?.(players);          // before the round: its banner lives in the HUD
@@ -440,7 +440,7 @@ export class Game {
   /** PARTY: every round is a different mini game on its own map; stars carry over between them */
   _nextParty(key = null) {
     const m = this.match; if (this.settings.party && isMini(key)) { this.settings.mini = key; this.settings.mode = MINIS[key].mode; }      // (COLOSSUS stays itself and changes the map)
-    this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist, played: m.played, title: m.title, hand: m.hand } });
+    this.startMatch(m.players, { carry: { round: m.round, wins: new Map([...m.wins].map(([f, w]) => [f.slot, w])), tot: m.tot, lastKos: m.lastKos, lastPicker: m.lastPicker, lastTwist: m.lastTwist, played: m.played, title: m.title, two: m.two, hand: m.hand } });
   }
 
   /** before a round of the fight: everybody takes a card; every other round from the third has a rule of its own, and it is known before you choose */
@@ -495,11 +495,19 @@ export class Game {
 
   /** the match is won: the belt goes to the winner, on his body before the crowd is quiet (belt.js) */
   _beltTo(w, res) {
-    const m = this.match; if (this.mini) { const c = champion(m.wins, this.settings.roundsToWin); if (!c) return; w = c[0]; } const solo = w && !res.coop && (res.team === undefined || this.mini); if (!solo || m.wins.get(w) < this.settings.roundsToWin) return; const P = m.players[w.slot]; let b = m.belt || null;
+    const m = this.match; if (m.two && res.team !== undefined) { this._beltForTwo(res.team); return; } if (this.mini) { const c = champion(m.wins, this.settings.roundsToWin); if (!c) return; w = c[0]; } const solo = w && !res.coop && (res.team === undefined || this.mini); if (!solo || m.wins.get(w) < this.settings.roundsToWin) return; const P = m.players[w.slot]; let b = m.belt || null;
     if (m.title) { m.beltNews = this.belt.finish(!w.isBot ? 'me' : { name: P.name, key: w.charKey, pal: P.pal, friend: P.friend }, TOUR.includes(this.arena.mapId) ? this.arena.mapId : undefined); b = { seat: w.slot, n: w.isBot ? this.belt.rival.n : this.belt.n }; }
     else { const people = this.net?.on ? this.net.slots.length : this.fighters.filter((f) => !f.isBot).length; if (people < 2) return; b = passBelt(b, w.isBot ? null : w.slot); if (this.net?.on) this.net.belt = b; else this.couch = b; }
     const new_ = b && (b.seat !== m.belt?.seat || b.n !== m.belt?.n); m.belt = b; m.players = m.players.map((p, i) => ({ ...p, belt: b?.seat === i ? b.n : undefined })); if (!new_) return;
     this.beltMesh.put(this.fighters.find((f) => f.slot === b.seat), b.n); this.audio.play('bell', { vol: 0.8 }); this.log('belt', { to: w.name, n: b.n });
+  }
+
+  /** 2 VS 2 for the belt: whoever of the two knocked out more wears it. The device that started the match has its belt at stake; the friend's own belt gains by a win and loses nothing */
+  _beltForTwo(team) {
+    const m = this.match, T = m.two, side = this.fighters.filter((f) => f.team === team); if (Math.max(...side.map((f) => m.wins.get(f))) < this.settings.roundsToWin) return;
+    const won = team === 0, men = side.filter((f) => !f.isBot), stage = TOUR.includes(this.arena.mapId) ? this.arena.mapId : undefined, away = this.net?.on && this.net.me > 0, seat = won ? wearerOf((men.length ? men : side).map((f) => f.slot), m.tot) : this.fighters.findIndex((f) => f.team === 1 && f.charKey === T.rival.key), b = { seat: Math.max(0, seat), n: won ? (T.mine ? T.n + 1 : 0) : T.rival.n };
+    m.beltNews = won || !away ? this.belt.finish(won ? 'me' : T.rival, stage, T.rival) : { kind: 'missed', rival: T.rival, by: T.rival, was: 0, n: 0 }; Object.assign(m.beltNews, { two: true, wearer: b.seat, away: !!away });
+    m.belt = b; m.players = m.players.map((p, i) => ({ ...p, belt: b.seat === i ? b.n : undefined })); this.beltMesh.put(this.fighters.find((f) => f.slot === b.seat), b.n); this.audio.play('bell', { vol: 0.8 }); this.log('belt', { to: this.fighters[b.seat].name, n: b.n });
   }
 
   // ------------------------------------------------------------------ modes (modes.js)

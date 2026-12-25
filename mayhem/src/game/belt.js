@@ -37,9 +37,12 @@ export class Belt {
   get stage() { return TOUR[this.d.fights % TOUR.length]; }
   has(c) { return this.d.beat.includes(c); }
   /** who stands between you and the belt: a friend's fighter from his link, the next challenger, or the one who wears it */
-  get rival() { const d = this.d; if (d.dare) return d.dare; if (!d.mine) return d.holder; if (!d.next) { d.next = this._pick(); this.save(); } return d.next; }
+  get rival() { return this.d.dare || this.foe; }
+  /** the same without a friend's challenge: that one is between the two of you, not for a fight in pairs */
+  get foe() { const d = this.d; if (!d.mine) return d.holder; if (!d.next) { d.next = this._pick(); this.save(); } return d.next; }
   /** whose parts you would win: nobody's when they are yours already */
-  get prize() { const c = partOf(this.rival.key, 'h'); return START.includes(c) || this.has(c) || this.open?.(c) ? null : c; }
+  get prize() { return this.prizeOf(this.rival); }
+  prizeOf(r) { const c = partOf(r.key, 'h'); return START.includes(c) || this.has(c) || this.open?.(c) ? null : c; }
   _pick() {
     const last = this.d.faces.at(-1)?.key, c = LADDER.find((k) => !this.has(k) && !this.open?.(k) && k !== last); if (c) return who({ name: charDef(c).name, key: c, pal: 0 });
     const b = botLook(this.rnd, last ? [last] : []); return who({ name: charDef(b.char).name, key: b.char, pal: b.pal });
@@ -57,8 +60,8 @@ export class Belt {
    * the fight is over. winner: 'me', the one who won ({ name, key, pal, friend }), or null for nobody.
    * Returns { kind: 'won' | 'kept' | 'lost' | 'missed', n, was, rival, by, part, strap, record }
    */
-  finish(winner, stage = this.stage) {
-    const d = this.d, rival = this.rival, prize = this.prize, was = d.n, wasMine = d.mine, wasStrap = strapOf(d.n); d.fights++; const N = { rival, by: null, part: null, strap: null, record: false, was, stage, stamp: null, world: false };
+  finish(winner, stage = this.stage, against = null) {
+    const d = this.d, rival = against || this.rival, prize = this.prizeOf(rival), dare = against ? d.dare : null, was = d.n, wasMine = d.mine, wasStrap = strapOf(d.n); d.fights++; const N = { rival, by: null, part: null, strap: null, record: false, was, stage, stamp: null, world: false };
     if (winner === 'me') {
       d.lost = 0; if (wasMine) d.n++; else { d.mine = true; d.n = 0; d.got++; d.faces = []; } d.faces = [...d.faces, rival].slice(-TITLE.plates);
       if (!d.tour.includes(stage)) { d.tour.push(stage); N.stamp = stage; N.world = d.tour.length === TOUR.length; }
@@ -68,7 +71,7 @@ export class Belt {
       const w = who({ ...winner, n: 0 }) || rival; d.lost++; N.by = w; N.kind = wasMine ? 'lost' : 'missed'; const same = (a) => a.name === w.name && a.key === w.key;
       d.holder = same(rival) ? { ...rival, n: Math.min(999, rival.n + (rival === d.next ? 0 : 1)) } : w; d.mine = false; d.n = 0; d.faces = []; d.next = null;
     }
-    d.dare = null; N.n = d.n; this.save(); return N;
+    d.dare = dare; N.n = d.n; this.save(); return N;
   }
   /** the link you send: you, your fighter, and how often you have defended it */
   code(name, key, pal) { return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([cleanName(name), key, pal, this.d.n])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -81,6 +84,18 @@ export class Belt {
   }
   refuse() { this.d.dare = null; this.save(); }
 }
+
+/** THE BELT FOR TWO: what two friends fight for in 2 VS 2. Made on the device that starts the match and sent to the other one, so both see the same two bots */
+export const pairFight = (B) => { const r = B.foe; return { rival: { name: r.name, key: r.key, pal: r.pal, n: r.n }, mine: B.mine, n: B.n, level: B.level, easy: B.easy }; };
+/** from another device: only what we know, in bounds */
+export const cleanPair = (v) => { const r = who(v?.rival); return r ? { rival: r, mine: !!v.mine, n: int(v.n, 999), level: clamp(Number(v.level) || 0.4, 0.2, 0.94), easy: clamp(Number(v.easy) || 0, 0, 1) } : null; };
+/** puts the two of them into the bots' seats and the belt on whoever has it */
+export const pairUp = (players, T) => {
+  const first = players.findIndex((p) => p.isBot), me = players.findIndex((p) => !p.isBot), R = T.rival, out = players.map((p, i) => (p.isBot ? { ...p, belt: undefined, easy: T.easy, skill: i === first ? T.level : clamp(T.level - 0.1, 0.2, 0.9) } : { ...p, belt: undefined }));
+  if (first >= 0) out[first] = { ...out[first], name: R.name, charKey: R.key, palette: charDef(R.key).palettes[R.pal], pal: R.pal, belt: T.mine ? undefined : R.n }; if (T.mine && me >= 0) out[me].belt = T.n; return out;
+};
+/** the one with more knock-outs wears it (a tie: who joined first). tot: seat -> { kos } */
+export const wearerOf = (seats, tot) => seats.reduce((a, s) => ((tot.get(s)?.kos || 0) > (tot.get(a)?.kos || 0) ? s : a));
 
 /** several people in one room, or on one couch: the belt stays among them. b: { seat, n } or null; seat: the person who won, or null (a bot, a draw, a team: nobody took it from anybody) */
 export function passBelt(b, seat) { if (seat === null || seat === undefined) return b; return b?.seat === seat ? { seat, n: b.n + 1 } : { seat, n: 0 }; }
