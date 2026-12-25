@@ -671,3 +671,6 @@ The owner: "make the characters have things". Thirteen attacks on PUNCH, thirtee
 
 ## 11.2: BODIES WITH A WEIGHT OF THEIR OWN (2026-12-25)
 The owner: "port all the feel". Read in Ballistica's source and measured against it in the same physics core: bodies turn over in the air, a head that hits the floor hurts, red barrels are TNT, a big last blow takes the clay apart, and thirteen voices that scream until the landing. Verdict: in; no new button and nothing to learn. Table, numbers and what is not known: `docs/specs/2026-12-25-bodies-design.md`.
+
+## 11.3: THE REST OF IT (2026-12-25)
+The owner: "keep porting, why only a part?". Ice that breaks, boxes in sets, warnings, a curse that ticks, bombs one can punch away, a blast for every bomb, an announcer, and three fights: OLD SCHOOL (only fists, bombs, boxes), SLOW MOTION and SKY FIGHT (wings on JUMP). Verdict: in; the brawl's numbers did not move, no new button. Table, review, numbers and what is not known: `docs/specs/2026-12-25-port-the-rest-design.md`.

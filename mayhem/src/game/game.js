@@ -733,7 +733,7 @@ export class Game {
     this.stage.flash = Math.max(0, (this.stage.flash || 0) - real * 6);
     if (this.bench) { this.bench.update(Math.min(real, 0.05)); if (draw) this.bench.render(); return; }      // the workshop: the world behind it waits
     if (this.paused) { if (draw) this.render(real); return; }
-    if (this.replay.playing) { this.replay.update(real); if (draw) this.render(real); return; }
+    if (this.replay.playing) { this.replay.update(real); this.skyFx.update(real); if (draw) this.render(real); return; }
     const slow = this.slowMo; this.audio.slow = slow < 1 ? 0.72 : 1;
     let dt = real * this.timeScale * slow;
     if (this.hitStopT > 0) { this.hitStopT -= real; dt *= 0.05; }

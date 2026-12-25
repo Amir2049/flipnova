@@ -153,3 +153,8 @@ Files are in `bascenev1lib/game/`.
 - `spaz_node.cc` "jolt": the head's change of speed within a step, only just after it touched something and not just after an impulse, becomes damage (`_hit_self`: 50 a unit).
 - `bomb.py` TNT: radius x1.45, strength x2, not set off by punches. `Blast`: second sound after 0.25 s, debris sound after 0.4 s, 18 to 37 sparks, rocks in two sizes, 4 to 7 smoke tendrils.
 - `spaz.py handlemessage` HitMessage: once he has no health left, a smoothed damage of 1000 or more shatters the body (a frozen one at 200).
+
+## 9. The rest of a fight (2026-12-25, for 11.3)
+- Shatter: a frozen spaz breaks when an impulse on a body passes a limit; `DoFlyPress` adds 25 to `fly_power_` a press, which fades and pushes along the torso's own up, so whoever lies flat sinks; a flying spaz is held in one plane until he is dead.
+- `powerupbox.py`: 8 s between drops, a box flashes in its last 2.5 s and goes after 8; `POWERUP_WEAR_OFF_TIME` 20 s, warning 2 s before. `spaz.py`: the shield decays, the curse is 5 s.
+- `bomb.py` `Blast`: scorch, light, distortion and a set of pieces for each kind. Epic mode: the same rules, half the clock. What we did with each: `docs/specs/2026-12-25-port-the-rest-design.md`.

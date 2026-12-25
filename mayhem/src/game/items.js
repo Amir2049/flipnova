@@ -355,7 +355,7 @@ export class Items {
     g.camera.shake(0.85);
     for (const f of g.fighters) if (f.alive) { const d = f.center().distanceTo(c); if (d < 6) g.rumble(f, 1 - d / 6, 220); }
     g.hitStop(0.06);
-    g.stage.flash = 1;
+    g.stage.flash = Math.max(g.stage.flash || 0, tnt || !g.slap?.on ? 1 : 0.4);   // the floor lights up where it went off (feelFx.js), the whole picture only a little
     const R = BOMB.radius * T.rMul * (g.slap?.on ? WOBBLE.bomb : 1), mag = T.magMul, dvMul = Math.min(mag, 1.6);
     for (const f of g.fighters) {
       if (!f.alive) continue;

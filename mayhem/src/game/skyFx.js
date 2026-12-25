@@ -15,11 +15,12 @@ export class SkyFx {
   hear(ev, f) { const g = this.g, A = g.audio, c = f.center(_v); if (ev !== 'beat') return; A.play('punch_swing', { pos: c, vol: 0.4, pitch: 0.62 }); if (!f.isBot) A.play('effort_grunt', { who: voiceOf(f), pos: c, vol: 0.18, pitch: 1.25, chance: 0.12 }); f.anim.squashV += 1.6; const V = g.vfx; for (let i = 0; i < (LITE.on ? 1 : 2); i++) V.emit('blob', { x: c.x + V.rng.range(-0.3, 0.3), y: c.y - 0.1, z: -0.25, vx: V.rng.range(-0.8, 0.8), vy: -1.6, vz: 0, size: 0.09, life: 0.45, drag: 3, color: 0xffffff }); }
   update(dt) {
     const g = this.g, on = g.sky.on; if (!on) { if (this.map.size && !g.replay?.playing) this.clear(); return; }
+    const w = g.match.state === 'roundEnd' && !g.replay?.playing ? g.match.winner : null; if (w?.alive && g.camera.focus) g.camera.focus = w.center(new THREE.Vector3());      // he flies home: the camera goes with him
     for (const f of this.map.keys()) if (!g.fighters.includes(f)) { const L = this.map.get(f); for (const m of L.m) this.group.remove(m); this.map.delete(f); }
     for (const f of g.fighters) {
-      if (!f.model || f.enemy) continue; const L = this._of(f), B = f.anim.bones.spine || f.anim.bones.hips, vis = f.model.visible && f.state !== 'dead' && f.state !== 'out', d = Math.min(dt, 0.05); if (L.n !== f.beats) { L.n = f.beats; L.v = -26; }
+      if (!f.model || f.enemy) continue; const L = this._of(f), B = f.anim.bones.chest || f.anim.bones.spine || f.anim.bones.hips, vis = f.model.visible && (!!g.replay?.playing || (f.state !== 'dead' && f.state !== 'out')), d = Math.min(dt, 0.05); if (L.n !== f.beats) { L.n = f.beats; L.v = -26; }
       const awake = f.state === 'normal' && !(f.stun > 0), rest = !awake ? -1.05 : f.grounded ? -0.55 + 0.05 * Math.sin(g.time * 3 + f.id) : 0.55; L.v += ((rest - L.k) * 210 - L.v * 15) * d; L.k = Math.max(-1.3, Math.min(1.3, L.k + L.v * d));
-      B.getWorldPosition(_v); B.getWorldQuaternion(_q); const r = f.anim.rest[f.anim.bones.spine ? 'spine' : 'hips']; if (r?.B) _q.multiply(r.B); const s = (f._sz || 1) * 0.95;
+      B.getWorldPosition(_v); B.getWorldQuaternion(_q); const r = f.anim.rest[f.anim.bones.chest ? 'chest' : f.anim.bones.spine ? 'spine' : 'hips']; if (r?.B) _q.multiply(r.B); const s = (f._sz || 1) * 0.95;
       L.m.forEach((m, i) => { m.visible = vis; if (!vis) return; m.position.set(i ? -0.08 : 0.08, 0.16, -0.24).multiplyScalar(s).applyQuaternion(_q).add(_v); _e.set(0, i ? Math.PI - 0.5 : 0.5, (i ? 1 : 1) * L.k); _r.setFromEuler(_e); m.quaternion.copy(_q).multiply(_r); m.scale.setScalar(s); });
     }
   }

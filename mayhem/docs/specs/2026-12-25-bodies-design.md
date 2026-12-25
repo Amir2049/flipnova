@@ -13,7 +13,7 @@ The owner: "what have you not ported? Port all the feel and everything", and bef
 | every character has his own voices | no voices at all | thirteen voices: hurt, effort, scream (CC0 recordings, `docs/AUDIO_LICENSES.md`) |
 | a blast throws stones, sparks, lumps with a line of smoke, leaves a mark | smoke and stars | the same, half of it on phones |
 
-Left out on purpose: their music, announcer and ice, sticky and trigger bombs (we have our own things), and curse and mines (not one more thing in a fight).
+Left out: their music (this game has none). The announcer, breaking ice, the curse's ticking and punched bombs were left out of 11.2 and came in 11.3 (`2026-12-25-port-the-rest-design.md`); ice, sticky and impact bombs, mines and the curse were already here, which this line first said wrongly.
 
 ## Where
 `feel.js` (all numbers, render-free), `feelFx.js` (scream, bump, burst, TNT to see and hear), `voice.js` (whose voice), `src/render/keg.js` (the barrel), `spaz_core.cpp` (`bsSpazImpulse` = theirs exactly, the yardstick; `bsSpazTumble`; `bsSpazImpact`). Everything hangs on `g.slap.on`: the two fights and deathmatch, not the mini games.

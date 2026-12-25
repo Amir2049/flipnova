@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import * as GEO from './geo.js';
 import { makeClayMaterial, clayGlobals } from './clayMaterial.js';
+import { makeClayFxUniforms } from '../game/clayDamage.js';
 import { solid, LITE } from './lite.js';
 import { SlabMesh } from './slabMesh.js';
 import { shallowSea } from '../game/arena.js';
@@ -24,6 +25,10 @@ function samples() {
   for (const kind of ['ground', 'jelly']) put(SlabMesh.prototype._material.call({}, { kind, crack: 0, layers: [] }), { shade: true }); put(shallowSea({ a: 0x4488aa, b: 0x66aacc, g: 0xffffff, scale: 1, flow: 1 }));
   for (const o of [{}, see, two, { ...see, ...two }, { ...see, flatShading: true }]) put(solid(o)); put(solid({}), { shade: true }); for (const many of [1, 2]) { put(solid({}), { many, shade: true }); put(solid({}), { many }); if (!LITE.on) put(new THREE.MeshLambertMaterial(), { many, shade: true }); }
   for (const o of [{}, two, see, { ...see, ...two }, { map: white }, { map: white, ...see }, { vertexColors: true }, { fog: false }, { toneMapped: false, ...see, ...two }, { toneMapped: false }, { vertexColors: true, ...see, ...two, blending: THREE.AdditiveBlending, fog: false }, { vertexColors: true, ...see, ...two, blending: THREE.AdditiveBlending }]) put(flat(o)); for (const o of [{}, two, see, { ...see, ...two }]) put(flat(o), { bare: true }); for (const many of [1, 2]) { put(flat({}), { many }); put(flat(see), { many }); put(flat({ toneMapped: false }), { many }); put(flat({ map: white }), { many }); put(flat({ map: white, toneMapped: false }), { many }); }
+  if (!LITE.on) {      // steel with a skeleton in it: only one of the thirteen wears it, and the body that is warmed is another's
+    const q = gc.clone(), z = new Uint16Array(n * 4), w = new Float32Array(n * 4); q.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4)); for (let i = 0; i < n; i++) w[i * 4] = 1; q.setAttribute('skinIndex', new THREE.BufferAttribute(z, 4)); q.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); own.push(q);
+    for (const vertexColors of [false, true]) { const m = makeClayMaterial({ color: 0xffffff, kind: 'metal', vertexColors, fx: makeClayFxUniforms() }), o = new THREE.SkinnedMesh(q, m), b = new THREE.Bone(); o.add(b); o.bind(new THREE.Skeleton([b])); o.receiveShadow = o.castShadow = true; o.frustumCulled = false; root.add(o); kept.push(m); }
+  }
   { const L = [new THREE.PointsMaterial({ size: 0.1, fog: false }), new THREE.PointsMaterial({ size: 0.1, map: white, vertexColors: true, alphaTest: 0.02, ...see })].map((m) => new THREE.Points(gp, m)); L.push(new THREE.Line(gb, new THREE.LineBasicMaterial())); for (const o of L) { o.frustumCulled = false; root.add(o); kept.push(o.material); } }
   return { root, end: () => { root.removeFromParent(); for (const o of own) o.dispose?.(); } };
 }

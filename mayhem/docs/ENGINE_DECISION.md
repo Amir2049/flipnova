@@ -270,7 +270,7 @@ With `?ode=1`, crates and barrels are ODE bodies stepped with the spaz (`third_p
 
 **Not done yet:**
 - Seesaws are Rapier bodies, so they do not carry the ODE spaz. Bombs and power-up boxes are Rapier bodies too, so ODE props do not feel them.
-- Impact and jolt damage are not ported.
+- Impact and jolt damage: ported since (falls `bsSpazImpact` in 11.2, ice that shatters in 11.3), except the jolts of props.
 - Titan still has Ballistica's default 0.15 torso ball; Ballistica's heavier styles use 0.2–0.25.
 - A mushroom can now only be bounced on by falling onto it: a 0.45 m hop does not reach its 0.78 m top.
 

@@ -34,6 +34,7 @@ export class Sky {
       const t = at(f), v = f.body.linvel(), awake = f.state === 'normal' && !(f.stun > 0) && !(f.buffs.frozen > 0); let x = v.x, y = v.y, z = v.z;
       if (f.odeI === undefined && !(f.ragdoll?.active && !f.ragdoll.pinned)) z = -t.z * 8;
       if (awake && f.input.jump && !f.grounded && g.match.state === 'fight' && g.time - (f.wingT ?? -9) >= SKY.hold) { this.beat(f, t, v); const w = f.body.linvel(); x = w.x; y = w.y; }
+      if (f.celebrate) { const h = this.floor(t.x, t.y); x = max(-5, min(5, -t.x * 2)); y = h === null ? (t.y < 2.5 ? 5 : max(y, -3)) : max(y, -3); }      // he has won: his wings carry him home, over the meadow
       if (y > SKY.fast && awake) y = SKY.fast; if (awake && abs(t.x) > SKY.side) x -= sign(t.x) * SKY.gust * dt; if (t.y > SKY.top && y > 0) y -= 22 * dt;
       const u = f.body.linvel(); if (x !== u.x || y !== u.y || z !== u.z) f.body.setLinvel({ x, y, z }, true);
     }
