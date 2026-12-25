@@ -659,3 +659,6 @@ Verdict: build. Every machine answers the review's questions the same way: the b
 
 ## 9.0.1: NO MORE STANDING STILL (2026-12-24)
 The owner: it lags very badly. Seven causes found by measuring a player's whole way from the page to the fight, all fixed; no rule of the game changed. Causes, numbers and what is not known: `docs/specs/2026-12-24-smooth-design.md`.
+
+## 9.1: TWO FRIENDS AGAINST TWO BOTS (2026-12-25)
+The owner asked for 2 VS 2 with a friend against bots, bots that can fight, bigger arenas with a camera further back, and a better picture. All in. The new bots beat the old ones 13 : 5 at the same skill (18 rounds of 2 VS 2). Design, numbers and what is not known: `docs/specs/2026-12-25-two-vs-two-design.md`.
