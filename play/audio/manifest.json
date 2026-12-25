@@ -443,5 +443,562 @@
    "audio/ledge_pull_1.ogg",
    "audio/ledge_pull_2.ogg"
   ]
+ },
+ "effort_grunt": {
+  "volume": 0.55,
+  "pitchVar": 0.08,
+  "maxVoices": 2,
+  "files": [
+   "audio/effort_grunt_1.ogg",
+   "audio/effort_grunt_2.ogg",
+   "audio/effort_grunt_3.ogg"
+  ]
+ },
+ "hurt_vocal": {
+  "volume": 0.6,
+  "pitchVar": 0.08,
+  "maxVoices": 2,
+  "files": [
+   "audio/hurt_vocal_1.ogg",
+   "audio/hurt_vocal_2.ogg"
+  ]
+ },
+ "scream": {
+  "volume": 0.7,
+  "pitchVar": 0.05,
+  "maxVoices": 2,
+  "files": [
+   "audio/scream_1.ogg"
+  ]
+ },
+ "effort_grunt_titan": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_titan_1.ogg"
+  ]
+ },
+ "hurt_vocal_titan": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_titan_1.ogg",
+   "audio/hurt_vocal_titan_2.ogg",
+   "audio/hurt_vocal_titan_3.ogg"
+  ]
+ },
+ "scream_titan": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_titan_1.ogg",
+   "audio/scream_titan_2.ogg"
+  ]
+ },
+ "effort_grunt_relampago": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_relampago_1.ogg"
+  ]
+ },
+ "hurt_vocal_relampago": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_relampago_1.ogg",
+   "audio/hurt_vocal_relampago_2.ogg",
+   "audio/hurt_vocal_relampago_3.ogg"
+  ]
+ },
+ "scream_relampago": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_relampago_1.ogg",
+   "audio/scream_relampago_2.ogg"
+  ]
+ },
+ "effort_grunt_buzo": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_buzo_1.ogg"
+  ]
+ },
+ "hurt_vocal_buzo": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_buzo_1.ogg",
+   "audio/hurt_vocal_buzo_2.ogg",
+   "audio/hurt_vocal_buzo_3.ogg"
+  ]
+ },
+ "scream_buzo": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_buzo_1.ogg"
+  ]
+ },
+ "effort_grunt_yeti": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_yeti_1.ogg"
+  ]
+ },
+ "hurt_vocal_yeti": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_yeti_1.ogg",
+   "audio/hurt_vocal_yeti_2.ogg"
+  ]
+ },
+ "scream_yeti": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_yeti_1.ogg",
+   "audio/scream_yeti_2.ogg"
+  ]
+ },
+ "effort_grunt_croco": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_croco_1.ogg"
+  ]
+ },
+ "hurt_vocal_croco": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_croco_1.ogg",
+   "audio/hurt_vocal_croco_2.ogg",
+   "audio/hurt_vocal_croco_3.ogg"
+  ]
+ },
+ "scream_croco": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_croco_1.ogg"
+  ]
+ },
+ "effort_grunt_hueso": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_hueso_1.ogg"
+  ]
+ },
+ "hurt_vocal_hueso": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_hueso_1.ogg",
+   "audio/hurt_vocal_hueso_2.ogg",
+   "audio/hurt_vocal_hueso_3.ogg"
+  ]
+ },
+ "scream_hueso": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_hueso_1.ogg"
+  ]
+ },
+ "effort_grunt_hongo": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_hongo_1.ogg"
+  ]
+ },
+ "hurt_vocal_hongo": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_hongo_1.ogg",
+   "audio/hurt_vocal_hongo_2.ogg"
+  ]
+ },
+ "scream_hongo": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_hongo_1.ogg",
+   "audio/scream_hongo_2.ogg"
+  ]
+ },
+ "effort_grunt_pulpo": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_pulpo_1.ogg"
+  ]
+ },
+ "hurt_vocal_pulpo": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_pulpo_1.ogg",
+   "audio/hurt_vocal_pulpo_2.ogg"
+  ]
+ },
+ "scream_pulpo": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_pulpo_1.ogg"
+  ]
+ },
+ "effort_grunt_cacto": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_cacto_1.ogg"
+  ]
+ },
+ "hurt_vocal_cacto": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_cacto_1.ogg",
+   "audio/hurt_vocal_cacto_2.ogg",
+   "audio/hurt_vocal_cacto_3.ogg"
+  ]
+ },
+ "scream_cacto": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_cacto_1.ogg",
+   "audio/scream_cacto_2.ogg"
+  ]
+ },
+ "effort_grunt_robot": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_robot_1.ogg"
+  ]
+ },
+ "hurt_vocal_robot": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_robot_1.ogg",
+   "audio/hurt_vocal_robot_2.ogg"
+  ]
+ },
+ "scream_robot": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_robot_1.ogg"
+  ]
+ },
+ "effort_grunt_faraon": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_faraon_1.ogg"
+  ]
+ },
+ "hurt_vocal_faraon": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_faraon_1.ogg",
+   "audio/hurt_vocal_faraon_2.ogg"
+  ]
+ },
+ "scream_faraon": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_faraon_1.ogg"
+  ]
+ },
+ "effort_grunt_gallo": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_gallo_1.ogg"
+  ]
+ },
+ "hurt_vocal_gallo": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_gallo_1.ogg",
+   "audio/hurt_vocal_gallo_2.ogg"
+  ]
+ },
+ "scream_gallo": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_gallo_1.ogg",
+   "audio/scream_gallo_2.ogg"
+  ]
+ },
+ "effort_grunt_calabaza": {
+  "volume": 0.5,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/effort_grunt_calabaza_1.ogg"
+  ]
+ },
+ "hurt_vocal_calabaza": {
+  "volume": 0.62,
+  "pitchVar": 0.07,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/hurt_vocal_calabaza_1.ogg",
+   "audio/hurt_vocal_calabaza_2.ogg",
+   "audio/hurt_vocal_calabaza_3.ogg"
+  ]
+ },
+ "scream_calabaza": {
+  "volume": 0.75,
+  "pitchVar": 0.04,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/scream_calabaza_1.ogg"
+  ]
+ },
+ "say_round_1": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_1_1.ogg"
+  ]
+ },
+ "say_round_2": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_2_1.ogg"
+  ]
+ },
+ "say_round_3": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_3_1.ogg"
+  ]
+ },
+ "say_round_4": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_4_1.ogg"
+  ]
+ },
+ "say_round_5": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_5_1.ogg"
+  ]
+ },
+ "say_final_round": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_final_round_1.ogg"
+  ]
+ },
+ "say_fight": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_fight_1.ogg"
+  ]
+ },
+ "say_multi_kill": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_multi_kill_1.ogg"
+  ]
+ },
+ "say_combo": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_combo_1.ogg"
+  ]
+ },
+ "say_flawless_victory": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_flawless_victory_1.ogg"
+  ]
+ },
+ "say_sudden_death": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_sudden_death_1.ogg"
+  ]
+ },
+ "say_winner": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_winner_1.ogg"
+  ]
+ },
+ "say_you_win": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_you_win_1.ogg"
+  ]
+ },
+ "say_you_lose": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_you_lose_1.ogg"
+  ]
+ },
+ "say_its_a_tie": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_its_a_tie_1.ogg"
+  ]
+ },
+ "say_ready": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_ready_1.ogg"
+  ]
+ },
+ "say_time": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_time_1.ogg"
+  ]
  }
 }
