@@ -140,9 +140,14 @@ export class LastStand extends CoopBase {
     this.interval = Math.max(0.5, 3.3 - 0.3 * this.players.length);
     this.spawnT = 2.0;
   }
-  get respawns() { return false; }
-  get lives() { return 1; }
-  canRespawn() { return false; }
+  // DEPARTURE: three lives each (theirs: one). With one, a round of two people was over in twenty seconds
+  get respawns() { return true; }
+  get lives() { return 3; }
+  cardText() { return ''; }          // his lives on the card; the score is the big number
+  get safe() { return true; }          // the friends at the front do not hurt each other
+  get kegs() { return [[0, 0.45, -4.4]]; }
+  get tntBack() { return 10; }        // the keg at the back of the hill (TNTSpawner, respawn_time 10): light it under them
+  spawnFor(f) { const c = this.L.spawnCenter; return f.enemy || !c || !this.clock ? null : { x: c[0] + 3 * (this.rng.next() - 0.5), y: 3.5, z: c[2] + 1.5 * (this.rng.next() - 0.5) }; }
   _pick() {
     const tot = this.types.reduce((s, [, i]) => s + i.r, 0);
     let r = this.rng.next() * tot, cls = this.types[0][0];
@@ -166,7 +171,7 @@ export class LastStand extends CoopBase {
       this.spawnT = this.interval;
     }
     if (this.queue.length > 6) this.queue.length = 6;          // pool full for a while: don't pile up a backlog
-    if (this.clock > 1 && this.players.every((p) => !p.alive)) return this._end(false);   // the last stand always ends in defeat: the score is the result
+    if (this.clock > 1 && this._playersOut()) return this._end(false);   // the last stand always ends in defeat: the score is the result
   }
 }
 
@@ -208,7 +213,7 @@ export class Runaround extends CoopBase {
       [S(B.ChargerBot, 1), S(B.BrawlerBot, 2), S(B.BrawlerBot, 2), S(B.BrawlerBot, 3), S(B.BrawlerBot, 3)],
     ];
   }
-  setup(env) { super.setup(env); this.W = this.waves(this.players.length); this.start = { x: this.L.botStart[0], y: 0, z: this.L.botStart[2] }; this.goal = this.L.goal; env.region({ x: this.goal.c[0], y: 0, z: this.goal.c[2] }, this.goal.r, 0xff4a3d); }
+  setup(env) { super.setup(env); this.W = this.waves(this.players.length); this.gate = { x: this.L.botStart[0], y: 0, z: this.L.botStart[2] }; this.goal = this.L.goal; env.region({ x: this.goal.c[0], y: 0, z: this.goal.c[2] }, this.goal.r, 0xff4a3d); }
   _startWave() {
     this.wave++;
     let t = 0, last = 0.5;
@@ -217,7 +222,7 @@ export class Runaround extends CoopBase {
       if (e.gap) { t += e.gap; continue; }
       const d = 0.5 / (RUN_SPEED[e.cls.name] || 0.5);
       t += d * 0.5;
-      this.queue.push({ t, cls: e.cls, pos: { ...this.start, z: this.start.z + (e.path - 2) * 0.6 }, path: e.path });
+      this.queue.push({ t, cls: e.cls, pos: { ...this.gate, z: this.gate.z + (e.path - 2) * 0.6 }, path: e.path });
       t += d * 0.5; last = d;
     }
     this.canEndT = t - last * 0.5 + 0.11;

@@ -34,7 +34,7 @@ export const MODES = {
   matrush: { label: 'MAT RUSH', short: 'Mats rise, one too few · stand on one when the stamp falls', kind: 'ffa', map: 'meadow' },
   rollingpin: { label: 'ROLLING PIN', short: 'Step on a pad to roll the pin · jump it or get flattened', kind: 'ffa', map: 'rink' },
   onslaught: { label: 'ONSLAUGHT', short: 'Survive the waves of bots together', kind: 'coop', map: 'bastion' },
-  laststand: { label: 'LAST STAND', short: 'Bots never stop coming · score as much as you can', kind: 'coop', map: 'hill' },
+  laststand: { label: 'LAST STAND', short: 'The bots never stop coming · how long can you hold out?', kind: 'coop', map: 'hill' },
   ninjafight: { label: 'NINJA FIGHT', short: 'Beat the ninja chargers as fast as you can', kind: 'coop', map: 'dojo' },
   runaround: { label: 'RUNAROUND', short: 'Stop the bots reaching the end · 10 lives', kind: 'coop', map: 'road' },
 };
@@ -62,13 +62,17 @@ MODES.teambrawl = { label: '2 VS 2', short: 'Two against two · the last team st
 MODES.classic = { label: 'OLD SCHOOL', short: 'Only fists, bombs and what is in the boxes · last one standing', kind: 'ffa', map: 'ring', maps: ARENAS, plain: true };
 MODES.epic = { label: 'SLOW MOTION', short: 'The old school fight at half the speed · every flight is a film', kind: 'ffa', map: 'ring', maps: ARENAS, plain: true, slow: 0.5 };
 MODES.sky = { label: 'SKY FIGHT', short: 'Everybody has wings · JUMP beats them, drop your bombs on their heads', kind: 'ffa', map: 'sky', plain: true };
+/** SLOW MOTION: the same rules, the clock at this speed. No match longer than so many rounds */
+export const SLOW = 0.5, SLOW_ROUNDS = 2;
 /** the modes where the last one (or the last team) standing takes the round */
 export const STAND = new Set(['elimination', 'teambrawl', 'classic', 'epic', 'sky']);
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
-/** the fights on the menus. rounds: never more than this many to win a match */
+/** the fights on the menus: eight, each a different way to fight. rounds: never more than this many to win a match.
+ *  The rest of MODES stays: the mini games are made of them, and their numbers are places in MODE_KEYS. Why these eight, with
+ *  the measurements: docs/specs/2026-12-25-copied-and-modes-design.md. SLOW MOTION (settings.slow) is a switch on any of them */
 export const FIGHTS = [
-  { k: 'elimination', icon: '🥊', color: '#ff5a4a' }, { k: 'teambrawl', icon: '🤝', color: '#4fa8ff' }, { k: 'classic', icon: '👊', color: '#ff8a3a' }, { k: 'epic', icon: '🐌', color: '#6ad1ff', rounds: 2 }, { k: 'sky', icon: '🪽', color: '#9ad8ff' }, { k: 'deathmatch', icon: '💥', color: '#ffb02e', rounds: 1 }, { k: 'colossus', icon: '🗿', color: '#c46aff', rounds: 1 },
-  { k: 'koth', icon: '👑', color: '#ffe25a', rounds: 1 }, { k: 'feast', icon: '👄', color: '#ff6aa8', rounds: 1 }, { k: 'onslaught', icon: '🛡️', color: '#4ad15a', rounds: 1 }, { k: 'giantroad', icon: '🏔️', color: '#e07a3a', rounds: 1 },
+  { k: 'elimination', icon: '🥊', color: '#ff5a4a' }, { k: 'teambrawl', icon: '🤝', color: '#4fa8ff' }, { k: 'classic', icon: '👊', color: '#ff8a3a' }, { k: 'sky', icon: '🪽', color: '#9ad8ff' }, { k: 'deathmatch', icon: '💥', color: '#ffb02e', rounds: 1 }, { k: 'colossus', icon: '🗿', color: '#c46aff', rounds: 1 },
+  { k: 'laststand', icon: '🛡️', color: '#4ad15a', rounds: 1 }, { k: 'giantroad', icon: '🏔️', color: '#e07a3a', rounds: 1 },
 ];
 // THE FIGHT (elimination, 'BRAWL') is the game; the other FIGHTS and the MINI GAMES (minis.js) are one press behind it.
 // Online, opts.mode is a place in MODE_KEYS, -1 = the mini games, -2 = the GIANT ROAD.

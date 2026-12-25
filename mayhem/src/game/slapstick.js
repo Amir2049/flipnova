@@ -5,7 +5,7 @@
 //   BOWLING  a flying body knocks over the people in its way, and they fly too (stunts.js counts it as thrown)
 // Render-free and the same on both engines: it only changes the push and the knock-out of a blow that takeHit was going to give anyway.
 export const WOBBLE = {
-  on: new Set(['elimination', 'teambrawl', 'deathmatch', 'classic', 'epic', 'sky']), need: 250, least: 2, stars: 0.5, rest: 1.6, fade: 150,      // damage that adds up to a flight, blows it takes at least; share of it where the stars come; s until it fades, damage a second
+  on: new Set(['elimination', 'teambrawl', 'deathmatch', 'classic', 'epic', 'sky', 'laststand']), need: 250, least: 2, stars: 0.5, rest: 1.6, fade: 150,      // damage that adds up to a flight, blows it takes at least; share of it where the stars come; s until it fades, damage a second
   speed: 8.5, weak: 5, up: 7.2, upWeak: 2.2, ko: 0.9, grace: 0.7,       // m/s, and as much more with no health left; limp for so long; then nothing counts for a moment
   bomb: 1.2, lift: 1.3, chain: 2,                                                  // the blast is so much wider in these fights, and lifts so much higher; how many people one flight can pass on
 };

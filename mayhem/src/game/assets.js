@@ -10,11 +10,18 @@ import { worldOf } from './worlds.js';
 import { makeClayFxUniforms } from './clayDamage.js';
 import { CHARACTERS } from './cast.js';
 import { mixOf } from './mix.js';
+import { MODES, FIGHTS } from './modeCatalog.js';
+import { MINIS, MINI_KEYS } from './minis.js';
+import { BOSSES } from './road.js';
 import { buildMix, buildHead, partMats, PARTS } from './mixModel.js';
 export { CHARACTERS };
 
 // per-mode map sets (tools/blender/build_maps.py); the ids come from src/game/maps/*.json (Vite only: node tests load no art)
-let MAP_IDS = [];
+let MAP_IDS = [], ASKED = null;
+/** the maps somebody can get to from a menu. The rest belongs to modes that are on no list: they come only when a check asks (everyMap) */
+export const mapsInUse = () => new Set([...FIGHTS.flatMap((F) => [MODES[F.k].map, ...(MODES[F.k].maps || [])]), ...MINI_KEYS.flatMap((k) => MINIS[k].maps), ...BOSSES.map((B) => B.map), 'gran']);
+const wanted = () => MAP_IDS.filter((id) => ASKED === 'all' || mapsInUse().has(id));
+export const everyMap = () => { ASKED = 'all'; };
 try { MAP_IDS = Object.keys(import.meta.glob('./maps/*.json')).map((p) => p.split('/').pop().replace('.json', '')); } catch { /* node */ }
 
 const KEEP = /eye_white|pupil|iris|mouth|teeth|tongue|bleh|glass|screen|glow|hole|dark|cheek|heart|nostril/, _hsl = {};
@@ -69,10 +76,10 @@ export class Assets {
     if (!calm) this.hurry = true; return (this._all ||= this._rest(calm).then(() => { this.whole = true; return this; }, (e) => { this._all = null; throw e; }));
   }
   async _rest(calm) {
-    const chars = Object.keys(CHARACTERS).filter((k) => !this.chars[k]), rest = [...chars.map((k) => CHARACTERS[k].file), ...MAP_IDS.map((id) => `models/maps/${id}.glb`)]; for (const f of rest) fetched(f).catch(() => {}); const ease = async () => { if (calm && !this.hurry) await calm(() => this.hurry); };
+    const chars = Object.keys(CHARACTERS).filter((k) => !this.chars[k]), rest = [...chars.map((k) => CHARACTERS[k].file), ...wanted().map((id) => `models/maps/${id}.glb`)]; for (const f of rest) fetched(f).catch(() => {}); const ease = async () => { if (calm && !this.hurry) await calm(() => this.hurry); };
     for (const k of chars) { await fetched(CHARACTERS[k].file); await ease(); this.chars[k] = await loadGLB(CHARACTERS[k].file); }
     // per-mode maps (models/maps/<id>.glb): same clay ground; a map that is missing falls back to the main arena
-    for (const id of MAP_IDS) {
+    for (const id of wanted()) {
       if (this.maps[id]) continue; try {
         await fetched(`models/maps/${id}.glb`).catch(() => {}); await ease();
         const g = await loadGLB(`models/maps/${id}.glb`);

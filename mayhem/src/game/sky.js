@@ -55,7 +55,7 @@ export function skyBot(B, dt, o, rng) {
   S.t -= dt; const T = (o2) => { const q = at(o2); return { x: q.x, y: q.y }; };
   if (S.t <= 0) {      // whom, and what for
     S.t = K.react * (1.9 - B.skill) + 0.05 * rng.next(); let foe = null, bs = 1e9;
-    for (const e of g.fighters) { if (e === f || !e.alive || (f.team !== undefined && e.team === f.team)) continue; const q = T(e); if (q.y < -2) continue; const s = hypot(q.x - px, q.y - py) * (e.state === 'ko' ? 0.8 : 1) * (e === S.foe ? 0.75 : 1) + (e.invuln > 0 ? 6 : 0); if (s < bs) { bs = s; foe = e; } }
+    for (const e of g.fighters) { if (e === f || !e.alive || (f.team !== undefined && e.team === f.team)) continue; const q = T(e); const s = (q.y < -2 ? 9 : 0) + hypot(q.x - px, q.y - py) * (e.state === 'ko' ? 0.8 : 1) * (e === S.foe ? 0.75 : 1) + (e.invuln > 0 ? 6 : 0); if (s < bs) { bs = s; foe = e; } }
     S.foe = foe; S.box = null; let bd = 5.5; for (const it of g.items.list) { if (it.dead || it.kind !== 'powerup' || it.type === 'curse') continue; const q = it.body.translation(), d = hypot(q.x - px, q.y - py); if (d < bd && d < bs + 1.5) { bd = d; S.box = it; } }
     S.run = null; for (const it of g.items.list) { if (it.dead || it.kind !== 'bomb' || it === f.holding?.ent || (it.fuse > 1.1 && !it.T?.impact)) continue; const q = it.body.translation(), d = hypot(q.x - px, q.y - py); if (d < K.fear && rng.next() < 0.35 + 0.6 * B.skill) S.run = { x: px + (px >= q.x ? 3 : -3), y: py + 1.5 }; }
     S.side = rng.next() < 0.5 ? -1 : 1; S.miss = (rng.next() - 0.5) * 1.6 * (1 - B.skill);
@@ -69,9 +69,11 @@ export function skyBot(B, dt, o, rng) {
   X = max(-SKY.side + 2, min(SKY.side - 2, X)); const dx = X - px, floor = g.sky.floor(px, py), over = floor === null; let up = false;
   o.mx = abs(dx) < 0.25 ? 0 : max(-1, min(1, dx * 0.9)); if (over && py < 1.2) { o.mx = px > 0 ? -1 : 1; Y = max(Y, 3); }      // home first
   if (py + v.y * 0.28 < Y - 0.15 || (over && py + v.y * 0.4 < 0.9)) up = true; if (floor !== null && f.grounded && Y - py < 1 && abs(dx) < 3) up = false;
+  // under the big land: out at the nearer end first, only then up
+  const roof = over && py < 0.2 ? g.arena.lands.find((L) => abs(px - L.cx) < L.a + 0.55) : null; if (roof) o.mx = px >= roof.cx ? 1 : -1;
   // an island over his head: round its edge, not through it
   if (up) for (const s of g.arena.layout.static) { const b = s.col.box; if (b && s.pos[1] > py && s.pos[1] - py < 2.2 && abs(px - s.pos[0]) < b[0] + 0.5) { o.mx = px >= s.pos[0] ? 1 : -1; if (s.pos[1] - py < 1.5 && !over) up = false; } }
-  o.mz = up && over && py < 0 ? -1 : 0; S.w = (S.w || 0) - dt; o.jump = false; if (up && S.w <= 0) { o.jump = true; S.w = 0.15 + 0.05 * rng.next() * (1.5 - B.skill); }
+  o.mz = up && over && py < 0 && !roof ? -1 : 0; S.w = (S.w || 0) - dt; o.jump = false; if (up && S.w <= 0) { o.jump = true; S.w = 0.15 + 0.05 * rng.next() * (1.5 - B.skill); }
   o.punch = false; o.bomb = false; S.hit = (S.hit || 0) - dt; S.held = hot ? S.held + dt : 0;
   if (q && !hot) {
     const ex = q.x - px, ey = q.y - py, d = hypot(ex, ey); if (d < K.reach && S.hit <= 0 && f.punchCD <= 0) { if (abs(ex) > 0.1) o.mx = sign(ex) * max(0.6, abs(o.mx)); o.punch = true; S.hit = 0.22 + 0.4 * rng.next() * (1.3 - B.skill); }

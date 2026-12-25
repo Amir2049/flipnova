@@ -32,7 +32,10 @@ export const MINIS = {
   race: { mode: 'race', view: 5, name: 'ONE LAP', line: 'Once round the islands. First one home wins', icon: '🏁', color: '#ffffff', tag: 'race', keys: { move: 'run', punch: 'push them off' }, maps: ['loop'], time: 45, set: (r) => { r.laps = 1; r.after = 1.2; } },
   hill: { arms: true, mode: 'koth', name: 'KING OF THE RING', line: 'Alone in the ring: a point every second. First to 6 wins', icon: '👑', color: '#ffe25a', tag: 'fight', keys: { punch: 'clear the ring', grab: 'throw them out' }, maps: ['summit'], time: 40, win: 6, set: (r) => { r.hold = 6; for (const f of r.fighters) r.remaining.set(f, 10); } },
 };
-export const MINI_KEYS = Object.keys(MINIS);
+// Three of them are off the list since 11.4 (measured, docs/specs/2026-12-25-copied-and-modes-design.md): in FREEZE TAG nobody is touched for a third of the
+// time, the PIN flattens most people without anybody's doing, the FLIES are the GEMS once more. Their rules stay, and what was won in them counts.
+export const OFF = new Set(['freeze', 'pin', 'flies']);
+export const ALL_MINIS = Object.keys(MINIS), MINI_KEYS = ALL_MINIS.filter((k) => !OFF.has(k));
 export const STARS = 3;                            // stars that win a match
 export const MATCH = { pick: 5, bot: 0.7, show: 0.65, card: 3.3, first: 4.6, end: 2.4, go: 0.35, soon: 0.6 };     // seconds: a person chooses; a bot; the card that won; the card before a game (longer before the very first); after a game; everybody pressed: off we go, but not before `soon`
 

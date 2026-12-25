@@ -342,7 +342,7 @@ export class Items {
     const p0 = bomb.body.translation();
     const c = new THREE.Vector3(p0.x, p0.y, p0.z);
     const owner = bomb.owner ?? bomb.litBy;
-    this.remove(bomb); if (tnt) { this.respawns.push({ t: FEEL.tnt.back, home: bomb.home, kind: 'barrel' }); g.log('tnt', { by: owner?.name }); }
+    this.remove(bomb); if (tnt) { this.respawns.push({ t: g.match?.rules?.tntBack ?? FEEL.tnt.back, home: bomb.home, kind: 'barrel' }); g.log('tnt', { by: owner?.name }); }
     g.match?.rules?.onExplode?.(c, owner);   // Target Practice scores blasts
     g.vfx.explosion(c.x, c.y, c.z, T.rMul, T.mine ? 'mine' : bomb.type || 'normal'); if (tnt) g.onFeel?.('tnt', owner, c); else g.onFeel?.('blast', owner, c, bomb.type); g.onFeel?.('light', owner, c, T.rMul);
     // a blast at ground level presses a crater into the clay (shading only, render/clayMaterial.js; the island top is y 0)

@@ -34,7 +34,7 @@ import { Traits } from './traits.js';
 import { Signatures } from './signature.js';
 import { Emotes } from './emotes.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
-import { sides, STAND } from './modeCatalog.js';
+import { sides, STAND, SLOW } from './modeCatalog.js';
 import { ModeWorld } from './modeWorld.js';
 import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
@@ -77,7 +77,7 @@ export class Game {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.opts = opts;
-    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', boss: 0, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, cards: true, moments: true, kits: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
+    this.settings = { graphics: 'auto', stopMotion: 24, boil: true, mode: 'elimination', boss: 0, lives: 2, roundsToWin: 2, roundTime: 120, botSkill: 0.6, fistsOnly: false, preset: 'studio', shake: 1, rumble: true, twists: true, slow: false, cards: true, moments: true, kits: true, replays: true, ...loadFeel(), ...opts.settings, ...(opts.graphics ? { graphics: opts.graphics } : {}) };
     this.rng = new RNG(opts.seed ?? 1234);
     this.time = 0;
     this.timeScale = 1;
@@ -265,7 +265,7 @@ export class Game {
     m.rules = this.training ? new TrainingRules(this.fighters, this.rng) : makeRules(this.settings.mode, this.fighters, this.rng, this.settings);
     m.rules.L = this.arena.layout.points || {};      // the map's mode points (spawnFor reads them before setup)
     this._hill(m.rules.key === 'koth');
-    if (!this.training) for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot));
+    if (!this.training) for (const d of this.arena.layout.dynamic) (d.type === 'crate' ? this.items.spawnCrate(d.pos, d.rot) : this.items.spawnBarrel(d.pos, d.rot)); for (const p of m.rules.kegs || []) this.items.spawnBarrel(p);
     m.rules.setup(this.modeWorld); if (m.rules.clayRules) this.colo = new ColossusFx(this, m.rules);
     const spawns = [...this.arena.spawns];
     this.fighters.forEach((f, i) => {
@@ -426,6 +426,7 @@ export class Game {
   }
 
   /** the maps a mode goes round, one a round */
+  modeKeys() { return Object.keys(MODES); }
   modeMaps(k) { return MODES[k].maps || [MODES[k].map]; }
   /** a new match: the games in a new order every time (which order is not part of the simulation; online it is sent). first: what it starts with */
   newParty(first = null) { this.party = shuffle(Math.random, first); this.settings.party = true; this.settings.mini = this.party[0]; this.settings.mode = MINIS[this.party[0]].mode; return this.party; }
@@ -718,10 +719,10 @@ export class Game {
     for (const it of this.items.list) if (!it.heldBy && it.body && it.mesh) go(it.mesh.position, it.body.linvel(), slow && !it.landed);
     return was;
   }
-  /** how fast the fight runs (modeCatalog.js slow): the rules do not know, they only get their steps later */
   /** the fights as they once were: fists, bombs and boxes, no big moves and no traits */
   get plain() { return !this.training && !this.mini && !!MODES[this.settings.mode]?.plain; }
-  get slowMo() { const m = this.match; return m && m.state !== 'intro' && m.state !== 'results' && !this.mini && !this.training ? MODES[this.settings.mode]?.slow ?? 1 : 1; }
+  /** how fast the fight runs (settings.slow, a switch on every fight): the rules do not know, they only get their steps later */
+  get slowMo() { const m = this.match; return m && m.state !== 'intro' && m.state !== 'results' && !this.mini && !this.training ? MODES[this.settings.mode]?.slow ?? (this.settings.slow ? SLOW : 1) : 1; }
   /** nobody is playing: a menu, a pause, the title */
   _idle() { return !this.manual && (this.paused || this.attract || !this.match); }
 

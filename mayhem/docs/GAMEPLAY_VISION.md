@@ -674,3 +674,6 @@ The owner: "port all the feel". Read in Ballistica's source and measured against
 
 ## 11.3: THE REST OF IT (2026-12-25)
 The owner: "keep porting, why only a part?". Ice that breaks, boxes in sets, warnings, a curse that ticks, bombs one can punch away, a blast for every bomb, an announcer, and three fights: OLD SCHOOL (only fists, bombs, boxes), SLOW MOTION and SKY FIGHT (wings on JUMP). Verdict: in; the brawl's numbers did not move, no new button. Table, review, numbers and what is not known: `docs/specs/2026-12-25-port-the-rest-design.md`.
+
+## 11.4: FEWER THINGS TO CHOOSE FROM (2026-12-25)
+The owner: "what is copied, what is missing, and which modes do we not need?" Every mode measured with bots under one ruler. The list of fights went from eleven to eight and the mini games from twenty to seventeen; SLOW MOTION is a switch on any fight; LAST STAND took the place of ONSLAUGHT. No rules were thrown away. Counts of what comes from Ballistica, the verdict on every mode, and what is not known: `docs/specs/2026-12-25-copied-and-modes-design.md`.
