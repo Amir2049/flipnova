@@ -165,6 +165,10 @@ for who, v in VOICES.items():
     EV["hurt_vocal_" + who] = dict(volume=0.62, pitchVar=0.07, maxVoices=1, maxdur=0.8, late=True, variants=v["ow"])
     EV["scream_" + who] = dict(volume=0.75, pitchVar=0.04, maxVoices=1, maxdur=1.7, fade=160, late=True, variants=v["cry"])
 
+# THE ANNOUNCER (2026-12-25): a voice actor's recordings, Kenney "Voiceover Pack: Fighter" (CC0). Said by src/ui/announcer.js
+for line in ["round_1", "round_2", "round_3", "round_4", "round_5", "final_round", "fight", "multi_kill", "combo", "flawless_victory", "sudden_death", "winner", "you_win", "you_lose", "it's_a_tie", "ready", "time"]:
+    EV["say_" + line.replace("'", "")] = dict(volume=0.8, pitchVar=0.0, maxVoices=1, maxdur=2.0, fade=80, late=True, variants=[[L(f"kenney_fighter/{line}.ogg")]])
+
 
 def run(args):
     r = subprocess.run(args, capture_output=True, text=True)
@@ -232,13 +236,16 @@ def render(name, k, layers, spec):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    only = sys.argv[1:]            # names (or the start of one, "say_"): build these and keep the others as they are
+    old = json.load(open(os.path.join(OUT, "manifest.json"))) if only else {}
     for f in os.listdir(OUT):
-        if f.endswith(".ogg"):
+        if f.endswith(".ogg") and not only:
             os.remove(os.path.join(OUT, f))
     manifest = {}
-    only = sys.argv[1:]
     for name, spec in EV.items():
-        if only and name not in only:
+        if only and not any(name == o or (o.endswith("_") and name.startswith(o)) for o in only):
+            if name in old:
+                manifest[name] = old[name]
             continue
         files = [f"audio/{render(name, k, v, spec)}" for k, v in enumerate(spec["variants"])]
         manifest[name] = {k: spec[k] for k in ("volume", "pitchVar", "maxVoices", "steal", "range", "minGain", "loop", "late") if k in spec}

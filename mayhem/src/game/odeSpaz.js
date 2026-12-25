@@ -46,6 +46,11 @@ export class OdeSpazWorld {
   tumble(i, dx, dy, dz, at) { this.e.bsSpazTumble(i, this._args([dx, dy, dz, ...at])); }
   /** how hard his head has hit something since the last call (spaz.py _hit_self's intensity), 0 = not */
   impact(i) { return this.e.bsSpazImpact(i); }
+  /** he is ice and has hit something hard enough to break since the last call */
+  shattered(i) { return !!this.e.bsSpazShatter?.(i); }
+  /** flying (JUMP flaps, one plane): on or off, and one flap */
+  canFly(i, on) { this.e.bsSpazSetFly(i, on ? 1 : 0); }
+  fly(i) { this.e.bsSpazFly(i); }
   turnMult(i, m) { this.e.bsSpazSetTurnMult?.(i, m); }   // game-feel: stiffer stand joint = faster facing (spaz_core.cpp)
   setEnabled(i, on) { this.e.bsSpazSetEnabled(i, on ? 1 : 0); }
   /** Ballistica Stand(): bodies at y - 0.7 + rig heights, so the roller ball's bottom is at y + 0.6. */

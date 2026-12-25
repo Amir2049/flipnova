@@ -17,6 +17,7 @@
 import { stuntTick, momentGoal } from './aiExtras.js';
 import { kitTick, kitGoal, stays } from './kitsAi.js';
 import { partOf } from './mix.js';
+import { skyBot } from './sky.js';
 import * as THREE from 'three';
 import { angleDiff } from '../core/rng.js';
 import { SIGNATURES } from './signature.js';
@@ -111,7 +112,7 @@ export class Bot {
     const R = S.refuge(t.x, t.z), dx = R.x - t.x, dz = R.z - t.z, d = Math.sqrt(dx * dx + dz * dz) || 1; o.mx = dx / d; o.mz = dz / d; o.walk = false; o.punch = o.grab = o.bomb = false; if (S.edgeDistance(t.x + dx / d * 0.7, t.z + dz / d * 0.7) < 0) o.jump = !f.prev.jump;
   }
   _step(dt) {
-    const f = this.f, g = this.g, o = this.out, rng = g.rng;
+    const f = this.f, g = this.g, o = this.out, rng = g.rng; if (f.wings) return skyBot(this, dt, o, rng);
     o.jump = false; o.punch = false; o.grab = false; o.taunt = false;
     if (f.state === 'ledge') return this._hang(dt, o, rng);
     if (f.state === 'ride') return this._ride(o, rng);
@@ -251,7 +252,7 @@ export class Bot {
   _sigTick(dt, o, rng) {
     const f = this.f, g = this.g, q = f.sig;
     if (f.bubble || (f.buffs.frozen > 0 && f.buffs.frozen < 60)) { o.punch = Math.floor(g.time * (2.5 + 3 * this.skill)) % 2 === 0; return; }
-    if (f.enemy) return;
+    if (f.enemy || g.plain) return;
     const me = f.center(_b), mx = me.x, mz = me.z;
     if (f.emo.gloat > 1.2 && !this.showedOff) {
       this.showedOff = true;

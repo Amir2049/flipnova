@@ -19,7 +19,7 @@ export class Stunts {
   reset() { this.fly = []; this.fiveT = [-99, -99]; for (const f of this.g.fighters) { f.kick = null; f.flat = 0; f.kickShow = 0; } }
 
   /** would PUNCH be a dropkick now? (the word on a phone's button) */
-  could(f, up = !f.grounded && f.airT >= STUNT.kick.air) { const K = STUNT.kick, g = this.g; if (!up || f.state !== 'normal' || f.arm || f.holding || f.heldBy || f.kick || f.enemy || f.colossus || f.headless || f.sig?.phase || g.arena.clay?.diving?.has(f) || g.match?.rules?.noKick || g.mini || g.training || g.match?.rules?.clayRules) return false; const v = f.body.linvel(); return len(v.x, v.z) >= K.from && len(f.input.mx, f.input.mz) >= 0.3; }
+  could(f, up = !f.grounded && f.airT >= STUNT.kick.air) { const K = STUNT.kick, g = this.g; if (!up || f.wings || f.state !== 'normal' || f.arm || f.holding || f.heldBy || f.kick || f.enemy || f.colossus || f.headless || f.sig?.phase || g.arena.clay?.diving?.has(f) || g.match?.rules?.noKick || g.mini || g.training || g.match?.rules?.clayRules) return false; const v = f.body.linvel(); return len(v.x, v.z) >= K.from && len(f.input.mx, f.input.mz) >= 0.3; }
   /** JUMP and PUNCH almost together: the punch waits until his feet are off the floor */
   soon(f) { return this.g.time - (f.jumpAt ?? -9) < STUNT.kick.soon && !this.could(f) && this.could(f, true); }
   /** PUNCH in the air: true = it became a dropkick */

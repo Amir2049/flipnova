@@ -4,7 +4,7 @@ import { MODES, MODE_KEYS, FIGHTS } from '../game/modeCatalog.js';
 import { TEAM_NAMES } from '../game/modes.js';
 import { VENUES } from '../game/venues.js';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-const ICON = { ring: '🥊', station: '🚂', yard: '🏗️', pinball: '🎯', bull: '🐂', ship: '🏴‍☠️', factory: '🟥', gran: '🏝️' }, OLD = { name: 'THE CLAY ISLAND', rule: 'Mushrooms throw you up, the ropes throw you back, the bridges are narrow', color: '#4ad15a' };
+const ICON = { ring: '🥊', station: '🚂', yard: '🏗️', pinball: '🎯', bull: '🐂', ship: '🏴‍☠️', factory: '🟥', sky: '🪽', gran: '🏝️' }, OLD = { name: 'THE CLAY ISLAND', rule: 'Mushrooms throw you up, the ropes throw you back, the bridges are narrow', color: '#4ad15a' };
 /** round wins that end a match, and lives a round. One place, so that the title, the lobby and a room online say the same */
 export const FIGHT = { rounds: 3, lives: 2 };
 export const fightAt = (i) => MODE_KEYS.indexOf(FIGHTS[(i + FIGHTS.length) % FIGHTS.length].k);

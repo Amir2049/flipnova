@@ -36,12 +36,12 @@ const FinishShader = {
     uFocusY: { value: 0.5 }, uFocusW: { value: 0.28 }, uBlur: { value: 2.2 },
     uLift: { value: new THREE.Vector3(0.02, 0.012, 0.03) }, uGain: { value: new THREE.Vector3(1.02, 1.0, 0.96) },
     uSat: { value: 1.16 }, uContrast: { value: 1.09 }, uVignette: { value: 0.32 }, uGrain: { value: 0.035 },
-    uWarm: { value: 0.04 }, uBloom: { value: 0.0 }, uBloomTh: { value: 0.78 },
+    uWarm: { value: 0.04 }, uBloom: { value: 0.0 }, uBloomTh: { value: 0.78 }, uRipple: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse, tGlow; uniform vec2 uRes; uniform float uTime, uFocusY, uFocusW, uBlur, uSat, uContrast, uVignette, uGrain, uWarm, uBloom, uBloomTh;
-    uniform vec3 uLift, uGain; varying vec2 vUv;
+    uniform vec3 uLift, uGain; uniform vec4 uRipple; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     // a 4x-MSAA edge pixel can resolve to NaN/Inf (a shader evaluated off its triangle at the pixel centre); clamp()
     // of NaN turned those into white dots on every silhouette. Bad taps are dropped, a bad centre takes its neighbours.
@@ -50,7 +50,9 @@ const FinishShader = {
     void main(){
       float d = max(0.0, abs(vUv.y - uFocusY) - uFocusW) / (1.0 - uFocusW);
       float r = uBlur * smoothstep(0.0, 1.0, d) * 3.0;
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 at = vUv;      // the hot air of a blast bends what is behind it (bomb.py: the distortion of a Blast). xy: where, z: how wide by now, w: how strong
+      if (uRipple.w > 0.001) { vec2 e = (vUv - uRipple.xy) * vec2(uRes.x / uRes.y, 1.0); float l = length(e), k = (l - uRipple.z) / 0.045; at -= e / max(l, 0.001) * exp(-k * k) * uRipple.w * 0.03; }
+      vec3 c = texture2D(tDiffuse, at).rgb;
       if (bad(c)) {
         vec2 px = 1.0 / uRes; vec3 a = vec3(0.0); float n = 0.0;
         for (int i = 0; i < 8; i++) { float an = float(i) * 0.785398; vec3 s = texture2D(tDiffuse, vUv + vec2(cos(an), sin(an)) * px * 1.5).rgb; if (!bad(s)) { a += s; n += 1.0; } }

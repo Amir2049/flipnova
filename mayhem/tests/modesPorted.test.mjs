@@ -20,8 +20,8 @@ function env(points, extra = {}) {
 const run = (R, secs, ctx = {}) => { let r; for (let i = 0; i < Math.round(secs * 120) && !r; i++) r = R.step(1 / 120, ctx); return r; };
 
 test('every mode has a label, a kind and its own map', () => {
-  assert.equal(MODE_KEYS.length, 33); assert.equal(MODE_KEYS[0], 'feast');      // rooms online send places in this list: new modes go to its end
-  assert.equal(MODE_KEYS.at(-1), 'teambrawl')
+  assert.equal(MODE_KEYS.length, 36); assert.equal(MODE_KEYS[0], 'feast');      // rooms online send places in this list: new modes go to its end
+  assert.deepEqual(MODE_KEYS.slice(32), ['teambrawl', 'classic', 'epic', 'sky']);
   for (const k of MODE_KEYS) assert.ok(MODES[k].map, k);
   for (const k of MODE_KEYS) assert.ok(['ffa', 'team', 'coop'].includes(MODES[k].kind), k);
 });

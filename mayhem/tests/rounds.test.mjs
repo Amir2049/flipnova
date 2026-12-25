@@ -16,7 +16,7 @@ test('a mode that goes round the stages starts on its own map, then a stage it h
     assert.equal(M.maps[0], M.map, k); assert.equal(new Set(M.maps).size, M.maps.length, k + ' repeats a map');
     for (const id of M.maps) assert.ok(known(id), k + ': no such map ' + id);
       }
-  assert.equal(n, 14);
+  assert.equal(n, 16);
   for (const k of ['elimination', 'deathmatch', 'teambrawl', 'colossus']) for (const id of MODES[k].maps) assert.ok(!STAGES[id], `${k}: a fight stands on a solid floor, not on ${id}`);
 });
 

@@ -4,6 +4,7 @@
 import { WOBBLE } from './slapstick.js';
 import { FEEL, powder } from './feel.js';
 import { keg } from '../render/keg.js';
+import { voiceOf } from './voice.js';
 import * as THREE from 'three';
 import * as GEO from '../render/geo.js';
 import { RAPIER, GROUPS } from './world.js';
@@ -61,6 +62,7 @@ export class Item {
     const t = this.body.translation(), r = this.body.rotation();
     this.mesh.position.set(t.x, t.y, t.z);
     this.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+    if (this.kind === 'powerup' && this.born !== undefined) { const a = this.items.game.time - this.born, s = a < 0.2 ? 1.5 * a / 0.2 : a < 0.32 ? 1.5 - 0.5 * (a - 0.2) / 0.12 : Math.max(0.02, Math.min(1, this.life / 0.16)); this.mesh.scale.setScalar(Math.max(0.02, s)); }      // powerupbox.py: 0, 1.6, 1; and in again at the end
   }
 }
 
@@ -165,7 +167,7 @@ export class Items {
     const body = this._body(pos, rnd() * 6);
     this.game.phys.world.createCollider(RAPIER.ColliderDesc.cuboid(0.3, 0.3, 0.3).setDensity(20).setFriction(0.8).setCollisionGroups(GROUPS.prop), body);
     const it = new Item(this, 'powerup', this._wrap('pu_' + kind, 0), body, { radius: 0.4, grabbable: false });
-    it.pu = kind; it.life = 14; it.landed = false;
+    it.pu = kind; it.life = this.game.slap?.on ? FEEL.box.life : 14; it.blink = this.game.slap?.on ? FEEL.box.blink : 3; it.landed = false; it.born = this.game.time;
     this.list.push(it);
     this.game.audio.play('powerup_spawn', { pos: { x: pos[0], y: 2, z: pos[2] }, vol: 0.6 });
     return it;
@@ -214,8 +216,8 @@ export class Items {
       if (it.kind === 'bomb') { this._stepBomb(it, dt, jolt); if (it.dead) continue; }
       if (it.kind === 'powerup') {
         it.life -= dt;
-        if (it.life < 3) it.mesh.visible = Math.floor(it.life * 8) % 2 === 0;
-        if (it.life <= 0) { this.remove(it); continue; }
+        if (it.life < it.blink) it.mesh.visible = Math.floor(it.life * 8) % 2 === 0;
+        if (it.life <= 0) { g.onFeel?.('boxGone', it); this.remove(it); continue; }
         const p = it.body.translation();
         for (const f of g.fighters) {
           if (f.state !== 'normal') continue;
@@ -327,7 +329,7 @@ export class Items {
     applyPowerup(f, it.pu);
     if (it.pu === 'health') g.audio.play('heal', { pos: p });
     g.vfx.burst(p.x, p.y, p.z, POWERUP_COLOR[it.pu] ?? 0xffffff);
-    g.audio.play('powerup_pickup', { pos: p });
+    g.audio.play('powerup_pickup', { pos: p }); if (it.pu !== 'curse') g.audio.play('effort_grunt', { who: voiceOf(f), pos: p, vol: 0.55, pitch: 1.18 }); else g.audio.play('hurt_vocal', { who: voiceOf(f), pos: p, vol: 0.8, pitch: 1.1 });
     g.ui?.toast(f, POWERUP_LABEL[it.pu]);
     g.events?.push({ t: g.time, type: 'powerup', who: f.name, kind: it.pu });
     this.remove(it);
@@ -342,7 +344,7 @@ export class Items {
     const owner = bomb.owner ?? bomb.litBy;
     this.remove(bomb); if (tnt) { this.respawns.push({ t: FEEL.tnt.back, home: bomb.home, kind: 'barrel' }); g.log('tnt', { by: owner?.name }); }
     g.match?.rules?.onExplode?.(c, owner);   // Target Practice scores blasts
-    g.vfx.explosion(c.x, c.y, c.z, T.rMul); if (tnt) g.onFeel?.('tnt', owner, c); else g.onFeel?.('blast', owner, c);
+    g.vfx.explosion(c.x, c.y, c.z, T.rMul, T.mine ? 'mine' : bomb.type || 'normal'); if (tnt) g.onFeel?.('tnt', owner, c); else g.onFeel?.('blast', owner, c, bomb.type); g.onFeel?.('light', owner, c, T.rMul);
     // a blast at ground level presses a crater into the clay (shading only, render/clayMaterial.js; the island top is y 0)
     if (c.y < 1.0 && g.arena.edgeDistance(c.x, c.z) > 0.3) addCrater(c.x, c.z, 0.75 * T.rMul, 0.16 * Math.min(T.magMul, 1.5));
     g.arena.slabs?.blow(c, 'bomb', owner);        // and cracks the floor of a stage (floor.js)
@@ -373,6 +375,7 @@ export class Items {
       if (d > R + 0.5) continue;
       const k = clamp(1 - d / (R + 0.5), 0, 1);
       if (it.kind === 'bomb') { if (it.T?.mine || it.T?.impact) { it.fuse = Math.min(it.fuse, BOMB.chain); if (it.T.mine) it.T = { ...it.T, fuse: 0 }; } else it.fuse = Math.min(it.fuse, BOMB.chain + rnd() * 0.1); continue; }
+      if (it.kind === 'powerup' && g.slap?.on) { g.onFeel?.('boxGone', it, true); this.remove(it); continue; }      // powerupbox.py: anything but a fist destroys it
       if (powder(g, it.kind)) { this.light(it, owner); if (k < 0.2) continue; }
       else if ((it.kind === 'crate' || it.kind === 'barrel') && k > 0.45) { this.shatter(it); continue; }
       const m = it.body.mass();
@@ -388,6 +391,9 @@ export class Items {
 
   /** the powder has caught: a moment, then it goes (bomb.py: 0.1 to 0.2 s) */
   light(it, by) { if (it.dead || it.lit !== undefined) return; it.lit = FEEL.tnt.wait + FEEL.tnt.stray * rnd(); it.litBy = by || it.litBy; }
+
+  /** bomb.py _handle_hit: a mine or an impact bomb that somebody punches goes off a moment later, and it is his now */
+  poke(it, by) { if (it.dead || it.kind !== 'bomb' || !(it.T?.mine || it.T?.impact) || it.poked) return; it.poked = true; if (!it.T.mine && it.owner !== by) { if (it.owner) it.owner.bombsOut = Math.max(0, it.owner.bombsOut - 1); by.bombsOut++; } it.owner = by; it.T = { ...it.T, fuse: 0 }; it.fuse = Math.min(it.fuse, FEEL.poke[0] + FEEL.poke[1] * rnd()); }
 
   shatter(it) {
     if (powder(this.game, it.kind)) return this.light(it, it.thrownBy);

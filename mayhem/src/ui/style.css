@@ -77,6 +77,7 @@ canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 @keyframes pop { from { transform: scale(.6); } to { transform: scale(1); } }
 /* show_damage_count: red (1, .25, .25); grey once the hit was the last one */
 .dmgcount { position: absolute; font-family: 'Lilita One'; font-size: 30px; color: #ff4040; text-shadow: 0 3px 0 var(--ink), 0 0 6px rgba(0,0,0,.5); transform: translate(-50%, -100%) scale(var(--s, 1)); white-space: nowrap; pointer-events: none; }
+.wornoff { position: absolute; font-size: 24px; transform: translate(-50%, -100%); pointer-events: none; animation: wornoff .25s steps(2, jump-none) infinite; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); } @keyframes wornoff { from { opacity: 1; } to { opacity: .15; } }
 .dmgcount.dead { color: #333; text-shadow: 0 2px 0 #fff8; }
 .toast.score { color: #ffe25a; font-size: 28px; }
 .toast.dmg { color: #ff6b5a; }
@@ -142,6 +143,8 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
 /* short screens (phones in landscape): compact panels; after the base rules so it wins */
 @media (max-height: 520px) { .panel { padding: 12px 24px 14px; min-width: 0; } .panel h2 { font-size: 26px; margin-bottom: 4px; } .setrow { font-size: 14px; gap: 12px; } .setrow .btn.small { min-width: 120px; } }
 
+/* the old school fights have no big move */
+.card.plain .sig { display: none; }
 /* signature move: a bar under the card that fills, then shines */
 .card .sig { position: relative; height: 15px; border-radius: 8px; background: #5a3b2a; margin: 3px 0 0 -44px; overflow: hidden; box-shadow: inset 0 2px 0 rgba(0,0,0,.25); }
 .card .sig i { position: absolute; left: 0; top: 0; bottom: 0; background: #b98d4a; }

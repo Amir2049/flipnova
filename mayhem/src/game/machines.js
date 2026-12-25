@@ -222,7 +222,7 @@ class Press extends Machine {
   bad(x, z) { const M = this.M; for (const s of this.stamps) { const dx = x - s.x, dz = z - s.z, d = hypot(dx, dz) || 0.01; if (s.phase === 'warn' && d < M.r + 0.6) return { x: dx / d, z: dz / d, t: M.warn - s.pt }; } return null; }
   lure(f, me, foes) { const M = this.M; for (let i = 0; i < 3; i++) { const s = this.stamps[i], [x, z] = M.buttons[i], d = hypot(me.x - x, me.z - z); if (d < 5 && s.phase === 'up' && s.pt >= M.cool && foes.some((e) => hypot(e.x - s.x, e.z - s.z) < M.r + 0.3)) return { x, z, run: d > 1.2 }; } return null; }
 }
-export const KINDS = { ropes: RopeBox, train: Train, ball: Ball, pinball: Pinball, bull: Bull, ship: Ship, press: Press };
+export const KINDS = { ropes: RopeBox, train: Train, ball: Ball, pinball: Pinball, bull: Bull, ship: Ship, press: Press, none: Machine };
 export const makeMachine = (S, shape) => new KINDS[S.machine](S, shape);
 /** how somebody went because of it, for the line that names the winner (ui.js howLine) */
 export const WHAT_KO = { train: ['🚂', '{a} put {b} on the train!'], ball: ['🏗️', '{a} sent the wrecking ball to {b}!'], bumper: ['🎯', '{a} played pinball with {b}!'], flipper: ['🎯', '{a} got {b} flipped off the table!'], steel: ['🎱', '{a} bowled {b} over!'], bull: ['🐂', '{a} sent the bull after {b}!'], cannon: ['💥', '{a} shot {b} out of here!'], kraken: ['🐙', '{a} fed {b} to the kraken!'], stamp: ['🟥', '{a} had {b} stamped!'] };

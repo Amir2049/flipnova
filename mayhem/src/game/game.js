@@ -1,4 +1,6 @@
 // Game orchestrator: fixed-step simulation (120 Hz), render at display rate, match/round flow.
+import { Sky } from './sky.js';
+import { SkyFx } from './skyFx.js';
 import { Slapstick, WOBBLE } from './slapstick.js';
 import { Steps, open } from './steps.js';
 import { warm, Warmer, calibrate } from '../render/warm.js';
@@ -32,7 +34,7 @@ import { Traits } from './traits.js';
 import { Signatures } from './signature.js';
 import { Emotes } from './emotes.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
-import { sides } from './modeCatalog.js';
+import { sides, STAND } from './modeCatalog.js';
 import { ModeWorld } from './modeWorld.js';
 import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
@@ -60,6 +62,7 @@ import { KitsFx } from './kitsFx.js';
 import { Stunts } from './stunts.js';
 import { StuntsFx } from './stuntsFx.js';
 import { FeelFx } from './feelFx.js';
+import { FEEL } from './feel.js';
 import { Moments } from './moments.js';
 import { MomentsFx } from './momentsFx.js';
 import { Replay, REPLAY } from './replay.js';
@@ -67,7 +70,7 @@ import { Replay, REPLAY } from './replay.js';
 export const BOSS_COLOR = 0xe0559a;      // the giant's own clay on the Giant Road: a colour no player has
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
-function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(['auto', 'high', 'medium', 'light', 'low'].includes(v.graphics) ? { graphics: v.graphics } : {}), ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.twists != null ? { twists: !!v.twists } : {}), ...(v.replays != null ? { replays: !!v.replays } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}), ...(v.botSkill != null && +v.botSkill >= 0.2 && +v.botSkill <= 1 ? { botSkill: +v.botSkill } : {}) } : {}; } catch { return {}; } }
+function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(['auto', 'high', 'medium', 'light', 'low'].includes(v.graphics) ? { graphics: v.graphics } : {}), ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.twists != null ? { twists: !!v.twists } : {}), ...(v.replays != null ? { replays: !!v.replays } : {}), ...(v.announcer != null ? { announcer: !!v.announcer } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}), ...(v.botSkill != null && +v.botSkill >= 0.2 && +v.botSkill <= 1 ? { botSkill: +v.botSkill } : {}) } : {}; } catch { return {}; } }
 
 export class Game {
   static MINIS = MINIS;
@@ -115,7 +118,7 @@ export class Game {
     this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.sigs = new Signatures(this.scene); this.emotes = new Emotes(this.scene);
-    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this); this.kits = new Kits(this); this.kitsFx = new KitsFx(this); this.cards = new Cards(this); this.cardsFx = new CardsFx(this); this.stunts = new Stunts(this); this.slap = new Slapstick(this); this.steps = new Steps(); this.stuntsFx = new StuntsFx(this); this.feelFx = new FeelFx(this); this.moments = new Moments(this); this.momentsFx = new MomentsFx(this);
+    this.sky = new Sky(this); this.skyFx = new SkyFx(this); this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this); this.kits = new Kits(this); this.kitsFx = new KitsFx(this); this.cards = new Cards(this); this.cardsFx = new CardsFx(this); this.stunts = new Stunts(this); this.slap = new Slapstick(this); this.steps = new Steps(); this.stuntsFx = new StuntsFx(this); this.feelFx = new FeelFx(this); this.moments = new Moments(this); this.momentsFx = new MomentsFx(this);
     this._tapReplay();
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -185,6 +188,7 @@ export class Game {
   }
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
   _cameraBounds() {
+    const side = !!this.arena.layout.side; this.camera.height = side ? 6.4 : 15.5; this.camera.back = side ? 23 : 17.5; if (side) { this.camera.aoiRadius = 3; this.camera.bounds = { x: [-16, 16], y: [-3.4, 12.5], z: [-0.5, 0.5] }; return; }      // SKY FIGHT is seen from the side
     if (this.arena.mapId === 'gran') { this.camera.aoiRadius = 3.4; this.camera.bounds = { x: [-20, 20], y: [-3, 8], z: [-10, 10] }; return; }
     this.camera.aoiRadius = this.arena.slabs ? 2.9 : 3.4; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const L of this.arena.lands) { x0 = Math.min(x0, L.cx - L.a); x1 = Math.max(x1, L.cx + L.a); z0 = Math.min(z0, L.cz - L.b); z1 = Math.max(z1, L.cz + L.b); }
@@ -207,7 +211,7 @@ export class Game {
       else if (dev === 'touch') navigator.vibrate?.(Math.round(ms * s));
     } catch { /* vibration is best-effort */ }
   }
-  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ graphics: this.settings.graphics, shake: this.settings.shake, rumble: this.settings.rumble, botSkill: this.settings.botSkill, twists: this.settings.twists, replays: this.settings.replays })); } catch { /* private mode */ } }
+  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ graphics: this.settings.graphics, shake: this.settings.shake, rumble: this.settings.rumble, botSkill: this.settings.botSkill, twists: this.settings.twists, replays: this.settings.replays, announcer: this.settings.announcer })); } catch { /* private mode */ } }
   log(type, data = {}) { this.training?.see(type, data); this.events.push({ t: +this.time.toFixed(3), type, ...data }); if (this.events.length > 4000) this.events.shift(); }
 
   // ------------------------------------------------------------------ match setup
@@ -277,7 +281,7 @@ export class Game {
     this.log('round_start', { round: m.round });
     m.twist = null; m.sudden = false; m.tw = {}; m.pick = null; if (this.training) { m.introT = 0.6; this.training.begin(); }
     if (!this.attract && this.cards.on) this._draft();
-    else if (!this.attract && !this.mini && this.settings.twists && open(this.settings, 'cards') && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
+    else if (!this.attract && !this.mini && !MODES[this.settings.mode].plain && this.settings.twists && open(this.settings, 'cards') && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
       const who = picker(this.fighters, m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0), cards = who ? deal(m.rules, this.rng, m.lastTwist, TWIST.cards, { arms: this.arms.on, venue: !!this.arena.venue && this.arena.mapId !== 'ring' }) : [];
       if (cards.length > 1) { m.pick = new Pick(who, cards, this.rng, who.isBot); this.ui?.twistPick?.(m.pick); }
     }
@@ -320,8 +324,8 @@ export class Game {
     }
     if (r.crowned) this.audio.play('powerup_pickup', { vol: 0.9, pitch: 0.8 });
     if (r.head) { this.log('hype', { key: r.head.key, who: (by || f).name }); this.say(r.head, by || f); }
-    const left = this.fighters.filter((x) => !x.enemy && (x.lives > 0 || x.alive));
-    if (this.settings.mode === 'elimination' && this.fighters.length > 2 && left.length === 2 && !H.finalTwo) { H.finalTwo = true; this.later(1.5, () => { if (this.match?.state === 'fight') this.say({ p: 1, key: 'final', text: 'FINAL TWO!', sub: left.map((x) => x.def.name).join(' vs ') }, null); }); }
+    const left = this.fighters.filter((x) => !x.enemy && (x.lives > 0 || x.alive)), m0 = this.match.rules?.kind;
+    if (STAND.has(this.settings.mode) && m0 !== 'team' && this.fighters.length > 2 && left.length === 2 && !H.finalTwo) { H.finalTwo = true; this.later(1.5, () => { if (this.match?.state === 'fight') this.say({ p: 1, key: 'final', text: 'FINAL TWO!', sub: left.map((x) => x.def.name).join(' vs ') }, null); }); }
   }
   say(head, f) { if (!this.attract) this.ui?.hype?.(head, f); }
   /** keep the clay and the noises for the replay (replay.js) */
@@ -369,7 +373,7 @@ export class Game {
     }
     if (m.twist && m.state === 'fight') applyTwist(m.twist, m.tw, this.fighters, dt, { rng: this.rng, rain: () => this._meteor() });
     // a knock-out round that drags on: every hit counts double, for everyone, and nobody comes back any more
-    if (m.state === 'fight' && !this.attract && (this.settings.mode === 'elimination' || this.settings.mode === 'teambrawl') && this.fighters.length > 2) {
+    if (m.state === 'fight' && !this.attract && STAND.has(this.settings.mode) && this.fighters.length > 2) {
       if (!m.sudden && m.t > (this.mini?.sudden ?? TWIST.sudden) + (this.mini ? m.introT : 0)) { m.sudden = true; this.log('sudden', {}); this.arena.slabs?.F.quake(0, 0, 99, null); this.arena.venue?.sudden(this); this.audio.play('bell', { vol: 1 }); this.camera.shake(0.4); this.say({ p: 9, key: 'sudden', text: 'SUDDEN DEATH!', sub: this.arena.venue?.id === 'ring' ? 'the ropes are down!' : 'every hit counts double' }, null); this.ui?.twistOn?.(TWISTS.sudden, true); }
       if (m.sudden) applyTwist('sudden', m.tw, this.fighters, dt, {});
     }
@@ -382,8 +386,8 @@ export class Game {
     this._bouncers();
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
-    if (m.rules?.clayRules) this.modeWorld.crowd(dt); else if (!this.mini) this.traits.step(dt, this);
-    this.sigs.step(dt, this); this.arms.step(dt); this.kits.step(dt); this.cards.step(dt); this.slap.step(dt); this.stunts.step(dt); this.moments.step(dt);
+    if (m.rules?.clayRules) this.modeWorld.crowd(dt); else if (!this.mini && !this.plain) this.traits.step(dt, this);
+    this.sky.step(dt); this.sigs.step(dt, this); this.arms.step(dt); this.kits.step(dt); this.cards.step(dt); this.slap.step(dt); this.stunts.step(dt); this.moments.step(dt);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
@@ -397,7 +401,7 @@ export class Game {
     else if (m.state === 'fight') {
       m.roundT += dt;
       m.puT -= dt;
-      if (m.puT <= 0) { m.puT = 8.0; if (!this.settings.fistsOnly && m.rules.powerups && (!this.mini || this.mini.items)) this._dropPowerup(); }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
+      if (m.puT <= 0) { m.puT = FEEL.box.every; if (!this.settings.fistsOnly && m.rules.powerups && (!this.mini || this.mini.items)) { if (this.slap.on) this._boxes(); else this._dropPowerup(); }; }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
       const res = m.rules.step(dt, { timeUp: !m.rules.coop && m.roundT > (this.mini?.time ?? this.settings.roundTime), inHill: (f) => this._inHill(f), dropBomb: (d) => this.later(d, () => this._meteor()) });
       this._modeEvents();
       if (res) this._endRound(res.winner, res);
@@ -630,7 +634,11 @@ export class Game {
     return best.clone().setY(3.5);
   }
 
-  _dropPowerup() {
+  /** the boxes of a fight come in lots, one after the other (_gameactivity.py _standard_drop_powerups), away from each other */
+  _boxes() {
+    const m = this.match, B = FEEL.box, n = this.arms.on || this.moments.on ? B.busy : B.n, spots = []; for (let i = 0; i < n; i++) this.later(i * B.gap, () => { if (this.match === m && m.state === 'fight') this._dropPowerup(spots); });
+  }
+  _dropPowerup(spots = null) {
     const zones = this.arena.layout.powerupZones;
     const total = zones.reduce((s, z) => s + z.w, 0);
     for (let i = 0; i < 20; i++) {
@@ -638,7 +646,7 @@ export class Game {
       for (const zz of zones) { if ((r -= zz.w) <= 0) { zone = zz; break; } }
       const [[x0, x1], [z0, z1]] = zone.rect;
       const x = this.rng.range(x0, x1), z = this.rng.range(z0, z1);
-      if (!this.arena.inside(x, z, 1.2)) continue;
+      if (!this.arena.layout.side && !this.arena.inside(x, z, 1.2)) continue; if (spots) { if (i < 14 && spots.some((s) => Math.hypot(s[0] - x, s[1] - z) < FEEL.box.apart)) continue; spots.push([x, z]); }
       const kind = pickPowerup(this.rng, this._lastPu); this._lastPu = kind;   // Ballistica's distribution
       this.items.spawnPowerup(kind, [x, 11, z]);
       this.log('powerup', { kind });
@@ -704,10 +712,16 @@ export class Game {
   /** a screen that draws 60 (or 30) times a second gets exactly one (two) steps a picture, whatever the clock jitters */
   _beat(real) { const a = (this._mean = (this._mean ?? 1 / 60) + (Math.min(real, 0.05) - (this._mean ?? 1 / 60)) * 0.06), k = Math.round(a * 60), n = Math.round(real * 60); return k >= 1 && Math.abs(a * 60 - k) < 0.03 * k && n >= 1 && Math.abs(real * 60 - n) < 0.35 ? n / 60 : real; }
   /** other screens (90, 75 Hz) draw between two steps: what moves is shown where it will be by then, and put back */
-  _ahead(k) {
-    const t = this._acc * k; for (const f of this.fighters) if (f.alive && !f.parked && f.state === 'normal') { const v = f.body.linvel(); f.model.position.x += v.x * t; f.model.position.z += v.z * t; f.ring.position.x += v.x * t; f.ring.position.z += v.z * t; f.blob.position.x += v.x * t; f.blob.position.z += v.z * t; }
-    for (const it of this.items.list) if (!it.heldBy && it.body && it.mesh) { const v = it.body.linvel(); it.mesh.position.x += v.x * t; it.mesh.position.z += v.z * t; }
+  _ahead(slow) {
+    const t = this._acc, was = [], go = (p, v, up) => { was.push([p, p.x, p.y, p.z]); p.x += v.x * t; p.z += v.z * t; if (up) p.y += v.y * t; };
+    for (const f of this.fighters) if (f.alive && !f.parked && (f.state === 'normal' || (slow && f.state === 'ko' && f.odeOn && !this.feelFx.apart.has(f)))) { const v = f.body.linvel(); go(f.model.position, v, slow && !f.grounded); go(f.ring.position, v); go(f.blob.position, v); }
+    for (const it of this.items.list) if (!it.heldBy && it.body && it.mesh) go(it.mesh.position, it.body.linvel(), slow && !it.landed);
+    return was;
   }
+  /** how fast the fight runs (modeCatalog.js slow): the rules do not know, they only get their steps later */
+  /** the fights as they once were: fists, bombs and boxes, no big moves and no traits */
+  get plain() { return !this.training && !this.mini && !!MODES[this.settings.mode]?.plain; }
+  get slowMo() { const m = this.match; return m && m.state !== 'intro' && m.state !== 'results' && !this.mini && !this.training ? MODES[this.settings.mode]?.slow ?? 1 : 1; }
   /** nobody is playing: a menu, a pause, the title */
   _idle() { return !this.manual && (this.paused || this.attract || !this.match); }
 
@@ -720,7 +734,8 @@ export class Game {
     if (this.bench) { this.bench.update(Math.min(real, 0.05)); if (draw) this.bench.render(); return; }      // the workshop: the world behind it waits
     if (this.paused) { if (draw) this.render(real); return; }
     if (this.replay.playing) { this.replay.update(real); if (draw) this.render(real); return; }
-    let dt = real * this.timeScale;
+    const slow = this.slowMo; this.audio.slow = slow < 1 ? 0.72 : 1;
+    let dt = real * this.timeScale * slow;
     if (this.hitStopT > 0) { this.hitStopT -= real; dt *= 0.05; }
     this._acc = (this._acc || 0) + dt;
     let n = 0;
@@ -733,7 +748,7 @@ export class Game {
     this.kiln?.update(this.time);
     this.modeWorld?.update(dt); this.colo?.update(dt); this.training?.draw(dt);
     this.traits.update();
-    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this); this.armsFx.update(dt); this.cardsFx.update(dt); this.stuntsFx.update(dt); this.feelFx.update(dt); this.kitsFx.update(dt); this.momentsFx.update(dt);
+    this.sigs.update(dt, this); this.emotes.update(dt, this); this.ghosts.update(dt, this); this.ledges.update(dt, this); this.armsFx.update(dt); this.cardsFx.update(dt); this.stuntsFx.update(dt); this.feelFx.update(dt); this.kitsFx.update(dt); this.momentsFx.update(dt); this.skyFx.update(dt);
     this.crown.update(dt, this.attract || this.colo || this.hype.crown === null ? null : this.fighters.find((f) => f.slot === this.hype.crown && !f.enemy), this.time);
     this.vfx.update(dt);
     this.arena.update(dt, this.time);
@@ -755,7 +770,8 @@ export class Game {
     this.stage.finish.uniforms.uGain.value.setScalar(1 + this.stage.flash * 0.35);
     clayGlobals.uBoilAmp.value = this.settings.boil ? 0.0012 : 0;
     if (this._warmer?.left && !this.opts.keep && (this.attract || this.match?.state !== 'fight')) this._warmer.step(this.attract ? 2 : 1);      // shaders for later, where a hiccup hurts nobody
-    const ahead = this._acc > 0.002 && !this.net?.on && !this.paused && !this.replay.playing && this.match; if (ahead) this._ahead(1); this.stage.render(real, this.time, this.settings.boil ? 12 : 0); if (ahead) this._ahead(-1);
+    const slow = this.slowMo < 1, ahead = this._acc > 0.002 && (slow || !this.net?.on) && !this.paused && !this.replay.playing && this.match, back = ahead ? this._ahead(slow) : null; this.stage.render(real, this.time, this.settings.boil ? 12 : 0);
+    if (back) { for (const [p, x, y, z] of back) p.set(x, y, z); if (this.net?.on) this.scene.updateMatrixWorld(); }      // exactly where they were: the rules read the bones
     if (this._left && this.match?.t > 0.3) { sweep(this._left, this.scene); this._left = null; }
   }
 

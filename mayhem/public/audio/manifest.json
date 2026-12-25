@@ -847,5 +847,158 @@
   "files": [
    "audio/scream_calabaza_1.ogg"
   ]
+ },
+ "say_round_1": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_1_1.ogg"
+  ]
+ },
+ "say_round_2": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_2_1.ogg"
+  ]
+ },
+ "say_round_3": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_3_1.ogg"
+  ]
+ },
+ "say_round_4": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_4_1.ogg"
+  ]
+ },
+ "say_round_5": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_round_5_1.ogg"
+  ]
+ },
+ "say_final_round": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_final_round_1.ogg"
+  ]
+ },
+ "say_fight": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_fight_1.ogg"
+  ]
+ },
+ "say_multi_kill": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_multi_kill_1.ogg"
+  ]
+ },
+ "say_combo": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_combo_1.ogg"
+  ]
+ },
+ "say_flawless_victory": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_flawless_victory_1.ogg"
+  ]
+ },
+ "say_sudden_death": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_sudden_death_1.ogg"
+  ]
+ },
+ "say_winner": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_winner_1.ogg"
+  ]
+ },
+ "say_you_win": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_you_win_1.ogg"
+  ]
+ },
+ "say_you_lose": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_you_lose_1.ogg"
+  ]
+ },
+ "say_its_a_tie": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_its_a_tie_1.ogg"
+  ]
+ },
+ "say_ready": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_ready_1.ogg"
+  ]
+ },
+ "say_time": {
+  "volume": 0.8,
+  "pitchVar": 0.0,
+  "maxVoices": 1,
+  "late": true,
+  "files": [
+   "audio/say_time_1.ogg"
+  ]
  }
 }

@@ -4,8 +4,8 @@ import { VENUES } from './venues.js';
 import { makeMachine } from './machines.js';
 import { VenueSet } from '../render/venueSets.js';
 
-const DUST = { ring: 0xdfe8f8, station: 0xd8c8b0, yard: 0xc8ccd2, pinball: 0xd8b8ff, bull: 0xe8c07a, ship: 0xe8cfa0, factory: 0xc8d2da };
-const STEP = { ring: [0.75, 0.9], station: [1.05, 0.9], yard: [1.35, 0.75], pinball: [1.2, 0.7], bull: [0.7, 0.65], ship: [0.9, 1], factory: [1.4, 0.75] };
+const DUST = { ring: 0xdfe8f8, station: 0xd8c8b0, yard: 0xc8ccd2, pinball: 0xd8b8ff, bull: 0xe8c07a, ship: 0xe8cfa0, factory: 0xc8d2da, sky: 0xffffff };
+const STEP = { ring: [0.75, 0.9], station: [1.05, 0.9], yard: [1.35, 0.75], pinball: [1.2, 0.7], bull: [0.7, 0.65], ship: [0.9, 1], factory: [1.4, 0.75], sky: [0.8, 0.7] };
 export class Venue {
   constructor(arena, id) { this.arena = arena; this.id = id; this.S = VENUES[id]; this.machine = makeMachine(this.S, arena.shape); this.set = new VenueSet(id, this); arena.root.add(this.set.root); this.said = {}; this.wait = 0; this.step2 = STEP[id]; }
   reset() { this.rush = false; this.machine.reset(); this.machine.drain(); this.set.sudden?.(false); }

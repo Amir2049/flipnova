@@ -17,13 +17,13 @@ import { worldOf, worldKey } from './worlds.js';
 import { MapBits } from '../render/stageBits.js';
 import { STAGES, layoutOf } from './stages.js';
 import { SlabWorld } from './slabWorld.js';
-import { VENUE_KEYS, venueLayout } from './venues.js';
+import { VENUES, venueLayout } from './venues.js';
 import { Venue } from './venue.js';
 import { makeClayMaterial } from '../render/clayMaterial.js';
 export { superellipse };
 
 for (const id of Object.keys(STAGES)) MAPS[id] = layoutOf(id);
-for (const id of VENUE_KEYS) MAPS[id] = venueLayout(id);
+for (const id in VENUES) MAPS[id] = venueLayout(id);
 
 export class Arena {
   constructor(assets, phys, scene, rng, mapId = 'gran') {

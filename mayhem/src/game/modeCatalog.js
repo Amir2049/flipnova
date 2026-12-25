@@ -58,10 +58,16 @@ export function sides(players, apart = false) {
   T.fill(1); T[men[0]] = 0; const mate = men.length === 2 && !apart ? men[1] : players.findIndex((p) => p.isBot); T[mate] = 0; return T;
 }
 MODES.teambrawl = { label: '2 VS 2', short: 'Two against two · the last team standing wins the round', kind: 'team', map: 'ring', maps: ARENAS };      // last, so that the numbers of the others stay
+// the game this one comes from, as it was: fists, bombs and what lies in the boxes. No kits, no cards, no weapons, no surprises (plain)
+MODES.classic = { label: 'OLD SCHOOL', short: 'Only fists, bombs and what is in the boxes · last one standing', kind: 'ffa', map: 'ring', maps: ARENAS, plain: true };
+MODES.epic = { label: 'SLOW MOTION', short: 'The old school fight at half the speed · every flight is a film', kind: 'ffa', map: 'ring', maps: ARENAS, plain: true, slow: 0.5 };
+MODES.sky = { label: 'SKY FIGHT', short: 'Everybody has wings · JUMP beats them, drop your bombs on their heads', kind: 'ffa', map: 'sky', plain: true };
+/** the modes where the last one (or the last team) standing takes the round */
+export const STAND = new Set(['elimination', 'teambrawl', 'classic', 'epic', 'sky']);
 export const MODE_KEYS = Object.keys(MODES).filter((k) => k !== 'giantroad');
 /** the fights on the menus. rounds: never more than this many to win a match */
 export const FIGHTS = [
-  { k: 'elimination', icon: '🥊', color: '#ff5a4a' }, { k: 'teambrawl', icon: '🤝', color: '#4fa8ff' }, { k: 'deathmatch', icon: '💥', color: '#ffb02e', rounds: 1 }, { k: 'colossus', icon: '🗿', color: '#c46aff', rounds: 1 },
+  { k: 'elimination', icon: '🥊', color: '#ff5a4a' }, { k: 'teambrawl', icon: '🤝', color: '#4fa8ff' }, { k: 'classic', icon: '👊', color: '#ff8a3a' }, { k: 'epic', icon: '🐌', color: '#6ad1ff', rounds: 2 }, { k: 'sky', icon: '🪽', color: '#9ad8ff' }, { k: 'deathmatch', icon: '💥', color: '#ffb02e', rounds: 1 }, { k: 'colossus', icon: '🗿', color: '#c46aff', rounds: 1 },
   { k: 'koth', icon: '👑', color: '#ffe25a', rounds: 1 }, { k: 'feast', icon: '👄', color: '#ff6aa8', rounds: 1 }, { k: 'onslaught', icon: '🛡️', color: '#4ad15a', rounds: 1 }, { k: 'giantroad', icon: '🏔️', color: '#e07a3a', rounds: 1 },
 ];
 // THE FIGHT (elimination, 'BRAWL') is the game; the other FIGHTS and the MINI GAMES (minis.js) are one press behind it.

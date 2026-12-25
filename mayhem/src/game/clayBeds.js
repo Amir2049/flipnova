@@ -114,7 +114,8 @@ export class ClayBeds {
       this.slamCD.set(f, (this.slamCD.get(f) || 0) - dt);
       // start a slam: jump pressed again while airborne
       // only near the top of a jump (not falling fast): a press meant to re-jump on landing stays a jump
-      if (jump && !pj && f.state === 'normal' && air > 0.1 && !this.diving.has(f) && !f.kick && (f.stun || 0) <= 0 && f.buffs.frozen <= 0 && (game.cards?.airJump(f) || game.kits?.airJump(f))) { /* DOUBLE JUMP (cards.js): the slam comes with the next press */ }
+      if (f.wings) { /* JUMP beats his wings (sky.js) */ }
+      else if (jump && !pj && f.state === 'normal' && air > 0.1 && !this.diving.has(f) && !f.kick && (f.stun || 0) <= 0 && f.buffs.frozen <= 0 && (game.cards?.airJump(f) || game.kits?.airJump(f))) { /* DOUBLE JUMP (cards.js): the slam comes with the next press */ }
       else if (jump && !pj && f.state === 'normal' && air > S.minAir && !f.kick && f.body.linvel().y > -S.maxFall && !this.diving.has(f) && this.slamCD.get(f) <= 0 && (f.stun || 0) <= 0 && f.buffs.frozen <= 0) {
         const v = f.body.linvel();
         f.body.setLinvel({ x: v.x * 0.6, y: -S.dive, z: v.z * 0.6 }, true);

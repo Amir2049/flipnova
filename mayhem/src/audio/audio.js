@@ -63,7 +63,7 @@ export class Audio {
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const pv = e.pitchVar ?? 0.06;
-    src.playbackRate.value = (o.pitch ?? 1) * (1 + (this.rand() * 2 - 1) * pv);
+    src.playbackRate.value = (o.pitch ?? 1) * (this.slow < 1 && !/^(ui_|say_|amb|countdown)/.test(event) ? this.slow : 1) * (1 + (this.rand() * 2 - 1) * pv);
     const g = this.ctx.createGain();
     g.gain.value = gain;
     const p = this.ctx.createStereoPanner(); p.pan.value = sp.pan;

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { TRAITS, THEFT } from '../game/traits.js';
 import { COL } from '../game/colossus.js';
 import { FEAST } from '../game/feast.js';
+import { FEEL } from '../game/feel.js';
 import { NAMES } from '../game/tricks.js';
 import { CHARACTERS } from '../game/assets.js';
 import { charDef, mixOf, partOf } from '../game/mix.js';
@@ -28,6 +29,7 @@ import { workshopUi } from './workshopUi.js';
 import { beltUi } from './beltUi.js';
 import { miniUi } from './miniUi.js';
 import { fightUi, FIGHT } from './fightUi.js';
+import { Announcer } from './announcer.js';
 import { RECIPES } from '../game/cards.js';
 import { cardsUi } from './cardsUi.js';
 import { kitUi } from './kitUi.js';
@@ -50,6 +52,7 @@ export function howLine(f, by, cause) {
   if (by && f.lastKit && KIT_KO[f.lastKit] && (how === 'shot' || how === 'crow' || how === 'punch')) return [KIT_ICON[f.lastKit], KIT_KO[f.lastKit]];
   const mach = f.lastWhat && f.game.time - f.lastWhatT < 4 ? f.lastWhat : null; if (by && how === 'machine' && mach) return WHAT_KO[mach]; if (!by && mach) return WHAT_SELF[mach];
   if (!by) return fell ? ['🕳️', '{b} took a tumble!'] : ['💨', '{b} went poof!'];
+  if (by && how === 'ice') return ['🧊', '{a} smashed {b} to ice!'];
   return { ate: ['😋', '{a} ate {b}!'], yank: ['🫳', '{a} dragged {b} off the edge!'], stomp: ['🦶', '{a} jumped on the fingers of {b}!'], fingers: ['✊', '{a} punched {b} off the ledge!'], throw: ['🤾', fell ? '{a} threw {b} overboard!' : '{a} threw {b} too hard!'],
     blast: ['💣', fell ? '{a} blew {b} off the island!' : '{a} blew {b} to bits!'], hit: ['💣', '{a} blew {b} away!'], sig: ['⭐', `{a} finished {b} with ${by.S?.name || 'a signature'}!`], pie: ['🥧', '{a} pied {b} off the edge!'], impact: ['📦', '{a} hit {b} with the furniture!'],
     kick: ['🦵', fell ? '{a} dropkicked {b} off the map!' : '{a} dropkicked {b}!'], cannon: ['🎳', '{a} bowled {b} over with a friend!'], pop: ['💥', '{a} popped {b}!'], ram: ['🐂', '{a} ran right through {b}!'], moon: ['🪐', '{b} was hit by {a}\'s moon!'], wind: ['💪', '{a} blew {b} away!'], spikes: ['🌵', '{b} hugged {a}. Ouch!'], laugh: ['🤡', '{a} had the last laugh on {b}!'], pinata: ['🪅', '{a} hit {b} with the piñata!'], bomber: ['💣', '{a} rolled a bomb over {b}!'] }[how]
@@ -58,7 +61,7 @@ export function howLine(f, by, cause) {
 export class UI {
   constructor(game, root) {
     this.g = game; this.root = root;
-    game.ui = this;
+    game.ui = this; this.voice = new Announcer(game);
     this.layers = {};
     for (const n of ['loading', 'title', 'lobby', 'hud', 'pause', 'settings', 'help', 'album', 'results', 'touch']) {
       const l = el('div', 'layer ' + n); root.appendChild(l); this.layers[n] = l;
@@ -228,6 +231,7 @@ export class UI {
     const BL = { easy: 0.35, normal: 0.6, hard: 0.8, expert: 1 };
     cyc('Bot level', () => Object.keys(BL).find((k) => BL[k] === g.settings.botSkill) || 'normal', Object.keys(BL), (v) => { g.settings.botSkill = BL[v]; g.saveFeel(); });
     const ST = { steps: 'open as you play', all: 'everything', none: 'just the fight' }; cyc('Extras', () => ST[g.steps.way] + (g.steps.way === 'steps' ? ` (${g.steps.earned}/${ALL_OPEN})` : ''), Object.values(ST), (v) => g.steps.set(Object.keys(ST).find((k) => ST[k] === v)));
+    cyc('Announcer', () => (g.settings.announcer === false ? 'off' : 'on'), ['on', 'off'], (v) => { g.settings.announcer = v === 'on'; g.saveFeel(); });
     cyc('Replays', () => (g.settings.replays ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.replays = v === 'on'; g.saveFeel(); });
     cyc('Vibration', () => (g.settings.rumble ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.rumble = v === 'on'; g.saveFeel(); });
     cyc('Run', () => (CONTROLS.runMode === 'hold' ? 'hold RUN button' : 'always'), ['always', 'hold RUN button'], (v) => { CONTROLS.runMode = v === 'always' ? 'always' : 'hold'; saveControls(); });
@@ -375,7 +379,7 @@ export class UI {
   /** on a phone the buttons say what they do right now: CLIMB next to a giant, PULL on the rim, HIT on his back */
   _touchWords(f) {
     const g = this.g, s = g.training ? 'normal' : f.state /* a lesson names the plain buttons */, near = !g.training && !f.colossus && !f.holding && s === 'normal' && g.fighters.some((G) => G !== f && G.colossus && G.alive && G.state === 'normal' && !(f.team !== undefined && G.team === f.team) && Math.hypot(G.body.translation().x - f.body.translation().x, G.body.translation().z - f.body.translation().z) < 2);
-    const D = g.match?.rules?.words?.(f), W = D || { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : f.arm && !g.training ? 'TOSS' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : f.arm && !g.training ? ARM_WORD[f.arm.kind] : g.stunts?.could(f) ? 'KICK' : f.hats?.length && f.sig.ready && !g.training ? 'HOLD!' : g.kits.on && f.kit && !g.training ? f.kit.atk.word : 'PUNCH', jump: s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
+    const D = g.match?.rules?.words?.(f), W = D || { grab: s === 'ride' || s === 'ledge' ? '' : f.holding && !g.training ? 'THROW' : f.arm && !g.training ? 'TOSS' : near ? 'CLIMB' : 'GRAB', punch: s === 'ride' ? 'HIT' : s === 'ledge' ? 'PULL' : f.arm && !g.training ? ARM_WORD[f.arm.kind] : g.stunts?.could(f) ? 'KICK' : f.hats?.length && f.sig.ready && !g.training ? 'HOLD!' : g.kits.on && f.kit && !g.training ? f.kit.atk.word : 'PUNCH', jump: f.wings ? 'FLY' : s === 'ride' ? 'LEAP' : s === 'ledge' ? 'CLIMB' : 'JUMP' }, key = W.grab + W.punch + W.jump; if (this._words === key) return; this._words = key;
     for (const k in W) { const b = this.layers.touch.querySelector('.tb.' + k); if (!b) { this._words = null; continue; } b.querySelector('b').textContent = W[k]; b.classList.toggle('now', /CLIMB|LEAP|PULL|KICK|HIT|THROW|HOLD|TOSS|SMASH|SWING|SLAP|BONG|FIRE|FREEZE/.test(W[k])); b.classList.toggle('off', !W[k]); const h = b.querySelector('small'); if (h) h.style.display = W[k] === 'GRAB' ? '' : 'none'; }
   }
   /** the one person playing on this screen, if there is exactly one */
@@ -465,6 +469,7 @@ export class UI {
   }
   /** one headline at a time (hype.js): a better story takes over, a smaller one is dropped */
   hype(h, f) {
+    this.voice.hype(h);
     if (this.g.attract || !this.hypeEl || (this.hypeT > 0.5 && h.p < this.hypeP) || (this.bannerT > 0.25 && h.p < 9)) return;
     if (this.g.mini && (h.p < 7 || this.g.match?.state !== 'fight' || (this.bannerT > 0.25 && h.p < 12))) return;      // a mini game is half a minute: only what matters, and one thing at a time
     const E = this.hypeEl; E.className = 'hype'; void E.offsetWidth; E.className = 'hype on p' + Math.min(3, Math.floor(h.p / 3));
@@ -497,13 +502,13 @@ export class UI {
   }
   /** a toast at a place in the world instead of over a fighter (ghosts) */
   toastAt(p, text, cls = '') { this.toast({ center: (o) => o.set(p.x, p.y - 0.6, p.z) }, text, cls); }
-  roundIntro(r) { this.layers.hud.classList.remove('over'); if (this.twistEl) this.twistEl.style.visibility = ''; if (this.g.attract || this.g.training) return; if (this.g.mini) { this.twistEl?.classList.remove('on'); this.miniCard(this.g.mini); return; } const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
+  roundIntro(r) { this.voice.round(r); this.layers.hud.classList.remove('over'); if (this.twistEl) this.twistEl.style.visibility = ''; if (this.g.attract || this.g.training) return; if (this.g.mini) { this.twistEl?.classList.remove('on'); this.miniCard(this.g.mini); return; } const M = this.g.match, tw = this.twistNow; this.twistNow = null; if (!M?.twist) this.twistEl?.classList.remove('on');
     const need = this.g.settings.roundsToWin - 1, mp = need > 0 && !M.rules?.coop ? this.g.fighters.filter((f) => (M.wins.get(f) || 0) === need) : [];
     if (mp.length) this.g.later(1.55, () => { if (this.g.match === M && M.state === 'intro') this.hype({ p: 1, text: 'MATCH POINT!', sub: mp.length > 1 ? mp.map((f) => f.name).join(' and ') + ' need one more' : 'one more star and it is over' }, mp.length === 1 ? mp[0] : null); });
  if (M?.rules?.boss) { this.bossCard(M.rules); this.countdown = 0; return; } if (this.arenaCard(r)) return; const w = this.g.arena?.world?.label; const S = this.g.arena?.slabs?.S; if (M?.title && this.g.belt.fresh && !M.rules.wishes) { this.banner('TITLE FIGHT', '#ffc22e', `Throw them in his mouth · ${FEAST.win} bites and the belt is yours`, 1.7); this.countdown = 2.6; return; } if (S && M?.rules?.raises) { this.banner('RAISE YOUR BEAST', S.color, 'bring clay to your egg · then ride what hatched', 2.1); this.countdown = 2.8; return; } if (S && M?.rules?.wishes) { const W = M.rules.W; this.banner(W.say, S.color, M.title ? `${W.how} · first to ${W.win} takes the belt` : `${W.how} · first to ${W.win}`, 2.1); this.countdown = 2.8; return; } if (S && M?.rules?.turns) { this.banner('BE THE BEAST', S.color, r === 1 ? 'everybody has one turn as the monster · most points win' : `${S.name} · ${NAMES[M.rules.kind]} lives here`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.feast && r === 1) { this.banner('FEED THE BEAST', S.color, `first to ${FEAST.win} bites · ${S.rule}`, 1.9); this.countdown = 2.6; return; } if (S && M?.rules?.clayRules) { this.banner(S.name, S.color, S.rule, 1.7); this.countdown = 2.6; return; } if (S) { const K = MODES[this.g.settings.mode]; this.banner(K.label, S.color, `${S.name}: ${(S.other || S.rule).toLowerCase()} · ${K.short}`, 1.9); this.countdown = 2.6; return; } this.banner(this.g.settings.party ? MODES[this.g.settings.mode].label : 'ROUND ' + r, '#ffc22e', (w ? w + ' · ' : '') + (MODES[this.g.settings.mode]?.short || 'get ready…'), 1.5); this.countdown = 2.6; }
-  fight() { this._cardAway(); if (this.g.attract || this.g.training) return; if (this.g.mini) { if (!this.g.match.rules.turns) this.banner('GO!', '#7ee07a', '', 0.7); this.g.audio.play('countdown_tick', { pitch: 1.5 }); return; } if (this.g.match?.rules?.boss) this.bossFight(this.g.match.rules); this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
+  fight() { this._cardAway(); if (this.g.attract || this.g.training) return; if (!this.g.match.rules?.turns) this.voice.say('fight'); if (this.g.mini) { if (!this.g.match.rules.turns) this.banner('GO!', '#7ee07a', '', 0.7); this.g.audio.play('countdown_tick', { pitch: 1.5 }); return; } if (this.g.match?.rules?.boss) this.bossFight(this.g.match.rules); this.banner('FIGHT!', '#e8473a', '', 0.9); this.g.audio.play('countdown_tick', { pitch: 1.5 }); }
   winsLine(n) { return n === 'YOU' ? 'YOU WIN!' : `${n} WINS`; }
-  roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
+  roundEnd(w, m) { this.voice.over(w, m); if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
     const R = m.result || {}; this.layers.hud.classList.toggle('over', !!R.how);
     if (this._quiet()) { for (const o of this.toasts || []) o.t.remove(); if (this.twistEl) this.twistEl.style.visibility = 'hidden'; }
@@ -572,7 +577,7 @@ export class UI {
     this.layers.hud.append(t); setTimeout(() => t.remove(), 1200);
   }
   results(data) {
-    this.lastResults = data;
+    this.lastResults = data; this.voice.results(data);
     const L = this.layers.results;
     L.innerHTML = '';
     const p = el('div', 'panel results');
@@ -629,6 +634,16 @@ export class UI {
     (this.pops ||= []).push({ t, age: 0, life: 1.0, p: new THREE.Vector3(pos.x, pos.y + 0.35, pos.z), d: new THREE.Vector3(dir.x, Math.max(0.3, dir.y), dir.z).normalize() });
     this._pops(0);
   }
+  /** spaz.py _powerup_wearoff: what he has from a box blinks over his head for its last two seconds */
+  _worn() {
+    const g = this.g, N = (this.wornEls ||= new Map()), on = this.mode === 'match' && !g.attract && !g.replay?.playing && g.slap?.on && g.match?.state === 'fight', W = FEEL.warn;
+    for (const f of g.fighters) {
+      const B = f.buffs, k = on && f.alive && B ? (B.gloves > 0 && B.gloves < W ? '🥊' : '') + (B.bombs > 0 && B.bombs < W ? '💣' : '') + (B.typeT > 0 && B.typeT < W ? { ice: '❄️', sticky: '🟢', impact: '⚫' }[B.type] || '' : '') : ''; let e = N.get(f);
+      if (!k) { if (e) { e.remove(); N.delete(f); } continue; } if (!e) { e = el('div', 'wornoff'); this.layers.hud.append(e); N.set(f, e); } if (e.textContent !== k) e.textContent = k;
+      const V = f.center(this._wv ||= new THREE.Vector3()); V.y += 1.55; V.project(g.stage.camera); e.style.left = (V.x * 0.5 + 0.5) * 100 + '%'; e.style.top = (-V.y * 0.5 + 0.5) * 100 + '%';
+    }
+    for (const [f, e] of N) if (!g.fighters.includes(f)) { e.remove(); N.delete(f); }
+  }
   _pops(dt) {
     if (!this.pops?.length) return;
     const cam = this.g.stage.camera, q = new THREE.Vector3();
@@ -644,7 +659,7 @@ export class UI {
     });
   }
   update(dt) {
-    this._pops(dt); this._far(); this._pick(); this._moment(); this._hangs(); this._news(dt);
+    this._pops(dt); this._far(); this._pick(); this._moment(); this._hangs(); this._worn(); this._news(dt);
     if (this.hypeT > 0 && !this.g.replay?.playing && (this.hypeT -= dt) <= 0) { this.hypeEl.classList.remove('on'); this.hypeP = 0; }
     const E = this.edges();
     if (E.some((e) => e.any || e.ok)) this.g.audio.resume();
@@ -682,7 +697,7 @@ export class UI {
       { const W = f.arm, k = W ? W.kind + W.uses : ''; if (c._arm !== k) { c._arm = k; let A = c.querySelector('.arm'); if (!W) A?.remove(); else { if (!A) c.append((A = el('div', 'arm'))); A.innerHTML = `${ARM_ICON[W.kind]}<i>${W.uses}</i>`; } } }
       c.querySelector('.buffs').textContent = (f.buffs.gloves > 0 ? '🥊' : '') + (f.buffs.bombs > 0 ? '💣×3' : '');
       // power theft: your trait chip (struck through while someone has it), plus a stolen one with its timer
-      const tr = m.rules?.clayRules ? null : g.traits?.L, own = tr?.own.get(f), st = tr?.stolen.get(f);
+      const tr = m.rules?.clayRules || g.plain ? null : g.traits?.L, own = tr?.own.get(f), st = tr?.stolen.get(f);
       const key = own ? own.trait + (own.lost ? '-' : '') + (st ? '|' + st.trait + Math.ceil(st.t) : '') : '';
       if (c.dataset.tr !== key) {
         c.dataset.tr = key;
@@ -694,10 +709,10 @@ export class UI {
         s.firstChild.style.width = (p * 100).toFixed(0) + '%';
         s.className = 'sig' + (q.phase === 'charge' ? ' wind' : q.ready ? ' on' : '');
         if (q.ready && c.dataset.sg !== '1') { c.dataset.sg = '1'; if (!f.isBot && m.state === 'fight') g.audio.play('powerup_pickup', { vol: 0.35, pitch: 1.5 }); } else if (!q.ready) c.dataset.sg = '';
-        if (g.input.touch.active && f === this._thumbs()) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready); this._touchWords(f); this._kitTouch(f); } this._kitChip(c, f);
+        if (g.input.touch.active && f === this._thumbs()) { const b = this._tbPunch ||= this.layers.touch.querySelector('.tb.punch'); b?.classList.toggle('sigon', q.ready && !g.plain); this._touchWords(f); this._kitTouch(f); } this._kitChip(c, f);
       }
       c.classList.toggle('out', f.lives <= 0 && !f.alive && !f.ghost); c.classList.toggle('crowned', g.hype.crown === f.slot);
-      this._headCard(c, f); this._face(c, f); this._handCard(c, f);
+      c.classList.toggle('plain', g.plain); this._headCard(c, f); this._face(c, f); this._handCard(c, f);
       { const n = rules?.sigOf?.(f)?.name || f.S.name; if (c.dataset.sk !== n) { c.dataset.sk = n; c.querySelector('.sig b').textContent = n; } }
     });
     if (m.rules?.clayRules) this._clayHud(m, dt); this._kitTip(dt);

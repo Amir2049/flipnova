@@ -1,6 +1,7 @@
 // Fighter = physics capsule controller + clay puppet + ragdoll + combat state machine.
 // Feel constants are tuned from Ballistica's spaz (gravity 20, run gear-up ~0.5 s, punch power from
 // speed, knockout ragdolls, pick-up & throw) and then by playtesting in MIZAN.
+import { stick } from './sky.js';
 import * as THREE from 'three';
 import * as GEO from '../render/geo.js';
 import { solid } from '../render/lite.js';
@@ -156,8 +157,8 @@ export class Fighter {
     const g = this.game;
     this.buffs.curseT = 0;
     if (!this.alive) return;
-    const b = g.items.spawnBomb(this, 'normal');
-    const c = this.center(_v2);
+    const b = g.items.spawnBomb(this, 'normal'), whole = g.slap?.on && !this.colossus && this.invuln <= 0;
+    const c = this.center(_v2); if (whole) { b.T = { ...b.T, ...FEEL.curse }; this._breaks('ice', c); this.hp = 0; if (this.state !== 'ko' || !this.dying) this.knockout({ x: 0, y: 6, z: 0 }, 1.6, true, 'blast'); }      // and there is nothing left of him
     b.body.setTranslation({ x: c.x, y: c.y, z: c.z }, true);
     b.owner = this;
     g.items.explode(b);
@@ -202,7 +203,7 @@ export class Fighter {
   /** before an ODE step: hand the stick and state to the spaz */
   _odeIn() {
     const o = this.game.ode, i = this.odeI, inp = this.input, stun = this.stun > 0 || this.state !== 'normal';
-    o.input(i, stun ? 0 : inp.mx, stun ? 0 : -inp.mz, inp.walk ? 0 : 1, this.buffs.frozen > 0);
+    if (this.wings && !this.grounded) { const [lr, ud] = stick(inp.mx, inp.mz); o.input(i, stun ? 0 : lr, stun ? 0 : ud, 1, this.buffs.frozen > 0); } else o.input(i, stun ? 0 : inp.mx, stun || this.wings ? 0 : -inp.mz, inp.walk ? 0 : 1, this.buffs.frozen > 0);
     if (this.holding?.kind !== 'fighter') o.holding(i, !!this.holding);
     o.frozen(i, this.buffs.frozen > 0);
   }
@@ -306,6 +307,7 @@ export class Fighter {
     B.gloves -= dt; B.bombs -= dt;
     if (B.typeT > 0 && (B.typeT -= dt) <= 0) B.type = 'normal';
     this.bombCap = this.game.settings.fistsOnly ? 0 : (B.bombs > 0 ? 3 : 1) + 2 * (this.C?.bombs || 0);   // fists-only rule: no bombs
+    if (g.slap?.on) this._wears(dt);
     if (B.frozen > 0) { this._crackIce(); B.frozen -= dt; Object.assign(this.input, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false }); }
     if (B.curseT > 0 && this.alive) {
       B.curseT -= dt;
@@ -339,13 +341,26 @@ export class Fighter {
     g.vfx.chunks(c.x, c.y + 0.2, c.z, 0xcdeeff, out ? 14 : 2); g.audio.play(out ? 'crate_break' : 'crate_hit', { pos: c, vol: out ? 0.8 : 0.35, pitch: out ? 1.4 : 2 });
     if (out) g.log('ice_broken', { who: this.name });
   }
+  /** what he has from a box: a shield leaks, and everything says so before it is over (feel.js) */
+  _wears(dt) {
+    const g = this.game, B = this.buffs; if (B.shield > 0 && B.shield < 1e5 && (B.shield -= FEEL.shield * dt) <= 0) { B.shield = 0; g.onFeel?.('shieldDown', this); }
+    const W = (this.worn ||= {}); for (const k of ['gloves', 'bombs', 'typeT']) { const on = B[k] > 0; if (W[k] && !on) g.onFeel?.('over', this, k === 'typeT' ? W.type : k); W[k] = on; } if (B.typeT > 0) W.type = B.type;
+    if (B.frozen > 0 && B.frozen < 60 && this.alive && !this.dying) { let hard = false; if (this.odeI !== undefined) hard = g.ode.shattered(this.odeI); else { const vy = this.body.linvel().y; hard = this.grounded && this._iceVy < -FEEL.ice.slam; this._iceVy = vy; } if (hard) this._iceBreaks({ x: 0, y: 2, z: 0 }, this.lastHitBy && g.time - this.lastHitT < 8 ? this.lastHitBy : null); }
+  }
+  /** in pieces: how = which ones (feel.js parts) */
+  _breaks(how, at) { const g = this.game; this.burstAt = at; g.log('burst', { who: this.name, how }); g.onFeel?.('burst', this, at, how); }
+  /** the ice has broken, and he was in it */
+  _iceBreaks(dv, by) {
+    const g = this.game, c = this.center(new THREE.Vector3()); this.buffs.frozen = 0; if (this.odeI !== undefined) g.ode.frozen(this.odeI, false);
+    this.hp = 0; if (by && by !== this) { this.lastHitBy = by; this.lastHitT = g.time; this.lastHow = 'ice'; } g.log('ice_shatter', { who: this.name, by: by?.name }); this._breaks('ice', c); this.knockout(dv, 1.6, true, 'ice');
+  }
   /** signature move, taunt, bubble: what the hands are busy with (signature.js) */
   _sigStep(dt, pressed) {
     const g = this.game, inp = this.input, q = this.sig, S = this.S;
     if (this.bubble) { const m = inp.jump || inp.punch; if (m && !this.bubble.held) { this.bubble.mash++; this.anim.squashV += 1.5; } this.bubble.held = m; Object.assign(inp, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false, taunt: false }); }
     const can = this.stun <= 0 && !this.holding && !this.heldBy && !this.bubble && this.buffs.frozen <= 0;
     const was = q.phase, t0 = q.t; q.cd -= dt * (this.effects.mod('sigRate') - 1);   // SHOWTIME: the wait runs faster
-    const ev = q.step(dt, { held: inp.punch && !this.enemy, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0) && !this.kitQ && !(this.kitA && !this.kitA.done) && !(this.headless && !this.hats?.length), can, dur: S.dur });
+    const ev = q.step(dt, { held: inp.punch && !this.enemy && !g.plain, ok: can && this.grounded && !this.taunt && !(this.punchSteps > 0) && !this.kitQ && !(this.kitA && !this.kitA.done) && !(this.headless && !this.hats?.length), can, dur: S.dur });
     if (ev === 'charge') { this.sigYaw = null; g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 0.9, pitch: 1.5 }); this.anim.faces.push(this.P.face.charge, SIG.max, 6); if (this.isMega) { this.sigSpot = null; g.ui?.toast?.(this, S.name + '!', 'mega'); g.audio.play('windmill_creak', { pos: this.body.translation(), vol: 1, pitch: 0.7 }); g.log('mega_wind', { who: this.name, move: this.sigKey }); } }
     else if (ev === 'cancel') { this.anim.faces.clear(); g.log('sig_cancel', { who: this.name }); }
     else if (ev === 'fire') {
@@ -500,11 +515,12 @@ export class Fighter {
     // --- jump (buffered + coyote time)
     if (pressed('jump')) this.jumpBuf = TUNE.jumpBuffer;
     this.jumpBuf -= dt;
+    if (this.wings) { this.jumpBuf = 0; ez = -v.z; if (pressed('jump') && !this.grounded && g.sky.beat(this, t, v)) return; if (pressed('jump')) this.jumpBuf = TUNE.jumpBuffer; }
     if (this.jumpBuf > 0 && this.jumpCD <= 0 && this.airT < TUNE.coyote && this.stun <= 0) {
       vy = TUNE.jumpV * (partOf(this.charKey, 'l') === 'relampago' ? 1.1 : 1.0);
       this.jumpBuf = 0; this.jumpCD = TUNE.jumpCD; this.airT = 1;
       this.anim.jumped();
-      g.audio.play('jump', { pos: t, vol: 0.7 });
+      g.audio.play('jump', { pos: t, vol: 0.7 }); g.audio.play('effort_grunt', { who: voiceOf(this), pos: t, vol: 0.28, pitch: 1.2, chance: 0.35 });
       g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.16, speed: 1.2, flat: true });
     }
     b.setLinvel({ x: v.x + ex, y: vy, z: v.z + ez }, true);
@@ -536,6 +552,7 @@ export class Fighter {
     // a press waits for 3 frames of footing: fired on the landing frame itself the landing impact eats
     // most of the push (measured: 0.18 m rise instead of 0.47 m; 2 frames still weak after a 1.4 m drop)
     this.groundT = this.grounded ? (this.groundT || 0) + dt : 0;
+    if (this.wings && pressed('jump')) g.sky.beat(this, t, v);
     if (pressed('jump')) { this.jumpBuf = TUNE.odeJumpBuffer; this.jumpBufAir = !this.grounded; }
     if (this.jumpBuf > 0 && this.grounded && this.groundT >= TUNE.odeJumpSettle && this.jumpCD <= 0 && this.stun <= 0) {
       this.jumpBuf = 0;
@@ -547,7 +564,7 @@ export class Fighter {
       if (rebound) { this.anim.jumped(); g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 9, color: 0xe8d3a8, size: 0.2, speed: 2.2, flat: true }); g.log('rebound_hop', { who: this.name }); }
       if (this.grounded) {
         this.anim.jumped();
-        g.audio.play('jump', { pos: t, vol: 0.7, pitch: rebound ? 1.25 : 1 });
+        g.audio.play('jump', { pos: t, vol: 0.7, pitch: rebound ? 1.25 : 1 }); g.audio.play('effort_grunt', { who: voiceOf(this), pos: t, vol: 0.28, pitch: 1.2, chance: 0.35 });
         g.vfx.puff(t.x, t.y - TUNE.centerY + 0.05, t.z, { count: 5, color: 0xd9c49a, size: 0.16, speed: 1.2, flat: true });
       }
     }
@@ -726,7 +743,7 @@ export class Fighter {
       this.punchHit.add(it);
       const h = hit(), m = it.body.mass(), bm = BS_MASS[it.T?.mine ? 'land_mine' : it.kind] ?? 1.2;
       const s = h.force * P.step / bm * m;
-      it.body.applyImpulse({ x: fdir.x * s, y: fdir.y * s * 2, z: fdir.z * s }, true);
+      it.body.applyImpulse({ x: fdir.x * s, y: fdir.y * s * 2, z: fdir.z * s }, true); if (g.slap?.on) g.items.poke(it, this);
       if (g.match?.rules?.clayRules && (it.kind === 'crate' || it.kind === 'barrel') && (it.crack = (it.crack || 0) + Math.max(80, h.hp)) >= 160) { g.items.shatter(it); g.hitStop(0.05); continue; }      // clay inside (colossus.js)
       g.vfx.impact(c.x, c.y, c.z, 120);
       g.audio.play(it.kind === 'barrel' || it.kind === 'crate' ? 'crate_hit' : 'bomb_bounce', { pos: c });
@@ -784,7 +801,8 @@ export class Fighter {
     this.hp = Math.max(g.match?.rules?.clayRules && !this.enemy ? 1 : 0, this.hp - dmg);      // COLOSSUS: a hit costs clay (onHit above), never the round
     if (this.hp > 0) this.oneHit = false;   // spazbot.get_death_points: a kill in one hit is worth double
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
-    // frozen and finished off: shatter (the original's shatter(); here: ice chunks, no gore)
+    // frozen and hit hard, or finished off: he breaks (spaz.py: "if self.frozen and (damage > 200 or self.hitpoints <= 0): self.shatter()")
+    if (g.slap?.on && this.buffs.frozen > 0 && this.buffs.frozen < 60 && !this.colossus && !this.dying && (dmg > FEEL.ice.dmg || this.hp <= 0)) { if (attacker && attacker !== this) attacker.stats.damage += dmg; this._iceBreaks({ x: dv.x * 0.8, y: Math.max(3, dv.y), z: dv.z * 0.8 }, attacker); return; }
     if (this.hp <= 0 && this.buffs.frozen > 0) { const c = this.center(_v2); g.vfx.chunks(c.x, c.y, c.z, 0xcdeeff, 18); g.audio.play('crate_break', { pos: c, pitch: 1.3 }); this.buffs.frozen = 0; }
     if (attacker === this) this.lastSelfHitT = g.time;
     if (attacker && attacker !== this) { this.lastHitBy = attacker; this.lastHitT = g.time; this.lastHow = cause; attacker.stats.damage += dmg; this.emo.grudge = 4; this.emo.grudgeOn = attacker; this.emo.laugh = 0; if (dmg > 300) this.emo.surprise = 0.5; }
@@ -797,7 +815,7 @@ export class Fighter {
     { const L = g.slap?.blow(this, attacker, dmg, dv, cause); if (L) { dv = L.dv; opts = { ...opts, ko: Math.max(opts.ko || 0, L.ko) }; } }      // enough of them, and he flies (slapstick.js)
     if (this.holding) this.dropHeld(); g.cards?.onHit(this, attacker, dmg, cause); g.kits?.onHit(this, attacker, dmg, cause);
     if (g.time - (this.owT ?? -9) > 0.7 && dmg > 25) { this.owT = g.time; g.audio.play('hurt_vocal', { who: voiceOf(this), pos: this.body.translation(), vol: 0.45 + 0.45 * Math.min(1, dmg / 300), chance: dmg > 150 || cause === 'bump' ? 1 : 0.5 }); }
-    if (this.hp <= 0) { if (opts.bomb && dmg >= FEEL.burst.dmg && !this.dying && !this.colossus && g.slap?.on) { this.burstAt = opts.at; g.log('burst', { who: this.name }); g.onFeel?.('burst', this, opts.at); } this.knockout(dv, 1.6, true, cause); return; }
+    if (this.hp <= 0) { if (!this.dying && !this.colossus && g.slap?.on) { if (opts.bomb && dmg >= FEEL.burst.dmg) this._breaks('blast', opts.at); else if (cause === 'punch' && dmg >= FEEL.burst.punch) this._breaks('punch', opts.at); } this.knockout(dv, 1.6, true, cause); return; }
     if (this.state === 'ko') {
       if (this.odeI !== undefined) { this._push(dv, cause); this.game.ode.knockoutMsg(this.odeI, 0.6 / 0.04 / 0.07); }
       else this.ragdoll.applyImpulseAll(dv);
@@ -824,6 +842,7 @@ export class Fighter {
   /** his head (or, without ODE, the whole limp man) has hit something hard: spaz.py _hit_self */
   _bump(n) {
     const g = this.game; if (!(n > 0) || !g.slap?.on || !this.alive || this.colossus || this.heldBy || g.time - (this.bumpT ?? -9) < FEEL.bump.gap) return;
+    if (this.wings && g.time - (this.lastHitT ?? -9) > 2.5) return;      // he only flew against an island
     this.bumpT = g.time; const [dmg, ko] = bump(n); g.log('bump', { who: this.name, n: +n.toFixed(1), dmg: Math.round(dmg) }); g.onFeel?.('bump', this, n);
     if (!this.dying) this.takeHit(dmg, { x: 0, y: 0, z: 0 }, null, 'bump', { ko });
   }
@@ -968,7 +987,7 @@ export class Fighter {
     if (cause === 'fall' || cause === 'eaten') this.stats.falls++;
     const credit = this.lastHitBy && g.time - this.lastHitT < 6 ? this.lastHitBy : null;
     if (credit && credit !== this) credit.stats.kos++;
-    if (cause === 'ko') { g.vfx.poof(c.x, c.y, c.z); g.audio.play('eliminated', { pos: c }); }
+    if (cause === 'ko') { g.vfx.poof(c.x, c.y, c.z); g.audio.play('eliminated', { pos: c }); g.audio.play('hurt_vocal', { who: voiceOf(this), pos: c, vol: 0.9, pitch: 0.82 }); }
     else if (cause !== 'eaten') { g.audio.play('fall_off', { pos: c, vol: 0.9 }); }
     // the others react: whoever earned it gloats, everyone else nearby has a laugh
     if (credit && credit !== this && credit.alive) { credit.emo.gloat = 1.8; credit.anim.faces.push(credit.P.face.ko, 1.8, 2); }

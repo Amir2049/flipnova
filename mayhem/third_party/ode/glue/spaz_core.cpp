@@ -165,6 +165,11 @@ struct Spaz {
   // head whiplash (spaz_node.cc "Update jolt stuff"): _hit_self in spaz.py
   float jolt_head_vel_[3] = {0, 0, 0}, impact_damage_accum_ = 0, impact_out_ = 0;
   float last_head_collide_time_ = -1e9f, last_external_impulse_time_ = -1e9f, last_impact_damage_dispatch_time_ = -1e9f;
+  float last_shatter_test_time_ = -1e9f;  // SetFrozen marks it: hard to break while he is still falling over
+  bool should_shatter_ = false;
+  // flying ("happy thoughts"): JUMP flaps, the stick leans him, everybody is in one plane (z 0 here)
+  bool can_fly_ = false, trying_to_fly_ = false;
+  float fly_power_ = 0;
   dBodyID BodyByID(int id) {
     switch (id) { case kHeadBodyID: return head.body; case kPelvisBodyID: return pelvis.body;
       case kRollerBodyID: return roller.body; default: return torso.body; }
@@ -471,6 +476,13 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
       impact_damage_accum_ = 0.0f;
       last_impact_damage_dispatch_time_ = scene_time_ms;
     }
+    // "Make it difficult (but not impossible) to shatter within the first second (so we hopefully survive falling over)"
+    // DEPARTURE: 1.8 s, not 1: with our tuning a frozen man takes 1.3 s to topple, and broke by himself three times in four
+    float shatter_len = scene_time_ms - last_shatter_test_time_ < 1800 ? 8.0f : 2.0f;
+    if (frozen_ && len > shatter_len) {
+      last_shatter_test_time_ = scene_time_ms;
+      should_shatter_ = true;  // DispatchShouldShatterMessage: the game reads it with bsSpazShatter
+    }
   }
 
   // Breathing when not moving.
@@ -543,6 +555,54 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
     throwing_ = false;
     DropHeldObject();
   }
+
+  if (footing_) trying_to_fly_ = false;
+  // if we're flying, keep us on a 2d plane
+  if (can_fly_ && !dead_) {
+    dBodyID bodies[4] = {torso.body, pelvis.body, head.body, roller.body};
+    for (int i = 0; i < 4; i++) {
+      const dReal* p = dBodyGetPosition(bodies[i]);
+      dBodySetPosition(bodies[i], p[0], p[1], 0.0f);
+      const dReal* v = dBodyGetLinearVel(bodies[i]);
+      dBodySetLinearVel(bodies[i], v[0], v[1], 0.0f);
+    }
+  }
+  // if we're flying, spin based on the direction we're holding
+  if (can_fly_ && trying_to_fly_ && !footing_ && !frozen_ && !knockout_) {
+    const dReal* av = dBodyGetAngularVel(torso.body);
+    const dReal *ph = dBodyGetPosition(head.body), *pt = dBodyGetPosition(torso.body);
+    float mag_scale = sqrtf(lr_smooth_ * lr_smooth_ + ud_smooth_ * ud_smooth_), mag = 0.0f;
+    if (mag_scale > 0.1f) {
+      float bx = ph[0] - pt[0], by = ph[1] - pt[1];  // AngleBetween2DVectors(stick, spine)
+      float a = atan2f(lr_smooth_ * by - ud_smooth_ * bx, lr_smooth_ * bx + ud_smooth_ * by);
+      mag = a < 0 ? mag_scale * 20.0f : -mag_scale * 20.0f;
+      if (fabsf(a) < 0.8f) mag *= fabsf(a) / 0.8f;
+    }
+    mag += av[2] * -2.0f * mag_scale;  // brakes
+    dBodyAddTorque(torso.body, 0, 0, mag);
+    // also slow down a bit in flight
+    float sub = dBodyGetLinearVel(torso.body)[0] * -0.02f;
+    dBodyID bodies[4] = {torso.body, head.body, pelvis.body, roller.body};
+    for (int i = 0; i < 4; i++) {
+      const dReal* v = dBodyGetLinearVel(bodies[i]);
+      dBodySetLinearVel(bodies[i], v[0] + sub, v[1], v[2]);
+    }
+  }
+  if (fly_power_ > 0.0001f && !knockout_) {
+    const dReal *p_top = dBodyGetPosition(torso.body), *p_bot = dBodyGetPosition(roller.body);
+    dBodyEnable(torso.body);
+    float mag = 550.0f * 0.005f * fly_power_, up_mag = 150.0f * 0.005f * fly_power_;
+    float fx = mag * (p_top[0] - p_bot[0]), fy = mag * (p_top[1] - p_bot[1]), head_scale = 0.5f;
+    dBodyAddForce(head.body, head_scale * fx, head_scale * fy, 0);
+    dBodyAddForce(head.body, 0, head_scale * up_mag, 0);
+    dBodyAddForce(torso.body, fx, fy, 0);
+    dBodyAddForce(torso.body, 0, up_mag, 0);
+    if (dBodyID held = holding_something_ ? HeldBody() : nullptr) {
+      dBodyAddForce(held, fx * 0.2f, fy * 0.2f, 0);
+      dBodyAddForce(held, 0, up_mag * 0.2f, 0);
+    }
+  }
+  fly_power_ *= 0.95f;
 
   // torso
   {
@@ -1192,6 +1252,14 @@ void bsSpazJump(int i) {
   if (s->frozen_ || s->knockout_) return;
   s->jump_ = kTuning.jump_steps;
 }
+// "can_fly" and DoFlyPress: a press of JUMP is a flap
+void bsSpazSetFly(int i, int on) { Spaz* s = g_world.spazzes[i]; s->can_fly_ = on != 0; if (!on) { s->fly_power_ = 0; s->trying_to_fly_ = false; } }
+void bsSpazFly(int i) {
+  Spaz* s = g_world.spazzes[i];
+  if (!s->can_fly_ || s->knockout_ || s->frozen_) return;
+  s->fly_power_ += 25.0f;
+  s->trying_to_fly_ = true;
+}
 void bsSpazSetKnockout(int i, int steps) { g_world.spazzes[i]->knockout_ = steps; }
 // game-side holds (items in Rapier); a spaz held through bsSpazHold keeps its own flag
 // NodeMessageType::kKnockout: knockout_ = min(40, max(knockout_, amt * 0.07)); one unit lasts 5 steps
@@ -1214,6 +1282,8 @@ void bsSpazSetFrozen(int i, int on) {
   bool val = on != 0;
   if (val == s->frozen_) return;
   s->frozen_ = val;
+  s->last_shatter_test_time_ = g_world.time_ms;
+  s->should_shatter_ = false;
   if (!s->frozen_) dBodyEnable(s->head.body);
   float l_still_scale = 1.0f, l_damp_scale = 1.0f, a_stiff_scale = 1.0f, a_damp_scale = 1.0f;
   if (val) {
@@ -1388,6 +1458,13 @@ float bsSpazImpact(int i) {
   Spaz* s = g_world.spazzes[i];
   float v = s->impact_out_;
   s->impact_out_ = 0.0f;
+  return v;
+}
+// a frozen man has hit something hard enough to break (spaz_node.cc "ShouldShatter")
+int bsSpazShatter(int i) {
+  Spaz* s = g_world.spazzes[i];
+  int v = s->should_shatter_ ? 1 : 0;
+  s->should_shatter_ = false;
   return v;
 }
 // game-side parking (knocked out into the ragdoll, dead): no stepping, no collisions

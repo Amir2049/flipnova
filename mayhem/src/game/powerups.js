@@ -41,11 +41,12 @@ export const POWERUP_COLOR = {
   shield: 0x62b6ee, health: 0x6fdc6a, curse: 0x8b52c4,
 };
 
-/** Pick a kind by weight (get_random_powerup_type, without the "no repeat" tweak for curse/health). */
+/** Pick a kind by weight (get_random_powerup_type). */
 export function pickPowerup(rng, last = null) {
   const bag = [];
   for (const [k, w] of POWERUP_DIST) for (let i = 0; i < w; i++) bag.push(k);
   let k = rng.pick(bag);
+  if (last === 'curse') return 'health';      // powerupbox.py: a curse is always followed by a cure
   // the original avoids giving the same curse/health twice in a row
   if ((k === 'curse' || k === 'health') && k === last) k = rng.pick(bag.filter((x) => x !== last));
   return k;

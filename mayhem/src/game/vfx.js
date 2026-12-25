@@ -52,6 +52,13 @@ class Pool {
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 
+const BLAST = {
+  normal: { n: 0, size: [0, 0], bits: [0], fire: [0xfff3a0, 0xffd24a, 0xff9a2e, 0xff6a2a], smoke: [0x5a5560, 0x77727c, 0x8e8892, 0x3e3a44] },
+  ice: { n: 20, size: [0.12, 0.26], bits: [0xffffff, 0xcdeeff, 0x8fd2ff], fire: [0xffffff, 0xdff6ff, 0x9fdcff, 0x5fb8ff], smoke: [0xf2faff, 0xd4ecfa, 0xb4dcf2, 0xe4f4fc], stain: 0xd6f0ff },
+  sticky: { n: 18, size: [0.1, 0.24], bits: [0x6fbf3a, 0x8fe04a, 0x4f9a28], fire: [0xf4ffa0, 0xc4f24a, 0x8fe04a, 0xffd24a], smoke: [0x6a8a4a, 0x86a85e, 0x4e6a3a, 0x9ab87a], stain: 0x6fbf3a },
+  impact: { n: 12, size: [0.07, 0.15], bits: [0x3a3a44, 0x8a8e98, 0xc4c8d0], fire: [0xffffff, 0xfff3a0, 0xffd24a, 0xff9a2e], smoke: [0x3e3a44, 0x5a5560, 0x2e2a34, 0x77727c] },
+  mine: { n: 14, size: [0.08, 0.2], bits: [0x5a4a3a, 0x7a6248, 0xe8433a], fire: [0xfff3a0, 0xffd24a, 0xff6a2a, 0xff4a2a], smoke: [0x6a5a4a, 0x8a745a, 0x4a3e36, 0x9a866a] },
+};
 export class VFX {
   constructor(scene, rng, { stepFps = 24 } = {}) {
     this.rng = rng;
@@ -145,15 +152,18 @@ export class VFX {
     for (let i = 0; i < Math.round(12 * big * L); i++) { const a = r.range(0, 6.283), s = r.range(5, 13); this.emit('fire', { x, y: y + 0.2, z, vx: Math.cos(a) * s, vy: r.range(2, 10), vz: Math.sin(a) * s, size: r.range(0.04, 0.09), life: r.range(0.35, 0.8), grav: 16, drag: 0.8, color: r.pick([0xffe066, 0xffb03a, 0xfff6d0]), grow: 0 }); }
     if (floor) { this.marks?.add(x, z, 0x6b5d5a, 0.55 * big); this.marks?.add(x + r.range(-0.6, 0.6), z + r.range(-0.6, 0.6), 0x7d6d66, 0.32 * big); }
   }
-  explosion(x, y, z, big = 1) {
-    const r = this.rng; this._debris(x, y, z, big);
+  /** kind: a bomb of another sort looks like what is in it (bomb.py Blast: ice sticks, slime, metal) */
+  explosion(x, y, z, big = 1, kind = 'normal') {
+    const r = this.rng, K = BLAST[kind] || BLAST.normal, L = LITE.on ? 0.5 : 1; this._debris(x, y, z, big);
+    for (let i = 0, n = Math.round(K.n * L); i < n; i++) { const a = r.range(0, 6.283), s = r.range(3, 9); this.emit('chunk', { x, y: y + 0.2, z, vx: Math.cos(a) * s, vy: r.range(3, 10), vz: Math.sin(a) * s, size: r.range(...K.size), life: r.range(1.1, 1.9), drag: 0.3, grav: 18, grow: 0, bounce: true, color: r.pick(K.bits), spin: [r.range(-14, 14), r.range(-14, 14), r.range(-14, 14)] }); }
+    if (K.stain && y < 1.2) for (let i = 0; i < 5; i++) this.marks?.add(x + r.range(-1.5, 1.5) * big, z + r.range(-1.5, 1.5) * big, K.stain, r.range(0.25, 0.6));
     for (let i = 0; i < 26; i++) {   // fireball core: hot clay blobs
       const d = new THREE.Vector3(r.range(-1, 1), r.range(-0.2, 1), r.range(-1, 1)).normalize().multiplyScalar(r.range(2, 7));
-      this.emit('fire', { x, y: y + 0.2, z, vx: d.x, vy: d.y, vz: d.z, size: r.range(0.35, 0.8), life: r.range(0.22, 0.42), drag: 6, color: r.pick([0xfff3a0, 0xffd24a, 0xff9a2e, 0xff6a2a]), grow: 0.5 });
+      this.emit('fire', { x, y: y + 0.2, z, vx: d.x, vy: d.y, vz: d.z, size: r.range(0.35, 0.8), life: r.range(0.22, 0.42), drag: 6, color: r.pick(K.fire), grow: 0.5 });
     }
     for (let i = 0; i < 34; i++) {   // rolling smoke: grey clay balls
       const d = new THREE.Vector3(r.range(-1, 1), r.range(0, 1.2), r.range(-1, 1)).normalize().multiplyScalar(r.range(1.5, 5.5));
-      this.emit('blob', { x, y: y + 0.3, z, vx: d.x, vy: d.y, vz: d.z, size: r.range(0.45, 0.95), life: r.range(0.7, 1.3), drag: 3.2, grav: -1.2, color: r.pick([0x5a5560, 0x77727c, 0x8e8892, 0x3e3a44]), grow: 0.35 });
+      this.emit('blob', { x, y: y + 0.3, z, vx: d.x, vy: d.y, vz: d.z, size: r.range(0.45, 0.95), life: r.range(0.7, 1.3), drag: 3.2, grav: -1.2, color: r.pick(K.smoke), grow: 0.35 });
     }
     for (let i = 0; i < 12; i++) {
       const a = r.range(0, Math.PI * 2), s = r.range(5, 10);

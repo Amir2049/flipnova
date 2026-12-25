@@ -24,3 +24,9 @@ test('the points: high for a blow, anywhere for a blast; the same dice give the 
   const a = points('punch', dice(3)), b = points('punch', dice(3)); assert.deepEqual(a, b); assert.equal(a.length, 9); for (const i of [1, 4, 7]) assert.ok(a[i] > 0, 'above the middle'); assert.ok(points('blast', dice(3)).every((v) => Math.abs(v) <= FEEL.tumble.blast / 2)); });
 test('a bump costs more the harder it is, up to a limit; only the fights have powder barrels', () => {
   assert.ok(bump(1)[0] < bump(3)[0]); assert.equal(bump(99)[0], FEEL.bump.most); assert.equal(bump(99)[1], FEEL.bump.koMost); assert.ok(powder({ slap: { on: true } }, 'barrel')); assert.ok(!powder({ slap: { on: false } }, 'barrel') && !powder({ slap: { on: true } }, 'crate')); });
+
+test('ice: a man of ice breaks when he is slammed, not when he stands or slides', async () => {
+  const drop = async (y) => { const w = await loadOdeSpaz(wasm); w.addPlane(0, 1, 0, 0); const s = w.addSpaz(0, 0, 0, 0); for (let k = 0; k < 125; k++) w.step(); w.frozen(s, true); let n = 0; for (let k = 0; k < 200; k++) { w.step(); n += w.shattered(s) ? 1 : 0; } if (y) w.addVel(s, 0, y, 0); for (let k = 0; k < 400; k++) { w.step(); n += w.shattered(s) ? 1 : 0; } return n; };
+  assert.equal(await drop(0), 0); assert.ok(await drop(11) > 0); });
+test('wings (Ballistica’s own flying): a press lifts him, no press lets him fall, and he stays on the line', async () => {
+  const w = await loadOdeSpaz(wasm); w.addPlane(0, 1, 0, 0); const s = w.addSpaz(0, 0, 0, 0); w.canFly(s, true); for (let k = 0; k < 60; k++) w.step(); const y0 = w.read(s).torso.p[1]; let top = 0; for (let k = 0; k < 500; k++) { if (k % 32 === 0) w.fly(s); w.step(); top = Math.max(top, w.read(s).torso.p[1]); } const a = w.read(s); assert.ok(top > y0 + 1.5, `${y0} ${top}`); assert.ok(Math.abs(a.torso.p[2]) < 0.05); for (let k = 0; k < 700; k++) w.step(); assert.ok(w.read(s).torso.p[1] < y0 + 0.4); });

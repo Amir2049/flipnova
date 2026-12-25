@@ -80,7 +80,7 @@ export class Ledges {
   }
 
   _try(f, g) {
-    if (f.grounded || f.enemy || f.stun > 0 || f.heldBy || f.bubble || f.sunk || f.buffs.frozen > 0 || f.gripN >= LEDGE.grips.length || g.match.rules?.noLedge) return;
+    if (f.grounded || f.enemy || f.stun > 0 || f.heldBy || f.bubble || f.sunk || f.buffs.frozen > 0 || f.gripN >= LEDGE.grips.length || f.wings || g.match.rules?.noLedge) return;
     const t = f.body.translation(), y = t.y - f.footY; if (y > LEDGE.high || y < LEDGE.low) return;
     const v = f.body.linvel(); if (v.y > LEDGE.minFall) return;
     const E = g.arena.shape.edgePoint(t.x, t.z), out = E.d < 0 ? Math.hypot(t.x - E.x, t.z - E.z) : -E.d;

@@ -39,3 +39,10 @@ test('every one of the thirteen has a voice of his own: hurt, effort, scream', a
   const { CHARACTERS } = await import('../src/game/cast.js'), keys = Object.keys(CHARACTERS); assert.equal(keys.length, 13);
   for (const k of keys) for (const e of ['hurt_vocal', 'effort_grunt', 'scream']) { const m = manifest[`${e}_${k}`]; assert.ok(m?.files.length && m.late, `${e}_${k}`); }
 });
+
+test('the announcer has every word he can say, spoken once at a time', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/ui/announcer.js'), 'utf8'), words = new Set([...src.matchAll(/say\('([a-z_]+)'/g)].map((m) => m[1])); for (const w of src.matchAll(/\? '([a-z_]+)' : '([a-z_]+)'\)/g)) { words.add(w[1]); words.add(w[2]); } for (let i = 1; i < 6; i++) words.add('round_' + i); words.add('final_round');
+  assert.ok(words.size > 12, [...words].join()); for (const w of words) assert.ok(manifest['say_' + w]?.files.length === 1 && manifest['say_' + w].late, w);
+  const { Announcer } = await import('../src/ui/announcer.js'), said = [], g = { clock: 0, settings: {}, audio: { play: (e) => { said.push(e); return { alive: true, until: g.clock + 1 }; }, cut: (v) => { said.push('cut'); v.alive = false; } } }, A = new Announcer(g);
+  assert.ok(A.say('round_1')); assert.ok(!A.say('round_2'), 'the same rank waits'); assert.ok(A.say('fight')); g.clock = 2; assert.ok(A.say('combo')); assert.deepEqual(said, ['say_round_1', 'cut', 'say_fight', 'cut', 'say_combo']); g.settings.announcer = false; assert.ok(!A.say('you_win'));
+});

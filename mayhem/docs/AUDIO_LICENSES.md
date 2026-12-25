@@ -30,6 +30,7 @@ Every pack was downloaded from OpenGameArt.org on 2026‑12‑14/15; the last fi
 | `sharm_breeze` | `breeze` | Sharm | **CC-BY 3.0 / OGA-BY 3.0** (the page offers several) | wind ambience |
 | `snabisch_fleshy` | `fleshy-fight-sounds` | Snabisch | **OGA-BY 3.0** | punches and heavy punches (from 2026-12-18), the Mat Rush stamp |
 | `starninjas_impact` | `10-impactshield-blocks` | StarNinjas (posted by Insaniscape_Micah) | CC0 | body impacts, heavy-landing and stamp low end |
+| `kenney_fighter` | `voiceover-pack-fighter-40-taunts` | Kenney (kenney.nl); the archive's `License.txt` says CC0 | CC0 | the announcer: rounds, fight, combo, multi kill, sudden death, flawless victory, tie, winner (`say_*`, 2026-12-25). The four `kill_*` recordings are not used and were not copied. A person's voice, no music under it |
 | `kenney_iface` | `interface-sounds` | Kenney (kenney.nl); the archive's `License.txt` says CC0 | CC0 | UI click/hover/back, countdown tick, power-ups, heal, gems |
 | `megaboots_pops` | `3-pop-sounds` | megaboots | CC0 | Mat Rush mats springing up and being claimed |
 | `balloon_sounds` | `balloon-sounds` | (OGA page) | CC0 | Balloon Brawl pops |

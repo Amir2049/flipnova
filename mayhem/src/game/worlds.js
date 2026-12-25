@@ -20,6 +20,7 @@ export const WORLDS = {
   bull: { label: 'THE BULL', grade: { sat: 1.2, warm: 0.07, contrast: 1.1, bloom: 0.28, threshold: 0.93 }, preset: 'dunes', plants: false, fall: { color: 0xffd8a0, n: 120, speed: 0.4, size: 0.05, drift: 1.4 }, under: null },
   ship: { label: 'THE CLAY PIRATES', grade: { sat: 1.2, warm: 0.02, contrast: 1.1, bloom: 0.28, threshold: 0.94 }, preset: 'party', plants: false, fall: null, under: { color: 1, emissive: 1 }, sea_look: { a: 0x1478b8, b: 0x3fc0e0, glow: 0xe8fbff, flow: 0.3, scale: 0.09, glowAmt: 0.5 } },
   factory: { label: 'THE STAMP FACTORY', grade: { sat: 1.18, warm: 0.02, contrast: 1.12, vignette: 0.32, bloom: 0.28, threshold: 0.93 }, preset: 'hall', plants: false, fall: null, under: null },
+  sky: { label: 'UP IN THE SKY', grade: { sat: 1.2, warm: 0.03, contrast: 1.06, bloom: 0.3, threshold: 0.93 }, preset: 'studio', plants: false, fall: { color: 0xffffff, n: 90, speed: 0.3, size: 0.07, drift: 1.2 }, under: null },
   candy: { label: 'CANDY CLAY', grade: { sat: 1.24, warm: 0.02, contrast: 1.05, bloom: 0.35, threshold: 0.92 }, grass: 0xf7a6c8, earth: 0x8a5a3c, preset: 'candy', plants: false, fall: { color: 0xffffff, n: 300, speed: 1.0, size: 0.08, drift: 0.5, rainbow: true }, under: { color: 0xff9ad0, emissive: 0x5a1a40 } },
 };
 // set dressing (tools/blender/build_world_props.py → world_props.glb): rim = small pieces on the island rims,
@@ -43,7 +44,7 @@ export const MAP_WORLD = {
   pan: 'lava', dojo: 'lava', corners: 'lava',
   loop: 'candy', gridiron: 'candy',
   cake: 'cake', volcano: 'volcano', ice: 'ice', moon: 'moon', jelly: 'jelly', desert: 'desert',
-  ring: 'ring', station: 'station', yard: 'yard', pinball: 'pinball', bull: 'bull', ship: 'ship', factory: 'factory',
+  ring: 'ring', station: 'station', yard: 'yard', pinball: 'pinball', bull: 'bull', ship: 'ship', factory: 'factory', sky: 'sky',
 };
 export function worldOf(mapId) { return WORLDS[MAP_WORLD[mapId] || 'meadow']; }
 export function worldKey(mapId) { return MAP_WORLD[mapId] || 'meadow'; }
