@@ -15,3 +15,6 @@ test('every level asks for no more than the one above it', () => { for (let i = 
 test('a device so slow that every frame takes half a second still goes down', () => { const cost = [0.5, 0.45, 0.35, 0.12, 0.08], A = new AutoLevel(0); play(A, (l) => cost[l], 40); assert.ok(A.level >= 3, 'level ' + A.level); });
 test('three slow loads far apart change nothing', () => { const A = new AutoLevel(0); for (let i = 0; i < 600; i++) assert.equal(A.feed(i % 150 ? 1 / 60 : 0.6), null); });
 test('a settled phone that grows hot gets the smallest picture', () => { const A = new AutoLevel(1); play(A, () => 1 / 30, 60); assert.ok(A.done && A.half); assert.equal(A.level, 1); play(A, (l) => (l < 4 ? 0.07 : 0.033), 20); assert.equal(A.level, 4); });
+test('a phone that holds about thirty with a sharp picture keeps it and shows a steady thirty; one that cannot goes on down', () => {
+  const A = new AutoLevel(1, 2); play(A, (l) => [0.05, 0.04, 0.032, 0.025, 0.02][l], 60); assert.equal(A.level, 2); assert.ok(A.half && A.done); const B = new AutoLevel(1, 2); play(B, (l) => [0.09, 0.07, 0.05, 0.03, 0.02][l], 60); assert.equal(B.level, 3); assert.ok(B.half);
+});

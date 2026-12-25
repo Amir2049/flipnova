@@ -140,7 +140,7 @@ export class Arena {
     const W = this.phys.world;
     // bounce mushrooms (trampolines)
     this.bouncers = this.layout.bouncers.map((bz) => {
-      const m = assets.prop('mushroom');
+      const m = this.venue ? this.venue.set.pad() : assets.prop('mushroom');
       m.position.set(...bz.pos);
       this.root.add(m);
       W.createCollider(RAPIER.ColliderDesc.cylinder(0.3, 0.3).setTranslation(bz.pos[0], 0.3, bz.pos[2]).setCollisionGroups(GROUPS.world), this.groundBody);

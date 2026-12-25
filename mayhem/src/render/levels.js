@@ -11,15 +11,16 @@ export const LEVELS = [
 ];
 /** the same five steps for the light picture (lite.js): it has no filters to leave out, so they are fewer dots and a shadow drawn less often */
 const LIGHT = [
-  { name: 'high', ratio: 1.75, shadow: 1024, every: 2 }, { name: 'medium', ratio: 1.4, shadow: 1024, every: 2 }, { name: 'light', ratio: 1.15, shadow: 1024, every: 2 },
-  { name: 'low', ratio: 0.9, shadow: 512, every: 3 }, { name: 'lowest', ratio: 0.7, shadow: 512, every: 4 },
+  { name: 'high', ratio: 2.1, shadow: 1536, every: 2, soft: 1 }, { name: 'medium', ratio: 1.75, shadow: 1536, every: 2, soft: 1 }, { name: 'light', ratio: 1.4, shadow: 1024, every: 2, soft: 1 },
+  { name: 'low', ratio: 1.15, shadow: 1024, every: 3, soft: 0 }, { name: 'lowest', ratio: 0.9, shadow: 512, every: 4, soft: 0 },
 ];
 export const levelAt = (i) => (LITE.on ? LIGHT : LEVELS)[i];
 export const levelOf = (name) => Math.max(0, LEVELS.findIndex((l) => l.name === name));
 
-const WINDOW = 0.9, SLOW = 1 / 42, CRAWL = 1 / 22, SMOOTH = 1 / 56, CALM = 20, HICCUP = 0.3, AWAY = 2.5;
+const WINDOW = 0.9, SLOW = 1 / 42, CRAWL = 1 / 22, SMOOTH = 1 / 56, CALM = 20, HICCUP = 0.3, AWAY = 2.5, STEADY = 1 / 27;
 export class AutoLevel {
-  constructor(level = 1) { this.level = level; this.best = 0; this.done = false; this.heavy = 0; this._reset(); this.calm = 0; this.useless = 0; this.before = 0; this.trial = 0; this.from = level; this.half = false; this.low = 0; }      // half: it cannot hold the full rate whatever is left out. A steady half looks better than a stumbling whole
+  /** keep: from this level on a picture that holds 27 a second is not made coarser: it is shown at a steady 30 instead (a phone's screen showed every dot) */
+  constructor(level = 1, keep = LITE.on ? 2 : 9) { this.keep = keep; this.level = level; this.best = 0; this.done = false; this.heavy = 0; this._reset(); this.calm = 0; this.useless = 0; this.before = 0; this.trial = 0; this.from = level; this.half = false; this.low = 0; }      // half: it cannot hold the full rate whatever is left out. A steady half looks better than a stumbling whole
   _reset() { this.t = 0; this.n = 0; }
   /** one drawn frame that took dt seconds; returns the new level when it changes, else null */
   feed(dt) {
@@ -35,6 +36,7 @@ export class AutoLevel {
       if (this.useless >= 2 && avg > SLOW) { this.done = this.half = true; return this._to(this.from); }          // no: a phone saving battery at 30 frames, or a busy processor. Keep the nicer picture
     }
     if (avg > SLOW) {
+      if (this.level >= this.keep && avg < STEADY) { this.done = this.half = true; return null; }
       this.calm = 0; if (this.trial > 0) { this.best = Math.min(LEVELS.length - 1, this.level + 1); this.trial = 0; }                 // the step up was too much: never again
       if (this.level >= LEVELS.length - 1) { this.done = this.half = true; if (!LITE.on) markSlow(); return null; } if (!this.useless) this.from = this.level; this.before = avg; return this._to(Math.min(LEVELS.length - 1, this.level + (avg > CRAWL ? 2 : 1)));
     }

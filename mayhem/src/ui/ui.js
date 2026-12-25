@@ -14,6 +14,7 @@ import { KB_LAYOUTS } from '../core/input.js';
 import { LIGHT_PRESETS } from '../render/stage.js';
 import { CONTROLS, saveControls, PAD_NAMES } from '../core/input.js';
 import { MODES, MODE_KEYS, TEAM_NAMES, TEAM_COLORS } from '../game/modes.js';
+import { sides } from '../game/modeCatalog.js';
 import { TWISTS } from '../game/twists.js';
 import { awards } from '../game/hype.js';
 import { ARM_KO, ARM_ICON, ARM_WORD } from '../game/weaponsFx.js';
@@ -58,7 +59,7 @@ export class UI {
     this.portraits = new Map();
     this.nav = null;
     this.slots = [null, null, null, null];
-    this.lobbyOpts = { fill: true, lives: 2, rounds: FIGHT.rounds, stars: STARS, mode: MODE_KEYS.indexOf('elimination'), boss: 0, pals: 1 };   // mode: a place in MODE_KEYS, -1 the mini games, -2 the giant road
+    this.lobbyOpts = { fill: true, lives: 2, rounds: FIGHT.rounds, stars: STARS, mode: MODE_KEYS.indexOf('elimination'), boss: 0, pals: 1, apart: false };   // mode: a place in MODE_KEYS, -1 the mini games, -2 the giant road
     this.layers.loading.innerHTML = `<div class="loading">SCULPTING THE CLAY…<div class="pb"><i></i></div></div>`;
     this.show('loading');
   }
@@ -236,13 +237,13 @@ export class UI {
   /** one step through the fighters or the colours; gold only for those who earned it */
   _turnSlot(s, k, by) { Object.assign(s, k === 'char' ? this.turnChar(s, by) : this.turnPal(s, by)); this.g.audio.play('ui_hover'); }
   renderLobby() {
-    const L = this.layers.lobby, O = this.lobbyOpts, road = O.mode === -2; let pals = road ? O.pals : 0;
+    const L = this.layers.lobby, O = this.lobbyOpts, road = O.mode === -2, duo = O.mode === MODE_KEYS.indexOf('teambrawl'), T = duo ? sides(this.slots.map((s) => ({ isBot: !s })), O.apart) : null; let pals = road ? O.pals : 0;
     L.innerHTML = '';
     const grid = el('div', 'slots');
     this.slots.forEach((s, i) => {
       const d = el('div', 'slot' + (s ? ' joined' : ''));
       d.style.setProperty('--pcol', hex(PLAYER_COLORS[i]));
-      d.append(el('div', 'pc', 'P' + (i + 1)));
+      d.append(el('div', 'pc', 'P' + (i + 1))); if (T) { d.classList.add('side' + T[i]); d.append(el('div', 'side', TEAM_NAMES[T[i]])); }
       if (s) {
         const ck = this.slotKey(s), C = charDef(ck), sg = SIGNATURES[partOf(ck, 'h')];
         const img = el('img'); img.src = this.portrait(ck, s.pal); d.append(img);
@@ -255,7 +256,7 @@ export class UI {
           d.querySelector('.ready').remove(); d.querySelector('.dev').remove(); d.querySelector('.arrows').remove(); d.append(r);
         }
       } else {
-        const bot = road ? pals-- > 0 : O.fill; d.append(el('div', 'join', this.g.input.touch.active ? (bot ? 'BOT' : 'empty') : bot ? 'press any button to join<br><small>(else: BOT)</small>' : 'press any button to join'));
+        const bot = road ? pals-- > 0 : O.fill || duo; d.append(el('div', 'join', this.g.input.touch.active ? (bot ? 'BOT' : 'empty') : bot ? 'press any button to join<br><small>(else: BOT)</small>' : 'press any button to join'));
       }
       grid.append(d);
     });
@@ -263,7 +264,7 @@ export class UI {
     const bar = el('div', 'lobby-bar');
     const bs = [
       this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); if (road) this.roadScreen(O.boss); }, 'small'),
-      road ? this.button(`BOTS WITH YOU: ${O.pals}`, () => { O.pals = (O.pals + 1) % 4; this.renderLobby(); }, 'small') : this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
+      road ? this.button(`BOTS WITH YOU: ${O.pals}`, () => { O.pals = (O.pals + 1) % 4; this.renderLobby(); }, 'small') : duo ? this.button(this.sideWord(O.apart), () => { O.apart = !O.apart; this.renderLobby(); }, 'small') : this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
       ...(road ? [this.button('GIANT ' + this.bossLabel(O.boss), () => { O.boss = this.nextBoss(O.boss); this.renderLobby(); }, 'small')] : []),
       ...(road ? [] : [this.button(`GAME: ${this.playName(O.mode)}`, () => { O.mode = this.nextPlay(O.mode); this.renderLobby(); }, 'small'), ...(O.mode === -1 ? [this.button(`STARS TO WIN: ${O.stars}`, () => { O.stars = O.stars % 5 + 1; this.renderLobby(); }, 'small')] : [this.button(`LIVES: ${O.lives}`, () => { O.lives = O.lives % 4 + 1; this.renderLobby(); }, 'small')])]),
       this.button(touch ? 'BUILD' : 'BUILD A FIGHTER', () => this.workshop('lobby'), 'small'),
@@ -309,12 +310,12 @@ export class UI {
     const players = [], taken = this.slots.filter(Boolean).map((s) => this.slotKey(s)), look = () => { const b = botLook(Math.random, taken); taken.push(b.char); return b; }, road = this.lobbyOpts.mode === -2; let pals = road ? this.lobbyOpts.pals : 0;
     this.slots.forEach((s, i) => {
       if (s) { const ck = this.slotKey(s); players.push({ name: 'P' + (i + 1), charKey: ck, palette: charDef(ck).palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], device: s.dev, isBot: false, ...(joined.length > 1 && this.g.couch?.seat === i ? { belt: this.g.couch.n } : {}) }); }
-      else if (road ? pals-- > 0 : this.lobbyOpts.fill || (joined.length === 1 && players.length + (3 - i) < 2)) {
+      else if (road ? pals-- > 0 : this.lobbyOpts.fill || this.lobbyOpts.mode === MODE_KEYS.indexOf('teambrawl') || (joined.length === 1 && players.length + (3 - i) < 2)) {
         const { char: ck, pal } = look(); players.push({ name: 'BOT ' + (i + 1), charKey: ck, palette: charDef(ck).palettes[pal], pal, color: PLAYER_COLORS[i], isBot: true });
       }
     });
     if (players.length < 2 && !road) { const { char: ck, pal } = look(); players.push({ name: 'BOT', charKey: ck, palette: charDef(ck).palettes[pal], pal, color: PLAYER_COLORS[1], isBot: true }); }
-    this.g.practice = false; if (road) { this.g.settings.party = false; this.g.settings.mode = 'giantroad'; } else if (this.lobbyOpts.mode === -1) { this.g.newParty(this.g.minis.fresh ? 'gems' : null); this.g.settings.lives = 1; this.g.settings.roundsToWin = this.lobbyOpts.stars; } else this.fightSet(MODE_KEYS[this.lobbyOpts.mode], this.lobbyOpts.rounds, this.lobbyOpts.lives); this.g.settings.boss = this.lobbyOpts.boss; if (road) { this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = 1; }
+    this.g.settings.apart = !!this.lobbyOpts.apart; this.g.practice = false; if (road) { this.g.settings.party = false; this.g.settings.mode = 'giantroad'; } else if (this.lobbyOpts.mode === -1) { this.g.newParty(this.g.minis.fresh ? 'gems' : null); this.g.settings.lives = 1; this.g.settings.roundsToWin = this.lobbyOpts.stars; } else this.fightSet(MODE_KEYS[this.lobbyOpts.mode], this.lobbyOpts.rounds, this.lobbyOpts.lives); this.g.settings.boss = this.lobbyOpts.boss; if (road) { this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = 1; }
     this.g.startMatch(players);
     this.mode = 'match';
     this.nav = null;
@@ -332,6 +333,7 @@ export class UI {
       const img = el('img'); img.src = this.portrait(f.charKey, players[i].pal ?? 0);
       c.append(img, el('div', 'nm', '<span class="wins"></span>'), el('div', 'bar', '<i></i>'), el('div', 'lives'), el('div', 'buffs'), el('div', 'traits'), el('div', 'sig', `<i></i><b>${SIGNATURES[f.ownSig]?.name || ''}</b>`));
       if (players[i].belt !== undefined) { const b = el('img', 'cbelt'); b.src = this.beltPic(players[i].belt); c.append(b); }
+      if (this.g.settings.mode === 'teambrawl') { c.style.order = f.team; c.classList.add('side' + f.team); }
       top.append(c);
       return c;
     });
@@ -491,7 +493,7 @@ export class UI {
   roundEnd(w, m) { if (this.hypeEl) { this.hypeEl.classList.remove('on'); this.hypeT = this.hypeP = 0; }
     if (this.g.attract) return;
     const R = m.result || {}; this.layers.hud.classList.toggle('over', !!R.how);
-    if (R.team !== undefined && !this.g.mini) this.banner(`${TEAM_NAMES[R.team]} TEAM WINS`, hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
+    if (R.team !== undefined && !this.g.mini) this.banner(this.teamWins(R.team), hex(TEAM_COLORS[R.team]), `round ${m.round}`, 3);
     else if (R.boss !== undefined) this.banner(R.won ? 'GIANT DOWN!' : 'HE GOT AWAY', R.won ? '#7ee07a' : '#e8473a', R.won ? `${R.left} seconds left` : `${R.rest} clay left on him`, 3);
     else if (R.coop) this.banner(R.won ? 'VICTORY!' : 'GAME OVER', R.won ? '#7ee07a' : '#e8473a', `score ${R.score}`, 3);
     else if (w && this.beltBanner(w)) { /* a title fight says what it was about */ }
@@ -556,7 +558,7 @@ export class UI {
     if (R.boss !== undefined) this.roadResults(p, R);
     else if (this.g.match?.beltNews) { bs0 = this.beltResults(p, this.g.match.beltNews); p.classList.remove('results'); }
     else if (R.coop) p.innerHTML = `<h2 style="color:${R.won ? '#7ee07a' : '#e8473a'};text-shadow:0 3px 0 #3a2418">${R.won ? 'VICTORY!' : 'GAME OVER'}</h2><div class="champ">${MODES[data.mode]?.label || ''} · score ${R.score}</div>`;
-    else if (data.team !== undefined) p.innerHTML = `<h2 style="color:${hex(TEAM_COLORS[data.team])};text-shadow:0 3px 0 #3a2418">${TEAM_NAMES[data.team]} TEAM WINS!</h2><div class="champ">${MODES[data.mode]?.label || ''}</div>`;
+    else if (data.team !== undefined) p.innerHTML = `<h2 style="color:${hex(TEAM_COLORS[data.team])};text-shadow:0 3px 0 #3a2418">${this.teamWins(data.team)}!</h2><div class="champ">${MODES[data.mode]?.label || ''}</div>`;
     else p.innerHTML = `<h2 style="color:${hex(c.color)};text-shadow:0 3px 0 #3a2418">${c.name} IS CHAMPION!</h2><div class="champ">${c.def.name}</div>`;
     if (R.coop && R.boss === undefined) {
       const t = el('table');

@@ -150,10 +150,14 @@ export class ModeRules {
   drain() { const e = this.events; this.events = []; return e; }
 }
 
-/** 2 VS 2: the knock-out round for teams (blue and red, seat by seat) */
+/** 2 VS 2: the knock-out round for teams (who is with whom: sides() in modeCatalog.js). Each side has its half of the floor */
 export class TeamBrawl extends ModeRules {
   constructor(key, fighters, rng) { super('elimination', fighters, rng); this.key = 'teambrawl'; this.kind = 'team'; }
   get teams() { return true; }
+  /** a mate's fists, bombs and weapons go through you: only the arena's machine does not know who is with whom */
+  get mates() { return true; }
+  /** team 0 starts on the left, team 1 on the right, the two mates side by side */
+  start(f, spawns) { const L = [...spawns].sort((a, b) => (f.team ? b.x - a.x : a.x - b.x) || a.z - b.z).slice(0, 2); return L[this.fighters.filter((o) => o.team === f.team).indexOf(f) % L.length]; }
   /** how many lives each side still has */
   get teamScore() { const n = [0, 0]; for (const f of this.fighters) n[f.team] += Math.max(0, f.lives); return n; }
   step(dt, ctx) {

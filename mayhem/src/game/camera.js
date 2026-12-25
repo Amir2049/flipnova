@@ -18,7 +18,7 @@ export class GroupCamera {
     this.cam = cam; this.arena = arena;
     // camera body (original: (pan, 20.5, 22) looking at the origin); scaled to our arena
     this.height = 15.5; this.back = 17.5;
-    this.aoiRadius = 3.4;                 // original 5.0 for a 1.0-scale spaz; our wrestlers fill ~0.7 of that
+    this.nearR = 1.75; this.aoiRadius = 3.4;                 // original 5.0 for a 1.0-scale spaz; our wrestlers fill ~0.7 of that
     this.bounds = { x: [-20, 20], y: [-3, 8], z: [-10, 10] };   // playable area + AOI radius (like a map's area_of_interest_bounds)
     this.target = new THREE.Vector3(0, 0, 0);       // smoothed aim point (read by game for shadows)
     this._tgt = V(); this._vel = V();
@@ -39,7 +39,7 @@ export class GroupCamera {
   get trauma() { return this.shakeAmt; }
 
   _aim(points) {
-    const B = this.bounds, R = this.near ? 1.75 : this.aoiRadius;
+    const B = this.bounds, R = this.near ? this.nearR : this.aoiRadius;
     const pos = new THREE.Vector3(this.pan, this.height, this.back);
     if (!points.length) { this._tgt.set(0, 0.5, 0); this.fovX = 45; this.fovY = 30; this.panTarget = 0; return pos; }
     // clamp each AOI into the bounds (a sphere bigger than the bounds sits at the bounds' centre)

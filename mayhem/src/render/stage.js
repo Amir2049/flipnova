@@ -152,7 +152,7 @@ export class Stage {
   setLevel(i) {
     const L = levelAt(i), r = this.renderer, K = this.key.shadow; this.level = i; r.setPixelRatio(Math.min(window.devicePixelRatio || 1, L.ratio));
     if (K.mapSize.x !== L.shadow) { K.mapSize.set(L.shadow, L.shadow); K.map?.dispose(); K.map = null; r.shadowMap.needsUpdate = true; }
-    if (LITE.on) { r.shadowMap.autoUpdate = L.every === 1; this.every = L.every; if (this.w) this.resize(this.w, this.h); return; }
+    if (LITE.on) { K.radius = L.soft; r.shadowMap.autoUpdate = L.every === 1; this.every = L.every; if (this.w) this.resize(this.w, this.h); return; }
     this.gtao?.dispose(); this.gtao = null; this.composer?.dispose();
     const C = (this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: L.msaa })));
     C.addPass(this.renderPass ||= new RenderPass(this.scene, this.camera));

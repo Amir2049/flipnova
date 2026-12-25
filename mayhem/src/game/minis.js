@@ -5,7 +5,7 @@
 // Render-free, no imports: every rules file and the online handshake can read it. Numbers measured with mizan/minis.mjs.
 //   mode: rules (modes.js) · maps: where, one after the other · tag: what sort of game (three cards are three sorts)
 //   line: how to win, one sentence · keys: the buttons that matter and what they do here · time: seconds, then whoever is ahead wins
-//   view: how many metres round me the camera keeps in the picture when one person plays (3)
+//   view: how many metres round me the camera keeps in the picture when one person plays (4.5)
 //   sudden: seconds until every hit counts double and the floor breaks · items: power-ups fall
 const F = (r, o) => { r.F = { ...r.F, ...o }; r.nextOpen = r.F.first; r.rest = 1e9; };      // the beast's clock (feast.js); nobody turns into a giant in half a minute
 const wish = (win) => (r) => { F(r, { starve: 30, end: 45, first: 6, every: 11 }); r.winAt = win; };

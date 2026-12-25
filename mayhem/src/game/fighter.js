@@ -746,7 +746,7 @@ export class Fighter {
   takeHit(dmg, dv, attacker, cause = 'hit', opts = {}) {
     const g = this.game;
     if (!this.alive || this.invuln > 0 || this.sunk) return;
-    if (attacker && attacker !== this && attacker.team === this.team && g.match?.rules?.boss) return;       // the Giant Road: friends stand together
+    if (attacker && attacker !== this && attacker.team !== undefined && attacker.team === this.team && (g.match?.rules?.boss || (g.match?.rules?.mates && cause !== 'machine'))) return;       // the Giant Road and 2 VS 2: friends stand together
     if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
     if (this.arm && g.arms.guard(this, attacker, dmg, cause)) return;                 // a frying pan held up (weapons.js)
     if (this.state === 'ride') this.game.climbs.knocked(this);                        // and off a giant's back (climb.js)

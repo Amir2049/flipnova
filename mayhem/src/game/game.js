@@ -30,6 +30,7 @@ import { Traits } from './traits.js';
 import { Signatures } from './signature.js';
 import { Emotes } from './emotes.js';
 import { makeRules, KOTH, MODES, TEAM_COLORS, TEAM_NAMES } from './modes.js';
+import { sides } from './modeCatalog.js';
 import { ModeWorld } from './modeWorld.js';
 import { BOSSES } from './road.js';
 import { RoadBook } from './roadBook.js';
@@ -165,10 +166,11 @@ export class Game {
   /** the one person at this screen: the camera stays near him, so that faces and fists can be seen on a small screen. null: nobody, or several */
   get lone() { if (this.attract || this.training || this.match?.rules?.coop || this.colo) return this.mini && !this.attract && this.colo?.R?.phase !== 'aim' ? this._me() : null; return this._me(); }
   _me() { let me = null; for (const f of this.fighters) { if (f.isBot || f.enemy) continue; if (this.net?.on && f.slot !== this.net.me) continue; if (me) return null; me = f; } return me; }
-  /** looks only: everybody else counts as far as `view` metres from me; whoever is farther has a face at the edge of the screen (ui.js _far) */
+  /** looks only: everybody else counts as far as `view` metres from me; whoever is farther has a face at the edge of the screen (ui.js _far).
+   *  A fight shows the whole fight (11.5 m) and never less than a good piece of floor round me (w), however close they stand */
   _near(pts) {
     const me = this.lone, C = this.camera, st = this.match?.state, on = me && me.alive && (st === 'fight' || st === 'intro') && !me.colossus; C.near = !!on; C.head = this.attract || this.training ? 0 : 0.055; if (!on) return pts;
-    const c = me.center(new THREE.Vector3()), r = this.mini ? this.mini.view ?? 3 : 4, out = [c, new THREE.Vector3(c.x, c.y - 0.5, c.z + 1.3)]; for (const p of pts) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), k = d > r ? r / d : 1; out.push(new THREE.Vector3(c.x + x * k, k < 1 ? c.y + (p.y - c.y) * k : p.y, c.z + z * k * (k < 1 ? 0.75 : 1))); } return out;
+    const c = me.center(new THREE.Vector3()), r = this.mini ? this.mini.view ?? 4.5 : 11.5, w = this.mini ? 0 : 3.4, out = [c, new THREE.Vector3(c.x, c.y - 0.5, c.z + 1.3)]; C.nearR = this.mini ? 1.75 : 2; if (w) out.push(new THREE.Vector3(c.x - w, c.y, c.z), new THREE.Vector3(c.x + w, c.y, c.z)); for (const p of pts) { const x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z), k = d > r ? r / d : 1; out.push(new THREE.Vector3(c.x + x * k, k < 1 ? c.y + (p.y - c.y) * k : p.y, c.z + z * k * (k < 1 ? 0.75 : 1))); } return out;
   }
   /** the camera's area of interest grows with the map (the main arena keeps its hand-set box) */
   _cameraBounds() {
@@ -211,8 +213,9 @@ export class Game {
     this.timers = [];
     this.timeScale = 1;
     this.attract = attract;
+    const duo = mode === 'teambrawl' ? sides(players, this.settings.apart) : null;
     this.fighters = players.map((p, i) => {
-      const team = kind === 'team' ? i % 2 : kind === 'coop' ? 0 : B ? (p.boss ? 1 : 0) : undefined;   // two teams alternate by slot (blue, red)
+      const team = duo ? duo[i] : kind === 'team' ? i % 2 : kind === 'coop' ? 0 : B ? (p.boss ? 1 : 0) : undefined;   // two teams alternate by slot (blue, red)
       const f = new Fighter(this, { id: i, slot: i, name: p.name, charKey: p.charKey, palette: p.palette, color: team !== undefined && kind === 'team' ? TEAM_COLORS[team] : p.color ?? PLAYER_COLORS[i], isBot: p.isBot });
       f.team = team; f.boss = !!p.boss;
       if (p.isBot) { const b = new Bot(f, this, p.skill ?? this.settings.botSkill, this.bots.size); b.easy = p.easy || 0; this.bots.set(f, b); }
@@ -220,7 +223,7 @@ export class Game {
       return f;
     });
     // carry: what a party keeps from one mini game to the next (stars, round number, totals for the awards)
-    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, played: carry?.played || [], state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
+    this.match = { round: carry?.round || 0, wins: new Map(this.fighters.map((f) => [f, carry?.wins.get(f.slot) || 0])), tot: carry?.tot || new Map(), lastKos: carry?.lastKos || new Map(), lastPicker: carry?.lastPicker ?? -1, lastTwist: carry?.lastTwist || null, played: carry?.played || [], state: 'intro', t: 0, puT: 6, players, title: carry ? carry.title : title, duo: !!duo && players.filter((p, i) => !p.isBot && duo[i] === 0).length === 2 }; { const i = players.findIndex((p) => p.belt !== undefined); if (i >= 0) { this.match.belt = { seat: i, n: players[i].belt }; this.beltMesh.put(this.fighters[i], players[i].belt); } }
     this.mode = 'match';
     if (!carry) this.hype.newMatch();
     if (!attract) this.ui?.buildHUD?.(players);          // before the round: its banner lives in the HUD
@@ -254,7 +257,7 @@ export class Game {
       f.lives = m.rules.lives ?? this.settings.lives;
       f.celebrate = false;
       f.stats = { kos: 0, falls: 0, damage: 0, punches: 0, bombs: 0, throws: 0, taken: 0, ghost: 0, taunts: 0, sigs: 0, selfs: 0, saves: 0, yanks: 0, arms: 0, armHits: 0, lumps: 0, chips: 0, giants: 0, teeth: 0, wishes: 0, fed: 0, chomps: 0, toppled: 0 }; f.borrowMove(null); f.outT = 0;
-      const sp = m.rules.spawnFor(f), p = sp ? new THREE.Vector3(sp.x, 0, sp.z) : spawns[(i + (m.rules.clayRules ? m.round - 1 : 0)) % spawns.length];      // COLOSSUS: the corners go round, one place a round
+      const sp = m.rules.spawnFor(f), p = m.rules.start ? m.rules.start(f, spawns).clone() : sp ? new THREE.Vector3(sp.x, 0, sp.z) : spawns[(i + (m.rules.clayRules ? m.round - 1 : 0)) % spawns.length];      // COLOSSUS: the corners go round, one place a round
       f.spawn(p, Math.atan2(-p.x, -p.z));
       m.rules.onSpawned?.(f);
     });

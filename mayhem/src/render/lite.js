@@ -30,8 +30,8 @@ export function solid(o = {}) {
   if (!LITE.on) return new THREE.MeshStandardMaterial(o); const { roughness, metalness, ...rest } = o; return new THREE.MeshLambertMaterial(rest);
 }
 
-// Colour grade in the last line of every shader instead of a pass over the whole screen, and one look at the shadow map
-// instead of five (the graphics chip already blends four neighbours in that one look).
+// Colour grade in the last line of every shader instead of a pass over the whole screen, and four looks at the shadow map
+// instead of five times five on the upper three levels, one on the last two (the chip already blends four neighbours in each look).
 function cheapChunks() {
   const C = THREE.ShaderChunk;
   C.tonemapping_pars_fragment += `
@@ -41,7 +41,7 @@ function cheapChunks() {
       gl_FragColor.rgb = liteGrade(gl_FragColor.rgb);
     #endif`;
   const a = C.shadowmap_pars_fragment, i = a.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'), j = a.indexOf(') * 0.2;', i);
-  if (i > 0 && j > i) C.shadowmap_pars_fragment = a.slice(0, i) + 'shadow = texture( shadowMap, shadowCoord.xyz );' + a.slice(j + 8);
+  if (i > 0 && j > i) C.shadowmap_pars_fragment = a.slice(0, i) + 'if ( shadowRadius > 0.5 ) { vec2 q = 0.9 / shadowMapSize; shadow = ( texture( shadowMap, shadowCoord.xyz + vec3( q.x, q.y * 0.4, 0.0 ) ) + texture( shadowMap, shadowCoord.xyz + vec3( - q.x * 0.4, q.y, 0.0 ) ) + texture( shadowMap, shadowCoord.xyz + vec3( - q.x, - q.y * 0.4, 0.0 ) ) + texture( shadowMap, shadowCoord.xyz + vec3( q.x * 0.4, - q.y, 0.0 ) ) ) * 0.25; } else shadow = texture( shadowMap, shadowCoord.xyz );' + a.slice(j + 8);
 }
 
 /** the light of a small picture beside the match: a face, the belt, the turntable (the light picture has no reflections, so its sky shines more) */

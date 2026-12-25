@@ -57,7 +57,7 @@ class RopeBox extends Machine {
     for (const it of g.items?.list || []) { if (it.dead || it.heldBy || !it.body) continue; const p = it.body.translation(), v = it.body.linvel(), n = this.test({ x: p.x, y: p.y + 0.3, z: p.z }, v, it, g.time); if (n) { it.body.setLinvel({ x: n.x, y: n.y, z: n.z }, true); if (n.fast) this.emit('rope', { i: n.i, u: n.u, v: n.vn, x: p.x, y: p.y, z: p.z }); } }
   }
   /** far from him and the ropes behind: run into them first */
-  lure(f, me, foes) { const M = this.M, e = foes[0]; if (!e || f.ropeT > 0 && f.ropeT > f.game.time || e.d < 3 || e.d > 8) return null; const dx = (me.x - e.x) / e.d, dz = (me.z - e.z) / e.d, wx = abs(dx) > abs(dz) ? (dx > 0 ? M.x : -M.x) : me.x, wz = abs(dx) > abs(dz) ? me.z : dz > 0 ? M.z : -M.z; return hypot(wx - me.x, wz - me.z) < 2.6 ? { x: wx + (wx - me.x) * 0.5, z: wz + (wz - me.z) * 0.5, run: true } : null; }
+  lure(f, me, foes) { const M = this.M, e = foes[0]; if (!e || f.ropeT > 0 && f.ropeT > f.game.time || e.d < 3 || e.d > 9) return null; const dx = (me.x - e.x) / e.d, dz = (me.z - e.z) / e.d, wx = abs(dx) > abs(dz) ? (dx > 0 ? M.x : -M.x) : me.x, wz = abs(dx) > abs(dz) ? me.z : dz > 0 ? M.z : -M.z; return hypot(wx - me.x, wz - me.z) < 3 ? { x: wx + (wx - me.x) * 0.5, z: wz + (wz - me.z) * 0.5, run: true } : null; }
 }
 
 /** CLAY STATION */
@@ -76,7 +76,7 @@ class Train extends Machine {
     if (abs(this.x) > M.far + M.len && this.x * this.dir > 0) { this.phase = 'idle'; this.pt = 0; this.x = -99; this.by = null; }
   }
   bad(x, z) { const M = this.M, d = z - M.z; if (this.phase === 'idle' || abs(d) > M.hw + 0.55) return null; return { x: 0, z: d >= 0 ? 1 : -1, t: this.phase === 'run' ? 0 : M.warn - this.pt }; }
-  lure(f, me, foes) { const M = this.M; if (this.phase !== 'idle' || this.pt < M.cool || abs(me.z - M.z) < M.hw + 0.4 || !foes.some((e) => abs(e.z - M.z) < M.hw + 0.3)) return null; const b = M.buttons.map(([x, z]) => ({ x, z, d: hypot(x - me.x, z - me.z) })).sort((p, q) => p.d - q.d)[0]; return b.d < 4.5 && (b.z - M.z) * (me.z - M.z) > 0 ? { ...b, run: true } : null; }
+  lure(f, me, foes) { const M = this.M; if (this.phase !== 'idle' || this.pt < M.cool || abs(me.z - M.z) < M.hw + 0.4 || !foes.some((e) => abs(e.z - M.z) < M.hw + 0.3)) return null; const b = M.buttons.map(([x, z]) => ({ x, z, d: hypot(x - me.x, z - me.z) })).sort((p, q) => p.d - q.d)[0]; return b.d < 6 && (b.z - M.z) * (me.z - M.z) > 0 ? { ...b, run: true } : null; }
 }
 
 /** THE WRECKING YARD: a ball on a chain. Punched it goes the way of the punch and comes back */
@@ -101,8 +101,8 @@ class Ball extends Machine {
   bad(x, z) { const M = this.M, v = this.v; if (v < M.hurt) return null; const dx = x - this.x, dz = z - this.z, ux = this.vx / v, uz = this.vz / v, al = dx * ux + dz * uz, si = dx * -uz + dz * ux; if (al < -0.4 || al > v * 0.75 || abs(si) > M.r + 0.6) return null; const s = si >= 0 ? 1 : -1; return { x: -uz * s, z: ux * s, t: max(0, (al - M.r) / v) }; }
   /** behind the ball with somebody on the other side of it */
   lure(f, me, foes) {
-    if (this.v > 3) return null; const M = this.M, dm = hypot(me.x - this.x, me.z - this.z); if (dm > 4.5) return null;
-    for (const e of foes) { const dx = e.x - this.x, dz = e.z - this.z, d = hypot(dx, dz); if (d < M.r + 0.5 || d > 6) continue; const bx = this.x - dx / d * (M.r + 0.75), bz = this.z - dz / d * (M.r + 0.75), o = hypot(bx - me.x, bz - me.z); if (o < 0.6) return { x: this.x, z: this.z, punch: true }; if (o < 2.6) return { x: bx, z: bz, run: o > 1.5 }; } return null;
+    if (this.v > 3) return null; const M = this.M, dm = hypot(me.x - this.x, me.z - this.z); if (dm > 5.5) return null;
+    for (const e of foes) { const dx = e.x - this.x, dz = e.z - this.z, d = hypot(dx, dz); if (d < M.r + 0.5 || d > 8.5) continue; const bx = this.x - dx / d * (M.r + 0.75), bz = this.z - dz / d * (M.r + 0.75), o = hypot(bx - me.x, bz - me.z); if (o < 0.6) return { x: this.x, z: this.z, punch: true }; if (o < 2.6) return { x: bx, z: bz, run: o > 1.5 }; } return null;
   }
 }
 
@@ -134,7 +134,7 @@ class Pinball extends Machine {
     });
   }
   _ball(dt, g) {
-    const M = this.M, K = M.ball; if (!this.ball) { if (this.t > this.next) { const s = g.rng.next() < 0.5 ? -1 : 1; this.ball = { x: s * 6.4, z: -4.4, vx: -s * K.v * 0.75, vz: K.v * 0.5, y: 0, vy: 0, t: 0, by: null }; this.emit('launch', { x: s * 6.4, z: -4.4 }); } return; }
+    const M = this.M, K = M.ball; if (!this.ball) { if (this.t > this.next) { const s = g.rng.next() < 0.5 ? -1 : 1; this.ball = { x: s * K.from[0], z: K.from[1], vx: -s * K.v * 0.75, vz: K.v * 0.5, y: 0, vy: 0, t: 0, by: null }; this.emit('launch', { x: s * K.from[0], z: K.from[1] }); } return; }
     const B = this.ball; B.t += dt; if (B.y < 0 || this.shape.edgeDistance(B.x, B.z) < 0) { B.vy -= 20 * dt; B.y += B.vy * dt; } B.x += B.vx * dt; B.z += B.vz * dt; if (B.y < -7) { this.ball = null; this.t = 0; this.next = K.every; this.emit('lost', {}); return; }
     if (B.y < -0.2) return; B.vz += 1.6 * dt;
     if (B.t < K.life) { const e = this.shape.edgeDistance(B.x, B.z); if (e < K.r) { const h = 0.05, gx = this.shape.edgeDistance(B.x + h, B.z) - this.shape.edgeDistance(B.x - h, B.z), gz = this.shape.edgeDistance(B.x, B.z + h) - this.shape.edgeDistance(B.x, B.z - h), l = hypot(gx, gz) || 1, nx = gx / l, nz = gz / l, vn = B.vx * nx + B.vz * nz; if (vn < 0) { B.vx -= 1.9 * vn * nx; B.vz -= 1.9 * vn * nz; this.emit('wall', { x: B.x, z: B.z }); } } }      // the rim keeps it in for a while, then it rolls out
@@ -149,14 +149,14 @@ class Pinball extends Machine {
 
 /** THE BULL: looks for somebody, digs, runs. A slap on his side and he runs where you point */
 class Bull extends Machine {
-  reset() { super.reset(); this.x = 0; this.z = -3.6; this.yaw = 0; this.phase = 'graze'; this.pt = 0; this.wait = this.M.first; this.by = null; this.byT = -9; this.on = null; this.runs = 0; this.v = 0; }
+  reset() { super.reset(); this.x = 0; this.z = this.M.home; this.yaw = 0; this.phase = 'graze'; this.pt = 0; this.wait = this.M.first; this.by = null; this.byT = -9; this.on = null; this.runs = 0; this.v = 0; }
   hurry(dt) { if (this.phase === 'graze' || this.phase === 'dizzy') this.pt += dt * 1.5; }
   _to(phase, t = 0) { this.phase = phase; this.pt = 0; this.wait = t; }
   /** whom he does not like: whoever taunted him just now, else the one who is ahead */
   _pick(g) { const L = g.fighters.filter((f) => f.alive && !f.enemy && (f.state === 'normal') && !(f.invuln > 0)); if (!L.length) return null; const rude = L.find((f) => f.action === 'taunt'); return rude || L.sort((a, b) => (b.lives || 0) * 1e4 + b.hp - (a.lives || 0) * 1e4 - a.hp || a.slot - b.slot)[0]; }
   hit(f, x, z, r, dir) {
     if (hypot(x - this.x, z - this.z) > this.M.r + r + 0.1 || this.phase === 'charge') return false; const g = f.game; this.yaw = Math.atan2(dir.x, dir.z); this.by = f; this.byT = g.time; this.hitT.set(f, g.time + 0.6);
-    this.on = null; let bd = 11; for (const e of g.fighters) { if (e === f || !can(e) || (f.team !== undefined && e.team === f.team)) continue; const p = where(e), dx = p.x - this.x, dz = p.z - this.z, d = hypot(dx, dz) || 1; if (d < bd && (dx * dir.x + dz * dir.z) / d > 0.8) { bd = d; this.on = e; } } if (this.on) { const p = where(this.on); this.yaw = Math.atan2(p.x - this.x, p.z - this.z); }
+    this.on = null; let bd = 14; for (const e of g.fighters) { if (e === f || !can(e) || (f.team !== undefined && e.team === f.team)) continue; const p = where(e), dx = p.x - this.x, dz = p.z - this.z, d = hypot(dx, dz) || 1; if (d < bd && (dx * dir.x + dz * dir.z) / d > 0.8) { bd = d; this.on = e; } } if (this.on) { const p = where(this.on); this.yaw = Math.atan2(p.x - this.x, p.z - this.z); }
     this._to('paw', this.M.slapPaw); this.emit('slap', { f, x: this.x, z: this.z }); g.log?.('bull_slap', { who: f.name }); return true;
   }
   step(dt, g) {
@@ -171,11 +171,11 @@ class Bull extends Machine {
       for (const f of g.fighters) { if (!can(f)) continue; const p = where(f), dx = p.x - this.x, dz = p.z - this.z, d = hypot(dx, dz) || 1; if (d > M.r + 0.5 || p.y > 2 || !this.once(f, g, 0.8)) continue; if (this.fling(g, f, { x: (s * 1.6 + dx / d * 0.7) / 2 * M.push, y: M.up, z: (c * 1.6 + dz / d * 0.7) / 2 * M.push }, M.dmg, M.ko, g.time - this.byT < 3 ? this.by : null, 'bull') && f === this.on) this.on = null; }
       this.shove(g, (p, r) => hypot(p.x - this.x, p.z - this.z) < M.r + r, { x: s * 11, y: 4.5, z: c * 11 }); return;
     } else if (this.pt > this.wait) this._to('graze', this.runs > 3 ? 0.9 : 1.8);
-    if (this.phase === 'graze' && this.pt > 0.4) { const d = hypot(this.x, this.z + 1.5); if (d > 2) { this.yaw = wrap(this.yaw + max(-2.5 * dt, min(2.5 * dt, wrap(Math.atan2(-this.x, -1.5 - this.z) - this.yaw)))); this.v = 1.5; this.x += sin(this.yaw) * 1.5 * dt; this.z += cos(this.yaw) * 1.5 * dt; } }
+    if (this.phase === 'graze' && this.pt > 0.4) { const hz = this.M.home * 0.42, d = hypot(this.x, this.z - hz); if (d > 2) { this.yaw = wrap(this.yaw + max(-2.5 * dt, min(2.5 * dt, wrap(Math.atan2(-this.x, hz - this.z) - this.yaw)))); this.v = 1.5; this.x += sin(this.yaw) * 1.5 * dt; this.z += cos(this.yaw) * 1.5 * dt; } }
     for (const f of g.fighters) { if (f.state !== 'normal' || !f.alive || f.heldBy) continue; const p = f.body.translation(), dx = p.x - this.x, dz = p.z - this.z, d = hypot(dx, dz) || 1; if (d > M.r + 0.3 || p.y > 2) continue; const v = f.body.linvel(), i = -(v.x * dx + v.z * dz) / d; if (i > -0.8) f.body.setLinvel({ x: v.x + dx / d * (i + 0.8), y: v.y, z: v.z + dz / d * (i + 0.8) }, true); }
   }
-  bad(x, z) { if (this.phase !== 'paw' && this.phase !== 'charge') return null; const M = this.M, s = sin(this.yaw), c = cos(this.yaw), dx = x - this.x, dz = z - this.z, al = dx * s + dz * c, si = dx * c - dz * s; if (al < -0.5 || al > 11 || abs(si) > M.r + 0.75) return null; const k = si >= 0 ? 1 : -1; return { x: c * k, z: -s * k, t: (this.phase === 'paw' ? max(0, this.wait - this.pt) : 0) + max(0, al) / M.speed }; }
-  lure(f, me, foes) { if (this.phase === 'charge' || this.phase === 'paw') return null; const dx = this.x - me.x, dz = this.z - me.z, d = hypot(dx, dz) || 1; if (d > 5) return null; for (const e of foes) { const ex = e.x - me.x, ez = e.z - me.z, l = hypot(ex, ez) || 1; if (l < d + 0.6 || l > 9) continue; if ((ex * dx + ez * dz) / (l * d) > 0.8) return { x: this.x, z: this.z, punch: d < this.M.r + 1, run: d > 2 }; } return null; }
+  bad(x, z) { if (this.phase !== 'paw' && this.phase !== 'charge') return null; const M = this.M, s = sin(this.yaw), c = cos(this.yaw), dx = x - this.x, dz = z - this.z, al = dx * s + dz * c, si = dx * c - dz * s; if (al < -0.5 || al > 14 || abs(si) > M.r + 0.75) return null; const k = si >= 0 ? 1 : -1; return { x: c * k, z: -s * k, t: (this.phase === 'paw' ? max(0, this.wait - this.pt) : 0) + max(0, al) / M.speed }; }
+  lure(f, me, foes) { if (this.phase === 'charge' || this.phase === 'paw') return null; const dx = this.x - me.x, dz = this.z - me.z, d = hypot(dx, dz) || 1; if (d > 6.5) return null; for (const e of foes) { const ex = e.x - me.x, ez = e.z - me.z, l = hypot(ex, ez) || 1; if (l < d + 0.6 || l > 12) continue; if ((ex * dx + ez * dz) / (l * d) > 0.8) return { x: this.x, z: this.z, punch: d < this.M.r + 1, run: d > 2 }; } return null; }
 }
 
 /** THE CLAY PIRATES: two cannons that turn slowly, and an arm out of the sea */
@@ -191,7 +191,7 @@ class Ship extends Machine {
       const l = hypot(B.vx, B.vz); for (const f of g.fighters) { if (!can(f) || f === B.by && B.t < 0.5) continue; const p = where(f); if (hypot(p.x - B.x, p.z - B.z) > M.r + 0.34 || abs(p.y - B.y) > 1.15 || !this.once(f, g, 0.8)) continue; this.fling(g, f, { x: B.vx / l * M.push, y: M.up, z: B.vz / l * M.push }, M.dmg, M.ko, B.by, 'cannon'); }
       this.shove(g, (p, r) => hypot(p.x - B.x, p.z - B.z) < M.r + r && p.y < 2, { x: B.vx * 0.6, y: 4, z: B.vz * 0.6 });
     }
-    if (!this.arm) { if (this.t > this.next) { const L = g.fighters.filter((f) => f.alive && f.state === 'normal' && !f.enemy); if (!L.length) return; const T = L[Math.floor(g.rng.next() * L.length)], p = where(T); this.arm = { x: max(-6, min(6, p.x)), t: 0, hit: false }; this.emit('arm', { x: this.arm.x }); } return; }
+    if (!this.arm) { if (this.t > this.next) { const L = g.fighters.filter((f) => f.alive && f.state === 'normal' && !f.enemy); if (!L.length) return; const T = L[Math.floor(g.rng.next() * L.length)], p = where(T); this.arm = { x: max(-A.reach, min(A.reach, p.x)), t: 0, hit: false }; this.emit('arm', { x: this.arm.x }); } return; }
     const R = this.arm; R.t += dt; if (!R.hit && R.t >= A.warn) { R.hit = true; this.emit('slam', { x: R.x }); for (const f of g.fighters) { if (!can(f)) continue; const p = where(f), dx = p.x - R.x; if (abs(dx) > A.hw + 0.2 || p.y > 1.9 || p.z < -this.S.b) continue; if (this.fling(g, f, { x: (dx >= 0 ? 1 : -1) * 3.5, y: 2.2, z: 1 }, A.dmg, 0.7, null, 'kraken')) f.squashT = 0.9; } this.shove(g, (p) => abs(p.x - R.x) < A.hw + 0.4, { x: 1, y: 6, z: 0 }); }
     if (R.t > A.warn + 1.5) { this.arm = null; this.next = this.t + A.every; }
   }
@@ -199,7 +199,7 @@ class Ship extends Machine {
     const M = this.M, R = this.arm; if (R && !R.hit && abs(x - R.x) < M.arm.hw + 0.55) return { x: x >= R.x ? 1 : -1, z: 0, t: M.arm.warn - R.t };
     for (const G of this.guns) if (G.fuse > 0) { const s = sin(G.yaw), c = cos(G.yaw), dx = x - G.x, dz = z - G.z, al = dx * s + dz * c, si = dx * c - dz * s; if (al > 0 && abs(si) < 1.1) { const k = si >= 0 ? 1 : -1; return { x: c * k, z: -s * k, t: G.fuse + al / M.speed }; } } return null;
   }
-  lure(f, me, foes) { const M = this.M; for (const G of this.guns) { if (G.cool > 0 || G.fuse > 0) continue; const d = hypot(me.x - G.x, me.z - G.z); if (d > 4) continue; const s = sin(G.yaw), c = cos(G.yaw), lead = (e) => { const dx = e.x - G.x, dz = e.z - G.z, al = dx * s + dz * c; return al > 1.5 && abs(dx * c - dz * s) < 1.3; }; if (foes.some(lead) || (d < 1.9 && foes.some((e) => abs((e.x - G.x) * c - (e.z - G.z) * s) < 2.4))) return { x: G.x, z: G.z, punch: d < M.use && foes.some(lead), run: d > 2.4 }; } return null; }
+  lure(f, me, foes) { const M = this.M; for (const G of this.guns) { if (G.cool > 0 || G.fuse > 0) continue; const d = hypot(me.x - G.x, me.z - G.z); if (d > 5.5) continue; const s = sin(G.yaw), c = cos(G.yaw), lead = (e) => { const dx = e.x - G.x, dz = e.z - G.z, al = dx * s + dz * c; return al > 1.5 && abs(dx * c - dz * s) < 1.3; }; if (foes.some(lead) || (d < 1.9 && foes.some((e) => abs((e.x - G.x) * c - (e.z - G.z) * s) < 2.4))) return { x: G.x, z: G.z, punch: d < M.use && foes.some(lead), run: d > 2.4 }; } return null; }
 }
 
 /** THE STAMP FACTORY: three stamps, three buttons in their colours */
@@ -220,7 +220,7 @@ class Press extends Machine {
     });
   }
   bad(x, z) { const M = this.M; for (const s of this.stamps) { const dx = x - s.x, dz = z - s.z, d = hypot(dx, dz) || 0.01; if (s.phase === 'warn' && d < M.r + 0.6) return { x: dx / d, z: dz / d, t: M.warn - s.pt }; } return null; }
-  lure(f, me, foes) { const M = this.M; for (let i = 0; i < 3; i++) { const s = this.stamps[i], [x, z] = M.buttons[i], d = hypot(me.x - x, me.z - z); if (d < 3.6 && s.phase === 'up' && s.pt >= M.cool && foes.some((e) => hypot(e.x - s.x, e.z - s.z) < M.r + 0.3)) return { x, z, run: d > 1.2 }; } return null; }
+  lure(f, me, foes) { const M = this.M; for (let i = 0; i < 3; i++) { const s = this.stamps[i], [x, z] = M.buttons[i], d = hypot(me.x - x, me.z - z); if (d < 5 && s.phase === 'up' && s.pt >= M.cool && foes.some((e) => hypot(e.x - s.x, e.z - s.z) < M.r + 0.3)) return { x, z, run: d > 1.2 }; } return null; }
 }
 export const KINDS = { ropes: RopeBox, train: Train, ball: Ball, pinball: Pinball, bull: Bull, ship: Ship, press: Press };
 export const makeMachine = (S, shape) => new KINDS[S.machine](S, shape);

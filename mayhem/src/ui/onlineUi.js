@@ -1,7 +1,8 @@
 // PLAY ONLINE, the screens: open a room or type a code, the room with up to four fighters, the small menu during a match.
 import { CHARACTERS } from '../game/assets.js';
 import { PLAYER_COLORS } from '../game/game.js';
-import { MODES, MODE_KEYS } from '../game/modeCatalog.js';
+import { MODES, MODE_KEYS, sides } from '../game/modeCatalog.js';
+import { TEAM_NAMES } from '../game/modes.js';
 import { SIGNATURES } from '../game/signature.js';
 import { charDef, partOf } from '../game/mix.js';
 import { BOSSES } from '../game/road.js';
@@ -31,9 +32,9 @@ export const onlineUi = {
     } else if (S === 'queue' || (N.guest && N.lostT)) {
       const p = el('div', 'panel netpanel'); p.append(el('h2', '', S === 'queue' ? 'THEY ARE FIGHTING' : 'COMING BACK…'), el('div', 'netsub', S === 'queue' ? 'You are in as soon as they are back in the room' : 'Your line was cut. Your seat is kept.'), el('div', 'netdots', '● ● ●'), this._leaveBtn()); L.append(p); bs = [...p.querySelectorAll('.btn')];
     } else {
-      const grid = el('div', 'slots net'), room = N.slots.length < 4; grid.style.setProperty('--n', N.slots.length + (room ? 1 : 0));
+      const T = N.duo ? sides([0, 1, 2, 3].map((i) => ({ isBot: i >= N.slots.length })), N.opts.apart) : null, grid = el('div', 'slots net'), room = N.slots.length < 4; grid.style.setProperty('--n', N.slots.length + (room ? 1 : 0));
       N.slots.forEach((s, i) => {
-        const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'P' + (i + 1))); if (N.score.some(Boolean)) d.append(el('div', 'stars', '★ ' + (N.score[i] || 0))); if (s?.away) d.classList.add('away'); if (N.belt?.seat === i) { const I = el('img', 'cbelt'); I.src = this.beltPic(N.belt.n); I.alt = 'wears the belt'; d.append(I); }
+        const d = el('div', 'slot joined'), mine = i === N.me; d.style.setProperty('--pcol', hex(PLAYER_COLORS[i])); d.append(el('div', 'pc', mine ? 'YOU' : s?.name || 'P' + (i + 1))); if (N.score.some(Boolean)) d.append(el('div', 'stars', '★ ' + (N.score[i] || 0))); if (s?.away) d.classList.add('away'); if (T) { d.classList.add('side' + T[i]); d.append(el('div', 'side', TEAM_NAMES[T[i]])); } if (N.belt?.seat === i) { const I = el('img', 'cbelt'); I.src = this.beltPic(N.belt.n); I.alt = 'wears the belt'; d.append(I); }
         if (s) {
           const ck = this.slotKey(s), C = charDef(ck), sig = SIGNATURES[partOf(ck, 'h')], img = el('img'); this._face1(img, ck, s.pal); d.append(img, el('div', 'cname', C.name)); const sg = el('div', 'sigline'); sg.append(el('b', '', sig.name), el('small', '', sig.tip)); d.append(sg);
           if (mine) { const r = el('div', 'netpick'), turn = (k, n, by) => () => { this.g.audio.play('ui_hover'); N.setSlot({ ...(k === 'char' ? this.turnChar(s, by) : this.turnPal(s, by)), ready: false }); }; for (const [t, k, n, by, label] of [['◀', 'char', KEYS.length, -1, 'previous fighter'], ['▶', 'char', KEYS.length, 1, 'next fighter'], ...(s.mix ? [] : [['🎨', 'pal', 4, 1, 'colour']])]) { const b = el('button', 'netb', t); b.setAttribute('aria-label', label); b.onclick = turn(k, n, by); r.append(b); mineBs.push(b); } const w = el('button', 'netb', '🛠'); w.setAttribute('aria-label', 'build a fighter'); w.onclick = () => { this.g.audio.play('ui_click'); N.setSlot({ ready: false }); this.workshop('online'); }; r.append(w); mineBs.push(w); d.append(r); }
@@ -45,7 +46,7 @@ export const onlineUi = {
       const o = N.opts, road = o.mode === -2, bar = el('div', 'lobby-bar'), both = N.slots.every((s) => s?.ready && !s.away);
       const host = !N.guest, opt = (t, fn) => { const b = this.button(t, host ? fn : () => {}, 'small'); if (!host) b.classList.add('locked'); return b; };
       const out = this._leaveBtn();
-      bs = [out, ...(road ? [opt('GIANT ' + this.bossLabel(o.boss), () => N.setOpts({ boss: this.nextBoss(o.boss) }))] : []), ...(N.slots.length < 4 ? [opt(`${road ? 'BOTS WITH YOU' : 'BOTS'}: ${N.bots}`, () => N.setOpts({ bots: (N.bots + 1) % (Math.min(2, 4 - N.slots.length) + 1) }))] : []), ...(road ? [] : [opt(`GAME: ${this.playName(o.mode)}`, () => N.setOpts({ mode: this.nextPlay(o.mode) }))]), ...(o.mode === -1 ? [opt(`STARS TO WIN: ${o.stars}`, () => N.setOpts({ stars: o.stars % 5 + 1 }))] : road ? [] : [opt(`LIVES: ${o.lives}`, () => N.setOpts({ lives: o.lives % 4 + 1 }))])];
+      bs = [out, ...(road ? [opt('GIANT ' + this.bossLabel(o.boss), () => N.setOpts({ boss: this.nextBoss(o.boss) }))] : []), ...(N.duo && N.slots.length === 2 ? [opt(this.sideWord(o.apart), () => N.setOpts({ apart: !o.apart }))] : N.slots.length < 4 && !N.duo ? [opt(`${road ? 'BOTS WITH YOU' : 'BOTS'}: ${N.bots}`, () => N.setOpts({ bots: (N.bots + 1) % (Math.min(2, 4 - N.slots.length) + 1) }))] : []), ...(road ? [] : [opt(`GAME: ${this.playName(o.mode)}`, () => N.setOpts({ mode: this.nextPlay(o.mode) }))]), ...(o.mode === -1 ? [opt(`STARS TO WIN: ${o.stars}`, () => N.setOpts({ stars: o.stars % 5 + 1 }))] : road ? [] : [opt(`LIVES: ${o.lives}`, () => N.setOpts({ lives: o.lives % 4 + 1 }))])];
       const go = this.button(host ? (both ? 'START! ▶' : 'WHEN ALL ARE READY') : both ? 'STARTING SOON…' : `${N.nameOf(0)} STARTS`, () => { if (host && both) N.start(); }, 'small'); if (host && both) { go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); } else go.classList.add('locked'); bs.push(go); bar.append(...bs); bs = [...mineBs, ...bs.slice(1), bs[0]];       // READY first, LEAVE last
       const h = el('div', 'hint', ''); h.style.cssText = 'bottom:auto;top:5%;font-size:20px'; h.append(el('span', '', road ? `${BOSSES[o.boss].name}: ${BOSSES[o.boss].how}` : this.playLine(o.mode, o.stars, o.rounds)), this.pingEl = el('span', 'netping')); L.append(h, grid, bar); if (N.notice) L.append(el('div', 'neterr roomnote', N.notice)); this.onlinePing();
     }

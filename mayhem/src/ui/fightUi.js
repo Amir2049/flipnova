@@ -1,6 +1,7 @@
 // THE FIGHT on the screen: one press on the title and you are in a brawl for the belt; the list of the other fights; what an
 // arena's machine does, in one line and one picture, before the round. Rules: modes.js, venues.js, machines.js.
 import { MODES, MODE_KEYS, FIGHTS } from '../game/modeCatalog.js';
+import { TEAM_NAMES } from '../game/modes.js';
 import { VENUES } from '../game/venues.js';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const ICON = { ring: '🥊', station: '🚂', yard: '🏗️', pinball: '🎯', bull: '🐂', ship: '🏴‍☠️', factory: '🟥', gran: '🏝️' }, OLD = { name: 'THE CLAY ISLAND', rule: 'Mushrooms throw you up, the ropes throw you back, the bridges are narrow', color: '#4ad15a' };
@@ -11,13 +12,19 @@ export const fightAt = (i) => MODE_KEYS.indexOf(FIGHTS[(i + FIGHTS.length) % FIG
 export const fightUi = {
   /** the numbers of a fight: how many rounds win it, how many lives */
   fightSet(k, rounds = FIGHT.rounds, lives = FIGHT.lives) {
-    const S = this.g.settings, L = MODES[k].maps, F = FIGHTS.find((f) => f.k === k) || {}; S.party = false; S.mini = null; S.mode = k; S.roundsToWin = Math.min(rounds, F.rounds || 9); S.lives = lives; S.tour = L ? Math.floor(Math.random() * L.length) : 0;
+    const S = this.g.settings, L = MODES[k].maps, F = FIGHTS.find((f) => f.k === k) || {}; S.party = false; S.mini = null; S.mode = k; S.roundsToWin = Math.min(rounds, F.rounds || 9); S.lives = lives; if (k !== 'teambrawl') S.apart = false; S.tour = L ? Math.floor(Math.random() * L.length) : 0;
   },
   /** FIGHT: one press on the title. k: another one of the fights */
   startFight(k = 'elimination') {
     const g = this.g, need = [this._self().key, g.belt.rival.key]; if (!this._ready(need) || (k !== 'elimination' && !g.assets.whole)) { this.whole(() => this.startFight(k)); return; }
     g.practice = false; this.fightSet(k); const belt = k === 'elimination', P = this._seats(); if (MODES[k].kind === 'coop') P.splice(2); g.startMatch(belt ? P : P.map((p) => ({ ...p, belt: undefined })), { title: belt }); this.mode = 'match'; this.nav = null; this.show('hud');
   },
+  sideWord(apart) { return apart ? 'SIDES: EACH WITH A BOT' : 'SIDES: YOU TWO TOGETHER'; },
+  /** who won a team round, as the people in it would say it */
+  teamWins(t) { const g = this.g, M = g.match, P = g.fighters.filter((f) => !f.enemy && f.team === t), us = P.filter((f) => !f.isBot); if (!M || g.settings.mode !== 'teambrawl') return `${TEAM_NAMES[t]} TEAM WINS`; if (M.duo) return t === 0 ? 'YOU TWO WIN' : 'THE BOTS WIN'; const me = this._onlyMe(); return me ? (us.includes(me) ? 'YOUR TEAM WINS' : 'THEY WIN') : `${TEAM_NAMES[t]} TEAM WINS`; },
+  /** 2 VS 2 with a friend: the lobby of this screen, or a room online, already set to it */
+  duoLobby() { this.lobbyOpts.mode = MODE_KEYS.indexOf('teambrawl'); this.lobbyOpts.apart = false; this.lobby(); },
+  duoRoom() { this.g.net.setOpts({ mode: MODE_KEYS.indexOf('teambrawl'), apart: false }); this.onlineRoom(); },
   /** every fight with its line */
   fightsScreen() {
     const L = this.layers.album; L.innerHTML = ''; const p = el('div', 'panel gamespanel fights'), grid = el('div', 'ggrid'), cards = [];
