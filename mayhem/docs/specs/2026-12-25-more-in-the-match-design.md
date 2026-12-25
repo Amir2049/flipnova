@@ -32,3 +32,16 @@ The first after 7.5 to 10 s, the next 9 to 13 s after the last one is over; one 
 
 ## Bots (`aiExtras.js`)
 Skill sets how often and how soon: they go for a moment unless two others are nearer, punch the piñata, get behind the big bomb, leave the present that shivers, dropkick out of a run (never towards the drop), use a second jump or the hat to get home, answer a mate's taunt with a high five, and choose cards that go with what they have.
+
+## Measured (bots or scripts played, one computer, software graphics)
+- Unit tests 326/326 (32 new). Scenarios 151/151 on ODE, 150/151 on Rapier (`crate_footing`, an old failure); 20 of them new.
+- Length: a round of THE FIGHT with three random cards each: median 56 s, 2 VS 2: 57 s (five rounds each).
+- A round has 2.2 to 2.4 moments, 2.6 to 3 dropkicks (two of three hit), 0.3 high fives (2 VS 2), 7 to 8 lives lost. No card or moment dominates how people go out: weapons first, then ghosts' pies, machines, fists.
+- Cards (elimination, four equal bots, 25 % is even), 114 rounds before the tuning: magnet 46 %, rocket 41 %, bounce 37 % down to catapult 8 %, show-off 14 %, ram 15 %, armed 16 %. Changed after that: magnet reaches less far, SUPER BALL costs some health, the thief takes more, the ram, the catapult, the weapon and the show-off got stronger. 49 rounds after it: magnet 44 %, SECOND WIND 44 %, bounce 36 %, most between 17 and 35 %; feet 4 %, bombs and rocket 7 %, show-off 8 % (strengthened once more, not measured again). With 11 to 36 rounds a card these numbers swing by about ten points: enough to see that nothing wins alone, not enough to rank the cards.
+- The belt: the first match won 3 of 3, the first defence 2 of 2, the seventh 0 of 2 (a bot's brain on the player). A match takes 3.3 to 7.7 minutes.
+- Online, two pages: THE FIGHT 41/41 and 2 VS 2 41/41 fingerprints equal, over a draft, a rematch, back to the room, a friend who leaves; three friends with a cut line: PASS.
+- Speed on a ×4 slowed processor, light picture: usually 66 ms between two pictures (9.1: 77 ms the day before), rules p95 1.5 to 2.7 ms at full speed. New shaders made late: 0 in the light picture, 1 in the full one.
+- Found on the way: every bomb and every match left shapes on the graphics card (since long before 10.0). Seven fights: 76 → 159 shapes before, 75 → 87 now; with cards and moments on, 77 → 99, level from the fifth on.
+
+## Not tested
+A real phone, real people. Whether it is fun by hand.

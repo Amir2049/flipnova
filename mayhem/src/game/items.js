@@ -61,6 +61,8 @@ export class Item {
   }
 }
 
+/** the little lights on bombs, made once: a new shape for every bomb stayed on the graphics card */
+const BEADS = {}, bead = (k, r, color) => (BEADS[k] ??= [GEO.ico(r, 1), new THREE.MeshBasicMaterial({ color })]);
 export class Items {
   constructor(game) {
     this.game = game;
@@ -140,7 +142,7 @@ export class Items {
     if (!T.mine && owner) owner.bombsOut++;   // mines don't use up a bomb slot (drop_bomb)
     if (T.fuse && !T.impact) {
       // fuse spark: a tiny emissive clay bead at the fuse tip
-      const spark = new THREE.Mesh(GEO.ico(0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+      const spark = new THREE.Mesh(...bead('spark', 0.05, 0xffd24a));
       spark.position.set(0.1, 0.44, 0);
       it.mesh.children[0].add(spark);
       it.spark = spark;
@@ -148,7 +150,7 @@ export class Items {
     }
     if (T.impact || T.mine) {
       // armed light: a bead that blinks once armed (the original swaps to a "lit" texture)
-      const lamp = new THREE.Mesh(GEO.ico(T.mine ? 0.06 : 0.07, 1), new THREE.MeshBasicMaterial({ color: 0xff3b2a }));
+      const lamp = new THREE.Mesh(...bead(T.mine ? 'mine' : 'lamp', T.mine ? 0.06 : 0.07, 0xff3b2a));
       lamp.position.set(0, T.mine ? 0.2 : 0.27, 0); lamp.visible = false;
       it.mesh.children[0].add(lamp); it.lamp = lamp;
     }

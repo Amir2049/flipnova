@@ -45,14 +45,15 @@ export function applyGift(kind, f, fighters, now = 0) {
   }
 }
 
+let PROTO = null;      // one jar for the whole visit, copied
 export class KilnJars {
   constructor(game) {
     this.g = game; this.jars = []; this.t = KILN.first; this.opened = 0;
     this.root = new THREE.Group(); this.root.name = 'kiln'; game.scene.add(this.root);
-    this._proto = null;
+    
   }
   _make() {
-    if (!this._proto) {
+    if (!PROTO) {
       const pts = [[0, 0], [0.32, 0], [0.42, 0.12], [0.46, 0.32], [0.4, 0.55], [0.26, 0.68], [0.22, 0.76], [0.28, 0.82], [0, 0.82]].map(([x, y]) => new THREE.Vector2(x, y));
       const pot = GEO.lathe(pts, 28);
       const band = GEO.torus(0.455, 0.045, 10, 36); band.rotateX(Math.PI / 2); band.translate(0, 0.32, 0);
@@ -61,12 +62,12 @@ export class KilnJars {
       const hook = GEO.torus(0.17, 0.06, 10, 24, Math.PI * 1.35); hook.rotateZ(-Math.PI * 0.42); hook.translate(0, 0.22, 0);
       const stem = GEO.cylinder(0.06, 0.06, 0.16, 10); stem.translate(0.0, -0.02, 0);
       const dot = GEO.sphere(0.075, 12, 8); dot.translate(0, -0.22, 0);
-      this._proto = {
+      PROTO = {
         pot, band, knob, hook, stem, dot,
         potM: makeClayMaterial({ color: 0xc8643a }), bandM: makeClayMaterial({ color: 0xf2c04a, kind: 'gloss' }), knobM: makeClayMaterial({ color: 0x3a8fd8, kind: 'gloss' }),
       };
     }
-    const P = this._proto, g = new THREE.Group();
+    const P = PROTO, g = new THREE.Group();
     const pot = new THREE.Mesh(P.pot, P.potM), band = new THREE.Mesh(P.band, P.bandM), knob = new THREE.Mesh(P.knob, P.knobM);
     for (const m of [pot, band, knob]) { m.castShadow = true; m.receiveShadow = true; g.add(m); }
     const q = new THREE.Group();
