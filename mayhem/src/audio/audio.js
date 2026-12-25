@@ -16,10 +16,10 @@ export class Audio {
     this.comp.threshold.value = -14; this.comp.ratio.value = 4; this.comp.attack.value = 0.004; this.comp.release.value = 0.15;
     this.master = this.ctx.createGain(); this.master.gain.value = this.volume;
     this.master.connect(this.comp).connect(this.ctx.destination);
-    const files = new Set(Object.values(this.manifest).flatMap((e) => e.files || []));
-    await Promise.all([...files].map(async (f) => {
+    const files = (late) => new Set(Object.values(this.manifest).filter((e) => !!e.late === late).flatMap((e) => e.files || [])), load = (L) => Promise.all([...L].map(async (f) => {
       try { const r = await fetch(f); const b = await this.ctx.decodeAudioData(await r.arrayBuffer()); this.buffers.set(f, b); } catch (e) { console.warn('audio load failed', f); }
     }));
+    await load(files(false)); this.late = load(files(true));      // the voices come after the first picture: nobody screams on the title
   }
   resume() { if (this.ctx?.state === 'suspended') this.ctx.resume(); }
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
@@ -34,6 +34,7 @@ export class Audio {
   }
   play(event, o = {}) {
     if (o.chance !== undefined && this.rand() > o.chance) return null;
+    if (o.who && this.manifest[event + '_' + o.who]) event += '_' + o.who;      // his own voice (game/voice.js)
     const entry = { t: +this.time().toFixed(3), rt: +this.clock().toFixed(4), event, vol: o.vol ?? 1 };
     this.log.push(entry);
     if (this.log.length > 5000) this.log.shift();
@@ -76,6 +77,8 @@ export class Audio {
     this.voices.set(event, [...live, v]);
     return v;
   }
+  /** stop one sound that is playing, quickly but without a click */
+  cut(v, s = 0.06) { if (!v?.alive || !this.ctx) return; try { const t = this.ctx.currentTime, G = v.gain.gain; G.setValueAtTime(G.value, t); G.linearRampToValueAtTime(0.0001, t + s); v.src.stop(t + s + 0.01); } catch { /* it has ended by itself */ } this._ended(v); v.alive = false; }
   _ended(v) { if (v?.entry && v.entry.end === undefined) v.entry.end = +this.clock().toFixed(4); }
   stopLoop(owner) { const v = this.loops.get(owner); if (v) { try { v.src.stop(); } catch {} this._ended(v); this.loops.delete(owner); } }
   stopAll() {

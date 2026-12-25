@@ -2,6 +2,8 @@
 // Bomb numbers follow Ballistica (fuse 3 s, linear falloff, upward-biased blast, chain reactions),
 // scaled up a touch for a smaller, busier arena.
 import { WOBBLE } from './slapstick.js';
+import { FEEL, powder } from './feel.js';
+import { keg } from '../render/keg.js';
 import * as THREE from 'three';
 import * as GEO from '../render/geo.js';
 import { RAPIER, GROUPS } from './world.js';
@@ -78,7 +80,7 @@ export class Items {
   }
   _wrap(protoName, offsetY) {
     const g = new THREE.Group();
-    const m = this.game.assets.prop(protoName);
+    const m = powder(this.game, protoName) ? keg() : this.game.assets.prop(protoName);
     m.position.y = offsetY;
     m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(m);
@@ -205,9 +207,10 @@ export class Items {
         else if (it.kind !== 'powerup') g.audio.play('crate_hit', { pos: p, vol: clamp(jolt / 14, 0.2, 0.9) });
         else if (!it.landed) { it.landed = true; g.audio.play('land', { pos: p, vol: 0.6 }); g.vfx.puff(p.x, p.y - 0.25, p.z, { count: 6, color: 0xd9c49a, size: 0.2, speed: 1.2, flat: true }); }
         // thrown crates/barrels hurt whoever they hit
-        if ((it.kind === 'crate' || it.kind === 'barrel') && jolt > 7) { this._impactDamage(it, jolt); if (g.match?.rules?.clayRules && jolt > 8 && it.thrownBy && g.time - (it.thrownT || 0) < 2) { this.shatter(it); continue; } }
+        if ((it.kind === 'crate' || it.kind === 'barrel') && jolt > 7) { this._impactDamage(it, jolt); if (powder(g, it.kind) && jolt > FEEL.tnt.hard && it.thrownBy && g.time - (it.thrownT || 0) < 3) this.light(it, it.thrownBy); if (g.match?.rules?.clayRules && jolt > 8 && it.thrownBy && g.time - (it.thrownT || 0) < 2) { this.shatter(it); continue; } }
       }
       it.prevV.copy(nv);
+      if (it.lit !== undefined && (it.lit -= dt) <= 0) { this.explode(it); continue; }
       if (it.kind === 'bomb') { this._stepBomb(it, dt, jolt); if (it.dead) continue; }
       if (it.kind === 'powerup') {
         it.life -= dt;
@@ -333,13 +336,13 @@ export class Items {
   explode(bomb) {
     const g = this.game;
     if (bomb.dead) return;
-    const T = bomb.T || { rMul: 1, magMul: 1 };
+    const tnt = bomb.kind === 'barrel', T = bomb.T || (tnt ? FEEL.tnt : { rMul: 1, magMul: 1 });
     const p0 = bomb.body.translation();
     const c = new THREE.Vector3(p0.x, p0.y, p0.z);
-    const owner = bomb.owner;
-    this.remove(bomb);
+    const owner = bomb.owner ?? bomb.litBy;
+    this.remove(bomb); if (tnt) { this.respawns.push({ t: FEEL.tnt.back, home: bomb.home, kind: 'barrel' }); g.log('tnt', { by: owner?.name }); }
     g.match?.rules?.onExplode?.(c, owner);   // Target Practice scores blasts
-    g.vfx.explosion(c.x, c.y, c.z);
+    g.vfx.explosion(c.x, c.y, c.z, T.rMul); if (tnt) g.onFeel?.('tnt', owner, c); else g.onFeel?.('blast', owner, c);
     // a blast at ground level presses a crater into the clay (shading only, render/clayMaterial.js; the island top is y 0)
     if (c.y < 1.0 && g.arena.edgeDistance(c.x, c.z) > 0.3) addCrater(c.x, c.z, 0.75 * T.rMul, 0.16 * Math.min(T.magMul, 1.5));
     g.arena.slabs?.blow(c, 'bomb', owner);        // and cracks the floor of a stage (floor.js)
@@ -370,19 +373,24 @@ export class Items {
       if (d > R + 0.5) continue;
       const k = clamp(1 - d / (R + 0.5), 0, 1);
       if (it.kind === 'bomb') { if (it.T?.mine || it.T?.impact) { it.fuse = Math.min(it.fuse, BOMB.chain); if (it.T.mine) it.T = { ...it.T, fuse: 0 }; } else it.fuse = Math.min(it.fuse, BOMB.chain + rnd() * 0.1); continue; }
-      if ((it.kind === 'crate' || it.kind === 'barrel') && k > 0.45) { this.shatter(it); continue; }
+      if (powder(g, it.kind)) { this.light(it, owner); if (k < 0.2) continue; }
+      else if ((it.kind === 'crate' || it.kind === 'barrel') && k > 0.45) { this.shatter(it); continue; }
       const m = it.body.mass();
       const dir = _v.clone().sub(c).normalize();
       it.body.applyImpulse({ x: dir.x * BOMB.dv * k * m, y: BOMB.up * k * m * 1.2, z: dir.z * BOMB.dv * k * m }, true);
     }
-    g.moments?.blast(c, owner, R); g.cards?.onBomb(bomb, c);
+    g.moments?.blast(c, owner, R); if (!tnt) g.cards?.onBomb(bomb, c);
     for (const s of g.arena.seesaws) {
       const t = s.body.translation();
       if (_v.set(t.x, t.y, t.z).distanceTo(c) < R + 1.5) s.body.applyImpulseAtPoint({ x: 0, y: -900, z: 0 }, { x: c.x, y: t.y, z: c.z }, true);
     }
   }
 
+  /** the powder has caught: a moment, then it goes (bomb.py: 0.1 to 0.2 s) */
+  light(it, by) { if (it.dead || it.lit !== undefined) return; it.lit = FEEL.tnt.wait + FEEL.tnt.stray * rnd(); it.litBy = by || it.litBy; }
+
   shatter(it) {
+    if (powder(this.game, it.kind)) return this.light(it, it.thrownBy);
     const g = this.game, t = it.body.translation();
     g.vfx.chunks(t.x, t.y, t.z, it.kind === 'crate' ? 0xc98c4a : 0x9c5b32, 14);
     g.audio.play('crate_break', { pos: t });

@@ -15,11 +15,10 @@ test('every manifest file exists and is non-trivial', () => {
   }
 });
 
-test('every event the game plays has sounds (except the documented vocal gap)', () => {
+test('every event the game plays has sounds', () => {
   const used = new Set();
   for (const m of code.matchAll(/audio\.play\(([^,)\n]+)/g)) for (const q of m[1].matchAll(/'([a-z_]+)'/g)) used.add(q[1]);
-  const allowedMissing = new Set(['effort_grunt', 'hurt_vocal']);
-  const missing = [...used].filter((e) => !manifest[e] && !allowedMissing.has(e) && !['crate', 'barrel', 'bomb'].includes(e));
+  const missing = [...used].filter((e) => !manifest[e] && !['crate', 'barrel', 'bomb'].includes(e));
   assert.ok(used.size > 20, 'parser found the calls');
   assert.deepEqual(missing, []);
 });
@@ -34,4 +33,9 @@ test('no music: no event or file is named like music', () => {
 test('every audio source pack is listed in AUDIO_LICENSES.md', () => {
   const doc = fs.readFileSync(path.join(ROOT, 'docs/AUDIO_LICENSES.md'), 'utf8');
   for (const d of fs.readdirSync(path.join(ROOT, 'assets_src/audio/src'))) assert.ok(doc.includes('`' + d + '`'), d);
+});
+
+test('every one of the thirteen has a voice of his own: hurt, effort, scream', async () => {
+  const { CHARACTERS } = await import('../src/game/cast.js'), keys = Object.keys(CHARACTERS); assert.equal(keys.length, 13);
+  for (const k of keys) for (const e of ['hurt_vocal', 'effort_grunt', 'scream']) { const m = manifest[`${e}_${k}`]; assert.ok(m?.files.length && m.late, `${e}_${k}`); }
 });

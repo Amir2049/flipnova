@@ -147,3 +147,9 @@ Files are in `bascenev1lib/game/`.
 - Requirements: **C++23**, **Python 3.14 dev (exact)**, and for the GUI build SDL3, OpenAL Soft, ogg and vorbisfile.
 - The `env`/`assets` targets fetch pylib and site-packages, and the game's art comes from asset-package servers at runtime.
 - Effort: moderate to high and network-dependent. It is **not useful for our browser game**. At most it could serve as a local reference to compare feel against.
+
+## 8. The feel of the bodies (2026-12-25, for 11.2)
+- `rigid_body.cc ApplyImpulse` and `spaz_node.cc kImpulse`: a hit is an impulse at a point of head, torso and pelvis, with a little chance in each; that is what turns a body over. Ported exactly as `bsSpazImpulse`, used only as the yardstick (`tests/feel.test.mjs`).
+- `spaz_node.cc` "jolt": the head's change of speed within a step, only just after it touched something and not just after an impulse, becomes damage (`_hit_self`: 50 a unit).
+- `bomb.py` TNT: radius x1.45, strength x2, not set off by punches. `Blast`: second sound after 0.25 s, debris sound after 0.4 s, 18 to 37 sparks, rocks in two sizes, 4 to 7 smoke tendrils.
+- `spaz.py handlemessage` HitMessage: once he has no health left, a smoothed damage of 1000 or more shatters the body (a frozen one at 200).

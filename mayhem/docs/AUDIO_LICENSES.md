@@ -4,7 +4,7 @@
 
 The game's sounds are built by `tools/audio/build_audio.py`. It reads the original recordings in `assets_src/audio/src/<pack>/` and mixes, trims, fades and normalises them with ffmpeg into `public/audio/*.ogg` and `manifest.json`. Only the source files the game actually uses are kept in the repo.
 
-Every pack was downloaded from OpenGameArt.org on 2026‑12‑14/15; the last five rows on 2026‑12‑18, after the user said the effects sounded bad. That rebuild also removed the mud layer from punches, landings and impacts, and added a limiter: the old explosion measured +0.9 dBFS after encoding, and every file is now under −1 dBFS. I checked the licence on each pack's page at download time. Where the archive itself shipped licence text (Kenney's `license.txt`, qubodup's `info.txt`, Baradari's `info.txt`), it agreed with the page.
+Every pack was downloaded from OpenGameArt.org on 2026‑12‑14/15; the last five rows on 2026‑12‑18, after the user said the effects sounded bad; the voices on 2026‑12‑25. That rebuild also removed the mud layer from punches, landings and impacts, and added a limiter: the old explosion measured +0.9 dBFS after encoding, and every file is now under −1 dBFS. I checked the licence on each pack's page at download time. Where the archive itself shipped licence text (Kenney's `license.txt`, qubodup's `info.txt`, Baradari's `info.txt`), it agreed with the page.
 
 | Folder in `assets_src/audio/src` | Pack (opengameart.org/content/…) | Author | Licence | Used for |
 |---|---|---|---|---|
@@ -33,6 +33,11 @@ Every pack was downloaded from OpenGameArt.org on 2026‑12‑14/15; the last fi
 | `kenney_iface` | `interface-sounds` | Kenney (kenney.nl); the archive's `License.txt` says CC0 | CC0 | UI click/hover/back, countdown tick, power-ups, heal, gems |
 | `megaboots_pops` | `3-pop-sounds` | megaboots | CC0 | Mat Rush mats springing up and being claimed |
 | `balloon_sounds` | `balloon-sounds` | (OGA page) | CC0 | Balloon Brawl pops |
+| `haeldb_yells` | `male-gruntyelling-sounds` | HaelDB | the page offers **CC0** or OGA-BY 3.0; used under CC0 | voices (2026-12-25): four men; hurt, effort and screams of Titan, Rayo, Buzo, Hongo, Tornillo, Gallo and others, pitched and filtered per fighter (WAV kept as lossless FLAC) |
+| `qubodup_vocal` | `15-vocal-male-strainhurtpainjump-sounds` | qubodup | CC0 ("available under CC0 starting 2024-08-30") | voices: Cacto, Hueso, and the common grunts |
+| `rubberduck_creature` | `80-cc0-creature-sfx`, `80-cc0-creture-sfx-2` | rubberduck | CC0 | voices: Yeti, Croco, Gallo, the bubbles of Buzo and Pulpo |
+| `aura_female` | `female-hurt-grunts-groans` | Nocturnal_Vanguard (AuraVoice) | CC0 | voice of Calabaza |
+| `emopreben_pain` | `pain-sounds-by-emopreben` | Lasse Bührmann, a.k.a. EmoPreben | CC0 | voices of Faraon and Pulpo |
 
 ## Required attribution (CC-BY / OGA-BY)
 
@@ -47,5 +52,5 @@ This text is also shown in-game under *How to play → Credits*:
 All of these were modified: trimmed, pitched, filtered, layered with other sounds and normalised.
 
 ## Rejected
-- `effort-sounds-male-audio-pack` and `damage-sounds-male-audio-pack` (voicebosch): these are CC-BY-SA, and a share-alike licence on the whole sound set wasn't wanted. As a result the `effort_grunt` and `hurt_vocal` events have no files yet, and the engine skips them silently.
+- `effort-sounds-male-audio-pack` and `damage-sounds-male-audio-pack` (voicebosch): these are CC-BY-SA, and a share-alike licence on the whole sound set wasn't wanted. The voices of 2026-12-25 come from the CC0 packs above instead.
 - kenney.nl, freesound.org and sonniss.com were all unreachable from the build machine (HTTP 403 from the network proxy). Kenney's packs were taken from his own OpenGameArt uploads instead.

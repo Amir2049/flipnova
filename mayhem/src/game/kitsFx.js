@@ -1,6 +1,7 @@
 // What the kits look and sound like (rules: kits.js, poses: kitPose.js): what flies, what lies on the floor, what stands there,
 // the long arm, the whip, the glove on its spring, the little row of shots at your feet. Procedural clay, every shape made once,
 // everything that comes and goes is taken from a shelf and put back. Looks only.
+import { voiceOf } from './voice.js';
 import * as THREE from 'three';
 import * as GEO from '../render/geo.js';
 import { Pile, ball, cyl, cone } from '../render/shapes.js';
@@ -138,11 +139,11 @@ export class KitsFx {
   }
   _quick(f, { k, Q, p }, c, me) {
     const g = this.g, A = g.audio, V = g.vfx, act = QUICK_ACT[k]; if (act) this.act(f, act, Q.dur || 0.42, 0.12); if (me) g.ui?.toast?.(f, Q.name + '!', 'sig'); f.anim.faces.push(k === 'calabaza' || k === 'hueso' ? 'laugh' : 'roar', 0.6, 5); f.anim.squashV += 4;
-    if (k === 'titan') { A.play('effort_grunt', { pos: c, vol: 1, pitch: 0.75 }); A.play('punch_swing', { pos: c, vol: 1, pitch: 0.55 }); }
+    if (k === 'titan') { A.play('effort_grunt', { who: voiceOf(f), pos: c, vol: 1 }); A.play('punch_swing', { pos: c, vol: 1, pitch: 0.55 }); }
     else if (k === 'relampago') { A.play('punch_swing', { pos: c, vol: 1, pitch: 1.5 }); V.burst(c.x, c.y, c.z, 0x6fd8ff); }
-    else if (k === 'croco') { A.play('effort_grunt', { pos: c, vol: 1, pitch: 0.6 }); A.play('punch_swing', { pos: c, vol: 0.9, pitch: 0.7 }); }
+    else if (k === 'croco') { A.play('effort_grunt', { who: voiceOf(f), pos: c, vol: 1 }); A.play('punch_swing', { pos: c, vol: 0.9, pitch: 0.7 }); }
     else if (k === 'hueso') { A.play('crate_break', { pos: c, vol: 0.9, pitch: 1.6 }); V.chunks(c.x, c.y, c.z, 0xfff4dc, 9); }
-    else if (k === 'gallo') { A.play('windmill_creak', { pos: c, vol: 1, pitch: 2.1 }); A.play('effort_grunt', { pos: c, vol: 0.9, pitch: 1.7 }); g.sigs.wave(c.x, c.y - 0.2, c.z, 0, 6.283, Q.r, 0xffe25a); g.sigs.wave(c.x, c.y - 0.55, c.z, 0, 6.283, Q.r * 0.75, 0xffb43a); g.camera.shake(0.3); V.puff(c.x, c.y - 0.4, c.z, { count: 16, color: 0xffffff, size: 0.3, speed: 5, flat: true }); }
+    else if (k === 'gallo') { A.play('windmill_creak', { pos: c, vol: 1, pitch: 2.1 }); A.play('effort_grunt', { who: voiceOf(f), pos: c, vol: 0.9 }); g.sigs.wave(c.x, c.y - 0.2, c.z, 0, 6.283, Q.r, 0xffe25a); g.sigs.wave(c.x, c.y - 0.55, c.z, 0, 6.283, Q.r * 0.75, 0xffb43a); g.camera.shake(0.3); V.puff(c.x, c.y - 0.4, c.z, { count: 16, color: 0xffffff, size: 0.3, speed: 5, flat: true }); }
     else if (k === 'pulpo') { A.play('splat', { pos: c, vol: 1, pitch: 0.6 }); V.puff(p.x, p.y, p.z, { count: 14, color: 0x2c2440, size: 0.36, speed: 2.4 }); }
     else if (k === 'yeti') { A.play('crate_hit', { pos: c, vol: 0.9, pitch: 1.9 }); A.play('gem', { pos: c, vol: 0.6, pitch: 0.7 }); V.puff(c.x, c.y - 0.5, c.z, { count: 14, color: 0xffffff, size: 0.3, speed: 4, flat: true }); }
     else if (k === 'robot') { A.play('windmill_creak', { pos: c, vol: 0.8, pitch: 1.9 }); A.play('powerup_pickup', { pos: c, vol: 0.7, pitch: 1.2 }); V.puff(c.x, c.y + 0.8, c.z, { count: 9, color: 0xffffff, size: 0.28, speed: 2 }); }

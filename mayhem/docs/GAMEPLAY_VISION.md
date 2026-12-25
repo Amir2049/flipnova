@@ -668,3 +668,6 @@ The owner: "it needs a lot of additions, it is boring", "inside the match". One 
 
 ## 11.0: EVERY CHARACTER HAS HIS OWN THINGS (2026-12-25)
 The owner: "make the characters have things". Thirteen attacks on PUNCH, thirteen quick moves on TAUNT, thirteen traits and five roles, in the brawl and in 2 VS 2; no new button. Verdict: in. Choosing a fighter is choosing a way to play. Table, review, numbers and what is not known: `docs/specs/2026-12-25-kits-design.md`.
+
+## 11.2: BODIES WITH A WEIGHT OF THEIR OWN (2026-12-25)
+The owner: "port all the feel". Read in Ballistica's source and measured against it in the same physics core: bodies turn over in the air, a head that hits the floor hurts, red barrels are TNT, a big last blow takes the clay apart, and thirteen voices that scream until the landing. Verdict: in; no new button and nothing to learn. Table, numbers and what is not known: `docs/specs/2026-12-25-bodies-design.md`.

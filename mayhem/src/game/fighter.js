@@ -22,6 +22,8 @@ import { Reach } from './climb.js';
 import { MEGA, MEGAS } from './mega.js';
 import { Hands, catches, caught } from './catch.js';
 import { KitsFx } from './kitsFx.js';
+import { voiceOf } from './voice.js';
+import { FEEL, points, bump } from './feel.js';
 
 export const TUNE = {
   hp: 1000,
@@ -316,6 +318,7 @@ export class Fighter {
     const pressed = (k) => inp[k] && !prev[k];
     const released = (k) => !inp[k] && prev[k];
 
+    if (this.odeI !== undefined && !this.parked && g.ode.impact) this._bump(g.ode.impact(this.odeI));
     this.combo.t -= dt;
     if (this.state === 'normal') this._sigStep(dt, pressed);
     if (this.state === 'normal') this._stepNormal(dt, pressed, released);
@@ -584,7 +587,7 @@ export class Fighter {
     this.anim.faces.push(this.fin ? 'roar' : 'grit', this.fin ? 0.45 : 0.26, 3);
     this.stats.punches++;
     this.game.audio.play('punch_swing', { pos: this.body.translation(), vol: this.fin ? 0.9 : 0.55, pitch: this.fin ? 0.75 : 0.95 + 0.1 * K.n });
-    this.game.audio.play('effort_grunt', { pos: this.body.translation(), vol: 0.45, chance: 0.35 });
+    this.game.audio.play('effort_grunt', { who: voiceOf(this), pos: this.body.translation(), vol: 0.45, chance: this.fin ? 0.9 : 0.25 });
   }
 
   /** map Ballistica torso-space units onto this rig (yaw frame, origin between the feet) */
@@ -774,7 +777,7 @@ export class Fighter {
     g.match?.rules?.onHit?.(this, attacker, dmg, cause);   // Balloon Brawl pops, Gem Rush spills (modesClay.js)
     // spaz.py: dying from an impact is crappy, so an impact that would kill drops to leave 10 hp, or 200 less,
     // whichever is more (so a big enough one still kills)
-    if (cause === 'impact' && dmg >= this.hp && this.hp > 0) dmg = Math.max(dmg - 200, this.hp - 10);
+    if ((cause === 'impact' || cause === 'bump') && dmg >= this.hp && this.hp > 0) dmg = Math.max(dmg - 200, this.hp - 10);
     // spaz.py: if we're cursed, *any* damage blows us up (0.05 s later)
     if (dmg > 0 && this.buffs.curseT > 0 && !this._curseFuse) { this._curseFuse = true; g.later(0.05, () => { this._curseFuse = false; if (this.buffs.curseT > 0) this.curseExplode(); }); }
     this.stats.taken = (this.stats.taken || 0) + Math.min(this.hp, dmg);
@@ -793,10 +796,10 @@ export class Fighter {
     }
     { const L = g.slap?.blow(this, attacker, dmg, dv, cause); if (L) { dv = L.dv; opts = { ...opts, ko: Math.max(opts.ko || 0, L.ko) }; } }      // enough of them, and he flies (slapstick.js)
     if (this.holding) this.dropHeld(); g.cards?.onHit(this, attacker, dmg, cause); g.kits?.onHit(this, attacker, dmg, cause);
-    g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
-    if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }
+    if (g.time - (this.owT ?? -9) > 0.7 && dmg > 25) { this.owT = g.time; g.audio.play('hurt_vocal', { who: voiceOf(this), pos: this.body.translation(), vol: 0.45 + 0.45 * Math.min(1, dmg / 300), chance: dmg > 150 || cause === 'bump' ? 1 : 0.5 }); }
+    if (this.hp <= 0) { if (opts.bomb && dmg >= FEEL.burst.dmg && !this.dying && !this.colossus && g.slap?.on) { this.burstAt = opts.at; g.log('burst', { who: this.name }); g.onFeel?.('burst', this, opts.at); } this.knockout(dv, 1.6, true, cause); return; }
     if (this.state === 'ko') {
-      if (this.odeI !== undefined) { this.game.ode.addVel(this.odeI, dv.x, dv.y, dv.z); this.game.ode.knockoutMsg(this.odeI, 0.6 / 0.04 / 0.07); }
+      if (this.odeI !== undefined) { this._push(dv, cause); this.game.ode.knockoutMsg(this.odeI, 0.6 / 0.04 / 0.07); }
       else this.ragdoll.applyImpulseAll(dv);
       this.koT = Math.max(this.koT, 0.6); return;
     }
@@ -804,7 +807,7 @@ export class Fighter {
     if (this.colossus) {                          // a giant keeps his feet: a blow rocks him, only a big one stops his arm
       const v = this.body.linvel(); this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.4), z: v.z + dv.z * 0.75 }, true);
       if (dmg > 320) { this.stun = Math.max(this.stun, 0.16); this.action = null; }
-    } else if (koTime > 0) { g.match?.rules?.onKnock?.(this, attacker, dv, cause); this.knockout(dv, koTime); }
+    } else if (koTime > 0) { g.match?.rules?.onKnock?.(this, attacker, dv, cause); this.knockout(dv, koTime, false, cause); }
     else {
       const v = this.body.linvel();
       this.body.setLinvel({ x: v.x + dv.x * 0.75, y: Math.max(v.y, dv.y * 0.6), z: v.z + dv.z * 0.75 }, true);
@@ -813,13 +816,25 @@ export class Fighter {
     }
   }
 
-  knockout(dv = { x: 0, y: 0, z: 0 }, time = 1.2, dying = false) {
-    if (this.odeI !== undefined) return this._knockoutOde(dv, time, dying);
+  /** ODE: a big push is given at a point of each body, so that he turns over (feel.js) */
+  _push(dv, cause) {
+    const o = this.game.ode; if (!(dv.x || dv.y || dv.z)) return;
+    if (Math.hypot(dv.x, dv.y, dv.z) < FEEL.tumble.least || !o.tumble || this.colossus) o.addVel(this.odeI, dv.x, dv.y, dv.z); else o.tumble(this.odeI, dv.x, dv.y, dv.z, points(cause));
+  }
+  /** his head (or, without ODE, the whole limp man) has hit something hard: spaz.py _hit_self */
+  _bump(n) {
+    const g = this.game; if (!(n > 0) || !g.slap?.on || !this.alive || this.colossus || this.heldBy || g.time - (this.bumpT ?? -9) < FEEL.bump.gap) return;
+    this.bumpT = g.time; const [dmg, ko] = bump(n); g.log('bump', { who: this.name, n: +n.toFixed(1), dmg: Math.round(dmg) }); g.onFeel?.('bump', this, n);
+    if (!this.dying) this.takeHit(dmg, { x: 0, y: 0, z: 0 }, null, 'bump', { ko });
+  }
+
+  knockout(dv = { x: 0, y: 0, z: 0 }, time = 1.2, dying = false, cause = 'hit') {
+    if (this.odeI !== undefined) return this._knockoutOde(dv, time, dying, cause);
     if (this.state === 'ko') { this.koT = Math.max(this.koT, time); return; }
     const v = this.body.linvel();
     if (this.holding) this.dropHeld();
     this.anim.update(0, this._animState(true));
-    this.ragdoll.activate({ x: v.x + dv.x, y: v.y + dv.y, z: v.z + dv.z }, { x: (rnd() - 0.5) * 6, y: (rnd() - 0.5) * 4, z: (rnd() - 0.5) * 6 });
+    this.ragdoll.activate({ x: v.x + dv.x, y: v.y + dv.y, z: v.z + dv.z }, { x: (rnd() - 0.5) * 6 + dv.z * 0.8, y: (rnd() - 0.5) * 4, z: (rnd() - 0.5) * 6 - dv.x * 0.8 });      // over the way he is pushed
     this.body.setEnabled(false);
     this.state = 'ko';
     this.koT = time;
@@ -832,11 +847,11 @@ export class Fighter {
 
   /** ODE: Ballistica's knock-out is the same body going limp (balance 0, ball shrinks, brakes);
    * the spaz counts knockout_ down itself and stands back up on its own. */
-  _knockoutOde(dv, time, dying) {
+  _knockoutOde(dv, time, dying, cause) {
     const g = this.game, o = g.ode;
     if (this.holding) this.dropHeld();
     o.knockoutMsg(this.odeI, Math.max(0, time) / 0.04 / 0.07);   // seconds -> knockout_ units of 40 ms (amt * 0.07)
-    if (dv.x || dv.y || dv.z) o.addVel(this.odeI, dv.x, dv.y, dv.z);
+    this._push(dv, cause);
     if (dying) o.dead(this.odeI, true);
     this.os = o.read(this.odeI, this.os);
     if (this.state === 'ko') { this.koT = Math.max(this.koT, time); return; }
@@ -876,7 +891,7 @@ export class Fighter {
     // ragdoll thumps: a sharp upward change in velocity means the body just hit something
     const rv = this.ragdoll.velocity(_v2);
     if (this._ragVy !== undefined && this._ragVy < -3.5 && rv.y - this._ragVy > 3 && g.time - (this._thumpT || 0) > 0.18) {
-      this._thumpT = g.time; g.arena.slabs?.thump(this, this._ragVy);
+      this._bump(0.6 * (rv.y - this._ragVy - FEEL.bump.from)); this._thumpT = g.time; g.arena.slabs?.thump(this, this._ragVy);
       g.audio.play('body_impact', { pos: this.ragdoll.center(), vol: clamp(-this._ragVy / 10, 0.35, 1) });
     }
     this._ragVy = rv.y;
@@ -997,7 +1012,7 @@ export class Fighter {
       o.heldBy = this; o.heldT = 0; o.escapeT = -1; o.grabAwake = o.state === 'normal';
       this.holding = { kind: 'fighter', ent: o, ode: true };
       this.pickupT = g.time;
-      g.audio.play('hurt_vocal', { pos: t, chance: 0.7 });
+      g.audio.play('hurt_vocal', { who: voiceOf(o), pos: t, chance: 0.7 });
       g.audio.play('grab', { pos: t });
       return;
     }
@@ -1020,7 +1035,7 @@ export class Fighter {
       if (o.state === 'normal') o.knockout({ x: 0, y: 1, z: 0 }, 0.6);
       o.heldBy = this; o.heldT = 0; o.escapeT = -1;
       o.ragdoll.setGroups(GROUPS.held);
-      g.audio.play('hurt_vocal', { pos: t, chance: 0.7 });
+      g.audio.play('hurt_vocal', { who: voiceOf(o), pos: t, chance: 0.7 });
     }
     this.hold(best);
     g.audio.play('grab', { pos: t });

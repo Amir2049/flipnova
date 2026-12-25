@@ -162,6 +162,9 @@ struct Spaz {
   int hold_body_ = 0;
   bool throwing_ = false, throwing_with_bomb_button_ = false, bomb_pressed_ = false;
   float throw_power_ = 0, throw_lr_ = 0, throw_ud_ = 0, last_pickup_time_ = -1e9f;
+  // head whiplash (spaz_node.cc "Update jolt stuff"): _hit_self in spaz.py
+  float jolt_head_vel_[3] = {0, 0, 0}, impact_damage_accum_ = 0, impact_out_ = 0;
+  float last_head_collide_time_ = -1e9f, last_external_impulse_time_ = -1e9f, last_impact_damage_dispatch_time_ = -1e9f;
   dBodyID BodyByID(int id) {
     switch (id) { case kHeadBodyID: return head.body; case kPelvisBodyID: return pelvis.body;
       case kRollerBodyID: return roller.body; default: return torso.body; }
@@ -180,6 +183,11 @@ struct Spaz {
   void Step(float scene_time_ms, long stepnum);
   bool PreFilterCollision(const GeomInfo* ours, const GeomInfo* theirs) const;
   bool CollideCallback(dContact* c, int count, const GeomInfo* ours, const GeomInfo* theirs);
+  // off the ground for a while and fast enough: what he hits gets hurt (set_can_cause_impact_damage)
+  bool CanDamage() const {
+    const dReal* v = dBodyGetLinearVel(torso.body);
+    return fly_time_ > 60 && v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 20.0f;
+  }
 };
 
 // scene_v1/node/prop_node.cc: a prop's one rigid body (crate = box, here also the barrel)
@@ -446,6 +454,22 @@ void Spaz::Step(float scene_time_ms, long stepnum) {
         float scale = max_mag_squared_lin / mag_squared;
         dBodySetLinearVel(body, lVel[0] * scale, lVel[1] * scale, lVel[2] * scale);
       }
+    }
+  }
+
+  // Update jolt stuff. If our head jolts suddenly we may knock ourself out for a bit.
+  {
+    const dReal* head_vel = dBodyGetLinearVel(head.body);
+    dVector3 diff = {head_vel[0] - jolt_head_vel_[0], head_vel[1] - jolt_head_vel_[1], head_vel[2] - jolt_head_vel_[2]};
+    dReal len = sqrtf(diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2]);
+    for (int i = 0; i < 3; i++) jolt_head_vel_[i] = head_vel[i];
+    if (len > 3.0f && scene_time_ms - last_pickup_time_ >= 500 && scene_time_ms - last_head_collide_time_ <= 30 &&
+        scene_time_ms - last_external_impulse_time_ >= 300 && scene_time_ms - last_impact_damage_dispatch_time_ > 500) {
+      impact_damage_accum_ += len - 3.0f;
+    } else if (impact_damage_accum_ > 0.0f) {
+      impact_out_ += impact_damage_accum_;  // DispatchImpactDamageMessage: the game reads it with bsSpazImpact
+      impact_damage_accum_ = 0.0f;
+      last_impact_damage_dispatch_time_ = scene_time_ms;
     }
   }
 
@@ -933,6 +957,8 @@ bool Spaz::PreFilterCollision(const GeomInfo* ours, const GeomInfo* theirs) cons
 // ---------------------------------------------------------------- SpazNode::CollideCallback (core parts)
 bool Spaz::CollideCallback(dContact* c, int count, const GeomInfo* ours, const GeomInfo* theirs) {
   const Tuning* tuning_ = &kTuning;
+  // when stuff is hitting our head, so we know when to calc damage from head whiplash
+  if (ours->body_id == kHeadBodyID && (!theirs->spaz || theirs->spaz->CanDamage())) last_head_collide_time_ = world->time_ms;
   if (ours->body_id != kRollerBodyID) {  // spaz_part_: head, torso, pelvis
     float erp, cfm;
     CalcERPCFM(tuning_->core_contact_stiffness, tuning_->core_contact_damping, kGameStepSeconds, &erp, &cfm);
@@ -1275,6 +1301,94 @@ void bsSpazAddVel(int i, float dx, float dy, float dz) {
     dBodyEnable(b);
     dBodySetLinearVel(b, v[0] + dx, v[1] + dy, v[2] + dz);
   }
+}
+// RigidBody::ApplyImpulse (rigid_body.cc), spaz bodies only. rnd: three numbers 0..1 for the point a blast pushes at
+// (Ballistica rolls them itself; here the game's own generator does, so that two browsers agree).
+static float ApplyImpulse(dBodyID body, const float* p, const float* v, const float* fdir, float mag, float v_mag, float radius,
+                          bool calc_only, const float* rnd) {
+  float total_mag = 0.0f;
+  dMass mass;
+  dBodyGetMass(body, &mass);
+  if (radius <= 0.0f) {
+    dVector3 v_diff = {v[0], v[1], v[2]};
+    dVector3 f = {fdir[0], fdir[1], fdir[2]};
+    float len = sqrtf(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+    if (len > 0.0f) { f[0] /= len; f[1] /= len; f[2] /= len; } else { f[0] = 1.0f; }
+    total_mag = mag + sqrtf(v_diff[0] * v_diff[0] + v_diff[1] * v_diff[1] + v_diff[2] * v_diff[2]) * v_mag;
+    for (int i = 0; i < 3; i++) f[i] *= total_mag * 1.8f;
+    f[1] *= 2.0f;  // exaggerate the force in y
+    if (!calc_only) { dBodyEnable(body); dBodyAddForceAtPos(body, f[0], f[1], f[2], p[0], p[1], p[2]); }
+  } else {
+    const dReal* us = dBodyGetPosition(body);
+    float d[3] = {p[0] - us[0], p[1] - us[1], p[2] - us[2]};
+    float len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    if (len == 0.0f) len = 0.0001f;
+    if (len < radius) {
+      float this_mag = mag * (1.0f - len / radius) * mass.mass;
+      total_mag += this_mag;
+      float f[3] = {d[0] * -this_mag / len, d[1] * -this_mag / len, d[2] * -this_mag / len};
+      f[0] *= 0.5f; f[2] *= 0.5f;
+      if (f[1] > 0.0f) f[1] *= 2.0f;
+      if (!calc_only) {
+        dBodyEnable(body);
+        dBodyAddForceAtPos(body, f[0], f[1], f[2], us[0] + 0.6f * (rnd[0] - 0.5f), us[1] + 0.6f * (rnd[1] - 0.5f), us[2] + 0.6f * (rnd[2] - 0.5f));
+      }
+    }
+  }
+  return total_mag;
+}
+// NodeMessageType::kImpulse, as it is in Ballistica. a: pos 3, velocity 3, force dir 3, mag, velocity mag, radius, 9 random
+// numbers. Returns the damage (spaz.py multiplies it by 0.22). The game's own blows go through bsSpazTumble; this one is the
+// yardstick they are measured against (tests/feel.test.mjs, docs/specs/2026-12-25-bodies-design.md).
+float bsSpazImpulse(int i, const float* a, int calc_only) {
+  Spaz* s = g_world.spazzes[i];
+  const float *p = a, *v = a + 3, *fd = a + 6, *rnd = a + 12;
+  float mag = a[9], v_mag = a[10], radius = a[11], dmg = 0.0f;
+  if (!calc_only) s->last_external_impulse_time_ = g_world.time_ms;
+  if (radius > 0.0f) {
+    dmg += 5.0f * ApplyImpulse(s->head.body, p, v, fd, mag, v_mag, radius, calc_only, rnd);
+    dmg += ApplyImpulse(s->torso.body, p, v, fd, mag, v_mag, radius, calc_only, rnd + 3);
+    dmg += ApplyImpulse(s->pelvis.body, p, v, fd, mag, v_mag, radius, calc_only, rnd + 6);
+  } else {
+    dBodyID b[3] = {s->head.body, s->torso.body, s->pelvis.body};
+    float d[3];
+    for (int k = 0; k < 3; k++) {
+      const dReal* q = dBodyGetPosition(b[k]);
+      d[k] = sqrtf((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2]));
+    }
+    dmg += 5.0f * ApplyImpulse(d[0] < d[1] && d[0] < d[2] ? b[0] : b[1], p, v, fd, mag, v_mag, radius, calc_only, rnd);
+  }
+  if (!calc_only) {
+    int k = (int)(dmg * 0.02f) - 24;
+    if (k < s->knockout_) k = s->knockout_;
+    s->knockout_ = k > 26 ? 26 : k;
+  }
+  return dmg;
+}
+// A push that turns him over: the same change of speed for the whole body as bsSpazAddVel, but given the way Ballistica gives
+// every push, as a force for one step at a point of each body. a: velocity change 3, then a point 3 for head, torso and pelvis,
+// measured from the middle of each.
+void bsSpazTumble(int i, const float* a) {
+  Spaz* s = g_world.spazzes[i];
+  s->last_external_impulse_time_ = g_world.time_ms;
+  dBodyID bodies[4] = {s->head.body, s->torso.body, s->pelvis.body, s->roller.body};
+  for (int k = 0; k < 4; k++) {
+    dBodyID b = bodies[k];
+    dMass m;
+    dBodyGetMass(b, &m);
+    dBodyEnable(b);
+    float f = m.mass / kGameStepSeconds;
+    const dReal* p = dBodyGetPosition(b);
+    if (k == 3) dBodyAddForce(b, a[0] * f, a[1] * f, a[2] * f);
+    else dBodyAddForceAtPos(b, a[0] * f, a[1] * f, a[2] * f, p[0] + a[3 + k * 3], p[1] + a[4 + k * 3], p[2] + a[5 + k * 3]);
+  }
+}
+// how hard he has hit his own head on something since the last call (0 = not); spaz.py _hit_self(intensity)
+float bsSpazImpact(int i) {
+  Spaz* s = g_world.spazzes[i];
+  float v = s->impact_out_;
+  s->impact_out_ = 0.0f;
+  return v;
 }
 // game-side parking (knocked out into the ragdoll, dead): no stepping, no collisions
 void bsSpazSetEnabled(int i, int on) {

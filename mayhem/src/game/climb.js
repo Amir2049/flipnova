@@ -6,6 +6,7 @@
 // So: punch now for one, or climb on for two and be the one he reaches for. The rules (CLIMB, Ride, Reach) are render-free
 // (tests/climb.test.mjs). Climbs puts them in the world the way ledge.js does: the body is parked and placed by hand, from
 // the simulation's own numbers only (never from a drawn bone), so both engines and both players online agree.
+import { voiceOf } from './voice.js';
 import * as THREE from 'three';
 import { angleDiff } from '../core/rng.js';
 import { resetTurn } from './spazTurn.js';
@@ -131,7 +132,7 @@ export class Climbs {
       const o = this._pick(G); H.got(o); if (!o) { G.action = 'grabMiss'; G.actionT = 0; g.audio.play('punch_swing', { pos: G.center(_c), vol: 0.7, pitch: 0.6 }); g.log('pluck_miss', { who: G.name }); return; }
       if (o.state !== 'ride') { o.ride = new Ride(0); o.rideFrom = { ...o.body.translation() }; o.state = 'ride'; o.body.setEnabled(false); if (o.holding) o.dropHeld(); }
       o.ride.on = G; o.ride.fist = true; o.ride.age = 0; o.rideFrom = { ...o.body.translation() }; o.sig.phase = null; o.punchSteps = 0; o.taunt = null; o.ring.visible = false; o.anim.faces.push('panic', 1.4, 9); G.anim.faces.push('evil', 0.9, 7);
-      g.audio.play('grab', { pos: o.center(_c), vol: 1, pitch: 0.7 }); g.audio.play('hurt_vocal', { pos: _c, vol: 0.8 }); g.hitStop(0.06); g.camera.punch(0.05); g.rumble(o, 0.9, 200); g.ui?.toast?.(G, 'GOTCHA!', 'combo'); g.log('pluck', { who: G.name, on: o.name }); g.ui?.hang?.(o, false);
+      g.audio.play('grab', { pos: o.center(_c), vol: 1, pitch: 0.7 }); g.audio.play('hurt_vocal', { who: voiceOf(o), pos: _c, vol: 0.8 }); g.hitStop(0.06); g.camera.punch(0.05); g.rumble(o, 0.9, 200); g.ui?.toast?.(G, 'GOTCHA!', 'combo'); g.log('pluck', { who: G.name, on: o.name }); g.ui?.hang?.(o, false);
     } else if (ev === 'throw') { const o = H.who; H.end(); if (o?.state === 'ride') this._hurl(G, o, g); return; }
     if (H.phase === 'hold' && H.who?.state === 'ride') {
       const o = H.who, t = G.body.translation(), S = G.effects.mod('size'), k = ease(o.ride.age += dt) , y = t.y - o.footY + G.visRig.sh.y * S + 0.62, m = 1 - ease(o.ride.age / 0.16), F = o.rideFrom, w = { x: t.x, y: y + o.footY, z: t.z };

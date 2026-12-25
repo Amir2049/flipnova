@@ -78,7 +78,7 @@ export class VFX {
       p: new THREE.Vector3(o.x, o.y, o.z), v: new THREE.Vector3(o.vx || 0, o.vy || 0, o.vz || 0),
       size: o.size || 0.3, life: o.life || 0.8, age: 0, grav: (o.grav ?? 0) * (this.gk ?? 1), drag: o.drag ?? 2,
       rot: o.rot ? new THREE.Vector3(o.rot.x, o.rot.y, o.rot.z) : new THREE.Vector3(r.range(0, 6), r.range(0, 6), r.range(0, 6)), spin: new THREE.Vector3(...(o.spin || [r.range(-6, 6), r.range(-6, 6), r.range(-6, 6)])),
-      color: new THREE.Color(o.color ?? 0xffffff), grow: o.grow ?? 0.25, sx: o.sx ?? 1, sy: o.sy ?? 1, bounce: o.bounce,
+      color: new THREE.Color(o.color ?? 0xffffff), grow: o.grow ?? 0.25, sx: o.sx ?? 1, sy: o.sy ?? 1, bounce: o.bounce, trail: o.trail ? 0 : null,
     });
   }
 
@@ -125,6 +125,7 @@ export class VFX {
         color: _c.set(body ?? 0xc98a5c).offsetHSL(0, 0, r.range(-0.08, 0.04)).getHex() });
     }
     if (dmg >= 110 && body !== null) this.marks?.add(x + (d ? d.x * 0.8 : 0) + r.range(-0.3, 0.3), z + (d ? d.z * 0.8 : 0) + r.range(-0.3, 0.3), body, 0.16 + 0.26 * heavy);
+    if (dmg > 160) for (let i = 0, k = Math.round((LITE.on ? 3 : 7) * heavy); i < k; i++) this.emit('drop', { x, y: y + 0.15, z, vx: r.range(-2.2, 2.2) + (d ? d.x * 2 : 0), vy: r.range(3.5, 7), vz: r.range(-2.2, 2.2) + (d ? d.z * 2 : 0), size: r.range(0.05, 0.1), life: 0.7, drag: 0.3, grav: 16, color: 0xbfe6ff, grow: 0, spin: [0, 0, 0], rot: { x: 0, y: 0, z: 0 } });      // sweat, straight up (spaz_node.cc)
     const bx = d ? x - d.x * 0.18 : x, bz = d ? z - d.z * 0.18 : z;
     this.puff(bx, y, bz, { count: 3, color: 0xffffff, size: 0.18, speed: 1.8 });
   }
@@ -136,8 +137,16 @@ export class VFX {
   stars(c, n) {
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; this.emit('star', { x: c.x + Math.cos(a) * 0.4, y: c.y + 0.6, z: c.z + Math.sin(a) * 0.4, vx: Math.cos(a), vy: 2, vz: Math.sin(a), size: 0.13, life: 1.2, drag: 1.5, color: 0xffd23a, spin: [0, 8, 0] }); }
   }
-  explosion(x, y, z) {
-    const r = this.rng;
+  /** what a blast throws up: stones that bounce, sparks, and lumps that draw a line of smoke behind them (bomb.py Blast) */
+  _debris(x, y, z, big = 1) {
+    const r = this.rng, L = LITE.on ? 0.5 : 1, floor = y < 1.2;
+    for (let i = 0; i < Math.round(5 * big * L) + 1; i++) { const a = r.range(0, 6.283), s = r.range(4, 9) * Math.sqrt(big); this.emit('chunk', { x, y: y + 0.2, z, vx: Math.cos(a) * s, vy: r.range(7, 12), vz: Math.sin(a) * s, size: r.range(0.08, 0.16), life: r.range(0.9, 1.3), drag: 0.25, grav: 20, grow: 0, color: 0x4a4048, bounce: true, trail: true }); }
+    for (let i = 0; i < Math.round(9 * big * L); i++) { const a = r.range(0, 6.283), s = r.range(2.5, 8); this.emit('chunk', { x, y: y + 0.1, z, vx: Math.cos(a) * s, vy: r.range(3, 9), vz: Math.sin(a) * s, size: r.range(0.06, 0.13), life: r.range(1.2, 2.2), drag: 0.3, grav: 20, grow: 0, bounce: true, color: floor ? this.ground ?? 0xb79a6e : 0x6a6068 }); }
+    for (let i = 0; i < Math.round(12 * big * L); i++) { const a = r.range(0, 6.283), s = r.range(5, 13); this.emit('fire', { x, y: y + 0.2, z, vx: Math.cos(a) * s, vy: r.range(2, 10), vz: Math.sin(a) * s, size: r.range(0.04, 0.09), life: r.range(0.35, 0.8), grav: 16, drag: 0.8, color: r.pick([0xffe066, 0xffb03a, 0xfff6d0]), grow: 0 }); }
+    if (floor) { this.marks?.add(x, z, 0x6b5d5a, 0.55 * big); this.marks?.add(x + r.range(-0.6, 0.6), z + r.range(-0.6, 0.6), 0x7d6d66, 0.32 * big); }
+  }
+  explosion(x, y, z, big = 1) {
+    const r = this.rng; this._debris(x, y, z, big);
     for (let i = 0; i < 26; i++) {   // fireball core: hot clay blobs
       const d = new THREE.Vector3(r.range(-1, 1), r.range(-0.2, 1), r.range(-1, 1)).normalize().multiplyScalar(r.range(2, 7));
       this.emit('fire', { x, y: y + 0.2, z, vx: d.x, vy: d.y, vz: d.z, size: r.range(0.35, 0.8), life: r.range(0.22, 0.42), drag: 6, color: r.pick([0xfff3a0, 0xffd24a, 0xff9a2e, 0xff6a2a]), grow: 0.5 });
@@ -191,7 +200,8 @@ export class VFX {
         p.v.y -= p.grav * dt;
         p.v.multiplyScalar(Math.exp(-p.drag * dt));
         p.p.addScaledVector(p.v, dt);
-        if (p.bounce && p.p.y < 0.05 && p.v.y < 0 && Math.abs(p.p.x) < 9 && Math.abs(p.p.z) < 6.5) { p.p.y = 0.05; p.v.y *= -0.35; p.v.x *= 0.6; p.v.z *= 0.6; p.spin.multiplyScalar(0.5); }
+        if (p.trail !== null && p.age < 0.75 && (p.trail += dt) > 0.035) { p.trail = 0; this.emit('blob', { x: p.p.x, y: p.p.y, z: p.p.z, vy: 0.5, size: 0.2 * (1 - 0.7 * p.age), life: 0.55, drag: 2, grav: -0.8, color: 0x6e6872, grow: 0.2 }); }
+        if (p.bounce && p.p.y < 0.05 && p.v.y < 0 && (this.marks?.inside ? this.marks.inside(p.p.x, p.p.z) : Math.abs(p.p.x) < 9 && Math.abs(p.p.z) < 6.5)) { p.p.y = 0.05; p.v.y *= -0.35; p.v.x *= 0.6; p.v.z *= 0.6; p.spin.multiplyScalar(0.5); }
         p.rot.addScaledVector(p.spin, dt);
       }
     }

@@ -69,6 +69,10 @@ export class Ragdoll {
       const jd = RAPIER.JointData.spherical({ x: anchorA.x, y: anchorA.y, z: anchorA.z }, { x: 0, y: 0, z: 0 });
       this.joints.push(W.createImpulseJoint(jd, a, b, true));
     }
+    if (Math.hypot(angVel.x, angVel.y, angVel.z) > 4) {      // thrown: he turns as one body, about his own middle, not every bone about itself
+      const L = Object.values(this.bodies), c = { x: 0, y: 0, z: 0 }; let m = 0; for (const b of L) { const p = b.translation(), k = b.mass(); m += k; c.x += p.x * k; c.y += p.y * k; c.z += p.z * k; } c.x /= m; c.y /= m; c.z /= m;
+      for (const b of L) { const p = b.translation(), x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; b.setLinvel({ x: vel.x + angVel.y * z - angVel.z * y, y: vel.y + angVel.z * x - angVel.x * z, z: vel.z + angVel.x * y - angVel.y * x }, true); }
+    }
     this.anim.frozenBones = new Set(PARTS.map((p) => p[0]).concat(['root']));
     this.active = true;
   }

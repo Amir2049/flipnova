@@ -131,8 +131,39 @@ EV["ledge_up"] = dict(volume=0.6, pitchVar=0.08, maxVoices=2, maxdur=0.6,
     variants=[[L(f"kenney_rpg/cloth{c}.ogg", pitch=0.8), L(f"kenney_rpg/clothBelt.ogg", delay=160, gain=-3), L(f"kenney_rpg/footstep0{c}.ogg", delay=330, gain=-4, pitch=0.8)] for c in (1, 3)])
 EV["ledge_pull"] = dict(volume=0.9, pitchVar=0.06, maxVoices=2, maxdur=0.6,
     variants=[[L("kenney_rpg/dropLeather.ogg"), L(f"artisticdude_swishes/swish-{i}.wav", pitch=0.65, hp=120, gain=-2), L(f"qubodup_towel/wet_towel_on_floor-{t:02d}.flac", delay=90, gain=-3, pitch=0.9)] for i, t in ((9, 5), (13, 7))])
-# NOTE: effort_grunt / hurt_vocal deliberately have no files yet: the only male vocal packs found were CC-BY-SA;
-# the game calls them, the engine skips silently.
+# ------------------------------------------------------------------ voices (2026-12-25): CC0 recordings only, docs/AUDIO_LICENSES.md
+# every fighter his own: `ow` when he is hurt, `hu` when he strikes, `cry` while he flies (cut short by the floor, game/feelFx.js).
+# haeldb = four men (files yell*, 1yell*, 2yell*, 3yell* / 3grunt*), aura = one woman, qubodup and emopreben = one man each, rubberduck = creatures
+H = lambda n, **o: [L(f"haeldb_yells/{n}.flac", **o)]
+Q = lambda n, **o: [L(f"qubodup_vocal/slightscream-{n:02d}.flac", **o)]
+C = lambda n, **o: [L(f"rubberduck_creature/{n}.ogg", **o)]
+A = lambda a, b, **o: [L("aura_female/female_hurt_grunts_groans_1.ogg", start=a, dur=b - a, **o)]
+E = lambda n, **o: [L(f"emopreben_pain/{n}.ogg", **o)]
+WATER = lambda: C("burble_01", gain=-11, pitch=0.8)[0]
+TIN = "tremolo=f=58:d=0.85,aecho=0.8:0.6:9|17:0.5|0.35"          # a voice out of a tin box
+TOMB = "aecho=0.8:0.55:70|140:0.4|0.22"                           # out of a stone coffin
+VOICES = {
+    "titan": dict(ow=[H("yell6", pitch=0.84), H("yell3", pitch=0.84), H("yell8", pitch=0.82)], hu=[H("yell13", pitch=0.72)], cry=[H("yell1", pitch=0.84), H("yell4", pitch=0.9)]),
+    "relampago": dict(ow=[H("2yell1", pitch=1.12), H("2yell2", pitch=1.12), H("2yell10", pitch=1.12)], hu=[H("3grunt4", pitch=1.05)], cry=[H("2yell8", pitch=1.1), H("2yell4", pitch=1.1)]),
+    "buzo": dict(ow=[H("1yell2", lp=1100) + [WATER()], H("1yell6", lp=1100), H("1yell8", lp=1100)], hu=[H("1yell9", lp=1000)], cry=[H("1yell3", lp=1200, pitch=0.9) + [WATER()]]),
+    "yeti": dict(ow=[C("troll_02", pitch=0.8), C("roar_04", pitch=0.78)], hu=[C("grunt_03", pitch=0.85)], cry=[C("roar_05", pitch=0.62), C("roar_06", pitch=0.75)]),
+    "croco": dict(ow=[C("grunt_02", pitch=0.9), C("troll_03", pitch=0.9), C("die_03", pitch=0.9)], hu=[C("grunt_08", pitch=0.85)], cry=[H("3yell11", pitch=0.68)]),
+    "hueso": dict(ow=[Q(2, hp=350), Q(4, hp=350), Q(12, hp=350)], hu=[Q(7, hp=350)], cry=[H("2yell7", pitch=1.05, hp=500, fx="tremolo=f=17:d=0.7")]),
+    "hongo": dict(ow=[H("3yell4", pitch=1.5), H("3grunt3", pitch=1.45)], hu=[H("3grunt5", pitch=1.4)], cry=[H("3yell2", pitch=1.45), H("3yell9", pitch=1.5)]),
+    "pulpo": dict(ow=[E("urggh", pitch=1.1) + [WATER()], Q(5) + [WATER()]], hu=[C("burble_02", pitch=1.1)], cry=[H("1yell5", pitch=0.85) + [WATER()]]),
+    "cacto": dict(ow=[Q(1), Q(6), Q(14)], hu=[Q(3)], cry=[H("1yell4", pitch=0.8), H("1yell12", pitch=0.85)]),
+    "robot": dict(ow=[H("3grunt1", fx=TIN), H("3grunt2", fx=TIN)], hu=[H("3grunt3", pitch=0.8, fx=TIN)], cry=[H("3yell1", pitch=0.95, fx=TIN)]),
+    "faraon": dict(ow=[E("hurgh", pitch=0.75, fx=TOMB), E("hyyrdhh", pitch=0.8, fx=TOMB)], hu=[E("huuurh", pitch=0.85, fx=TOMB)], cry=[H("3yell6", pitch=0.72, fx=TOMB)]),
+    "gallo": dict(ow=[C("cute_05", pitch=1.15), C("hurt_02", pitch=1.2)], hu=[C("cute_08", pitch=1.4)], cry=[H("3yell14", pitch=1.45), H("yell2", pitch=1.3)]),
+    "calabaza": dict(ow=[A(0.45, 0.98), A(3.7, 4.06), A(4.94, 5.48)], hu=[A(9.8, 10.24, pitch=1.05)], cry=[A(11.66, 12.5, pitch=0.86)]),
+}
+EV["effort_grunt"] = dict(volume=0.55, pitchVar=0.08, maxVoices=2, maxdur=0.6, variants=[Q(8), Q(11), Q(9)])
+EV["hurt_vocal"] = dict(volume=0.6, pitchVar=0.08, maxVoices=2, maxdur=0.8, variants=[Q(13), E("urggh")])
+EV["scream"] = dict(volume=0.7, pitchVar=0.05, maxVoices=2, maxdur=1.6, fade=160, variants=[H("yell10")])
+for who, v in VOICES.items():
+    EV["effort_grunt_" + who] = dict(volume=0.5, pitchVar=0.07, maxVoices=1, maxdur=0.6, late=True, variants=v["hu"])
+    EV["hurt_vocal_" + who] = dict(volume=0.62, pitchVar=0.07, maxVoices=1, maxdur=0.8, late=True, variants=v["ow"])
+    EV["scream_" + who] = dict(volume=0.75, pitchVar=0.04, maxVoices=1, maxdur=1.7, fade=160, late=True, variants=v["cry"])
 
 
 def run(args):
@@ -162,6 +193,8 @@ def render(name, k, layers, spec):
             f.append(f"highpass=f={o['hp']}")
         if o.get("lp"):
             f.append(f"lowpass=f={o['lp']}")
+        if o.get("fx"):
+            f.append(o["fx"])
         if o.get("gain"):
             f.append(f"volume={o['gain']}dB")
         if o.get("delay"):
@@ -208,7 +241,7 @@ def main():
         if only and name not in only:
             continue
         files = [f"audio/{render(name, k, v, spec)}" for k, v in enumerate(spec["variants"])]
-        manifest[name] = {k: spec[k] for k in ("volume", "pitchVar", "maxVoices", "steal", "range", "minGain", "loop") if k in spec}
+        manifest[name] = {k: spec[k] for k in ("volume", "pitchVar", "maxVoices", "steal", "range", "minGain", "loop", "late") if k in spec}
         manifest[name]["files"] = files
         print(f"{name:16s} {len(files)} variant(s)")
     with open(os.path.join(OUT, "manifest.json"), "w") as fh:

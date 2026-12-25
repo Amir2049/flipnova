@@ -63,7 +63,7 @@ export class Stunts {
   _ball(J, dt) {
     const g = this.g, B = STUNT.ball, e = J.e; J.t += dt; if (!e.alive || e.heldBy || J.t > B.time) return false; if (J.t < 0.1) return true; const limp = e.ragdoll?.active && !e.ragdoll.pinned, v = limp ? e.ragdoll.velocity() : e.body.linvel(), vx = v.x, vz = v.z, s = len(vx, vz); if (s < B.speed) return J.t < 0.25;
     const p = whereIs(e), px = p.x, py = p.y, pz = p.z; for (const o of g.fighters) {
-      if (J.hit.has(o) || !foe(J.by, o) || o.invuln > 0 || o.state === 'ledge' || o.heldBy) continue; const q = whereIs(o); if (len(q.x - px, q.z - pz) > B.r + (o.bodyPad || 0) || Math.abs(q.y - py) > (J.bowl ? 1.5 : 1.15)) continue; J.hit.add(o);
+      if (J.hit.has(o) || !foe(J.by, o) || o.invuln > 0 || o.state === 'ledge' || o.heldBy) continue; const q = whereIs(o); if (len(q.x - px, q.z - pz) > B.r + (o.bodyPad || 0) || Math.abs(q.y - py) > (J.bowl ? 1.75 : 1.15)) continue; J.hit.add(o);
       const k = (J.friend ? 1.25 : 1) * (J.by.C?.catapult ? CARD.ball : 1), m = 1 / Math.sqrt(Math.max(0.7, o.def?.mass ?? 1)); o.takeHit(B.dmg * k, { x: vx / s * B.push * m * k, y: B.up * m, z: vz / s * B.push * m * k }, J.by, 'cannon', { ko: B.ko, at: { x: (q.x + px) / 2, y: q.y, z: (q.z + pz) / 2 } }); if (!J.friend) e.hp = Math.max(1, e.hp - B.self);
       g.cards?.touch(J.by, o, 1); J.by.stats.balls = (J.by.stats.balls || 0) + 1; g.log?.('cannonball', { who: J.by.name, with: e.name, on: o.name }); g.onStunt?.('ball', J.by, { on: o, with: e, friend: J.friend }); g.slap?.bowled(J, o);
     }

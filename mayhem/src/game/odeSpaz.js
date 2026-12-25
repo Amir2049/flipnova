@@ -39,6 +39,13 @@ export class OdeSpazWorld {
   staticFriction(k, f) { this.e.bsStaticFriction(k, f); }
   gravity(y) { this.e.bsSetGravity(y); }
   addVel(i, dx, dy, dz) { this.e.bsSpazAddVel(i, dx, dy, dz); }
+  _args(a) { new Float32Array(this.e.memory.buffer, this.buf, a.length).set(a); return this.buf; }
+  /** Ballistica's 'impulse' node message, exactly: { p, v, dir, mag, vMag, radius, rnd: 9 numbers 0..1 }; returns the damage before spaz.py's x0.22 */
+  impulse(i, { p, v = [0, 0, 0], dir = [0, 0, 0], mag, vMag = 0, radius = 0, rnd = Array(9).fill(0.5) }, calcOnly = false) { return this.e.bsSpazImpulse(i, this._args([...p, ...v, ...dir, mag, vMag, radius, ...rnd]), calcOnly ? 1 : 0); }
+  /** addVel, but pushed at a point of each body (at = 9 numbers: head, torso, pelvis, from their middles), so that he turns over */
+  tumble(i, dx, dy, dz, at) { this.e.bsSpazTumble(i, this._args([dx, dy, dz, ...at])); }
+  /** how hard his head has hit something since the last call (spaz.py _hit_self's intensity), 0 = not */
+  impact(i) { return this.e.bsSpazImpact(i); }
   turnMult(i, m) { this.e.bsSpazSetTurnMult?.(i, m); }   // game-feel: stiffer stand joint = faster facing (spaz_core.cpp)
   setEnabled(i, on) { this.e.bsSpazSetEnabled(i, on ? 1 : 0); }
   /** Ballistica Stand(): bodies at y - 0.7 + rig heights, so the roller ball's bottom is at y + 0.6. */
