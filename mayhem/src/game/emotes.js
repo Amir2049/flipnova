@@ -17,7 +17,7 @@ export class Emotes {
     for (const f of g.fighters) {
       const seen = f.model.visible && f.alive && !f.sunk;
       let h = this.halo.get(f);
-      const out = seen && f.state === 'ko';
+      const ko = seen && f.state === 'ko', out = ko || (seen && !!g.slap?.on && g.slap.dizzy(f));      // knocked out, or the next good blow sends him flying (slapstick.js)
       if (out) {      // three stars going round
         if (!h) {
           this.geo ??= g.vfx.pools.star.mesh.geometry;
@@ -26,9 +26,9 @@ export class Emotes {
         }
         h.userData.t += dt; f.headPos(_h); h.position.set(_h.x, _h.y + 0.48, _h.z);
         const T = h.userData.t, k = Math.min(1, T * 5);
-        h.children.forEach((m, i) => { const a = T * 5.5 + i * 2.094; m.position.set(Math.cos(a) * 0.36 * k, 0.05 * Math.sin(a * 2), Math.sin(a) * 0.36 * k); m.rotation.y = -a; });
+        h.children.forEach((m, i) => { const a = T * 5.5 + i * 2.094; m.scale.setScalar(ko ? 0.105 : 0.13 + 0.015 * Math.sin(T * 14)); m.position.set(Math.cos(a) * 0.36 * k, 0.05 * Math.sin(a * 2), Math.sin(a) * 0.36 * k); m.rotation.y = -a; });
       } else if (h) { this.group.remove(h); this.halo.delete(f); }
-      if (!seen || out) continue;
+      if (!seen || ko) continue;
       const S = SYMBOLS[f.anim.faces.name], v = g.vfx; if (!S) { f._emo = null; continue; }
       const [kind, rate] = S, fresh = f._emo !== f.anim.faces.name; f._emo = f.anim.faces.name;
       if (rate === 0) { if (fresh && g.time - (f._bangT ?? -9) > 0.9) { f._bangT = g.time; f.headPos(_h); v.symbol(kind, _h.x, _h.y + 0.55, _h.z); } continue; }

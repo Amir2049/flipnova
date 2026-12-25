@@ -1,4 +1,5 @@
 // HTML/CSS UI driven by the game: title (attract mode), lobby/join, HUD, banners, pause, settings, results.
+import { ALL_OPEN } from '../game/steps.js';
 import { levelAt } from '../render/levels.js';
 import { LITE, liteChoice, smallLight } from '../render/lite.js';
 import { SIG, SIGNATURES } from '../game/signature.js';
@@ -164,7 +165,7 @@ export class UI {
   // ------------------------------------------------------------------ title
   title() {
     const g = this.g; if (!g.net?.on) g.couch = null;
-    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mini = null; g.settings.mode = 'elimination'; g.settings.lives = 3; g.settings.tour = Math.floor(Math.random() * 7); }      // behind the title the bots play the main game
+    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mini = null; g.settings.mode = 'elimination'; g.settings.lives = 3; g.settings.step = undefined; g.settings.tour = Math.floor(Math.random() * 7); }      // behind the title the bots play the main game
     if (!g.match || !g.attract) {      // behind the title: you and whoever wants the belt, one of them wears it
       const B = g.belt, r = B.rival, me = this._self(), here = g.assets.whole ? undefined : g.assets.here, seen = [], ok = (k) => ['h', 'b', 'a', 'l'].every((p) => g.assets.chars[partOf(k, p)]), as = (o) => (ok(o.key) ? { char: o.key, pal: o.pal } : botLook(Math.random, seen, here));
       g.startMatch([0, 1, 2, 3].map((i) => { const b = i === 0 ? as(me) : i === 1 ? as(r) : botLook(Math.random, seen, here); seen.push(b.char); return { name: 'BOT', charKey: b.char, palette: charDef(b.char).palettes[b.pal], pal: b.pal, isBot: true, skill: 0.75, belt: i === (B.mine ? 0 : 1) ? (B.mine ? B.n : r.n) : undefined }; }), { attract: true });
@@ -226,6 +227,7 @@ export class UI {
     cyc('Screen shake', () => Object.keys(SH).find((k) => SH[k] === g.settings.shake) || 'normal', Object.keys(SH), (v) => { g.settings.shake = SH[v]; g.camera.shakeMul = SH[v]; g.saveFeel(); });
     const BL = { easy: 0.35, normal: 0.6, hard: 0.8, expert: 1 };
     cyc('Bot level', () => Object.keys(BL).find((k) => BL[k] === g.settings.botSkill) || 'normal', Object.keys(BL), (v) => { g.settings.botSkill = BL[v]; g.saveFeel(); });
+    const ST = { steps: 'open as you play', all: 'everything', none: 'just the fight' }; cyc('Extras', () => ST[g.steps.way] + (g.steps.way === 'steps' ? ` (${g.steps.earned}/${ALL_OPEN})` : ''), Object.values(ST), (v) => g.steps.set(Object.keys(ST).find((k) => ST[k] === v)));
     cyc('Replays', () => (g.settings.replays ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.replays = v === 'on'; g.saveFeel(); });
     cyc('Vibration', () => (g.settings.rumble ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.rumble = v === 'on'; g.saveFeel(); });
     cyc('Run', () => (CONTROLS.runMode === 'hold' ? 'hold RUN button' : 'always'), ['always', 'hold RUN button'], (v) => { CONTROLS.runMode = v === 'always' ? 'always' : 'hold'; saveControls(); });
@@ -593,8 +595,9 @@ export class UI {
     if (!this.g.mini && (data.mode === 'feast' || data.mode === 'wishes')) { const b = this.bellyLine(), n = p.querySelector('.nextup'); if (n) n.before(b); else p.append(b); }
     if (this.g.net?.on && !R.coop && R.boss === undefined) { const q = el('div', 'netscore'); q.textContent = this._score(); p.append(q); }
     if (!bs0 && this.beltLine()) p.append(el('div', 'netscore beltscore', this.beltLine()));
+    if (this.g.stepNews) { const N = this.g.stepNews; this.g.stepNews = null; p.append(el('div', 'stepnew', `<i>${N.icon}</i><span><small>NEW IN YOUR FIGHTS</small><b>${N.name}</b>${N.line}</span>`)); }
     const row = el('div', 'row-btns');
-    const bs = bs0 || (this.g.practice ? this.practiceButtons() : this.g.net?.on ? this.netResults() : R.boss !== undefined ? this.roadButtons(R) : [this.button('REMATCH', () => { if (this.g.settings.party) this.g.newParty(); this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
+    const bs = bs0 || (this.g.practice ? this.practiceButtons() : this.g.net?.on ? this.netResults() : R.boss !== undefined ? this.roadButtons(R) : [this.button('REMATCH', () => { if (this.g.settings.party) this.g.newParty(); this.g.settings.step = this.g.steps.level; this.g.startMatch(this.g.match.players); this.show('hud'); this.mode = 'match'; this.nav = null; }),
       this.button('CHANGE FIGHTERS', () => this.lobby()), this.button('TITLE', () => { this.slots = [null, null, null, null]; this.g.match = null; this.title(); })]);
     row.append(...bs); p.append(row); L.append(p); if (bs0) { bs[0].style.setProperty('--bg', '#4ad15a'); bs[0].style.setProperty('--fg', '#fff'); } this.hushUntil = performance.now() + 1900;      // hands still fighting press nothing
     this.setNav(bs);

@@ -1,9 +1,16 @@
 // How the stunts look and sound (rules: stunts.js). The pose of the dropkick is in animator.js (`kick`, `flat`). Looks only.
 import * as THREE from 'three';
 export class StuntsFx {
-  constructor(g) { this.g = g; this.said = {}; g.onStunt = (...a) => this.hear(...a); }
+  constructor(g) { this.g = g; this.said = {}; g.onStunt = (...a) => this.hear(...a); g.onSlap = (ev, f, x) => this.fly(f, x); }
+  /** somebody was sent flying: bigger the weaker he was, biggest when a person is in it */
+  fly(f, { by, dir, weak }) {
+    const g = this.g, A = g.audio, V = g.vfx, q = f.center(new THREE.Vector3()), out = f.hp <= 0, k = 0.7 + 0.6 * weak; f.flyT = g.time; V.impact(q.x, q.y + 0.1, q.z, 260 + 200 * weak, dir, f.clayColor('body')); V.stars(q, 5); f.hitFlash = 1; f.jolt = { x: dir.z, z: -dir.x, a: 1 };
+    A.play('punch_hit_heavy', { pos: q, vol: 1, pitch: 0.9 }); A.play('fall_off', { pos: q, vol: 0.55, pitch: 1.25 + 0.3 * V.rng.next() }); g.hitStop(out ? 0.13 : 0.08); g.camera.shake(0.3 * k); g.camera.kick(new THREE.Vector3(dir.x, 0, dir.z), 1.5 * k); g.camera.punch(0.04 * k); f.anim.faces.push('scared', 1, 6); by.anim.faces.push('laugh', 1, 4); g.rumble(f, 1, 180); g.rumble(by, 0.6, 90);
+  }
+  /** taught where it happens: the first times a person has made somebody dizzy */
+  _teach() { const g = this.g; if (g.attract || !g.slap?.on) return; this.told ??= +(globalThis.localStorage?.getItem('mayhem.stars') || 0); if (this.told >= 3) return; for (const f of g.fighters) if (f.alive && f.state !== 'ko' && g.slap.dizzy(f) && f.lastHitBy && !f.lastHitBy.isBot && f !== f.lastHitBy) { const t = this.said.stars ?? -99; if (g.time >= t && g.time - t < 14) return; this._say('stars', 5, 'STARS!', 'one more good hit and he FLIES', f, 14); this.told++; try { localStorage.setItem('mayhem.stars', this.told); } catch { /* private mode */ } return; } }
   _say(key, p, text, sub, f, every = 12) { const g = this.g, t = this.said[key] ?? -99; if (g.attract || (g.time >= t && g.time - t < every)) return; this.said[key] = g.time; g.ui?.hype?.({ p, key, text, sub }, f); }
-  update(dt) { const g = this.g; if (dt > 0) for (const f of g.fighters) if (f.kick && g.vfx.rng.next() < dt * 45) { const p = f.body.translation(), r = f.kick.rocket; g.vfx.emit(r ? 'fire' : 'blob', { x: p.x, y: p.y, z: p.z, size: r ? 0.26 : 0.2, life: 0.3, drag: 3, color: r ? 0xffa02e : 0xffffff }); } }
+  update(dt) { const g = this.g; this._teach(); if (dt > 0) for (const f of g.fighters) if (g.time - (f.flyT ?? -9) < 0.7 && g.time >= f.flyT && f.alive) { if (g.vfx.rng.next() < dt * 40) { const p = f.center(new THREE.Vector3()); g.vfx.emit('blob', { x: p.x, y: p.y, z: p.z, size: 0.24, life: 0.4, drag: 3, color: 0xffffff }); } } else if (f.kick && g.vfx.rng.next() < dt * 45) { const p = f.body.translation(), r = f.kick.rocket; g.vfx.emit(r ? 'fire' : 'blob', { x: p.x, y: p.y, z: p.z, size: r ? 0.26 : 0.2, life: 0.3, drag: 3, color: r ? 0xffa02e : 0xffffff }); } }
   hear(ev, f, x = {}) {
     const g = this.g, A = g.audio, V = g.vfx, c = f.center(new THREE.Vector3()), me = !f.isBot;
     if (ev === 'kick') { A.play('punch_swing', { pos: c, vol: 1, pitch: 0.7 }); A.play('effort_grunt', { pos: c, vol: 0.6, pitch: 1.1 }); if (f.kick.rocket) { A.play('explosion', { pos: c, vol: 0.35, pitch: 2 }); V.puff(c.x, c.y, c.z, { count: 8, color: 0xffb03a, size: 0.24, speed: 2.6 }); } f.anim.faces.push('roar', 0.7, 5); }

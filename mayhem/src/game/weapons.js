@@ -8,6 +8,7 @@
 //   Every one has an answer: step aside while it is lifted, hit him first, take it when he drops it (a knock-out does).
 // Rules only, no drawing (weaponsFx.js draws): the same on both physics engines and on both sides of an online match, so
 // everything here comes from g.rng, positions and velocities. All numbers are in ARMS and ARM.
+import { open } from './steps.js';
 import { angleDiff, clamp } from '../core/rng.js';
 
 export const ARMS = {
@@ -39,7 +40,7 @@ const whereIs = (o) => (o.center ? o.center() : at(o));
 export class Weapons {
   constructor(g) { this.g = g; this.list = []; this.reset(); }
   reset() { for (const f of this.g.fighters) { f.arm = null; f.swing = null; } this.list = []; this.t = 0; this.n = 0; this.last = null; this.nextT = this.g.kits?.on ? ARM.kits[0] : ARM.first; this.id = 0; }
-  get on() { const g = this.g, m = g.match, S = g.settings; return !!m && !g.training && S.weapons !== false && !S.fistsOnly && !m.rules?.clayRules && (g.mini ? !!g.mini.arms : ARMED.has(S.mode)); }
+  get on() { const g = this.g, m = g.match, S = g.settings; return !!m && !g.training && S.weapons !== false && !S.fistsOnly && !m.rules?.clayRules && (g.mini ? !!g.mini.arms : ARMED.has(S.mode) && open(S, 'arms')); }
 
   /** one more from the sky. Where: in the middle first, then anywhere with floor under it, away from the last one */
   drop(kind = null, x = null, z = null) {

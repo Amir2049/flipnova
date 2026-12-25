@@ -970,6 +970,19 @@ const SCENARIOS = {
   kit_mix: `
     // a fighter made of parts: the punch of the arms, the quick move of the legs, the trait of the body
     const key = 'mix:titan.gallo.yeti.robot:0000'; S.kit(key, 'titan', 3.4); const f = S.f(0), K = f.kit; S.hold(0, { punch: true }, 0.08); S.run(1); const hit = S.f(1).hp < 1000; S.hold(0, { taunt: true }, 0.08); S.run(0.3); return { ok: K.atk.name === 'SNOWBALLS' && K.quick.name === 'TURBO' && K.trait === 'wings' && hit && f.effects.mod('rate') > 1.5 && MIZAN.game.kits.has(f, 'wings'), detail: [K.atk.name, K.quick.name, K.trait, 'hit ' + hit].join(', ') };`,
+  slap_fly: `// a few blows, stars, and the next one throws him; what throws him is any blow, and he goes up as well as away
+    S.fresh({ slapstick: true, four: true, stage: 'ring' }); const [a, b, c, d] = MIZAN.game.fighters; S.place(0, -1, 0, Math.PI / 2); S.place(1, 0, 0, -Math.PI / 2); S.place(2, 6, 5, 0); S.place(3, -6, 5, 0); S.run(0.4); for (const f of [a, b, c, d]) f.invuln = 0; const x0 = S.posOf(b)[0], y0 = S.posOf(b)[1]; let stars = 0, up = 0, n = 0, one = 0;
+    for (let i = 0; i < 3; i++) { b.takeHit(95, { x: 1, y: 0, z: 0 }, a, 'punch', { ko: 0 }); n++; if (i === 0) { S.run(0.1); one = S.posOf(b)[0] - x0; } if (i === 1) stars = MIZAN.game.slap.dizzy(b) ? 1 : 0; S.run(0.1); } for (let i = 0; i < 60; i++) { S.run(1 / 60); up = Math.max(up, S.posOf(b)[1] - y0); }
+    const far = S.posOf(b)[0] - x0; return { ok: stars === 1 && one < 1 && far > 3 && up > 0.7, detail: 'first blow ' + (one.toFixed(2)) + ' m, stars ' + (stars) + ', then ' + (far.toFixed(1)) + ' m away and ' + (up.toFixed(1)) + ' m up' };
+  `,
+  slap_bowl: `// whoever stands in the way of a flying body goes down too
+    S.fresh({ slapstick: true, four: true, stage: 'ring' }); const [a, b, c, d] = MIZAN.game.fighters; S.place(0, -1, 0, Math.PI / 2); S.place(1, 0, 0, -Math.PI / 2); S.place(2, 2.1, 0, -Math.PI / 2); S.place(3, -6, 5, 0); S.run(0.4); for (const f of [a, b, c, d]) f.invuln = 0; const hp = c.hp; for (let i = 0; i < 2; i++) b.takeHit(150, { x: 1, y: 0, z: 0 }, a, 'punch', { ko: 0 }); let ko = false; for (let i = 0; i < 50; i++) { S.run(1 / 60); ko ||= c.state === 'ko'; }
+    return { ok: ko && c.hp < hp, detail: 'the man behind him: ' + (ko ? 'down' : 'stands') + ', health ' + (Math.round(c.hp)) + '' };
+  `,
+  slap_first: `// the very first fight: no weapons, no cards, no surprises, the ring; with everything open they are there
+    const G = MIZAN.game, on = () => [G.arms.on, G.cards.on, G.moments.on, G.kits.on, G.slap.on].map(Number).join(''); S.fresh({ slapstick: true, kits: true }); Object.assign(G.settings, { cards: true, moments: true, weapons: true, step: 0 }); const none = on(); G.settings.step = 4; const all = on(); G.settings.step = undefined; Object.assign(G.settings, { cards: false, moments: false, weapons: false });
+    return { ok: none === '00011' && all === '11111', detail: 'first ' + (none) + ', later ' + (all) + '' };
+  `,
   kit_not_here: `
     // the mini games and the lessons keep the fists everybody knows
     const G = MIZAN.game; S.fresh({ chars: ['cacto', 'titan'], kits: true, mode: 'deathmatch', stage: 'ring' }); const a = G.kits.on; S.place(0, 0, 0, Math.PI / 2); S.place(1, 1.1, 0, -Math.PI / 2); S.hold(0, { mx: 1 }, 0.15); S.hold(0, { mx: 1, punch: true }, 0.2); S.run(0.3); return { ok: !a && G.kits.shots.length === 0 && S.f(1).hp < 1000, detail: 'kits ' + a + ', hp ' + Math.round(S.f(1).hp) };`,
@@ -1047,8 +1060,8 @@ const setup = () => {
     posOf: (f) => { const c = f.center(); return [c.x, c.y, c.z].map((v) => +v.toFixed(2)); },
     pos: (i) => S.posOf(G.fighters[i]),
     events: () => MIZAN.events(), audio: () => MIZAN.audioLog(),
-    fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'], stage = 'gran', kits = false } = {}) {
-      G.settings.kits = kits;      // everybody's own attack (kits.js) has scenarios of its own; everything else is measured with fists
+    fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'], stage = 'gran', kits = false, slapstick = false } = {}) {
+      G.settings.slapstick = slapstick; G.settings.step = undefined; G.settings.kits = kits;      // everybody's own attack (kits.js) has scenarios of its own; everything else is measured with fists
       G.settings.solid = false; MIZAN.game.forceStage = stage;       // the rules of the clay are checked on the first map, where there is room; the stages have scenarios of their own
       G.settings.lives = lives; G.settings.mode = mode; G.settings.weapons = false;      // nothing falls from the sky by itself while something else is measured
       const ps = [{ char: chars[0], bot: bots, dev: 'v0' }, { char: chars[1], bot: bots, dev: 'v1' }];

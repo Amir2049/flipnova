@@ -1,4 +1,6 @@
 // Game orchestrator: fixed-step simulation (120 Hz), render at display rate, match/round flow.
+import { Slapstick, WOBBLE } from './slapstick.js';
+import { Steps, open } from './steps.js';
 import { warm, Warmer, calibrate } from '../render/warm.js';
 import { things, sweep } from '../render/sweep.js';
 import { FLOOR } from './floor.js';
@@ -112,7 +114,7 @@ export class Game {
     this.camera = new GroupCamera(this.stage.camera, this.arena); this.camera.shakeMul = this.settings.shake; this._cameraBounds();
     this.traits = new Traits(this.scene);   // power theft (traits.js)
     this.sigs = new Signatures(this.scene); this.emotes = new Emotes(this.scene);
-    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this); this.kits = new Kits(this); this.kitsFx = new KitsFx(this); this.cards = new Cards(this); this.cardsFx = new CardsFx(this); this.stunts = new Stunts(this); this.stuntsFx = new StuntsFx(this); this.moments = new Moments(this); this.momentsFx = new MomentsFx(this);
+    this.hype = new Hype(); this.crown = new CrownMesh(this.scene); this.ghosts = new Ghosts(this.scene); this.ledges = new Ledges(this); this.climbs = new Climbs(this); this.replay = new Replay(this); this.arms = new Weapons(this); this.armsFx = new WeaponsFx(this); this.kits = new Kits(this); this.kitsFx = new KitsFx(this); this.cards = new Cards(this); this.cardsFx = new CardsFx(this); this.stunts = new Stunts(this); this.slap = new Slapstick(this); this.steps = new Steps(); this.stuntsFx = new StuntsFx(this); this.moments = new Moments(this); this.momentsFx = new MomentsFx(this);
     this._tapReplay();
     this.audio.listener = this.camera;
     this.stage.setShadowBounds(13);
@@ -215,7 +217,7 @@ export class Game {
     const mini = MINIS[this.settings.mini] || null; this.mini = mini;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
-    const maps = MODES[mode].maps; this._buildWorld(mini ? this.forceStage || stageOf(this.settings.mini, carry?.round || 0) : B ? B.map : maps ? this.forceStage || maps[((carry?.round || 0) + (this.settings.tour || 0)) % maps.length] : MODES[mode].map);      // a new world every round
+    const maps = MODES[mode].maps; this._buildWorld(mini ? this.forceStage || stageOf(this.settings.mini, carry?.round || 0) : B ? B.map : maps ? this.forceStage || (open(this.settings, 'arenas') ? maps[((carry?.round || 0) + (this.settings.tour || 0)) % maps.length] : maps[0]) : MODES[mode].map);      // a new world every round
     if (this.arena.slabs) this.arena.slabs.F.frozen = this.settings.solid !== false;      // the floor stays where it is (mizan can ask for the old one)
     if (this.arena.slabs) Object.assign(this.arena.slabs.F.o, B ? { back: 10 } : MODES[mode].back ? { back: MODES[mode].back } : {});
     this.timers = [];
@@ -244,7 +246,7 @@ export class Game {
     m.round++;
     m.state = 'intro'; m.t = 0; m.introT = this.attract ? 0.5 : this.mini ? (m.round === 1 ? MATCH.first : MATCH.card) : this.settings.mode === 'giantroad' ? 3.4 : 2.6; if (this.mini && m.played.at(-1) !== this.settings.mini) m.played = [...m.played, this.settings.mini]; m.roundT = 0; m.puT = 7; m.winner = null; m.endT = 0;
     this.items.clear(); this.arena.slabs?.reset(); this.arena.venue?.reset();
-    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.arms.reset(); this.armsFx.clear(); this.stunts.reset(); this.kits.reset(); this.kitsFx.clear(); this.moments.reset(); this.momentsFx.clear(); this.cardsFx.clear(); this.hype.newRound(); this.lastKO = null;
+    this.traits.reset(); this.sigs.clear(); this.emotes.clear(); this.ledges.clear(); this.climbs.clear(); this.ghosts.clear(); this.replay.clear(); this.arms.reset(); this.armsFx.clear(); this.stunts.reset(); this.slap.reset(); this.kits.reset(); this.kitsFx.clear(); this.moments.reset(); this.momentsFx.clear(); this.cardsFx.clear(); this.hype.newRound(); this.lastKO = null;
     this.vfx.clear();
     this.audio.stopAll();
     this.timeScale = 1; this.camera.focus = null;
@@ -274,7 +276,7 @@ export class Game {
     this.log('round_start', { round: m.round });
     m.twist = null; m.sudden = false; m.tw = {}; m.pick = null; if (this.training) { m.introT = 0.6; this.training.begin(); }
     if (!this.attract && this.cards.on) this._draft();
-    else if (!this.attract && !this.mini && this.settings.twists && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
+    else if (!this.attract && !this.mini && this.settings.twists && open(this.settings, 'cards') && m.round > 1 && !m.rules.coop && !m.rules.clayRules) {
       const who = picker(this.fighters, m.wins, m.lastPicker, (f) => m.lastKos.get(f.slot) || 0), cards = who ? deal(m.rules, this.rng, m.lastTwist, TWIST.cards, { arms: this.arms.on, venue: !!this.arena.venue && this.arena.mapId !== 'ring' }) : [];
       if (cards.length > 1) { m.pick = new Pick(who, cards, this.rng, who.isBot); this.ui?.twistPick?.(m.pick); }
     }
@@ -375,12 +377,12 @@ export class Game {
     this.ledges.step(dt, this); this.climbs.step(dt, this);
     this.ghosts.step(dt, this, (f) => this.input.read(this.devices.get(f) || ''));
     this.items.step(dt);
-    this.kiln?.step(dt);
+    if (this.mini || open(this.settings, 'moments')) this.kiln?.step(dt);
     this._bouncers();
     this.arena.ropes?.step(dt, this);
     this.arena.clay?.step(dt, this);
     if (m.rules?.clayRules) this.modeWorld.crowd(dt); else if (!this.mini) this.traits.step(dt, this);
-    this.sigs.step(dt, this); this.arms.step(dt); this.kits.step(dt); this.cards.step(dt); this.stunts.step(dt); this.moments.step(dt);
+    this.sigs.step(dt, this); this.arms.step(dt); this.kits.step(dt); this.cards.step(dt); this.slap.step(dt); this.stunts.step(dt); this.moments.step(dt);
     if (this.ode) this._odeStep(dt);
     this.phys.step();
     // match flow
@@ -478,7 +480,7 @@ export class Game {
 
   /** the album (album.js) counts what the people on this device did. It reads the match and never touches it */
   _count(res, w, match = false) {
-    if (this.attract || this.training) return; const N = this.net?.on ? this.net : null; if (match && res.boss !== undefined) { this.road.tried(res.boss, res.won); this.roadNews = res.won ? this.road.won(res.boss, res.medal, res.left) : {}; } if (match) { if (this.mini && this.practice) return; this.album.match(); if (!res.coop) N?.scored(w, this.match.champTeam); }
+    if (this.attract || this.training) return; const N = this.net?.on ? this.net : null; if (match && res.boss !== undefined) { this.road.tried(res.boss, res.won); this.roadNews = res.won ? this.road.won(res.boss, res.medal, res.left) : {}; } if (match) { if (this.mini && this.practice) return; if (!this.mini && WOBBLE.on.has(this.settings.mode)) this.stepNews = this.steps.played(this.fighters.some((f) => !f.isBot && (!N || f.slot === N.me) && (this.match.champTeam !== undefined ? f.team === this.match.champTeam : f === w))); this.album.match(); if (!res.coop) N?.scored(w, this.match.champTeam); }
     for (const f of this.fighters) {
       if (f.isBot || f.enemy || (N && f.slot !== N.me)) continue; const won = res.coop ? !!res.won : match && this.mini ? f === w : res.team !== undefined ? f.team === res.team : res.winners ? res.winners.includes(f) : f === w;
       if (match) { if (won) this.album.win(partOf(f.charKey, 'h')); } else { this.album.round(partOf(f.charKey, 'h'), f.stats, won); if (won && this.mini && this.minis.win(this.settings.mini) && this.ui) this.ui.miniNew = true; }

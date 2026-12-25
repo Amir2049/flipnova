@@ -12,7 +12,7 @@ export const fightAt = (i) => MODE_KEYS.indexOf(FIGHTS[(i + FIGHTS.length) % FIG
 export const fightUi = {
   /** the numbers of a fight: how many rounds win it, how many lives */
   fightSet(k, rounds = FIGHT.rounds, lives = FIGHT.lives) {
-    const S = this.g.settings, L = MODES[k].maps, F = FIGHTS.find((f) => f.k === k) || {}; S.party = false; S.mini = null; S.mode = k; S.roundsToWin = Math.min(rounds, F.rounds || 9); S.lives = lives; if (k !== 'teambrawl') S.apart = false; S.tour = L ? Math.floor(Math.random() * L.length) : 0;
+    const S = this.g.settings, L = MODES[k].maps, F = FIGHTS.find((f) => f.k === k) || {}; S.party = false; S.mini = null; S.mode = k; S.step = this.g.steps.level; S.roundsToWin = Math.min(rounds, F.rounds || 9); S.lives = lives; if (k !== 'teambrawl') S.apart = false; S.tour = L ? Math.floor(Math.random() * L.length) : 0;
   },
   /** FIGHT: one press on the title. k: another one of the fights */
   startFight(k = 'elimination') {

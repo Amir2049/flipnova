@@ -13,7 +13,7 @@ export const DUEL = {
   out: [2.5, 3.4],               // how far he steps out between two runs (m)
   rest: [0.1, 2.4],              // a pause between two attacks: the best, the worst (s)
   edge: 4.2, behind: 2.5,        // a foe this near the rim is worth a walk round him; to a spot this far on the inner side
-  cook: [1.55, 0.5],             // how long he holds a lit bomb: the best, the worst (s)
+  cook: [1.85, 0.7],             // how long he holds a lit bomb: the best, the worst (s)
 };
 const len = Math.hypot, lerp = (a, b, k) => a + (b - a) * k;
 const mates = (f, e) => f.team !== undefined && e.team === f.team;
@@ -24,7 +24,7 @@ export function pick(bot, me) {
   for (const e of g.fighters) {
     if (e === f || !e.alive || mates(f, e)) continue; const t = e.body.translation(); if (t.y < -1.4 || !g.arena.inside(t.x, t.z, -0.3)) continue;
     let s = len(t.x - me.x, t.z - me.z); if (e === bot.foe) s -= 1.6;
-    s += k * (2.2 * e.hp / 1000 - (e.state === 'ko' || e.stun > 0.2 ? 1.6 : 0) - (g.arena.edgeDistance(t.x, t.z) < 2.6 ? 0.9 : 0)) + (e.invuln > 0.4 ? 5 : 0);
+    s += k * (2.2 * e.hp / 1000 - (e.state === 'ko' || e.stun > 0.2 ? 1.6 : 0) - (g.slap?.on && g.slap.dizzy(e) ? 1.2 : 0) - (g.arena.edgeDistance(t.x, t.z) < 2.6 ? 0.9 : 0)) + (e.invuln > 0.4 ? 5 : 0);
     if (f.team !== undefined) for (const m of g.fighters) if (m !== f && mates(f, m) && m.alive) { if (m.heldBy === e) s -= 7 * k; else if (g.bots.get(m)?.foe === e) s -= 1.1 * k; }
     else if (g.bots.get(e)?.foe === f) s -= 0.6;
     if (s < bs) { bs = s; best = e; }

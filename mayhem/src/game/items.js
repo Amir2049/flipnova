@@ -1,6 +1,7 @@
 // Dynamic items: crates, barrels, clay bombs, powerup boxes + explosions.
 // Bomb numbers follow Ballistica (fuse 3 s, linear falloff, upward-biased blast, chain reactions),
 // scaled up a touch for a smaller, busier arena.
+import { WOBBLE } from './slapstick.js';
 import * as THREE from 'three';
 import * as GEO from '../render/geo.js';
 import { RAPIER, GROUPS } from './world.js';
@@ -350,7 +351,7 @@ export class Items {
     for (const f of g.fighters) if (f.alive) { const d = f.center().distanceTo(c); if (d < 6) g.rumble(f, 1 - d / 6, 220); }
     g.hitStop(0.06);
     g.stage.flash = 1;
-    const R = BOMB.radius * T.rMul, mag = T.magMul, dvMul = Math.min(mag, 1.6);
+    const R = BOMB.radius * T.rMul * (g.slap?.on ? WOBBLE.bomb : 1), mag = T.magMul, dvMul = Math.min(mag, 1.6);
     for (const f of g.fighters) {
       if (!f.alive) continue;
       const fc = f.center(_v);
@@ -358,7 +359,7 @@ export class Items {
       if (d > R + 0.3) continue;
       const k = clamp(1 - d / (R + 0.3), 0, 1);
       const dir = fc.clone().sub(c); dir.y = Math.max(dir.y, 0) + 0.25; dir.normalize();
-      const dv = { x: dir.x * BOMB.dv * k * dvMul, y: BOMB.up * (0.4 + k) * dvMul, z: dir.z * BOMB.dv * k * dvMul };
+      const dv = { x: dir.x * BOMB.dv * k * dvMul, y: BOMB.up * (0.4 + k) * dvMul * (g.slap?.on ? WOBBLE.lift : 1), z: dir.z * BOMB.dv * k * dvMul };
       f.takeHit((BOMB.dmg * k + 60) * mag, dv, owner, k > 0.35 ? 'blast' : 'hit', { at: c, bomb: true });
       if (T.freeze && f.alive) { f.freeze(T.freeze); if (!f.isBot && f.buffs.frozen > 0) this.game.ui?.toast?.(f, 'MASH!', 'sig'); }
     }

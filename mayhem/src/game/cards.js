@@ -6,6 +6,7 @@
 //     slam, the clay moons, the ram, the dropkick. So two cards make a third thing nobody wrote down (RECIPES names a few).
 // Rules only (cardsFx.js draws, ui.js shows): no picture, no Math.random, the same on both engines and on both sides online.
 
+import { open } from './steps.js';
 export const CARDS = {
   //  max = how often one fighter can have it · w = how often it is dealt · tag = what kind of player it is for
   bigfists: { name: 'BIG HANDS', line: 'longer arms, bigger fists', icon: '🧤', color: '#ff8a4a', max: 3, w: 3, mods: { reach: 1.2, power: 1.1 } },
@@ -114,7 +115,7 @@ export class Cards {
   constructor(g) { this.g = g; this.reset(); }
   /** a new round: nothing in the air, everybody has what his seat has collected (match.hand) */
   reset() { this.wait = new Map(); this.moonHit = new Map(); this.pops = 0; for (const f of this.g.fighters) this.dress(f); }
-  get on() { const g = this.g, m = g.match, S = g.settings; return !!m && !g.training && !g.mini && S.cards !== false && !S.fistsOnly && CARDED.has(S.mode) && !m.rules?.clayRules; }
+  get on() { const g = this.g, m = g.match, S = g.settings; return !!m && !g.training && !g.mini && S.cards !== false && open(S, 'cards') && !S.fistsOnly && CARDED.has(S.mode) && !m.rules?.clayRules; }
   get has() { const g = this.g; return { bomb: !g.settings.fistsOnly, arms: !!g.arms?.on }; }
   hand(f) { return this.g.match?.hand?.get(f.slot) || []; }
   /** f.C = how many of each he has; everything else reads that */

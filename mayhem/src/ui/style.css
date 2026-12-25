@@ -546,3 +546,8 @@ html.touchdev body::after { content: 'Turn your phone sideways ↻'; position: f
   .kitc.wide { margin-top: 4px; max-width: 600px; gap: 1px 16px; } .kitc.wide small { font-size: 11px; } .kitc.wide .kl i { width: 30px; height: 30px; font: 18px/30px 'Nunito'; } .kitc.wide .kl b { font-size: 14px; } .kitc.wide .kr { font-size: 14px; } .claytip.kittip { bottom: 4%; }
 }
 @media (max-height: 420px) { .touch.kits .taunt { --q: 58px; --g: 60px; right: calc(5% + 84px + var(--g) * 1.13 - var(--q) / 2); bottom: calc(6% + 80px + var(--g) * 1.13 - var(--q) / 2); } }
+
+/* 11.1: what opened after a match (steps.js) */
+.stepnew { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px auto 2px; padding: 8px 18px; width: fit-content; max-width: 92%; background: #ffd23a; color: #3a2418; border-radius: 16px; box-shadow: 0 4px 0 #c98f12; text-align: left; animation: stepnew .5s cubic-bezier(.2,1.6,.4,1) .5s both; }
+.stepnew i { font-style: normal; font-size: 30px; } .stepnew small { display: block; font-size: 11px; letter-spacing: .06em; opacity: .75; } .stepnew b { margin-right: 8px; }
+@keyframes stepnew { from { transform: scale(.4); opacity: 0; } }

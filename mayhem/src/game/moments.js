@@ -8,6 +8,7 @@
 //   GIFTS    three presents: two are good, the one that shivers is not
 // Rules only, a small physics of its own, g.rng for every choice: the same on both engines and on both sides online.
 const len = Math.hypot, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), whereIs = (o) => (o.center ? o.center() : o.body.translation());
+import { open } from './steps.js';
 export const MOMENTS = {
   pinata: { name: 'PIÑATA!', line: 'smash it open', icon: '🪅', color: '#ff5ab0', w: 3, stay: 17 },
   gold: { name: 'GOLDEN CLAY!', line: 'eat it and grow', icon: '🥇', color: '#ffc22e', w: 3, stay: 13 },
@@ -30,7 +31,7 @@ export const EVENTFUL = new Set(['elimination', 'teambrawl', 'deathmatch']);
 export class Moments {
   constructor(g) { this.g = g; this.reset(); }
   reset() { this.now = null; this.n = 0; this.last = null; this.id = 0; this.t = 0; this.next = null; this.ends = []; }
-  get on() { const g = this.g, m = g.match, S = g.settings; return !!m && !g.training && !g.mini && S.moments !== false && !S.fistsOnly && EVENTFUL.has(S.mode) && !m.rules?.clayRules; }
+  get on() { const g = this.g, m = g.match, S = g.settings; return !!m && !g.training && !g.mini && S.moments !== false && open(S, 'moments') && !S.fistsOnly && EVENTFUL.has(S.mode) && !m.rules?.clayRules; }
   /** where: floor round it, nothing in the way, and nobody much nearer to it than anybody else */
   spot(margin = 1.6) {
     const g = this.g, A = g.arena, L = A.layout?.powerupZones, P = g.fighters.filter((f) => f.alive && !f.enemy && f.state !== 'ledge').map((f) => { const p = whereIs(f); return [p.x, p.z]; }); let best = null, bs = 1e9;

@@ -791,6 +791,7 @@ export class Fighter {
       this.anim.hit(k, hx * c - hz * sn, hx * sn + hz * c);
       this.anim.faces.push(dmg > 180 || opts.ko > 0 ? this.P.face.heavy : this.P.face.hit, 0.45 + Math.min(0.6, dmg / 400), 5);
     }
+    { const L = g.slap?.blow(this, attacker, dmg, dv, cause); if (L) { dv = L.dv; opts = { ...opts, ko: Math.max(opts.ko || 0, L.ko) }; } }      // enough of them, and he flies (slapstick.js)
     if (this.holding) this.dropHeld(); g.cards?.onHit(this, attacker, dmg, cause); g.kits?.onHit(this, attacker, dmg, cause);
     g.audio.play('hurt_vocal', { pos: this.body.translation(), vol: 0.6, chance: 0.5 });
     if (this.hp <= 0) { this.knockout(dv, 1.6, true); return; }

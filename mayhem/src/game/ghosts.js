@@ -70,7 +70,7 @@ export class Ghosts {
   _drop(f) { const G = this.map.get(f); this.group.remove(G.mesh, G.ring); this.map.delete(f); f.ghost = null; }
 
   _pie(G, g) {
-    G.cd = GHOST.cd; G.sq = 1;
+    G.cd = GHOST.cd * (G.f.isBot ? 2.4 : 1); G.sq = 1;
     const mesh = new THREE.Mesh(this.geo.pie, G.clay); mesh.castShadow = true; this.group.add(mesh);
     this.pies.push({ G, mesh, x: G.x, y: G.y - 0.45, z: G.z, vx: G.vx * GHOST.carry, vy: GHOST.fall, vz: G.vz * GHOST.carry, dx: G.vx, dz: G.vz, t: 0 });
     g.audio.play('throw', { pos: G, vol: 0.6, pitch: 1.3 });
