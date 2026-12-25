@@ -31,8 +31,8 @@ the head of somebody who only flew against it; no faster than 8.5 m/s upwards; w
 (1 s there: ours take 1.3 s to topple and three in four broke by themselves). The picture brightens with a bomb 40 % as much as before, because the floor glows now.
 
 ## Measured (the real game, headless, bots; p95 taken alone)
-- Unit tests 364 of 364. Scenarios: ODE 189 of 189; Rapier 188 of 189 (`crate_footing`, an old known one). Two of them (`slap_bowl`, `box_waves`) had failed because a bot walked
-  through the test or a box was picked up; the scenarios were made strict about that, not the game softer.
+- Unit tests 364 of 364. Scenarios: ODE 189 of 189; Rapier 188 of 189 (`crate_footing`, an old known one). Three of them (`slap_bowl`, `box_waves`, `feel_tnt`) failed at times because a bot walked
+  through the test, a box was picked up, or the second barrel stood within reach of the first bomb; the scenarios were made strict about that, not the game softer.
 - Online, two pages, 25 s each, brawl, 2 VS 2, OLD SCHOOL, SLOW MOTION, SKY FIGHT: 41 of 41 fingerprints equal in every one.
 - SKY FIGHT on ODE, eight rounds: 15 to 54 s, in the air 90 to 96 % of the time, 2.2 to 2.9 beats a second, 2 to 11 flights a round; rules p95 1.5 to 2.2 ms. On Rapier 18 to 24 s.
 - The brawl of a new player, 27 rounds: 22.0 flights a minute, 68.7 blows (11.2: 22.4 and 67.6). OLD SCHOOL, 13 rounds: 18.6 flights of 43.8 blows; somebody comes apart 2.1 times a minute.
