@@ -12,9 +12,16 @@ func mine(s) -> bool: return s.kind == "car" or j.wheels.any(func(k): return s i
 func setup(p) -> void:
 	place = p; w = p.w; j = w.j; kit = p.kit; for n in [gone_n, next_n, run, far]: p.add_child(n)
 	iron = p.metal(Color("34424B"), {"rusty": 0.35, "worn": 0.6, "panel": 1.6, "local": true}); dark = p.metal(Color("171D23"), {"rusty": 0.3, "worn": 0.5, "panel": 0.0, "local": true}); rust = p.metal(Color("35241D"), {"rusty": 0.45, "worn": 0.7, "panel": 1.8, "local": true}); red = Kit.lamp(Kit.DANGER, 0.75); red.albedo_color = Color(0.5, 0.04, 0.03); hot = Kit.lamp(Color("E88A42"), 0.9)
-	_roofs(); _bridge(); _train(); _signals(); _works(); _furnace()
+	_roofs(); _bridge(); _train(); _signals(); _works(); _furnace(); _posts()
 func _node(at: Vector3, into: Node3D = null) -> Node3D: var n := Node3D.new(); n.position = at; (into if into else place).add_child(n); return n
 
+## a lamp at every place he starts again from: dark, until he has passed it
+var lit := 0; var posts := []
+func _posts() -> void:
+	for i in range(1, w.hall()):
+		var c: Vector2 = w.checks[i]; if c.x > -188 and c.x < -48: continue      # none on the train: the wagons fall
+		var n := _node(Vector3(c.x, c.y, -2.1)); var k := Kit.new(); var bulb := Kit.lamp(Color("FFD29A"), 0.1); k.add(k.rod(0.07, 2.2, 8), Vector3(0, 1.1, 0), iron); k.add(k.box(0.5, 0.12, 0.5), Vector3(0, 0.06, 0), dark); k.add(k.box(0.46, 0.1, 0.46), Vector3(0, 2.72, 0), dark); k.add(k.box(0.3, 0.42, 0.3), Vector3(0, 2.44, 0), bulb); k.done(n, false)
+		var g: MeshInstance3D = place.glow(Color(1.0, 0.72, 0.42), 0.45, 0, Vector2(4.2, 4.2), Vector3.ZERO); g.reparent(n); g.position = Vector3(0, 2.44, 0.3); g.visible = false; posts.append([i, bulb, g])
 # ------------------------------------------------------------------ the roofs
 func _roofs() -> void:
 	var r: RandomNumberGenerator = place.rng; var wall := Kit.flat(Color("17191D"), 1.0); var wall2 := Kit.flat(Color("101318"), 1.0); var trim := Kit.flat(Color("2B2F35"), 1.0); var lit := Kit.lamp(Color("E88A42"), 0.62); var cold := Kit.lamp(Color("536875"), 0.45)
@@ -129,6 +136,7 @@ func tick(dt: float, time: float, me: Vector2) -> void:
 		var c: Dictionary = cars[i]; var s = j.cars[i]; if s.on: c.v = 0.0; c.n.position = Vector3(c.x, j.TOP, 0); c.n.rotation = Vector3.ZERO; c.n.visible = me.x > -260 and me.x < 0
 		else: c.v += 30 * dt; c.n.position += Vector3(-9 if not j.down else 0, -c.v, 0) * dt; c.n.rotation.z += 0.5 * dt; c.n.visible = c.n.position.y > j.TOP - 40 and me.x < 0
 		if s.on and j.riding(): c.n.position.y += 0.03 * sin(time * 23 + i * 1.7) + (0.10 * sin(time * 61) if s.shake > 0 else 0.0); if s.shake > 0: c.n.rotation.z = 0.012 * sin(time * 47)
+	for q in posts: var on: bool = lit >= q[0]; q[2].visible = on; q[1].emission_energy_multiplier = 1.5 if on else 0.1
 	var A: Array = j.arms(); for a in arms: a[0].visible = false
 	for q in A: for a in arms: if a[1] == q[1] and not a[0].visible: a[0].visible = true; a[0].position.x = q[0].get_center().x; break
 	for i in presses.size(): var p: Dictionary = j.presses[i]; var v: Dictionary = presses[i]; var tell: bool = p.st == "tell"; v.n.position.y = p.y + (j.PRESS.tall + 0.6) * (1.0 - p.k) + (0.06 * sin(time * 70) if tell else 0.0); v.lamp.emission = Kit.DANGER if p.st in ["tell", "down", "hold"] else Color("E88A42"); v.lamp.emission_energy_multiplier = 2.2 if tell else 0.8; v.g.material_override.set_shader_parameter("power", 0.6 if tell else 0.0)

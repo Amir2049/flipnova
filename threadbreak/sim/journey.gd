@@ -24,6 +24,7 @@ var fire := {}                   # {x0, x1, y, from, top, v}
 const HOLD := 3.0; const LIFT_T := 0.55; const CARRY := 3      # so far below everything he could still land on, the thread takes him back, in this time; so many falls into the same gap and it carries him over
 const HELP := 16.0
 var help_t := 0.0; var help_n := 0
+var bars := {}; var clear := 0      # which bars he has let go by without a scratch
 var arrived := false; var down := false; var rested := -1
 
 func build() -> void:
@@ -108,7 +109,7 @@ func hunter() -> Array:
 	return [false, 0.0, 0.0]
 ## he starts again from place k: what hangs on time starts with him
 func again(k: int) -> void:
-	rested = k; t = -1.0; end = RIDE; arrived = false; if k == 9: t = MID
+	bars.clear(); clear = 0; rested = k; t = -1.0; end = RIDE; arrived = false; if k == 9: t = MID
 	if k >= 10: t = RIDE + 5; arrived = true
 	for i in cars.size(): cars[i].on = t < CARS[i][2]; cars[i].shake = 0.0
 	for s in yard: s.on = arrived
@@ -143,6 +144,9 @@ func _train(dt: float, pl) -> void:
 	if arrived:
 		if not down and pl.p.x > -43.0 and pl.ground: down = true; w.emit("bridge", {"p": Vector2(-56, TOP)}); for s in cars: s.on = false
 		return
+	for i in ARMS.size():      # a bar has gone by and he was not touched: that is worth something
+		var bx: float = ARMS[i][1] + gone(ARMS[i][0]) - gone(t); if bars.get(i, false) or t < ARMS[i][0] - 2.0 or bx > pl.p.x: continue
+		bars[i] = true; if absf(bx - pl.p.x) < 3.0 and pl.safe <= 0 and not pl.dead and pl.lift_t <= 0: clear += 1; w.emit("clear", {"p": pl.p, "k": ARMS[i][2], "n": clear, "at": Vector2(bx, TOP + (LOW[1] if ARMS[i][2] == "low" else HIGH[0]))})
 	var was := t; t += dt; for q in [2.0, RAMP]: if was < q and t >= q: if q == RAMP: for s in station: s.on = false
 	for i in cars.size():
 		var end: float = CARS[i][2]; if not cars[i].on: continue
