@@ -5,7 +5,7 @@ A small 2.5D action game in **Godot 4.6** (`gl_compatibility`, web + Android). S
 One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding = slingshot; speed is everything. **A race against a friend**: the same way for both, about half a minute, first one there wins, two wins take the match. The other runner is something to swing from too (GRAB). Alone: a rival made of rules, three levels. The beast (THE STAMPEDE) is an extra on the title.
 
 ## Rules
-- No music. No AI-made pictures, video or models: everything is built in code (`view/`), sounds are listed in `audio/SOURCES.md`, fonts are OFL (`fonts/`).
+- No music. No AI-made pictures, video or models: everything is built in code (`view/`) or by Blender scripts (`tools/blender/`), sounds are listed in `audio/SOURCES.md`, fonts are OFL (`fonts/`).
 - **Do not add modes, bosses, moves or systems before real people have asked for another race by themselves.** The size was cut on purpose. Agreed with the owner: three friends play it without explanation; if fewer than two ask for another race, the project is closed.
 - Four buttons, never more.
 - Never report a number or picture the real game did not make. The pilot is not a person.
@@ -35,7 +35,15 @@ Design, before/after pictures, costs: `docs/2026-12-26-look.md`. `view/kit.gd` =
 
 **0.4**: `view/marks.gd` = what the fight leaves behind and what moves because of it (skid marks, cracks, debris, torn plates, haze, motes, impact light, ribbon trail); names, meanings and what was left out: `docs/2026-12-26-techniques.md`. No engine decals or volumetric fog in this renderer. Everything there is emptied by `marks.clear()`.
 
+**0.5**: the beast, the hero and the far pictures are built by scripts in Blender; what, why, costs: `docs/2026-12-26-leap.md`.
+- `BL -b --factory-startup --python-exit-code 1 -P tools/blender/beast.py -- $PWD/models/beast.glb` (same with `weaver.py`). Parts are found by name and material name in `view/beast.gd` / `view/weaver.gd`; vertex colour: r = edges, g = dirt, a = openness. Look at a model alone: `look.py -- IN.glb OUT.png side`.
+- `hall.py` / `town.py -- OUTDIR cold|warm WIDTH SAMPLES THREADS` (2560 px takes 10 to 25 minutes each on four slow cores; try with 640), then `exr2png.py`, `tools/plates.sh hall`, `tools/import.sh GODOT`. The game mixes the cold and the warm picture by the fight (`LIGHTS` in `view/place.gd`): new light needs no new render.
+- **After a fresh checkout run `bash tools/import.sh GODOT`**: `.import` files are not in the repo, without it the far pictures are stored without mipmaps.
+- The title is a standing picture (`_poster` in `main.gd`), no fight runs behind it. The win screen writes nothing over the beast.
+
 ## GDScript traps
+**What stands behind an inline `if …:` / `for …:` on the same line belongs to it**, also after a `;`.
+
 `SurfaceTool.append_from` loses meshes without an index when mixed with indexed ones: `st.index()` first. A web mesh takes at most 256 surfaces: draw many ribbons as one.
 
 `if a: x; else: y` on one line and `for …: if …:` followed by an indented block do not parse; `var x :=` fails on untyped values.

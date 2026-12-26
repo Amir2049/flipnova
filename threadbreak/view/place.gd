@@ -24,7 +24,7 @@ var warm := Color(1.0, 0.58, 0.24); var cold := Color("64F5FF")
 var rng := RandomNumberGenerator.new()
 var end_line: MeshInstance3D; var end_k := 1.0
 # four hours of the day: warm light, sky low / mid, fog, key light
-const MOOD := [[Color("E88A42"), Color(0.27, 0.17, 0.11), Color(0.07, 0.125, 0.17), Color(0.105, 0.175, 0.225), Color(0.88, 0.94, 1.0)],
+const MOOD := [[Color("E88A42"), Color(0.045, 0.035, 0.04), Color(0.07, 0.125, 0.17), Color(0.105, 0.175, 0.225), Color(0.88, 0.94, 1.0)],
 	[Color(1.0, 0.42, 0.34), Color(0.30, 0.12, 0.13), Color(0.12, 0.09, 0.18), Color(0.16, 0.13, 0.22), Color(0.86, 0.80, 1.0)],
 	[Color(1.0, 0.74, 0.32), Color(0.20, 0.24, 0.12), Color(0.06, 0.14, 0.14), Color(0.10, 0.20, 0.19), Color(0.78, 1.0, 0.90)],
 	[Color(1.0, 0.64, 0.36), Color(0.12, 0.19, 0.30), Color(0.05, 0.09, 0.20), Color(0.09, 0.145, 0.25), Color(0.70, 0.82, 1.0)]]

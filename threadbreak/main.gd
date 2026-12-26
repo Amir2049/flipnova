@@ -399,6 +399,7 @@ func _breathe(dt: float) -> void:
 # ------------------------------------------------------------------ the picture
 func _want() -> Vector3:
 	if mode == "title" and kind == "beast": var pa := get_viewport().get_visible_rect().size.aspect(); return Vector3(203.0 + sin(started * 0.13) * 0.35 - maxf(0, pa - 1.78) * 1.6, 7.7 + sin(started * 0.17) * 0.12, 15.6)
+	if mode == "win" and kind == "beast": var half := 18.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.x, w.ARENA.position.x + half - 5, w.ARENA.end.x - half + 5), w.ARENA.position.y + 3.3, 18.0)
 	var p := pl.p; var x := p.x + clampf(pl.v.x * 0.24, -5.5, 5.5) + pl.face * 1.3; var y := p.y + 2.3 + clampf(pl.v.y * 0.05, -1.6, 0.8); var z := 18.6 + clampf(pl.speed() - 10, 0, 16) * 0.16; if pl.a and not pl.a.foe: x = lerpf(x, pl.a.p.x, 0.3); y = lerpf(y, pl.a.p.y - 4.0, 0.35); z += 1.4
 	elif pl.aim and pl.aim.zip: y = lerpf(y, pl.aim.p.y - 5.0, 0.5); z += 1.5
 	if hud.touch and mode == "play": y -= 1.3      # the thumbs cover the lower right corner: what matters stays above it
@@ -413,7 +414,7 @@ func _want() -> Vector3:
 	if hud.touch and mode == "play": y -= arena_k * 0.9; z += 1.6 * arena_k; x += 1.6 * arena_k * clampf((x - ar.get_center().x) / 6.0, 0, 1) * 1.6
 	z /= lerpf(1.0, mag, arena_k)
 	if arena_k > 0:      # the floor and what runs along it is always in the picture, and so is he
-		var low: float = ar.position.y - (1.9 if hud.touch else 1.1); var top: float = p.y + 3.7; var tn := tan(deg_to_rad(18)); z = lerpf(z, maxf(z, (top - low) / 2.0 / tn), arena_k); y = lerpf(y, clampf(y, top - z * tn, low + z * tn), arena_k)
+		var low: float = ar.position.y - (1.9 if hud.touch else 1.1); var top: float = p.y + 4.7; var tn := tan(deg_to_rad(18)); z = lerpf(z, maxf(z, (top - low) / 2.0 / tn), arena_k); y = lerpf(y, clampf(y, top - z * tn, low + z * tn), arena_k)
 	return Vector3(x, y, z).lerp(_stay(_see(Vector3(x, y, z))), 1.0 - arena_k)
 ## how near the eye goes: the numbers of the owner's guide
 func _mag(real: float) -> void:

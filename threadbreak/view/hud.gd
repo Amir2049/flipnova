@@ -132,8 +132,9 @@ func _result(s: Vector2, u: float) -> void:
 	if m.online() and not over: _text(raj, Vector2(s.x / 2, s.y * 0.80), "NEXT RACE IN %d" % maxi(1, ceili(4 - m.next_t)), 30 * u, Color(0.6, 0.93, 1.0, k))
 	if m.online() and over and m.his and not m.asked: _text(raj, Vector2(s.x / 2, s.y * 0.72), "YOUR FRIEND WANTS ANOTHER ONE", 28 * u, HE)
 func _win(s: Vector2, u: float) -> void:
-	var k := clampf(m.win_t * 2, 0, 1); draw_rect(Rect2(Vector2(0, s.y * 0.22), Vector2(s.x, s.y * 0.62)), Color(0.01, 0.02, 0.03, 0.66 * k)); _text(bebas, Vector2(s.x / 2, s.y * 0.38), "THE BEAST IS DOWN", 92 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2, s.y * 0.51), clock(m.clock), 74 * u, Color(1, 1, 1, k))
-	_text(raj, Vector2(s.x / 2, s.y * 0.58), ("NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     LONGEST CHAIN  x%d" % [m.pl.deaths, m.chain], 26 * u, Color(0.6, 0.93, 1.0, k))
+	var k := clampf(m.win_t * 2, 0, 1); var d := Color(0.004, 0.008, 0.016, 0.9 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.58      # what lies there is the trophy: nothing is written over it
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); _text(bebas, Vector2(s.x / 2, s.y * 0.20), "THE BEAST IS DOWN", 100 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2, s.y * 0.325), clock(m.clock), 74 * u, Color(1, 1, 1, k))
+	_text(raj, Vector2(s.x / 2, s.y * 0.39), ("NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     LONGEST CHAIN  x%d" % [m.pl.deaths, m.chain], 26 * u, Color(0.6, 0.93, 1.0, k))
 func _thumbs(u: float) -> void:
 	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "break": "dash"}.get(m.hint, "")
 	for k in btn:

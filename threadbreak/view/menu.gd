@@ -73,7 +73,7 @@ func _lay() -> void:
 			if m.match_over(): _put("next", "RACE AGAIN" if not m.asked else "WAITING", Rect2(cx - 270 * u, y, 330 * u, 80 * u), {"hero": not m.asked, "size": 44.0}); _put("leave", "LEAVE", Rect2(cx + 80 * u, y, 190 * u, 80 * u), {"size": 36.0})
 			else: _put("next", "NEXT RACE", Rect2(cx - 190 * u, y, 380 * u, 76 * u), {"hero": true, "size": 44.0})
 			if m.online() and not m.match_over(): items.clear()      # it starts by itself for both
-		"beastwin": _put("beast", "AGAIN", Rect2(cx - 250 * u, s.y * 0.70, 240 * u, 76 * u), {"hero": true}); _put("leave", "LEAVE", Rect2(cx + 10 * u, s.y * 0.70, 240 * u, 76 * u))
+		"beastwin": _put("beast", "AGAIN", Rect2(cx - 250 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("leave", "LEAVE", Rect2(cx + 10 * u, s.y * 0.855, 240 * u, 76 * u))
 		"gone": _put("leave", "OK", Rect2(cx - 130 * u, s.y * 0.60, 260 * u, 76 * u), {"hero": true})
 	focus = clampi(focus, 0, maxi(0, items.size() - 1))
 func _back() -> void: _put("back", "", Rect2(30 * u, 26 * u, 76 * u, 66 * u), {"kind": "back"})
