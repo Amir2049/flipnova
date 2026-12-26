@@ -67,13 +67,15 @@ func _lay() -> void:
 			_back()
 		"pause":
 			var l := [["resume", "GO ON", {"hero": true}]]; if not m.online(): l.append(["again", "START AGAIN"])
-			l.append(["set", "SETTINGS"]); l.append(["leave", "LEAVE" if ask != "leave" else "SURE? LEAVE", {"hero": ask == "leave"}]); _col(l, s.y * 0.30)
+			if m.kind == "beast": l.append(["moves", "MOVES"])
+			l.append(["set", "SETTINGS"]); l.append(["leave", "LEAVE" if ask != "leave" else "SURE? LEAVE", {"hero": ask == "leave"}]); _col(l, s.y * (0.30 if l.size() < 5 else 0.24))
 		"result":
 			var l := []; var y := s.y * 0.74
 			if m.match_over(): _put("next", "RACE AGAIN" if not m.asked else "WAITING", Rect2(cx - 270 * u, y, 330 * u, 80 * u), {"hero": not m.asked, "size": 44.0}); _put("leave", "LEAVE", Rect2(cx + 80 * u, y, 190 * u, 80 * u), {"size": 36.0})
 			else: _put("next", "NEXT RACE", Rect2(cx - 190 * u, y, 380 * u, 76 * u), {"hero": true, "size": 44.0})
 			if m.online() and not m.match_over(): items.clear()      # it starts by itself for both
 		"beastwin": _put("beast", "AGAIN", Rect2(cx - 250 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("leave", "LEAVE", Rect2(cx + 10 * u, s.y * 0.855, 240 * u, 76 * u))
+		"moves": _back()
 		"gone": _put("leave", "OK", Rect2(cx - 130 * u, s.y * 0.60, 260 * u, 76 * u), {"hero": true})
 	focus = clampi(focus, 0, maxi(0, items.size() - 1))
 func _back() -> void: _put("back", "", Rect2(30 * u, 26 * u, 76 * u, 66 * u), {"kind": "back"})
@@ -161,6 +163,7 @@ func act(id: String) -> void:
 			if m.RACE: m.solo("easy", true)
 			else: m.beast_now(0)
 		"keys": open("keys")
+		"moves": open("moves")
 		"b_reset": P.keys = P.KEYS.duplicate(); P.write()
 		"resume": m.resume()
 		"again": m.restart()
@@ -225,6 +228,7 @@ func _draw() -> void:
 		"friend": head("TWO PLAYERS, ONE THREAD")
 		"settings": head("SETTINGS", 0.15)
 		"keys": head("KEYS", 0.15)
+		"moves": _moves(s)
 		"pause": head("PAUSED" if not m.online() else "THE RACE GOES ON")
 		"room":
 			var c: String = m.room.code if m.room else ""
@@ -237,5 +241,13 @@ func _draw() -> void:
 		"gone": head(m.gone_why, 0.45)
 	if note_t > 0: text(raj, Vector2(s.x / 2, s.y * 0.95), note, 30 * u, Color(1, 0.85, 0.5, minf(1, note_t * 2)))
 	if m.prefs.broken and screen == "settings": text(raj, Vector2(s.x / 2, s.y * 0.95), "THIS DEVICE DOES NOT LET ME REMEMBER SETTINGS", 24 * u, AM)
+## every blow, how it is done with what he holds in his hands, and what it is good for. The ones he has landed in this fight are lit
+const LIST := [["lash", "HIT, HIT, HIT", "three in a row while they land"], ["heavy", "HOLD HIT, LET GO", "cuts plates, stops the bolts. A miss costs"], ["rise", "UP + HIT", "off the floor and into the air"], ["air", "HIT IN THE AIR", "keeps you up for a moment"], ["bounce", "DOWN + HIT", "from above: bounce, lower each time"], ["orbit", "HIT ON THE THREAD", "all round you while you swing"],
+	["grapple", "THREAD ON THE HORN, HIT", "pulls you in, feet first"], ["sling", "THREAD, DASH, HIT", "you are the stone: shakes it most"], ["guard", "HIT AS THE RING CLOSES", "horns, tail and charge. It reels"], ["slip", "DASH AT THE LAST MOMENT", "through anything but fire"], ["counter", "HIT AFTER EITHER", "strong, and very quick"], ["trap", "DOWN + THREAD ON THE FLOOR", "it runs into it and trips"]]
+func _moves(s: Vector2) -> void:
+	head("MOVES", 0.125); text(raj, Vector2(s.x / 2, s.y * 0.175), "ANOTHER BLOW THAN THE LAST TWO MAKES YOU STRONGER", 23 * u, AM); var w := minf(s.x * 0.45, 600 * u)
+	for i in LIST.size():
+		var q: Array = LIST[i]; var x := s.x / 2 - w - 12 * u if i < 6 else s.x / 2 + 12 * u; var y := s.y * 0.215 + (i % 6) * 90 * u; var lit: bool = m.used.has(q[0]); draw_rect(Rect2(x, y, w, 80 * u), Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(x, y, 5 * u, 80 * u), CY if lit else Color(0.35, 0.40, 0.44))
+		text(bebas, Vector2(x + 22 * u, y + 35 * u), m.K.NAME[q[0]], 34 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 33 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + 65 * u), q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
 func _tags() -> void:
 	for i in items.size(): tag(items[i].r, items[i], i == focus and (not m.hud.touch or i == held), i == held, minf(0.25, i * 0.03) if screen != "join" else 0.0)

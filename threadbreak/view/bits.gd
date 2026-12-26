@@ -32,11 +32,16 @@ func steam(p: Vector3, n := 1, s := 0.9, up := 3.2, side := 0.0) -> void:
 func drip(p: Vector3, h: float) -> void: put("drop", Vector2(p.x + (randf() - 0.5) * 0.5, p.y + h), Vector2(0, -4), 2.0, 0.045, Color(0.55, 0.75, 0.82), 26, 0, p.z); P[-1]["low"] = p.y; P[-1].v.z = 0.0
 func ring(p: Vector2, r: float, c := Color(0.6, 0.9, 1.0), life := 0.3, thick := 0.16) -> void:
 	var n := MeshInstance3D.new(); var t := TorusMesh.new(); t.inner_radius = 1.0 - thick; t.outer_radius = 1.0; t.rings = 32; t.ring_segments = 4; n.mesh = t; n.rotation.x = PI / 2; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = c; m.disable_fog = true; n.material_override = m; n.position = Vector3(p.x, p.y, 0.5); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); rings.append({"n": n, "m": m, "c": c, "t": 0.0, "life": life, "r": r})
-## the cut: a crescent that opens in the direction of the blow
-func arc(p: Vector2, dir: Vector2, r: float, c: Color) -> void:
-	var im := ImmediateMesh.new(); im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var a0 := dir.angle()
-	for i in 15: var u := i / 14.0; var a := a0 + (u - 0.5) * 2.5; var w := sin(u * PI) * 0.34 * r * (0.35 + 0.65 * u); var d := Vector3(cos(a), sin(a), 0); im.surface_add_vertex(d * r); im.surface_add_vertex(d * (r - w))
-	im.surface_end(); var n := MeshInstance3D.new(); n.mesh = im; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.albedo_color = c; m.disable_fog = true; n.material_override = m; n.position = Vector3(p.x, p.y, 0.9); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); arcs.append({"n": n, "m": m, "c": c, "t": 0.0})
+## the cut: a crescent that opens along the way of the blade. o: span (radians), thick, flip (the other way round), wait (s until it is live), life, still (does not travel with him)
+func arc(p: Vector2, dir: Vector2, r: float, c: Color, o := {}) -> void:
+	var span: float = o.get("span", 2.5); var side := -1.0 if dir.x < -0.01 else 1.0; if o.get("flip", false): side = -side
+	var n := MeshInstance3D.new(); n.mesh = ImmediateMesh.new(); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; m.disable_fog = true; n.material_override = m; n.position = Vector3(p.x, p.y, 0.9); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-6, -6, -1), Vector3(12, 12, 2)); add_child(n)
+	arcs.append({"n": n, "c": c, "t": -float(o.get("wait", 0.0)), "life": o.get("life", 0.16), "a": dir.angle(), "span": span, "side": side, "r": r, "thick": o.get("thick", 0.34), "still": o.get("still", false)})
+func _crescent(q: Dictionary, u: float) -> void:
+	var im: ImmediateMesh = q.n.mesh; im.clear_surfaces(); var head := minf(1, u * 2.4); var back := smoothstep(0.25, 1.0, u) * 0.96; if head - back < 0.03: return
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var fade := 1.0 - u * u
+	for i in 19: var k := lerpf(back, head, i / 18.0); var a: float = q.a + (0.5 - k) * q.span * q.side; var z := i / 18.0; var w: float = sin(minf(1, z * 1.12) * PI * 0.5) * q.thick * q.r * (1.0 if z < 0.93 else 0.55) * (1.0 - 0.45 * u); var d := Vector3(cos(a), sin(a), 0); var col: Color = q.c * (0.95 * fade * (0.25 + 0.75 * z)); col.a = fade; var dim := col * 0.12; dim.a = fade; im.surface_set_color(col); im.surface_add_vertex(d * q.r); im.surface_set_color(dim); im.surface_add_vertex(d * (q.r - w))
+	im.surface_end()
 func tick(dt: float, me: Vector3) -> void:
 	var na := 0; var nd := 0; var nb := 0
 	for i in range(P.size() - 1, -1, -1):
@@ -60,5 +65,7 @@ func tick(dt: float, me: Vector3) -> void:
 		var q = rings[i]; q.t += dt; var u: float = q.t / q.life; if u >= 1: q.n.queue_free(); rings.remove_at(i); continue
 		q.n.scale = Vector3.ONE * q.r * (1 - pow(1 - u, 3)); q.m.albedo_color = Color(q.c.r, q.c.g, q.c.b, 1) * (1 - u); q.m.albedo_color.a = 1 - u
 	for i in range(arcs.size() - 1, -1, -1):
-		var q = arcs[i]; q.t += dt; var u: float = q.t / 0.16; if u >= 1: q.n.queue_free(); arcs.remove_at(i); continue
-		q.n.position = me + Vector3(0, 0, 0.9); q.n.scale = Vector3.ONE * (0.75 + 0.35 * u); q.m.albedo_color = q.c * (0.95 * (1 - u)); q.m.albedo_color.a = 1 - u
+		var q = arcs[i]; q.t += dt; if q.t < 0: q.n.visible = false; continue
+		var u: float = q.t / q.life; if u >= 1: q.n.queue_free(); arcs.remove_at(i); continue
+		q.n.visible = true; if not q.still: q.n.position = me + Vector3(0, 0, 0.9)
+		_crescent(q, u)

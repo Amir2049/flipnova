@@ -44,6 +44,10 @@ func _swing(dt: float, time: float, b) -> void:
 	for i in range(1, tail.size()):
 		var q: Array = tail[i]; var v: Vector3 = (q[0] - q[1]) * 0.965; q[1] = q[0]; var u := i / 6.0; q[0] += v + (Vector3(0, -15.0 + 9.0 * power * (1.0 - u) + sin(time * 5.0 - i * 0.5) * lash * u, cos(time * 3.7 - i * 0.6) * lash * 0.5 * u) + back * 13.0 * power * (1.0 - 0.7 * u)) * minf(dt, 0.03) * minf(dt, 0.03)
 	for k in 3: for i in range(1, tail.size()): var d: Vector3 = tail[i][0] - tail[i - 1][0]; tail[i][0] = tail[i - 1][0] + d.normalized() * l; tail[i][0].y = maxf(tail[i][0].y, b.y + 0.3); tail[i][0].z = clampf(tail[i][0].z, -3.0, 1.2)
+	var up: float = clampf(b.t / b.n("tell_tail"), 0, 1) if b.st == "tell_tail" else 1.0 if b.st == "tail" else 0.0      # the tail says it first: it stands up like a scorpion's, then it comes down flat behind him
+	if up > 0 and dt > 0:
+		var s := smoothstep(0.0, 0.10, b.t) if b.st == "tail" else 0.0; var k := smoothstep(0.0, 0.55, up)
+		for i in range(1, tail.size()): var w := i / 6.0; var hi := at + back * sin(w * 2.0) * 1.7 + Vector3(0, w * w * 2.9 + 0.3 * w, 0); var lo := at + back * w * 3.6 + Vector3(0, -1.0 * w, 0.4 * w); var to := hi.lerp(lo, s); tail[i][0] = tail[i][0].lerp(to, k if s <= 0 else maxf(k, 0.8)); tail[i][1] = tail[i][0]
 	for i in tail.size(): var a: Vector3 = tail[i][0]; var d: Vector3 = (tail[i + 1][0] - a) if i < tail.size() - 1 else (a - tail[i - 1][0]); var x := -d.normalized(); var z := x.cross(Vector3.UP).normalized(); tail_n[i].global_transform = Transform3D(Basis(x, z.cross(x), z), a)
 ## a wave along the floor: three teeth of hot iron, a child of the place because it runs on its own. Its shape says danger, the light only helps
 func _wave() -> Node3D:
@@ -58,7 +62,7 @@ func _wave() -> Node3D:
 	var g: MeshInstance3D = place.glow(Color(1.0, 0.2, 0.08), 0.35, 0, Vector2(3.6, 2.8), Vector3.ZERO); g.reparent(n); g.position = Vector3(-0.2, 0.5, -0.5); return n
 func tick(dt: float, time: float, b, at: float, waves: Array, bolts: Array, f: float) -> void:
 	position = Vector3(at, b.y, 0); turn = lerpf(turn, 0.0 if b.face > 0 else PI, 1 - exp(-13 * dt)); root.rotation.y = turn - 0.34 * cos(turn)
-	var tell: bool = b.st.begins_with("tell"); var u: float = clampf(b.t / 0.7, 0, 1); var P := 0.0; var Li := 0.0; var spinv: float = b.vx * b.face; shake = maxf(0, shake - dt * 3)
+	var tell: bool = b.st.begins_with("tell"); var u: float = clampf(b.t / 0.7, 0, 1); var g: float = clampf(b.t / b.n(b.st), 0, 1) if b.st in ["tell_gore", "tell_tail"] else 0.0; var out: bool = b.st in ["crash", "stagger"]; var P := 0.0; var Li := 0.0; var spinv: float = b.vx * b.face; shake = maxf(0, shake - dt * 3)
 	# he hangs on springs: speeding up lifts the nose, braking pushes it down, the wall throws all of it forward
 	var acc: float = clampf((b.vx - was_vx) / maxf(dt, 0.001), -120, 120) * b.face if dt > 0.001 else 0.0; was_vx = b.vx; ride_v += (-160.0 * ride - 11.0 * ride_v + acc * 0.55) * minf(dt, 0.03); ride += ride_v * minf(dt, 0.03); ride = clampf(ride, -0.16, 0.16)
 	match b.st:
@@ -70,6 +74,12 @@ func tick(dt: float, time: float, b, at: float, waves: Array, bolts: Array, f: f
 		"tell_shake": shake = 1.0
 		"roar": P = 0.24 * sin(clampf(b.t / 1.0, 0, 1) * PI); shake = 0.6
 		"crash": P = -0.10 + 0.04 * sin(time * 7)
+		"tell_gore": P = 0.16 * smoothstep(0, 0.6, g) - 0.06; spinv = -3.0 * (1 - g); shake = maxf(shake, 0.25 * g)      # it draws back, the horns low
+		"gore": P = -0.16 + 0.42 * smoothstep(0.02, 0.14, b.t)
+		"tell_tail": P = -0.12 * g; shake = maxf(shake, 0.15 * g)
+		"tail": P = 0.10
+		"reel": P = 0.36 * sin(clampf(b.t / 0.85, 0, 1) * PI); shake = 0.4 * (1 - clampf(b.t / 0.85, 0, 1))
+		"stagger": P = -0.17 * smoothstep(0, 0.2, b.t) * (1 - smoothstep(1.6, 1.9, b.t)) + 0.015 * sin(time * 5); Li = -0.34 * smoothstep(0, 0.2, b.t) * (1 - smoothstep(1.6, 1.9, b.t))
 	var N := 0.03 * sin(time * 2.2); var G := 0.05 + 0.03 * sin(time * 2.2)      # the head speaks first: down = he comes, up and open = he roars or spits, hanging = he is dazed
 	match b.st:
 		"tell_charge": N = 0.18 * sin(u * 9.0) * (1 - u) - 0.42 * smoothstep(0.35, 1.0, u); G = 0.10
@@ -79,22 +89,27 @@ func tick(dt: float, time: float, b, at: float, waves: Array, bolts: Array, f: f
 		"tell_bolt": N = 0.26 * u; G = 0.62 * u
 		"tell_shake": N = 0.20 * sin(time * 34); G = 0.3
 		"roar": var q := sin(clampf(b.t / 1.0, 0, 1) * PI); N = 0.42 * q + 0.03 * sin(time * 50) * q; G = 0.75 * q
+		"tell_gore": N = -0.62 * smoothstep(0, 0.7, g); G = 0.05
+		"gore": N = -0.55 + 1.25 * smoothstep(0.0, 0.12, b.t); G = 0.35
+		"tell_tail": N = 0.22 * g + 0.05 * sin(time * 30) * g
+		"reel": N = 0.50 * sin(clampf(b.t / 0.85, 0, 1) * PI); G = 0.55
+		"stagger": N = -0.46 + 0.10 * sin(time * 4); G = 0.50 + 0.1 * sin(time * 4)
 		"crash": N = -0.30 + 0.12 * sin(time * 5); G = 0.40 + 0.1 * sin(time * 5)
 	if b.hp <= 0: N = -0.5; G = 0.55
-	N += 0.25 * clampf(b.hurt_t / 0.18, 0, 1); nod = lerpf(nod, N, 1 - exp(-14 * dt)); gape = lerpf(gape, G, 1 - exp(-16 * dt)); head.rotation.z = nod - ride * 0.6; chin.rotation.z = -gape
-	pitch = lerpf(pitch, P, 1 - exp(-(30.0 if b.st == "rest" else 12.0) * dt)); lift = lerpf(lift, Li, 1 - exp(-(34.0 if b.st == "rest" else 9.0) * dt)); kick = kick.lerp(Vector2.ZERO, 1 - exp(-15 * dt))
+	N += 0.25 * clampf(b.hurt_t / 0.18, 0, 1); nod = lerpf(nod, N, 1 - exp(-(14 if b.st != "gore" else 40) * dt)); gape = lerpf(gape, G, 1 - exp(-16 * dt)); head.rotation.z = nod - ride * 0.6; chin.rotation.z = -gape
+	pitch = lerpf(pitch, P, 1 - exp(-(30.0 if b.st in ["rest", "gore", "stagger"] else 12.0) * dt)); lift = lerpf(lift, Li, 1 - exp(-(34.0 if b.st == "rest" else 9.0) * dt)); kick = kick.lerp(Vector2.ZERO, 1 - exp(-15 * dt))
 	body.rotation.z = pitch + ride; body.position = Vector3(kick.x * cos(turn) + sin(time * 71) * 0.07 * shake, lift + kick.y + sin(time * 93) * 0.05 * shake + 0.02 * sin(time * 9), 0); body.scale = Vector3(1 - absf(kick.x) * 0.12, 1 + absf(kick.x) * 0.08 + kick.y * 0.1, 1)
 	for i in wheels.size(): wheels[i][0].rotation.z -= spinv / wheels[i][1] * dt; wheels[i][0].position.y = wheels[i][1] + (lift if i > 1 else 0.0)
 	for i in 2: armour[i].visible = b.phase < i + 1
 	heat = move_toward(heat, 1.0 if b.st in ["charge", "crash"] and b.t < 1.2 else 0.0, dt * (1.6 if b.st in ["charge", "crash"] else 0.30)); tip.emission = Color(1.0, 0.10, 0.02).lerp(Color(1.0, 0.40, 0.08), heat); tip.emission_energy_multiplier = 1.05 * heat * heat      # BLACK-BODY: iron that has rubbed and struck glows, and cools slowly
 	dark_n.position = Vector3(at, b.y + 0.025, 0.0); dark_n.visible = visible; dark_n.scale = Vector3.ONE * (1.0 - 0.25 * lift)
-	var red: float = u if tell else 1.0 if b.st == "charge" else 0.0; var hot := Color(1.0, 0.50, 0.10).lerp(Color(1.0, 0.07, 0.03), red); eye_m.emission = hot; eye_m.emission_energy_multiplier = 0.25 if b.st == "crash" else (1.6 + 1.6 * red) * power; grill_m.emission_energy_multiplier = (1.0 + 1.2 * red + b.phase * 0.2 + 0.2 * sin(time * 12)) * power; grill_m.emission = Color(1.0, 0.42, 0.10).lerp(Kit.DANGER, red); vein.emission_energy_multiplier = (0.9 + 0.5 * sin(time * (3 + 3 * b.phase)) + red) * power; lamps.emission = hot; lamp.light_color = hot; lamp.light_energy = (0.9 + 1.5 * red) * power; lamps.emission_energy_multiplier = (0.7 + red) * power
-	beam.visible = b.on or power > 0 and b.hp <= 0; beam.material_override.set_shader_parameter("color", Color(1.0, 0.62, 0.32).lerp(Color(1.0, 0.16, 0.08), red)); beam.material_override.set_shader_parameter("power", (0.16 + 0.50 * red) * power * (0.4 if b.st == "crash" else 1.0))
-	var cc := Color(0.35, 0.9, 1.0); if b.st == "crash": cc = Color(1.0, 0.85, 0.35)
+	var red: float = u if tell else 1.0 if b.st in ["charge", "gore", "tail"] else 0.0; var hot := Color(1.0, 0.50, 0.10).lerp(Color(1.0, 0.07, 0.03), red); eye_m.emission = hot; eye_m.emission_energy_multiplier = 0.25 if out else (1.6 + 1.6 * red) * power; grill_m.emission_energy_multiplier = (1.0 + 1.2 * red + b.phase * 0.2 + 0.2 * sin(time * 12)) * power; grill_m.emission = Color(1.0, 0.42, 0.10).lerp(Kit.DANGER, red); vein.emission_energy_multiplier = (0.9 + 0.5 * sin(time * (3 + 3 * b.phase)) + red) * power; lamps.emission = hot; lamp.light_color = hot; lamp.light_energy = (0.9 + 1.5 * red) * power; lamps.emission_energy_multiplier = (0.7 + red) * power
+	beam.visible = b.on or power > 0 and b.hp <= 0; beam.material_override.set_shader_parameter("color", Color(1.0, 0.62, 0.32).lerp(Color(1.0, 0.16, 0.08), red)); beam.material_override.set_shader_parameter("power", (0.16 + 0.50 * red) * power * (0.4 if out else 1.0))
+	var cc := Color(0.35, 0.9, 1.0); if out: cc = Color(1.0, 0.85, 0.35)
 	if b.st == "tell_shake": cc = Color(1.0, 0.12, 0.05) if fmod(time, 0.12) < 0.06 else Color(1, 0.8, 0.6)
-	core_m.emission = cc; core_m.emission_energy_multiplier = ((1.3 if b.st in ["crash", "tell_shake"] else 1.1) + 0.8 * b.hurt_t / 0.18) * power; core.scale = Vector3.ONE * (1.0 + 0.10 * sin(time * (16 if b.st == "crash" else 5)) + b.hurt_t * 1.2)
+	core_m.emission = cc; core_m.emission_energy_multiplier = ((1.3 if out or b.st == "tell_shake" else 1.1) + 0.8 * b.hurt_t / 0.18) * power; core.scale = Vector3.ONE * (1.0 + 0.10 * sin(time * (16 if out else 5)) + b.hurt_t * 1.2)
 	var blow := Color(1.0, 0.82, 0.6) * (0.15 * clampf(b.hurt_t / 0.18, 0, 1)); hull.set_shader_parameter("hot", blow); plate.set_shader_parameter("hot", blow)
-	for i in glare.size(): glare[i].material_override.set_shader_parameter("color", core_m.emission if i == 0 else hot); glare[i].material_override.set_shader_parameter("power", (0.30 if i == 0 else 0.10 if b.st == "crash" else 0.35 + 0.65 * red) * power)
+	for i in glare.size(): glare[i].material_override.set_shader_parameter("color", core_m.emission if i == 0 else hot); glare[i].material_override.set_shader_parameter("power", (0.30 if i == 0 else 0.10 if out else 0.35 + 0.65 * red) * power)
 	var bare_k: float = 0.0 if b.hp <= 0 else [0.0, 0.16, 0.26][clampi(b.phase, 0, 2)]; bed.material_override.set_shader_parameter("power", (bare_k + 0.05 * sin(time * (3 + 3 * b.phase)) * signf(bare_k)) * power); mane_k = move_toward(mane_k, 1.0 if b.phase >= 2 and b.hp > 0 else 0.0, dt * 1.6); mane_n.visible = mane_k > 0.01; mane.set_shader_parameter("up", mane_k); mane.set_shader_parameter("lean", clampf(spinv * 0.05, -0.4, 1.6)); mane.set_shader_parameter("mad", red)
 	_swing(dt, time, b)
 	warn.visible = b.st == "tell_shake" and b.hp > 0; if warn.visible: var r: float = b.N.shake_r + 1.6; warn.position = Vector3(0, b.H * 0.6, 0.8); warn.scale = Vector3.ONE * r * (1.25 - 0.25 * minf(1, b.t / b.n("tell_shake"))); warn_m.albedo_color = Color(1.0, 0.31, 0.29, 0.9)

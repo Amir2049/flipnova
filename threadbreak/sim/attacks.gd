@@ -23,8 +23,9 @@ const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", 
 # --- how strength adds up:  dmg * (1 + SPEED * speed towards it) * (1 + FLOW * flow) * weak point, never more than MOST
 const SPEED := 0.5
 const SIDE := 0.6            # flying past counts this much of the speed; flying away counts nothing
-const FLOW := 0.05
-const FLOW_MAX := 6          # a new kind of blow feeds it, the same one again does not
+const FLOW := 0.03
+const FLOW_MAX := 10         # a new kind of blow feeds it, the same one again does not
+const DULL := 0.125; const DULL_MAX := 4      # the very same blow again and again is weaker each time, down to half. Any other one makes it sharp again
 const FLOW_T := 3.2
 const WEAK := 1.5
 const MOST := 2.4

@@ -15,7 +15,7 @@ const N := {
 	"think": [0.70, 0.55, 0.42], "tell_charge": [0.95, 0.8, 0.7], "tell_turn": 0.42, "tell_stomp": [0.75, 0.65, 0.55], "tell_bolt": [0.8, 0.7, 0.6],
 	"charge": [17.0, 19.0, 21.0], "acc": 46.0, "crash": [1.2, 1.1, 1.0], "wave": [11.0, 12.5, 13.5], "wave_h": 1.0, "bolt": 9.5, "back": 27.0, "bolt_dmg": 22.0, "wall": 30.0, "fire": 2.6, "buck": 0.9, "walk": 3.4,
 	"rage": [9.0, 9.0, 8.0], "calm": 1.1, "tell_shake": [0.75, 0.68, 0.62], "shake_r": 3.0,
-	"tell_gore": [0.60, 0.50, 0.44], "gore": 0.14, "gore_w": 2.3, "gore_h": 4.0, "lunge": 9.0, "tell_tail": [0.58, 0.50, 0.44], "tail": 0.16, "tail_w": 3.3, "tail_h": 1.7, "again": 0.40, "near": 5.4,
+	"tell_gore": [0.72, 0.62, 0.55], "gore": 0.14, "gore_w": 2.3, "gore_h": 4.0, "lunge": 9.0, "tell_tail": [0.70, 0.60, 0.54], "tail": 0.16, "tail_w": 3.3, "tail_h": 1.7, "again": 0.40, "near": 5.4,
 	"full": 100.0, "down": 1.9, "tough": 7.0, "tough_k": 0.35, "steady": 2.5, "calms": 7.0, "reel": 0.85, "crash_stg": 25.0, "guard_stg": 25.0, "bolt_stg": 10.0, "trap_stg": 35.0, "trap_dmg": 8.0, "plate": 0.35 }
 var w: World
 var pl: Player
@@ -118,7 +118,7 @@ func tick(dt: float) -> void:
 		"roar": if t > 1.1: _go("think")
 		"think":
 			vx = move_toward(vx, 0, 40 * dt); if absf(pl.p.x - x) > 1.2 and t > 0.12 and not _behind(): face = signf(pl.p.x - x)      # who stands close behind it gets the tail, it need not turn
-			if t > n("think"): _choose()
+			if t > n("think") and pl.safe < 0.35: _choose()      # it has just hurt him: he gets a moment. (Its body does not stop him: tried, and unsteady hands got stuck in front of the horns)
 		"walk":
 			var d := pl.p.x - x; face = signf(d); vx = move_toward(vx, face * N.walk, 20 * dt); if t > 0.9 or absf(d) < 5: _go("think")
 		"tell_charge": vx = move_toward(vx, -face * 1.6, 12 * dt); if t > n("tell_charge"): _go("charge"); next_fire = 0; w.emit("charge", {"p": Vector2(x, y)})

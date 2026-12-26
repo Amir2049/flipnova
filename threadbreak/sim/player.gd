@@ -53,7 +53,7 @@ var slipped := false
 var dbuf := 0.0
 var trap_cd := 0.0
 var flow := 0                   # different blows, one after the other, without being hit
-var flow_t := 0.0
+var flow_t := 0.0; var last_blow := ""; var dull := 0      # dull: how often the same kind of blow came again
 var fams := []
 var on_guard: Callable          # (why) -> void: the beast learns that its blow was met
 # health
@@ -145,18 +145,24 @@ func _dash(st: Vector2) -> bool:
 # ------------------------------------------------------------------ the thread
 ## the anchor he means: near, in front of him or where the stick points, with nothing between
 func _pick(st: Vector2) -> World.Anchor:
-	var best: World.Anchor = null; var bs := -INF; var dir := Vector2(face * 0.75, 0.66)
-	if v.length() > 11: dir = (Vector2(signf(v.x) * 0.8, 0.6) + dir * 0.4).normalized()
-	if st.length() > 0.4: dir = Vector2(st.x * 0.9, 0.55 + st.y * 0.6).normalized()
-	var far := T.SAVE if not ground and v.y < -4.0 and p.y < stood - 0.6 else T.REACH      # falling below the last floor: the thread reaches further and saves him
+	var best: World.Anchor = null; var bs := -INF; var dir := _meant(st)
 	for q in w.anchors:
-		if not q.on or q.cool > 0 or q == a: continue
-		var d := q.p - p; var l := d.length()
-		if l > far or l < 1.2 or (d.y < 1.0 and not q.boss and not q.foe): continue
-		var s := d.normalized().dot(dir) * 1.5 - l / T.REACH * 0.55 + (0.08 if q == aim else 0.0) - (0.25 if q.boss else 0.0) - (0.2 if q.foe else 0.0)
+		var s := score(q, dir)
 		if s <= bs or s < -0.75 or w.blocked(p, q.p): continue
 		bs = s; best = q
 	return best
+func _meant(st: Vector2) -> Vector2:
+	var dir := Vector2(face * 0.75, 0.66)
+	if v.length() > 11: dir = (Vector2(signf(v.x) * 0.8, 0.6) + dir * 0.4).normalized()
+	if st.length() > 0.4: dir = Vector2(st.x * 0.9, 0.55 + st.y * 0.6).normalized()
+	return dir
+## how well an anchor fits what he means: 1.5 = right there where he points, under -0.75 = not at all
+func score(q: World.Anchor, dir: Vector2) -> float:
+	if not q.on or q.cool > 0 or q == a: return -INF
+	var far := T.SAVE if not ground and v.y < -4.0 and p.y < stood - 0.6 else T.REACH      # falling below the last floor: the thread reaches further and saves him
+	var d := q.p - p; var l := d.length()
+	if l > far or l < 1.2 or (d.y < 1.0 and not q.boss and not q.foe): return -INF
+	return d.normalized().dot(dir) * 1.5 - l / T.REACH * 0.55 + (0.08 if q == aim else 0.0) - (0.25 if q.boss else 0.0) - (0.2 if q.foe else 0.0)
 func _catch(q: World.Anchor) -> void:
 	if q.foe: a = q; tbuf = 0; wish = false; jumping = false; dash_ok = true; length = p.distance_to(q.p); zip_t = T.FOE_T; ground = false; w.emit("grab", {"p": p, "a": q}); return      # the other runner: no swing, straight past him
 	a = q; tbuf = 0; wish = false; zip_t = 0; jumping = false; dash_ok = true; length = maxf(p.distance_to(q.p), T.MIN_LEN); want = maxf(length * T.REEL, T.MIN_LEN)
@@ -217,7 +223,7 @@ func _slow() -> float: return 0.4 if wind >= 0 and ground else _d().keep if hit_
 func _end() -> void:
 	if hit_t >= 0: last_id = id; last_hit = hit_done; last_t = 0.0
 	id = ""; hit_t = -1.0
-func _calm() -> void: id = ""; hit_t = -1.0; hit_buf = 0; wind = -1; held = 0; power = 0; flow = 0; flow_t = 0; fams.clear(); parry_t = 0; counter_t = 0; rise_ok = true; lifts = 0; bounces = 0
+func _calm() -> void: id = ""; hit_t = -1.0; hit_buf = 0; wind = -1; held = 0; power = 0; flow = 0; flow_t = 0; dull = 0; last_blow = ""; fams.clear(); parry_t = 0; counter_t = 0; rise_ok = true; lifts = 0; bounces = 0
 ## HIT held: the thread is wound round his arm; let go = the heavy one
 func _wind(i: Dictionary, st: Vector2, dt: float) -> void:
 	if stun > 0: wind = -1; return
@@ -276,6 +282,7 @@ func _strike(dt: float) -> void:
 func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	var n := (q - p).normalized() if q.distance_to(p) > 0.05 else hit_dir; var rel: Vector2 = v - t.get("v", Vector2.ZERO); var to := rel.dot(n)
 	var eff := 0.0 if to < -2.0 else maxf(to, rel.length() * K.SIDE); var k := 1.0 + K.SPEED * clampf(eff / T.CAP, 0, 1)      # speed is strength, but not speed away from it
+	if last_blow == id and id != "bounce": k *= 1.0 - K.DULL * dull
 	k *= 1.0 + K.FLOW * flow; var dmg: float = o.dmg * k * lerpf(1.0, K.FULL_DMG, power); var stg: float = o.stg * lerpf(1.0, K.FULL_STG, power)
 	if id == "bounce": dmg *= maxf(0.4, 1.0 - 0.2 * bounces)      # hopping on one spot gives less every time
 	strike.call(t.what, {"id": id, "dmg": dmg, "stg": stg, "most": o.dmg * K.FULL_DMG * K.MOST, "heavy": o.has("heavy"), "power": power, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
@@ -294,7 +301,7 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	if v.y > 2.0: ground = false
 ## another kind of blow than the last two: the flow grows
 func _feed(fam: String) -> void:
-	flow_t = K.FLOW_T; if fam in fams: return
+	dull = 0 if last_blow != id else mini(dull + 1, K.DULL_MAX); last_blow = id; flow_t = K.FLOW_T; if fam in fams: return
 	fams.append(fam); if fams.size() > 2: fams.pop_front()
 	flow = mini(flow + 1, K.FLOW_MAX)
 func _trap() -> bool:

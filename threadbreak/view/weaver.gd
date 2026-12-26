@@ -1,13 +1,13 @@
 extends Node3D
 # He: a small hooded figure, a round pale face with two lit eyes, a long red scarf that shows where he came from. Posed by what the rules say (speed, thread, blow), never the other way round.
 const Kit := preload("res://view/kit.gd")
-const T := preload("res://sim/tune.gd")
+const T := preload("res://sim/tune.gd"); const Kx := preload("res://sim/attacks.gd")
 var root := Node3D.new(); var torso := Node3D.new(); var head := Node3D.new(); var legs := []; var arms := []; var eyes := []; var mats := []
 var scarf := []; var scarf_v := []; var cloth: MeshInstance3D; var cloth_im := ImmediateMesh.new()
 var turn := 0.0; var stride := 0.0; var squash := 0.0; var lean := 0.0; var blink := 2.0; var hurt := 0.0; var spinr := 0.0
-var loose := 0.0; var push_x := 0.0; var was_v := Vector2.ZERO; var had := false; var brace := 0.0      # follow-through after letting go, how hard he speeds up or brakes, how deep he lands
+var near := 0.0; var front := 0.0; var loose := 0.0; var push_x := 0.0; var was_v := Vector2.ZERO; var had := false; var brace := 0.0      # follow-through after letting go, how hard he speeds up or brakes, how deep he lands
 var paint := 0      # 0 he: orange scarf, light eyes; 1 the other: pale green scarf, amber eyes and a tall crest, so that they differ in shape as well
-var hand := Vector3.ZERO; var spool: MeshInstance3D; var hitk := 0.0; var hitd := Vector2.RIGHT
+var hand := Vector3.ZERO; var spool: MeshInstance3D;
 const MODEL := preload("res://models/weaver.glb"); var skin := {}      # sewn by tools/blender/weaver.py
 func _cloth(c: Color, deep: Color, rim := 0.5, rough := 0.85, metal := 0.0) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = preload("res://shaders/cloth.gdshader"); m.set_shader_parameter("tint", c); m.set_shader_parameter("deep", deep); m.set_shader_parameter("rim", rim); m.set_shader_parameter("rough", rough); m.set_shader_parameter("metal", metal); m.set_shader_parameter("edge", c.lerp(Color(0.62, 0.84, 1.0), 0.5)); return m
 func _take(src: Node, what: String, into: Node3D, at: Vector3) -> MeshInstance3D:
@@ -32,13 +32,14 @@ func _ready() -> void:
 	_take(src, "caster", arms[0][1], Vector3(0, -0.06, 0)); src.free()      # what throws the thread, on his forearm
 	root.scale = Vector3.ONE * 1.12
 	cloth = MeshInstance3D.new(); cloth.layers = 2; cloth.mesh = cloth_im; var sc := Color(0.86, 0.13, 0.08) if paint == 0 else Color(0.25, 0.80, 0.35); var cm := _cloth(sc, sc * Color(0.30, 0.18, 0.25), 0.2); cm.set_shader_parameter("ribbon", 1.0); cloth.material_override = cm; cloth.custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(900, 260, 20)); cloth.top_level = true; add_child(cloth)
+	var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; bm.cull_mode = BaseMaterial3D.CULL_DISABLED; bm.vertex_color_use_as_albedo = true; bm.disable_fog = true; blade.mesh = blade_im; blade.material_override = bm; blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; blade.top_level = true; blade.custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(900, 260, 20)); add_child(blade)
 	for i in 12: scarf.append(Vector3.ZERO); scarf_v.append(Vector3.ZERO)
 func reset(p: Vector3) -> void: for i in scarf.size(): scarf[i] = p; scarf_v[i] = Vector3.ZERO
 func tick(dt: float, time: float, pl, at: Vector2) -> void:
-	position = Vector3(at.x, at.y, 0); var v: Vector2 = pl.v; visible = not pl.dead; var face: float = pl.face
+	near = lerpf(near, front, 1 - exp(-22 * dt)); position = Vector3(at.x, at.y, near); var v: Vector2 = pl.v; visible = not pl.dead; var face: float = pl.face
 	if pl.a: face = signf(v.x) if absf(v.x) > 2.5 else face
-	turn = lerpf(turn, 0.0 if face > 0 else PI, 1 - exp(-22 * dt)); root.rotation.y = turn - 0.8 * cos(turn)
-	squash = lerpf(squash, 0, 1 - exp(-13 * dt)); hurt = maxf(0, hurt - dt); hitk = maxf(0, hitk - dt * 5.5); blink -= dt; if blink < -0.12: blink = 1.5 + randf() * 3.0
+	turn = lerpf(turn, 0.0 if face > 0 else PI, 1 - exp(-22 * dt))
+	squash = lerpf(squash, 0, 1 - exp(-13 * dt)); hurt = maxf(0, hurt - dt); blink -= dt; if blink < -0.12: blink = 1.5 + randf() * 3.0
 	var ax := clampf((v.x - was_v.x) / maxf(dt, 0.001), -80, 80) if dt > 0.002 else 0.0; was_v = v; push_x = lerpf(push_x, ax * face, 1 - exp(-10 * dt)); loose = maxf(0, loose - dt); brace = maxf(0, brace - dt * 3.2)
 	if had and pl.a == null and not pl.ground: loose = 0.32
 	had = pl.a != null
@@ -55,19 +56,46 @@ func tick(dt: float, time: float, pl, at: Vector2) -> void:
 	elif v.y > 2: tilt = -clampf(v.x * face * 0.025, -0.3, 0.4); L = [[0.9, -1.3], [0.05, -0.7]]; A = [[2.2, 0.4], [-0.7, 0.5]]
 	elif v.y > -4: tilt = -clampf(v.x * face * 0.02, -0.3, 0.3); L = [[1.15, -1.7], [0.75, -1.6]]; A = [[1.5, 0.7], [-1.1, 0.7]]      # the top of the jump: knees up
 	else: tilt = -clampf(v.x * face * 0.018, -0.3, 0.3); L = [[0.55, -0.8], [-0.35, -0.45]]; A = [[2.4 + sin(time * 14) * 0.15, 0.4], [-2.2 - sin(time * 14) * 0.15, 0.4]]
-	if hitk > 0:
-		var a := atan2(hitd.y, absf(hitd.x) + 0.001) + PI / 2; var u := 1 - hitk; A[0] = [a + 1.5 - 3.0 * smoothstep(0.0, 0.45, u), 0.15]; A[1] = [a - 2.2 + 1.6 * u, 0.7]; tilt += -0.35 * sin(u * PI)
+	var quick := false; var whirl := 0.0; var twist := 0.0; var long := 0.0; var blade_at := 0.0; var lag := 0.0
+	if pl.wind >= 0: var k := clampf(pl.wind / 0.42, 0, 1); A[1] = [-2.6 - 0.5 * k, 0.5]; A[0] = [1.2, 0.3]; tilt += 0.34 * k; bob -= 0.10 * k; L = [[0.7, -0.5], [-0.6, -0.7]] if pl.ground and sp < 3 else L; quick = true
+	if pl.hit_t >= 0:
+		quick = true; var o: Dictionary = Kx.A[pl.id]; var up: float = pl._up(); var live: float = o.f[1] / 60.0; var a := atan2(pl.hit_dir.y, absf(pl.hit_dir.x) + 0.001) + PI / 2      # c: 0..1 winding up, s: 0..1 the cut itself, r: 0..1 coming back
+		var c := clampf(pl.hit_t / maxf(up, 0.001), 0, 1); var s := smoothstep(0.0, 1.0, clampf((pl.hit_t - up * 0.75) / (live + up * 0.25), 0, 1)); var r := clampf((pl.hit_t - up - live) / maxf(0.01, o.f[2] / 60.0), 0, 1); var hold := 1.0 - r * r; twist = (-0.75 * c + 1.65 * s) * hold; var cut: Array = SWEEP[pl.id]; var side: float = cut[1] * (-1.0 if pl.hit_dir.x < -0.01 else 1.0); long = (0.35 * c + 0.65 * s) * pow(1.0 - r, 2.5) * o.reach; low = pl.p.y - 0.78 if pl.ground else -999.0; blade_at = pl.hit_dir.angle() + (0.5 - s) * cut[0] * side; lag = sin(s * PI) * 0.55 * side
+		match pl.id:
+			"lash": A[1] = [a + 1.9 - 3.3 * s, 0.25 + 0.5 * (1 - s)]; A[0] = [-0.7, 0.8]; tilt += 0.24 * c - 0.62 * s * hold; bob -= 0.05 * s * hold; if pl.ground: L = [[0.95 * s, -0.45], [-0.85 * s, -0.3]]
+			"twin": twist = -twist * 1.1; tilt += 0.38 * s * hold; A[0] = [a - 1.7 + 3.2 * s, 0.2]; A[1] = [-0.8, 0.9]; tilt += 0.10 - 0.30 * s * hold; if pl.ground: L = [[-0.75 * s, -0.4], [1.0 * s, -0.4]]
+			"cross": A[0] = [a + 2.3 - 3.7 * s, 0.1]; A[1] = [a + 1.5 - 3.4 * s, 0.1]; tilt += 0.28 * c - 0.85 * s * hold; bob -= 0.10 * s * hold; if pl.ground: L = [[1.15 * s, -0.75], [-0.95 * s, -0.25]]
+			"heavy": A[1] = [a + 2.7 - 4.4 * s, 0.05]; A[0] = [a + 2.3 - 4.2 * s, 0.05]; tilt += 0.45 * c - 1.25 * s * hold; bob -= 0.16 * s * hold; L = [[1.25 * s, -1.0], [-1.0 * s, -0.2]] if pl.ground else [[0.9, -1.2], [-0.2, -1.0]]
+			"rise": A[1] = [0.2 + 3.2 * s, 0.05]; A[0] = [-0.6, 0.6]; tilt += -0.15 + 0.35 * s * hold; L = [[0.95 * hold, -1.3], [-0.5, -0.25]]
+			"air": A[1] = [a + 1.8 - 3.2 * s, 0.2]; A[0] = [-1.2, 0.6]; tilt += 0.2 * c - 0.55 * s * hold; L = [[1.1, -1.5], [0.2, -1.1]]
+			"orbit": A[1] = [a + 1.5 - 3.0 * s, 0.05]; whirl = -TAU * s; L = [[0.9, -1.4], [0.6, -1.5]]
+			"bounce": twist = 0; A[1] = [0.15, 0.0]; A[0] = [-0.25, 0.0]; tilt = lerpf(tilt, 0.0 if absf(pl.hit_dir.x) < 0.3 else 0.75, c); L = [[1.4, -2.2], [1.2, -2.2]]
+			"grapple": twist = 0; A[1] = [-1.6, 0.4]; A[0] = [-1.2, 0.4]; tilt = lerpf(tilt, 0.9, c); L = [[1.7, -0.05], [1.4, -0.5]]
+			"sling": twist = 0; whirl = -pl.hit_t * 26.0; A = [[1.5, 1.6], [1.5, 1.6]]; L = [[1.8, -2.2], [1.7, -2.2]]
+			"counter": A[1] = [a + 0.6 - 0.8 * s, 0.0]; A[0] = [-1.9, 0.2]; tilt += -0.80 * s * hold; L = [[1.0, -0.6], [-1.1, -0.15]]
 	if brace > 0 and pl.ground and sp < 9: var q := brace; L = [[0.35 + 1.0 * q, -0.4 - 1.5 * q], [-0.2 + 0.5 * q, -0.3 - 1.6 * q]]; A = [[0.5 + 0.7 * q, 0.2], [-0.6 - 0.9 * q, 0.2]]; tilt -= 0.35 * q; bob -= 0.17 * q
 	if pl.stun > 0: tilt = time * 14; L = [[0.7, -0.5], [-0.5, -0.9]]; A = [[2.0, 0.6], [-1.6, 0.4]]
-	lean = lerp_angle(lean, tilt, 1 - exp(-(24.0 if pl.stun <= 0 else 60.0) * dt)); torso.rotation.z = lean; var st := clampf(absf(v.y) * 0.007, 0, 0.16) if not pl.ground else 0.0; torso.scale = Vector3(1 + squash * 0.5 - st * 0.5, 1 - squash + st, 1 + squash * 0.5 - st * 0.5); torso.position = Vector3(0, bob - squash * 0.35 - 0.02, 0)
+	twisted = lerpf(twisted, twist, 1 - exp(-(60 if quick else 16) * dt)); root.rotation.y = turn - 0.8 * cos(turn) - twisted * cos(turn); for q in arms: q[0].scale = Vector3.ONE * lerpf(q[0].scale.x, 1.32 if quick else 1.0, 1 - exp(-30 * dt))      # fists grow a little while he strikes: a drawn exaggeration
+	lean = lerp_angle(lean, tilt, 1 - exp(-(24.0 if pl.stun <= 0 and not quick else 60.0) * dt)); torso.rotation.z = lean + whirl; var st := clampf(absf(v.y) * 0.007, 0, 0.16) if not pl.ground else 0.0; torso.scale = Vector3(1 + squash * 0.5 - st * 0.5, 1 - squash + st, 1 + squash * 0.5 - st * 0.5); torso.position = Vector3(0, bob - squash * 0.35 - 0.02, 0)
 	var kk := 1 - exp(-26 * dt)
-	for i in 2: legs[i][0].rotation.z = lerp_angle(legs[i][0].rotation.z, L[i][0], kk); legs[i][1].rotation.z = lerp_angle(legs[i][1].rotation.z, L[i][1], kk); var q: float = kk if hitk <= 0 else 1.0; arms[i][0].rotation.z = lerp_angle(arms[i][0].rotation.z, A[i][0], q); arms[i][1].rotation.z = lerp_angle(arms[i][1].rotation.z, A[i][1], q)
+	for i in 2: legs[i][0].rotation.z = lerp_angle(legs[i][0].rotation.z, L[i][0], kk); legs[i][1].rotation.z = lerp_angle(legs[i][1].rotation.z, L[i][1], kk); var q: float = kk if not quick else 1 - exp(-70 * dt); arms[i][0].rotation.z = lerp_angle(arms[i][0].rotation.z, A[i][0], q); arms[i][1].rotation.z = lerp_angle(arms[i][1].rotation.z, A[i][1], q)
 	if pl.a and pl.stun <= 0:      # the arm really points at the ring: the thread starts in his hand
 		var to: Vector3 = Vector3(pl.a.p.x, pl.a.p.y, 0) - arms[0][0].global_position; var y := -to.normalized(); var z: Vector3 = root.global_basis.z.normalized(); var x := y.cross(z).normalized(); arms[0][0].global_basis = Basis(x, y, x.cross(y)) * Basis.from_scale(Vector3.ONE * root.scale.x); arms[0][1].rotation.z = 0.05
 	head.rotation.z = -lean * 0.45 + clampf(v.y * 0.012, -0.2, 0.25); for e in eyes: e.scale = Vector3(1, 0.12 if blink < 0 else (0.45 if hurt > 0 else 1.0), 1)
-	spool.rotation.z += (14.0 if pl.a else 0.0) * dt; hand = arms[0][2].global_position; hand.z = 0
+	spool.rotation.z += (14.0 if pl.a else 0.0) * dt; hand = arms[0][2].global_position; hand.z = near
 	var fl: bool = pl.safe > 0 and hurt <= 0 and not pl.ground == false or pl.safe > 0 and fmod(time, 0.16) < 0.07; for m in mats: m.set_shader_parameter("blink", 1.0 if fl and pl.hearts < T.HEARTS else 0.0)
+	_blade(long, blade_at, lag, pl)
 	_scarf(dt, time, head.global_position + Vector3(-0.16 * face, -0.2, 0.05), v)
+## what he strikes with: the thread itself, drawn out of his hand and stiff with speed. As long as the blow reaches, where the blow is
+const SWEEP := {"lash": [2.6, 1.0], "twin": [2.6, -1.0], "cross": [3.0, 1.0], "heavy": [3.3, 1.0], "rise": [2.9, -1.0], "air": [2.8, 1.0], "orbit": [6.0, 1.0], "bounce": [0.5, 1.0], "grapple": [0.3, 1.0], "sling": [0.4, 1.0], "counter": [1.0, -1.0]}
+var low := -999.0; var twisted := 0.0; var tone := Color("64F5FF"); var blade := MeshInstance3D.new(); var blade_im := ImmediateMesh.new()
+func _blade(long: float, a: float, lag: float, pl) -> void:
+	blade_im.clear_surfaces(); blade.visible = long > 0.25 and not pl.dead; if not blade.visible: return
+	var from := Vector2(position.x, position.y) + Vector2.from_angle(a) * 0.32; var z := position.z + 0.75; var n := 14; var pts := []; for i in n: var u := i / float(n - 1); var at := from + Vector2.from_angle(a + lag * u * u) * (long - 0.32) * u; at.y = maxf(at.y, low); pts.append(at)      # on the floor it drags along the floor, it does not cut into it
+	for q in [[0.17, tone * 0.45], [0.065, Color(0.95, 1.0, 1.0)]]:
+		blade_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in n: var u := i / float(n - 1); var d: Vector2 = (pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]).normalized(); var w: float = q[0] * (0.35 + 1.1 * sin(minf(1.0, u * 1.15 + 0.1) * PI)); blade_im.surface_set_color(q[1]); blade_im.surface_add_vertex(Vector3(pts[i].x - d.y * w, pts[i].y + d.x * w, z)); blade_im.surface_set_color(q[1]); blade_im.surface_add_vertex(Vector3(pts[i].x + d.y * w, pts[i].y - d.x * w, z))
+		blade_im.surface_end()
 func _scarf(dt: float, time: float, at: Vector3, v: Vector2) -> void:
 	scarf[0] = at; var seg := 0.17; var n := scarf.size()
 	for i in range(1, n):

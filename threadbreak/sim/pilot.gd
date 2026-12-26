@@ -64,7 +64,7 @@ func _coming(see: Array) -> float:
 func _defend(i: Dictionary, see: Array) -> bool:
 	var p: Vector2 = pl.p; var d: float = b.x - p.x; var tc := _coming(see); var k: String = see[0]
 	if k == "tell_shake" and absf(d) < 6.0 and p.y < b.y + 8:
-		i.x = -signf(d) if absf(d) > 0.2 else 1.0; i.dash = pl.dash_ok and pl.a == null and absf(d) < 5.2; i.thread = pl.a != null and absf(d) > 3; return true
+		_away(i, see, d); return true
 	if tc < INF and tc < 0.6 and pl.a == null:
 		if threat != k: threat = k; off = rng.randfn(0.0, react * 0.22)      # his timing is never the same twice
 		if tc > 0.42 and pl.alone > 0.2: return false
@@ -75,6 +75,10 @@ func _defend(i: Dictionary, see: Array) -> bool:
 	for q in b.waves: if pl.ground and absf(q.x - p.x) < 3.2 and (p.x - q.x) * q.d > 0: hop = 0.3
 	if k == "tell_stomp" and pl.ground and b.n(k) - see[2] - react < 0.10 and absf(d) < b.HW + 3.5: hop = 0.3      # near it there is no time to see the wave: he goes by the lifted wheels
 	return false
+## the red ring: out of it, or through it with a dash at the last moment
+func _away(i: Dictionary, see: Array, d: float) -> void:
+	var left: float = b.n("tell_shake") - see[2] - react; if threat != "shake": threat = "shake"; off = rng.randfn(0.0, react * 0.2)
+	i.x = -signf(d) if absf(d) > 0.2 else 1.0; i.hit = false; i.thread = pl.a != null and left > 0.25 and signf(pl.v.x) != signf(d); i.dash = left < 0.07 + off and pl.dash_ok and pl.a == null and pl.p.distance_to(Vector2(b.x, b.y + b.H * 0.6)) < b.N.shake_r + 2.2
 func _ground(i: Dictionary, see: Array) -> void:
 	var p: Vector2 = pl.p; var d: float = b.x - p.x; var k: String = see[0]; var gap: float = absf(d) - b.HW; var easy: bool = k in ["crash", "stagger", "reel"]
 	i.x = signf(d) if gap > 1.4 else 0.0
@@ -103,7 +107,7 @@ func _air(i: Dictionary, see: Array) -> void:
 	var low: bool = p.y < b.y + 4.0; var danger: bool = see[0] in ["charge", "tell_turn", "gore", "tail"] or see[0] in ["tell_charge", "tell_gore", "tell_tail"] and see[2] > 0.25
 	if see[0] in ["tell_gore", "gore", "tell_tail", "tail"] and absf(d) > 7: danger = false
 	var shake: bool = see[0] == "tell_shake"
-	if shake and absf(d) < 6: i.x = -signf(d) if absf(d) > 0.2 else 1.0; i.dash = pl.dash_ok and pl.a == null; i.thread = pl.a != null; return
+	if shake and absf(d) < 6: _away(i, see, d); return
 	if pl.a:
 		i.thread = true; i.x = signf(d); var n: Vector2 = p - pl.a.p
 		if danger and absf(d) < 9: i.y = 0.8

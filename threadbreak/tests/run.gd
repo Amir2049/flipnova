@@ -100,6 +100,10 @@ func blows() -> void:
 	var ids := heard(g, "swing").map(func(e): return e.id); ok(ids == ["lash", "twin", "cross"], "three presses on the beast: %s" % str(ids))
 	g = ring(-14); for k in 3: go(g, press({"hit_p": true})); go(g, press(), 34)
 	ids = heard(g, "swing").map(func(e): return e.id); ok(ids == ["lash", "lash", "lash"], "three presses in the air: no chain %s" % str(ids))
+	# the very same blow again and again gets weaker, another one makes it sharp again
+	g = ring(4.0); var pw := []
+	for q in ["air", "air", "air", "air", "orbit", "air"]: g[1].id = q; g[1].hit_t = 0.1; g[1].v = Vector2.ZERO; g[1].ground = false; h = g[2].hp; g[2].st = "crash"; g[2].stg = 0; g[1].flow = 0; g[1]._land(g[1].targets.call()[0], Vector2(g[1].p.x - 1, g[1].p.y), g[1].K.A[q], true); pw.append(h - g[2].hp)
+	ok(pw[3] < pw[0] * 0.7 and pw[5] > pw[0] * 0.95, "the same blow four times: %s, then another one, then it again: %.1f" % [str(pw.slice(0, 4).map(func(x): return snappedf(x, 0.1))), pw[5]])
 	# plates in front
 	g = ring(-4.0); h = g[2].hp; go(g, press({"hit_p": true})); go(g, press(), 30); var f1: float = h - g[2].hp; g = ring(4.0); g[1].face = -1.0; go(g, press({"hit_p": true})); go(g, press(), 30); var f2: float = h - g[2].hp; ok(f1 < f2 * 0.45, "light blows slip off its front (%.1f, from behind %.1f)" % [f1, f2])
 	# held: the heavy one. Missed, it holds him

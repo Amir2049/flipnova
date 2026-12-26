@@ -51,7 +51,7 @@ save('gold', mix((pluck(392, 0.7, 0.995, 1), 0.8, 0), (pluck(588, 0.7, 0.995, 1)
 k = t(0.4); save('zip', mix((np.sin(2 * np.pi * np.cumsum(180 + 1500 * k ** 1.3) / SR) * np.minimum(1, k * 30) * (1 - k / 0.4), 0.25, 0), (hp(noise(0.4), 900) * (k / 0.4) ** 2, 0.7, 0), (L('pyrano_whoosh/whoosh2_0.wav', 1.3), 0.8, 0)), 0.7, 0.45)
 save('sling', mix((L('rubberduck_bang/cannon_01.ogg', 1.5), 0.6, 0), (pluck(110, 0.5, 0.98, 1), 1, 0), (L('artisticdude_swishes/swish-7.wav', 0.8), 0.8, 0)), 0.8, 0.6)
 h = seam(sum(pluck(f, 3.0, 0.9998, 0.35) for f in (98, 98.7, 196.5)) , 0.8); h = lp(h, 900); save('hum', h / (np.sqrt(lp(h * h, 4)) + 0.05 * np.abs(h).max()), 0.5, None, True)
-w = noise(5.0); m = 0.7 + 0.3 * np.sin(2 * np.pi * t(5.0) * 0.4); save('wind', seam(hp(lp(w, 700), 120) * m, 1.0), 0.6, None, True)
+w = noise(5.0); m = 0.7 + 0.3 * np.sin(2 * np.pi * t(5.0) * 0.4); save('gale', seam(hp(lp(w, 700), 120) * m, 1.0), 0.6, None, True)
 # --- blows on metal
 D = ['starninjas_ding/ding.1.ogg', 'starninjas_ding/ding.2.ogg', 'starninjas_ding/ding.3.ogg']
 for i in range(4): save(f'hit_{i+1}', mix((L(f'starninjas_impact/impact.{[1,2,4,6][i]}.ogg', 1.0), 1, 0), (L(f'rubberduck_bfh/bfh1_hit_0{i+1}.ogg', 1.05), 0.7, 0), (L(D[i % 3], 0.7 + 0.08 * i), 0.22, 0)), 0.8, 0.5)
@@ -75,3 +75,15 @@ for at, g in ((1.6, 0.5), (4.9, 0.32)): c = clank[:int(2.4 * SR)] * np.linspace(
 save('place', seam(a + q, 0.6), 0.5, None, True)
 save('ui', L('kenney_iface/click_001.ogg'), 0.5); save('go', mix((L('rubberduck_bang/cannon_01.ogg', 0.8), 0.7, 0), (L('kenney_iface/confirmation_001.ogg'), 0.4, 0)), 0.7, 0.8)
 print(len(os.listdir(OUT)), 'sounds', sum(os.path.getsize(OUT + f) for f in os.listdir(OUT)) // 1024, 'kB')
+# --- the fight of 0.6: the signs and the new blows
+rng = np.random.default_rng(61)
+save('glint', mix((pluck(1244, 0.35, 0.990, 1), 0.7, 0), (pluck(1865, 0.30, 0.985, 1), 0.4, 0.01), (L('kenney_iface/glass_001.ogg', 1.5), 0.25, 0)), 0.55, 0.35)      # the ring starts to close: one clear ping
+save('guard', mix((L('starninjas_ding/ding.4.ogg', 0.85), 1, 0), (L('starninjas_ding/ding.2.ogg', 1.1), 0.6, 0.01), (L('starninjas_impact/impact.8.ogg', 0.9), 0.9, 0), (L('rubberduck_bang/bang_02.ogg', 1.1), 0.4, 0)), 0.9, 0.9)
+save('slip', mix((L('artisticdude_swishes/swish-9.wav', 0.6), 1, 0), (hp(noise(0.4), 2200) * env(int(0.4 * SR), 0.10, 0.09), 0.4, 0), (pluck(523, 0.5, 0.992, 0.8), 0.25, 0.05)), 0.7, 0.5)
+k = t(0.42); z = np.zeros(int(0.42 * SR))
+for i in range(9): j = int((0.42 * (1 - (1 - i / 9) ** 1.5)) * SR); c = hp(noise(0.03), 1800 + 200 * i) * env(int(0.03 * SR), 0.001, 0.006); z[j:j + len(c)] += c[:len(z) - j]
+save('wind', mix((z, 0.7, 0), (hp(noise(0.42), 500) * (k / 0.42) ** 2, 0.25, 0), (np.sin(2 * np.pi * np.cumsum(90 + 170 * k / 0.42) / SR) * (k / 0.42), 0.35, 0)), 0.6)      # the thread is wound: clicks that come faster
+save('wound', mix((pluck(196, 0.4, 0.985, 1), 1, 0), (pluck(784, 0.3, 0.985, 1), 0.4, 0), (L('kenney_iface/click_002.ogg', 0.8), 0.5, 0)), 0.7, 0.4)
+save('horns', mix((L('artisticdude_swishes/swish-7.wav', 0.55), 1, 0), (lp(noise(0.35), 500) * env(int(0.35 * SR), 0.05, 0.10), 0.9, 0), (L(D[0], 0.4), 0.2, 0.03)), 0.85, 0.5)
+save('tail', mix((L('artisticdude_swishes/swish-12.wav', 0.5), 1, 0), (L('rubberduck_100/gong_01.ogg', 1.6), 0.25, 0.10), (L('starninjas_impact/impact.9.ogg', 0.8), 0.8, 0.09)), 0.9, 0.6)
+save('trap', mix((pluck(147, 0.6, 0.990, 1), 1, 0.03), (pluck(294, 0.5, 0.990, 1), 0.5, 0.05), (L('kenney_iface/click_002.ogg', 0.6), 0.6, 0), (L('artisticdude_swishes/swish-2.wav', 1.2), 0.5, 0)), 0.75, 0.6)
