@@ -2,6 +2,7 @@ extends RefCounted
 # HE WHO SWINGS. All movement is worked out here, on a plane, in fixed steps of 1/120 s: no physics engine, so the same buttons always give the same flight.
 const T := preload("res://sim/tune.gd")
 const World := preload("res://sim/world.gd")
+const K := preload("res://sim/attacks.gd")
 var w: World
 var p := Vector2.ZERO           # the middle of the body
 var prev := Vector2.ZERO
@@ -28,13 +29,33 @@ var want := 0.0
 var taut := false
 var zip_t := 0.0
 var zip_d := Vector2.ZERO
-# hit
-var hit_t := -1.0               # -1 = not hitting
+# hit: the blow that is running, as data (sim/attacks.gd)
+var id := ""                    # "" = none
+var hit_t := -1.0               # since it began, -1 = not hitting
 var hit_dir := Vector2.RIGHT
-var hit_done := false
+var hit_done := false           # it has landed on the beast
 var hit_buf := 0.0
-var lit := 0.0                  # he has come off a thread: only then his blade cuts armour. Lasts until a moment after he lands
-var air_n := 0                  # hits since he last touched the floor
+var struck := {}                # what this one blow has touched already
+var serial := 0                 # every blow has its own number
+var last_id := ""; var last_t := 9.0; var last_hit := false      # the blow before: does the chain go on?
+var held := 0.0                 # how long HIT has been down
+var wind := -1.0                # winding up the heavy one, -1 = not
+var power := 0.0                # how far it was wound up, 0..1
+var rise_ok := true             # one rising blow until he touches the floor or a thread
+var lifts := 0                  # blows in the air that held him up
+var bounces := 0
+var fling := 0.0                # the slingshot still carries him
+var alone := 9.0                # s since HIT was pressed the last time
+var parry_t := 0.0
+var counter_t := 0.0
+var dash_n := 9.0               # s since the dash began
+var slipped := false
+var dbuf := 0.0
+var trap_cd := 0.0
+var flow := 0                   # different blows, one after the other, without being hit
+var flow_t := 0.0
+var fams := []
+var on_guard: Callable          # (why) -> void: the beast learns that its blow was met
 # health
 var hearts := T.HEARTS
 var safe := 0.0
@@ -45,10 +66,10 @@ var check := 0
 var deaths := 0
 var air_time := 0.0
 var targets: Callable           # () -> Array of {p, r, what}: what can be hit now (the boss gives it)
-var strike: Callable            # (what, dmg, dir, heavy) -> void
+var strike: Callable            # (what, blow, dir, at) -> void; blow = {id, dmg, stg, heavy, power}
 
 func spawn(at: Vector2) -> void:
-	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = T.HEARTS; dead = false; safe = 0.6; stun = 0.0; air_n = 0; hit_t = -1.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
+	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = T.HEARTS; dead = false; safe = 0.6; stun = 0.0; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
 func body() -> Rect2: return Rect2(p.x - T.HX, p.y - T.HY, T.HX * 2, T.HY * 2)
 func speed() -> float: return v.length()
 
@@ -57,22 +78,26 @@ func tick(i: Dictionary, dt: float) -> void:
 	prev = p
 	if dead: dead_t += dt; return
 	safe = maxf(0, safe - dt); stun = maxf(0, stun - dt); dash_cd = maxf(0, dash_cd - dt); drop_t = maxf(0, drop_t - dt)
-	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); hit_buf = 0.12 if i.hit_p else maxf(0, hit_buf - dt)
-	lit = 1.0 if a else (maxf(0, lit - dt * (3.0 if ground else 0.0)))
+	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); dbuf = 0.10 if i.dash_p else maxf(0, dbuf - dt); _hands(i, dt)
+	if ground and id != "bounce" or a: rise_ok = true; lifts = 0; bounces = 0
 	if i.thread_p: wish = true      # the button stays held: he catches as soon as there is something to catch
 	if not i.thread: tbuf = 0.0; wish = false
 	if ground: stood = p.y
 	var st := Vector2(i.x, i.y); if st.length() > 1.0: st = st.normalized()
 	if stun > 0.0: st = Vector2.ZERO
+	if i.get("trap_p", false) or i.thread_p and ground and st.y < -0.75: if _trap(): tbuf = 0.0; wish = false
 	if absf(st.x) > 0.25 and hit_t < 0: face = signf(st.x)
 	coyote = T.COYOTE if ground else maxf(0, coyote - dt); air_time = 0.0 if ground else air_time + dt
 	aim = _pick(st)
-	if a == null and (tbuf > 0 or wish) and stun <= 0 and aim != null and dash_t <= 0: _catch(aim)
+	if a == null and (tbuf > 0 and stun > 0 or (tbuf > 0 or wish) and stun <= 0) and aim != null and dash_t <= 0 and not _locked():
+		if stun > 0: stun = 0; w.emit("escape", {"p": p})      # hurt and thrown: a thread caught now saves him
+		_catch(aim)
 	if a and a.foe and not a.on: a = null; zip_t = 0
 	if a and zip_t <= 0 and (not i.thread or not a.on): _let_go(false)
-	if i.dash_p and stun <= 0: _dash(st)
-	if hit_buf > 0 and hit_t < 0 and stun <= 0: _hit(st)
-	if jbuf > 0 and stun <= 0:
+	if dbuf > 0 and stun <= 0 and not _locked() and _dash(st): dbuf = 0
+	if hit_buf > 0 and stun <= 0: _hit(st)
+	_wind(i, st, dt)
+	if jbuf > 0 and stun <= 0 and not _locked():
 		if a: _let_go(true); jbuf = 0
 		elif coyote > 0:
 			if ground and st.y < -0.6 and ground_s and ground_s.kind == "thin": drop_t = 0.22; ground = false; coyote = 0; jbuf = 0
@@ -82,6 +107,7 @@ func tick(i: Dictionary, dt: float) -> void:
 		dash_t -= dt; v = dash_v
 		if dash_t <= 0: v = dash_v * 0.62 if absf(dash_v.y) > 1 else Vector2(signf(dash_v.x) * maxf(T.RUN * 1.15, absf(dash_v.x) * 0.62), 0)
 	elif zip_t > 0: _zip(dt)
+	elif id == "sling" and not hit_done and hit_t < _up() + _d().f[1] * K.F and not ground: pass      # the stone flies straight
 	elif a: _swing(st, dt)
 	else: _free(st, i.jump, dt)
 	if v.length() > T.CAP + 5: v = v.normalized() * (T.CAP + 5)
@@ -93,7 +119,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	if p.y < w.kill_y: die("fall")
 
 func _free(st: Vector2, held: bool, dt: float) -> void:
-	var m := T.RUN; var x := v.x
+	var m := T.RUN * _slow(); var x := v.x
 	if absf(st.x) > 0.15:
 		var goal := st.x * m if ground else signf(st.x) * m * maxf(absf(st.x), 0.6)
 		if x * signf(goal) > absf(goal): x = move_toward(x, goal, (T.OVER_GROUND if ground else T.OVER_AIR) * dt)      # faster than he can run: keep it
@@ -106,13 +132,15 @@ func _free(st: Vector2, held: bool, dt: float) -> void:
 	var fast := st.y < -0.6
 	v.y = maxf(v.y - T.GRAV * (T.FALL if v.y < 0 else 1.0) * (1.35 if fast else 1.0) * dt, -(T.FAST_FALL if fast else T.MAX_FALL))
 func _jump() -> void: v.y = T.JUMP; jumping = true; ground = false; coyote = 0; jbuf = 0; w.emit("jump", {"p": p})
-func _dash(st: Vector2) -> void:
+func _dash(st: Vector2) -> bool:
 	if a:
-		zip_t = T.ZIP_T; w.emit("zip", {"p": p, "to": a.p}); dash_ok = true; return
-	if dash_cd > 0 or not dash_ok: return
+		if zip_t <= 0: zip_t = T.ZIP_T; w.emit("zip", {"p": p, "to": a.p}); dash_ok = true
+		return true
+	if dash_cd > 0 or not dash_ok: return false
 	var d := st if st.length() > 0.35 else Vector2(face, 0); d = d.normalized(); if absf(d.y) < 0.35: d = Vector2(signf(d.x), 0)
 	if ground and d.y < 0: d = Vector2(face, 0)
-	dash_v = d * maxf(T.DASH, minf(v.dot(d), T.CAP)); dash_t = T.DASH_T; dash_cd = T.DASH_REST + T.DASH_T; dash_ok = ground; ground = false; w.emit("dash", {"p": p, "d": d})
+	dash_v = d * maxf(T.DASH, minf(v.dot(d), T.CAP)); dash_t = T.DASH_T; dash_cd = T.DASH_REST + T.DASH_T; dash_ok = ground; ground = false; dash_n = 0.0; slipped = false; if hit_t >= 0: _end()
+	w.emit("dash", {"p": p, "d": d}); return true
 
 # ------------------------------------------------------------------ the thread
 ## the anchor he means: near, in front of him or where the stick points, with nothing between
@@ -161,45 +189,135 @@ func _zip(dt: float) -> void:
 	if d.length() < 1.5 or zip_t <= 0:
 		var q := a; a = null; zip_t = 0; q.cool = 0.4; taut = false; v = zip_d * T.ZIP * 0.86; if v.y > 0: v.y = maxf(v.y, 9.0)
 		if q.foe: q.cool = T.FOE_REST; v = Vector2(maxf(absf(v.x), T.FOE_V), maxf(v.y, 6.0)); w.emit("past", {"p": p})
-		dash_ok = true; w.emit("sling", {"p": p, "speed": v.length()})
+		dash_ok = true; fling = K.FLING; w.emit("sling", {"p": p, "speed": v.length()})
 
 # ------------------------------------------------------------------ hitting
+func _hands(i: Dictionary, dt: float) -> void:
+	parry_t = maxf(0, parry_t - dt); counter_t = maxf(0, counter_t - dt); fling = maxf(0, fling - dt) if not ground else 0.0; trap_cd = maxf(0, trap_cd - dt); dash_n += dt; last_t += dt
+	flow_t = maxf(0, flow_t - dt); if flow_t <= 0 and flow > 0: flow -= 1; flow_t = 0.6
+	if i.hit_p:
+		if alone > K.FRESH and stun <= 0: parry_t = K.PARRY
+		alone = 0.0; held = 0.0; hit_buf = 0.12
+	else: alone += dt; hit_buf = maxf(0, hit_buf - dt) if hit_t < 0 else hit_buf      # pressed while a blow still runs: it waits for the end of it, once
+	held = held + dt if i.get("hit", false) else 0.0
+	if i.get("heavy_p", false) and _may("heavy") and stun <= 0: _begin("heavy", _aim(Vector2.ZERO, 4.0)); power = 0.0
+func _d() -> Dictionary: return K.A[id]
+func _up() -> float: return (_d().f[0] * (1.0 - 0.6 * power) if id == "heavy" else float(_d().f[0])) * K.F
+func _whole() -> float: return _up() + (_d().f[1] + _d().f[2]) * K.F
+## a heavy blow that missed holds him until it is over; one that landed lets go a little later
+func _locked() -> bool:
+	if hit_t < 0 or not _d().has("lock"): return false
+	return hit_t < _up() + _d().late * K.F if hit_done else true
+## may the next blow begin? The same one again only when the arm is back; another kind sooner, if this one landed: that is where being inventive is faster than hammering
+func _may(k := "") -> bool:
+	if hit_t < 0: return true
+	if _locked(): return false
+	return hit_t > _whole() or hit_done and k != id and hit_t > _up() + K.INTO
+func _slow() -> float: return 0.4 if wind >= 0 and ground else _d().keep if hit_t >= 0 and ground else 1.0
+func _end() -> void:
+	if hit_t >= 0: last_id = id; last_hit = hit_done; last_t = 0.0
+	id = ""; hit_t = -1.0
+func _calm() -> void: id = ""; hit_t = -1.0; hit_buf = 0; wind = -1; held = 0; power = 0; flow = 0; flow_t = 0; fams.clear(); parry_t = 0; counter_t = 0; rise_ok = true; lifts = 0; bounces = 0
+## HIT held: the thread is wound round his arm; let go = the heavy one
+func _wind(i: Dictionary, st: Vector2, dt: float) -> void:
+	if stun > 0: wind = -1; return
+	if wind < 0:
+		if held > K.HOLD and _may("heavy"): _end(); wind = 0.0; w.emit("wind", {"p": p})
+		return
+	var was := wind; wind += dt; if was < K.FULL and wind >= K.FULL: w.emit("wound", {"p": p})
+	if not i.get("hit", false): var full := clampf(wind / K.FULL, 0, 1); wind = -1; power = full; _begin("heavy", _aim(st, 4.4)); power = full
 func _hit(st: Vector2) -> void:
-	hit_buf = 0; hit_t = 0; hit_done = false; var d := Vector2(face, 0)
-	if absf(st.y) > 0.6 and absf(st.y) > absf(st.x): d = Vector2(0, signf(st.y)); if ground and d.y < 0: d = Vector2(face, 0)
-	var bl := T.H_REACH + 1.4      # he means what is near: a thumb on glass cannot aim
+	if wind >= 0: hit_buf = 0; return
+	var k := "air"; var d := _aim(st, T.H_REACH + 1.4)
+	if counter_t > 0: k = "counter"; d = _aim(Vector2.ZERO, 6.5)
+	elif a and a.boss: k = "grapple"
+	elif fling > 0: k = "sling"; d = _aim(Vector2.ZERO, K.STONE); d = v.normalized() if d == Vector2(face, 0) else d
+	elif a: k = "orbit"
+	elif not ground and (st.y < -0.6 or st.length() < 0.3 and d.y < -0.8): k = "bounce"; d = Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)
+	elif st.y > 0.6 and (ground or rise_ok): k = "rise"; d = Vector2(face * 0.45, 1.0).normalized()
+	elif ground:
+		k = "lash"; var was := id if hit_t >= 0 else last_id; var ok := hit_done if hit_t >= 0 else last_hit and last_t < K.GRACE
+		if ok and K.A.has(was) and K.A[was].has("next"): k = K.A[was].next
+	if _may(k): hit_buf = 0; _begin(k, d)
+func _begin(k: String, d: Vector2) -> void:
+	if hit_t >= 0: _end()
+	id = k; hit_t = 0.0; hit_done = false; struck = {}; serial += 1; hit_dir = d; power = 0.0; if absf(d.x) > 0.3: face = signf(d.x)
+	match k:
+		"counter": counter_t = 0; if absf(d.x) > 0.2 and a == null: v.x = d.x * 15.0
+		"rise": v.y = 14.0 if ground else maxf(v.y, 11.5); rise_ok = false; ground = false; coyote = 0; jumping = false
+		"bounce": v.y = minf(v.y, -15.0); if absf(d.x) > 0.3: v.x = signf(d.x) * maxf(absf(v.x), 13.0)
+		"grapple": zip_t = T.ZIP_T; w.emit("zip", {"p": p, "to": a.p})
+		"sling": fling = 0; v = d * maxf(v.length(), T.ZIP); jumping = false      # he is the stone: straight at it
+	w.emit("swing", {"p": p, "d": d, "id": k, "n": serial})
+## where he means: the stick, or what is near (a thumb on glass cannot aim)
+func _aim(st: Vector2, far: float) -> Vector2:
+	var d := Vector2(face, 0); if absf(st.y) > 0.6 and absf(st.y) > absf(st.x): return Vector2(0, signf(st.y)) if not ground or st.y > 0 else d
+	var bl := far
 	for t in (targets.call() if targets.is_valid() else []):
-		var q := _near(t.r); var l := q.distance_to(p)
-		if l < bl: bl = l; d = (q - p).normalized() if l > 0.05 else (Vector2(0, -1) if not ground else d)
-	hit_dir = d; if absf(d.x) > 0.3: face = signf(d.x)
-	w.emit("swing", {"p": p, "d": d})
+		var q := _near(t.r); var l := q.distance_to(p); if l >= bl: continue
+		var to := (q - p).normalized() if l > 0.05 else (Vector2(0, -1) if not ground else d); if absf(st.x) > 0.5 and to.x * st.x < -0.5: continue      # he points the other way: he means it
+		bl = l; d = to
+	return d
 func _near(r: Rect2) -> Vector2: return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
 func _strike(dt: float) -> void:
 	if hit_t < 0: return
-	hit_t += dt
-	if not hit_done and hit_t > T.H_START and hit_t < T.H_START + T.H_ACT:
+	var o := _d(); if id == "grapple" and zip_t > 0 and hit_t >= _up() - 0.01 and not hit_done and a and a.p.distance_to(p) > 2.2: return      # the thread pulls him in first
+	hit_t += dt; var up := _up()
+	if hit_t > up and hit_t < up + o.f[1] * K.F:
 		for g in w.solids: if g.kind == "gate" and g.on and g.r.grow(T.H_REACH * 0.7).has_point(p): _smash(g)
 		for t in (targets.call() if targets.is_valid() else []):
-			var q := _near(t.r); if q.distance_to(p) > T.H_REACH: continue
-			if q.distance_to(p) > 0.6 and (q - p).normalized().dot(hit_dir) < 0.35: continue
-			hit_done = true; var sp := speed(); var k := 1.0 + T.AIR_K * mini(air_n, T.AIR_MAX); var dmg := (T.DMG + sp * T.DMG_V) * k
-			if not ground: air_n += 1
-			strike.call(t.what, dmg, hit_dir, sp > 15, q)
-			dash_ok = true
-			if a == null and t.what is String and not ground:
-				if hit_dir.y < -0.25: v.y = T.POGO; v.x *= 0.9
-				else: v.y = maxf(v.y, 7.5)
-			break
-	if hit_t > T.H_START + T.H_ACT + T.H_REST: hit_t = -1
+			var main: bool = t.what is String; var key = "beast" if main else t.what; if struck.has(key): continue
+			var q := _near(t.r); var l := q.distance_to(p); if l > o.reach or l > 0.6 and (q - p).normalized().dot(hit_dir) < o.cone: continue
+			if l > 0.3 and w.blocked(p, q): continue
+			struck[key] = true; _land(t, q, o, main)
+			if hit_t < 0: return      # the beast threw him off in the same moment
+	if hit_t > _whole(): _end()
+## the blow lands: how strong, and what it does to him
+func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
+	var n := (q - p).normalized() if q.distance_to(p) > 0.05 else hit_dir; var rel: Vector2 = v - t.get("v", Vector2.ZERO); var to := rel.dot(n)
+	var eff := 0.0 if to < -2.0 else maxf(to, rel.length() * K.SIDE); var k := 1.0 + K.SPEED * clampf(eff / T.CAP, 0, 1)      # speed is strength, but not speed away from it
+	k *= 1.0 + K.FLOW * flow; var dmg: float = o.dmg * k * lerpf(1.0, K.FULL_DMG, power); var stg: float = o.stg * lerpf(1.0, K.FULL_STG, power)
+	if id == "bounce": dmg *= maxf(0.4, 1.0 - 0.2 * bounces)      # hopping on one spot gives less every time
+	strike.call(t.what, {"id": id, "dmg": dmg, "stg": stg, "most": o.dmg * K.FULL_DMG * K.MOST, "heavy": o.has("heavy"), "power": power, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
+	if not main: _feed("bolt"); return
+	if hit_t < 0: return
+	hit_done = true; dash_ok = true; _feed(o.fam)
+	match id:
+		"bounce": v.y = T.POGO * maxf(0.6, 1.0 - 0.12 * bounces); v.x *= 0.9; bounces += 1
+		"sling": v = Vector2(-signf(v.x) * 5.0, 14.0); dash_t = 0
+		"grapple": var h := a; a = null; zip_t = 0; if h: h.cool = 1.2
+		"cross": if ground: v.x = -face * 3.0
+		"counter": if a == null: v = Vector2(-hit_dir.x * 3.0, maxf(v.y, 9.0)); ground = false
+		"heavy": if not ground and a == null: v.y = maxf(v.y, 6.0)
+		"air": if a == null: v.y = maxf(v.y, K.LIFT[mini(lifts, 3)]); lifts += 1
+	if id == "grapple": v = Vector2(v.x * 0.35, 13.5)
+	if v.y > 2.0: ground = false
+## another kind of blow than the last two: the flow grows
+func _feed(fam: String) -> void:
+	flow_t = K.FLOW_T; if fam in fams: return
+	fams.append(fam); if fams.size() > 2: fams.pop_front()
+	flow = mini(flow + 1, K.FLOW_MAX)
+func _trap() -> bool:
+	if not ground or trap_cd > 0 or stun > 0 or not targets.is_valid(): return false
+	trap_cd = K.TRAP_REST; w.trap = {"x": p.x + face * 0.9, "y": p.y - T.HY, "t": K.TRAP_T}; w.emit("trap", {"p": Vector2(w.trap.x, w.trap.y)}); return true
 func _smash(g: World.Solid) -> void: g.on = false; w.emit("smash", {"s": g, "p": p, "v": v})
 
 # ------------------------------------------------------------------ hurt
 func hurt(from: Vector2, why: String) -> bool:
-	if safe > 0 or dead or dash_t > 0: return false
-	hearts -= 1; safe = T.SAFE_T; air_n = 0; if a: a.cool = 0.3; a = null; zip_t = 0
-	v = Vector2(signf(p.x - from.x) * 9.0 if absf(p.x - from.x) > 0.01 else -face * 9.0, 11.0); stun = 0.22; ground = false; hit_t = -1; dash_ok = true; w.emit("hurt", {"p": p, "why": why, "left": hearts})
+	if safe > 0 or dead: return false
+	if dash_t > 0:
+		if dash_n <= K.SLIP and not slipped and why in K.SLIPPED: slipped = true; _gift("slip"); w.emit("slip", {"p": p, "why": why})
+		return false
+	if parry_t > 0 and why in K.GUARDED: _guard(from, why); return false
+	hearts -= 1; safe = T.SAFE_T; _calm(); tbuf = 0; if a: a.cool = 0.3; a = null; zip_t = 0
+	v = Vector2(signf(p.x - from.x) * 9.0 if absf(p.x - from.x) > 0.01 else -face * 9.0, 11.0); stun = 0.22; ground = false; dash_ok = true; w.emit("hurt", {"p": p, "why": why, "left": hearts})
 	if hearts <= 0: die(why)
 	return true
+## what a well timed defence gives: a moment for the counter, the dash back, flow
+func _gift(fam: String) -> void: counter_t = K.COUNTER; dash_ok = true; dash_cd = 0; _feed(fam)
+func _guard(from: Vector2, why: String) -> void:
+	parry_t = 0; safe = maxf(safe, 0.45); _end(); wind = -1; held = 0; face = signf(from.x - p.x) if absf(from.x - p.x) > 0.01 else face; v = Vector2(-face * 7.0, maxf(v.y, 0.0)); _gift("guard")
+	w.emit("guard", {"p": p + Vector2(face * 0.8, 0.2), "why": why}); if on_guard.is_valid(): on_guard.call(why)
 func die(why: String) -> void:
 	if dead: return
 	dead = true; dead_t = 0; deaths += 1; a = null; w.emit("die", {"p": p, "why": why})
@@ -210,7 +328,7 @@ func _move(d: Vector2) -> void:
 	for k in n: _step(d / n)
 	if ground:
 		if not was: w.emit("land", {"p": p, "speed": air_time})
-		dash_ok = true; air_n = 0
+		dash_ok = true
 func _step(d: Vector2) -> void:
 	p.x += d.x
 	for s in w.solids:

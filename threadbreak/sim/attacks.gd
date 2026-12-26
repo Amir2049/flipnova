@@ -1,0 +1,51 @@
+extends RefCounted
+# EVERY BLOW AS DATA. Times are frames of 1/60 s, whatever the rules or the screen run at: wind up, live, recover, and how long the picture stands still when it lands.
+# One button. Which blow it is comes from what he is doing: on the floor, in the air, on the thread, thrown by it, stick up or down, held, or right after a parry.
+#   dmg, stg   what it takes from the beast's life and from its balance          reach, cone   how far, how wide (cosine) in front of the blade
+#   keep       share of his running speed on the floor while he strikes          fam           blows of one family do not feed the flow twice
+#   lock       a miss costs the whole recovery: no dash, jump or thread out of it   late       frames after a hit until he may leave a locked blow
+#   heavy      cuts through the plates in front and breaks the beast off when it aims to spit
+const F := 1.0 / 60.0
+const A := {
+	"lash": {"f": [4, 3, 8], "stop": 2, "dmg": 10.0, "stg": 4.0, "reach": 2.7, "cone": 0.35, "keep": 0.8, "fam": "lash", "next": "twin"},
+	"twin": {"f": [5, 4, 10], "stop": 2, "dmg": 11.0, "stg": 5.0, "reach": 2.8, "cone": 0.35, "keep": 0.7, "fam": "lash", "next": "cross"},
+	"cross": {"f": [7, 5, 13], "stop": 4, "dmg": 18.0, "stg": 10.0, "reach": 3.0, "cone": 0.2, "keep": 0.4, "fam": "cross"},
+	"heavy": {"f": [14, 5, 20], "stop": 5, "dmg": 24.0, "stg": 18.0, "reach": 3.2, "cone": 0.1, "keep": 0.2, "fam": "heavy", "lock": true, "late": 8, "heavy": true},
+	"rise": {"f": [6, 5, 12], "stop": 3, "dmg": 12.0, "stg": 7.0, "reach": 2.7, "cone": 0.0, "keep": 1.0, "fam": "rise"},
+	"air": {"f": [4, 5, 7], "stop": 2, "dmg": 12.0, "stg": 6.0, "reach": 2.7, "cone": 0.3, "keep": 1.0, "fam": "air"},
+	"orbit": {"f": [4, 8, 8], "stop": 3, "dmg": 13.0, "stg": 6.0, "reach": 3.0, "cone": -0.2, "keep": 1.0, "fam": "orbit"},
+	"bounce": {"f": [5, 6, 10], "stop": 3, "dmg": 9.0, "stg": 6.0, "reach": 2.3, "cone": 0.3, "keep": 1.0, "fam": "bounce"},
+	"grapple": {"f": [6, 5, 12], "stop": 4, "dmg": 18.0, "stg": 12.0, "reach": 3.0, "cone": -0.4, "keep": 1.0, "fam": "grapple"},
+	"sling": {"f": [4, 18, 16], "stop": 5, "dmg": 30.0, "stg": 30.0, "reach": 2.7, "cone": -0.2, "keep": 1.0, "fam": "sling", "heavy": true},
+	"counter": {"f": [3, 5, 10], "stop": 5, "dmg": 22.0, "stg": 25.0, "reach": 3.4, "cone": -0.2, "keep": 1.0, "fam": "counter", "heavy": true},
+}
+const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN"}
+# --- how strength adds up:  dmg * (1 + SPEED * speed towards it) * (1 + FLOW * flow) * weak point, never more than MOST
+const SPEED := 0.5
+const SIDE := 0.6            # flying past counts this much of the speed; flying away counts nothing
+const FLOW := 0.05
+const FLOW_MAX := 6          # a new kind of blow feeds it, the same one again does not
+const FLOW_T := 3.2
+const WEAK := 1.5
+const MOST := 2.4
+# --- holding the button winds up the heavy one
+const HOLD := 0.17
+const FULL := 0.42
+const FULL_DMG := 1.5
+const FULL_STG := 1.6
+const INTO := 0.09           # s after a blow has landed until another kind may follow
+const GRACE := 0.30          # so long after a blow the next press still goes on with the chain
+# --- defence
+const PARRY := 0.133         # HIT so short before the horns arrive
+const FRESH := 0.35          # and only if the button had been left alone that long: hammering never parries
+const SLIP := 0.11           # DASH so short before anything arrives
+const COUNTER := 0.50        # after either, HIT is the counter
+const GUARDED := ["charge", "gore", "tail"]      # what a blade can meet; waves, fire and the shaking off cannot be met
+const SLIPPED := ["charge", "gore", "tail", "wave", "bolt", "shake"]
+# --- the trap: DOWN + THREAD on the floor
+const TRAP_T := 9.0
+const TRAP_REST := 9.0
+const TRAP_W := 1.5
+const FLING := 0.6           # so long after the slingshot HIT still carries it
+const STONE := 8.5           # and so far away it still finds the beast
+const LIFT := [7.5, 6.5, 4.0, 0.0]      # what a blow in the air holds him up by, less every time until he touches the floor or a thread

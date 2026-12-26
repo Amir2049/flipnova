@@ -23,6 +23,8 @@ func _init() -> void:
 	if part == "pieces": pieces(int(args[1]), int(args[2]))
 	if part == "races": races(int(args[1]), int(args[2]))
 	if part == "lazy": masher(args[1], int(args[2]))
+	if part == "styles": styles(int(args[1]) if args.size() > 1 else 6, float(args[2]) if args.size() > 2 else 0.2, args[3] if args.size() > 3 else "")
+	if part == "blows": blows()
 	if part == "clumsy": clumsy(float(args[1]), int(args[2]))
 	print("%s: %d of %d passed" % [part, n - fails, n]); quit(1 if fails else 0)
 func clumsy(late: float, runs: int) -> void:
@@ -83,6 +85,94 @@ func races(from: int, to: int) -> void:
 			if r.lanes[1].time > 0: t1.append(r.lanes[1].time)
 		var m := func(a: Array) -> float: return a.reduce(func(x, y): return x + y, 0.0) / maxf(1, a.size())
 		print("     %s: unsteady hands won %d of %d, his %.1f s, rival %.1f s, %.1f lead changes and %.1f grabs a race" % [lv, won, to - from, m.call(t0), m.call(t1), float(lead) / (to - from), float(used) / (to - from)])
+## a beast that stands still in front of him, for the blows one by one
+func ring(at := -5.0, far := 60.0) -> Array:
+	var w := World.new(); w.build(); var p := Player.new(); p.w = w; var b := Boss.new(); b.setup(w, p, 1); b.x = 195.0; b.on = true; b.st = "still"; p.spawn(Vector2(195.0 + at, 4)); p.safe = 0; b.face = -1.0; return [w, p, b]
+func go(g: Array, i: Dictionary, s := 1) -> void: for k in s: g[1].tick(i, T.DT); g[2].tick(T.DT); i.jump_p = false; i.hit_p = false; i.thread_p = false; i.dash_p = false
+func heard(g: Array, type: String) -> Array: return g[0].events.filter(func(e): return e.type == type)
+const KK := preload("res://sim/attacks.gd")
+func blows() -> void:
+	# the frames of every blow are what the table says, and one blow counts once
+	var g := ring(4.3); g[1].face = -1.0; g[2].face = -1.0; var h: float = g[2].hp; go(g, press({"hit_p": true})); var first := -1.0; var t := T.DT; while g[1].hit_t >= 0 and t < 1: go(g, press()); t += T.DT; if first < 0 and g[2].hp < h: first = t
+	ok(absf(first - 4 / 60.0) < 0.02 and absf(t - 15 / 60.0) < 0.02, "a lash lands after %.3f s and is over after %.3f s" % [first, t]); ok(heard(g, "boss_hit").size() == 1, "one blow, one hit (behind it, %.1f)" % (h - g[2].hp))
+	# the chain
+	g = ring(4.3); g[1].face = -1.0; for k in 3: go(g, press({"hit_p": true})); go(g, press(), 28)
+	var ids := heard(g, "swing").map(func(e): return e.id); ok(ids == ["lash", "twin", "cross"], "three presses on the beast: %s" % str(ids))
+	g = ring(-14); for k in 3: go(g, press({"hit_p": true})); go(g, press(), 34)
+	ids = heard(g, "swing").map(func(e): return e.id); ok(ids == ["lash", "lash", "lash"], "three presses in the air: no chain %s" % str(ids))
+	# plates in front
+	g = ring(-4.0); h = g[2].hp; go(g, press({"hit_p": true})); go(g, press(), 30); var f1: float = h - g[2].hp; g = ring(4.0); g[1].face = -1.0; go(g, press({"hit_p": true})); go(g, press(), 30); var f2: float = h - g[2].hp; ok(f1 < f2 * 0.45, "light blows slip off its front (%.1f, from behind %.1f)" % [f1, f2])
+	# held: the heavy one. Missed, it holds him
+	g = ring(-4.0); go(g, press({"hit": true, "hit_p": true})); go(g, press({"hit": true}), 100); go(g, press(), 60); ids = heard(g, "swing").map(func(e): return e.id); ok(ids == ["lash", "heavy"], "held and let go: %s" % str(ids)); ok(h - g[2].hp > 34, "a full heavy blow cuts through the plates (%.1f)" % (h - g[2].hp))
+	g = ring(-14); go(g, press({"hit": true, "hit_p": true})); go(g, press({"hit": true}), 100); go(g, press(), 20); go(g, press({"dash_p": true})); ok(g[1].dash_t <= 0, "a heavy blow into nothing: no dash out of it"); go(g, press(), 60); ok(g[1].hit_t < 0, "and it ends")
+	g = ring(4.0); g[1].face = -1.0; go(g, press({"hit": true, "hit_p": true})); go(g, press({"hit": true}), 100); go(g, press(), 30); go(g, press({"dash_p": true})); go(g, press()); ok(g[1].dash_t > 0, "a heavy blow that landed lets him go")
+	# up and down
+	g = ring(4.0); go(g, press({"y": 1.0, "hit_p": true})); go(g, press({"y": 1.0}), 30); ok(g[1].p.y > 6.0 and heard(g, "swing")[0].id == "rise", "up + HIT lifts him (%.1f m)" % (g[1].p.y - 4.72))
+	g = ring(0); g[1].p = Vector2(195, 10.5); g[1].ground = false; go(g, press({"y": -1.0, "hit_p": true})); go(g, press({"y": -1.0}), 50); ok(heard(g, "swing")[0].id == "bounce" and heard(g, "boss_hit").size() == 1 and g[1].p.y > 8.5, "down + HIT bounces off its back (%.1f m)" % (g[1].p.y - 7.7))
+	g = ring(0); g[1].p = Vector2(195, 10.5); g[1].ground = false; var r0 := []; var air := 0.0
+	for q in 2400:
+		air += T.DT; var n0 := heard(g, "boss_hit").size(); go(g, press({"y": -1.0, "hit_p": g[1].v.y < 0 and g[1].p.y < 10.0 and g[1].hit_t < 0})); if heard(g, "boss_hit").size() > n0: r0.append(snappedf(g[1].v.y, 0.1))
+		if g[1].ground and g[1].id != "bounce" or r0.size() > 12: break
+	ok(r0.size() >= 2 and r0[-1] < r0[0] and r0.size() < 12, "every bounce after another is lower %s, he is down after %.1f s" % [str(r0), air])
+	# parry: pressed just before the horns, not long before, not by hammering
+	for q in [[0.05, true], [0.11, true], [0.20, false]]: g = ring(-4.6); g[2].st = "tell_gore"; g[2].t = g[2].n("tell_gore") - q[0]; g[1].alone = 9.0; go(g, press({"hit_p": true})); go(g, press(), 40); ok((heard(g, "guard").size() == 1) == q[1] and (g[1].hearts == T.HEARTS) == q[1], "HIT %.2f s before the horns: %s" % [q[0], "met" if q[1] else "too early"])
+	g = ring(-4.6); g[2].st = "tell_gore"; g[2].t = 0.0; for k in 90: go(g, press({"hit_p": k % 12 == 0}))
+	ok(heard(g, "guard").is_empty() and g[1].hearts < T.HEARTS, "hammering does not parry")
+	g = ring(-12); g[2].st = "charge"; g[2].t = 0.3; g[2].vx = -17; var k := 0; while g[1].p.x - g[2].x < -g[2].HW - 1.7 and k < 200: k += 1; go(g, press())
+	go(g, press({"hit_p": true})); go(g, press(), 20); ok(heard(g, "guard").size() == 1 and g[2].st == "reel", "a charge can be met too"); go(g, press({"hit_p": true})); go(g, press(), 20); ids = heard(g, "swing").map(func(e): return e.id); ok(ids[-1] == "counter" and g[2].stg > 45, "after it HIT is the counter, balance %.0f" % g[2].stg)
+	# slip
+	g = ring(-4.6); g[2].st = "tell_gore"; g[2].t = g[2].n("tell_gore") - 0.06; go(g, press({"x": 1.0, "dash_p": true})); go(g, press(), 30); ok(heard(g, "slip").size() == 1 and g[1].hearts == T.HEARTS, "a dash at the last moment is seen as one")
+	# trap
+	g = ring(-14); go(g, press({"y": -1.0, "thread": true, "thread_p": true})); ok(not g[0].trap.is_empty() and g[1].a == null, "down + THREAD strings a trap"); g[1].p = Vector2(177, 9); g[2].st = "charge"; g[2].vx = -15; for q in 80: g[2].tick(T.DT); if g[2].st == "reel": break
+	ok(g[2].st == "reel" and g[2].stg > 30, "the beast falls over it (balance %.0f)" % g[2].stg)
+	# balance
+	g = ring(-9); g[2]._shove(99); g[2]._shove(5); ok(g[2].st == "stagger", "at 100 it falls"); go(g, press(), int(g[2].N.down * 120) + 4); g[2].st = "still"; g[2]._shove(50); ok(absf(g[2].stg - 17.5) < 0.1, "when it is up again it is steadier (%.1f of 50)" % g[2].stg)
+	# strength
+	var most := 0.0; for z in KK.A: most = maxf(most, KK.A[z].dmg * KK.FULL_DMG * KK.MOST)
+	g = ring(4.0); g[1].v = Vector2(24, 0); g[1].face = -1.0; h = g[2].hp; g[1]._begin("lash", Vector2.LEFT); g[1]._land({"what": "body", "v": Vector2.ZERO}, Vector2(197.7, 5), KK.A.lash, true); ok(absf(h - g[2].hp - 10.0) < 0.1, "flying away from it makes no blow stronger (%.1f)" % (h - g[2].hp))
+	# no way to stay up for ever by hitting
+	g = ring(4.6); g[1].p = Vector2(199.6, 6.5); g[1].ground = false; g[1].face = -1.0; var up := 0.0; for q in 1200: g[2].hp = 900; go(g, press({"hit_p": q % 24 == 0})); up += T.DT; if g[1].ground: break
+	ok(up > 0.5 and up < 4.0, "hitting alone does not keep him in the air (%.1f s)" % up)
+	# a thread out of a fall
+	g = ring(-8); g[0].solids[0].on = true; g[1].p = Vector2(188, 8); g[1].hurt(Vector2(189, 8), "gore"); go(g, press(), 6); go(g, press({"thread": true, "thread_p": true}), 3); ok(g[1].a != null, "hurt and thrown, a thread still catches him")
+## the ways to fight side by side: who wins, how long, with what, how long nothing happens
+func styles(count: int, late: float, only := "") -> void:
+	var res := {}
+	for kind in (["air", "ground", "thread", "mix", "masher", "camper", "waiter", "hopper"] if only == "" else only.split(",")):
+		var won := 0; var len := 0.0; var left := 0; var all := 0.0; var by := {}; var why := {}; var gaps := []; var used := {}; var g_ := 0; var s_ := 0; var f_ := 0; var tr := 0; var open_t := 0.0; var fl := 0.0; var beast := 0.0
+		for k in count:
+			var g := make(); var w = g[0]; var p = g[1]; var b := Boss.new(); b.setup(w, p, k + 1); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = late; pi.rng.seed = k + 1; pi.style = kind if kind in ["air", "ground", "thread", "mix"] else "ground"; p.spawn(Vector2(177, 4)); var t := 0.0; var rng := RandomNumberGenerator.new(); rng.seed = k + 1; var hits := 0.0; var jump := 0.0; var last := 0.0
+			while t < 180 and not p.dead and b.hp > 0:
+				var i := press()
+				if kind == "hopper":      # stays over its back and does nothing but bounce
+					var dd: float = b.x - p.p.x; i.x = clampf(dd, -1, 1) if absf(dd) > 0.3 else 0.0; if p.ground: i.jump_p = absf(dd) < 6 and int(t * 120) % 20 == 0; i.jump = true
+					if not p.ground: i.jump = true; i.y = -1.0 if absf(dd) < 2.6 and p.p.y > b.y + b.H else 0.0; i.hit_p = i.y < 0 and p.v.y < 0 and p.hit_t < 0; i.thread = absf(dd) > 3.0 or p.p.y < b.y + 5; i.thread_p = i.thread and int(t * 120) % 12 == 0
+				elif kind in ["masher", "camper"]:
+					hits -= T.DT; jump -= T.DT; i.x = signf(b.x - p.p.x) if kind == "masher" else -1.0
+					if hits <= 0: hits = 0.12 + rng.randf() * 0.12; i.hit_p = true
+					if jump <= 0 and kind == "masher": jump = 0.35 + rng.randf() * 0.4; i.jump_p = true
+					i.jump = jump > 0.15
+				else:
+					i = pi.input(T.DT)
+					if kind == "waiter" and not b.open(): i.hit = false; i.hit_p = false      # does nothing until it lies open
+				p.tick(i, T.DT); b.tick(T.DT); w.tick(T.DT); t += T.DT; if b.open(): open_t += T.DT
+				fl += p.flow * T.DT
+				for e in w.events:
+					if e.type == "boss_hit" and e.why not in ["crash"] or e.type == "clank": gaps.append(t - last); last = t
+					elif e.type == "swing": used[e.id] = used.get(e.id, 0) + 1
+					elif e.type == "guard": g_ += 1
+					elif e.type == "slip": s_ += 1
+					elif e.type == "fall": f_ += 1
+					elif e.type == "trip": tr += 1
+					elif e.type == "hurt": why[e.why] = why.get(e.why, 0) + 1
+				w.events.clear()
+			all += t; if b.hp <= 0: won += 1; len += t; left += p.hearts
+			beast += b.hp; for z in b.hitby: by[z] = by.get(z, 0) + int(b.hitby[z])
+		gaps.sort(); var tot := 0.0; for z in by: tot += by[z]
+		for z in by: by[z] = int(round(100.0 * by[z] / maxf(1, tot)))
+		var G := func(q: float) -> float: return gaps[int((gaps.size() - 1) * q)] if gaps.size() else 0.0
+		res[kind] = won; print("     %-7s won %d of %d, %.0f s a win, hearts %.1f, beast had %d left | %.0f blows a minute, between them %.1f s, one in ten over %.1f, longest %.1f | parry %.1f slip %.1f fall %.1f trip %.1f a fight, flow %.1f, open %.0f %% | hurt by %s\n             damage %% %s" % [kind, won, count, len / maxf(1, won), left / maxf(1.0, won), int(beast / maxi(1, count - won)), gaps.size() / all * 60, G.call(0.5), G.call(0.9), G.call(1.0), g_ / float(count), s_ / float(count), f_ / float(count), tr / float(count), fl / all, 100 * open_t / all, str(why), str(by)])
+	if only == "": ok(res.air > 0 and res.ground > 0 and res.thread > 0 and res.mix > 0, "every way to fight can win"); ok(res.masher + res.camper + res.waiter <= 1, "hammering, hiding in the corner and waiting for it to lie open do not")
 ## which piece throws people off
 func pieces(from: int, to: int) -> void:
 	var clean := {}; var hard := {}; var met := {}; var ex := {}

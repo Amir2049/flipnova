@@ -14,6 +14,7 @@ var time := 0.0
 var kill_y := -11.0
 var pieces := []               # [x from, name]: what a generated way is made of
 var fires := []                 # {x0,x1,y,t}
+var trap := {}                 # {x,y,t}: a thread strung low over the floor, one at a time
 var finish := INF; var x_end := 236.0; var arena := true      # a race: where it is won, how long the place is, whether the beast lives here
 const ARENA := Rect2(172, 4, 46, 17)
 
@@ -69,6 +70,7 @@ func blocked(a: Vector2, b: Vector2) -> bool:
 	return false
 func tick(dt: float) -> void:
 	time += dt
+	if not trap.is_empty(): trap.t -= dt; if trap.t <= 0: emit("trap_gone", {"p": Vector2(trap.x, trap.y)}); trap = {}
 	for a in anchors: a.cool = maxf(0.0, a.cool - dt)
 	for i in range(fires.size() - 1, -1, -1): fires[i].t -= dt; if fires[i].t <= 0.0: fires.remove_at(i)
 	for s in solids:

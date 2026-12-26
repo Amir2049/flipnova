@@ -42,18 +42,9 @@ const GOLD_ANGLE := 0.42
 const CAP := 27.0
 const ZIP := 25.0
 const ZIP_T := 0.42
-# --- hit
-const H_START := 0.035
-const H_ACT := 0.13
-const H_REST := 0.13
+# --- hit: the blows themselves are in attacks.gd
 const H_REACH := 2.7
 const POGO := 13.5
-const DMG := 4.0
-const DMG_V := 0.36          # speed is strength
-const AIR_K := 0.14          # every hit without touching the floor makes the next one stronger
-const AIR_MAX := 6
-const STOP_L := 0.035
-const STOP_H := 0.075
 # --- hurt
 const HEARTS := 4
 const SAFE_T := 1.1
