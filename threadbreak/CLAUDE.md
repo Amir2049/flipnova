@@ -30,6 +30,7 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 - `node tools/webrace.cjs FILE.html OUTDIR PORT|real SECONDS [bots]`: two web pages, real clicks. Start arguments of the game are read in `main.gd` `_ready` (`--track=N --level= --boss --menu=SCREEN --known --touch --bot`).
 - Web: `GODOT --headless --path . --export-release Web out/web/index.html`, then `python3 tools/one_file.py out/web out/THREADBREAK.html` (one double-click file), check with `node tools/webcheck.cjs FILE.html OUTDIR [phone]`.
 - Android: `bash tools/build_apk.sh GODOT KEYSTORE USER PASSWORD OUT.apk`. The keystore never goes in the repo.
+- **Size (to send)**: `one_file.py` packs with brotli (17.3 to 13.5 MB; opens about 1 s later here; `tools/vendor/unbrotli.js` unpacks it where the browser cannot). `PRESET="Android small"` before `build_apk.sh`, then `bash tools/squeeze_apk.sh IN.apk OUT.apk BUILDTOOLS KEYSTORE USER PASSWORD`: 64-bit phones only, 54.7 to 28.5 MB. The rest is the engine itself.
 
 - `bash tools/loud.sh GODOT OUTDIR SECONDS [--way --from=8 | --boss]`: how loud the game is, from a recording (aim about -18 LUFS, peak under -1 dBFS). **Run it after every new sound: nobody here can hear.** `--notch=0.06` = as if the phone had a notch (`inset` in `view/hud.gd`).
 - `bash tools/perf.sh GODOT [LOOK 1 low..4 ultra] [FRAMES] [args]`: time of a frame (processor graphics: only for comparing). `--look=N`, `--perf=FRAMES`, `--agx` are read in `main.gd` / `place.gd`.
