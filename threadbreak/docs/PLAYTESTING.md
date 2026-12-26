@@ -8,3 +8,8 @@ Give it to someone, say nothing, watch:
 4. Do they press AGAIN by themselves?
 
 If the answer to 4 is no, more moves will not help; ask what bored them.
+
+## For 2.0, watch too
+5. Do they tie anything without being told twice? The first iron hangs alone in the corridor before the beast.
+6. Do they understand the square mark and the red cross?
+7. After something falls on the beast by a chain: do they try to do it again?

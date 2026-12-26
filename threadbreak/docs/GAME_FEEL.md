@@ -5,3 +5,9 @@
 - **The beast says it first with its body**: head back and down = horns, tail up like a scorpion = tail.
 - In front of the beast he is drawn in front of it, and the camera comes closer when he fights on the floor beside it.
 - New sounds: glint, guard, slip, wind, wound, horns, tail, trap. Sources in `audio/SOURCES.md`. No music. Nobody has judged them by ear yet.
+
+## 2.0
+- **The best moment to let go** is felt on the thread itself: it swells and turns gold. Letting go then: +15 %, a short sound, a longer trail. No word unless it was perfect.
+- **A tied thread says how hard it pulls**: thin and calm, white and trembling, thick gold, red and fraying. It creaks.
+- **Round ring = swing, square mark = only for tying.** A dashed line shows where the thread would go; a red cross says it cannot.
+- 11 new sounds (tie, creak, strain, snap, spring, clang, chain, thud, steal), sources in `audio/SOURCES.md`. Nobody has judged them by ear. Loudness: train -21.5 LUFS, fight -17.6 LUFS with the style that ties most (0.9.1: -21.8, -19.3), peaks under -4.9 dBFS.

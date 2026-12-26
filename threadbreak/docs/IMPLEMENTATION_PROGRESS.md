@@ -22,3 +22,22 @@ JUMP, THREAD, DASH, HIT and a stick. What is new hangs on things he already does
 
 ## The eight questions (gameplay-design-review) for the big one, the thread between two things
 1. **Verb**: tie. 2. **Read**: a line from thing to thing; colour and shaking say how hard it pulls. 3. **Decision**: a trap where it will run, or a weight on its horn, or a bow for himself? Not worth it while the horns are already coming. 4. **Counterplay**: the beast tears loose, and a thread lives only so long. 5. **Touches**: charge, balance, walls, weights, plates, winches, the bank. 6. **Agency**: nothing falls that he did not cause. 7. **Engines**: one set of fixed steps, no physics engine. 8. **Cost**: at most two threads and six things.
+
+## Section by section
+| | State |
+|---|---|
+| 03 audit, documents | done |
+| 04 parts | `sim/ties.gd` things and threads, `view/cords.gd` their picture, `tests/two.gd` their checks |
+| 05 movement | coyote 0.12 s, jump buffer 0.15 s, thread buffer 0.16 s were there and stayed (longer than asked); new: a ring just gone is still caught 0.08 s, no speed lost in the first 0.10 s after landing, letting go up to 0.05 s late still counts |
+| 06 input | right stick points out a ring; L1 lays a trap; HIT at the right moment is the parry, on every device. **Not done**: L2 reel, L1 as parry, D-pad, L3+R3. Reeling and the parry work with the four buttons |
+| 07 finding a ring | rings behind walls are refused, a chosen ring is kept a moment, clear sign before the press |
+| 08, 09 pull, elastic and tight | done, `THREAD_PHYSICS.md` |
+| 10 letting go | done, four steps |
+| 11 bank | done, a small bar under the knots |
+| 12 stealing the charge | done |
+| 13, 14, 15 tying things | done, `CHAIN_REACTIONS.md`. The slow moment: a short one while he takes an end |
+| 16 sliding on a thread | done |
+| 17 overstretch | as far as the text goes (three steps); the snap above .90 is **own** |
+| 18 and on | not received |
+
+Seen only by scripts: no person, no real phone, no ears.

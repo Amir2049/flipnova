@@ -19,3 +19,6 @@ Asked for by the owner on 2026-12-26: a long directive about combat and movement
 Four buttons on a phone. So a blow is chosen by what he is doing (floor, air, thread, thrown, stick, held), never by a menu.
 - Merged: Dive Strike into Down Bounce, Air Lift into Air Lash, Tension Burst into Slingshot, Anchor Attack into Grapple Strike, Reversal into Counter Lash after a perfect dodge. Escape Swing and Projectile Return were in the game.
 - Left out: Ground Sweep and Thread Pull (they need small enemies, there are none), Sky Finish (the last blow already has its own moment).
+
+## 2.0
+What was there before, what was asked, what was done and what was not: `IMPLEMENTATION_PROGRESS.md`. Root cause of what was missing: the thread only ever joined him to a ring, so nothing in the hall could act on anything else.

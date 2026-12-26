@@ -25,3 +25,6 @@ All numbers: `sim/attacks.gd` (his), `N` in `sim/boss.gd` (the beast's). Nothing
 - Combat is one input for a phone and more for others: pad X hit, Y heavy, B dash, A jump, R1/R2 thread, L1 trap.
 
 Checks: `tests/run.gd -- blows` (35), `-- styles`.
+
+## 2.0
+New ways to hurt it, all by the same four buttons: iron, plate, trip over any thread, stolen charge, and a heavy blow with what the bank holds. Numbers: `CHAIN_REACTIONS.md`, `BALANCING.md`.
