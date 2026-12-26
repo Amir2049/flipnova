@@ -13,8 +13,8 @@ test('win it, defend it, lose it, take it back', () => {
   const l1 = B.level; assert.equal(B.finish({ name: 'BOB', key: 'yeti', pal: 1 }).kind, 'missed'); assert.equal(B.rival.name, 'BOB', 'whoever wins wears it'); assert.ok(B.level <= l1); assert.equal(B.finish('me').kind, 'won');
 });
 test('the longer you lose the gentler he gets, never below the floor; the longer you hold it the harder', () => {
-  const B = new Belt(mem(), dice()); for (let i = 0; i < 9; i++) B.finish({ name: B.rival.name, key: B.rival.key, pal: 0 }); assert.ok(B.level >= 0.2 && B.level < 0.45, String(B.level));
-  for (let i = 0; i < 30; i++) B.finish('me'); assert.equal(B.level, 0.94); assert.ok(B.third <= 0.6); assert.equal(B.d.faces.length, TITLE.plates); assert.equal(strapOf(B.n).name, 'BLACK');
+  const B = new Belt(mem(), dice()); for (let i = 0; i < 9; i++) B.finish({ name: B.rival.name, key: B.rival.key, pal: 0 }); assert.ok(B.level >= 0.3 && B.level < 0.5, String(B.level));
+  for (let i = 0; i < 30; i++) B.finish('me'); assert.equal(B.level, 1); assert.ok(B.third <= 0.85); assert.equal(B.d.faces.length, TITLE.plates); assert.equal(strapOf(B.n).name, 'BLACK');
 });
 test('everybody you beat leaves you his parts, the ones you do not have come first', () => {
   const S = mem(), B = new Belt(S, dice()), W = new Workshop({ palsOf: () => [0] }, { medal: () => 0 }, mem()); W.belt = B; B.open = (c) => W.open(c); assert.equal(W.parts.length, START.length); B.finish('me');
@@ -39,9 +39,9 @@ test('in a room the belt goes from friend to friend, a bot cannot take it', () =
   let b = passBelt(null, 2); assert.deepEqual(b, { seat: 2, n: 0 }); b = passBelt(b, 2); assert.equal(b.n, 1); assert.equal(passBelt(b, null), b); assert.deepEqual(passBelt(b, 0), { seat: 0, n: 0 }); assert.equal(passBelt(null, null), null);
 });
 
-test('the first fights are gentle, and losing makes the next one gentler', () => {
-  const b = new Belt(null, () => 0.3); const first = b.easy; assert.ok(first >= 0.4); b.finish({ name: 'CROCO', key: 'croco', pal: 0 }); assert.ok(b.easy > first); b.finish('me'); const def = b.easy; assert.ok(def < first && def > 0);
-  for (let i = 0; i < 4; i++) b.finish('me'); assert.equal(b.easy, 0); for (let i = 0; i < 9; i++) b.finish({ name: 'YETI', key: 'yeti', pal: 0 }); assert.ok(b.easy > 0.5 && b.easy <= 1);
+test('the first rival can fight, and losing twice makes the next one gentler', () => {
+  const b = new Belt(null, () => 0.3); const first = b.easy, l = b.level; assert.ok(first > 0 && first <= 0.25 && l >= 0.5); for (let i = 0; i < 3; i++) b.finish({ name: 'CROCO', key: 'croco', pal: 0 }); assert.ok(b.easy > first); b.finish('me'); assert.equal(b.easy, 0, 'whoever has won once is taken seriously'); assert.ok(b.level > l);
+  for (let i = 0; i < 4; i++) b.finish('me'); assert.equal(b.easy, 0); for (let i = 0; i < 9; i++) b.finish({ name: 'YETI', key: 'yeti', pal: 0 }); assert.ok(b.easy >= 0.4 && b.easy <= 1);
 });
 test('the world tour: the next arena after every fight, a stamp for every arena won on, once', () => {
   const S = mem(), b = new Belt(S, () => 0.3); assert.equal(b.stage, TOUR[0]); const lost = b.finish({ name: 'CROCO', key: 'croco', pal: 0 }); assert.equal(lost.stage, TOUR[0]); assert.equal(lost.stamp, null); assert.equal(b.stage, TOUR[1]);

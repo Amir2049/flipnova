@@ -8,7 +8,9 @@ export const STEPS = [
 ];
 export const ALL_OPEN = STEPS.length;
 /** is this thing part of the fight? (no step set: a check, a mini game: everything is) */
-export const open = (S, k) => (S.step ?? ALL_OPEN) > STEPS.findIndex((s) => s.k === k);
+export const open = (S, k) => (S.step ?? ALL_OPEN) > STEPS.findIndex((s) => s.k === k) || chosen(S.opt, k);
+/** somebody asked for it (options.js): then it does not wait */
+const chosen = (O, k) => !!O && (k === 'arenas' ? O.arena === 'mix' : O[k] === true || O[k] > 0);
 const KEY = 'mayhem.steps', NEED = 2, store = typeof localStorage !== 'undefined' ? localStorage : null, WAYS = ['steps', 'all', 'none'];
 export class Steps {
   constructor(S = store) { this.S = S; let v = null; try { v = JSON.parse(S.getItem(KEY)); } catch { /* broken or missing: from the start */ } this.n = Number.isInteger(v?.n) && v.n > 0 ? Math.min(v.n, ALL_OPEN * NEED) : 0; this.way = WAYS.includes(v?.way) ? v.way : 'steps'; }

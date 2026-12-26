@@ -306,7 +306,7 @@ export class Fighter {
     const B = this.buffs;
     B.gloves -= dt; B.bombs -= dt;
     if (B.typeT > 0 && (B.typeT -= dt) <= 0) B.type = 'normal';
-    this.bombCap = this.game.settings.fistsOnly ? 0 : (B.bombs > 0 ? 3 : 1) + 2 * (this.C?.bombs || 0);   // fists-only rule: no bombs
+    this.bombCap = this.game.settings.fistsOnly || this.game.opt?.bombs === 0 ? 0 : Math.max(B.bombs > 0 ? 3 : 1, this.game.opt?.bombs || 1) + 2 * (this.C?.bombs || 0);   // fists-only rule: no bombs
     if (g.slap?.on) this._wears(dt);
     if (B.frozen > 0) { this._crackIce(); B.frozen -= dt; Object.assign(this.input, { mx: 0, mz: 0, jump: false, punch: false, grab: false, bomb: false }); }
     if (B.curseT > 0 && this.alive) {
@@ -769,16 +769,18 @@ export class Fighter {
   takeHit(dmg, dv, attacker, cause = 'hit', opts = {}) {
     const g = this.game;
     if (!this.alive || this.invuln > 0 || this.sunk) return;
-    if (attacker && attacker !== this && attacker.team !== undefined && attacker.team === this.team && (g.match?.rules?.boss || (g.match?.rules?.safe && !this.enemy) || (g.match?.rules?.mates && cause !== 'machine'))) return;       // the Giant Road and 2 VS 2: friends stand together
+    if (attacker && attacker !== this && attacker.team !== undefined && attacker.team === this.team && (g.match?.rules?.boss || (g.match?.rules?.safe && !this.enemy) || (g.match?.rules?.mates && cause !== 'machine' && !g.opt?.friendly))) return;       // the Giant Road and 2 VS 2: friends stand together
     if (this.bubble) this.game.sigs.popBubble(this, this.game, 'hit');
     if (this.arm && g.arms.guard(this, attacker, dmg, cause)) return;                 // a frying pan held up (weapons.js)
     if (this.state === 'ride') this.game.climbs.knocked(this);                        // and off a giant's back (climb.js)
     if (this.state === 'ledge') this.game.ledges.drop(this, this.game, cause);        // a real blow (a bomb, a signature) takes him off the rim (ledge.js)
     if (opts.bomb && this.C?.proof) { dmg = 0; opts = { ...opts, ko: 0 }; dv = { x: dv.x * 1.15, y: dv.y * 1.35, z: dv.z * 1.15 }; }      // BLAST SUIT: a bomb is a lift (cards.js)
     { const k = g.kits?.hurt(this, attacker, dmg, cause) ?? 1; if (k <= 0) return; dmg *= k; }      // what he is made of (kits.js)
+    if (attacker && attacker !== this && attacker.grit) dmg *= attacker.grit.hit; if (this.grit && attacker !== this) dmg *= this.grit.hurt;      // the strongest bots (options.js)
     dmg *= this.effects?.mod('hurt') ?? 1;        // GLASS JAWS
     let km = this.effects?.mod('knock') ?? 1;     // Kiln Gifts: a giant shrugs hits off, a shrunk one flies. COLOSSUS: so does a big body
     if (attacker && attacker !== this && cause !== 'blast' && cause !== 'hurl') km *= attacker.effects?.mod('power') ?? 1;      // and a big one hits harder
+    if (cause === 'blast' && g.opt) km *= g.opt.fly;      // options.js: how far things fly
     if (km !== 1) dv = { x: dv.x * km, y: dv.y * km, z: dv.z * km };
     // shield takes the hit first (spaz.py HitMessage); a fully absorbed hit has no knock-back either
     if (this.buffs.shield > 0) {
@@ -798,7 +800,7 @@ export class Fighter {
     // spaz.py: if we're cursed, *any* damage blows us up (0.05 s later)
     if (dmg > 0 && this.buffs.curseT > 0 && !this._curseFuse) { this._curseFuse = true; g.later(0.05, () => { this._curseFuse = false; if (this.buffs.curseT > 0) this.curseExplode(); }); }
     this.stats.taken = (this.stats.taken || 0) + Math.min(this.hp, dmg);
-    this.hp = Math.max(g.match?.rules?.clayRules && !this.enemy ? 1 : 0, this.hp - dmg);      // COLOSSUS: a hit costs clay (onHit above), never the round
+    this.hp = Math.max(g.match?.rules?.clayRules && !this.enemy ? 1 : 0, this.hp - dmg / (g.opt?.health || 1));      // COLOSSUS: a hit costs clay (onHit above), never the round
     if (this.hp > 0) this.oneHit = false;   // spazbot.get_death_points: a kill in one hit is worth double
     if (opts.at) this.clay.dent(new THREE.Vector3(opts.at.x, opts.at.y, opts.at.z), dmg, cause);   // the clay keeps the mark
     // frozen and hit hard, or finished off: he breaks (spaz.py: "if self.frozen and (damage > 200 or self.hitpoints <= 0): self.shatter()")

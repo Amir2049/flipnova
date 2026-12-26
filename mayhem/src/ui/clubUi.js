@@ -1,4 +1,5 @@
 // The training coach (one line and the buttons for it), the clay album, and the star that was just earned.
+import { PLAIN } from '../game/options.js';
 import { CHARACTERS } from '../game/assets.js';
 import { SIGNATURES } from '../game/signature.js';
 import { KB_LAYOUTS, CONTROLS, PAD_NAMES } from '../core/input.js';
@@ -34,6 +35,7 @@ export const clubUi = {
     bs[0].style.setProperty('--bg', '#4ad15a'); bs[0].style.setProperty('--fg', '#fff'); col.append(...bs); p.append(col); L.append(p); this.setNav(bs); this.deafUntil = performance.now() + 700; this.show('pause', 'hud'); this.mode = 'graduated';
   },
   startTraining() {
+    Object.assign(this.g.settings, PLAIN);
     const g = this.g, C = CHARACTERS.titan, S = CHARACTERS.calabaza; g.settings.party = false; this.nav = null;
     g.startMatch([{ name: 'YOU', charKey: 'titan', palette: C.palettes[0], pal: 0, color: 0xff4a3d, device: 'all', isBot: false }, { name: 'SCARECROW', charKey: 'calabaza', palette: S.palettes[0], pal: 0, color: 0xffc22e, isBot: true }], { training: true });
     this.mode = 'match'; this.show('hud');

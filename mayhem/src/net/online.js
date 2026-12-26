@@ -16,10 +16,11 @@ import { PLAYER_COLORS } from '../game/game.js';
 import { MODES, MODE_KEYS, FIGHTS, SLOW_ROUNDS } from '../game/modeCatalog.js';
 import { Bot } from '../game/ai.js';
 import { pairFight, cleanPair, pairUp } from '../game/belt.js';
+import { loadSet, cleanSet, settingsOf, botLevel, PLAIN } from '../game/options.js';
 import { BOSSES } from '../game/road.js';
 
 const CHAR_KEYS = Object.keys(CHARACTERS), DT = 1 / 60, CHECK = 30, BUILD = import.meta.env?.VITE_SOURCE || 'dev';      // the same source on both sides (vite.config.js)
-const RULES = ['mode', 'tour', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'cards', 'moments', 'kits', 'replays', 'fistsOnly', 'weapons', 'step', 'apart', 'slow', 'stopMotion'];
+const RULES = ['mode', 'tour', 'mini', 'boss', 'party', 'lives', 'roundsToWin', 'roundTime', 'botSkill', 'twists', 'cards', 'moments', 'kits', 'replays', 'fistsOnly', 'weapons', 'step', 'apart', 'slow', 'stopMotion', 'opt', 'bots'];
 export { cleanName };
 const int = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : 0);
 
@@ -28,10 +29,10 @@ const ERRORS = { 'peer-unavailable': 'No open room with this code. Is your frien
 const token = () => newCode() + newCode() + newCode();
 
 export class Online {
-  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.links = []; this.out = new Set(); this.q = new URLSearchParams(location.search); this.own = this._slot(); this.slots = [this.own]; this.score = [0]; this.belt = null; this.opts = { mode: MODE_KEYS.indexOf('elimination'), stars: STARS, boss: 0, bots: 2, lives: 2, rounds: 3, apart: false, slow: false }; this.rtt = 0.08; }
+  constructor(game, ui) { this.g = game; this.ui = ui; game.net = this; this.state = 'off'; this.on = false; this.me = 0; this.links = []; this.out = new Set(); this.q = new URLSearchParams(location.search); this.own = this._slot(); this.slots = [this.own]; this.score = [0]; this.belt = null; this.opts = { mode: MODE_KEYS.indexOf('elimination'), stars: STARS, boss: 0, bots: 2, apart: false, set: ui?.set || loadSet() }; this.rtt = 0.08; }
   _slot() { let s = {}; try { s = JSON.parse(localStorage.getItem('mayhem.online') || '{}'); } catch { /* private mode */ } return this._cleanSlot(s); }
   _cleanSlot(s) { s = s || {}; return { char: int(s.char, CHAR_KEYS.length), mix: mixOf(s.mix) ? s.mix : '', pal: int(s.pal, 6), name: cleanName(s.name), ready: !!s.ready, away: !!s.away }; }
-  _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -2 && o.mode < MODE_KEYS.length ? o.mode : MODE_KEYS.indexOf('elimination'), stars: Math.max(1, Math.min(5, int(o.stars, 6) || STARS)), boss: int(o.boss, BOSSES.length), bots: int(o.bots, 3), lives: int(o.lives, 5) || 2, rounds: int(o.rounds, 6) || 3, apart: !!o.apart, slow: !!o.slow }; }
+  _cleanOpts(o) { o = o || {}; return { mode: Number.isInteger(o.mode) && o.mode >= -2 && o.mode < MODE_KEYS.length ? o.mode : MODE_KEYS.indexOf('elimination'), stars: Math.max(1, Math.min(5, int(o.stars, 6) || STARS)), boss: int(o.boss, BOSSES.length), bots: int(o.bots, 3), apart: !!o.apart, set: cleanSet(o.set) }; }
   get mine() { return this.own; }
   /** the wire to the host, or to the first friend */
   get w() { return this.links[0]?.w || null; }
@@ -50,6 +51,7 @@ export class Online {
   _bad() { return { lag: +(this.q.get('lag') || 0), loss: +(this.q.get('loss') || 0) }; }
   get _local() { return this.q.get('net') === 'local'; }
   host() {
+    if (this.ui?.set) this.opts = { ...this._cleanOpts(this.opts), set: this.ui.set };      // (a room he was a guest in had its own)
     this._fresh(false); this.code = newCode(); if (this._local) this.code = cleanCode(this.q.get('code')) || this.code; this.slots = [this.own]; this.state = 'opening';
     const H = (this.hub = this._local ? localHub(this.code, this._bad()) : hostHub(this.code)), mine = (fn) => (...a) => { if (this.hub === H) fn(...a); };
     H.onReady = mine(() => { if (this.state === 'opening') { this.state = 'waiting'; this._ui(); } }); H.onError = mine((t) => { if (this.state !== 'opening') return; if (t === 'unavailable-id') this.host(); else this._fail(ERRORS[t] || 'Connection problem (' + t + ')'); });
@@ -141,7 +143,7 @@ export class Online {
   setSlot(p) { Object.assign(this.own, p); this.own.pal = this.g.album.turn(CHAR_KEYS[this.own.char], this.own.pal); try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this.own, ready: false })); } catch { /* private mode */ } if (this.guest) this._ctl({ k: 'slot', slot: this.own }); else this._sync(); this._ui(); }
   /** the fighter this device plays from now on, everywhere */
   keep(s) { try { localStorage.setItem('mayhem.online', JSON.stringify({ ...this._slot(), char: s.char, mix: s.mix || '', pal: s.pal, ready: false })); } catch { /* private mode */ } }
-  setOpts(p) { if (this.guest) return; Object.assign(this.opts, p); this._sync(); this._ui(); }
+  setOpts(p) { if (this.guest) return; if (p.set) p = { ...p, set: cleanSet({ ...this.opts.set, ...p.set }) }; Object.assign(this.opts, p); this._sync(); this._ui(); }
   _ui() { if (!this.on && this.state !== 'loading') this.ui.onlineRoom(); }
   _close() { const L = this.links, H = this.hub; this.links = []; this.hub = null; clearInterval(this.beat); setTimeout(() => { for (const l of L) l.w?.close(); H?.close(); }, 150); }
   _fail(text) { this._close(); this._stop(); this.state = 'off'; this.lostT = 0; this.error = text; this.slots = [this.own]; this.ui.netNote('', 0); this.ui.onlineRoom(); }
@@ -160,7 +162,7 @@ export class Online {
   }
   /** on the same tick everywhere: this seat is a bot from now on */
   _toBot(seat) {
-    const g = this.g, f = g.fighters.find((x) => x.slot === seat && !x.enemy); this.out.add(seat); if (!f || f.isBot) return; g.devices.delete(f); f.isBot = true; g.bots.set(f, new Bot(f, g, 0.6, g.bots.size)); if (g.match?.pick?.who === f) g.match.pick.bot = true;
+    const g = this.g, f = g.fighters.find((x) => x.slot === seat && !x.enemy); this.out.add(seat); if (!f || f.isBot) return; g.devices.delete(f); f.isBot = true; { const V = botLevel(g.settings), b = new Bot(f, g, V?.skill ?? 0.6, g.bots.size); b.sharp = V?.sharp ?? 0; g.bots.set(f, b); } if (g.match?.pick?.who === f) g.match.pick.bot = true;
     if (g.match) g.match.players = g.match.players.map((p, i) => (i === seat ? { ...p, isBot: true } : p));
   }
 
@@ -171,8 +173,8 @@ export class Online {
   _setDelay(now) { const d = this._delay(), L = this.ls; if (!L || !(now || d > L.delay + 1 || d < L.delay - 4)) return; L.delay = d; this._all({ k: 'delay', d }); }
   _config() {
     const o = this.opts, S = this.g.settings, party = o.mode === -1, road = o.mode === -2; let list; if (party) { this.g.newParty(); list = this.g.party.slice(); }
-    return { m: Date.now() % 1e9, seed: crypto.getRandomValues(new Uint32Array(1))[0], delay: this._delay(), slots: this.slots.map((s) => this._cleanSlot(s)), bots: this.duo ? 2 : o.bots, list, two: this.duo && !o.apart && this.slots.length === 2 ? pairFight(this.g.belt) : null,
-      rules: { step: this.g.steps.level, tour: Math.floor(Math.random() * 24), mode: party ? MINIS[list[0]].mode : road ? 'giantroad' : MODE_KEYS[o.mode], boss: int(o.boss, BOSSES.length), party, mini: party ? list[0] : null, lives: party ? 1 : o.lives, roundsToWin: party ? o.stars : road ? 1 : Math.min(o.rounds, FIGHTS.find((f) => f.k === MODE_KEYS[o.mode])?.rounds || 9, o.slow ? SLOW_ROUNDS : 9), slow: !!o.slow && !party && !road, roundTime: 120, botSkill: S.botSkill, twists: S.twists, replays: S.replays, fistsOnly: false, weapons: true, apart: this.duo && !!o.apart, stopMotion: 24 } };
+    return { m: Date.now() % 1e9, seed: crypto.getRandomValues(new Uint32Array(1))[0], delay: this._delay(), slots: this.slots.map((s) => this._cleanSlot(s)), bots: this.duo ? 2 : o.bots, list, two: this.duo && !o.apart && this.slots.length === 2 ? pairFight(this.g.belt, o.set.bots) : null,
+      rules: { ...(party || road ? { ...PLAIN, lives: 1, bots: o.set.bots } : settingsOf(o.set)), step: this.g.steps.level, tour: Math.floor(Math.random() * 24), mode: party ? MINIS[list[0]].mode : road ? 'giantroad' : MODE_KEYS[o.mode], boss: int(o.boss, BOSSES.length), party, mini: party ? list[0] : null, ...(road ? { lives: o.set.lives } : {}), roundsToWin: party ? o.stars : road ? 1 : Math.min(o.set.rounds, FIGHTS.find((f) => f.k === MODE_KEYS[o.mode])?.rounds || 9, o.set.slow ? SLOW_ROUNDS : 9), botSkill: S.botSkill, twists: S.twists, replays: S.replays, fistsOnly: false, apart: this.duo && !!o.apart, stopMotion: 24 } };
   }
   get canStart() { return !this.guest && this.state === 'room' && this.slots.length > 1 && this.slots.every((s) => s.ready && !s.away); }
   /** the host's START */
@@ -196,7 +198,7 @@ export class Online {
     const two = cfg.rules?.mode === 'teambrawl' && cfg.slots.length === 2 && !cfg.rules.apart ? cleanPair(cfg.two) : null, g = this.g, C = (s, i, bot) => { const ck = s.mix || CHAR_KEYS[s.char]; return { name: s.name || (bot ? 'BOT ' + (i + 1) : 'P' + (i + 1)), charKey: ck, palette: charDef(ck).palettes[s.pal], pal: s.pal, color: PLAYER_COLORS[i], isBot: bot, device: bot ? null : 'net' + i }; };
     const players = cfg.slots.map((s, i) => C(this._cleanSlot(s), i, this.out.has(i))), n = players.length; for (let b = 0; b < Math.min(int(cfg.bots, 3), SEATS - n); b++) { const i = n + b; let s = ((cfg.seed >>> 0) % 2147483646 + 1 + b * 7919) % 2147483646 + 1; const look = botLook(() => ((s = (s * 48271) % 2147483647) / 2147483647), players.map((p) => p.charKey)); players.push(C({ char: Math.max(0, CHAR_KEYS.indexOf(look.char)), mix: mixOf(look.char) ? look.char : '', pal: look.pal }, i, true)); }      // from the seed: all see the same ones
     if (this.belt && players[this.belt.seat]?.isBot === false) players[this.belt.seat].belt = this.belt.n; players.forEach((p, i) => { if (players.some((x, j) => j < i && x.name === p.name)) p.name += ' ' + (i + 1); });
-    for (const k of RULES) if (k in cfg.rules) g.settings[k] = cfg.rules[k]; g.practice = false; g.setStopMotion(24); if (cfg.list) g.party = cfg.list.filter(isMini);
+    for (const k of RULES) if (k in cfg.rules) g.settings[k] = cfg.rules[k]; if (g.settings.opt) g.settings.opt = cleanSet(g.settings.opt); g.practice = false; g.setStopMotion(24); if (cfg.list) g.party = cfg.list.filter(isMini);
     g.rng.s = cfg.seed >>> 0 || 1; dice.s = (cfg.seed ^ 0x9e3779b9) >>> 0 || 1; g.time = 0; g.clock = 0; g._acc = 0; g._odeAcc = 0; g.hitStopT = 0; g.paused = false; g.events.length = 0; g.match = null; g.attract = false; g.bench = null;
     g.input.net = cfg.slots.map(() => ({ mx: 0, mz: 0 })); g.startMatch(two ? pairUp(players, two) : players, { carry, two }); this.ui.mode = 'match'; this.ui.nav = null; this.ui.show('hud');
   }

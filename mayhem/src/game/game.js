@@ -3,6 +3,7 @@ import { Sky } from './sky.js';
 import { SkyFx } from './skyFx.js';
 import { Slapstick, WOBBLE } from './slapstick.js';
 import { Steps, open } from './steps.js';
+import { botLevel } from './options.js';
 import { warm, Warmer, calibrate } from '../render/warm.js';
 import { things, sweep } from '../render/sweep.js';
 import { FLOOR } from './floor.js';
@@ -70,7 +71,7 @@ import { Replay, REPLAY } from './replay.js';
 export const BOSS_COLOR = 0xe0559a;      // the giant's own clay on the Giant Road: a colour no player has
 export const PLAYER_COLORS = [0xff4a3d, 0x3d8bff, 0x4ad15a, 0xffc22e];
 
-function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(['auto', 'high', 'medium', 'light', 'low'].includes(v.graphics) ? { graphics: v.graphics } : {}), ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.twists != null ? { twists: !!v.twists } : {}), ...(v.replays != null ? { replays: !!v.replays } : {}), ...(v.announcer != null ? { announcer: !!v.announcer } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}), ...(v.botSkill != null && +v.botSkill >= 0.2 && +v.botSkill <= 1 ? { botSkill: +v.botSkill } : {}) } : {}; } catch { return {}; } }
+function loadFeel() { try { const v = JSON.parse(localStorage.getItem('mayhem.feel') || '{}'); return typeof v === 'object' && v ? { ...(['auto', 'high', 'medium', 'light', 'low'].includes(v.graphics) ? { graphics: v.graphics } : {}), ...(v.shake != null ? { shake: +v.shake } : {}), ...(v.twists != null ? { twists: !!v.twists } : {}), ...(v.replays != null ? { replays: !!v.replays } : {}), ...(v.announcer != null ? { announcer: !!v.announcer } : {}), ...(v.rumble != null ? { rumble: !!v.rumble } : {}) } : {}; } catch { return {}; } }
 
 export class Game {
   static MINIS = MINIS;
@@ -211,7 +212,7 @@ export class Game {
       else if (dev === 'touch') navigator.vibrate?.(Math.round(ms * s));
     } catch { /* vibration is best-effort */ }
   }
-  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ graphics: this.settings.graphics, shake: this.settings.shake, rumble: this.settings.rumble, botSkill: this.settings.botSkill, twists: this.settings.twists, replays: this.settings.replays, announcer: this.settings.announcer })); } catch { /* private mode */ } }
+  saveFeel() { try { localStorage.setItem('mayhem.feel', JSON.stringify({ graphics: this.settings.graphics, shake: this.settings.shake, rumble: this.settings.rumble, twists: this.settings.twists, replays: this.settings.replays, announcer: this.settings.announcer })); } catch { /* private mode */ } }
   log(type, data = {}) { this.training?.see(type, data); this.events.push({ t: +this.time.toFixed(3), type, ...data }); if (this.events.length > 4000) this.events.shift(); }
 
   // ------------------------------------------------------------------ match setup
@@ -222,7 +223,7 @@ export class Game {
     const mini = MINIS[this.settings.mini] || null; this.mini = mini;
     const mode = MODES[this.settings.mode] && !training ? this.settings.mode : 'elimination', kind = MODES[mode].kind;
     const B = kind === 'boss' ? BOSSES[this.settings.boss] || BOSSES[0] : null; if (B) players = [...players.filter((p) => !p.boss).slice(0, 4), { name: CHARACTERS[B.char].name, charKey: B.char, palette: CHARACTERS[B.char].palettes[0], pal: 0, color: BOSS_COLOR, isBot: true, boss: true, skill: B.skill }];
-    const maps = MODES[mode].maps; this._buildWorld(mini ? this.forceStage || stageOf(this.settings.mini, carry?.round || 0) : B ? B.map : maps ? this.forceStage || (open(this.settings, 'arenas') ? maps[((carry?.round || 0) + (this.settings.tour || 0)) % maps.length] : maps[0]) : MODES[mode].map);      // a new world every round
+    const maps = MODES[mode].maps; this.opt = !mini && !training && !B ? this.settings.opt || null : null; this._buildWorld(mini ? this.forceStage || stageOf(this.settings.mini, carry?.round || 0) : B ? B.map : maps ? this.forceStage || (maps.includes(this.opt?.arena) && this.opt.arena) || (open(this.settings, 'arenas') ? maps[((carry?.round || 0) + (this.settings.tour || 0)) % maps.length] : maps[0]) : MODES[mode].map);      // a new world every round
     if (this.arena.slabs) this.arena.slabs.F.frozen = this.settings.solid !== false;      // the floor stays where it is (mizan can ask for the old one)
     if (this.arena.slabs) Object.assign(this.arena.slabs.F.o, B ? { back: 10 } : MODES[mode].back ? { back: MODES[mode].back } : {});
     this.timers = [];
@@ -233,7 +234,7 @@ export class Game {
       const team = duo ? duo[i] : kind === 'team' ? i % 2 : kind === 'coop' ? 0 : B ? (p.boss ? 1 : 0) : undefined;   // two teams alternate by slot (blue, red)
       const f = new Fighter(this, { id: i, slot: i, name: p.name, charKey: p.charKey, palette: p.palette, color: team !== undefined && kind === 'team' ? TEAM_COLORS[team] : p.color ?? PLAYER_COLORS[i], isBot: p.isBot });
       f.team = team; f.boss = !!p.boss;
-      if (p.isBot) { const b = new Bot(f, this, p.skill ?? this.settings.botSkill, this.bots.size); b.easy = p.easy || 0; this.bots.set(f, b); }
+      if (p.isBot) { const b = new Bot(f, this, p.skill ?? botLevel(this.settings)?.skill ?? this.settings.botSkill, this.bots.size), V = botLevel(this.settings), own = p.skill !== undefined; b.easy = p.easy ?? (V && !own ? V.easy : 0); b.sharp = p.sharp ?? (V && !own ? V.sharp : 0); f.grit = p.grit ?? (V && !own ? V.grit : null) ?? null; this.bots.set(f, b); }
       else this.devices.set(f, p.device);
       return f;
     });
@@ -401,7 +402,7 @@ export class Game {
     else if (m.state === 'fight') {
       m.roundT += dt;
       m.puT -= dt;
-      if (m.puT <= 0) { m.puT = FEEL.box.every; if (!this.settings.fistsOnly && m.rules.powerups && (!this.mini || this.mini.items)) { if (this.slap.on) this._boxes(); else this._dropPowerup(); }; }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
+      if (m.puT <= 0) { m.puT = FEEL.box.every / (this.opt?.boxes || 1); if (!this.settings.fistsOnly && this.opt?.boxes !== 0 && m.rules.powerups && (!this.mini || this.mini.items)) { if (this.slap.on) this._boxes(); else this._dropPowerup(); }; }   // fists-only rule: no power-ups   // DEFAULT_POWERUP_INTERVAL = 8 s
       const res = m.rules.step(dt, { timeUp: !m.rules.coop && m.roundT > (this.mini?.time ?? this.settings.roundTime), inHill: (f) => this._inHill(f), dropBomb: (d) => this.later(d, () => this._meteor()) });
       this._modeEvents();
       if (res) this._endRound(res.winner, res);

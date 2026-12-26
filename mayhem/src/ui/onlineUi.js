@@ -7,6 +7,7 @@ import { SIGNATURES } from '../game/signature.js';
 import { charDef, partOf } from '../game/mix.js';
 import { BOSSES } from '../game/road.js';
 import { cleanCode, cleanName } from '../net/online.js';
+import { turn } from '../game/options.js';
 const KEYS = Object.keys(CHARACTERS), hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -18,7 +19,7 @@ export const onlineUi = {
     img.style.visibility = 'hidden'; if (this._faceWait) return; this._faceWait = A.all().then(() => { this._faceWait = null; if (this.mode === 'online') this.onlineRoom(); }, () => { this._faceWait = null; });
   },
   onlineRoom() {
-    const N = this.g.net, L = this.layers.lobby, S = N.state; if (this.mode === 'workshop' && S === 'room') return; if (this.mode === 'workshop') this._wsClose(); this.mode = 'online'; const was = this._drew === S && this.nav ? this.nav.i : -1; L.innerHTML = ''; let bs = [], mineBs = []; if (this._drew !== S) { this._drew = S; this.deafUntil = performance.now() + 900; if (S === 'room' || S === 'queue') this.hushUntil = performance.now() + 900; }      // a punch still being thrown must not press anything here
+    const N = this.g.net, L = this.layers.lobby, S = N.state; if (this.mode === 'workshop' && S === 'room') return; if (this.mode === 'workshop') this._wsClose(); if (this._rulesOn && this.mode === 'rules') { if (S === 'room' && this._rules?.net) { if (N.guest) this.rulesScreen(this._rules); return; } this._rulesOn = false; } this.mode = 'online'; const was = this._drew === S && this.nav ? this.nav.i : -1; L.innerHTML = ''; let bs = [], mineBs = []; if (this._drew !== S) { this._drew = S; this.deafUntil = performance.now() + 900; if (S === 'room' || S === 'queue') this.hushUntil = performance.now() + 900; }      // a punch still being thrown must not press anything here
     const typing = document.activeElement?.classList?.contains('netin') ? document.activeElement.dataset.k : null;
     if (S === 'off') {
       const p = el('div', 'panel netpanel'); p.append(el('h2', '', 'PLAY ONLINE')); if (N.error) p.append(el('div', 'neterr', N.error));
@@ -46,9 +47,9 @@ export const onlineUi = {
       const o = N.opts, road = o.mode === -2, bar = el('div', 'lobby-bar'), both = N.slots.every((s) => s?.ready && !s.away);
       const host = !N.guest, opt = (t, fn) => { const b = this.button(t, host ? fn : () => {}, 'small'); if (!host) b.classList.add('locked'); return b; };
       const out = this._leaveBtn();
-      bs = [out, ...(road ? [opt('GIANT ' + this.bossLabel(o.boss), () => N.setOpts({ boss: this.nextBoss(o.boss) }))] : []), ...(N.duo && N.slots.length === 2 ? [opt(this.sideWord(o.apart), () => N.setOpts({ apart: !o.apart }))] : N.slots.length < 4 && !N.duo ? [opt(`${road ? 'BOTS WITH YOU' : 'BOTS'}: ${N.bots}`, () => N.setOpts({ bots: (N.bots + 1) % (Math.min(2, 4 - N.slots.length) + 1) }))] : []), ...(road ? [] : [opt(`GAME: ${this.playName(o.mode)}`, () => N.setOpts({ mode: this.nextPlay(o.mode) }))]), ...(o.mode === -1 ? [opt(`STARS TO WIN: ${o.stars}`, () => N.setOpts({ stars: o.stars % 5 + 1 }))] : road ? [] : [opt(`LIVES: ${o.lives}`, () => N.setOpts({ lives: o.lives % 4 + 1 })), opt(this.slowWord(o.slow), () => N.setOpts({ slow: !o.slow }))])];
+      bs = [out, ...(road ? [opt('GIANT ' + this.bossLabel(o.boss), () => N.setOpts({ boss: this.nextBoss(o.boss) }))] : []), ...(N.duo && N.slots.length === 2 ? [opt(this.sideWord(o.apart), () => N.setOpts({ apart: !o.apart }))] : N.slots.length < 4 && !N.duo ? [opt(`${road ? 'BOTS WITH YOU' : 'MORE BOTS'}: ${N.bots}`, () => N.setOpts({ bots: (N.bots + 1) % (Math.min(2, 4 - N.slots.length) + 1) }))] : []), ...(road ? [] : [opt(`GAME: ${this.playName(o.mode)}`, () => N.setOpts({ mode: this.nextPlay(o.mode) }))]), ...(o.mode === -1 ? [opt(`STARS TO WIN: ${o.stars}`, () => N.setOpts({ stars: o.stars % 5 + 1 }))] : road ? [] : [this.button(this.rulesWord(o.set, MODE_KEYS[o.mode]), () => this.rulesScreen({ mode: MODE_KEYS[N.opts.mode], net: true, back: () => this.onlineRoom() }), 'small')]), opt(this.botsWord(o.set), () => this.setRules(turn(o.set, 'bots')))];
       const go = this.button(host ? (both ? 'START! ▶' : 'WHEN ALL ARE READY') : both ? 'STARTING SOON…' : `${N.nameOf(0)} STARTS`, () => { if (host && both) N.start(); }, 'small'); if (host && both) { go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); } else go.classList.add('locked'); bs.push(go); bar.append(...bs); bs = [...mineBs, ...bs.slice(1), bs[0]];       // READY first, LEAVE last
-      const h = el('div', 'hint', ''); h.style.cssText = 'bottom:auto;top:5%;font-size:20px'; h.append(el('span', '', road ? `${BOSSES[o.boss].name}: ${BOSSES[o.boss].how}` : this.playLine(o.mode, o.stars, o.rounds, o.slow)), this.pingEl = el('span', 'netping')); L.append(h, grid, bar); if (N.notice) L.append(el('div', 'neterr roomnote', N.notice)); this.onlinePing();
+      const h = el('div', 'hint', ''); h.style.cssText = 'bottom:auto;top:5%;font-size:20px'; const line = el('span'); if (road) line.textContent = `${BOSSES[o.boss].name}: ${BOSSES[o.boss].how}`; else line.innerHTML = this.playLines(o.mode, o.stars, o.set); h.append(line, this.pingEl = el('span', 'netping')); L.append(h, grid, bar); if (N.notice) L.append(el('div', 'neterr roomnote', N.notice)); this.onlinePing();
     }
     this.setNav(bs); if (was > 0 && was < bs.length) { this.nav.i = was; this._focus(); } this.show('lobby'); if (typing) L.querySelector(`.netin[data-k="${typing}"]`)?.focus();
   },

@@ -7,6 +7,7 @@ import { mixOf, charDef, partOf } from './mix.js';
 import { MODES } from './modeCatalog.js';
 import { cleanName } from '../core/names.js';
 import { botLook, START } from './workshop.js';
+import { LEVELS } from './options.js';
 
 /** the arenas a champion has won on (a stamp for each) */
 export const TOUR = MODES.elimination.maps;
@@ -47,15 +48,15 @@ export class Belt {
     const last = this.d.faces.at(-1)?.key, c = LADDER.find((k) => !this.has(k) && !this.open?.(k) && k !== last); if (c) return who({ name: charDef(c).name, key: c, pal: 0 });
     const b = botLook(this.rnd, last ? [last] : []); return who({ name: charDef(b.char).name, key: b.char, pal: b.pal });
   }
-  /** how good the rival is (0..1, ai.js): the first one is gentle, every defence is harder, losing several in a row softens it */
+  /** how good the rival is (0..1, ai.js) as long as nobody has chosen a level: the first one can fight, every defence is harder, losing several in a row softens it */
   get level() {
-    const d = this.d, r = this.rival, up = r.friend ? 0.5 + 0.04 * Math.min(10, r.n) : d.mine ? 0.36 + 0.06 * d.n : 0.34 + 0.05 * Math.min(8, r.n);
-    return clamp((d.fights ? up : 0.22) - 0.08 * Math.min(4, d.lost), 0.2, 0.94);
+    const d = this.d, r = this.rival, up = r.friend ? 0.7 + 0.03 * Math.min(10, r.n) : d.mine ? 0.66 + 0.06 * d.n : 0.62 + 0.05 * Math.min(8, r.n);
+    return clamp((d.fights ? up : 0.55) - 0.1 * Math.min(6, d.lost), 0.3, 1);
   }
-  /** how much the others play to the crowd instead of fighting (0..1, ai.js): a lot until you have won once, a little for the first defences, more after every fight you lose in a row */
-  get easy() { const d = this.d, base = d.got ? (d.mine ? 0.4 - 0.1 * d.n : 0.25) : 0.72; return clamp(Math.max(0, base) + 0.17 * Math.min(4, d.lost), 0, 1) * (d.best >= 6 ? 0.5 : 1); }
+  /** how much the others play to the crowd instead of fighting (0..1, ai.js): a little until you have won once, then not at all; more after every fight you lose in a row after the first */
+  get easy() { const d = this.d; return clamp((d.got ? 0 : 0.2) + 0.12 * Math.min(4, Math.max(0, d.lost - 1)), 0, 1) * (d.best >= 6 ? 0.5 : 1); }
   /** the third one in the ring: in the way, never better than the rival */
-  get third() { return clamp(this.level - 0.2, 0.15, 0.6); }
+  get third() { return clamp(this.level - 0.15, 0.25, 0.85); }
   /**
    * the fight is over. winner: 'me', the one who won ({ name, key, pal, friend }), or null for nobody.
    * Returns { kind: 'won' | 'kept' | 'lost' | 'missed', n, was, rival, by, part, strap, record }
@@ -86,12 +87,16 @@ export class Belt {
 }
 
 /** THE BELT FOR TWO: what two friends fight for in 2 VS 2. Made on the device that starts the match and sent to the other one, so both see the same two bots */
-export const pairFight = (B) => { const r = B.foe; return { rival: { name: r.name, key: r.key, pal: r.pal, n: r.n }, mine: B.mine, n: B.n, level: B.level, easy: B.easy }; };
+export const pairFight = (B, bots = 'auto') => { const r = B.foe; return { rival: { name: r.name, key: r.key, pal: r.pal, n: r.n }, mine: B.mine, n: B.n, bots, level: clamp(B.level + 0.2, 0.3, 1), easy: Math.max(0, B.easy - 0.2) }; };
+/** what sharp.js does at a level that grows: nothing at first, all of it for a champion */
+export const sharpAt = (level) => clamp((level - 0.55) * 2.2, 0, 1);
+/** a bot of a title fight: the level somebody chose, else the one that grows (B: the belt, or what pairFight made of it). second: not the one with the belt */
+export const botAs = (B, bots, second = false) => { const V = LEVELS[bots]; if (V) return { skill: V.skill, easy: V.easy, sharp: V.sharp, grit: V.grit }; const level = second ? B.third ?? clamp(B.level - 0.1, 0.25, 1) : B.level; return { skill: level, easy: B.easy, sharp: sharpAt(level), grit: undefined }; };
 /** from another device: only what we know, in bounds */
-export const cleanPair = (v) => { const r = who(v?.rival); return r ? { rival: r, mine: !!v.mine, n: int(v.n, 999), level: clamp(Number(v.level) || 0.4, 0.2, 0.94), easy: clamp(Number(v.easy) || 0, 0, 1) } : null; };
+export const cleanPair = (v) => { const r = who(v?.rival); return r ? { rival: r, mine: !!v.mine, n: int(v.n, 999), bots: typeof v.bots === 'string' && Object.hasOwn(LEVELS, v.bots) ? v.bots : 'auto', level: clamp(Number(v.level) || 0.6, 0.3, 1), easy: clamp(Number(v.easy) || 0, 0, 1) } : null; };
 /** puts the two of them into the bots' seats and the belt on whoever has it */
 export const pairUp = (players, T) => {
-  const first = players.findIndex((p) => p.isBot), me = players.findIndex((p) => !p.isBot), R = T.rival, out = players.map((p, i) => (p.isBot ? { ...p, belt: undefined, easy: T.easy, skill: i === first ? T.level : clamp(T.level - 0.1, 0.2, 0.9) } : { ...p, belt: undefined }));
+  const first = players.findIndex((p) => p.isBot), me = players.findIndex((p) => !p.isBot), R = T.rival, out = players.map((p, i) => (p.isBot ? { ...p, belt: undefined, ...botAs(T, T.bots, i !== first) } : { ...p, belt: undefined }));
   if (first >= 0) out[first] = { ...out[first], name: R.name, charKey: R.key, palette: charDef(R.key).palettes[R.pal], pal: R.pal, belt: T.mine ? undefined : R.n }; if (T.mine && me >= 0) out[me].belt = T.n; return out;
 };
 /** the one with more knock-outs wears it (a tie: who joined first). tot: seat -> { kos } */

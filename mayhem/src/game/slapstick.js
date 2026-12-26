@@ -32,7 +32,7 @@ export class Slapstick {
   /** which way: the way the blow goes; a pull or a blow from above: away from whoever gave it */
   fly(f, a, dv) {
     const g = this.g, W = WOBBLE, p = f.body.translation(), px = p.x, pz = p.z, q = a.body.translation(); let x = dv.x, z = dv.z, l = len(x, z); const pull = x * (px - q.x) + z * (pz - q.z) < 0; if (l < 0.5) { x = px - q.x; z = pz - q.z; l = len(x, z); if (l < 0.05) { x = Math.sin(a.yaw || 0); z = Math.cos(a.yaw || 0); l = 1; } }
-    const weak = 1 - Math.max(0, f.hp) / 1000, m = 1 / Math.sqrt(Math.max(0.7, f.def?.mass ?? 1)), s = Math.max(l, (W.speed + W.weak * weak) * m * (pull ? 0.8 : 1)), up = Math.max(dv.y || 0, (W.up + W.upWeak * weak) * m);
+    const weak = 1 - Math.max(0, f.hp) / 1000, F = g.opt?.fly ?? 1, m = F / Math.sqrt(Math.max(0.7, f.def?.mass ?? 1)), s = Math.max(l, (W.speed + W.weak * weak) * m * (pull ? 0.8 : 1)), up = Math.max(dv.y || 0, (W.up + W.upWeak * weak) * m * (F > 1 ? 1 - 0.35 * (F - 1) : 1));
     f.wob = 0; f.wobN = 0; f.flewT = g.time; f.stats && (f.stats.flights = (f.stats.flights || 0) + 1); const d = { x: x / l, z: z / l }; this._ball(f, a, 0); g.log?.('fly', { who: f.name, by: a.name }); g.onSlap?.('fly', f, { by: a, dir: d, weak });
     return { dv: { x: d.x * s, y: up, z: d.z * s }, ko: W.ko };
   }

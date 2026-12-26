@@ -99,8 +99,8 @@ export class Weapons {
   step(dt) {
     const g = this.g, m = g.match; if (!m) return;
     if (this.on && m.state === 'fight') {
-      this.t += dt; const free = this.list.length, cap = Math.min(ARM.atOnce, Math.max(1, g.fighters.filter((f) => f.alive && !f.enemy).length - 1));
-      if (this.t >= this.nextT) { if (free < cap || m.twist === 'armed') this.drop(m.twist === 'hammers' ? 'hammer' : null); this.nextT = this.t + (g.kits?.on ? ARM.kits[1] : ARM.every) * (m.sudden || m.twist === 'armed' ? 0.4 : 1); }
+      this.t += dt; const free = this.list.length, rain = g.opt?.arms === 3 ? 3 : 1, cap = Math.min(ARM.atOnce * rain, rain > 1 ? 9 : Math.max(1, g.fighters.filter((f) => f.alive && !f.enemy).length - 1));
+      if (this.t >= this.nextT) { if (free < cap || m.twist === 'armed') this.drop(m.twist === 'hammers' ? 'hammer' : null); this.nextT = this.t + (g.kits?.on ? ARM.kits[1] : ARM.every) * (m.sudden || m.twist === 'armed' ? 0.4 : 1) / rain; }
       if (m.twist === 'hammers') for (const f of g.fighters) if (f.alive && !f.enemy && !f.arm && f.state === 'normal' && g.time > (f.armT || 0) + 1.2) this.give(f, 'hammer');
     }
     for (const f of g.fighters) this._fighter(f, dt);

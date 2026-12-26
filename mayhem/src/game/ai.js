@@ -16,6 +16,7 @@
 // are our own rules on top.
 import { stuntTick, momentGoal } from './aiExtras.js';
 import { kitTick, kitGoal, stays } from './kitsAi.js';
+import { sharpTick, pack, aimBomb, worth, nearest } from './sharp.js';
 import { partOf } from './mix.js';
 import { skyBot } from './sky.js';
 import * as THREE from 'three';
@@ -59,7 +60,7 @@ const MODE_OBJ = new Set(['flag', 'football', 'puck']);   // mode objects (modeW
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export class Bot {
   constructor(fighter, game, skill = 0.6, index = 0) {
-    this.f = fighter; this.g = game; this.skill = skill;
+    this.f = fighter; this.g = game; this.skill = skill; this.sharp = 0;      // sharp.js: what the good ones do on top
     this.P = { ...(PROFILES[partOf(fighter.charKey, 'a')] || PROFILES.titan) };
     this.P.punchiness *= 0.6 + 0.4 * skill;                       // lower skill = fewer punches
     this.thinkT = (index % 5) * 0.05;                              // staggered like BotSet's 5 lists
@@ -141,7 +142,7 @@ export class Bot {
     this._armTick(dt, o, rng);
     if (g.arena.venue && !f.enemy) this._machTick(dt, o, rng);
     if (f.colossus) this._giantHand(dt, o, rng); else if (!f.bigMove) this._mountTick(dt, o, rng);
-    if (!f.enemy && !f.colossus && !g.mini && !g.training) { stuntTick(this, dt, o, rng); kitTick(this, dt, o, rng); }
+    if (!f.enemy && !f.colossus && !g.mini && !g.training) { stuntTick(this, dt, o, rng); kitTick(this, dt, o, rng); sharpTick(this, dt, o, rng); }
     return o;
   }
 
@@ -171,7 +172,7 @@ export class Bot {
     const f = this.f, g = this.g; if (f.colossus || f.holding || f.sig.phase || f.stun > 0 || f.enemy || f.grabCD > 0) return; const me = f.center(_b);
     for (const e of g.fighters) {
       if (e === f || !(e.punchSteps > 0) || e.colossus || (f.team !== undefined && e.team === f.team)) continue; const c = e.center(_a), dx = c.x - me.x, dz = c.z - me.z; if (Math.hypot(dx, dz) > 1.7 || Math.abs(angleDiff(e.yaw, Math.atan2(-dx, -dz))) > 0.6 || Math.abs(angleDiff(f.yaw, Math.atan2(dx, dz))) > 1.1) continue;
-      if (this.sawFist !== e.punchStartT) { this.sawFist = e.punchStartT; this.takeFist = rng.next() < (e.fin ? 0.08 + 0.3 * this.skill : 0.02 + 0.09 * this.skill); }
+      if (this.sawFist !== e.punchStartT) { this.sawFist = e.punchStartT; this.takeFist = rng.next() < (e.fin ? 0.08 + 0.3 * this.skill : 0.02 + 0.09 * this.skill) + 0.16 * this.sharp; }
       if (this.takeFist && g.time - e.punchStartT > 0.03) { this.takeFist = false; o.grab = !f.prev.grab; o.punch = o.bomb = false; return; }
     }
   }
@@ -341,6 +342,9 @@ export class Bot {
       }
     }
 
+    // --- hurt: the health first (sharp.js)
+    { const H = !this.static && this.duels && this.mode !== 'throw' ? pack(this, me) : null; if (H) { this.running = true; this.moveTo(me, H.x, H.z, 1); return; } }
+
     // --- something has arrived in the round and he wants it, or wants it away from him (moments.js)
     if (!this.static && !f.enemy && g.moments?.now && momentGoal(this, me, o, rng)) return;
     if (!this.static && !f.enemy && kitGoal(this, me)) return;
@@ -409,20 +413,20 @@ export class Bot {
     // --- our rule: power theft. Run for a trait blob: your own (take it back) or one you don't have (steal it)
     const TL = g.traits?.L;
     const blob = TL && !f.holding && TL.blobs.find((b) => b.landed && g.arena.edgeDistance(b.x, b.z) > 1.0 && (b.owner === f || !TL.traitsOf(f).includes(b.trait)) && Math.hypot(b.x - me.x, b.z - me.z) < (b.owner === f ? 9 : 8));
-    if (blob) { this.moveTo(me, blob.x, blob.z, 1); return; }
+    if (blob && worth(this, me, Math.hypot(blob.x - me.x, blob.z - me.z), true)) { this.moveTo(me, blob.x, blob.z, 1); return; }
 
     // --- our rule: crack open a nearby Kiln Jar (kiln.js)
     const jar = g.kiln?.nearest(me.x, me.z, 8);
-    if (jar && this.mode !== 'throw' && g.arena.inside(jar.x, jar.z, 1.0)) { this.moveTo(me, jar.x, jar.z, 0.9); return; }
+    if (jar && this.mode !== 'throw' && worth(this, me, Math.hypot(jar.x - me.x, jar.z - me.z), true) && g.arena.inside(jar.x, jar.z, 1.0)) { this.moveTo(me, jar.x, jar.z, 0.9); return; }
 
     // --- our rule: a weapon lies there (weapons.js): the whole ring runs for it
     const arm = !f.arm && !f.holding && !f.enemy && !f.colossus && this.mode !== 'throw' && g.arms?.list.reduce((b, W) => { if (W.state !== 'ground' && !(W.sky && W.y < 7)) return b; const d = Math.hypot(W.x - me.x, W.z - me.z); return d < (b ? b.d : 3 + 6 * this.skill) && g.arena.inside(W.x, W.z, 0.3) ? { W, d } : b; }, null);
-    if (arm) { this.running = arm.d > 2.5; this.moveTo(me, arm.W.x, arm.W.z, 1); o.walk = !this.running; return; }
+    if (arm && worth(this, me, arm.d)) { this.running = arm.d > 2.5; this.moveTo(me, arm.W.x, arm.W.z, 1); o.walk = !this.running; return; }
 
     // --- our rule: grab a nearby power-up
     const pu = g.items.list.find((i) => i.kind === 'powerup' && i.landed && i.pu !== 'curse' && (i.pu !== 'health' || f.hp < 700 || f.buffs.curseT > 0) &&
-      Math.hypot(i.body.translation().x - me.x, i.body.translation().z - me.z) < 4);
-    if (pu && this.mode !== 'throw') { const p = pu.body.translation(); this.moveTo(me, p.x, p.z, 0.8); return; }
+      Math.hypot(i.body.translation().x - me.x, i.body.translation().z - me.z) < 4 + 3 * this.sharp);
+    if (pu && this.mode !== 'throw' && worth(this, me, Math.hypot(pu.body.translation().x - me.x, pu.body.translation().z - me.z), true)) { const p = pu.body.translation(); this.moveTo(me, p.x, p.z, 0.8); return; }
 
     this.foe = foe; const tgt = this.target(f.center(new THREE.Vector3())); this.foe = null;
     if (!tgt) { this.setStick(0, 0, 0); if (f.holding) o.bomb = false; return; }   // nothing to do: stand still
@@ -440,10 +444,10 @@ export class Bot {
     if (tgt.state === 'normal' && distRaw < 1.05 && !f.holding && f.grabCD <= 0 && (!this.duels || !f.arm && carry(this, me, tgt)) && rng.chance(this.duels ? 0.3 : 0.22)) { o.grab = true; this.setStick(to.x, to.z, 0.3); return; }
 
     if (this.duels && this.mode !== 'throw') {
-      if (!f.arm && f.bombsOut < f.bombCap && !f.holding && rng.chance(P.throwiness * 0.5) && bombOk(this, tgt, distRaw)) { this.mode = 'throw'; this.foe = null; this.lead = 0.2 + 0.6 * rng.next() * this.skill; this.droppedBomb = this.bombReleased = false; this.throwAt = g.time + cook(this, rng); this.foe = tgt; return; }
+      if (!f.arm && f.bombsOut < f.bombCap && !f.holding && rng.chance(P.throwiness * (this.sharp > 0.5 ? 0.8 : 0.5)) && bombOk(this, tgt, distRaw) && (this.sharp < 0.5 || nearest(this, me) > 4.2)) { this.mode = 'throw'; this.foe = null; this.lead = 0.2 + 0.6 * rng.next() * this.skill; this.droppedBomb = this.bombReleased = false; this.throwAt = g.time + cook(this, rng); this.aimed = this.sharp > 0 && rng.next() < this.sharp; this.foe = tgt; return; }
       plan(this, tgt, rng); return;
     }
-    if (this.mode === 'throw') { this.foe = this.duels ? tgt : null; this._throwSteer(to, dist); }
+    if (this.mode === 'throw') { this.foe = this.duels ? tgt : null; if (!(this.aimed && this.duels)) this._throwSteer(to, dist); }
     else if (this.mode === 'charge') {
       if (rng.chance(0.3)) {
         this.chargeSpeed = rng.range(P.chargeSpeedMin, P.chargeSpeedMax);
@@ -499,6 +503,7 @@ export class Bot {
       else { o.bomb = false; this.mode = 'flee'; }                   // thrown (or no bomb available): retreat
       return;
     }
+    if (this.aimed && this.duels) { const go = aimBomb(this, f.center(_a)); if (!this.bombReleased) { o.bomb = false; this.bombReleased = true; return; } o.bomb = go && !f.prev.bomb; return; }
     // Ballistica controls: the first press pulled the bomb out; let go, then press again to throw
     if (g.time < this.throwAt || !this.bombReleased) { o.bomb = false; this.bombReleased = true; return; }
     const t = this.target(f.center(_a));

@@ -1,5 +1,7 @@
 // MINI GAMES on the screen: the card before a game (what to do, in one line and two buttons), the stars, the three cards
 // the last one picks from, and the list of all games with a try at each. minis.js has the games, game.js the match.
+import { PLAIN } from '../game/options.js';
+import { botAs } from '../game/belt.js';
 import { MINIS, MINI_KEYS, STARS } from '../game/minis.js';
 import { botLook } from '../game/workshop.js';
 import { charDef, partOf } from '../game/mix.js';
@@ -59,16 +61,16 @@ export const miniUi = {
   /** me and whoever wants the belt, and two more. Winner takes it */
   _seats(need = []) {
     const g = this.g, B = g.belt, r = B.rival, me = this._self(), up = (s) => String(s).toUpperCase(), here = g.assets.whole ? undefined : g.assets.here, seen = [me.key, r.key, ...need], P = (o, i) => ({ palette: charDef(o.charKey).palettes[o.pal], color: PLAYER_COLORS[i], ...o });
-    let mine = me.name || 'YOU'; if (up(mine) === up(r.name)) mine = 'YOU'; const L = [P({ name: mine, charKey: me.key, pal: me.pal, device: 'all', isBot: false, belt: B.mine ? B.n : undefined }, 0), P({ name: up(r.name).slice(0, 10), charKey: r.key, pal: r.pal, isBot: true, easy: B.easy, skill: B.level, friend: r.friend, belt: B.mine ? undefined : r.n }, 1)];
-    for (let i = 2; i < 4; i++) { const t = botLook(Math.random, seen, here); seen.push(t.char); const n = charDef(t.char).name; L.push(P({ name: L.some((p) => p.name === n) ? 'BOT ' + (i + 1) : n, charKey: t.char, pal: t.pal, isBot: true, easy: B.easy, skill: B.third }, i)); } return L;
+    let mine = me.name || 'YOU'; if (up(mine) === up(r.name)) mine = 'YOU'; const L = [P({ name: mine, charKey: me.key, pal: me.pal, device: 'all', isBot: false, belt: B.mine ? B.n : undefined }, 0), P({ name: up(r.name).slice(0, 10), charKey: r.key, pal: r.pal, isBot: true, ...botAs(B, this.set.bots), friend: r.friend, belt: B.mine ? undefined : r.n }, 1)];
+    for (let i = 2; i < 4; i++) { const t = botLook(Math.random, seen, here); seen.push(t.char); const n = charDef(t.char).name; L.push(P({ name: L.some((p) => p.name === n) ? 'BOT ' + (i + 1) : n, charKey: t.char, pal: t.pal, isBot: true, ...botAs(B, this.set.bots, true) }, i)); } return L;
   },
   /** PLAY: one press on the title */
   startMinis() {
     const g = this.g, need = [this._self().key, g.belt.rival.key]; if (!this._ready(need)) { this.whole(() => this.startMinis()); return; }
-    g.practice = false; g.newParty(g.minis.fresh ? 'gems' : null); Object.assign(g.settings, { roundsToWin: STARS, lives: 1 }); g.startMatch(this._seats(), { title: true }); this.mode = 'match'; this.nav = null; this.show('hud');
+    g.practice = false; g.newParty(g.minis.fresh ? 'gems' : null); Object.assign(g.settings, PLAIN, { bots: this.set.bots, roundsToWin: STARS, lives: 1 }); g.startMatch(this._seats(), { title: true }); this.mode = 'match'; this.nav = null; this.show('hud');
   },
   tryGame(k) {
-    const g = this.g; if (!g.assets.whole) { this.whole(() => this.tryGame(k)); return; } g.practice = true; g.newParty(); g.party = [k]; Object.assign(g.settings, { mini: k, mode: MINIS[k].mode, roundsToWin: 1, lives: 1 });
+    const g = this.g; if (!g.assets.whole) { this.whole(() => this.tryGame(k)); return; } g.practice = true; g.newParty(); g.party = [k]; Object.assign(g.settings, PLAIN, { bots: this.set.bots, mini: k, mode: MINIS[k].mode, roundsToWin: 1, lives: 1 });
     g.startMatch(this._seats().map((p) => ({ ...p, belt: undefined }))); this.mode = 'match'; this.nav = null; this.show('hud');
   },
   /** every game with its line; a press plays it once */

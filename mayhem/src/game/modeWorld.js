@@ -11,6 +11,7 @@ import { Fighter } from './fighter.js';
 import { Bot } from './ai.js';
 import { CHARACTERS } from './assets.js';
 import { partOf } from './mix.js';
+import { botLevel } from './options.js';
 import { BEAST_OF } from './tricks.js';
 
 const MAX_ENEMIES = 8;       // ODE holds 16 spazzes: 4 players + 8 bots leaves room to spare
@@ -459,7 +460,7 @@ export class ModeWorld {
     if (cls.shield) applyPowerup(f, 'shield');
     if (cls.bomb !== 'normal') { f.buffs.type = cls.bomb; f.buffs.typeT = 1e9; }
     if (cls.cursed) applyPowerup(f, 'curse');
-    const b = new Bot(f, g, 0.75, g.bots.size);
+    const b = new Bot(f, g, 0.75 * Math.min(1.2, (botLevel(g.settings)?.skill ?? 0.88) / 0.88), g.bots.size);
     Object.assign(b.P, { punchiness: cls.punchiness, throwiness: cls.throwiness, run: cls.run, runDistMin: cls.runDistMin, chargeDistMin: cls.chargeDistMin, chargeDistMax: cls.chargeDistMax,
       chargeSpeedMin: cls.chargeSpeedMin, chargeSpeedMax: cls.chargeSpeedMax, throwDistMin: cls.throwDistMin, throwDistMax: cls.throwDistMax, throwRate: cls.throwRate });
     b.static = cls.static;

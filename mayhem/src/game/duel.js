@@ -6,6 +6,7 @@
 import { angleDiff } from '../core/rng.js';
 import { armReach } from './weapons.js';
 import { kitFight } from './kitsAi.js';
+import { SHARP, openNow } from './sharp.js';
 
 export const DUEL = {
   hit: 0.14, reach: 1.0,         // the fist is out after this long; how far the two may stand apart then
@@ -25,7 +26,7 @@ export function pick(bot, me) {
     if (e === f || !e.alive || mates(f, e)) continue; const t = e.body.translation(); if (t.y < -1.4 || !g.arena.inside(t.x, t.z, -0.3)) continue;
     let s = len(t.x - me.x, t.z - me.z); if (e === bot.foe) s -= 1.6;
     s += k * (2.2 * e.hp / 1000 - (e.state === 'ko' || e.stun > 0.2 ? 1.6 : 0) - (g.slap?.on && g.slap.dizzy(e) ? 1.2 : 0) - (g.arena.edgeDistance(t.x, t.z) < 2.6 ? 0.9 : 0)) + (e.invuln > 0.4 ? 5 : 0);
-    if (f.team !== undefined) for (const m of g.fighters) if (m !== f && mates(f, m) && m.alive) { if (m.heldBy === e) s -= 7 * k; else if (g.bots.get(m)?.foe === e) s -= 1.1 * k; }
+    if (f.team !== undefined) for (const m of g.fighters) if (m !== f && mates(f, m) && m.alive) { if (m.heldBy === e) s -= 7 * k; else if (g.bots.get(m)?.foe === e) s -= 1.1 * k + SHARP.team * bot.sharp; }
     else if (g.bots.get(e)?.foe === f) s -= 0.6;
     if (s < bs) { bs = s; best = e; }
   }
@@ -49,7 +50,7 @@ export function fight(bot, dt, o, rng) {
   const go = (x, z, s = 1) => { const l = len(x, z) || 1; bot.setStick(x / l, z / l, s); };
   // somebody comes running at me with his fist free: out of his line (seen once a run)
   let T = null, td = 3.4; for (const a of g.fighters) { if (a === f || !a.alive || mates(f, a) || a.state !== 'normal' || a.holding) continue; const p = a.body.translation(), w = a.body.linvel(), ax = m.x - p.x, az = m.z - p.z, l = len(ax, az) || 1; if (l < td && l > 1.3 && (w.x * ax + w.z * az) / l > 2.6 && Math.abs(angleDiff(a.yaw, Math.atan2(ax, az))) < 0.45) { T = { a, x: ax / l, z: az / l }; td = l; } }
-  if (!T) D.saw = null; else if (D.saw !== T.a) { D.saw = T.a; D.slip = rng.next() < 0.75 * k * k ? g.time + 0.34 : 0; D.way = (T.x * nz - T.z * nx) > 0 ? 1 : -1; if (!g.arena.inside(m.x + T.z * D.way * 1.6, m.z - T.x * D.way * 1.6, 0.4)) D.way = -D.way; }
+  if (!T) D.saw = null; else if (D.saw !== T.a) { D.saw = T.a; D.slip = rng.next() < 0.75 * k * k + 0.15 * bot.sharp ? g.time + 0.34 : 0; D.way = (T.x * nz - T.z * nx) > 0 ? 1 : -1; if (!g.arena.inside(m.x + T.z * D.way * 1.6, m.z - T.x * D.way * 1.6, 0.4)) D.way = -D.way; }
   if (T && D.slip > g.time && !busy && f.punchCD > 0.1) { go(T.z * D.way - T.x * 0.2, -T.x * D.way - T.z * 0.2); return; }
   // something in his hand: the step into the blow comes by itself (weapons.js), so he stops where it lands and looks at his man; a gun wants room
   if (f.arm) {
@@ -60,6 +61,7 @@ export function fight(bot, dt, o, rng) {
   }
   if (g.kits?.on && f.kit && kitFight(bot, dt, o, rng, { c, m, v, d, nx, nz, go, down, close })) return;      // everybody but Titan: his own attack, his own distance
   // out: a few steps away, a little to the side and never with my back to the drop, then in again
+  if (D.st === 'out' && D.eager && D.t > 0.12 && d < 3.2 && f.punchCD <= 0.05 && openNow(e, g.time)) { D.st = 'in'; D.t = 0; D.slow = false; D.eager = false; }      // he is open: no rest (sharp.js)
   if (D.st === 'out') {
     const x = m.x - nx * 1.6, z = m.z - nz * 1.6; let ax = -nx + nz * D.side * 0.7, az = -nz - nx * D.side * 0.7; if (!g.arena.inside(x + (ax + nx) * 1.6, z + (az + nz) * 1.6, 1.4)) { const [hx, hz] = g.arena.homeFor(m.x, m.z), hl = len(hx - m.x, hz - m.z) || 1; ax = nz * D.side + (hx - m.x) / hl; az = -nx * D.side + (hz - m.z) / hl; }
     if (D.t < D.stay && d < D.far && !down) { go(ax, az); return; } if (D.t < D.stay + D.rest && !down) { go(nz * D.side, -nx * D.side, k < 0.5 ? 0.01 : 0.55); return; }
@@ -67,7 +69,7 @@ export function fight(bot, dt, o, rng) {
   }
   if (busy) { D.swung = true; go(nx, nz); return; }
   if (D.swung) {      // the swing is over: the combo goes on by itself (ai.js), a miss or its end: step out
-    D.swung = false; if (!down && !(f.combo.t > 0 && bot.chain)) { D.st = 'out'; D.t = 0; D.far = lerp(...DUEL.out, rng.next()); D.stay = 0.42 + 0.3 * rng.next(); D.rest = lerp(DUEL.rest[1], DUEL.rest[0], Math.min(1, k)) * (0.4 + 0.9 * rng.next()) + 1.6 * (bot.easy || 0); return; }
+    D.swung = false; if (!down && !(f.combo.t > 0 && bot.chain)) { D.st = 'out'; D.t = 0; D.eager = bot.sharp > 0 && rng.next() < bot.sharp; D.far = lerp(...DUEL.out, rng.next()); D.stay = 0.42 + 0.3 * rng.next(); D.rest = lerp(DUEL.rest[1], DUEL.rest[0], Math.min(1, k)) * (0.4 + 0.9 * rng.next()) + 1.6 * (bot.easy || 0); return; }
   }
   // a lit bomb lies at his feet: let it do the work
   if (k > 0.4 && d > 1.8) for (const b of g.items.list) { if (b.kind !== 'bomb' || b.heldBy || b.T?.mine || b.fuse > 1.3) continue; const p = b.body.translation(); if (len(p.x - c.x, p.z - c.z) < 3 && len(p.x - m.x, p.z - m.z) < 5) { go(nz * D.side - nx * (d < 4 ? 0.9 : 0), -nx * D.side - nz * (d < 4 ? 0.9 : 0), 0.8); return; } }

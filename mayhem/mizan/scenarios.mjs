@@ -1049,6 +1049,39 @@ const SCENARIOS = {
     S.fresh({ slapstick: true, mode: 'sky', lives: 3, four: true }); const G = MIZAN.game, c = G.fighters[2]; S.place(0, 0, 0, 0); S.run(0.3); c.body.setTranslation({ x: 0.4, y: -1.6, z: 0 }, true); c.body.setLinvel({ x: 0, y: 0, z: 0 }, true); let n = 0, low = 0; while (n++ < 60 * 8 && c.alive && S.posOf(c)[1] < 1) { S.run(1 / 60); low = Math.min(low, S.posOf(c)[1]); }
     return { ok: c.alive && S.posOf(c)[1] >= 1, detail: 'up after ' + (n / 60).toFixed(1) + ' s, lowest ' + low.toFixed(1) + ' m' };
   `,
+  opt_health: `// HEALTH: the same blow costs less of a bigger bar, and twice as much of half a one; everybody still flies as before
+    const R = [1, 2.6, 0.5].map((health) => { S.fresh({ slapstick: true, stage: 'ring', opt: { health } }); const [a, b] = MIZAN.game.fighters; S.place(0, -1, 0, 0); S.place(1, 1, 0, 0); S.run(0.3); b.invuln = 0; const h = b.hp; b.takeHit(260, { x: 2, y: 1, z: 0 }, a, 'punch', { ko: 0 }); return h - b.hp; });
+    return { ok: Math.abs(R[0] / R[1] - 2.6) < 0.05 && Math.abs(R[2] / R[0] - 2) < 0.05, detail: 'one blow costs ' + R.map((v) => v.toFixed(0)).join(' (normal), ') };
+  `,
+  opt_fly: `// FLYING: the blow that sends somebody flying sends him farther, or less far
+    const R = [0.7, 1, 1.75].map((fly) => { S.fresh({ slapstick: true, stage: 'ring', opt: { fly } }); const G = MIZAN.game, [a, b] = G.fighters; S.place(0, -7, 0, Math.PI / 2); S.place(1, -6, 0, 0); S.run(0.3); b.invuln = 0; b.wobN = 9; b.wob = 9999; b.takeHit(60, { x: 2, y: 1, z: 0 }, a, 'punch', { ko: 0 }); let far = 0; for (let i = 0; i < 40; i++) { S.run(1 / 60); far = Math.max(far, S.posOf(b)[0] + 6); } return far; });
+    return { ok: R[0] < R[1] * 0.85 && R[2] > R[1] * 1.3, detail: 'metres in the first 0.7 s: ' + R.map((v) => v.toFixed(1)).join(' / ') };
+  `,
+  opt_bombs: `// BOMBS: so many lit at once, or none at all
+    const R = [0, 1, 3].map((bombs) => { S.fresh({ slapstick: true, stage: 'ring', opt: { bombs } }); const G = MIZAN.game, a = G.fighters[0]; S.place(1, 8, 4, 0); S.place(0, -6, 0, Math.PI / 2); S.run(0.3); a.invuln = 99; let most = 0; for (let i = 0; i < 14; i++) { S.hold(0, { mx: 0.2, bomb: true }, 0.05); S.run(0.1); most = Math.max(most, G.items.list.filter((t) => t.owner === a && !t.dead).length); } return most; });
+    return { ok: R[0] === 0 && R[1] === 1 && R[2] >= 2 && R[2] <= 3, detail: 'lit at once with 0, 1, 3 allowed: ' + R.join(', ') };
+  `,
+  opt_friendly: `// HIT YOUR FRIEND: off as always in 2 VS 2; with it a fist costs a friend his health too
+    const R = [false, true].map((friendly) => { S.fresh({ slapstick: true, mode: 'teambrawl', four: true, opt: { friendly } }); const F = MIZAN.game.fighters, a = F[0], b = F.find((f) => f !== a && f.team === a.team); S.run(0.2); b.invuln = 0; const h = b.hp; b.takeHit(200, { x: 2, y: 1, z: 0 }, a, 'punch', { ko: 0 }); return h - b.hp; });
+    return { ok: R[0] === 0 && R[1] > 100, detail: 'a friend costs ' + R.map((v) => v.toFixed(0)).join(', with the option ') };
+  `,
+  opt_boxes: `// BOXES: none, as usual, many; WEAPONS: raining. Half a minute of a round nobody plays
+    const box = [0, 1, 2.5].map((boxes) => { S.fresh({ slapstick: true, stage: 'ring', opt: { boxes } }); const G = MIZAN.game, seen = new Set(); for (const f of G.fighters) f.invuln = 99; for (let i = 0; i < 120; i++) { S.run(0.25); for (const t of G.items.list) if (/power|box/.test(t.kind)) seen.add(t); } return seen.size; });
+    const arm = ['auto', 3, 0].map((arms) => { S.fresh({ slapstick: true, stage: 'ring', opt: { arms } }); const G = MIZAN.game; G.settings.weapons = arms !== 0; for (const f of G.fighters) f.invuln = 99; let n = 0; const old = G.arms.drop.bind(G.arms); G.arms.drop = (...x) => { n++; return old(...x); }; for (let i = 0; i < 120; i++) S.run(0.25); delete G.arms.drop; return n; }); MIZAN.game.settings.weapons = false;
+    return { ok: box[0] === 0 && box[1] > 0 && box[2] > box[1] * 1.5 && arm[2] === 0 && arm[1] > arm[0] * 1.5, detail: 'boxes in 30 s: ' + box.join(', ') + '; weapons: ' + arm.join(', ') };
+  `,
+  opt_arena: `// ARENA: the chosen one in every round; another every round when asked for, also on a device where they have not opened yet; the ring until then
+    const G = MIZAN.game, go = (arena, round) => { S.fresh({ slapstick: true, opt: { arena } }); G.forceStage = null; G.settings.step = 0; G.startMatch(G.match.players, { carry: { round, wins: new Map(), tot: new Map(), lastKos: new Map() } }); return G.arena.mapId; }, R = [go('bull', 0), go('bull', 1), go('any', 0), go('any', 1), go('mix', 0), go('mix', 1)]; G.settings.step = undefined;
+    return { ok: R[0] === 'bull' && R[1] === 'bull' && R[2] === 'ring' && R[3] === 'ring' && R[4] !== R[5], detail: R.join(', ') };
+  `,
+  opt_level: `// BOTS: whoever starts without saying how good he is gets the chosen level; a mini game knows no other option
+    const G = MIZAN.game, R = ['easy', 'hard', 'insane', null].map((level) => { S.fresh({ slapstick: true, four: true, level }); const b = [...G.bots.values()][0]; return [b.skill, b.sharp, b.easy, b.f.grit?.hit || 1].join(':'); });
+    return { ok: R[0] === '0.4:0:0.35:1' && R[1] === '0.92:0.85:0:1' && R[2] === '1:1:0:1.45' && R[3].startsWith(String(G.settings.botSkill) + ':0:0'), detail: R.join('  ') };
+  `,
+  bot_blast: `// a good bot next to a bomb that is about to go off walks out of the blast, also with a lit one of his own in his hand (there he forgot it: 5 of 12)
+    const R = [0, 1].map((sharp) => { let hit = 0, n = 12; for (let k = 0; k < n; k++) { S.fresh({ slapstick: true, stage: 'ring' }); const G = MIZAN.game; MIZAN.start([{ char: 'titan', dev: 'v0' }, { char: 'relampago', bot: true, skill: 0.9, sharp }]); MIZAN.skipIntro(); MIZAN.step(2); for (const it of [...G.items.list]) G.items.remove(it); const [a, c] = G.fighters; S.place(0, 0, -6, 0); S.place(1, 0, 2, Math.PI); S.run(0.2 + k * 0.03); a.invuln = 99; c.invuln = 0; const p = S.posOf(c), w = k * 0.9, B = G.items.spawnBomb(a, 'bomb', { pos: [p[0] + Math.sin(w) * 1.3, 0.5, p[2] + Math.cos(w) * 1.3], vel: [0, 0, 0] }); B.fuse = 1.25; const h = c.hp; S.run(1.4); if (h - c.hp > 40) hit++; } return hit; });
+    return { ok: R[1] <= 1, detail: 'of 12 bombs caught by: without ' + R[0] + ', with ' + R[1] };
+  `,
   sky_fly: `// with wings: ten presses of JUMP carry him to the high island, he comes to stand on it; without a press he falls; he never leaves the line
     S.fresh({ slapstick: true, mode: 'sky', lives: 3 }); const G = MIZAN.game, [a, b] = G.fighters; S.place(1, -4, 0, 0); S.place(0, 3, 0, 0); S.run(0.4); b.invuln = a.invuln = 0; let top = 0, z = 0; for (let i = 0; i < 60 && S.posOf(a)[1] < 7.4; i++) { MIZAN.input('v0', { mx: S.posOf(a)[1] > 4.2 ? -0.35 : -0.05, jump: i % 2 === 0 }); S.run(0.09); top = Math.max(top, S.posOf(a)[1]); z = Math.max(z, Math.abs(S.posOf(a)[2])); } const x = S.posOf(a)[0]; for (let i = 0; i < 40 && !a.grounded; i++) { MIZAN.input('v0', { mx: Math.max(-1, Math.min(1, -S.posOf(a)[0])), jump: false }); S.run(0.06); } const p = S.posOf(a);
     return { ok: top > 6.5 && z < 0.05 && a.grounded && a.alive, detail: 'top ' + top.toFixed(1) + ' m after ' + a.beats + ' beats, off the line by ' + z.toFixed(2) + ' m, came down at ' + p.map((v) => v.toFixed(1)).join(', ') };
@@ -1134,7 +1167,8 @@ const setup = () => {
     posOf: (f) => { const c = f.center(); return [c.x, c.y, c.z].map((v) => +v.toFixed(2)); },
     pos: (i) => S.posOf(G.fighters[i]),
     events: () => MIZAN.events(), audio: () => MIZAN.audioLog(),
-    fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'], stage = 'gran', kits = false, slapstick = false } = {}) {
+    fresh({ bots = false, lives = 2, four = false, mode = 'elimination', chars = ['titan', 'relampago'], stage = 'gran', kits = false, slapstick = false, opt = null, level = null } = {}) {
+      G.settings.opt = opt && { ...MIZAN.options.DEFAULTS, ...opt }; G.settings.bots = level;      // what friends can change (options.js): nothing, unless a check asks
       G.settings.slapstick = slapstick; G.settings.step = undefined; G.settings.kits = kits;      // everybody's own attack (kits.js) has scenarios of its own; everything else is measured with fists
       G.settings.solid = false; MIZAN.game.forceStage = stage;       // the rules of the clay are checked on the first map, where there is room; the stages have scenarios of their own
       G.settings.lives = lives; G.settings.mode = mode; G.settings.weapons = false;      // nothing falls from the sky by itself while something else is measured

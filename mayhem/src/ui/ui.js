@@ -28,6 +28,8 @@ import { roadUi } from './roadUi.js';
 import { workshopUi } from './workshopUi.js';
 import { beltUi } from './beltUi.js';
 import { pairFight, pairUp } from '../game/belt.js';
+import { loadSet, turn, settingsOf, PLAIN, LEVEL_KEYS } from '../game/options.js';
+import { rulesUi } from './rulesUi.js';
 import { miniUi } from './miniUi.js';
 import { fightUi, FIGHT } from './fightUi.js';
 import { Announcer } from './announcer.js';
@@ -71,7 +73,7 @@ export class UI {
     this.portraits = new Map();
     this.nav = null;
     this.slots = [null, null, null, null];
-    this.lobbyOpts = { fill: true, lives: 2, rounds: FIGHT.rounds, stars: STARS, mode: MODE_KEYS.indexOf('elimination'), boss: 0, pals: 1, apart: false, slow: false };   // mode: a place in MODE_KEYS, -1 the mini games, -2 the giant road
+    this.set = loadSet(); this.lobbyOpts = { fill: true, stars: STARS, mode: MODE_KEYS.indexOf('elimination'), boss: 0, pals: 1, apart: false };   // mode: a place in MODE_KEYS, -1 the mini games, -2 the giant road
     this.layers.loading.innerHTML = `<div class="loading">SCULPTING THE CLAY…<div class="pb"><i></i></div></div>`;
     this.show('loading');
   }
@@ -169,7 +171,7 @@ export class UI {
   // ------------------------------------------------------------------ title
   title() {
     const g = this.g; if (!g.net?.on) g.couch = null;
-    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mini = null; g.settings.mode = 'elimination'; g.settings.lives = 3; g.settings.step = undefined; g.settings.slow = false; g.settings.tour = Math.floor(Math.random() * 7); }      // behind the title the bots play the main game
+    if (!g.match || !g.attract) { g.settings.party = false; g.settings.mini = null; g.settings.mode = 'elimination'; g.settings.lives = 3; g.settings.step = undefined; Object.assign(g.settings, PLAIN); g.settings.tour = Math.floor(Math.random() * 7); }      // behind the title the bots play the main game
     if (!g.match || !g.attract) {      // behind the title: you and whoever wants the belt, one of them wears it
       const B = g.belt, r = B.rival, me = this._self(), here = g.assets.whole ? undefined : g.assets.here, seen = [], ok = (k) => ['h', 'b', 'a', 'l'].every((p) => g.assets.chars[partOf(k, p)]), as = (o) => (ok(o.key) ? { char: o.key, pal: o.pal } : botLook(Math.random, seen, here));
       g.startMatch([0, 1, 2, 3].map((i) => { const b = i === 0 ? as(me) : i === 1 ? as(r) : botLook(Math.random, seen, here); seen.push(b.char); return { name: 'BOT', charKey: b.char, palette: charDef(b.char).palettes[b.pal], pal: b.pal, isBot: true, skill: 0.75, belt: i === (B.mine ? 0 : 1) ? (B.mine ? B.n : r.n) : undefined }; }), { attract: true });
@@ -229,8 +231,7 @@ export class UI {
     if (!LITE.on) cyc('Post-processing', () => (g.stage.post ? 'on' : 'off'), ['on', 'off'], (v) => (g.stage.post = v === 'on'));
     const SH = { off: 0, low: 0.5, normal: 1, strong: 1.5 };
     cyc('Screen shake', () => Object.keys(SH).find((k) => SH[k] === g.settings.shake) || 'normal', Object.keys(SH), (v) => { g.settings.shake = SH[v]; g.camera.shakeMul = SH[v]; g.saveFeel(); });
-    const BL = { easy: 0.35, normal: 0.6, hard: 0.8, expert: 1 };
-    cyc('Bot level', () => Object.keys(BL).find((k) => BL[k] === g.settings.botSkill) || 'normal', Object.keys(BL), (v) => { g.settings.botSkill = BL[v]; g.saveFeel(); });
+cyc('Bots', () => this.set.bots, ['auto', ...LEVEL_KEYS], (v) => this.setRules({ ...this.set, bots: v }));
     const ST = { steps: 'open as you play', all: 'everything', none: 'just the fight' }; cyc('Extras', () => ST[g.steps.way] + (g.steps.way === 'steps' ? ` (${g.steps.earned}/${ALL_OPEN})` : ''), Object.values(ST), (v) => g.steps.set(Object.keys(ST).find((k) => ST[k] === v)));
     cyc('Announcer', () => (g.settings.announcer === false ? 'off' : 'on'), ['on', 'off'], (v) => { g.settings.announcer = v === 'on'; g.saveFeel(); });
     cyc('Replays', () => (g.settings.replays ? 'on' : 'off'), ['on', 'off'], (v) => { g.settings.replays = v === 'on'; g.saveFeel(); });
@@ -282,15 +283,16 @@ export class UI {
     const bar = el('div', 'lobby-bar');
     const bs = [
       this.button('◀ BACK', () => { this.slots = [null, null, null, null]; this.title(); if (road) this.roadScreen(O.boss); }, 'small'),
-      road ? this.button(`BOTS WITH YOU: ${O.pals}`, () => { O.pals = (O.pals + 1) % 4; this.renderLobby(); }, 'small') : duo ? this.button(this.sideWord(O.apart), () => { O.apart = !O.apart; this.renderLobby(); }, 'small') : this.button(`BOTS: ${this.lobbyOpts.fill ? 'FILL' : 'OFF'}`, () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
+      road ? this.button(`BOTS WITH YOU: ${O.pals}`, () => { O.pals = (O.pals + 1) % 4; this.renderLobby(); }, 'small') : duo ? this.button(this.sideWord(O.apart), () => { O.apart = !O.apart; this.renderLobby(); }, 'small') : this.button(this.lobbyOpts.fill ? 'EMPTY SEATS: BOTS' : 'EMPTY SEATS: NOBODY', () => { this.lobbyOpts.fill = !this.lobbyOpts.fill; this.renderLobby(); }, 'small'),
       ...(road ? [this.button('GIANT ' + this.bossLabel(O.boss), () => { O.boss = this.nextBoss(O.boss); this.renderLobby(); }, 'small')] : []),
-      ...(road ? [] : [this.button(`GAME: ${this.playName(O.mode)}`, () => { O.mode = this.nextPlay(O.mode); this.renderLobby(); }, 'small'), ...(O.mode === -1 ? [this.button(`STARS TO WIN: ${O.stars}`, () => { O.stars = O.stars % 5 + 1; this.renderLobby(); }, 'small')] : [this.button(`LIVES: ${O.lives}`, () => { O.lives = O.lives % 4 + 1; this.renderLobby(); }, 'small'), this.button(this.slowWord(O.slow), () => { O.slow = !O.slow; this.renderLobby(); }, 'small')])]),
+      ...(road ? [] : [this.button(`GAME: ${this.playName(O.mode)}`, () => { O.mode = this.nextPlay(O.mode); this.renderLobby(); }, 'small'), ...(O.mode === -1 ? [this.button(`STARS TO WIN: ${O.stars}`, () => { O.stars = O.stars % 5 + 1; this.renderLobby(); }, 'small')] : [this.button(this.rulesWord(this.set, MODE_KEYS[O.mode]), () => this.rulesScreen({ mode: MODE_KEYS[O.mode], back: () => { this.mode = 'lobby'; this.renderLobby(); this.show('lobby'); } }), 'small')])]),
+      this.button(this.botsWord(this.set), () => { this.setRules(turn(this.set, 'bots')); this.renderLobby(); }, 'small'),
       this.button(touch ? 'BUILD' : 'BUILD A FIGHTER', () => this.workshop('lobby'), 'small'),
       this.button(road ? 'FIGHT! ▶' : 'PLAY ▶', () => this.startFromLobby(), 'small'),
     ];
     { const go = bs[bs.length - 1]; go.style.setProperty('--bg', '#4ad15a'); go.style.setProperty('--fg', '#fff'); }
     bar.append(...bs);
-    L.append(el('div', 'modehint', (road ? `${BOSSES[O.boss].name}: ${BOSSES[O.boss].how}` : this.playLine(O.mode, O.stars, O.rounds, O.slow))));
+    L.append(el('div', 'modehint', (road ? `${BOSSES[O.boss].name}: ${BOSSES[O.boss].how}` : this.playLines(O.mode, O.stars, this.set))));
     L.append(el('div', 'hint', touch ? 'Tap a card to change fighter · PLAY fills up with bots' : 'Join with any button · everyone READY starts · mouse: click a card to change fighter (or just press PLAY)'), grid, bar);
     L.querySelector('.hint').style.bottom = 'auto'; L.querySelector('.hint').style.top = '6%';
     L.querySelector('.hint').style.fontSize = '20px'; L.classList.add('lobby');
@@ -333,8 +335,8 @@ export class UI {
       }
     });
     if (players.length < 2 && !road) { const { char: ck, pal } = look(); players.push({ name: 'BOT', charKey: ck, palette: charDef(ck).palettes[pal], pal, color: PLAYER_COLORS[1], isBot: true }); }
-    this.g.settings.apart = !!this.lobbyOpts.apart; this.g.practice = false; if (road) { this.g.settings.party = false; this.g.settings.slow = false; this.g.settings.mode = 'giantroad'; } else if (this.lobbyOpts.mode === -1) { this.g.newParty(this.g.minis.fresh ? 'gems' : null); this.g.settings.lives = 1; this.g.settings.roundsToWin = this.lobbyOpts.stars; } else this.fightSet(MODE_KEYS[this.lobbyOpts.mode], this.lobbyOpts.rounds, this.lobbyOpts.lives, this.lobbyOpts.slow); this.g.settings.boss = this.lobbyOpts.boss; if (road) { this.g.settings.lives = this.lobbyOpts.lives; this.g.settings.roundsToWin = 1; }
-    const two = this.lobbyOpts.mode === MODE_KEYS.indexOf('teambrawl') && joined.length === 2 && !this.lobbyOpts.apart ? pairFight(this.g.belt) : null; this.g.startMatch(two ? pairUp(players, two) : players, { two });
+    this.g.practice = false; if (road || this.lobbyOpts.mode === -1) { Object.assign(this.g.settings, PLAIN); this.g.settings.bots = this.set.bots; } if (road) { this.g.settings.party = false; this.g.settings.mode = 'giantroad'; } else if (this.lobbyOpts.mode === -1) { this.g.newParty(this.g.minis.fresh ? 'gems' : null); this.g.settings.lives = 1; this.g.settings.roundsToWin = this.lobbyOpts.stars; } else this.fightSet(MODE_KEYS[this.lobbyOpts.mode], this.set); this.g.settings.apart = !!this.lobbyOpts.apart; this.g.settings.boss = this.lobbyOpts.boss; if (road) { this.g.settings.lives = this.set.lives; this.g.settings.roundsToWin = 1; }
+    const two = this.lobbyOpts.mode === MODE_KEYS.indexOf('teambrawl') && joined.length === 2 && !this.lobbyOpts.apart ? pairFight(this.g.belt, this.set.bots) : null; this.g.startMatch(two ? pairUp(players, two) : players, { two });
     this.mode = 'match';
     this.nav = null;
     this.show('hud');
@@ -674,6 +676,7 @@ export class UI {
     else if (this.mode === 'title' && E.some((e) => e.start)) this.nav.buttons[0].click();
     else if (this.mode === 'sub' && E.some((e) => e.back)) this.title();
     else if (this.mode === 'workshop') { this._wsUpdate(dt); if (E.some((e) => e.start || e.back)) this._wsBack(); else this._navStep(E); }
+    else if (this.mode === 'rules' && E.some((e) => e.start || e.back)) this.rulesBack();
     else if (this.mode === 'album' && E.some((e) => e.start || e.back)) this.title();
     else this._navStep(E);
     if (this.bannerT > 0) {
@@ -729,4 +732,4 @@ export class UI {
     } else this._lastCount = null;
   }
 }
-Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi, beastUi, miniUi, fightUi, cardsUi, kitUi);
+Object.assign(UI.prototype, onlineUi, clubUi, roadUi, workshopUi, beltUi, beastUi, miniUi, fightUi, cardsUi, kitUi, rulesUi);

@@ -3,6 +3,7 @@
 // only g.rng, `skill` is how often and how soon, he sees what a player sees.
 import { angleDiff } from '../core/rng.js';
 import { kitReach, isFar } from './kits.js';
+import { openNow } from './sharp.js';
 
 const len = Math.hypot, mate = (a, b) => a.team !== undefined && a.team === b.team;
 const near = (bot, t, R = 99) => { const f = bot.f; let e = null, bd = R; for (const q of bot.g.fighters) { if (q === f || !q.alive || mate(f, q) || q.invuln > 0.3) continue; const p = q.body.translation(), d = len(p.x - t.x, p.z - t.z); if (d < bd && Math.abs(p.y - t.y) < 1.5) { bd = d; e = q; } } return { e, d: bd }; };
@@ -30,7 +31,7 @@ export function kitFight(bot, dt, o, rng, { c, m, v, d, nx, nz, go, down, close 
     if (D.st === 'out') { if (d < 3.6) side(1); else side(0); return true; } if (free && loaded && d < A.range * 0.92 && g.arena.inside(m.x + nx * Math.min(2, d + 0.5), m.z + nz * Math.min(2, d + 0.5), 0.2)) { go(nx, nz, off < 0.35 ? 0.6 : 0.5); if (off < 0.4) { o.punch = !f.prev.punch; if (o.punch) wait(); } return true; } go(nx * d + v.x * 0.3, nz * d + v.z * 0.3); return true;
   }
   // a beak, a jaw: right up to him; the step of the blow does the rest. When he is hurt himself he goes out for a moment
-  if (D.st === 'out') { if (D.t < (D.stay ?? 0.5) && d < 3) { side(0.9); return true; } D.st = 'in'; D.t = 0; } const at = d - Math.max(0, close) * A.wind; if (free && at < R + 0.35 * (A.step > 3 ? 1 : 0.5) && off < 0.5) { go(nx, nz); o.punch = !f.prev.punch; if (o.punch) { D.nk = (D.nk || 0) + 1; if (D.nk >= (A.strong ?? 3)) { D.nk = 0; wait(); if (!down && rng.next() < 0.55) { D.st = 'out'; D.t = 0; D.stay = 0.35 + 0.5 * rng.next() + (1 - k) * 0.8; } } } return true; }
+  if (D.st === 'out') { if (D.t < (D.stay ?? 0.5) && d < 3 && !(bot.sharp > 0.5 && D.t > 0.12 && openNow(e, g.time))) { side(0.9); return true; } D.st = 'in'; D.t = 0; } const at = d - Math.max(0, close) * A.wind; if (free && at < R + 0.35 * (A.step > 3 ? 1 : 0.5) && off < 0.5) { go(nx, nz); o.punch = !f.prev.punch; if (o.punch) { D.nk = (D.nk || 0) + 1; if (D.nk >= (A.strong ?? 3)) { D.nk = 0; wait(); if (!down && rng.next() < 0.55) { D.st = 'out'; D.t = 0; D.stay = 0.35 + 0.5 * rng.next() + (1 - k) * 0.8; } } } return true; }
   go(nx * d + v.x * 0.3, nz * d + v.z * 0.3); return true;
 }
 
@@ -47,7 +48,7 @@ export function kitTick(bot, dt, o, rng) {
   if (!f.grounded && !f.flapped && K.has(f, 'wings') && !g.arena.inside(t.x, t.z, 0.1)) { const [hx, hz] = g.arena.homeFor(t.x, t.z), l = len(hx - t.x, hz - t.z) || 1; o.mx = (hx - t.x) / l; o.mz = (hz - t.z) / l; if (f.body.linvel().y < -0.6 && rng.next() < dt * (5 + 14 * k)) o.jump = !f.prev.jump; return; }
   if (f.grounded && !f.holding && k > 0.4) for (const s of K.shots) {      // each shot is looked at once
     if (s.f === f || mate(f, s.f)) continue; if (s.lob ? len(s.x1 - t.x, s.z1 - t.z) > s.A.splash + 0.2 || s.t < 0.12 : len(s.x - t.x, s.z - t.z) > 2.6) continue; if (!s.lob) { const sx = Math.sin(s.yaw), sz = Math.cos(s.yaw), a = (t.x - s.x) * sx + (t.z - s.z) * sz, b = Math.abs((t.x - s.x) * sz - (t.z - s.z) * sx); if (a < 0 || b > 0.8) continue; }
-    s.seen ??= {}; const q = (s.seen[f.slot] ??= rng.next() < 0.62 * k * k ? 1 : 0); if (!q) continue; let ax, az; if (s.lob) { ax = t.x - s.x1; az = t.z - s.z1; } else { const w = (t.x - s.x) * Math.cos(s.yaw) - (t.z - s.z) * Math.sin(s.yaw) >= 0 ? 1 : -1; ax = Math.cos(s.yaw) * w; az = -Math.sin(s.yaw) * w; } const l = len(ax, az) || 1; if (g.arena.inside(t.x + ax / l * 1.2, t.z + az / l * 1.2, 0.4)) { o.mx = ax / l; o.mz = az / l; } break;
+    s.seen ??= {}; const q = (s.seen[f.slot] ??= rng.next() < 0.62 * k * k + 0.28 * bot.sharp ? 1 : 0); if (!q) continue; let ax, az; if (s.lob) { ax = t.x - s.x1; az = t.z - s.z1; } else { const w = (t.x - s.x) * Math.cos(s.yaw) - (t.z - s.z) * Math.sin(s.yaw) >= 0 ? 1 : -1; ax = Math.cos(s.yaw) * w; az = -Math.sin(s.yaw) * w; } const l = len(ax, az) || 1; if (g.arena.inside(t.x + ax / l * 1.2, t.z + az / l * 1.2, 0.4)) { o.mx = ax / l; o.mz = az / l; } break;
   }
   if (k > 0.5) for (const P of K.puts) { if (P.kind !== 'scare' || P.f === f || mate(f, P.f)) continue; const dx = t.x - P.x, dz = t.z - P.z, l = len(dx, dz) || 1; if (l < 1.7 && (bot.scared ??= {})[P.id] === undefined) bot.scared[P.id] = rng.next() < k * 0.8; if (l < 1.7 && bot.scared[P.id]) { o.mx += dx / l * 1.2; o.mz += dz / l * 1.2; const q = len(o.mx, o.mz) || 1; o.mx /= q; o.mz /= q; } }
   if (!K.ready(f) || f.holding || !f.grounded || f.kitA || !e && f.kit.qk !== 'hongo') return;
