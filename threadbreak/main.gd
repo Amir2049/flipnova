@@ -77,7 +77,7 @@ func attract() -> void:
 	if RACE: stage_race(Tracks.KIND[randi() % Tracks.KIND.size()], "hard", false); demo = Runner.new(); demo.setup(w, pl, 9, 0.05, 0.0, 0.8); race.t = 0.0
 	else:
 		if kind != "beast": stage_beast()
-		_place_him(5); boss.rng.seed = 7
+		_place_him(5); boss.x = 207.4; boss.px = boss.x; pl.p.x = 202.9; pl.prev = pl.p; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()      # the picture on the box: he, and what waits for him
 	if menu.screen == "": menu.open("title", false)
 func fade(c: Callable) -> void: after = c
 func solo(lv: String, lesson: bool) -> void: leave_room(); score = [0, 0]; round_ = 0; prefs.level = lv; close_k = lesson; menu.close(); fade(func(): _round(-1 if lesson else pick(), lv))
@@ -234,6 +234,7 @@ func _process(real: float) -> void:
 	if test_bot: log_t += net_dt; if log_t > 1.0: log_t = 0; say_state()
 func _step() -> void:
 	if kind == "race": _step_race(); return
+	if mode == "title": _poster(); return
 	if mode != "win" or boss.t < 0.1: pl.tick(_buttons(), T.DT)
 	else: pl.tick(_nothing(), T.DT)
 	boss.tick(T.DT); w.tick(T.DT); clank_t = maxf(0, clank_t - T.DT)
@@ -246,6 +247,11 @@ func _step() -> void:
 		if not prefs.lesson: for h in w.hints: if pl.p.x > h[0] and pl.p.x < h[1] and pl.p.x < 170: hint = h[2]
 		if boss.on: hint = "" if hud.word_t < 1.5 else "burn" if boss.phase == 2 and burn_t < 4.0 else "wall" if boss.st == "crash" and boss.phase == 0 else "clank" if clank_t > 0 else "boss" if boss.fight_t < 6 and boss.hp > boss.HP * 0.97 else ""
 		burn_t = burn_t + T.DT if boss.phase == 2 else 0.0
+## the title stands still like a picture on a box: the beast breathes, lifts its head and roars now and then. No rules run
+func _poster() -> void:
+	pl.tick(_nothing(), T.DT); w.tick(T.DT); w.events.clear(); boss.t += T.DT
+	if boss.st == "roar" and boss.t > 1.1: boss.st = "think"; boss.t = 0.0
+	elif boss.st != "roar" and boss.t > 6.5: boss.st = "roar"; boss.t = 0.0; bits.sparks(Vector2(boss.x - 3.2, boss.y + 2.6), Vector2(-1, 0.3), 12, 10); place.struck(0.6, boss.x); for q in 4: _smoke(1.4)
 func _again() -> void:
 	var at: Vector2 = w.checks[pl.check]; if boss.on or boss.hp < boss.HP: marks.clear(); beast.torn = 0; place.act = 0; boss.reset(); boss.rng.seed = 7 + pl.deaths; hud.bar = 1; hud.bar2 = 1
 	pl.spawn(at); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); bits.ring(pl.p, 2.4); if absf(at.x - cp.x) > 30: cp = _want()
@@ -392,6 +398,7 @@ func _breathe(dt: float) -> void:
 
 # ------------------------------------------------------------------ the picture
 func _want() -> Vector3:
+	if mode == "title" and kind == "beast": var pa := get_viewport().get_visible_rect().size.aspect(); return Vector3(203.0 + sin(started * 0.13) * 0.35 - maxf(0, pa - 1.78) * 1.6, 7.7 + sin(started * 0.17) * 0.12, 15.6)
 	var p := pl.p; var x := p.x + clampf(pl.v.x * 0.24, -5.5, 5.5) + pl.face * 1.3; var y := p.y + 2.3 + clampf(pl.v.y * 0.05, -1.6, 0.8); var z := 18.6 + clampf(pl.speed() - 10, 0, 16) * 0.16; if pl.a and not pl.a.foe: x = lerpf(x, pl.a.p.x, 0.3); y = lerpf(y, pl.a.p.y - 4.0, 0.35); z += 1.4
 	elif pl.aim and pl.aim.zip: y = lerpf(y, pl.aim.p.y - 5.0, 0.5); z += 1.5
 	if hud.touch and mode == "play": y -= 1.3      # the thumbs cover the lower right corner: what matters stays above it
@@ -440,6 +447,7 @@ func _show(real: float, dt: float, f: float) -> void:
 	if kind == "race":
 		var q = race.lanes[1].pl; var hp: Vector2 = q.prev.lerp(q.p, f); hp.x -= 1.7 * (1.0 - smoothstep(0.0, 1.6, race.t)); if q.a: _his_a = q.a.p
 		rival.tick(maxf(dt, 0.0005), w.time, q, hp); rival.position.z = -0.7; _thread_of(yarn2, rival, q, hp, dt, Color(0.55, 1.0, 0.6), null)
+	place.follow(cam.position)
 	marks.tick(dt, real, cam.position, pl, at, tone, beast, boss); _breathe(dt); bits.tick(dt, Vector3(at.x, at.y, 0)); thread.px = cam.position.z * 2.0 * tan(deg_to_rad(18)) / 1080.0 * (1.25 if hud.touch else 1.0); yarn2.px = thread.px
 	if pl.ground and absf(pl.v.x) > 2: step_d += absf(pl.v.x) * dt; if step_d > 1.8: step_d = 0; sfx.play("step", -19, 1.0, 0.1)
 	if boss and boss.on and boss.st == "charge" and dt > 0 and randf() < 0.6: bits.sparks(Vector2(boss.x - boss.face * 1.6, boss.y + 0.1), Vector2(-boss.face, 0.5), 2, 9); bits.dust(Vector2(boss.x - boss.face * 2.4, boss.y), 1, 2, 1.2)

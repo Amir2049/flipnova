@@ -37,8 +37,8 @@ func _lay() -> void:
 				var first: bool = not P.lesson
 				_put("solo" if first else "friend", "RACE" if first else "RACE A FRIEND", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 62.0, "rope": 760.0}); y += 122 * u
 				_put("friend" if first else "solo", "WITH A FRIEND" if first else "RACE A BOT", Rect2(cx - 250 * u, y, 240 * u, 70 * u), {"size": 34.0}); _put("beast", "THE BEAST", Rect2(cx + 10 * u, y, 240 * u, 70 * u), {"size": 34.0})
-			else:      # one button. Who has been in the hall can go straight back to it
-				_put("play", "PLAY", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 66.0, "rope": 760.0}); y += 122 * u
+			else:      # one button, on the left: the beast has the right side of the picture. Who has been in the hall can go straight back to it
+				cx = _mid(); _put("play", "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0, "rope": 760.0}); y += 122 * u
 				if P.lesson: _put("hall", "STRAIGHT TO THE BEAST", Rect2(cx - 190 * u, y, 380 * u, 70 * u), {"size": 34.0})
 			_put("set", "", Rect2(s.x - 100 * u, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
 		"levels":
@@ -208,17 +208,19 @@ func tag(r: Rect2, o: Dictionary, on: bool, down: bool, delay: float) -> void:
 			else: sz = fit(bebas, o.label, sz, h.x * 2 - 50 * u) if o.kind != "key" else sz; text(bebas, Vector2(0, sz * 0.36), o.label, sz, ink)
 	draw_set_transform(Vector2.ZERO)
 func head(s: String, y := 0.17, c := W) -> void: text(bebas, Vector2(size.x / 2, size.y * y), s, 66 * u, Color(c.r, c.g, c.b, clampf(t * 5, 0, 1)))
-func thread_under(y: float, w: float) -> void:
-	var pts := PackedVector2Array(); for i in 41: var k := i / 40.0; pts.append(Vector2(size.x / 2 - w / 2 + w * k, y + sin(k * PI) * 16 * u + sin(k * 26 + t * 4) * 1.6 * u))
+func _mid() -> float: return maxf(size.x * 0.27, 390 * size.y / 720.0)
+func thread_under(y: float, w: float, cx := size.x / 2) -> void:
+	var pts := PackedVector2Array(); for i in 41: var k := i / 40.0; pts.append(Vector2(cx - w / 2 + w * k, y + sin(k * PI) * 16 * u + sin(k * 26 + t * 4) * 1.6 * u))
 	draw_polyline(pts, Color(0.4, 0.9, 1.0, 0.25), 9 * u, true); draw_polyline(pts, Color(0.75, 0.97, 1.0), 3 * u, true)
 func _draw() -> void:
 	if screen == "" or size.y < 60 or m.frames < 6: return
-	var s := size; var dim := {"title": 0.26, "result": 0.0, "beastwin": 0.0}.get(screen, 0.60) as float; if dim > 0: draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.02, 0.03, dim * clampf(t * 6, 0, 1)))
+	var s := size; var dim := {"title": 0.26 if m.RACE else 0.0, "result": 0.0, "beastwin": 0.0}.get(screen, 0.60) as float; if dim > 0: draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.02, 0.03, dim * clampf(t * 6, 0, 1)))
+	if screen == "title" and not m.RACE: var k := clampf(t * 3, 0, 1); var c0 := Color(0.004, 0.008, 0.016, 0.86 * k); var c1 := Color(0.004, 0.008, 0.016, 0.0); var xe := s.x * 0.62; draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(xe, 0), Vector2(xe, s.y), Vector2(0, s.y)]), PackedColorArray([c0, c1, c1, c0]))
 	_tags()      # what is written hangs in front of the threads
 	match screen:
 		"title":
-			var y := s.y * 0.33; text(bebas, Vector2(s.x / 2, y), "THREADBREAK", 158 * u, W); thread_under(y + 26 * u, bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(158 * u)).x)
-			text(raj, Vector2(s.x / 2, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD" if m.RACE else "SWING IN. BRING IT DOWN.", 27 * u, AM)
+			var y := s.y * 0.33; var cx := s.x / 2 if m.RACE else _mid(); text(bebas, Vector2(cx, y), "THREADBREAK", 158 * u, W); thread_under(y + 26 * u, bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(158 * u)).x, cx)
+			text(raj, Vector2(cx, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD" if m.RACE else "SWING IN. BRING IT DOWN.", 27 * u, AM)
 		"levels": head("WHO DO YOU RACE?")
 		"friend": head("TWO PLAYERS, ONE THREAD")
 		"settings": head("SETTINGS", 0.15)

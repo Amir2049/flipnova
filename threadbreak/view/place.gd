@@ -29,6 +29,15 @@ const MOOD := [[Color("E88A42"), Color(0.27, 0.17, 0.11), Color(0.07, 0.125, 0.1
 	[Color(1.0, 0.74, 0.32), Color(0.20, 0.24, 0.12), Color(0.06, 0.14, 0.14), Color(0.10, 0.20, 0.19), Color(0.78, 1.0, 0.90)],
 	[Color(1.0, 0.64, 0.36), Color(0.12, 0.19, 0.30), Color(0.05, 0.09, 0.20), Color(0.09, 0.145, 0.25), Color(0.70, 0.82, 1.0)]]
 var mood := 0
+var plate: ShaderMaterial; var plate_n: MeshInstance3D; var flare := 0.0
+## the far picture: what tools/blender/hall.py built and lit, seen through two lights that the fight mixes (LIGHTS)
+const LIGHTS := [[Vector3(0.66, 0.78, 0.92), Vector3(0.36, 0.33, 0.31)], [Vector3(0.36, 0.38, 0.54), Vector3(0.50, 0.37, 0.30)], [Vector3(0.16, 0.12, 0.20), Vector3(0.52, 0.24, 0.16)], [Vector3(0.95, 1.10, 1.25), Vector3(0.08, 0.09, 0.12)]]
+var mirrors := []      # floors that show the far picture
+func _far(name: String, size: Vector2, at: Vector3) -> void:
+	plate = ShaderMaterial.new(); plate.shader = preload("res://shaders/plate.gdshader"); plate.set_shader_parameter("cold", load("res://models/%s_cold.webp" % name)); plate.set_shader_parameter("warm", load("res://models/%s_warm.webp" % name)); plate.set_shader_parameter("grain", grain); plate.set_shader_parameter("cold_k", LIGHTS[0][0]); plate.set_shader_parameter("warm_k", LIGHTS[0][1])
+	var q := QuadMesh.new(); q.size = size; plate_n = MeshInstance3D.new(); plate_n.mesh = q; plate_n.material_override = plate; plate_n.position = at; plate_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(plate_n)
+	for m in (mirrors.slice(1) if name == "town" else mirrors.slice(0, 1)): m.set_shader_parameter("far_cold", plate.get_shader_parameter("cold")); m.set_shader_parameter("far_warm", plate.get_shader_parameter("warm")); m.set_shader_parameter("far_at", at); m.set_shader_parameter("far_size", size); m.set_shader_parameter("far_ck", TOWN[0] if name == "town" else LIGHTS[0][0]); m.set_shader_parameter("far_wk", TOWN[1] if name == "town" else LIGHTS[0][1])
+	if name == "town": floor_mats = mirrors.slice(1)
 ## the height of the way at x: what stands behind it climbs with it
 func lev(x: float) -> float:
 	if w.arena: return 0.0
@@ -73,7 +82,8 @@ func _light() -> void:
 	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-20, 168, 0); rim.light_color = Color("F2EBDD"); rim.light_energy = 0.95; rim.light_specular = 0.3; rim.light_cull_mask = 2; add_child(rim)      # he and the beast have an edge of their own
 	var face := DirectionalLight3D.new(); face.rotation_degrees = Vector3(-14, -24, 0); face.light_color = Color(0.72, 0.86, 1.0); face.light_energy = 0.40; face.light_specular = 0.2; face.light_cull_mask = 2; add_child(face)
 func _way() -> void:
-	var floor_m := metal(Color("3A4045"), {"rusty": 0.25, "worn": 0.75, "rough": 0.62}); var arena_m := metal(Color("3D4347"), {"rusty": 0.18, "worn": 0.8, "rough": 0.60, "track": 1.0}); var trim := metal(Color("1B262E"), {"rusty": 0.0, "worn": 0.9, "panel": 0.0}); var amber := Kit.lamp(Color("E88A42"), 1.3); var pipe := metal(Color("5A4634"), {"rusty": 0.7, "worn": 0.4, "panel": 0.0, "metal": 0.3})
+	var floor_m := metal(Color("2A3137"), {"rusty": 0.2, "worn": 0.7, "chip": 0.5, "rough": 0.56, "wet": 0.8, "bare": Color("5E6A73")}); var arena_m := metal(Color("262C32"), {"rusty": 0.12, "worn": 0.7, "chip": 0.35, "rough": 0.52, "track": 1.0, "wet": 1.0, "bare": Color("59656E")}); var trim := metal(Color("1B262E"), {"rusty": 0.0, "worn": 0.9, "panel": 0.0}); var amber := Kit.lamp(Color("E88A42"), 1.3); var pipe := metal(Color("5A4634"), {"rusty": 0.7, "worn": 0.4, "panel": 0.0, "metal": 0.3})
+	mirrors.append(arena_m); mirrors.append(floor_m)
 	for s in w.solids:
 		var r: Rect2 = s.r; if s.kind in ["door", "gate"]: _mover(s); continue
 		if r.size.x > 100: continue
@@ -82,12 +92,26 @@ func _way() -> void:
 		ends.append(r.end.x); var here: Material = arena_m if w.arena and r.size.x > 40 else floor_m
 		for i in ends.size() - 1: var l: float = ends[i + 1] - ends[i]; kit.add(kit.box(l, r.size.y, Z1 - Z0, 0.0), Vector3(ends[i] + l / 2, r.get_center().y, (Z0 + Z1) / 2), here)
 		if r.end.y < 28 and r.size.x > 1.5: _floor(r, trim, amber, pipe)
+		if r.end.y < 28 and r.size.x > 1.5 and r.size.y > 1.5: _veil(r)
 	for a in w.anchors: if not a.foe: _anchor(a, trim)
 	if w.finish < 1e6: _finish()
+	if w.arena: _buffers()
 	kit.done(self)
+## the ends of the hall: ribs, bands of brass, and iron buffers that have been hit before
+func _buffers() -> void:
+	var a: Rect2 = w.ARENA; var rib := metal(Color("1F2A33"), {"rusty": 0.25, "worn": 0.9, "panel": 0.0}); var brass := metal(Color("8A5A2A"), {"rusty": 0.35, "worn": 0.8, "panel": 0.0, "metal": 0.8}); var dark := metal(Color("12181E"), {"rusty": 0.3, "worn": 0.6, "panel": 0.0})
+	for q in [[a.end.x, 1.0, a.position.y], [a.position.x, -1.0, a.position.y + 5.2]]:
+		var x0: float = q[0]; var s: float = q[1]; var y0: float = q[2]
+		for i in 4: kit.add(kit.box(0.26, 26 - y0 + 4, 0.34, 0.04), Vector3(x0 + s * (0.16 + i * 0.86), (y0 + 30) / 2, Z1 + 0.14), rib)
+		for h in [1.1, 6.6, 12.1, 17.6]:
+			if y0 + h > 27: continue
+			kit.add(kit.box(3.0, 0.42, 0.24, 0.05), Vector3(x0 + s * 1.5, y0 + h, Z1 + 0.26), brass)
+			for i in 6: kit.add(kit.ball(0.075, 6), Vector3(x0 + s * (0.3 + i * 0.48), y0 + h, Z1 + 0.40), rib)
+			for i in 2: kit.bar(Vector3(x0 + s * 0.3, y0 + h + 0.7 + i * 0.0, Z1 + 0.1), Vector3(x0 + s * 2.8, y0 + h + 4.6, Z1 + 0.1), 0.10, dark, 5) if i == 0 else kit.bar(Vector3(x0 + s * 2.8, y0 + h + 0.7, Z1 + 0.08), Vector3(x0 + s * 0.3, y0 + h + 4.6, Z1 + 0.08), 0.10, dark, 5)
+	for z in [-3.6, -1.7, 0.2]: kit.add(kit.rod(0.62, 0.16, 18), Vector3(a.end.x - 0.02, a.position.y + 1.9, z), rib, Vector3(0, 0, PI / 2)); kit.add(kit.rod(0.44, 0.24, 16), Vector3(a.end.x - 0.04, a.position.y + 1.9, z), brass, Vector3(0, 0, PI / 2))
 ## a floor: a lip that shows where it ends, drains, what runs under it, a rail behind
 func _floor(r: Rect2, trim: Material, amber: Material, pipe: Material) -> void:
-	var lip := metal(Color("7E8B92"), {"rusty": 0.12, "worn": 1.0, "panel": 0.0, "rough": 0.45}); kit.add(kit.box(r.size.x + 0.16, 0.17, 0.22), Vector3(r.get_center().x, r.end.y - 0.085, Z1 + 0.05), lip)
+	var lip := metal(Color("4E5A62"), {"bare": Color("8D9AA2"), "chip": 0.5, "rusty": 0.12, "worn": 0.8, "panel": 0.0, "rough": 0.45}); kit.add(kit.box(r.size.x + 0.16, 0.17, 0.22), Vector3(r.get_center().x, r.end.y - 0.085, Z1 + 0.05), lip)
 	for x in [r.position.x, r.end.x]: kit.add(kit.box(0.2, 0.17, Z1 - Z0), Vector3(x, r.end.y - 0.085, (Z0 + Z1) / 2), lip)
 	var x := r.position.x + 1.0; var n := 0
 	while x < r.end.x - 0.6:
@@ -104,6 +128,9 @@ func _floor(r: Rect2, trim: Material, amber: Material, pipe: Material) -> void:
 		for h in [1.05, 0.55]: kit.bar(Vector3(r.position.x + 0.4, r.end.y + h, Z0 + 0.3), Vector3(r.end.x - 0.4, r.end.y + h, Z0 + 0.3), 0.045 if h > 1 else 0.028, trim, 5)
 		var wet := [r.position.x + r.size.x * (0.3 + rng.randf() * 0.4)] if r.size.x < 40 else [186.5, 203.5]
 		for q in wet: if rng.randf() < 0.6 or r.size.x > 40: _pool(Vector3(q, r.end.y, -2.0 - rng.randf()), trim)
+## the front of a floor sinks into the dark: the eye stays where he is
+func _veil(r: Rect2) -> void:
+	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/veil.gdshader"); m.render_priority = 1; m.set_shader_parameter("tall", minf(r.size.y, 10.0)); var q := QuadMesh.new(); q.size = Vector2(r.size.x + 0.4, minf(r.size.y, 10.0)); var n := MeshInstance3D.new(); n.mesh = q; n.material_override = m; n.position = Vector3(r.get_center().x, r.end.y - 0.18 - q.size.y / 2, Z1 + 0.42); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 var pools := []
 func _pool(at: Vector3, trim: Material) -> void:
 	pools.append(at + Vector3(0.6, 0, 0.35))
@@ -147,6 +174,7 @@ var iron: Material; var dull: Material; var brass: Material; var far: Material; 
 func _back() -> void:
 	iron = metal(Color("34424B"), {"rusty": 0.35, "worn": 0.5, "panel": 2.6}); dull = metal(Color("2A353D"), {"rusty": 0.2, "worn": 0.35, "panel": 0.0, "near": 0.0}); brass = metal(Color("8A5A2C"), {"rusty": 0.25, "worn": 0.8, "panel": 0.0, "metal": 0.5, "bare": Color("E8B878"), "rough": 0.4}); far = Kit.flat(Color("1C2C37"), 0.95); soot = Kit.flat(Color("18262F"), 0.95)
 	win = Kit.lamp(Color("E88A42"), 0.62); win2 = Kit.lamp(Color("536875"), 0.5); ember = Kit.lamp(Color(1.0, 0.36, 0.10), 1.25)
+	_town()
 	if w.arena: _hall(w.ARENA.position.x, w.ARENA.end.x, w.ARENA.position.y)
 	var x := -14.0; var kind := 0
 	while x < w.x_end + 12:      # behind the rail: one machine, then air. The gaps are what makes it deep.
@@ -160,36 +188,28 @@ func _back() -> void:
 			4: _fan(Vector3(x + 2, b + 9 + rng.randf() * 4, z - 3), 3.0)
 			5: _pipes(Vector3(x - 3, b + 6 + rng.randf() * 3, z), 16.0)
 		kind += 1 + int(rng.randf() < 0.35); x += 15 + rng.randf() * 9
-	x = 4.0
-	while x < w.x_end + 10:      # tall windows and the great wheels, far enough to lose their colour
-		if w.arena and x > w.ARENA.position.x - 22 and x < w.ARENA.end.x + 14: x = w.ARENA.end.x + 15; continue
-		if rng.randf() < 0.55: _windows(Vector3(x, lev(x) - 3, -25 - rng.randf() * 4), 3, 15 + rng.randf() * 6)
-		else: _wheel(Vector3(x, lev(x) + 5 + rng.randf() * 7, -26 - rng.randf() * 5), 6.5 + rng.randf() * 3, far)
-		x += 24 + rng.randf() * 14
-	x = -50.0
-	while x < w.x_end + 40:      # the town: only shapes
-		var b := 6.0 + rng.randf() * 10; var h := 14.0 + rng.randf() * 30; var z := -52.0 - rng.randf() * 24; var y0 := lev(x) * 0.7; kit.add(kit.box(b, h + 30, b, 0.0), Vector3(x, h / 2 - 22 + y0, z), soot)
-		if rng.randf() < 0.6: kit.add(kit.rod(b * 0.16, 14, 8, b * 0.11), Vector3(x + b * 0.2, h - 3 + y0, z), soot)
-		for j in rng.randi_range(0, 3): kit.add(kit.box(0.5, 0.8, 0.1), Vector3(x + (rng.randf() - 0.5) * b * 0.8, rng.randf() * h * 0.6 - 4 + y0, z + b / 2 + 0.1), win if rng.randf() < 0.7 else win2)
-		x += b * 0.9 + rng.randf() * 14
 	kit.done(self, false)
-	# the fire behind it all: soft, wide, never as bright as the thread
-	x = 24.0
-	while x < w.x_end:
-		var y := lev(x) + 4 + rng.randf() * 4; glow(warm, 0.17 + rng.randf() * 0.09, 0, Vector2(86, 48), Vector3(x if not w.arena or x < 160 else 197.0, y, -43)); x += 62
 	x = -10.0
-	while x < w.x_end - 6: glow(Color(0.62, 0.86, 1.0), 0.07 + rng.randf() * 0.06, 1, Vector2(5 + rng.randf() * 5, 40), Vector3(x, 13 + lev(x), -13 - rng.randf() * 8), 0.30); x += 21 + rng.randf() * 17
+	while x < (w.ARENA.position.x - 4 if w.arena else w.x_end - 6): glow(Color(0.62, 0.86, 1.0), 0.07 + rng.randf() * 0.06, 1, Vector2(5 + rng.randf() * 5, 40), Vector3(x, 13 + lev(x), -13 - rng.randf() * 8), 0.30); x += 21 + rng.randf() * 17
 	x = 0.0
-	while x < w.x_end - 6: glow(MOOD[mood][3].lightened(0.2), 0.34, 2, Vector2(74, 13), Vector3(x, lev(x) - 3.0 + rng.randf() * 2, -15 - rng.randf() * 10)); x += 40
+	while x < (w.ARENA.position.x - 30 if w.arena else w.x_end - 6): glow(MOOD[mood][3].lightened(0.1), 0.20, 2, Vector2(74, 13), Vector3(x, lev(x) - 3.0 + rng.randf() * 2, -15 - rng.randf() * 10)); x += 40
 	_ink()
 ## the hall of the beast: one great wheel to know the place by, off the middle; an iron line that still runs; air where he swings
+var town: MeshInstance3D; var town_m: ShaderMaterial; var town_k := 1.0
+## the town at night, one picture that goes along with him for most of the way (so it seems far); at its right end the house of the beast
+func _town() -> void:
+	_far("town", Vector2(150, 62), Vector3(60, 18, -46)); town = plate_n; town_m = plate; town_m.set_shader_parameter("cold_k", TOWN[0]); town_m.set_shader_parameter("warm_k", TOWN[1])
+const TOWN := [Vector3(0.22, 0.30, 0.44), Vector3(0.44, 0.38, 0.34)]
+func follow(cam: Vector3) -> void:
+	if not town: return
+	var x1: float = w.ARENA.position.x if w.arena else w.x_end; var u := clampf(cam.x / maxf(1.0, x1), 0.0, 1.0); town.position = Vector3(cam.x + lerpf(24.0, -24.0, u), cam.y * 0.86 + 7.0, -46.0); town.visible = not w.arena or cam.x < x1 + 6.0
+	if plate_n != town: plate_n.visible = cam.x > x1 - 36.0
+	var m := floor_mats; for f in m: f.set_shader_parameter("far_at", town.position)
+var floor_mats := []
 func _hall(x0: float, x1: float, y: float) -> void:
+	_far("hall", Vector2(118, 52.9), Vector3((x0 + x1) / 2, y + 16.0, -38.0)); plate.set_shader_parameter("edge", 0.10)
 	for x in [x0 - 1.0, x1 + 1.5]: _tower(x, y, -8.0); _tower(x + (4.5 if x < 190 else -4.5), y, -12.5)
-	_truss(Vector3(x0 - 2, y + 18.5, -8.0), x1 - x0 + 4.0)
-	_pistons(Vector3(x0 + 6.0, y, -9.0), 3); _tank(Vector3(x1 - 5.0, y, -11.0)); _gears(Vector3(x1 - 11.5, y + 1.2, -9.5), 2.4); _fan(Vector3(x1 - 5.0, y + 12.5, -10.0), 2.3)
-	_conveyor(x0 - 6, x1 + 6, y + 3.2, -17.0)
-	_wheel(Vector3(191.0, y + 10.5, -30.0), 9.0, metal(Color("46545F"), {"rusty": 0.25, "worn": 0.5, "panel": 0.0, "near": 0.0})); _wheel(Vector3(203.6, y + 5.0, -31.0), 4.4, dull)
-	_windows(Vector3(172.0, y - 2, -34.0), 2, 20.0); _windows(Vector3(214.0, y - 2, -34.0), 3, 18.0)
+	_truss(Vector3(x0 - 2, y + 18.5, -8.0), x1 - x0 + 4.0); _pistons(Vector3(x0 + 5.0, y - 2.0, -10.0), 2); _gears(Vector3(x1 - 6.5, y + 1.2, -10.5), 2.4)
 	for x in [183.8, 206.4]: _hang(Vector3(x, y + 17.6, -5.6), 4.6)
 	for q in [[x0 + 1.2, 1.0, -5.0], [x1 - 1.5, 1.0, -5.0], [x0 + 12, 0.4, -4.8], [x1 - 12, 0.4, -4.8]]: vents.append(Vector3(q[0], y + q[1], q[2])); kit.bar(Vector3(q[0], y - 1, q[2]), Vector3(q[0], y + q[1], q[2]), 0.14, brass, 8); kit.add(kit.ring(0.10, 0.22, 14), Vector3(q[0], y + q[1], q[2]), brass)
 	for q in [[x0, 15.0, 3.0], [x1 - 17, 17.0, 3.4]]:      # two that bounce when the hall is struck
@@ -262,11 +282,12 @@ func _fire() -> Node3D:
 ## the hall feels what happens in it: k = how hard
 func struck(k: float, from := INF) -> void:
 	jolt = minf(1.0, jolt + k); if k < 0.1: return
+	flare = minf(0.9, flare + k * 0.6)
 	for s in sway: var d: float = s[0].position.x - from if from < INF else 1.0; s[3] += signf(d) * k * (1.5 + rng.randf()) * (1.0 / (1.0 + absf(d) * 0.05) if from < INF else 0.7)
 	for q in ropes: q[2] -= k * (2.2 + rng.randf() * 1.4)
 ## COLOUR SCRIPT: every part of the fight has its own light. 0 = as built, 1 = the armour is off, 2 = the floor burns, 3 = it is over
 const SCRIPT := [[Color(0.52, 0.60, 0.66), 0.42, 1.25, Color(1, 1, 1)], [Color(0.60, 0.54, 0.56), 0.42, 1.12, Color(1.0, 0.86, 0.76)], [Color(0.66, 0.50, 0.50), 0.44, 1.08, Color(1.0, 0.78, 0.68)], [Color(0.50, 0.66, 0.80), 0.50, 1.15, Color(0.82, 0.95, 1.0)]]
-var act := 0; var now_ := []
+var lit := [LIGHTS[0][0], LIGHTS[0][1]]; var act := 0; var now_ := []
 func _mood(dt: float) -> void:
 	var to: Array = SCRIPT[act]; if now_.is_empty(): now_ = SCRIPT[0].duplicate()
 	if now_[0].is_equal_approx(to[0]) and is_equal_approx(now_[2], to[2]): return
@@ -281,7 +302,8 @@ func tick(dt: float, time: float, aim, held, me: Vector2) -> void:
 	for s in sway:      # SECONDARY MOTION: a real spring; the hall is struck, the lamps swing on, and come to rest late
 		s[3] += (-7.5 * s[2] - 0.55 * s[3] + sin(time * 1.1 + s[1]) * 0.18) * dt; s[2] = clampf(s[2] + s[3] * dt, -0.7, 0.7); s[0].rotation.z = s[2]
 	for q in ropes: q[2] += (-90.0 * q[1] - 2.6 * q[2]) * dt; q[1] = clampf(q[1] + q[2] * dt, -0.35, 0.35); q[0].scale.y = 1.0 + q[1]
-	_mood(dt)
+	_mood(dt); flare = maxf(0, flare - dt * 1.4)
+	if plate and plate != town_m: var e := 1 - exp(-1.3 * dt); lit[0] = lit[0].lerp(LIGHTS[act][0], e); lit[1] = lit[1].lerp(LIGHTS[act][1], e); plate.set_shader_parameter("cold_k", lit[0]); plate.set_shader_parameter("warm_k", lit[1]); plate.set_shader_parameter("flare", flare); var m: ShaderMaterial = mirrors[0]; m.set_shader_parameter("far_ck", lit[0]); m.set_shader_parameter("far_wk", lit[1] * (1.0 + flare))
 	if end_line: end_line.scale.x = (0.5 + 0.08 * sin(time * 13)) * end_k; end_line.visible = end_k > 0.02
 	var fy: float = w.floor_under(me.x, me.y); var up := me.y - fy; foot.visible = fy > -50 and up < 9.0
 	if foot.visible: foot.position = Vector3(me.x, fy + 0.03, 0.05); var q := clampf((up - 0.6) / 8.0, 0, 1); foot.scale = Vector3.ONE * (1.0 + q * 0.9); foot.material_override.set_shader_parameter("power", 0.78 * (1.0 - q * 0.72))
