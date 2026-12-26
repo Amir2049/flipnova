@@ -1,5 +1,6 @@
 extends Node3D
-# The picture of the place: a works as big as a town, still running after everybody left. Warm light from behind, cold air, wet floors. Only looks; reads the world, never writes to it.
+# The picture of the place: a works as big as a town, still running after everybody left. Only looks; reads the world, never writes to it.
+# From front to back: dark pipes close to the eye (never where he is), the floor he runs on, machines behind the rail, a line that still carries hot iron, tall windows, towers in the haze. What moves in it answers to the fight.
 const Kit := preload("res://view/kit.gd")
 const World := preload("res://sim/world.gd")
 const Z0 := -4.2; const Z1 := 1.5
@@ -7,20 +8,25 @@ var w: World
 var env: Environment
 var key: DirectionalLight3D
 var kit := Kit.new()
-var grain: Texture2D
+var grain: Texture2D; static var grain_: Texture2D
 var spin := []                   # [node, speed]
-var anchors := []                # {n, ring, halo, on, k}
+var pump := []                   # [node, height, stroke, speed, phase]
+var belt := []                   # [node, x from, x to, speed]
+var sway := []                   # [node, phase]: what hangs
+var vents := []                  # where steam comes out
+var jolt := 0.0; var busy := 0.0; var pace := 0.0; var clock := 0.0
+var anchors := []                # {n, ring, ticks, core, halo, k, s, a}
 var movers := {}                 # solid id -> node
-var fire_nodes := []
-var warm := Color(1.0, 0.58, 0.24); var cold := Color(0.45, 0.85, 1.0)
+var fire_nodes := []; var flame: Material; var flame_in: Material
+var foot: MeshInstance3D
+var warm := Color(1.0, 0.58, 0.24); var cold := Color("64F5FF")
 var rng := RandomNumberGenerator.new()
-var halo_mesh := QuadMesh.new()
 var end_line: MeshInstance3D; var end_k := 1.0
-# four hours of the day: warm light, cold air, sky low / mid / high, fog, key light
-const MOOD := [[Color(1.0, 0.58, 0.24), Color(0.42, 0.24, 0.12), Color(0.10, 0.17, 0.22), Color(0.17, 0.245, 0.29), Color(0.72, 0.86, 1.0)],
-	[Color(1.0, 0.42, 0.34), Color(0.46, 0.16, 0.16), Color(0.16, 0.11, 0.22), Color(0.23, 0.18, 0.28), Color(0.86, 0.80, 1.0)],
-	[Color(1.0, 0.74, 0.32), Color(0.30, 0.34, 0.16), Color(0.07, 0.19, 0.18), Color(0.14, 0.27, 0.25), Color(0.78, 1.0, 0.90)],
-	[Color(1.0, 0.64, 0.36), Color(0.16, 0.26, 0.40), Color(0.06, 0.12, 0.26), Color(0.13, 0.20, 0.33), Color(0.70, 0.82, 1.0)]]
+# four hours of the day: warm light, sky low / mid, fog, key light
+const MOOD := [[Color("E88A42"), Color(0.27, 0.17, 0.11), Color(0.07, 0.125, 0.17), Color(0.105, 0.175, 0.225), Color(0.88, 0.94, 1.0)],
+	[Color(1.0, 0.42, 0.34), Color(0.30, 0.12, 0.13), Color(0.12, 0.09, 0.18), Color(0.16, 0.13, 0.22), Color(0.86, 0.80, 1.0)],
+	[Color(1.0, 0.74, 0.32), Color(0.20, 0.24, 0.12), Color(0.06, 0.14, 0.14), Color(0.10, 0.20, 0.19), Color(0.78, 1.0, 0.90)],
+	[Color(1.0, 0.64, 0.36), Color(0.12, 0.19, 0.30), Color(0.05, 0.09, 0.20), Color(0.09, 0.145, 0.25), Color(0.70, 0.82, 1.0)]]
 var mood := 0
 ## the height of the way at x: what stands behind it climbs with it
 func lev(x: float) -> float:
@@ -31,58 +37,94 @@ func lev(x: float) -> float:
 		a = c
 	return a.y
 
-func metal(tint: Color, rust: Color, wet := 1.0, panel := 2.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/metal.gdshader"); m.set_shader_parameter("tint", tint); m.set_shader_parameter("rust", rust); m.set_shader_parameter("grain", grain); m.set_shader_parameter("wet", wet); m.set_shader_parameter("panel", panel); return m
+func metal(tint: Color, o := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/metal.gdshader"); m.set_shader_parameter("grain", grain); m.set_shader_parameter("tint", tint)
+	for k in o: m.set_shader_parameter(k, o[k])
+	return m
 func glow(c: Color, power: float, kind: int, size: Vector2, at: Vector3, turn := 0.0) -> MeshInstance3D:
 	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/glow.gdshader"); m.set_shader_parameter("color", c); m.set_shader_parameter("power", power); m.set_shader_parameter("kind", kind); m.set_shader_parameter("grain", grain); m.set_shader_parameter("seed", rng.randf())
 	var q := QuadMesh.new(); q.size = size; var n := MeshInstance3D.new(); n.mesh = q; n.material_override = m; n.position = at; n.rotation.z = turn; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); return n
+## a dark patch that lies on the floor
+func blob(size: Vector2, power := 0.6) -> MeshInstance3D:
+	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/shade.gdshader"); m.set_shader_parameter("power", power); m.render_priority = 1
+	var q := QuadMesh.new(); q.size = size; var n := MeshInstance3D.new(); n.mesh = q; n.material_override = m; n.rotation.x = -PI / 2; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); return n
+static func _grain() -> Texture2D:
+	if grain_: return grain_
+	var a := FastNoiseLite.new(); a.seed = 3; a.frequency = 0.014; a.fractal_octaves = 4; var b := FastNoiseLite.new(); b.seed = 8; b.frequency = 0.06; b.fractal_octaves = 3; var c := FastNoiseLite.new(); c.seed = 5; c.frequency = 0.11; c.fractal_octaves = 2
+	var ia := a.get_seamless_image(256, 256); var ib := b.get_seamless_image(256, 256); var ic := c.get_seamless_image(256, 256); ia.convert(Image.FORMAT_L8); ib.convert(Image.FORMAT_L8); ic.convert(Image.FORMAT_L8)
+	var da := ia.get_data(); var db := ib.get_data(); var dc := ic.get_data(); var d := PackedByteArray(); d.resize(256 * 256 * 3)
+	for i in 65536: d[i * 3] = da[i]; d[i * 3 + 1] = db[i]; d[i * 3 + 2] = dc[i]
+	var im := Image.create_from_data(256, 256, false, Image.FORMAT_RGB8, d); im.generate_mipmaps(); grain_ = ImageTexture.create_from_image(im); return grain_
 
 func build(world: World, mood_ := 0) -> void:
-	w = world; mood = mood_; warm = MOOD[mood][0]; rng.seed = 11 + mood * 5
-	var f := FastNoiseLite.new(); f.seed = 3; f.frequency = 0.02; f.fractal_octaves = 5; var im := f.get_seamless_image(256, 256); im.generate_mipmaps(); grain = ImageTexture.create_from_image(im)
-	_light(); _way(); _back(); _front()
+	w = world; mood = mood_; warm = MOOD[mood][0]; rng.seed = 11 + mood * 5; grain = _grain()
+	_light(); _way(); _back(); foot = blob(Vector2(1.5, 1.1), 0.75)
 func _light() -> void:
 	var e := Environment.new(); var sky := Sky.new(); var sm := ShaderMaterial.new(); sm.shader = preload("res://shaders/sky.gdshader"); sm.set_shader_parameter("low", MOOD[mood][1]); sm.set_shader_parameter("mid", MOOD[mood][2]); sky.sky_material = sm; sky.radiance_size = Sky.RADIANCE_SIZE_128
-	e.background_mode = Environment.BG_SKY; e.sky = sky; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.34, 0.50, 0.62); e.ambient_light_energy = 0.62; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = 1.15; e.glow_enabled = true; e.glow_intensity = 0.55; e.glow_bloom = 0.04; e.glow_hdr_threshold = 1.0
-	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_light_color = MOOD[mood][3]; e.fog_depth_begin = 24; e.fog_depth_end = 105; e.fog_depth_curve = 0.75; e.fog_density = 1.0; e.fog_sky_affect = 0.0
+	e.background_mode = Environment.BG_SKY; e.sky = sky; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.52, 0.60, 0.66); e.ambient_light_energy = 0.42; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = 1.15; if OS.get_cmdline_user_args().has("--agx"): e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.glow_enabled = true; e.glow_intensity = 0.38; e.glow_bloom = 0.0; e.glow_hdr_threshold = 1.15
+	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_light_color = MOOD[mood][3]; e.fog_depth_begin = 25; e.fog_depth_end = 98; e.fog_depth_curve = 0.62; e.fog_density = 1.0; e.fog_sky_affect = 0.0
 	env = e; var we := WorldEnvironment.new(); we.environment = e; add_child(we)
-	key = DirectionalLight3D.new(); key.rotation_degrees = Vector3(-46, 38, 0); key.light_color = MOOD[mood][4]; key.light_energy = 1.0; key.shadow_enabled = true; key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; key.directional_shadow_max_distance = 48; key.shadow_bias = 0.06; key.shadow_blur = 1.4; add_child(key)
-	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-24, 164, 0); rim.light_color = Color(1.0, 0.55, 0.25); rim.light_energy = 2.1; add_child(rim)      # from behind: everything he can stand on has a warm edge
+	key = DirectionalLight3D.new(); key.rotation_degrees = Vector3(-52, 32, 0); key.light_color = MOOD[mood][4]; key.light_energy = 1.25; key.light_specular = 0.55; key.shadow_enabled = true; key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; key.directional_shadow_max_distance = 48; key.shadow_bias = 0.06; key.shadow_blur = 1.6; key.shadow_opacity = 0.75; add_child(key)
+	var back := DirectionalLight3D.new(); back.rotation_degrees = Vector3(-30, 160, 0); back.light_color = warm.lerp(Color("FFD29A"), 0.4); back.light_energy = 0.85; back.light_specular = 0.25; back.light_cull_mask = 1; add_child(back)      # from behind: everything he can stand on has a warm edge
+	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-20, 168, 0); rim.light_color = Color("F2EBDD"); rim.light_energy = 0.95; rim.light_specular = 0.3; rim.light_cull_mask = 2; add_child(rim)      # he and the beast have an edge of their own
+	var face := DirectionalLight3D.new(); face.rotation_degrees = Vector3(-14, -24, 0); face.light_color = Color(0.72, 0.86, 1.0); face.light_energy = 0.40; face.light_specular = 0.2; face.light_cull_mask = 2; add_child(face)
 func _way() -> void:
-	var floor_m := metal(Color(0.17, 0.20, 0.23), Color(0.24, 0.12, 0.06)); var trim := Kit.flat(Color(0.10, 0.12, 0.14), 0.5, 0.6); var amber := Kit.lamp(Color(1.0, 0.55, 0.2), 1.7); var pipe := metal(Color(0.20, 0.17, 0.14), Color(0.34, 0.15, 0.06), 0.0, 5.0)
+	var floor_m := metal(Color("3A4045"), {"rusty": 0.25, "worn": 0.75, "rough": 0.62}); var arena_m := metal(Color("3D4347"), {"rusty": 0.18, "worn": 0.8, "rough": 0.60, "track": 1.0}); var trim := metal(Color("1B262E"), {"rusty": 0.0, "worn": 0.9, "panel": 0.0}); var amber := Kit.lamp(Color("E88A42"), 1.3); var pipe := metal(Color("5A4634"), {"rusty": 0.7, "worn": 0.4, "panel": 0.0, "metal": 0.3})
 	for s in w.solids:
 		var r: Rect2 = s.r; if s.kind in ["door", "gate"]: _mover(s); continue
 		if r.size.x > 100: continue
 		if s.kind == "thin": _mover(s); continue
 		var ends := [r.position.x]; while ends[-1] + 24 < r.end.x: ends.append(ends[-1] + 24)      # long ones in pieces, so that the camera only pays for what it sees
-		ends.append(r.end.x)
-		for i in ends.size() - 1: var l: float = ends[i + 1] - ends[i]; kit.add(kit.box(l, r.size.y, Z1 - Z0), Vector3(ends[i] + l / 2, r.get_center().y, (Z0 + Z1) / 2), floor_m)
-		if r.end.y < 28 and r.size.x > 1.5:      # a floor: a lip, a line of light, things under it
-			kit.add(kit.box(r.size.x + 0.16, 0.16, 0.2), Vector3(r.get_center().x, r.end.y - 0.08, Z1 + 0.04), trim)
-			var x := r.position.x + 1.0
-			while x < r.end.x - 0.6:
-				if rng.randf() < 0.7: kit.add(kit.box(0.9, 0.05, 0.05), Vector3(x, r.end.y - 0.32, Z1 + 0.03), amber)
-				if rng.randf() < 0.35 and r.size.y > 3: kit.add(kit.box(1.1, 1.3, 0.14), Vector3(x, r.end.y - 1.7, Z1 + 0.05), trim)
-				x += 2.4
-			if r.size.y > 4: kit.bar(Vector3(r.position.x, r.end.y - 2.9, Z1 + 0.18), Vector3(r.end.x, r.end.y - 2.9, Z1 + 0.18), 0.16, pipe, 8); kit.bar(Vector3(r.position.x, r.end.y - 3.4, Z1 + 0.12), Vector3(r.end.x, r.end.y - 3.4, Z1 + 0.12), 0.09, pipe)
-			if r.size.x > 6 and r.end.y < 20:      # behind him: a rail
-				x = r.position.x + 0.6
-				while x < r.end.x: kit.bar(Vector3(x, r.end.y, Z0 + 0.3), Vector3(x, r.end.y + 1.1, Z0 + 0.3), 0.045, trim, 5); x += 2.2
-				kit.bar(Vector3(r.position.x + 0.4, r.end.y + 1.1, Z0 + 0.3), Vector3(r.end.x - 0.4, r.end.y + 1.1, Z0 + 0.3), 0.05, trim, 5)
-	halo_mesh.size = Vector2(3.4, 3.4)
-	for a in w.anchors:
-		if a.foe: continue
-		var n := Node3D.new(); add_child(n); var ring := MeshInstance3D.new(); ring.mesh = kit.ring(0.30, 0.46); ring.rotation.x = PI / 2; var m := Kit.lamp(warm, 2.2); ring.material_override = m; ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(ring)
-		var h := glow(warm, 0.55, 0, Vector2(3.4, 3.4), Vector3.ZERO); h.reparent(n); h.position = Vector3(0, 0, -0.4)
-		if a.zip: for i in 2: for sx in [-1.0, 1.0]: var c := MeshInstance3D.new(); c.mesh = kit.box(0.52, 0.12, 0.12); c.material_override = m; c.position = Vector3(sx * 0.17, 0.85 + i * 0.34, 0); c.rotation.z = -sx * 0.8; n.add_child(c)      # arrows up: this one is for the slingshot
-		anchors.append({"n": n, "m": m, "h": h.material_override, "k": 0.0, "a": a}); if a.boss: continue
-		var up: float = 21.0 + 4 if w.arena and w.ARENA.has_point(a.p) else a.p.y + 26; kit.bar(Vector3(a.p.x, a.p.y + 0.45, 0), Vector3(a.p.x, up, -0.5), 0.05, trim, 5); kit.add(kit.box(0.34, 0.5, 0.34), Vector3(a.p.x, a.p.y + 0.7, 0), trim)
+		ends.append(r.end.x); var here: Material = arena_m if w.arena and r.size.x > 40 else floor_m
+		for i in ends.size() - 1: var l: float = ends[i + 1] - ends[i]; kit.add(kit.box(l, r.size.y, Z1 - Z0, 0.0), Vector3(ends[i] + l / 2, r.get_center().y, (Z0 + Z1) / 2), here)
+		if r.end.y < 28 and r.size.x > 1.5: _floor(r, trim, amber, pipe)
+	for a in w.anchors: if not a.foe: _anchor(a, trim)
 	if w.finish < 1e6: _finish()
 	kit.done(self)
+## a floor: a lip that shows where it ends, drains, what runs under it, a rail behind
+func _floor(r: Rect2, trim: Material, amber: Material, pipe: Material) -> void:
+	var lip := metal(Color("7E8B92"), {"rusty": 0.12, "worn": 1.0, "panel": 0.0, "rough": 0.45}); kit.add(kit.box(r.size.x + 0.16, 0.17, 0.22), Vector3(r.get_center().x, r.end.y - 0.085, Z1 + 0.05), lip)
+	for x in [r.position.x, r.end.x]: kit.add(kit.box(0.2, 0.17, Z1 - Z0), Vector3(x, r.end.y - 0.085, (Z0 + Z1) / 2), lip)
+	var x := r.position.x + 1.0; var n := 0
+	while x < r.end.x - 0.6:
+		if n % 3 == 0: kit.add(kit.box(0.7, 0.05, 0.05), Vector3(x, r.end.y - 0.34, Z1 + 0.03), amber)
+		if r.size.y > 3 and n % 5 == 2: kit.add(kit.box(1.5, 0.95, 0.10, 0.03), Vector3(x, r.end.y - 1.45, Z1 + 0.03), trim); for i in 4: kit.add(kit.box(1.2, 0.07, 0.08), Vector3(x, r.end.y - 1.75 + i * 0.2, Z1 + 0.10), pipe)      # a vent
+		x += 2.4; n += 1
+	if r.size.y > 4:
+		for q in [[2.9, 0.18, 0.17], [3.42, 0.12, 0.09]]: kit.bar(Vector3(r.position.x, r.end.y - q[0], Z1 + q[1]), Vector3(r.end.x, r.end.y - q[0], Z1 + q[1]), q[2], pipe, 8)
+		x = r.position.x + 2.0
+		while x < r.end.x - 1: kit.add(kit.box(0.22, 1.0, 0.42), Vector3(x, r.end.y - 3.12, Z1 + 0.12), trim); x += 5.5
+	if r.size.x > 6 and r.end.y < 20:
+		x = r.position.x + 0.6
+		while x < r.end.x: kit.bar(Vector3(x, r.end.y, Z0 + 0.3), Vector3(x, r.end.y + 1.05, Z0 + 0.3), 0.04, trim, 5); x += 2.75
+		for h in [1.05, 0.55]: kit.bar(Vector3(r.position.x + 0.4, r.end.y + h, Z0 + 0.3), Vector3(r.end.x - 0.4, r.end.y + h, Z0 + 0.3), 0.045 if h > 1 else 0.028, trim, 5)
+		var wet := [r.position.x + r.size.x * (0.3 + rng.randf() * 0.4)] if r.size.x < 40 else [186.5, 203.5]
+		for q in wet: if rng.randf() < 0.6 or r.size.x > 40: _pool(Vector3(q, r.end.y, -2.0 - rng.randf()), trim)
+var pools := []
+func _pool(at: Vector3, trim: Material) -> void:
+	pools.append(at + Vector3(0.6, 0, 0.35))
+	for i in 6: kit.add(kit.box(0.09, 0.03, 0.6), Vector3(at.x - 0.4 + i * 0.16, at.y + 0.005, at.z), trim)
+	var m := ShaderMaterial.new(); m.shader = preload("res://shaders/pool.gdshader"); m.set_shader_parameter("grain", grain); m.set_shader_parameter("seed", rng.randf()); m.set_shader_parameter("warm", warm); m.render_priority = 0
+	var q := QuadMesh.new(); q.size = Vector2(4.6, 2.3); var n := MeshInstance3D.new(); n.mesh = q; n.material_override = m; n.rotation.x = -PI / 2; n.position = at + Vector3(0.3, 0.015, 0.35); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+## a ring he can throw his thread at. It hangs from something real. A thin ring = there; four marks turn round it = this one would be caught; marks closed, a point in the middle = held; dull = not now
+func _anchor(a, trim: Material) -> void:
+	var n := Node3D.new(); add_child(n); var none := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m := Kit.lamp(Color("FFD29A"), 1.4)
+	var ring := MeshInstance3D.new(); ring.mesh = kit.ring(0.40, 0.48, 28); ring.rotation.x = PI / 2; ring.material_override = m; ring.cast_shadow = none; n.add_child(ring)
+	var hoop := MeshInstance3D.new(); hoop.mesh = kit.ring(0.24, 0.38, 20); hoop.rotation.x = PI / 2; hoop.material_override = trim; n.add_child(hoop)
+	var core := MeshInstance3D.new(); core.mesh = kit.ball(0.11, 10); core.material_override = m; core.cast_shadow = none; n.add_child(core)
+	var ticks := Node3D.new(); n.add_child(ticks); for i in 4: var t := MeshInstance3D.new(); t.mesh = kit.box(0.30, 0.075, 0.05); t.material_override = m; t.cast_shadow = none; t.position = Vector3(cos(i * PI / 2), sin(i * PI / 2), 0) * 0.78; t.rotation.z = i * PI / 2; ticks.add_child(t)
+	var h := glow(cold, 0.16, 0, Vector2(2.8, 2.8), Vector3.ZERO); h.reparent(n); h.position = Vector3(0, 0, -0.35)
+	if a.zip: for i in 2: for sx in [-1.0, 1.0]: var c := MeshInstance3D.new(); c.mesh = kit.box(0.52, 0.10, 0.10); c.material_override = m; c.cast_shadow = none; c.position = Vector3(sx * 0.17, 1.15 + i * 0.34, 0.3); c.rotation.z = -sx * 0.8; n.add_child(c)      # arrows up: this one is for the slingshot
+	anchors.append({"n": n, "m": m, "h": h, "k": 0.0, "s": 0.0, "a": a, "core": core, "ticks": ticks}); if a.boss: return
+	var up: float = 25.0 if w.arena and w.ARENA.has_point(a.p) else a.p.y + 26; var y: float = a.p.y
+	kit.add(kit.box(0.44, 0.5, 0.40), Vector3(a.p.x, y + 0.92, -0.05), trim); for z in [-0.17, 0.10]: kit.add(kit.box(0.26, 0.5, 0.07), Vector3(a.p.x, y + 0.56, z), trim)
+	for sx in [-0.14, 0.14]: kit.bar(Vector3(a.p.x + sx, y + 1.1, -0.05), Vector3(a.p.x + sx, up, -0.5), 0.035, trim, 5)
+	kit.add(kit.box(0.5, 0.1, 0.46), Vector3(a.p.x, y + 2.6, -0.08), trim)
 ## the end of the way: a thread from top to bottom between two posts. Whoever comes first breaks it.
 func _finish() -> void:
-	var x: float = w.finish; var y: float = w.floor_under(x, 90.0); var post := metal(Color(0.24, 0.17, 0.10), Color(0.34, 0.15, 0.06), 0.0, 1.5); var hot := Kit.lamp(warm, 2.4)
+	var x: float = w.finish; var y: float = w.floor_under(x, 90.0); var post := metal(Color("6B4A2E"), {"panel": 1.5, "rusty": 0.5}); var hot := Kit.lamp(warm, 2.4)
 	for z in [-2.6, 1.1]: kit.add(kit.box(0.5, 9.0, 0.5), Vector3(x, y + 4.5, z), post); for i in 6: kit.add(kit.box(0.56, 0.10, 0.56), Vector3(x, y + 1.0 + i * 1.4, z), hot)
 	kit.add(kit.box(1.0, 0.7, 4.8), Vector3(x, y + 9.2, -0.75), post); kit.add(kit.ring(0.7, 1.0), Vector3(x, y + 10.3, -0.75), hot, Vector3(PI / 2, 0, 0))
 	end_line = glow(Color(0.75, 0.97, 1.0), 1.5, 0, Vector2(0.9, 13.0), Vector3(x, y + 4.4, -0.2)); end_k = 1.0
@@ -91,71 +133,152 @@ func _mover(s) -> void:
 	var tr := Kit.flat(Color(0.13, 0.15, 0.17), 0.45, 0.6)
 	if s.kind == "thin":
 		if s.r.size.x < 2: n.queue_free(); movers.erase(s); return      # the back of the beast draws itself
-		k.add(k.box(r.size.x, 0.32, 3.4), Vector3(0, 0.04, -0.6), metal(Color(0.2, 0.22, 0.24), Color(0.26, 0.13, 0.06), 1.0, 1.2)); k.add(k.box(r.size.x, 0.06, 0.05), Vector3(0, -0.02, 1.13), Kit.lamp(Color(0.4, 0.9, 1.0), 1.4))
+		k.add(k.box(r.size.x, 0.32, 3.4), Vector3(0, 0.04, -0.6), metal(Color("4A5962"), {"panel": 1.2, "rusty": 0.25, "local": true})); k.add(k.box(r.size.x, 0.06, 0.05), Vector3(0, -0.02, 1.13), Kit.lamp(Kit.CYAN, 0.8))
 		for x in [-r.size.x / 2 + 0.4, r.size.x / 2 - 0.4]: k.bar(Vector3(x, 0.1, -1.8), Vector3(x, 14, -1.8), 0.05, tr, 5)
 	else:
-		var hot := Kit.lamp(Color(1.0, 0.30, 0.12), 2.0); k.add(k.box(r.size.x, r.size.y, 5.2), Vector3(0, 0, -1.3), metal(Color(0.28, 0.13, 0.08) if s.kind == "gate" else Color(0.16, 0.18, 0.2), Color(0.3, 0.13, 0.05), 0.0, 1.2))
+		var hot := Kit.lamp(Color("E88A42"), 1.5 if s.kind == "gate" else 0.55); k.add(k.box(r.size.x, r.size.y, 5.2), Vector3(0, 0, -1.3), metal(Color("7A3B20") if s.kind == "gate" else Color("33414A"), {"panel": 1.2, "rusty": 0.5, "local": true}))
 		var y := -r.size.y / 2 + 0.5
 		while y < r.size.y / 2: k.add(k.box(r.size.x + 0.1, 0.16, 0.1), Vector3(0, y, 1.32), hot, Vector3(0, 0, 0.5)); y += 1.1
 	k.done(n)
+# ------------------------------------------------------------------ behind him
+var iron: Material; var dull: Material; var brass: Material; var far: Material; var soot: Material; var win: Material; var win2: Material; var ember: Material
 func _back() -> void:
-	var far := Kit.flat(Color(0.075, 0.095, 0.115), 0.9); var near := metal(Color(0.12, 0.145, 0.17), Color(0.16, 0.09, 0.05), 0.0, 3.0); var win := Kit.lamp(Color(1.0, 0.55, 0.22), 2.4); var win2 := Kit.lamp(Color(0.45, 0.85, 1.0), 1.5)
-	# near: columns, girders, pipes
-	var x := -24.0
-	while x < w.x_end + 12:
-		var z := -9.0 - rng.randf() * 4; var h := 34.0; var b0 := lev(x); kit.add(kit.box(1.5, h, 1.5), Vector3(x, b0 + h / 2 - 9, z), near)
-		for j in 3: var y := b0 + 3.0 + j * 8 + rng.randf() * 2; kit.add(kit.box(2.1, 0.5, 2.1), Vector3(x, y, z), near); if rng.randf() < 0.6: kit.add(kit.box(0.18, 0.7, 0.1), Vector3(x + 0.5, y - 1.2, z + 0.82), win if rng.randf() < 0.75 else win2)
-		var x2 := x + 9 + rng.randf() * 6
-		if rng.randf() < 0.75: var y := b0 + 9.0 + rng.randf() * 11; kit.bar(Vector3(x, y, z), Vector3(x2, y, z), 0.28, near); kit.bar(Vector3(x, y + 2.2, z), Vector3(x2, y + 2.2, z), 0.2, near); var m := 5; for j in m: var u := lerpf(x, x2, float(j) / m); var v := lerpf(x, x2, float(j + 1) / m); kit.bar(Vector3(u, y if j % 2 else y + 2.2, z), Vector3(v, y + 2.2 if j % 2 else y, z), 0.1, near, 4)
-		if rng.randf() < 0.5: kit.bar(Vector3(x + 3, b0 - 9, z - 1.5), Vector3(x + 3, b0 + 30, z - 1.5), 0.7, near, 10)
-		x = x2
-	# middle: great wheels that still turn
-	if w.arena:
-		for q in [[2.0, 9.0, 8.5], [40.0, 15.0, 10.0], [76.0, 5.0, 7.0], [112.0, 21.0, 9.0], [146.0, 12.0, 11.0], [195.0, 13.0, 9.5], [226.0, 8.0, 7.0]]: _wheel(Vector3(q[0], q[1], -27 - rng.randf() * 6), q[2], far)
-	else:
-		x = 2.0
-		while x < w.x_end: _wheel(Vector3(x, lev(x) + 5 + rng.randf() * 11, -27 - rng.randf() * 6), 7.0 + rng.randf() * 4, far); x += 32 + rng.randf() * 12
-	# far: towers with lit windows
+	iron = metal(Color("34424B"), {"rusty": 0.35, "worn": 0.5, "panel": 2.6}); dull = metal(Color("2A353D"), {"rusty": 0.2, "worn": 0.35, "panel": 0.0, "near": 0.0}); brass = metal(Color("8A5A2C"), {"rusty": 0.25, "worn": 0.8, "panel": 0.0, "metal": 0.5, "bare": Color("E8B878"), "rough": 0.4}); far = Kit.flat(Color("1C2C37"), 0.95); soot = Kit.flat(Color("18262F"), 0.95)
+	win = Kit.lamp(Color("E88A42"), 0.62); win2 = Kit.lamp(Color("536875"), 0.5); ember = Kit.lamp(Color(1.0, 0.36, 0.10), 1.25)
+	if w.arena: _hall(w.ARENA.position.x, w.ARENA.end.x, w.ARENA.position.y)
+	var x := -14.0; var kind := 0
+	while x < w.x_end + 12:      # behind the rail: one machine, then air. The gaps are what makes it deep.
+		if w.arena and x > w.ARENA.position.x - 14 and x < w.ARENA.end.x + 8: x = w.ARENA.end.x + 9; continue
+		var b := lev(x); var z := -8.5 - rng.randf() * 3
+		match kind % 6:
+			0: _tower(x, b, z); _truss(Vector3(x, b + 14 + rng.randf() * 4, z), 13 + rng.randf() * 5); _hang(Vector3(x + 7, b + 14, z), 5.0)
+			1: _gears(Vector3(x + 2, b + 2.5 + rng.randf() * 2, z), 2.6 + rng.randf())
+			2: _tank(Vector3(x, b, z - 2))
+			3: _tower(x, b, z - 1); _pistons(Vector3(x + 5, b + 1, z), 3)
+			4: _fan(Vector3(x + 2, b + 9 + rng.randf() * 4, z - 3), 3.0)
+			5: _pipes(Vector3(x - 3, b + 6 + rng.randf() * 3, z), 16.0)
+		kind += 1 + int(rng.randf() < 0.35); x += 15 + rng.randf() * 9
+	x = 4.0
+	while x < w.x_end + 10:      # tall windows and the great wheels, far enough to lose their colour
+		if w.arena and x > w.ARENA.position.x - 22 and x < w.ARENA.end.x + 14: x = w.ARENA.end.x + 15; continue
+		if rng.randf() < 0.55: _windows(Vector3(x, lev(x) - 3, -25 - rng.randf() * 4), 3, 15 + rng.randf() * 6)
+		else: _wheel(Vector3(x, lev(x) + 5 + rng.randf() * 7, -26 - rng.randf() * 5), 6.5 + rng.randf() * 3, far)
+		x += 24 + rng.randf() * 14
 	x = -50.0
-	while x < w.x_end + 40:
-		var b := 5.0 + rng.randf() * 9; var h := 20.0 + rng.randf() * 38; var z := -46.0 - rng.randf() * 26; kit.add(kit.box(b, h + 30, b), Vector3(x, h / 2 - 22 + lev(x) * 0.7, z), far)
-		if rng.randf() < 0.5: kit.add(kit.rod(b * 0.22, 16, 8, b * 0.16), Vector3(x + b * 0.2, h - 3 + lev(x) * 0.7, z), far)
-		for j in rng.randi_range(3, 9): kit.add(kit.box(0.5, 0.9, 0.1), Vector3(x + (rng.randf() - 0.5) * b * 0.8, rng.randf() * h - 6 + lev(x) * 0.7, z + b / 2 + 0.1), win if rng.randf() < 0.8 else win2)
-		x += b * 0.7 + rng.randf() * 7
+	while x < w.x_end + 40:      # the town: only shapes
+		var b := 6.0 + rng.randf() * 10; var h := 14.0 + rng.randf() * 30; var z := -52.0 - rng.randf() * 24; var y0 := lev(x) * 0.7; kit.add(kit.box(b, h + 30, b, 0.0), Vector3(x, h / 2 - 22 + y0, z), soot)
+		if rng.randf() < 0.6: kit.add(kit.rod(b * 0.16, 14, 8, b * 0.11), Vector3(x + b * 0.2, h - 3 + y0, z), soot)
+		for j in rng.randi_range(0, 3): kit.add(kit.box(0.5, 0.8, 0.1), Vector3(x + (rng.randf() - 0.5) * b * 0.8, rng.randf() * h * 0.6 - 4 + y0, z + b / 2 + 0.1), win if rng.randf() < 0.7 else win2)
+		x += b * 0.9 + rng.randf() * 14
 	kit.done(self, false)
-	# the fire behind it all, and the air
+	# the fire behind it all: soft, wide, never as bright as the thread
 	x = 24.0
-	while x < w.x_end: var q := 0.75 + rng.randf() * 0.35; var y := lev(x) + 6 + rng.randf() * 5; glow(Color(warm.r, warm.g * 0.88, warm.b * 0.85), 0.85 * q, 0, Vector2(92, 66), Vector3(x, y, -44)); glow(warm.lerp(Color(1, 0.95, 0.7), 0.35), 1.1 * q, 0, Vector2(26, 26), Vector3(x, y + 2, -45)); x += 58
+	while x < w.x_end:
+		var y := lev(x) + 4 + rng.randf() * 4; glow(warm, 0.17 + rng.randf() * 0.09, 0, Vector2(86, 48), Vector3(x if not w.arena or x < 160 else 197.0, y, -43)); x += 62
 	x = -10.0
-	while x < w.x_end - 6: glow(Color(0.62, 0.86, 1.0), 0.20 + rng.randf() * 0.14, 1, Vector2(5 + rng.randf() * 6, 46), Vector3(x, 14 + lev(x), -6.5 - rng.randf() * 7), 0.28 + rng.randf() * 0.1); x += 13 + rng.randf() * 13
+	while x < w.x_end - 6: glow(Color(0.62, 0.86, 1.0), 0.07 + rng.randf() * 0.06, 1, Vector2(5 + rng.randf() * 5, 40), Vector3(x, 13 + lev(x), -13 - rng.randf() * 8), 0.30); x += 21 + rng.randf() * 17
 	x = 0.0
-	while x < w.x_end - 6: glow(Color(0.42, 0.62, 0.74), 0.26, 2, Vector2(70, 15), Vector3(x, lev(x) - 3.0 + rng.randf() * 4, -8 - rng.randf() * 12)); x += 38
-func _wheel(at: Vector3, r: float, mat: Material) -> void:
-	var n := Node3D.new(); n.position = at; add_child(n); var k := Kit.new(); k.add(k.ring(r * 0.86, r, 40), Vector3.ZERO, mat, Vector3(PI / 2, 0, 0)); k.add(k.ring(r * 0.22, r * 0.34, 20), Vector3.ZERO, mat, Vector3(PI / 2, 0, 0))
-	for i in 8: var a := i * TAU / 8; k.bar(Vector3(cos(a), sin(a), 0) * r * 0.2, Vector3(cos(a), sin(a), 0) * r * 0.9, r * 0.035, mat)
-	for i in 28: var a := i * TAU / 28; k.add(k.box(r * 0.1, r * 0.1, r * 0.12), Vector3(cos(a), sin(a), 0) * r * 1.02, mat, Vector3(0, 0, a))
-	k.done(n, false); spin.append([n, (0.10 + rng.randf() * 0.12) * (1 if rng.randf() < 0.5 else -1)])
-func _front() -> void:
-	if not w.arena: return
+	while x < w.x_end - 6: glow(MOOD[mood][3].lightened(0.2), 0.34, 2, Vector2(74, 13), Vector3(x, lev(x) - 3.0 + rng.randf() * 2, -15 - rng.randf() * 10)); x += 40
 	_ink()
-func _ink() -> void:      # sparse black shapes close to the eye, above and below the way: never where he is
-	var ink := StandardMaterial3D.new(); ink.albedo_color = Color(0.012, 0.018, 0.024); ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ink.disable_fog = true
+## the hall of the beast: one great wheel to know the place by, off the middle; an iron line that still runs; air where he swings
+func _hall(x0: float, x1: float, y: float) -> void:
+	for x in [x0 - 1.0, x1 + 1.5]: _tower(x, y, -8.0); _tower(x + (4.5 if x < 190 else -4.5), y, -12.5)
+	_truss(Vector3(x0 - 2, y + 18.5, -8.0), x1 - x0 + 4.0)
+	_pistons(Vector3(x0 + 6.0, y, -9.0), 3); _tank(Vector3(x1 - 5.0, y, -11.0)); _gears(Vector3(x1 - 11.5, y + 1.2, -9.5), 2.4); _fan(Vector3(x1 - 5.0, y + 12.5, -10.0), 2.3)
+	_conveyor(x0 - 6, x1 + 6, y + 3.2, -17.0)
+	_wheel(Vector3(191.0, y + 10.5, -30.0), 9.0, metal(Color("46545F"), {"rusty": 0.25, "worn": 0.5, "panel": 0.0, "near": 0.0})); _wheel(Vector3(203.6, y + 5.0, -31.0), 4.4, dull)
+	_windows(Vector3(172.0, y - 2, -34.0), 2, 20.0); _windows(Vector3(214.0, y - 2, -34.0), 3, 18.0)
+	for x in [183.8, 206.4]: _hang(Vector3(x, y + 17.6, -5.6), 4.6)
+	for q in [[x0 + 1.2, 1.0, -5.0], [x1 - 1.5, 1.0, -5.0], [x0 + 12, 0.4, -4.8], [x1 - 12, 0.4, -4.8]]: vents.append(Vector3(q[0], y + q[1], q[2])); kit.bar(Vector3(q[0], y - 1, q[2]), Vector3(q[0], y + q[1], q[2]), 0.14, brass, 8); kit.add(kit.ring(0.10, 0.22, 14), Vector3(q[0], y + q[1], q[2]), brass)
+	_cable(Vector3(x0, y + 16, -7), Vector3(x0 + 15, y + 17.5, -7.4), 3.0); _cable(Vector3(x1 - 17, y + 17.5, -7.4), Vector3(x1, y + 15, -7), 3.4)
+func _tower(x: float, b: float, z: float) -> void:      # four legs and what holds them together
+	for sx in [-0.7, 0.7]: for sz in [-0.7, 0.7]: kit.add(kit.box(0.30, 36, 0.30), Vector3(x + sx, b + 8, z + sz), iron)
+	for j in 9: var y := b - 7 + j * 3.6; kit.add(kit.box(1.75, 0.22, 1.75), Vector3(x, y, z), iron); kit.beam(Vector3(x - 0.7, y, z + 0.7), Vector3(x + 0.7, y + 3.6, z + 0.7), 0.12, iron)
+func _truss(at: Vector3, l: float) -> void:
+	for y in [0.0, 1.7]: kit.beam(at + Vector3(0, y, 0), at + Vector3(l, y, 0), 0.26, iron)
+	var n := int(l / 2.0); for j in n: kit.beam(at + Vector3(l * j / n, 0.0 if j % 2 else 1.7, 0), at + Vector3(l * (j + 1) / n, 1.7 if j % 2 else 0.0, 0), 0.13, iron)
+func _hang(at: Vector3, l: float) -> void:      # a lamp on a chain; it swings when the hall is hit
+	var n := Node3D.new(); n.position = at; add_child(n); var k := Kit.new(); k.bar(Vector3.ZERO, Vector3(0, -l, 0), 0.035, dull, 5); k.add(k.rod(0.75, 0.5, 14, 0.16), Vector3(0, -l, 0), iron); k.add(k.ball(0.20, 10), Vector3(0, -l - 0.24, 0), Kit.lamp(Color("FFD29A"), 1.5)); k.done(n, false)
+	var g := glow(Color("FFD29A"), 0.12, 1, Vector2(5.5, 8.5), Vector3.ZERO); g.reparent(n); g.position = Vector3(0, -l - 4.4, -0.2); sway.append([n, rng.randf() * 6.0])
+func _gears(at: Vector3, r: float) -> void:      # two that really mesh: teeth and speeds fit
+	var bed := iron; kit.add(kit.box(r * 3.6, 0.5, 1.6), at + Vector3(r * 0.4, -r - 0.9, -0.6), bed)
+	var a := _cog(at, r, 20, brass); var r2 := r * 0.6; var b := _cog(at + Vector3((r + r2) * 0.93, r * 0.52, 0), r2, 12, iron); spin.append([a, 0.5]); spin.append([b, -0.5 * r / r2])
+	for q in [at, at + Vector3((r + r2) * 0.93, r * 0.52, 0)]: kit.add(kit.box(0.5, q.y - at.y + r + 0.9, 0.5), Vector3(q.x, (q.y + at.y - r - 0.9) / 2, q.z - 0.7), bed)
+func _cog(at: Vector3, r: float, teeth: int, mat: Material) -> Node3D:
+	var n := Node3D.new(); n.position = at; add_child(n); var k := Kit.new(); var up := Vector3(PI / 2, 0, 0); k.add(k.ring(r * 0.78, r * 0.98, 30, 5), Vector3.ZERO, mat, up); k.add(k.rod(r * 0.24, 0.6, 14), Vector3.ZERO, mat, up); k.add(k.ring(r * 0.24, r * 0.36, 16), Vector3(0, 0, 0.2), mat, up)
+	for i in 5: var a := i * TAU / 5; k.beam(Vector3(cos(a), sin(a), 0) * r * 0.2, Vector3(cos(a), sin(a), 0) * r * 0.86, r * 0.13, mat)
+	for i in teeth: var a := i * TAU / teeth; k.add(k.box(r * 0.17, r * 0.15, 0.4), Vector3(cos(a), sin(a), 0) * r * 1.02, mat, Vector3(0, 0, a))
+	k.done(n, false); return n
+func _tank(at: Vector3) -> void:
+	kit.add(kit.rod(2.2, 7.0, 20), at + Vector3(0, 4.2, 0), iron); kit.add(kit.rod(2.2, 1.2, 20, 0.8), at + Vector3(0, 8.3, 0), iron); for y in [1.4, 4.2, 7.0]: kit.add(kit.ring(2.12, 2.36, 24, 5), at + Vector3(0, y, 0), dull)
+	kit.bar(at + Vector3(0, 8.6, 0), at + Vector3(0, 13, 0), 0.35, dull, 8); kit.bar(at + Vector3(0, 13, 0), at + Vector3(6, 13, 0), 0.35, dull, 8); kit.add(kit.ring(0.32, 0.55, 16), at + Vector3(0, 10.4, 0), brass)
+	kit.add(kit.rod(0.42, 0.14, 16), at + Vector3(0.9, 5.4, 2.05), brass, Vector3(PI / 2, 0, 0.0)); kit.add(kit.rod(0.34, 0.16, 16), at + Vector3(0.9, 5.4, 2.07), Kit.lamp(Color("FFD29A"), 0.5), Vector3(PI / 2, 0, 0)); kit.add(kit.ring(0.4, 0.55, 14), at + Vector3(-0.8, 2.6, 2.3), brass, Vector3(PI / 2, 0, 0))
+	for sx in [-1.5, 1.5]: kit.add(kit.box(0.4, 2.4, 0.4), at + Vector3(sx, -0.4, 0.9), dull)
+func _pistons(at: Vector3, count: int) -> void:
+	kit.add(kit.box(count * 1.7 + 0.5, 1.3, 1.7), at + Vector3((count - 1) * 0.85, 0.2, 0), iron); kit.add(kit.box(count * 1.7 + 0.5, 0.5, 1.4), at + Vector3((count - 1) * 0.85, 6.9, 0), iron)
+	for i in count:
+		var x := at.x + i * 1.7; kit.add(kit.rod(0.52, 2.6, 14), Vector3(x, at.y + 2.0, at.z), iron); kit.add(kit.ring(0.46, 0.66, 16), Vector3(x, at.y + 3.3, at.z), brass)
+		var n := Node3D.new(); n.position = Vector3(x, at.y + 3.6, at.z); add_child(n); var k := Kit.new(); k.add(k.rod(0.19, 3.0, 10), Vector3.ZERO, brass); k.add(k.box(1.0, 0.45, 0.9), Vector3(0, 1.5, 0), iron); k.done(n, false); pump.append([n, at.y + 3.4, 0.85, 2.1, i * 1.9])
+func _fan(at: Vector3, r: float) -> void:
+	kit.add(kit.ring(r * 0.98, r * 1.14, 30, 5), at, iron, Vector3(PI / 2, 0, 0)); for a in [0.0, PI / 2]: kit.beam(at - Vector3(cos(a), sin(a), 0) * r + Vector3(0, 0, 0.3), at + Vector3(cos(a), sin(a), 0) * r + Vector3(0, 0, 0.3), 0.12, iron)
+	var n := Node3D.new(); n.position = at; add_child(n); var k := Kit.new(); k.add(k.rod(r * 0.16, 0.5, 12), Vector3.ZERO, brass, Vector3(PI / 2, 0, 0)); for i in 5: var a := i * TAU / 5; k.add(k.box(r * 0.76, r * 0.30, 0.06), Vector3(cos(a), sin(a), 0) * r * 0.54, dull, Vector3(0.5, 0, a))
+	k.done(n, false); spin.append([n, 1.5]); glow(Color("FFD29A"), 0.13, 0, Vector2(r * 2.6, r * 2.6), at + Vector3(0, 0, -1.2))
+func _pipes(at: Vector3, l: float) -> void:
+	for i in 3: var y := at.y - i * 0.75; var e := l - i * 2.0; var m: Material = [iron, brass, dull][i]; var r: float = [0.34, 0.18, 0.26][i]; kit.bar(Vector3(at.x, y, at.z), Vector3(at.x + e, y, at.z), r, m, 10); kit.bar(Vector3(at.x + e, y, at.z), Vector3(at.x + e, y - 16, at.z), r, m, 10); kit.add(kit.ball(r * 1.12, 10), Vector3(at.x + e, y, at.z), m); for j in 3: kit.add(kit.ring(r * 0.95, r * 1.35, 14), Vector3(at.x + 2 + j * 4.5, y, at.z), m, Vector3(0, 0, PI / 2))
+	_cable(at + Vector3(1, -1.5, 0.3), at + Vector3(l - 3, -1.5, 0.3), 2.2)
+func _cable(a: Vector3, b: Vector3, sag: float) -> void: var last := a; for i in range(1, 11): var u := i / 10.0; var p := a.lerp(b, u) - Vector3(0, sin(u * PI) * sag, 0); kit.bar(last, p, 0.045, dull, 4); last = p
+## hot iron goes by behind him, always the same way: the slowest clock of the hall
+func _conveyor(x0: float, x1: float, y: float, z: float) -> void:
+	kit.add(kit.box(x1 - x0, 0.35, 2.0, 0.03), Vector3((x0 + x1) / 2, y, z), iron); var x := x0 + 1
+	while x < x1: kit.add(kit.box(0.35, 12, 0.35), Vector3(x, y - 6, z), iron); kit.add(kit.rod(0.22, 2.1, 8), Vector3(x + 2.2, y + 0.12, z), dull, Vector3(PI / 2, 0, 0)); x += 4.4
+	for i in 5: var n := Node3D.new(); add_child(n); n.position = Vector3(x0 + i * (x1 - x0) / 5.0, y + 0.62, z); var k := Kit.new(); k.add(k.box(2.0, 0.55, 0.8), Vector3.ZERO, ember); k.done(n, false); var g := glow(Color(1.0, 0.40, 0.12), 0.20, 0, Vector2(5.5, 3.4), Vector3.ZERO); g.reparent(n); g.position = Vector3(0, 0, 0.6); belt.append([n, x0, x1, 1.1])
+## tall windows of a wall that is not quite there any more: the light in them is low, and some panes are out
+func _windows(at: Vector3, count: int, h: float) -> void:
+	var W := 5.2; for i in count + 1: kit.add(kit.box(1.0, h + 9, 1.2), at + Vector3((i - count / 2.0) * W, h / 2, 0), far)
+	kit.add(kit.box(count * W + 1.4, 1.5, 1.4), at + Vector3(0, h + 1.0, 0), far); kit.add(kit.box(count * W, 3.0, 1.1), at + Vector3(0, 0, 0), far)
+	for i in count:
+		var x := (i - count / 2.0 + 0.5) * W; for j in range(1, 6): var y := 1.5 + j * (h - 1.5) / 6.0; kit.add(kit.box(W - 1.0, 0.16, 0.3), at + Vector3(x, y, 0), far)
+		for j in 3: kit.add(kit.box(0.14, h - 1.5, 0.3), at + Vector3(x + (j - 1) * 1.05, h / 2 + 0.7, 0), far)
+		for j in 6: for q in 4: if rng.randf() < 0.42: kit.add(kit.box(0.88, (h - 1.5) / 6.0 - 0.2, 0.05), at + Vector3(x + (q - 1.5) * 1.05, 1.5 + (j + 0.5) * (h - 1.5) / 6.0, -0.2), win if rng.randf() < 0.45 else win2)
+func _wheel(at: Vector3, r: float, mat: Material) -> void:
+	var n := Node3D.new(); n.position = at; add_child(n); var k := Kit.new(); var up := Vector3(PI / 2, 0, 0); k.add(k.ring(r * 0.84, r, 44), Vector3.ZERO, mat, up); k.add(k.ring(r * 0.70, r * 0.75, 40, 4), Vector3.ZERO, mat, up); k.add(k.ring(r * 0.20, r * 0.33, 22), Vector3.ZERO, mat, up); k.add(k.rod(r * 0.12, r * 0.26, 14), Vector3.ZERO, mat, up)
+	for i in 8: var a := i * TAU / 8; k.beam(Vector3(cos(a), sin(a), 0) * r * 0.28, Vector3(cos(a), sin(a), 0) * r * 0.86, r * 0.055, mat); k.add(k.rod(r * 0.022, r * 0.19, 6), Vector3(cos(a), sin(a), 0) * r * 0.26, mat, up)
+	for i in 28: var a := i * TAU / 28; k.add(k.box(r * 0.11, r * 0.095, r * 0.13), Vector3(cos(a), sin(a), 0) * r * 1.03, mat, Vector3(0, 0, a))
+	k.done(n, false); spin.append([n, (0.07 + rng.randf() * 0.06) * (1 if rng.randf() < 0.5 else -1)])
+func _ink() -> void:      # sparse black shapes close to the eye, under the way and above the hall: never where he is
+	var ink := StandardMaterial3D.new(); ink.albedo_color = Color("070D14"); ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ink.disable_fog = true
+	if not w.arena: return
 	for q in [[-4.0, 0.0], [38.0, 0.0], [75.0, 0.0], [135.0, 9.0], [158.0, 6.0]]: var y: float = q[1] - 6.5; kit.bar(Vector3(q[0] - 6, y, 5), Vector3(q[0] + 7, y + 1.2, 5), 0.35, ink, 8); kit.bar(Vector3(q[0] + 3, y - 8, 5.2), Vector3(q[0] + 3, y + 1, 5.2), 0.5, ink, 8)
 	kit.done(self, false)
+## burning floor: tongues with a point, red outside and light inside, so that it is a danger by its shape as well
+func _fire() -> Node3D:
+	if not flame: flame = Kit.lamp(Color(0.92, 0.13, 0.05), 1.0); flame_in = Kit.lamp(Color(1.0, 0.50, 0.12), 1.15)
+	var n := Node3D.new(); add_child(n); var k := Kit.new(); for j in 4: var x := (j - 1.5) * 0.52; var h := 0.65 + rng.randf() * 0.75; var z := (j % 2) * -0.6; var a := (rng.randf() - 0.5) * 0.35; k.add(k.rod(0.27, h, 7, 0.01), Vector3(x, h / 2, z), flame, Vector3(0, 0, a)); k.add(k.rod(0.17, h * 0.55, 6, 0.01), Vector3(x, h * 0.28, z + 0.16), flame_in, Vector3(0, 0, a))
+	k.done(n, false); var g := glow(Color(1.0, 0.22, 0.06), 0.20, 0, Vector2(3.2, 2.2), Vector3.ZERO); g.reparent(n); g.position = Vector3(0, 0.35, -0.9); return n
+## the hall feels what happens in it: k = how hard
+func struck(k: float) -> void: jolt = minf(1.0, jolt + k)
 
 func tick(dt: float, time: float, aim, held, me: Vector2) -> void:
-	for s in spin: s[0].rotation.z += s[1] * dt
+	pace = lerpf(pace, busy, 1 - exp(-2.5 * dt)); clock += dt * (1.0 + 1.4 * pace); jolt = maxf(0, jolt - dt * 0.55); var fast := 1.0 + 1.6 * pace
+	for s in spin: s[0].rotation.z += s[1] * dt * fast
+	for s in pump: s[0].position.y = s[1] + (0.5 + 0.5 * sin(clock * s[3] + s[4])) * s[2]
+	for s in belt: s[0].position.x += s[3] * dt; if s[0].position.x > s[2]: s[0].position.x = s[1]
+	for s in sway: s[0].rotation.z = sin(time * 1.1 + s[1]) * 0.025 + sin(time * 3.4 + s[1]) * 0.30 * jolt * jolt
 	if end_line: end_line.scale.x = (0.5 + 0.08 * sin(time * 13)) * end_k; end_line.visible = end_k > 0.02
+	var fy: float = w.floor_under(me.x, me.y); var up := me.y - fy; foot.visible = fy > -50 and up < 9.0
+	if foot.visible: foot.position = Vector3(me.x, fy + 0.03, 0.05); var q := clampf((up - 0.6) / 8.0, 0, 1); foot.scale = Vector3.ONE * (1.0 + q * 0.9); foot.material_override.set_shader_parameter("power", 0.78 * (1.0 - q * 0.72))
 	for q in anchors:
-		var a = q.a; q.n.visible = a.on and absf(a.p.x - me.x) < 34; if not q.n.visible: continue
-		var want := 1.0 if a == held else 0.75 if a == aim else 0.0; q.k = lerpf(q.k, want, 1 - exp(-16 * dt)); var c := warm.lerp(cold, q.k); q.n.position = Vector3(a.p.x, a.p.y, 0); q.n.scale = Vector3.ONE * (1.0 + 0.45 * q.k + (0.08 * sin(time * 9) if a == aim else 0.0))
-		q.m.emission = c; q.m.emission_energy_multiplier = 1.25 + 1.6 * q.k; q.h.set_shader_parameter("color", c); q.h.set_shader_parameter("power", 0.34 + 0.5 * q.k)
+		var a = q.a; q.n.visible = a.on and absf(a.p.x - me.x) < 36; if not q.n.visible: continue
+		var e := 1 - exp(-18 * dt); q.k = lerpf(q.k, 1.0 if a == held else 0.0, e); q.s = lerpf(q.s, 1.0 if a == held or a == aim else 0.0, e); var off: float = 1.0 if a.cool > 0 and a != held else 0.0
+		q.n.position = Vector3(a.p.x, a.p.y, 0); var c := Color("FFD29A").lerp(cold, q.s); q.m.emission = c.lerp(Color("536875"), off); q.m.emission_energy_multiplier = lerpf(1.05, 1.7, q.s) * (1.0 - 0.7 * off)
+		q.ticks.visible = q.s > 0.03; q.ticks.rotation.z = time * 1.6 * (1.0 - q.k) + PI / 4 * q.k; q.ticks.scale = Vector3.ONE * (1.7 - 0.7 * q.s - 0.18 * q.k); q.core.visible = q.k > 0.05; q.core.scale = Vector3.ONE * q.k
+		q.h.visible = q.s > 0.03; q.h.material_override.set_shader_parameter("color", c); q.h.material_override.set_shader_parameter("power", 0.18 * q.s + 0.10 * q.k)
 	for s in movers:
 		var n: Node3D = movers[s]; var c: Vector2 = s.r.get_center()
 		if s.kind == "door": n.position.y = lerpf(n.position.y, c.y if s.on else c.y + s.r.size.y + 1, 1 - exp(-9 * dt))
 		elif s.kind == "thin": n.position.y = lerpf(n.position.y, c.y if s.on else c.y - 26, 1 - exp(-(7.0 if s.on else 2.6) * dt)); n.rotation.z = lerpf(n.rotation.z, 0.0 if s.on else 0.6, 1 - exp(-4 * dt))
 		else: n.visible = s.on
-	while fire_nodes.size() < w.fires.size(): fire_nodes.append(glow(Color(1.0, 0.36, 0.10), 1.6, 0, Vector2(3.2, 3.6), Vector3.ZERO))
+	while fire_nodes.size() < w.fires.size(): fire_nodes.append(_fire())
 	for i in fire_nodes.size():
 		var n: Node3D = fire_nodes[i]; n.visible = i < w.fires.size(); if not n.visible: continue
-		var q = w.fires[i]; n.position = Vector3((q.x0 + q.x1) / 2, q.y + 0.25, 0.9); n.scale = Vector3(1, (0.8 + 0.25 * sin(time * 17 + i * 2.1)) * minf(1, q.t * 2.5), 1)
+		var q = w.fires[i]; n.position = Vector3((q.x0 + q.x1) / 2, q.y, 0.7); n.scale = Vector3((1.0 if i % 2 else -1.0), maxf(0.05, (0.85 + 0.28 * sin(time * (15 + i % 5) + i * 2.1)) * minf(1, q.t * 2.5)), 1)

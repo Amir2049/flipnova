@@ -1,5 +1,7 @@
 # THREADBREAK
 A small 2.5D action game in **Godot 4.6** (`gl_compatibility`, web + Android). Separate from `mayhem/` and from `/index.html`.
+**Since 0.3 the game is the way in and THE STAMPEDE. The race (rival, online) is set aside at the owner's request: hidden behind `--race` / `?race=1` (`RACE` in `main.gd`), code and tests stay. Do not bring it back unasked.**
+
 One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding = slingshot; speed is everything. **A race against a friend**: the same way for both, about half a minute, first one there wins, two wins take the match. The other runner is something to swing from too (GRAB). Alone: a rival made of rules, three levels. The beast (THE STAMPEDE) is an extra on the title.
 
 ## Rules
@@ -26,7 +28,14 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 - Web: `GODOT --headless --path . --export-release Web out/web/index.html`, then `python3 tools/one_file.py out/web out/THREADBREAK.html` (one double-click file), check with `node tools/webcheck.cjs FILE.html OUTDIR [phone]`.
 - Android: `bash tools/build_apk.sh GODOT KEYSTORE USER PASSWORD OUT.apk`. The keystore never goes in the repo.
 
+- `bash tools/perf.sh GODOT [LOOK 1 low..4 ultra] [FRAMES] [args]`: time of a frame (processor graphics: only for comparing). `--look=N`, `--perf=FRAMES`, `--agx` are read in `main.gd` / `place.gd`.
+
+## The look (0.3)
+Design, before/after pictures, costs: `docs/2026-12-26-look.md`. `view/kit.gd` = colours and bevelled parts, `shaders/metal.gdshader` = all metal, `view/place.gd` = depth layers and light, `view/thread.gd` = ribbons in pixels. Bright cyan = thread, red = danger; nothing in the background may be brighter than they are. Render layer 2 = hero and beast (own lights). `COST` in `main.gd` = the steps of picture quality. After every change take the same moments again (`--boss --known`, `--way --known`) and look.
+
 ## GDScript traps
+`SurfaceTool.append_from` loses meshes without an index when mixed with indexed ones: `st.index()` first. A web mesh takes at most 256 surfaces: draw many ribbons as one.
+
 `if a: x; else: y` on one line and `for …: if …:` followed by an indented block do not parse; `var x :=` fails on untyped values.
 
 **`else` belongs to the last `if` of the line above**, also when that one is inside a one-line body: run `tests/elsetrap.py`.

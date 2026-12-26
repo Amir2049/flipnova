@@ -7,7 +7,7 @@ var pads := {}                   # finger -> what it holds
 var stick_at := Vector2.ZERO; var stick := Vector2.ZERO; var stick_f := -1
 var btn := {}                    # name -> {c, r}
 var down := {}; var flash := {}
-var hint := ""; var hint_k := 0.0; var bar := 1.0; var bar2 := 1.0; var hurt := 0.0; var word := ""; var word_t := 9.0; var word_c := Color.WHITE; var pops := []; var place_k := 0.0; var was_first := true
+var hint := ""; var hint_k := 0.0; var bar := 1.0; var bar2 := 1.0; var hurt := 0.0; var word := ""; var word_t := 9.0; var word_c := Color.WHITE; var pops := []; var place_k := 0.0; var air_was := 0; var air_k := 0.0; var bar_t := 0.0; var was_first := true
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; bebas = load("res://fonts/bebas-neue-latin-400-normal.woff2"); raj = load("res://fonts/rajdhani-latin-700-normal.woff2")
 	touch = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
@@ -19,6 +19,10 @@ func fresh() -> void: hint_k = 0; hurt = 0; word_t = 9; pops.clear(); bar = 1; b
 func let_go() -> void: pads.clear(); down.clear(); stick_f = -1; stick = Vector2.ZERO
 func say(t: String, c := Color.WHITE) -> void: word = t; word_t = 0; word_c = c
 func pop(p: Vector3, t: String, c: Color, s := 30.0) -> void: pops.append({"p": p, "t": t, "c": c, "k": 0.0, "s": s})
+## how much a blow took: beside the place of the blow, on the side where neither he nor his ring is, and blows that follow each other add up in one number
+func took(p: Vector2, side: float, v: float, c: Color) -> void:
+	if not pops.is_empty() and pops[-1].has("v") and pops[-1].k < 0.30: var q = pops[-1]; q.v += v; q.t = str(int(round(q.v))); q.k = 0.0; q.c = c; q.s = 30 + minf(18, q.v * 0.5); return
+	pops.append({"p": Vector3(p.x + side * 2.3, p.y + 0.5, 1), "t": str(int(round(v))), "c": c, "k": 0.0, "s": 30 + minf(18, v * 0.5), "v": v})
 func finger(id: int, at: Vector2, on: bool, moved: bool) -> void:
 	touch = true; layout()
 	if on and not moved and at.distance_to(pause_at()) < 62 * size.y / 720.0: m.pause(); return
@@ -55,28 +59,34 @@ func _body() -> void:
 	layout(); var s := size; var u := s.y / 720.0; var cy := Color(0.55, 0.93, 1.0)
 	if hurt > 0 and m.prefs.flash: for i in 5: draw_rect(Rect2(Vector2.ONE * i * 14 * u, s - Vector2.ONE * i * 28 * u), Color(1, 0.12, 0.05, hurt * 0.16 * (1 - i / 5.0)), false, 15 * u)
 	if m.mode == "title": return
-	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; _text(bebas, p - Vector2(0, 70 * u * sqrt(q.k)), q.t, q.s * u * (1.0 + 0.6 * maxf(0, 1 - q.k * 9)), Color(q.c.r, q.c.g, q.c.b, a))
+	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; _text(bebas, p - Vector2(0, 34 * u * sqrt(q.k)), q.t, q.s * u * (1.0 + 0.35 * maxf(0, 1 - q.k * 9)), Color(q.c.r, q.c.g, q.c.b, a))
 	if m.kind == "race": _race(s, u)
 	else: _fight(s, u, cy)
 	_say(s, u, cy)
 func _fight(s: Vector2, u: float, _cy: Color) -> void:
 	# four knots
-	for i in m.T.HEARTS: var c := Vector2((44 + i * 40) * u, 46 * u); var on: bool = i < m.pl.hearts; draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 11 * u, 0, TAU, 20, Color(1.0, 0.35, 0.22) if on else Color(1, 1, 1, 0.16), 5 * u, true); if on: draw_circle(c, 4.5 * u, Color(1.0, 0.75, 0.6))
-	# the chain
-	var n: int = m.pl.air_n; if n > 0: var c: Color = m.Yarn.tone(n); _text(bebas, Vector2(s.x / 2, (150 if hint_k < 0.05 else 262) * u), "AIR x%d" % n, (34 + mini(n, 8) * 3) * u, c)
+	for i in m.T.HEARTS: var c := Vector2((44 + i * 40) * u, 46 * u); var on: bool = i < m.pl.hearts; draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 11 * u, 0, TAU, 20, Color("FF5049") if on else Color(1, 1, 1, 0.16), 5 * u, true); if on: draw_circle(c, 4.5 * u, Color(1.0, 0.75, 0.6))
+	# the chain: under his knots, out of the way of the hand and the ring
+	var n: int = m.pl.air_n; if n != air_was: air_k = 1.0 if n > air_was else 0.0; air_was = n
+	air_k = maxf(0, air_k - 0.06); if n > 0: var c: Color = m.Yarn.tone(n); _text(bebas, Vector2(28 * u, 122 * u), "x%d" % n, (46 + mini(n, 8) * 2 + 14 * air_k) * u, c, false); _text(raj, Vector2(30 * u, 146 * u), "IN THE AIR", 19 * u, Color(c.r, c.g, c.b, 0.8), false)
 	if m.boss.on or m.boss.st == "die" and m.boss.t < 1.5:
-		var k: float = m.boss.hp / m.Boss.HP; bar = lerpf(bar, k, 0.35); bar2 = move_toward(bar2, k, 0.004) if bar2 > k else k; var w := minf(560 * u, s.x * 0.5); var x := (s.x - w) / 2; var y := 40 * u
-		draw_rect(Rect2(x - 4 * u, y - 4 * u, w + 8 * u, 20 * u), Color(0.01, 0.02, 0.03, 0.7)); draw_rect(Rect2(x, y, w * bar2, 12 * u), Color(1, 0.85, 0.6, 0.75)); draw_rect(Rect2(x, y, w * bar, 12 * u), Color(1.0, 0.36, 0.14)); for q in [0.33, 0.66]: draw_rect(Rect2(x + w * q - u, y, 2 * u, 12 * u), Color(0, 0, 0, 0.6))
-		_text(raj, Vector2(s.x / 2, y + 38 * u), "THE STAMPEDE", 20 * u, Color(1, 0.9, 0.8, 0.85))
+		var k: float = m.boss.hp / m.Boss.HP; if k < bar - 0.0005: bar_t = 0.35
+		bar = k; bar_t = maxf(0, bar_t - 0.0167); if bar2 < k: bar2 = k
+		if bar_t <= 0: bar2 = move_toward(bar2, k, 0.006)
+		var w := minf(520 * u, s.x * 0.44); var x := (s.x - w) / 2; var y := 52 * u; var skew := 7 * u; var strip := func(a: float, b: float, c: Color) -> void: if b > a: draw_colored_polygon(PackedVector2Array([Vector2(x + w * a + skew, y), Vector2(x + w * b + skew, y), Vector2(x + w * b, y + 13 * u), Vector2(x + w * a, y + 13 * u)]), c)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 6 * u + skew * 1.4, y - 5 * u), Vector2(x + w + 8 * u + skew, y - 5 * u), Vector2(x + w + 6 * u - skew * 0.4, y + 18 * u), Vector2(x - 8 * u, y + 18 * u)]), Color(0.02, 0.04, 0.06, 0.82))
+		strip.call(k, bar2, Color("FFD29A")); strip.call(0.0, k, Color("FF5049")); for q in [0.33, 0.66]: draw_line(Vector2(x + w * q + skew, y), Vector2(x + w * q, y + 13 * u), Color(0.02, 0.04, 0.06), 3 * u)
+		_text(raj, Vector2(s.x / 2, y - 14 * u), "THE STAMPEDE", 20 * u, Color("F2EBDD"))
 	if m.boss.on:      # he is outside the picture: an arrow where he will come from
 		var q: Vector2 = m.cam.unproject_position(Vector3(m.boss.x, m.boss.y + 2, 0)) * s / Vector2(m.get_viewport().get_visible_rect().size); var side := -1.0 if q.x < -40 * u else 1.0 if q.x > s.x + 40 * u else 0.0
 		if side != 0: var hot: bool = m.boss.st in ["tell_charge", "charge"]; var a2 := 0.55 + 0.45 * sin(Time.get_ticks_msec() * (0.03 if hot else 0.008)); var c2 := Vector2((s.x if side > 0 else 0.0) - side * 34 * u, clampf(q.y, 120 * u, s.y - 330 * u)); draw_colored_polygon(PackedVector2Array([c2 + Vector2(side * 24, 0) * u, c2 + Vector2(-side * 14, -26) * u, c2 + Vector2(-side * 14, 26) * u]), Color(1, 0.3, 0.12, a2 if hot else a2 * 0.6))
-	_text(raj, Vector2(s.x - 210 * u, 56 * u), clock(m.clock), 24 * u, Color(1, 1, 1, 0.75), false)
+	_text(raj, Vector2(s.x - 196 * u, 57 * u), clock(m.clock), 26 * u, Color(0.95, 0.92, 0.87, 0.9), false)
 	if m.mode == "win": _win(s, u)
 func _say(s: Vector2, u: float, cy: Color) -> void:
 	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, (84 + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
-	if hint_k > 0.01 and m.menu.screen == "" and m.HINT.has(hint): var t: Array = m.HINT[hint]; _text(bebas, Vector2(s.x / 2, s.y * 0.235), t[0], 40 * u, Color(1, 1, 1, hint_k)); _text(raj, Vector2(s.x / 2, s.y * 0.235 + 32 * u), t[2] if touch else t[3] if m.pad else keyed(t[1]), 24 * u, Color(cy.r, cy.g, cy.b, hint_k * 0.95))
+	if hint_k > 0.01 and m.menu.screen == "" and m.HINT.has(hint):      # what to do stands at the bottom, in front of the steel under the floor
+		var t: Array = m.HINT[hint]; var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0); var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); _text(bebas, Vector2(s.x / 2, y), t[0], 36 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
 	if m.mode == "play" and m.menu.screen == "":
 		if touch: _thumbs(u)
 		var c := pause_at(); draw_circle(c, 25 * u, Color(0.02, 0.05, 0.08, 0.5)); for x in [-7.0, 7.0]: draw_line(c + Vector2(x, -10) * u, c + Vector2(x, 10) * u, Color(1, 1, 1, 0.75), 6 * u)
@@ -123,7 +133,7 @@ func _result(s: Vector2, u: float) -> void:
 	if m.online() and over and m.his and not m.asked: _text(raj, Vector2(s.x / 2, s.y * 0.72), "YOUR FRIEND WANTS ANOTHER ONE", 28 * u, HE)
 func _win(s: Vector2, u: float) -> void:
 	var k := clampf(m.win_t * 2, 0, 1); draw_rect(Rect2(Vector2(0, s.y * 0.22), Vector2(s.x, s.y * 0.62)), Color(0.01, 0.02, 0.03, 0.66 * k)); _text(bebas, Vector2(s.x / 2, s.y * 0.38), "THE BEAST IS DOWN", 92 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2, s.y * 0.51), clock(m.clock), 74 * u, Color(1, 1, 1, k))
-	_text(raj, Vector2(s.x / 2, s.y * 0.58), ("NEW BEST" if m.new_best else "BEST  " + clock(m.prefs.best)) + "     FALLS  %d     LONGEST CHAIN  x%d" % [m.pl.deaths, m.chain], 26 * u, Color(0.6, 0.93, 1.0, k))
+	_text(raj, Vector2(s.x / 2, s.y * 0.58), ("NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     LONGEST CHAIN  x%d" % [m.pl.deaths, m.chain], 26 * u, Color(0.6, 0.93, 1.0, k))
 func _thumbs(u: float) -> void:
 	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "break": "dash"}.get(m.hint, "")
 	for k in btn:

@@ -3,16 +3,17 @@ extends RefCounted
 const FILE := "user://threadbreak.cfg"
 const KEYS := {"jump": KEY_SPACE, "thread": KEY_K, "dash": KEY_L, "hit": KEY_J}
 const ALSO := {"thread": [KEY_X], "dash": [KEY_C, KEY_SHIFT], "hit": [KEY_Z], "jump": []}
-var sound := 8; var air := 6; var shake := 8; var flash := true; var full := false; var level := "normal"; var lesson := false; var known := {}; var keys := KEYS.duplicate(); var wins := {}; var best := 0.0; var broken := false; var off := false
+var sound := 8; var air := 6; var shake := 8; var flash := true; var full := false; var level := "normal"; var lesson := false; var known := {}; var keys := KEYS.duplicate(); var wins := {}; var best := 0.0; var best_b := 0.0; var look := 0; var broken := false; var off := false
 func read() -> void:
 	var c := ConfigFile.new(); if c.load(FILE) != OK: return
 	sound = clampi(_n(c, "sound", 8), 0, 10); air = clampi(_n(c, "air", 6), 0, 10); shake = clampi(_n(c, "shake", 8), 0, 10); flash = bool(c.get_value("s", "flash", true)); full = bool(c.get_value("s", "full", false)); var l = c.get_value("s", "level", "normal"); level = l if l in ["easy", "normal", "hard"] else "normal"; lesson = bool(c.get_value("s", "lesson", false)); best = maxf(0, float(c.get_value("s", "best", 0.0)))
+	look = clampi(_n(c, "look", 0), 0, 4); for q in ["best", "best_b"]: var v = c.get_value("s", q, 0.0); if v is float or v is int: set(q, maxf(0.0, float(v)))
 	for k in ["known", "wins"]: var d = c.get_value("s", k, {}); if d is Dictionary: set(k, d)
 	var d = c.get_value("s", "keys", {}); if d is Dictionary: for k in KEYS: if d.get(k) is int: keys[k] = d[k]
 func _n(c: ConfigFile, k: String, or_: int) -> int: var v = c.get_value("s", k, or_); return int(v) if v is int or v is float else or_
 func write() -> void:
 	if off: return      # pictures and tests leave nothing behind
-	var c := ConfigFile.new(); for k in ["sound", "air", "shake", "flash", "full", "level", "lesson", "known", "keys", "wins", "best"]: c.set_value("s", k, get(k))
+	var c := ConfigFile.new(); for k in ["sound", "air", "shake", "flash", "full", "level", "lesson", "known", "keys", "wins", "best", "best_b", "look"]: c.set_value("s", k, get(k))
 	broken = c.save(FILE) != OK
 ## the key was pressed: which button is it?
 func button(code: int) -> String:

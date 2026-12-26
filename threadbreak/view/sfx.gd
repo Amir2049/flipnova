@@ -1,6 +1,6 @@
 extends Node
 # Sounds. No music. `play` takes a name and picks one of its variants; loops follow a number (speed, tension).
-var bank := {}; var pool := []; var at := 0; var loops := {}; var last := {}; var muted := false; var vol := 1.0; var air := 1.0      # how loud the things that happen are, and the place
+var bank := {}; var pool := []; var at := 0; var loops := {}; var last := {}; var muted := false; var vol := 1.0; var far := 0.0; var air := 1.0      # how loud the things that happen are, and the place
 const NAMES := ["boom", "catch_1", "catch_2", "catch_3", "charge", "crash", "dash_1", "dash_2", "die", "fizz", "go", "gold", "growl", "heavy_1", "heavy_2", "heavy_3", "hit_1", "hit_2", "hit_3", "hit_4", "hurt_1", "hurt_2", "jump_1", "jump_2", "land_1", "land_2", "let_go_1", "let_go_2", "parry", "rev", "roar", "shake", "sling", "smash", "spit", "step_1", "step_2", "step_3", "step_4", "stomp", "swing_1", "swing_2", "swing_3", "swing_4", "ui", "zip"]
 func _ready() -> void:
 	for n in NAMES:
@@ -13,7 +13,7 @@ func start() -> void: for n in loops: if not loops[n].playing: loops[n].play()
 func play(k: String, db := 0.0, pitch := 1.0, wob := 0.06) -> void:
 	if muted or vol <= 0.01 or not bank.has(k): return
 	var l: Array = bank[k]; var i := randi() % l.size(); if l.size() > 1 and i == last.get(k, -1): i = (i + 1) % l.size()
-	last[k] = i; var p: AudioStreamPlayer = pool[at]; at = (at + 1) % pool.size(); p.stream = l[i]; p.volume_db = db + linear_to_db(vol); p.pitch_scale = pitch * (1 + (randf() - 0.5) * 2 * wob); p.play()
+	last[k] = i; var p: AudioStreamPlayer = pool[at]; at = (at + 1) % pool.size(); p.stream = l[i]; p.volume_db = db + far + linear_to_db(vol); p.pitch_scale = pitch * (1 + (randf() - 0.5) * 2 * wob); p.play()
 func level(k: String, v: float, dt: float, pitch := 1.0) -> void: var p: AudioStreamPlayer = loops[k]; var to := linear_to_db(maxf(0.0008, v * air if not muted else 0.0)); p.volume_db = lerpf(p.volume_db, to, 1 - exp(-9 * dt)); p.pitch_scale = pitch
 ## the page or the app is no longer in front: silence
 func hush(on: bool) -> void: AudioServer.set_bus_mute(0, on)

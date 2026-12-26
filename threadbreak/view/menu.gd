@@ -32,9 +32,14 @@ func _lay() -> void:
 	u = size.y / 720.0; items.clear(); var s := size; var cx := s.x / 2; var P = m.prefs
 	match screen:
 		"title":
-			var first: bool = not P.lesson; var y := s.y * 0.535
-			_put("solo" if first else "friend", "RACE" if first else "RACE A FRIEND", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 62.0, "rope": 760.0}); y += 122 * u
-			_put("friend" if first else "solo", "WITH A FRIEND" if first else "RACE A BOT", Rect2(cx - 250 * u, y, 240 * u, 70 * u), {"size": 34.0}); _put("beast", "THE BEAST", Rect2(cx + 10 * u, y, 240 * u, 70 * u), {"size": 34.0})
+			var y := s.y * 0.535
+			if m.RACE:
+				var first: bool = not P.lesson
+				_put("solo" if first else "friend", "RACE" if first else "RACE A FRIEND", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 62.0, "rope": 760.0}); y += 122 * u
+				_put("friend" if first else "solo", "WITH A FRIEND" if first else "RACE A BOT", Rect2(cx - 250 * u, y, 240 * u, 70 * u), {"size": 34.0}); _put("beast", "THE BEAST", Rect2(cx + 10 * u, y, 240 * u, 70 * u), {"size": 34.0})
+			else:      # one button. Who has been in the hall can go straight back to it
+				_put("play", "PLAY", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 66.0, "rope": 760.0}); y += 122 * u
+				if P.lesson: _put("hall", "STRAIGHT TO THE BEAST", Rect2(cx - 190 * u, y, 380 * u, 70 * u), {"size": 34.0})
 			_put("set", "", Rect2(s.x - 100 * u, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
 		"levels":
 			var l := []; for k in ["easy", "normal", "hard"]: l.append(["lv_" + k, k.to_upper(), {"sub": "WON %d" % P.wins.get(k, 0), "hero": k == P.level}])
@@ -48,11 +53,11 @@ func _lay() -> void:
 				_put("del", "DELETE", Rect2(cx - 110 * u, y + 3 * w + 10 * u, 220 * u, 60 * u), {"size": 30.0})
 			_back()
 		"settings":
-			var y := s.y * 0.23; var l := [["sound", "SOUND"], ["air", "THE PLACE"], ["shake", "SCREEN SHAKE"]]
+			var y := s.y * 0.215; var l := [["sound", "SOUND"], ["air", "THE PLACE"], ["shake", "SCREEN SHAKE"]]
 			for q in l: _put(q[0], q[1], Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"kind": "slide"}); y += 74 * u
 			_put("flash", "FLASHES  " + ("ON" if P.flash else "OFF"), Rect2(cx - 330 * u, y, 660 * u if not OS.has_feature("pc") and not OS.has_feature("web") else 321 * u, 62 * u), {"size": 34.0})
 			if OS.has_feature("pc") or OS.has_feature("web"): _put("full", "FULL SCREEN  " + ("ON" if P.full else "OFF"), Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
-			y += 80 * u
+			y += 74 * u; _put("look", "PICTURE  " + m.LOOKS[P.look], Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"size": 34.0}); y += 80 * u
 			if not m.hud.touch: _put("keys", "KEYS", Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("learn", "LEARN AGAIN", Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
 			else: _put("learn", "LEARN AGAIN", Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"size": 34.0})
 			_back()
@@ -141,14 +146,20 @@ func act(id: String) -> void:
 			if P.lesson: open("levels")
 			else: m.solo("easy", true)
 		"friend": open("friend")
-		"beast": m.beast_now()
+		"beast": m.beast_now(m.from)
+		"play": m.beast_now(0)
+		"hall": m.beast_now(5)
+		"look": P.look = (P.look + 1) % 5; P.write(); m.dress()
 		"open": m.open_room("")
 		"code": typed = ""; open("join")
 		"copy": DisplayServer.clipboard_set(m.link() if m.link() != "" else m.room.code); tell("COPIED")
 		"del": typed = typed.left(-1)
 		"flash": P.flash = not P.flash; P.write()
 		"full": P.full = not P.full; m.settle(); P.write()
-		"learn": P.known = {}; P.lesson = false; P.write(); m.solo("easy", true)
+		"learn":
+			P.known = {}; P.lesson = false; P.write()
+			if m.RACE: m.solo("easy", true)
+			else: m.beast_now(0)
 		"keys": open("keys")
 		"b_reset": P.keys = P.KEYS.duplicate(); P.write()
 		"resume": m.resume()
@@ -207,7 +218,7 @@ func _draw() -> void:
 	match screen:
 		"title":
 			var y := s.y * 0.33; text(bebas, Vector2(s.x / 2, y), "THREADBREAK", 158 * u, W); thread_under(y + 26 * u, bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(158 * u)).x)
-			text(raj, Vector2(s.x / 2, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD", 27 * u, AM)
+			text(raj, Vector2(s.x / 2, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD" if m.RACE else "SWING IN. BRING IT DOWN.", 27 * u, AM)
 		"levels": head("WHO DO YOU RACE?")
 		"friend": head("TWO PLAYERS, ONE THREAD")
 		"settings": head("SETTINGS", 0.15)
