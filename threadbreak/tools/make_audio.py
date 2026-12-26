@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Builds audio/*.ogg. Two kinds of sound, no music:
+ - impacts, whooshes, voices of the beast: CC0 recordings that Project Mayhem already holds (../mayhem/assets_src/audio/src, licences in ../mayhem/docs/AUDIO_LICENSES.md)
+ - the thread, the wind, the engine: made here from noise and strings (numpy)
+Run: python3 tools/make_audio.py"""
+import subprocess, os, numpy as np
+R = os.path.dirname(os.path.abspath(__file__)); SRC = R + '/../../mayhem/assets_src/audio/src/'; OUT = R + '/../audio/'; SR = 44100
+os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(5)
+def load(f, rate=1.0):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', SRC + f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).astype(float); i = np.arange(0, len(x) - 1, rate); return np.interp(i, np.arange(len(x)), x)
+def trim(x, th=0.02):
+    k = np.nonzero(np.abs(x) > th * np.abs(x).max())[0]; return x[max(0, k[0] - 60):k[-1] + 400]
+def lp(x, hz):   # one-pole, twice
+    a = 1 - np.exp(-2 * np.pi * hz / SR)
+    from itertools import accumulate
+    for _ in range(2): x = np.fromiter(accumulate(x, lambda y, v: y + a * (v - y)), float, len(x))
+    return x
+def hp(x, hz): return x - lp(x, hz)
+def noise(s): return rng.normal(0, 1, int(s * SR))
+def t(s): return np.arange(int(s * SR)) / SR
+def env(n, a, d): x = np.arange(n) / SR; return np.minimum(1, x / a) * np.exp(-np.maximum(0, x - a) / d)
+def pluck(f, s, damp=0.994, bright=0.5):      # Karplus-Strong: a string that is plucked
+    n = int(SR / f); b = lp(noise(n / SR + 0.001)[:n], 6000 * bright + 800); out = np.zeros(int(s * SR)); b = list(b)
+    for i in range(len(out)): v = b[i % n]; out[i] = v; b[i % n] = damp * 0.5 * (v + b[(i + 1) % n])
+    return out
+def mix(*xs):
+    n = max(len(x) for x, _, _ in xs) + int(max(o for _, _, o in xs) * SR); y = np.zeros(n)
+    for x, g, o in xs: k = int(o * SR); y[k:k + len(x)] += x / (np.abs(x).max() + 1e-9) * g
+    return y
+def save(name, x, peak=0.8, s=None, loop=False):
+    if s: x = x[:int(s * SR)]
+    if not loop: f = min(len(x), int(0.03 * SR)); x = x.copy(); x[-f:] *= np.linspace(1, 0, f); x[:30] *= np.linspace(0, 1, 30)
+    x = x / (np.abs(x).max() + 1e-9) * peak
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '4', OUT + name + '.ogg'], input=x.astype(np.float32).tobytes(), check=True)
+def seam(x, s): k = int(s * SR); w = np.linspace(0, 1, k); y = x[:-k].copy(); y[:k] = y[:k] * np.sqrt(w) + x[-k:] * np.sqrt(1 - w); return y
+def L(f, r=1.0): return trim(load(f, r))
+# --- him
+for i, n in enumerate(['footstep02', 'footstep04', 'footstep06', 'footstep08']): save(f'step_{i+1}', L(f'kenney_rpg/{n}.ogg', 1.15), 0.5)
+save('jump_1', mix((L('kenney_rpg/cloth1.ogg', 1.3), 0.7, 0), (L('artisticdude_swishes/swish-3.wav', 1.2), 0.5, 0))); save('jump_2', mix((L('kenney_rpg/cloth3.ogg', 1.25), 0.7, 0), (L('artisticdude_swishes/swish-4.wav', 1.3), 0.5, 0)))
+for i, n in enumerate(['wet_towel_on_floor-03', 'wet_towel_on_floor-07']): save(f'land_{i+1}', lp(L(f'qubodup_towel/{n}.flac', 0.85), 2600), 0.6, 0.35)
+for i, n in enumerate([6, 9]): save(f'dash_{i+1}', mix((L(f'artisticdude_swishes/swish-{n}.wav', 0.8), 1, 0), (hp(noise(0.22), 1500) * env(int(0.22 * SR), 0.02, 0.06), 0.35, 0)))
+for i, n in enumerate([1, 5, 8, 12]): save(f'swing_{i+1}', L(f'artisticdude_swishes/swish-{n}.wav', 1.1 + 0.07 * i), 0.55)
+save('hurt_1', mix((L('starninjas_impact/impact.3.ogg', 0.9), 1, 0), (L('haeldb_yells/3grunt2.flac', 1.35), 0.55, 0.02))); save('hurt_2', mix((L('starninjas_impact/impact.5.ogg', 0.9), 1, 0), (L('haeldb_yells/3grunt4.flac', 1.35), 0.55, 0.02)))
+save('die', mix((L('rubberduck_100/gong_01.ogg', 0.6), 0.5, 0), (L('starninjas_impact/impact.8.ogg', 0.6), 1, 0)), 0.8, 1.2)
+# --- the thread
+for i, f in enumerate([150, 168, 190]):
+    z = hp(noise(0.09), 2500) * env(int(0.09 * SR), 0.004, 0.025); save(f'catch_{i+1}', mix((z, 0.6, 0), (pluck(f, 0.5, 0.985, 0.7), 1, 0.012), (L('kenney_iface/click_002.ogg'), 0.35, 0.01)), 0.8, 0.45)
+for i, f in enumerate([230, 262]): save(f'let_go_{i+1}', mix((pluck(f, 0.35, 0.97, 0.9), 1, 0), (L('artisticdude_swishes/swish-10.wav', 1.2), 0.7, 0)), 0.65, 0.4)
+save('gold', mix((pluck(392, 0.7, 0.995, 1), 0.8, 0), (pluck(588, 0.7, 0.995, 1), 0.6, 0.02), (L('artisticdude_swishes/swish-2.wav', 0.9), 0.9, 0)), 0.75, 0.6)
+k = t(0.4); save('zip', mix((np.sin(2 * np.pi * np.cumsum(180 + 1500 * k ** 1.3) / SR) * np.minimum(1, k * 30) * (1 - k / 0.4), 0.25, 0), (hp(noise(0.4), 900) * (k / 0.4) ** 2, 0.7, 0), (L('pyrano_whoosh/whoosh2_0.wav', 1.3), 0.8, 0)), 0.7, 0.45)
+save('sling', mix((L('rubberduck_bang/cannon_01.ogg', 1.5), 0.6, 0), (pluck(110, 0.5, 0.98, 1), 1, 0), (L('artisticdude_swishes/swish-7.wav', 0.8), 0.8, 0)), 0.8, 0.6)
+h = seam(sum(pluck(f, 3.0, 0.9998, 0.35) for f in (98, 98.7, 196.5)) , 0.8); h = lp(h, 900); save('hum', h / (np.sqrt(lp(h * h, 4)) + 0.05 * np.abs(h).max()), 0.5, None, True)
+w = noise(5.0); m = 0.7 + 0.3 * np.sin(2 * np.pi * t(5.0) * 0.4); save('wind', seam(hp(lp(w, 700), 120) * m, 1.0), 0.6, None, True)
+# --- blows on metal
+D = ['starninjas_ding/ding.1.ogg', 'starninjas_ding/ding.2.ogg', 'starninjas_ding/ding.3.ogg']
+for i in range(4): save(f'hit_{i+1}', mix((L(f'starninjas_impact/impact.{[1,2,4,6][i]}.ogg', 1.0), 1, 0), (L(f'rubberduck_bfh/bfh1_hit_0{i+1}.ogg', 1.05), 0.7, 0), (L(D[i % 3], 0.7 + 0.08 * i), 0.22, 0)), 0.8, 0.5)
+for i in range(3): save(f'heavy_{i+1}', mix((L(f'starninjas_impact/impact.{[7,9,10][i]}.ogg', 0.75), 1, 0), (L(f'rubberduck_bang/bang_0{i+1}.ogg', 0.8), 0.7, 0), (L(D[i], 0.45), 0.35, 0), (np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t(0.35) * 5) + 34) / SR) * env(int(0.35 * SR), 0.003, 0.12), 0.9, 0)), 0.92, 0.7)
+save('parry', mix((L('starninjas_ding/ding.4.ogg', 1.25), 1, 0), (L('kenney_iface/glass_001.ogg', 1.0), 0.4, 0), (L('starninjas_impact/impact.1.ogg', 1.4), 0.6, 0)), 0.85, 0.8)
+save('smash', mix((L('rubberduck_bang/bang_04.ogg', 0.8), 1, 0), (L('rubberduck_bfh/bfh1_wood_breaking_02.ogg', 0.7), 0.8, 0), (L('rubberduck_bfh/bfh1_falling_02.ogg', 0.8), 0.6, 0.12), (L(D[1], 0.4), 0.4, 0)), 0.92, 1.4)
+# --- the beast
+save('roar', mix((L('rubberduck_creature/roar_05.ogg', 0.5), 1, 0), (L('rubberduck_creature/roar_06.ogg', 0.42), 0.8, 0.05), (lp(noise(1.6), 160) * env(int(1.6 * SR), 0.2, 0.6), 0.6, 0), (L('rubberduck_100/gong_02.ogg', 0.35), 0.4, 0)), 0.95, 2.2)
+save('growl', mix((L('rubberduck_creature/grunt_08.ogg', 0.5), 1, 0), (L('rubberduck_creature/troll_03.ogg', 0.6), 0.6, 0)), 0.75, 1.0)
+k = t(0.9); f = 38 + 70 * (k / 0.9) ** 2; ph = np.cumsum(f) / SR; rev = np.tanh(4 * np.sin(2 * np.pi * ph) * (1 + 0.6 * np.sin(2 * np.pi * ph * 0.5))) + 0.25 * lp(noise(0.9), 1500); save('rev', lp(rev, 1400) * np.minimum(1, k * 8) * (0.4 + 0.6 * k / 0.9), 0.75)
+k = t(1.2); f = 105 - 20 * k; ph = np.cumsum(f) / SR; run = np.tanh(3 * np.sin(2 * np.pi * ph)) * (0.7 + 0.3 * np.sin(2 * np.pi * 17 * k)) + 0.6 * lp(noise(1.2), 500); save('charge', lp(run, 1200) * np.exp(-k * 1.1) * np.minimum(1, k * 20), 0.85)
+save('crash', mix((L('rubberduck_100/explosion.ogg', 0.75), 1, 0), (L('rubberduck_bang/bang_03.ogg', 0.6), 0.9, 0), (L('rubberduck_100/gong_01.ogg', 0.5), 0.6, 0), (L('rubberduck_bfh/bfh1_falling_03.ogg', 0.7), 0.5, 0.2)), 0.95, 1.8)
+save('stomp', mix((L('rubberduck_bang/cannon_02.ogg', 0.6), 1, 0), (L('starninjas_impact/impact.10.ogg', 0.5), 1, 0), (np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t(0.5) * 5) + 28) / SR) * env(int(0.5 * SR), 0.004, 0.2), 1, 0)), 0.95, 1.0)
+save('spit', mix((L('rubberduck_bang/cannon_03.ogg', 1.2), 1, 0), (L('rubberduck_bang/fw_loop.ogg', 1.0)[:int(0.3 * SR)], 0.4, 0)), 0.75, 0.6)
+save('shake', mix((L('kenney_rpg/creak1.ogg', 0.5), 0.8, 0), (L('rubberduck_creature/roar_04.ogg', 0.7), 1, 0)), 0.8, 0.9)
+save('fizz', hp(noise(0.25), 1800) * env(int(0.25 * SR), 0.003, 0.06), 0.35)
+save('boom', mix((L('rubberduck_100/explosion.ogg', 0.55), 1, 0), (L('rubberduck_bang/bang_01.ogg', 0.5), 1, 0.08), (L('rubberduck_bang/bang_02.ogg', 0.45), 0.9, 0.35), (L('rubberduck_100/gong_02.ogg', 0.3), 0.5, 0), (L('rubberduck_bfh/bfh1_falling_01.ogg', 0.6), 0.6, 0.6)), 0.97, 3.5)
+# --- the place, the buttons
+k = t(8.0); a = lp(noise(8.0), 110) * 1.0; a = a / a.std() + 0.35 * np.sin(2 * np.pi * 49.0 * k) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.25 * k)); clank = lp(L('rubberduck_100/gong_01.ogg', 0.4), 700); q = np.zeros(len(a))
+for at, g in ((1.6, 0.5), (4.9, 0.32)): c = clank[:int(2.4 * SR)] * np.linspace(1, 0, len(clank[:int(2.4 * SR)])); j = int(at * SR); q[j:j + len(c)] += c / np.abs(c).max() * g * 3
+save('place', seam(a + q, 0.6), 0.5, None, True)
+save('ui', L('kenney_iface/click_001.ogg'), 0.5); save('go', mix((L('rubberduck_bang/cannon_01.ogg', 0.8), 0.7, 0), (L('kenney_iface/confirmation_001.ogg'), 0.4, 0)), 0.7, 0.8)
+print(len(os.listdir(OUT)), 'sounds', sum(os.path.getsize(OUT + f) for f in os.listdir(OUT)) // 1024, 'kB')

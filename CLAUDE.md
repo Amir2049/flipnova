@@ -2,6 +2,7 @@
 
 This is a claymation arena-brawl party game: Three.js + Rapier, running in the browser, built with Vite. All game code lives in `mayhem/`.
 `/index.html` at the repo root is an unrelated older game (FLIPNOVA); leave it alone.
+`threadbreak/` is a separate small game (Godot 4.6); it has its own `CLAUDE.md`. Nothing below is about it.
 
 ## Hard rules
 - **No music, of any kind.** SFX and non-musical ambience only, and only from sources whose licence has been verified. Log every source in `mayhem/docs/AUDIO_LICENSES.md`.
