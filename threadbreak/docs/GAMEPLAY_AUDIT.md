@@ -1,4 +1,5 @@
 # Audit of the fight (what 0.5 was, what 0.6 changed)
+The second, harder look and 0.7: `2026-12-26-critic.md`. It corrects the sentence about hammering here and there.
 Asked for by the owner on 2026-12-26: a long directive about combat and movement. It arrived cut off in section 15 (defence); nothing after that is known here.
 
 ## What was there (0.5, eight fights of the scripted pilot, 0.2 s late)

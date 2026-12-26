@@ -25,14 +25,15 @@ const SPEED := 0.5
 const SIDE := 0.6            # flying past counts this much of the speed; flying away counts nothing
 const FLOW := 0.03
 const FLOW_MAX := 10         # a new kind of blow feeds it, the same one again does not
-const DULL := 0.125; const DULL_MAX := 4      # the very same blow again and again: from the third on each is weaker, down to half. Any other one makes it sharp again
+const DULL := 0.17; const FREE := 2; const MEMORY := 5      # it gets used to a blow: every time one of the last MEMORY was of the same kind, beyond FREE, takes this much off life and balance both. One other blow in between does not wipe that out; a parry or a perfect dodge does
+const KIN := {"twin": "lash", "cross": "lash"}               # the chain of three is one thing: one button
 const FLOW_T := 3.2
-const WEAK := 1.5
+const WEAK := 1.2; const OPEN := 1.7
 const MOST := 2.4
 # --- holding the button winds up the heavy one
 const HOLD := 0.17
 const FULL := 0.42
-const FULL_DMG := 1.5
+const FULL_DMG := 1.15       # winding up is for its balance, the quick blows are for its life
 const FULL_STG := 1.6
 const INTO := 0.09           # s after a blow has landed until another kind may follow
 const GRACE := 0.30          # so long after a blow the next press still goes on with the chain
@@ -47,6 +48,10 @@ const SLIPPED := ["charge", "gore", "tail", "wave", "bolt", "shake"]
 const TRAP_T := 9.0
 const TRAP_REST := 9.0
 const TRAP_W := 1.5
+# --- the slingshot is as strong as the pull was long: from a ring right beside him it is a slap
+const PULL := [3.0, 8.5]     # m of thread: nothing, everything
+const LIMP := 0.35           # what is left of its blow without any pull
+const SLACK := 4.0           # s until a ring that threw him in a fight holds again: the next shot comes from another one
 const FLING := 0.6           # so long after the slingshot HIT still carries it
 const STONE := 8.5           # and so far away it still finds the beast
 const LIFT := [7.5, 6.5, 4.0, 0.0]      # what a blow in the air holds him up by, less every time until he touches the floor or a thread

@@ -70,7 +70,7 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 	# the chain: under his knots, out of the way of the hand and the ring
 	var n: int = m.pl.flow; if n != air_was: air_k = 1.0 if n > air_was else 0.0; air_was = n
 	air_k = maxf(0, air_k - 0.06); named_t += 0.0167; if n > 0: var c: Color = m.Yarn.tone(n); _text(bebas, Vector2(28 * u, 122 * u), "x%d" % n, (46 + mini(n, 8) * 2 + 14 * air_k) * u, c, false)
-	if named_t < 1.6: var c: Color = m.Yarn.tone(n); _text(raj, Vector2(30 * u, 148 * u), m.K.NAME.get(named, ""), 20 * u, Color(c.r, c.g, c.b, minf(1, (1.6 - named_t) * 3) * 0.95), false)      # what it was called: so he learns that there are different ones
+	if named_t < 1.6: var c: Color = m.Yarn.tone(n); _text(raj, Vector2(30 * u, 148 * u), m.K.NAME.get(named, "") + ("  WORN" if m.pl.dull >= 2 else ""), 20 * u, Color(c.r, c.g, c.b, minf(1, (1.6 - named_t) * 3) * 0.95), false)      # what it was called: so he learns that there are different ones
 	if m.boss.on: var k: float = 1.0 - clampf(m.pl.trap_cd / m.K.TRAP_REST, 0, 1); var c := Vector2((60 + m.T.HEARTS * 40) * u, 46 * u); var cc := Color(0.39, 0.96, 1.0) if k >= 1 else Color(0.5, 0.6, 0.65); draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 13 * u, -PI / 2, -PI / 2 + TAU * k, 24, Color(cc.r, cc.g, cc.b, 0.9 if k >= 1 else 0.4), 2.5 * u, true); draw_line(c + Vector2(-8, 3) * u, c + Vector2(8, 3) * u, cc, 2.5 * u); for sx in [-8.0, 8.0]: draw_line(c + Vector2(sx, -4) * u, c + Vector2(sx, 6) * u, cc, 3 * u)      # the trap: there again?
 	if m.boss.on or m.boss.st == "die" and m.boss.t < 1.5:
 		var k: float = m.boss.hp / m.Boss.HP; if k < bar - 0.0005: bar_t = 0.35
@@ -90,8 +90,8 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 func _say(s: Vector2, u: float, cy: Color) -> void:
 	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, (84 + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
-	if hint_k > 0.01 and m.menu.screen == "" and m.HINT.has(hint):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
-		var t: Array = m.HINT[hint]; var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0) if not (m.boss and m.boss.on) else 128 * u; var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); _text(bebas, Vector2(s.x / 2, y), t[0], 38 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
+	if hint_k > 0.01 and m.menu.screen == "" and (m.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
+		var t: Array = m.HINT[hint] if m.HINT.has(hint) else m.LOST[hint.trim_prefix("lost_")]; var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0) if not (m.boss and m.boss.on) else 128 * u; var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); _text(bebas, Vector2(s.x / 2, y), t[0], 38 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
 	if m.mode == "play" and m.menu.screen == "":
 		if touch: _thumbs(u)
 		var c := pause_at(); draw_circle(c, 25 * u, Color(0.02, 0.05, 0.08, 0.5)); for x in [-7.0, 7.0]: draw_line(c + Vector2(x, -10) * u, c + Vector2(x, 10) * u, Color(1, 1, 1, 0.75), 6 * u)

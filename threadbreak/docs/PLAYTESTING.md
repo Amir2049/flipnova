@@ -1,5 +1,5 @@
 # Playtest
-No person has played 0.6 yet. Everything in the other documents comes from scripts that press the buttons.
+No person has played 0.7 yet. Everything in the other documents comes from scripts that press the buttons.
 
 Give it to someone, say nothing, watch:
 1. Which blows do they use after two tries? (the win screen says "MOVES n OF 15")

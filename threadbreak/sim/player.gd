@@ -44,7 +44,9 @@ var power := 0.0                # how far it was wound up, 0..1
 var rise_ok := true             # one rising blow until he touches the floor or a thread
 var lifts := 0                  # blows in the air that held him up
 var bounces := 0
+var pull := 0.0                 # how far the last slingshot was drawn, 0..1
 var fling := 0.0                # the slingshot still carries him
+var fresh := true               # this blow was meant: the button had been left alone before it
 var alone := 9.0                # s since HIT was pressed the last time
 var parry_t := 0.0
 var counter_t := 0.0
@@ -53,7 +55,7 @@ var slipped := false
 var dbuf := 0.0
 var trap_cd := 0.0
 var flow := 0                   # different blows, one after the other, without being hit
-var flow_t := 0.0; var last_blow := ""; var dull := 0      # dull: how often the same kind of blow came again
+var flow_t := 0.0; var recent := []; var dull := 0      # the kinds of the last blows that landed; how much too often the last one came
 var fams := []
 var on_guard: Callable          # (why) -> void: the beast learns that its blow was met
 # health
@@ -134,7 +136,7 @@ func _free(st: Vector2, held: bool, dt: float) -> void:
 func _jump() -> void: v.y = T.JUMP; jumping = true; ground = false; coyote = 0; jbuf = 0; w.emit("jump", {"p": p})
 func _dash(st: Vector2) -> bool:
 	if a:
-		if zip_t <= 0: zip_t = T.ZIP_T; w.emit("zip", {"p": p, "to": a.p}); dash_ok = true
+		if zip_t <= 0: zip_t = T.ZIP_T; pull = clampf((p.distance_to(a.p) - K.PULL[0]) / (K.PULL[1] - K.PULL[0]), 0, 1); w.emit("zip", {"p": p, "to": a.p}); dash_ok = true
 		return true
 	if dash_cd > 0 or not dash_ok: return false
 	var d := st if st.length() > 0.35 else Vector2(face, 0); d = d.normalized(); if absf(d.y) < 0.35: d = Vector2(signf(d.x), 0)
@@ -195,6 +197,7 @@ func _zip(dt: float) -> void:
 	if d.length() < 1.5 or zip_t <= 0:
 		var q := a; a = null; zip_t = 0; q.cool = 0.4; taut = false; v = zip_d * T.ZIP * 0.86; if v.y > 0: v.y = maxf(v.y, 9.0)
 		if q.foe: q.cool = T.FOE_REST; v = Vector2(maxf(absf(v.x), T.FOE_V), maxf(v.y, 6.0)); w.emit("past", {"p": p})
+		if not q.foe and targets.is_valid() and not targets.call().is_empty(): q.cool = K.SLACK
 		dash_ok = true; fling = K.FLING; w.emit("sling", {"p": p, "speed": v.length()})
 
 # ------------------------------------------------------------------ hitting
@@ -202,7 +205,7 @@ func _hands(i: Dictionary, dt: float) -> void:
 	parry_t = maxf(0, parry_t - dt); counter_t = maxf(0, counter_t - dt); fling = maxf(0, fling - dt) if not ground else 0.0; trap_cd = maxf(0, trap_cd - dt); dash_n += dt; last_t += dt
 	flow_t = maxf(0, flow_t - dt); if flow_t <= 0 and flow > 0: flow -= 1; flow_t = 0.6
 	if i.hit_p:
-		if alone > K.FRESH and stun <= 0: parry_t = K.PARRY
+		fresh = alone > K.FRESH; if fresh and stun <= 0: parry_t = K.PARRY
 		alone = 0.0; held = 0.0; hit_buf = 0.12
 	else: alone += dt; hit_buf = maxf(0, hit_buf - dt) if hit_t < 0 else hit_buf      # pressed while a blow still runs: it waits for the end of it, once
 	held = held + dt if i.get("hit", false) else 0.0
@@ -223,7 +226,7 @@ func _slow() -> float: return 0.4 if wind >= 0 and ground else _d().keep if hit_
 func _end() -> void:
 	if hit_t >= 0: last_id = id; last_hit = hit_done; last_t = 0.0
 	id = ""; hit_t = -1.0
-func _calm() -> void: id = ""; hit_t = -1.0; hit_buf = 0; wind = -1; held = 0; power = 0; flow = 0; flow_t = 0; dull = 0; last_blow = ""; fams.clear(); parry_t = 0; counter_t = 0; rise_ok = true; lifts = 0; bounces = 0
+func _calm() -> void: id = ""; hit_t = -1.0; hit_buf = 0; wind = -1; held = 0; power = 0; flow = 0; flow_t = 0; dull = 0; recent.clear(); fams.clear(); parry_t = 0; counter_t = 0; rise_ok = true; lifts = 0; bounces = 0
 ## HIT held: the thread is wound round his arm; let go = the heavy one
 func _wind(i: Dictionary, st: Vector2, dt: float) -> void:
 	if stun > 0: wind = -1; return
@@ -282,11 +285,12 @@ func _strike(dt: float) -> void:
 func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	var n := (q - p).normalized() if q.distance_to(p) > 0.05 else hit_dir; var rel: Vector2 = v - t.get("v", Vector2.ZERO); var to := rel.dot(n)
 	var eff := 0.0 if to < -2.0 else maxf(to, rel.length() * K.SIDE); var k := 1.0 + K.SPEED * clampf(eff / T.CAP, 0, 1)      # speed is strength, but not speed away from it
-	if last_blow == id and id != "bounce": k *= 1.0 - K.DULL * dull
-	k *= 1.0 + K.FLOW * flow; var dmg: float = o.dmg * k * lerpf(1.0, K.FULL_DMG, power); var stg: float = o.stg * lerpf(1.0, K.FULL_STG, power)
-	if id == "bounce": dmg *= maxf(0.4, 1.0 - 0.2 * bounces)      # hopping on one spot gives less every time
-	strike.call(t.what, {"id": id, "dmg": dmg, "stg": stg, "most": o.dmg * K.FULL_DMG * K.MOST, "heavy": o.has("heavy"), "power": power, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
-	if not main: _feed("bolt"); return
+	var kin: String = K.KIN.get(id, id); if main and (kin == id or recent.is_empty() or recent[-1] != kin): recent.append(kin); if recent.size() > K.MEMORY + 1: recent.pop_front()
+	dull = maxi(0, recent.count(kin) - 1 - K.FREE) if main else 0; var worn := 1.0 - K.DULL * dull; k *= worn; if id == "sling": worn *= lerpf(K.LIMP, 1.0, pull); k *= lerpf(K.LIMP, 1.0, pull)
+	k *= 1.0 + K.FLOW * flow; var dmg: float = o.dmg * k * lerpf(1.0, K.FULL_DMG, power); var stg: float = o.stg * lerpf(1.0, K.FULL_STG, power) * worn
+	strike.call(t.what, {"id": id, "dmg": dmg, "stg": stg, "most": o.dmg * K.FULL_DMG * K.MOST, "heavy": o.has("heavy"), "power": power, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
+	if not main: if fresh: _feed("bolt")
+	if not main: return
 	if hit_t < 0: return
 	hit_done = true; dash_ok = true; _feed(o.fam)
 	match id:
@@ -301,7 +305,7 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	if v.y > 2.0: ground = false
 ## another kind of blow than the last two: the flow grows
 func _feed(fam: String) -> void:
-	dull = 0 if last_blow != id else mini(dull + 1, K.DULL_MAX); last_blow = id; flow_t = K.FLOW_T; if fam in fams: return
+	flow_t = K.FLOW_T; if fam in fams: return
 	fams.append(fam); if fams.size() > 2: fams.pop_front()
 	flow = mini(flow + 1, K.FLOW_MAX)
 func _trap() -> bool:
@@ -321,7 +325,7 @@ func hurt(from: Vector2, why: String) -> bool:
 	if hearts <= 0: die(why)
 	return true
 ## what a well timed defence gives: a moment for the counter, the dash back, flow
-func _gift(fam: String) -> void: counter_t = K.COUNTER; dash_ok = true; dash_cd = 0; _feed(fam)
+func _gift(fam: String) -> void: recent.clear(); counter_t = K.COUNTER; dash_ok = true; dash_cd = 0; _feed(fam)
 func _guard(from: Vector2, why: String) -> void:
 	parry_t = 0; safe = maxf(safe, 0.45); _end(); wind = -1; held = 0; face = signf(from.x - p.x) if absf(from.x - p.x) > 0.01 else face; v = Vector2(-face * 7.0, maxf(v.y, 0.0)); _gift("guard")
 	w.emit("guard", {"p": p + Vector2(face * 0.8, 0.2), "why": why}); if on_guard.is_valid(): on_guard.call(why)

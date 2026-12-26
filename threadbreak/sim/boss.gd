@@ -12,9 +12,9 @@ const HP := 1450.0
 const HW := 2.7
 const H := 3.7
 const N := {
-	"think": [0.70, 0.55, 0.42], "tell_charge": [0.95, 0.8, 0.7], "tell_turn": 0.42, "tell_stomp": [0.75, 0.65, 0.55], "tell_bolt": [0.8, 0.7, 0.6],
+	"think": [0.70, 0.55, 0.42], "tell_charge": [0.95, 0.8, 0.7], "tell_turn": 0.42, "tell_stomp": [0.75, 0.65, 0.55], "tell_bolt": [1.05, 0.9, 0.75],
 	"charge": [17.0, 19.0, 21.0], "acc": 46.0, "crash": [1.2, 1.1, 1.0], "wave": [11.0, 12.5, 13.5], "wave_h": 1.0, "bolt": 9.5, "back": 27.0, "bolt_dmg": 22.0, "wall": 30.0, "fire": 2.6, "buck": 0.9, "walk": 3.4,
-	"rage": [9.0, 9.0, 8.0], "calm": 1.1, "tell_shake": [0.75, 0.68, 0.62], "shake_r": 3.0,
+	"rage": [9.0, 9.0, 8.0], "calm": 1.1, "blow": 0.6, "crowd": 1.1, "home": [3.2, 2.6, 2.1], "high": 2.2, "lead": 0.45, "bolts": [2, 3, 4], "again_t": 9.0, "tell_shake": [1.15, 1.0, 0.9], "shake_r": 3.9,
 	"tell_gore": [0.72, 0.62, 0.55], "gore": 0.14, "gore_w": 2.3, "gore_h": 4.0, "lunge": 9.0, "tell_tail": [0.70, 0.60, 0.54], "tail": 0.16, "tail_w": 3.3, "tail_h": 1.7, "again": 0.40, "near": 5.4,
 	"full": 100.0, "down": 1.9, "tough": 7.0, "tough_k": 0.35, "steady": 2.5, "calms": 7.0, "reel": 0.85, "crash_stg": 25.0, "guard_stg": 25.0, "bolt_stg": 10.0, "trap_stg": 35.0, "trap_dmg": 8.0, "plate": 0.35 }
 var w: World
@@ -45,14 +45,18 @@ var rage := 0.0                 # weight of the blows it took on its feet: when 
 var stg := 0.0                  # its balance: 100 = it falls
 var stg_t := 9.0                # s since something shook it
 var tough := 0.0                # it has just got up: hard to throw again
+var shook_t := 9.0
+var air_t := 0.0                 # how long he has not touched the floor, or as good as
+var back_t := 0.0                # how long he has made himself at home behind it
 var pair := false               # horns, then at once the tail
 var falls := 0; var guards := 0; var trips := 0
 
 func setup(world: World, player: Player, seed_ := 7) -> void:
 	w = world; pl = player; rng.seed = seed_; top = w.box(0, 1, 0, 1, "thin"); top.on = false; horn = w.anchor(0, 0, true); horn.on = false
 	pl.targets = Callable(self, "targets"); pl.strike = Callable(self, "struck"); pl.on_guard = Callable(self, "guarded"); reset()
-func reset() -> void:
-	var a := w.ARENA; x = a.end.x - 7.0; px = x; y = a.position.y; vx = 0; face = -1; hp = HP; phase = 0; st = "sleep"; t = 0; on = false; waves.clear(); bolts.clear(); w.fires.clear(); top.on = false; horn.on = false; w.door(false); fight_t = 0; hitby = {}; rage = 0; stg = 0; stg_t = 9; tough = 0; pair = false; falls = 0; guards = 0; trips = 0; w.trap = {}
+## `ph`: the beast keeps its wounds, he starts again at the phase he had reached
+func reset(ph := 0) -> void:
+	var a := w.ARENA; x = a.end.x - 7.0; px = x; y = a.position.y; vx = 0; face = -1; hp = HP * [1.0, 0.659, 0.329][ph]; phase = ph; st = "sleep"; t = 0; on = false; waves.clear(); bolts.clear(); w.fires.clear(); top.on = false; horn.on = false; w.door(false); fight_t = 0; hitby = {}; rage = 0; back_t = 0; air_t = 0; shook_t = 9; stg = 0; stg_t = 9; tough = 0; pair = false; falls = 0; guards = 0; trips = 0; w.trap = {}
 	for s in w.solids: if s.kind == "thin" and s != top: s.on = true; s.t = 0
 func wake() -> void: on = true; horn.on = true; w.door(true); _go("roar"); w.emit("roar", {"p": Vector2(x, y + 2)})
 func _go(s: String) -> void: st = s; t = 0.0
@@ -73,18 +77,26 @@ func targets() -> Array:
 	for b in bolts: if not b.mine: out.append({"r": Rect2(b.p - Vector2(0.35, 0.35), Vector2(0.7, 0.7)), "what": b, "v": b.v})
 	return out
 func struck(what, o: Dictionary, dir: Vector2, at: Vector2) -> void:
-	if what is Dictionary: _send_back(what); return
+	if what is Dictionary:      # a blow that was meant sends it back; one of many only bursts it
+		if o.fresh: _send_back(what)
+		else: bolts.erase(what); w.emit("fizz", {"p": what.p})
+		return
 	var d: float = o.dmg; var s: float = o.stg
 	if not soft() and in_front(pl.p) and not o.heavy:      # the plates in front: a light blow slips off, but not without a trace
 		d *= N.plate; s *= N.plate; w.emit("clank", {"p": at, "d": dir, "dmg": d}); hp -= minf(d, maxf(0, hp - 1)); hitby["clank"] = hitby.get("clank", 0.0) + d; _shove(s); return
-	if what == "core" or open(): d *= K.WEAK
+	d *= K.OPEN if open() else K.WEAK if what == "core" else 1.0
 	d = minf(d, o.most)
-	if not soft() and st != "charge": rage += 2.0 if o.heavy else 1.0
+	if not soft() and st != "charge": rage += N.blow * (2.0 if o.heavy else 1.0)
 	damage(d, o.id, at, o.heavy or what == "core", dir, o)
 	if hp <= 0 or not on: return
 	if o.heavy and st == "tell_bolt": _reel("stop"); return      # a heavy blow while it aims: nothing comes out
 	_shove(s)
-	if rage >= n("rage") and st not in ["tell_shake", "roar", "stagger", "crash", "charge", "reel"]: rage = 0; vx = 0; _go("tell_shake"); w.emit("tell", {"k": "shake", "p": Vector2(x, y + H), "face": face, "for": n("tell_shake")})
+	if rage >= n("rage") and st not in ["tell_shake", "roar", "stagger", "crash", "charge", "reel"]: _tired_of_him()
+## over it or on it, near enough to be thrown off
+func _on_it() -> bool: return not (pl.ground and pl.ground_s != top) and pl.p.distance_to(Vector2(x, y + H * 0.6)) < N.shake_r + 2.0
+func _tired_of_him() -> void:
+	if shook_t < N.again_t: return
+	shook_t = 0; rage = 0; vx = 0; _go("tell_shake"); w.emit("tell", {"k": "shake", "p": Vector2(x, y + H), "face": face, "for": n("tell_shake")})
 func _send_back(b: Dictionary) -> void: b.mine = true; b.v = (Vector2(x, y + 2.0) - b.p).normalized() * N.back; b.t = 0.0; w.emit("parry", {"p": b.p})
 ## its balance. Full: it falls over
 func _shove(s: float) -> void:
@@ -112,7 +124,8 @@ func tick(dt: float) -> void:
 	if not on:
 		if not pl.dead and pl.p.x > w.ARENA.position.x + 4.0 and pl.ground: wake()
 		return
-	t += dt; fight_t += dt; rage = maxf(0, rage - N.calm * dt); stg_t += dt; tough = maxf(0, tough - dt); if stg_t > N.steady: stg = maxf(0, stg - N.calms * dt)
+	t += dt; fight_t += dt; shook_t += dt; rage = maxf(0, rage + (0.0 if soft() or st in ["charge", "tell_shake", "roar"] else N.crowd if _on_it() else 0.0 if air_t > N.high else -N.calm) * dt); air_t = maxf(0, air_t + dt * (-3.0 if pl.ground and pl.ground_s != top else 1.0)); air_t = minf(air_t, N.high + 1.0); back_t = maxf(0, back_t + (dt if _behind() and pl.ground else -dt)); stg_t += dt; tough = maxf(0, tough - dt); if stg_t > N.steady: stg = maxf(0, stg - N.calms * dt)
+	if rage >= n("rage") and st in ["think", "rest"] and _on_it(): _tired_of_him()
 	var a := w.ARENA; var lo := a.position.x + HW; var hi := a.end.x - HW; var c := a.get_center().x
 	match st:
 		"roar": if t > 1.1: _go("think")
@@ -153,7 +166,7 @@ func tick(dt: float) -> void:
 				_go("rest"); w.emit("stomp", {"p": Vector2(x, y)})
 		"tell_bolt":
 			if t > n("tell_bolt"):
-				var k := 3 if phase == 1 else 5; var o: Vector2 = Vector2(x + face * 1.6, y + H + 0.3); var to: float = (pl.p - o).angle()
+				var k: int = N.bolts[phase]; var o: Vector2 = Vector2(x + face * 1.6, y + H + 0.3); var to: float = (pl.p + pl.v * minf(N.lead, pl.p.distance_to(o) / N.bolt) - o).angle()      # where he will be, not where he is
 				for i in k: var g: float = to + (i - (k - 1) * 0.5) * 0.3; bolts.append({"p": o, "pp": o, "v": Vector2(cos(g), sin(g)) * N.bolt, "mine": false, "t": 0.0})
 				_go("rest"); w.emit("spit", {"p": o})
 		"rest": vx = move_toward(vx, 0, 30 * dt); if t > 0.55: _go("think")
@@ -168,8 +181,10 @@ func _behind() -> bool: return (pl.p.x - x) * face < -1.2 and absf(pl.p.x - x) <
 ## what suits where he is, seldom the same twice
 func _choose() -> void:
 	var d := absf(pl.p.x - x); var bag := []
-	if _behind(): bag = ["tail", "tail", "tail", "stomp"]
+	if _behind() and back_t > n("home"): bag = ["gore"]; back_t = 0.0      # he stood there too long: it comes round with the horns
+	elif _behind(): bag = ["tail", "tail", "tail", "stomp"]
 	elif d < N.near and pl.p.y < y + H + 1.2: bag = ["gore", "gore", "gore", "stomp", "charge"]
+	elif air_t > N.high: bag = ["bolt", "bolt", "bolt", "bolt", "charge"]      # who never comes down gets what flies
 	else: bag = ["charge", "charge", "stomp"]; if phase >= 1: bag += ["bolt", "bolt"]
 	var k: String = bag[rng.randi() % bag.size()]; if k == last: k = bag[rng.randi() % bag.size()]
 	last = k; if absf(pl.p.x - x) > 1.2 and k != "tail": face = signf(pl.p.x - x)
