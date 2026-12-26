@@ -25,7 +25,7 @@ const SPEED := 0.5
 const SIDE := 0.6            # flying past counts this much of the speed; flying away counts nothing
 const FLOW := 0.03
 const FLOW_MAX := 10         # a new kind of blow feeds it, the same one again does not
-const DULL := 0.125; const DULL_MAX := 4      # the very same blow again and again is weaker each time, down to half. Any other one makes it sharp again
+const DULL := 0.125; const DULL_MAX := 4      # the very same blow again and again: from the third on each is weaker, down to half. Any other one makes it sharp again
 const FLOW_T := 3.2
 const WEAK := 1.5
 const MOST := 2.4
