@@ -4,6 +4,9 @@ This is a claymation arena-brawl party game: Three.js + Rapier, running in the b
 `/index.html` at the repo root is an unrelated older game (FLIPNOVA); leave it alone.
 `threadbreak/` is a separate small game (Godot 4.6); it has its own `CLAUDE.md`. Nothing below is about it.
 
+## Law of the owner: skills, always
+**Every piece of work uses all the skills that fit it, several of them, not one** (the owner's order, 2026-12-26; it holds for `threadbreak/` too). Before starting: go through the list in `.claude/skills/`, open every one that fits, and say in a few words which. Before saying done: hold the result against each of them again, also those used in earlier versions. In the answer: which skill found what. A skill that does not fit is not opened for show, and a skill never replaces measuring and looking at real pictures.
+
 ## Hard rules
 - **No music, of any kind.** SFX and non-musical ambience only, and only from sources whose licence has been verified. Log every source in `mayhem/docs/AUDIO_LICENSES.md`.
 - **No AI-generated images, video or 3D models** standing in for models, textures, backgrounds or animation. Assets are procedural, built in Blender from scripts, or human-made CC0 models (each source logged in `mayhem/docs/ASSET_LICENSES.md`).

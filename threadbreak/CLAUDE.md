@@ -5,6 +5,14 @@ A small 2.5D action game in **Godot 4.6** (`gl_compatibility`, web + Android). S
 One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding = slingshot; speed is everything. **A race against a friend**: the same way for both, about half a minute, first one there wins, two wins take the match. The other runner is something to swing from too (GRAB). Alone: a rival made of rules, three levels. The beast (THE STAMPEDE) is an extra on the title.
 
 ## Rules
+- **The owner's law: always use many fitting skills** (`.claude/skills/` at the root). At the least, by kind of work:
+  - moving, jumping, the way: `platformer`, `level-design`, `camera-systems`, `game-feel`
+  - the beast, blows: `combat-design`, `game-feel`, `audio-design`, `game-detail-bar` (action-combat)
+  - picture: `game-visuals`, `godot-3d-essentials`, `godot-shaders`, `stylized-character`; models: `blender-image-to-3d`
+  - buttons, screens, words: `game-ui-ux`, `design:ux-copy`, `design:accessibility-review`
+  - slow or stuttering: `performance-optimization`; a bug: `superpowers:systematic-debugging`
+  - before every version goes out: `game-detail-bar` with its platformer and combat guides, `godot-gdscript-headless-testing`, `superpowers:verification-before-completion`
+  - Earlier versions are checked again with the same skills; 0.9 left three out and missed the bouncing camera.
 - No music. No AI-made pictures, video or models: everything is built in code (`view/`) or by Blender scripts (`tools/blender/`), sounds are listed in `audio/SOURCES.md`, fonts are OFL (`fonts/`).
 - **Do not add modes or bosses unasked.** Blows and defence were added in 0.6 because the owner asked for it (a long directive, cut off in its section 15). 0.8: one connected journey to the beast in place of a room.
 - Four buttons on the phone, never more: which blow it is comes from what he is doing. The pad has two shortcuts.
