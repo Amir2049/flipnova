@@ -1,7 +1,7 @@
 extends SceneTree
 # godot --headless --path . -s tests/run.gd [-- --fights 20]   : the rules, without a picture
 const T := preload("res://sim/tune.gd")
-const World := preload("res://sim/world.gd"); const Player := preload("res://sim/player.gd"); const Boss := preload("res://sim/boss.gd"); const Pilot := preload("res://sim/pilot.gd")
+const World := preload("res://sim/world.gd"); const Player := preload("res://sim/player.gd"); const Boss := preload("res://sim/boss.gd"); const Pilot := preload("res://sim/pilot.gd"); const Hands := preload("res://sim/hands.gd"); const Race := preload("res://sim/race.gd"); const Track := preload("res://sim/track.gd"); const Runner := preload("res://sim/runner.gd")
 var fails := 0; var n := 0
 func ok(c: bool, s: String) -> void:
 	n += 1; if not c: fails += 1
@@ -19,25 +19,12 @@ func _init() -> void:
 	if part in ["all", "way"]: way()
 	if part in ["all", "fast"]: fights(0.12, int(args[1]) if args.size() > 1 else 6)
 	if part in ["all", "slow"]: fights(0.25, int(args[1]) if args.size() > 1 else 6)
+	if part == "tracks": tracks(int(args[1]), int(args[2]))
+	if part == "pieces": pieces(int(args[1]), int(args[2]))
+	if part == "races": races(int(args[1]), int(args[2]))
 	if part == "lazy": masher(args[1], int(args[2]))
 	if part == "clumsy": clumsy(float(args[1]), int(args[2]))
 	print("%s: %d of %d passed" % [part, n - fails, n]); quit(1 if fails else 0)
-## unsteady hands: every press and every let-go comes 0..`late` s after he meant it, and one press in `miss` is forgotten. Shows where the way is unkind.
-class Hands:
-	var late := 0.2; var miss := 0.08; var rng := RandomNumberGenerator.new(); var now := {}; var want := {}; var todo := []; var t := 0.0
-	func pass_on(i: Dictionary, dt: float) -> Dictionary:
-		t += dt
-		for k in ["x", "y", "jump", "thread", "dash", "hit"]:
-			if i[k] == want.get(k, 0.0 if k in ["x", "y"] else false): continue
-			want[k] = i[k]; if not (i[k] is bool and i[k] and rng.randf() < miss): todo.append([t + rng.randf() * late, k, i[k]])
-		var o := {"x": 0.0, "y": 0.0, "jump_p": false, "thread_p": false, "dash_p": false, "hit_p": false}
-		for q in todo.duplicate():
-			if q[0] > t: continue
-			todo.erase(q); if q[2] is bool and q[2] and not now.get(q[1], false): o[q[1] + "_p"] = true
-			now[q[1]] = q[2]
-		for k in ["x", "y"]: o[k] = now.get(k, 0.0)
-		for k in ["jump", "thread", "dash", "hit"]: o[k] = now.get(k, false)
-		return o
 func clumsy(late: float, runs: int) -> void:
 	var falls := {}; var done := 0; var total := 0.0; var times := []; var won := 0; var tries := 0; var ft := 0.0; var why := {}
 	for r in runs:
@@ -74,6 +61,50 @@ func masher(kind: String, count: int) -> void:
 		else: died += t
 		for z in b.hitby: by[z] = by.get(z, 0) + int(b.hitby[z])
 	print("     %s: won %d of %d, %.0f s a win, %.1f hearts left, lost after %.0f s, on the thread %.0f %% of the fight, hurt it with %s" % [kind, won, count, len / maxf(1, won), left / maxf(1, won), died / maxf(1, count - won), 100 * held / all, str(by)])
+## one runner alone on one way: [seconds or -1, falls, where he fell]
+func alone(track: int, late: float, miss: float, quick: float, seed_ := 1, cap := 100.0) -> Array:
+	var r := Race.new(); r.setup(track, ""); var l = r.lanes[0]; l.brain = Runner.new(); l.brain.setup(l.w, l.pl, seed_, late, miss, quick); r.lanes[1].far = true; r.lanes[1].time = 0.0; r.t = 0.0; var at := []
+	while l.time < 0 and r.t < cap: var f: int = l.falls; var px: float = l.pl.p.x; r.tick(l.brain.input(T.DT), T.DT); if l.falls > f: at.append(int(px)); if at.size() > 14: break
+	return [l.time, l.falls, at, int(l.pl.p.x), int(l.w.finish)]
+## the rival's three levels against unsteady hands: who wins, how close, who used whom as an anchor
+func races(from: int, to: int) -> void:
+	for lv in ["easy", "normal", "hard"]:
+		var won := 0; var gap := []; var used := 0; var t0 := []; var t1 := []; var lead := 0
+		for k in range(from, to):
+			var r := Race.new(); r.setup(k, lv); var l = r.lanes[0]; var b := Runner.new(); b.setup(l.w, l.pl, k + 100, 0.2, 0.08, 0.3); var first := -1
+			while not r.over and r.t < 110:
+				r.tick(b.input(T.DT) if r.t >= 0 else r.idle(), T.DT)
+				if r.winner < 0 and r.t > 2: var f := 0 if l.pl.p.x > r.lanes[1].pl.p.x + 1 else 1 if l.pl.p.x < r.lanes[1].pl.p.x - 1 else first; if f != first: lead += 1; first = f
+				for q in 2: for e in r.lanes[q].w.events: if e.type == "past": used += 1
+				for q in 2: r.lanes[q].w.events.clear()
+			if r.winner == 0: won += 1
+			if l.time > 0 and r.lanes[1].time > 0: gap.append(absf(l.time - r.lanes[1].time))
+			if l.time > 0: t0.append(l.time)
+			if r.lanes[1].time > 0: t1.append(r.lanes[1].time)
+		var m := func(a: Array) -> float: return a.reduce(func(x, y): return x + y, 0.0) / maxf(1, a.size())
+		print("     %s: unsteady hands won %d of %d, his %.1f s, rival %.1f s, %.1f lead changes and %.1f grabs a race" % [lv, won, to - from, m.call(t0), m.call(t1), float(lead) / (to - from), float(used) / (to - from)])
+## which piece throws people off
+func pieces(from: int, to: int) -> void:
+	var clean := {}; var hard := {}; var met := {}; var ex := {}
+	for k in range(from, to):
+		var w := World.new(); Track.make(w, k)
+		for m in 2:
+			var c := alone(k, 0.22 * m, 0.08 * m, 0.6 - 0.4 * m, 1, 60.0)
+			for q in w.pieces: if m == 0: met[q[1]] = met.get(q[1], 0) + 1
+			for z in c[2]:
+				var name := "start"; for q in w.pieces: if q[0] - 3 < z: name = q[1]
+				var h := clean if m == 0 else hard; h[name] = h.get(name, 0) + 1; if m == 0: ex[name] = "%d@%d" % [k, z]
+	print("     met %s\n     falls clean %s %s\n     falls unsteady %s" % [str(met), str(clean), str(ex), str(hard)])
+func tracks(from: int, to: int) -> void:
+	var good := []; var why := {}; var sum := 0.0
+	for k in range(from, to):
+		var c := alone(k, 0.0, 0.0, 0.6); if c[0] < 0 or c[1] > 0: why["clean"] = why.get("clean", 0) + 1; if to - from < 13: print("     %d clean %s" % [k, str(c)])
+		if c[0] < 0 or c[1] > 0: continue
+		var worst := 0.0; var falls := 0; for s in [1, 2]: var u := alone(k, 0.22, 0.08, 0.2, s, 75.0); worst = maxf(worst, u[0] if u[0] > 0 else 999.0); falls += u[1]
+		if to - from < 13: print("     %d clean %.1f, unsteady at worst %.1f, falls %d" % [k, c[0], worst, falls])
+		if worst > 70 or falls > 6: why["unsteady"] = why.get("unsteady", 0) + 1; continue
+		good.append([k, int(c[0] * 100), falls]); sum += c[0]
+	print("GOOD ", JSON.stringify(good)); print("     ways %d-%d: %d good, %.1f s for the clean runner; refused %s" % [from, to, good.size(), sum / maxf(1, good.size()), str(why)])
 func feel() -> void:
 	var g := make(true); var w = g[0]; var p = g[1]; var t := 0.0
 	while p.v.x < T.RUN - 0.05 and t < 1: p.tick(press({"x": 1.0}), T.DT); t += T.DT

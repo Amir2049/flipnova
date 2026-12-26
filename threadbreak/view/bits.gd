@@ -7,7 +7,7 @@ var rings := []                  # {n, t, life, r}
 var arcs := []
 func _mm(mm: MultiMesh, mesh: Mesh, mat: Material) -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = mesh; mm.instance_count = MAX; mm.visible_instance_count = 0
-	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-100, -60, -20), Vector3(500, 160, 40)); add_child(n)
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = mat; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-100, -60, -20), Vector3(900, 260, 40)); add_child(n)
 func _ready() -> void:
 	var q := QuadMesh.new(); q.size = Vector2(1, 1); _mm(add_m, q, _mat(true)); _mm(dust_m, q, _mat(false)); var b := BoxMesh.new(); b.size = Vector3.ONE; var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.roughness = 0.6; m.metallic = 0.4; _mm(bit_m, b, m)
 func _mat(add: bool) -> StandardMaterial3D:

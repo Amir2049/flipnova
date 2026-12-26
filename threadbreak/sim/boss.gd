@@ -5,12 +5,12 @@ extends RefCounted
 const T := preload("res://sim/tune.gd")
 const World := preload("res://sim/world.gd")
 const Player := preload("res://sim/player.gd")
-const HP := 480.0
+const HP := 660.0
 const HW := 2.7
 const H := 3.7
 const N := {
 	"think": [0.75, 0.6, 0.45], "tell_charge": [0.95, 0.8, 0.7], "tell_turn": 0.42, "tell_stomp": [0.75, 0.65, 0.55], "tell_bolt": [0.8, 0.7, 0.6],
-	"charge": [17.0, 19.0, 21.0], "acc": 46.0, "crash": [1.9, 1.7, 1.5], "wave": [11.0, 12.5, 13.5], "wave_h": 1.0, "bolt": 9.5, "back": 27.0, "bolt_dmg": 16.0, "open": 1.7, "fire": 2.6, "buck": 0.7, "walk": 3.4,
+	"charge": [17.0, 19.0, 21.0], "acc": 46.0, "crash": [1.9, 1.7, 1.5], "wave": [11.0, 12.5, 13.5], "wave_h": 1.0, "bolt": 9.5, "back": 27.0, "bolt_dmg": 16.0, "open": 1.7, "armour": 0.12, "wall": 34.0, "fire": 2.6, "buck": 0.7, "walk": 3.4,
 	"rage": [3.0, 3.0, 2.0], "calm": 0.55, "tell_shake": [0.55, 0.48, 0.42], "shake_r": 3.4 }
 var w: World
 var pl: Player
@@ -59,6 +59,7 @@ func targets() -> Array:
 func struck(what, dmg: float, dir: Vector2, heavy: bool, at: Vector2) -> void:
 	if what is Dictionary:      # a bolt goes home
 		what.mine = true; var to: Vector2 = (Vector2(x, y + 2.0) - what.p).normalized(); what.v = to * N.back; what.t = 0.0; w.emit("parry", {"p": what.p}); return
+	if pl.lit <= 0 and not open(): dmg *= N.armour; w.emit("clank", {"p": at, "d": dir, "dmg": dmg}); hp -= minf(dmg, maxf(0, hp - 1)); hitby["clank"] = hitby.get("clank", 0.0) + dmg; return      # from the floor the blade slips off
 	if what == "core": dmg *= 1.5
 	if open(): dmg *= N.open
 	elif st != "charge":
@@ -95,7 +96,7 @@ func tick(dt: float) -> void:
 			if phase == 2: next_fire -= absf(vx) * dt; if next_fire <= 0: next_fire = 1.3; w.fires.append({"x0": x - face * HW - 0.75, "x1": x - face * HW + 0.75, "y": y, "t": N.fire})
 			if feint and (x - c) * face > -2.0: feint = false; _go("tell_turn"); w.emit("brake", {"p": Vector2(x, y)})
 			elif (face > 0 and x >= hi) or (face < 0 and x <= lo):
-				x = clampf(x, lo, hi); vx = 0; _go("crash"); w.emit("crash", {"p": Vector2(x + face * HW, y + 1.5)}); damage(6.0, "crash", Vector2(x + face * HW, y + 1.5), true)
+				x = clampf(x, lo, hi); vx = 0; _go("crash"); w.emit("crash", {"p": Vector2(x + face * HW, y + 1.5)}); damage(N.wall, "crash", Vector2(x + face * HW, y + 1.5), true)
 				if phase >= 1: for s in w.solids: if s.kind == "thin" and s != top and s.on and absf(s.r.get_center().x - x) < 7.0 and st == "crash": s.on = false; s.t = 6.0; w.emit("platform_gone", {"s": s})
 		"tell_turn": vx = move_toward(vx, 0, 60 * dt); if t > N.tell_turn: face = signf(pl.p.x - x); _go("charge"); w.emit("charge", {"p": Vector2(x, y)})
 		"tell_shake": if t > n("tell_shake"): _go("rest"); w.emit("shake", {"p": Vector2(x, y + H)}); _blow(true)

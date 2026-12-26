@@ -4,7 +4,7 @@ const T := preload("res://sim/tune.gd")
 class Solid:
 	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0
 class Anchor:
-	var p: Vector2; var v := Vector2.ZERO; var on := true; var id := 0; var boss := false; var cool := 0.0
+	var p: Vector2; var v := Vector2.ZERO; var on := true; var id := 0; var boss := false; var cool := 0.0; var zip := false; var foe := false
 var solids: Array[Solid] = []
 var anchors: Array[Anchor] = []
 var checks: Array[Vector2] = []
@@ -12,7 +12,9 @@ var hints := []                 # [x from, x to, key]
 var events := []
 var time := 0.0
 var kill_y := -11.0
+var pieces := []               # [x from, name]: what a generated way is made of
 var fires := []                 # {x0,x1,y,t}
+var finish := INF; var x_end := 236.0; var arena := true      # a race: where it is won, how long the place is, whether the beast lives here
 const ARENA := Rect2(172, 4, 46, 17)
 
 func emit(type: String, d := {}) -> void: d["type"] = type; d["t"] = time; events.append(d)
@@ -21,7 +23,8 @@ func box(x0: float, x1: float, y0: float, y1: float, kind := "solid") -> Solid:
 func anchor(x: float, y: float, b := false) -> Anchor:
 	var a := Anchor.new(); a.p = Vector2(x, y); a.boss = b; a.id = anchors.size(); anchors.append(a); return a
 
-func build() -> void:
+## lesson: the same way in, as the first race of somebody new: it ends on the arena's floor, and no beast is there
+func build(lesson := false) -> void:
 	# the way in: each piece asks for one thing, and nothing is explained that can be shown
 	box(-16, -13, -8, 26); box(-13, 18, -8, 0); box(6, 9, 0, 1.3)                         # run, jump
 	box(21, 35, -8, 0)                                                                      # a gap he can jump
@@ -37,6 +40,7 @@ func build() -> void:
 	for s in [[173.5, 177.5], [212.5, 216.5]]: box(s[0], s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")
 	for q in [[180.0, 10.2], [187.5, 11.6], [195.0, 12.4], [202.5, 11.6], [210.0, 10.2]]: anchor(q[0], a.position.y + q[1])
 	checks = [Vector2(-6, 0), Vector2(23, 0), Vector2(51.5, 0), Vector2(91.5, 2), Vector2(106, 13), Vector2(174.5, 4)]
+	if lesson: arena = false; finish = 196.0; checks[5] = Vector2(174.5, 4)
 	hints = [[-13.0, 6.0, "move"], [6.0, 21.0, "jump"], [26.0, 50.0, "thread"], [55.0, 90.0, "again"], [91.0, 104.5, "zip"], [107.0, 121.0, "break"]]
 
 func door(shut: bool) -> void:

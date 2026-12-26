@@ -33,6 +33,7 @@ var hit_t := -1.0               # -1 = not hitting
 var hit_dir := Vector2.RIGHT
 var hit_done := false
 var hit_buf := 0.0
+var lit := 0.0                  # he has come off a thread: only then his blade cuts armour. Lasts until a moment after he lands
 var air_n := 0                  # hits since he last touched the floor
 # health
 var hearts := T.HEARTS
@@ -57,6 +58,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	if dead: dead_t += dt; return
 	safe = maxf(0, safe - dt); stun = maxf(0, stun - dt); dash_cd = maxf(0, dash_cd - dt); drop_t = maxf(0, drop_t - dt)
 	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); hit_buf = 0.12 if i.hit_p else maxf(0, hit_buf - dt)
+	lit = 1.0 if a else (maxf(0, lit - dt * (3.0 if ground else 0.0)))
 	if i.thread_p: wish = true      # the button stays held: he catches as soon as there is something to catch
 	if not i.thread: tbuf = 0.0; wish = false
 	if ground: stood = p.y
@@ -66,6 +68,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	coyote = T.COYOTE if ground else maxf(0, coyote - dt); air_time = 0.0 if ground else air_time + dt
 	aim = _pick(st)
 	if a == null and (tbuf > 0 or wish) and stun <= 0 and aim != null and dash_t <= 0: _catch(aim)
+	if a and a.foe and not a.on: a = null; zip_t = 0
 	if a and zip_t <= 0 and (not i.thread or not a.on): _let_go(false)
 	if i.dash_p and stun <= 0: _dash(st)
 	if hit_buf > 0 and hit_t < 0 and stun <= 0: _hit(st)
@@ -121,12 +124,13 @@ func _pick(st: Vector2) -> World.Anchor:
 	for q in w.anchors:
 		if not q.on or q.cool > 0 or q == a: continue
 		var d := q.p - p; var l := d.length()
-		if l > far or l < 1.2 or (d.y < 1.0 and not q.boss): continue
-		var s := d.normalized().dot(dir) * 1.5 - l / T.REACH * 0.55 + (0.08 if q == aim else 0.0) - (0.25 if q.boss else 0.0)
+		if l > far or l < 1.2 or (d.y < 1.0 and not q.boss and not q.foe): continue
+		var s := d.normalized().dot(dir) * 1.5 - l / T.REACH * 0.55 + (0.08 if q == aim else 0.0) - (0.25 if q.boss else 0.0) - (0.2 if q.foe else 0.0)
 		if s <= bs or s < -0.75 or w.blocked(p, q.p): continue
 		bs = s; best = q
 	return best
 func _catch(q: World.Anchor) -> void:
+	if q.foe: a = q; tbuf = 0; wish = false; jumping = false; dash_ok = true; length = p.distance_to(q.p); zip_t = T.FOE_T; ground = false; w.emit("grab", {"p": p, "a": q}); return      # the other runner: no swing, straight past him
 	a = q; tbuf = 0; wish = false; zip_t = 0; jumping = false; dash_ok = true; length = maxf(p.distance_to(q.p), T.MIN_LEN); want = maxf(length * T.REEL, T.MIN_LEN)
 	var fl := w.floor_under(q.p.x, p.y + 0.5); if fl > -90: want = minf(want, maxf(T.MIN_LEN, q.p.y - fl - T.HY - T.CLEAR))
 	var n := (p - q.p).normalized(); var tg := Vector2(-n.y, n.x); var r := v - q.v; var k := r.dot(tg)
@@ -156,6 +160,7 @@ func _zip(dt: float) -> void:
 	v = zip_d * T.ZIP + a.v
 	if d.length() < 1.5 or zip_t <= 0:
 		var q := a; a = null; zip_t = 0; q.cool = 0.4; taut = false; v = zip_d * T.ZIP * 0.86; if v.y > 0: v.y = maxf(v.y, 9.0)
+		if q.foe: q.cool = T.FOE_REST; v = Vector2(maxf(absf(v.x), T.FOE_V), maxf(v.y, 6.0)); w.emit("past", {"p": p})
 		dash_ok = true; w.emit("sling", {"p": p, "speed": v.length()})
 
 # ------------------------------------------------------------------ hitting

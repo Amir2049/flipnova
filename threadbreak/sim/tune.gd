@@ -58,3 +58,9 @@ const STOP_H := 0.075
 const HEARTS := 4
 const SAFE_T := 1.1
 const RETRY := 0.75
+# --- the other runner: THREAD on him throws you past, and tugs him back a little
+const FOE_T := 0.55
+const FOE_V := 19.0
+const FOE_REST := 8.0        # s before he can be used again
+const FOE_REACH := 13.0
+const TUG := 0.45            # what is left of his speed

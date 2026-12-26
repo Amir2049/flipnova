@@ -1,0 +1,228 @@
+extends Control
+# THE MENUS: tags of old steel that hang on threads over the living picture. What is chosen hangs on a lit thread. Mouse, fingers, keys and pad all reach everything.
+var m; var u := 1.0; var bebas: Font; var raj: Font
+var screen := ""; var trail := []; var items := []; var focus := 0; var held := -1; var t := 0.0; var typed := ""; var note := ""; var note_t := 0.0; var ask := ""; var steel: Texture2D; var quiet := 0.0; var nudge := {}
+const W := Color(1, 1, 1); const CY := Color(0.55, 0.93, 1.0); const AM := Color(1.0, 0.75, 0.35)
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; bebas = load("res://fonts/bebas-neue-latin-400-normal.woff2"); raj = load("res://fonts/rajdhani-latin-700-normal.woff2")
+	# worn steel, made here: long scratches, stains, a few dark spots
+	var f := FastNoiseLite.new(); f.seed = 5; f.frequency = 0.03; f.fractal_octaves = 4; var g := FastNoiseLite.new(); g.seed = 9; g.frequency = 0.35; var im := Image.create(256, 128, false, Image.FORMAT_RGBA8)
+	for y in 128: for x in 256: var a := f.get_noise_2d(x, y * 1.6); var b := g.get_noise_2d(x * 0.05, y * 2.4); var rust := smoothstep(0.12, 0.42, a); var k := 0.72 + b * 0.22 + a * 0.18; im.set_pixel(x, y, Color(k, k, k * 1.03).lerp(Color(0.92, 0.50, 0.28) * k, rust * 0.75))
+	im.generate_mipmaps(); steel = ImageTexture.create_from_image(im)
+func open(s: String, keep := true) -> void:
+	if screen != "" and keep: trail.append(screen)
+	if not keep: trail.clear()
+	screen = s; focus = 0; held = -1; t = 0; ask = ""; quiet = 0.12; _lay()
+func close() -> void: screen = ""; trail.clear(); items.clear(); ask = ""
+func go_back() -> void:
+	if ask != "": ask = ""; return
+	m.sfx.play("ui", -10, 0.8)
+	if screen == "pause": m.resume(); return
+	if screen in ["room", "join"]: m.leave_room()
+	if trail.is_empty(): return
+	var s: String = trail.pop_back(); screen = s; focus = 0; held = -1; t = 0.2; _lay()
+func tell(s: String) -> void: note = s; note_t = 3.5
+
+# ------------------------------------------------------------------ what hangs where
+func _put(id: String, label: String, r: Rect2, o := {}) -> void: var d := {"id": id, "label": label, "r": r, "sub": "", "hero": false, "kind": "tag", "size": 40.0, "rope": 22.0}; d.merge(o, true); items.append(d)
+func _col(l: Array, y: float, w := 420.0, h := 74.0, gap := 18.0) -> void:
+	var x := size.x / 2 - w * u / 2; var top := items.size(); for q in l: _put(q[0], q[1], Rect2(x, y, w * u, h * u), q[2] if q.size() > 2 else {}); y += (h + gap) * u
+	items[top].rope = 760.0
+func _lay() -> void:
+	u = size.y / 720.0; items.clear(); var s := size; var cx := s.x / 2; var P = m.prefs
+	match screen:
+		"title":
+			var first: bool = not P.lesson; var y := s.y * 0.535
+			_put("solo" if first else "friend", "RACE" if first else "RACE A FRIEND", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 62.0, "rope": 760.0}); y += 122 * u
+			_put("friend" if first else "solo", "WITH A FRIEND" if first else "RACE A BOT", Rect2(cx - 250 * u, y, 240 * u, 70 * u), {"size": 34.0}); _put("beast", "THE BEAST", Rect2(cx + 10 * u, y, 240 * u, 70 * u), {"size": 34.0})
+			_put("set", "", Rect2(s.x - 100 * u, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
+		"levels":
+			var l := []; for k in ["easy", "normal", "hard"]: l.append(["lv_" + k, k.to_upper(), {"sub": "WON %d" % P.wins.get(k, 0), "hero": k == P.level}])
+			_col(l, s.y * 0.36); _back(); for i in 3: if items[i].hero and t < 0.05: focus = i
+		"friend": _col([["open", "OPEN A ROOM", {"hero": true}], ["code", "I HAVE A CODE"]], s.y * 0.40, 460, 86); _back()
+		"room": _put("copy", "COPY LINK" if m.link() != "" else "COPY CODE", Rect2(cx - 150 * u, s.y * 0.70, 300 * u, 64 * u), {"size": 32.0}); _back()
+		"join":
+			if m.room == null:
+				var abc: String = m.Room.ABC; var w := 82.0 * u; var x0 := cx - w * 4; var y := s.y * 0.40
+				for i in abc.length(): _put("k_" + abc[i], abc[i], Rect2(x0 + (i % 8) * w, y + (i / 8) * w, w - 9 * u, w - 9 * u), {"kind": "key"})
+				_put("del", "DELETE", Rect2(cx - 110 * u, y + 3 * w + 10 * u, 220 * u, 60 * u), {"size": 30.0})
+			_back()
+		"settings":
+			var y := s.y * 0.23; var l := [["sound", "SOUND"], ["air", "THE PLACE"], ["shake", "SCREEN SHAKE"]]
+			for q in l: _put(q[0], q[1], Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"kind": "slide"}); y += 74 * u
+			_put("flash", "FLASHES  " + ("ON" if P.flash else "OFF"), Rect2(cx - 330 * u, y, 660 * u if not OS.has_feature("pc") and not OS.has_feature("web") else 321 * u, 62 * u), {"size": 34.0})
+			if OS.has_feature("pc") or OS.has_feature("web"): _put("full", "FULL SCREEN  " + ("ON" if P.full else "OFF"), Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
+			y += 80 * u
+			if not m.hud.touch: _put("keys", "KEYS", Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("learn", "LEARN AGAIN", Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
+			else: _put("learn", "LEARN AGAIN", Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"size": 34.0})
+			_back()
+		"keys":
+			_col([["b_jump", "JUMP"], ["b_thread", "THREAD"], ["b_dash", "DASH"], ["b_hit", "HIT"], ["b_reset", "AS BEFORE", {"size": 30.0}]], s.y * 0.24, 520, 66, 12)
+			for k in 4: items[k].sub = "PRESS A KEY" if ask == items[k].id else P.name_of(items[k].id.trim_prefix("b_"))
+			_back()
+		"pause":
+			var l := [["resume", "GO ON", {"hero": true}]]; if not m.online(): l.append(["again", "START AGAIN"])
+			l.append(["set", "SETTINGS"]); l.append(["leave", "LEAVE" if ask != "leave" else "SURE? LEAVE", {"hero": ask == "leave"}]); _col(l, s.y * 0.30)
+		"result":
+			var l := []; var y := s.y * 0.74
+			if m.match_over(): _put("next", "RACE AGAIN" if not m.asked else "WAITING", Rect2(cx - 270 * u, y, 330 * u, 80 * u), {"hero": not m.asked, "size": 44.0}); _put("leave", "LEAVE", Rect2(cx + 80 * u, y, 190 * u, 80 * u), {"size": 36.0})
+			else: _put("next", "NEXT RACE", Rect2(cx - 190 * u, y, 380 * u, 76 * u), {"hero": true, "size": 44.0})
+			if m.online() and not m.match_over(): items.clear()      # it starts by itself for both
+		"beastwin": _put("beast", "AGAIN", Rect2(cx - 250 * u, s.y * 0.70, 240 * u, 76 * u), {"hero": true}); _put("leave", "LEAVE", Rect2(cx + 10 * u, s.y * 0.70, 240 * u, 76 * u))
+		"gone": _put("leave", "OK", Rect2(cx - 130 * u, s.y * 0.60, 260 * u, 76 * u), {"hero": true})
+	focus = clampi(focus, 0, maxi(0, items.size() - 1))
+func _back() -> void: _put("back", "", Rect2(30 * u, 26 * u, 76 * u, 66 * u), {"kind": "back"})
+
+# ------------------------------------------------------------------ hands
+func _at(p: Vector2) -> int:
+	for i in items.size(): if items[i].r.grow(5 * u).has_point(p): return i
+	return -1
+func input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch: m.hud.touch = true; _point(e.position, e.pressed); return
+	if e is InputEventScreenDrag: _slide(e.position); return
+	if e is InputEventMouseMotion: var i := _at(e.position); if i >= 0 and i != focus and held < 0: focus = i; m.sfx.play("ui", -20, 1.3); _slide(e.position); return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT: _point(e.position, e.pressed); return
+	if e is InputEventKey and e.pressed:
+		var k: int = e.physical_keycode
+		if ask.begins_with("b_") and not e.echo:
+			if k != KEY_ESCAPE: m.prefs.bind(ask.trim_prefix("b_"), k); m.sfx.play("catch", -8)
+			ask = ""; return
+		if screen == "join" and m.room == null and not e.echo:
+			var ch := char(e.unicode).to_upper() if e.unicode > 0 else ""; if ch == "" or ch not in m.Room.ABC: ch = OS.get_keycode_string(k) if OS.get_keycode_string(k).length() == 1 else ""
+			if k == KEY_BACKSPACE: act("del"); return
+			if ch != "" and ch in m.Room.ABC: act("k_" + ch); return
+		match k:
+			KEY_ESCAPE: if not e.echo: go_back()
+			KEY_UP, KEY_W: _move(Vector2.UP)
+			KEY_DOWN, KEY_S: _move(Vector2.DOWN)
+			KEY_LEFT, KEY_A: _move(Vector2.LEFT)
+			KEY_RIGHT, KEY_D: _move(Vector2.RIGHT)
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if not e.echo and quiet <= 0 and items.size(): act(items[focus].id)
+	if e is InputEventJoypadButton and e.pressed:
+		m.pad = true
+		match e.button_index:
+			JOY_BUTTON_DPAD_UP: _move(Vector2.UP)
+			JOY_BUTTON_DPAD_DOWN: _move(Vector2.DOWN)
+			JOY_BUTTON_DPAD_LEFT: _move(Vector2.LEFT)
+			JOY_BUTTON_DPAD_RIGHT: _move(Vector2.RIGHT)
+			JOY_BUTTON_A, JOY_BUTTON_START: if quiet <= 0 and items.size(): act(items[focus].id)
+			JOY_BUTTON_B: go_back()
+	if e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+		var was: bool = nudge.get(e.axis, false); nudge[e.axis] = absf(e.axis_value) > 0.6; if nudge[e.axis] and not was: _move(Vector2(signf(e.axis_value), 0) if e.axis == JOY_AXIS_LEFT_X else Vector2(0, signf(e.axis_value)))
+func _point(p: Vector2, on: bool) -> void:
+	if quiet > 0: return
+	var i := _at(p)
+	if on:
+		held = i; if i >= 0: focus = i
+		_slide(p); return
+	var was := held; held = -1; if i >= 0 and i == was and items[i].kind != "slide": act(items[i].id)
+func _slide(p: Vector2) -> void:
+	if held < 0 or held >= items.size() or items[held].kind != "slide": return
+	var r: Rect2 = items[held].r; _choose(items[held].id, clampi(int(round((p.x - r.position.x - 300 * u) / (320 * u) * 10)), 0, 10))
+func _choose(k: String, v: int) -> void:
+	if m.prefs.get(k) == v: return
+	m.prefs.set(k, v); m.settle(); m.prefs.write(); m.sfx.play("catch" if k != "shake" else "land", -8); if k == "shake": m.shake(0.7)
+func _move(d: Vector2) -> void:
+	if items.is_empty(): return
+	if items[focus].kind == "slide" and d.x != 0: _choose(items[focus].id, clampi(m.prefs.get(items[focus].id) + int(d.x), 0, 10)); return
+	var c: Vector2 = items[focus].r.get_center(); var best := -1; var bd := INF
+	for i in items.size():
+		if i == focus: continue
+		var q: Vector2 = items[i].r.get_center() - c; var al := q.dot(d); if al < 4 * u: continue
+		var k := al + absf(q.dot(Vector2(-d.y, d.x))) * 1.8; if k < bd: bd = k; best = i
+	if best >= 0: focus = best; m.sfx.play("ui", -18, 1.2)
+func act(id: String) -> void:
+	m.sfx.start(); m.sfx.play("ui", -8); var P = m.prefs
+	if id != "leave" and ask == "leave": ask = ""
+	match id:
+		"back": go_back()
+		"set": open("settings")
+		"solo":
+			if P.lesson: open("levels")
+			else: m.solo("easy", true)
+		"friend": open("friend")
+		"beast": m.beast_now()
+		"open": m.open_room("")
+		"code": typed = ""; open("join")
+		"copy": DisplayServer.clipboard_set(m.link() if m.link() != "" else m.room.code); tell("COPIED")
+		"del": typed = typed.left(-1)
+		"flash": P.flash = not P.flash; P.write()
+		"full": P.full = not P.full; m.settle(); P.write()
+		"learn": P.known = {}; P.lesson = false; P.write(); m.solo("easy", true)
+		"keys": open("keys")
+		"b_reset": P.keys = P.KEYS.duplicate(); P.write()
+		"resume": m.resume()
+		"again": m.restart()
+		"next": m.next()
+		"leave":
+			if screen == "pause" and ask != "leave": ask = "leave"
+			else: m.leave()
+	if id.begins_with("b_") and id != "b_reset": ask = id
+	if id.begins_with("lv_"): P.level = id.trim_prefix("lv_"); P.write(); m.solo(P.level, false)
+	if id.begins_with("k_") and typed.length() < 4: typed += id.trim_prefix("k_"); if typed.length() == 4: m.join_room(typed)
+
+# ------------------------------------------------------------------ drawing
+func text(f: Font, at: Vector2, s: String, sz: float, c: Color, center := true) -> void:
+	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz)).x; var p := at - Vector2(w / 2 if center else 0.0, 0); draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz), int(sz * 0.20), Color(0.01, 0.02, 0.03, 0.7 * c.a)); draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz), c)
+func fit(f: Font, s: String, sz: float, w: float) -> float: var l := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz)).x; return sz if l <= w else sz * w / l
+func _process(dt: float) -> void:
+	if screen == "": if visible: visible = false; return
+	visible = true; t += dt; quiet = maxf(0, quiet - dt); note_t = maxf(0, note_t - dt); _lay(); queue_redraw()
+func tag(r: Rect2, o: Dictionary, on: bool, down: bool, delay: float) -> void:
+	var a := clampf((t - delay) * 6.0, 0, 1); var e := 1.0 - pow(1.0 - a, 3.0); if a <= 0: return
+	var drop := (1.0 - e) * -60 * u + (3 * u if down else 0.0) - (3 * u if on and not down else 0.0); var c := r.get_center() + Vector2(0, drop); var hang: float = 0.0 if o.kind in ["key", "slide"] else 1.0; var sw: float = sin(t * 1.3 + r.position.x * 0.01 + r.position.y * 0.02) * 0.006 * hang
+	draw_set_transform(c, sw, Vector2.ONE * (0.97 if down else 1.0)); var h := r.size / 2; var k := minf(14 * u, h.y * 0.35)
+	if hang > 0: for sx in [-1.0, 1.0]: var x: float = sx * (h.x - 26 * u) if h.x > 60 * u else sx * h.x * 0.5; var th := CY if on else AM * Color(1, 1, 1, 0.35); if on: draw_line(Vector2(x, -h.y), Vector2(x, -h.y - o.rope * u), Color(CY.r, CY.g, CY.b, 0.18 * a), 8 * u); draw_line(Vector2(x, -h.y + 8 * u), Vector2(x, -h.y - o.rope * u), Color(th.r, th.g, th.b, th.a * a), (2.4 if on else 1.4) * u, true)
+	var pts := PackedVector2Array([Vector2(-h.x + k, -h.y), Vector2(h.x - k, -h.y), Vector2(h.x, -h.y + k), Vector2(h.x, h.y - k), Vector2(h.x - k, h.y), Vector2(-h.x + k, h.y), Vector2(-h.x, h.y - k), Vector2(-h.x, -h.y + k)])
+	var sh := PackedVector2Array(); for p in pts: sh.append(p + Vector2(0, 6 * u)); 
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.45 * a))
+	var hi := Color(1.0, 0.56, 0.24) if o.hero else Color(0.42, 0.50, 0.56); var lo := Color(0.62, 0.20, 0.08) if o.hero else Color(0.17, 0.21, 0.25); if on: hi = hi.lightened(0.16); lo = lo.lightened(0.08)
+	var cs := PackedColorArray(); var uv := PackedVector2Array(); for p in pts: var q := (p.y + h.y) / (2 * h.y); var cc := hi.lerp(lo, q); cc.a = a; cs.append(cc); uv.append(Vector2(p.x + r.position.x * 0.37, p.y + r.position.y * 0.61) / (330 * u) + Vector2(0.5, 0.5))
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED; draw_polygon(pts, cs, uv, steel)
+	draw_polyline(PackedVector2Array([pts[7], pts[0], pts[1], pts[2]]), Color(1, 0.95, 0.88, 0.55 * a), 2 * u, true); draw_polyline(PackedVector2Array([pts[3], pts[4], pts[5], pts[6]]), Color(0, 0, 0, 0.6 * a), 2 * u, true)
+	if on: draw_polyline(pts + PackedVector2Array([pts[0]]), Color(CY.r, CY.g, CY.b, 0.9 * a), 2.5 * u, true)
+	if o.kind != "key" and h.x > 60 * u: for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]: var p: Vector2 = q * (h - Vector2(17, 15) * u); draw_circle(p + Vector2(0, 1.5) * u, 5 * u, Color(0, 0, 0, 0.55 * a)); draw_circle(p, 4.2 * u, Color(0.80, 0.80, 0.78, a)); draw_circle(p - Vector2(1.2, 1.4) * u, 1.6 * u, Color(1, 1, 1, a))
+	var ink := Color(1, 0.97, 0.92, a)
+	match o.kind:
+		"gear":
+			for i in 8: var d := Vector2.from_angle(i * TAU / 8 + t * (0.6 if on else 0.1)); draw_line(d * 13 * u, d * 21 * u, ink, 7 * u)
+			draw_arc(Vector2.ZERO, 12 * u, 0, TAU, 24, ink, 6 * u, true)
+		"back": draw_polyline(PackedVector2Array([Vector2(8, -15) * u, Vector2(-9, 0) * u, Vector2(8, 15) * u]), ink, 6 * u, true)
+		"slide":
+			text(bebas, Vector2(-h.x + 40 * u, 12 * u), o.label, 34 * u, ink, false); var v: int = m.prefs.get(o.id)
+			for i in 10: var p := Rect2(-h.x + 300 * u + i * 32 * u, -15 * u, 24 * u, 30 * u); draw_rect(p, Color(0.02, 0.03, 0.04, 0.75 * a)); if i < v: draw_rect(p.grow(-3 * u), Color(CY.r, CY.g, CY.b, a) if on else Color(AM.r, AM.g, AM.b, a))
+		_:
+			var sz: float = o.size * u; if o.sub != "":
+				text(bebas, Vector2(-h.x + 40 * u, sz * 0.35), o.label, sz, ink, false); var q: float = 25 * u; var w := raj.get_string_size(o.sub, HORIZONTAL_ALIGNMENT_LEFT, -1, int(q)).x; text(raj, Vector2(h.x - 40 * u - w, q * 0.34), o.sub, q, Color(1, 0.93, 0.8, a), false)
+			else: sz = fit(bebas, o.label, sz, h.x * 2 - 50 * u) if o.kind != "key" else sz; text(bebas, Vector2(0, sz * 0.36), o.label, sz, ink)
+	draw_set_transform(Vector2.ZERO)
+func head(s: String, y := 0.17, c := W) -> void: text(bebas, Vector2(size.x / 2, size.y * y), s, 66 * u, Color(c.r, c.g, c.b, clampf(t * 5, 0, 1)))
+func thread_under(y: float, w: float) -> void:
+	var pts := PackedVector2Array(); for i in 41: var k := i / 40.0; pts.append(Vector2(size.x / 2 - w / 2 + w * k, y + sin(k * PI) * 16 * u + sin(k * 26 + t * 4) * 1.6 * u))
+	draw_polyline(pts, Color(0.4, 0.9, 1.0, 0.25), 9 * u, true); draw_polyline(pts, Color(0.75, 0.97, 1.0), 3 * u, true)
+func _draw() -> void:
+	if screen == "" or size.y < 60 or m.frames < 6: return
+	var s := size; var dim := {"title": 0.26, "result": 0.0, "beastwin": 0.0}.get(screen, 0.60) as float; if dim > 0: draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.02, 0.03, dim * clampf(t * 6, 0, 1)))
+	_tags()      # what is written hangs in front of the threads
+	match screen:
+		"title":
+			var y := s.y * 0.33; text(bebas, Vector2(s.x / 2, y), "THREADBREAK", 158 * u, W); thread_under(y + 26 * u, bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(158 * u)).x)
+			text(raj, Vector2(s.x / 2, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD", 27 * u, AM)
+		"levels": head("WHO DO YOU RACE?")
+		"friend": head("TWO PLAYERS, ONE THREAD")
+		"settings": head("SETTINGS", 0.15)
+		"keys": head("KEYS", 0.15)
+		"pause": head("PAUSED" if not m.online() else "THE RACE GOES ON")
+		"room":
+			var c: String = m.room.code if m.room else ""
+			for i in c.length(): var r := Rect2(s.x / 2 + (i - 2) * 128 * u + 6 * u, s.y * 0.29, 116 * u, 140 * u); tag(r, {"kind": "tag", "label": c[i], "sub": "", "hero": true, "size": 110.0, "rope": 760.0}, false, false, i * 0.05)
+			head("YOUR ROOM"); var st: String = m.room.state if m.room else ""; text(raj, Vector2(s.x / 2, s.y * 0.60), "TELL YOUR FRIEND THIS CODE" if st == "waiting" else "CALLING THE SERVER" + ".".repeat(int(t * 3) % 4), 30 * u, CY); if st == "waiting": text(raj, Vector2(s.x / 2, s.y * 0.65), "waiting" + ".".repeat(int(t * 2) % 4), 24 * u, Color(1, 1, 1, 0.7))
+		"join":
+			head("YOUR FRIEND'S CODE", 0.13)
+			for i in 4: var r := Rect2(s.x / 2 + (i - 2) * 92 * u + 5 * u, s.y * 0.19, 82 * u, 96 * u); draw_rect(r, Color(0.02, 0.03, 0.05, 0.8)); draw_rect(r, CY if i == typed.length() else Color(1, 1, 1, 0.3), false, 3 * u); if i < typed.length(): text(bebas, r.get_center() + Vector2(0, 28 * u), typed[i], 80 * u, W)
+			if m.room: text(raj, Vector2(s.x / 2, s.y * 0.52), "LOOKING FOR THE ROOM" + ".".repeat(int(t * 3) % 4), 32 * u, CY)
+		"gone": head(m.gone_why, 0.45)
+	if note_t > 0: text(raj, Vector2(s.x / 2, s.y * 0.95), note, 30 * u, Color(1, 0.85, 0.5, minf(1, note_t * 2)))
+	if m.prefs.broken and screen == "settings": text(raj, Vector2(s.x / 2, s.y * 0.95), "THIS DEVICE DOES NOT LET ME REMEMBER SETTINGS", 24 * u, AM)
+func _tags() -> void:
+	for i in items.size(): tag(items[i].r, items[i], i == focus and (not m.hud.touch or i == held), i == held, minf(0.25, i * 0.03) if screen != "join" else 0.0)

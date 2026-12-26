@@ -5,12 +5,14 @@ const T := preload("res://sim/tune.gd")
 var root := Node3D.new(); var torso := Node3D.new(); var head := Node3D.new(); var legs := []; var arms := []; var eyes := []; var mats := []
 var scarf := []; var scarf_v := []; var cloth: MeshInstance3D; var cloth_im := ImmediateMesh.new()
 var turn := 0.0; var stride := 0.0; var squash := 0.0; var lean := 0.0; var blink := 2.0; var hurt := 0.0; var spinr := 0.0
+var paint := 0      # 0 he: orange scarf, light eyes; 1 the other: pale green scarf, amber eyes and a tall crest, so that they differ in shape as well
 var hand := Vector3.ZERO; var spool: MeshInstance3D; var hitk := 0.0; var hitd := Vector2.RIGHT
 func _m(mesh: Mesh, mat: Material, at: Vector3, into: Node3D, rot := Vector3.ZERO, sc := Vector3.ONE) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = mesh; n.material_override = mat; n.position = at; n.rotation = rot; n.scale = sc; into.add_child(n); return n
 func _limb(r: float, l: float, mat: Material, tip: Material, at: Vector3, into: Node3D, tr: float) -> Array:      # two pieces and an end: [upper joint, lower joint, tip]
 	var a := Node3D.new(); a.position = at; into.add_child(a); var c := CapsuleMesh.new(); c.radius = r; c.height = l + r; c.radial_segments = 10; c.rings = 3; _m(c, mat, Vector3(0, -l / 2, 0), a); var b := Node3D.new(); b.position = Vector3(0, -l, 0); a.add_child(b); _m(c, mat, Vector3(0, -l / 2, 0), b); var s := SphereMesh.new(); s.radius = tr; s.height = tr * 2; s.radial_segments = 12; s.rings = 6; var t := _m(s, tip, Vector3(0, -l, 0), b); return [a, b, t]
 func _ready() -> void:
 	add_child(root); root.add_child(torso); var cloak := Kit.flat(Color(0.15, 0.20, 0.30), 0.85); var dark := Kit.flat(Color(0.05, 0.06, 0.085), 0.8); var pale := Kit.flat(Color(0.93, 0.90, 0.84), 0.55); var brass := Kit.flat(Color(0.85, 0.56, 0.22), 0.3, 0.8); var eye := Kit.lamp(Color(0.55, 0.93, 1.0), 2.6)
+	if paint == 1: cloak = Kit.flat(Color(0.30, 0.20, 0.15), 0.85); eye = Kit.lamp(Color(1.0, 0.72, 0.25), 2.6); for i in 3: var fin := BoxMesh.new(); fin.size = Vector3(0.20, 0.26 - i * 0.05, 0.05); _m(fin, Kit.lamp(Color(0.45, 1.0, 0.55), 0.7), Vector3(0.05 - i * 0.17, 0.42 - i * 0.07, 0), head, Vector3(0, 0, 0.35 + i * 0.3))
 	for m in [cloak, dark, pale]: m.rim_enabled = true; m.rim = 0.9; m.rim_tint = 0.2
 	mats = [cloak, dark, pale]
 	var c := CylinderMesh.new(); c.bottom_radius = 0.33; c.top_radius = 0.17; c.height = 0.56; c.radial_segments = 14; _m(c, cloak, Vector3(0, -0.02, 0), torso); var sh := SphereMesh.new(); sh.radius = 0.2; sh.height = 0.36; _m(sh, cloak, Vector3(0, 0.24, 0), torso)
@@ -21,7 +23,7 @@ func _ready() -> void:
 	for z in [-0.095, 0.095]: var e := SphereMesh.new(); e.radius = 0.05; e.height = 0.15; eyes.append(_m(e, eye, Vector3(0.30, 0.02, z), head))
 	for z in [-0.12, 0.12]: legs.append(_limb(0.075, 0.23, dark, dark, Vector3(0, -0.24, z), torso, 0.10))
 	for z in [-0.24, 0.24]: arms.append(_limb(0.06, 0.22, cloak, pale, Vector3(0.02, 0.24, z), torso, 0.085))
-	cloth = MeshInstance3D.new(); cloth.mesh = cloth_im; var cm := Kit.flat(Color(0.86, 0.13, 0.08), 0.8); cm.cull_mode = BaseMaterial3D.CULL_DISABLED; cm.emission_enabled = true; cm.emission = Color(0.7, 0.07, 0.03); cm.emission_energy_multiplier = 0.55; cloth.material_override = cm; cloth.custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(500, 160, 20)); cloth.top_level = true; add_child(cloth)
+	cloth = MeshInstance3D.new(); cloth.mesh = cloth_im; var sc := Color(0.86, 0.13, 0.08) if paint == 0 else Color(0.25, 0.80, 0.35); var cm := Kit.flat(sc, 0.8); cm.cull_mode = BaseMaterial3D.CULL_DISABLED; cm.emission_enabled = true; cm.emission = sc * 0.8; cm.emission_energy_multiplier = 0.55; cloth.material_override = cm; cloth.custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(900, 260, 20)); cloth.top_level = true; add_child(cloth)
 	for i in 12: scarf.append(Vector3.ZERO); scarf_v.append(Vector3.ZERO)
 func reset(p: Vector3) -> void: for i in scarf.size(): scarf[i] = p; scarf_v[i] = Vector3.ZERO
 func tick(dt: float, time: float, pl, at: Vector2) -> void:

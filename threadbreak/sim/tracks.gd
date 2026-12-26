@@ -1,0 +1,5 @@
+extends RefCounted
+# THE WAYS THAT PASSED: made by track.gd, run by the clean runner without a fall and twice by unsteady hands (late by up to 0.22 s, one press in twelve forgotten) under 70 s with at most 6 falls together.
+# Written by tools/tracks.sh. Change anything in track.gd, player.gd, runner.gd or tune.gd and this list must be made again.
+const KIND := [1, 4, 6, 10, 11, 21, 22, 30, 32, 33, 34, 36, 39, 48, 57, 61, 62, 65, 68, 80, 84, 86, 106, 112, 113, 125, 127, 128, 131, 132, 141, 144, 157, 165, 167, 173, 174, 176, 179, 184, 187, 192, 197, 209]      # two falls or fewer
+const ALL := [1, 2, 4, 6, 10, 11, 13, 14, 15, 17, 18, 21, 22, 23, 27, 28, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 45, 47, 48, 50, 52, 55, 57, 61, 62, 63, 64, 65, 67, 68, 69, 70, 71, 74, 75, 79, 80, 82, 83, 84, 85, 86, 89, 92, 93, 95, 96, 102, 105, 106, 107, 109, 112, 113, 114, 117, 118, 121, 125, 127, 128, 131, 132, 134, 135, 137, 139, 141, 142, 144, 145, 148, 149, 157, 158, 160, 163, 165, 167, 169, 171, 172, 173, 174, 176, 177, 178, 179, 182, 184, 185, 187, 188, 192, 196, 197, 198, 200, 204, 206, 207, 209]

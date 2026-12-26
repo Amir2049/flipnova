@@ -7,20 +7,26 @@ var pads := {}                   # finger -> what it holds
 var stick_at := Vector2.ZERO; var stick := Vector2.ZERO; var stick_f := -1
 var btn := {}                    # name -> {c, r}
 var down := {}; var flash := {}
-var hint := ""; var hint_k := 0.0; var bar := 1.0; var bar2 := 1.0; var hurt := 0.0; var word := ""; var word_t := 9.0; var word_c := Color.WHITE; var pops := []
+var hint := ""; var hint_k := 0.0; var bar := 1.0; var bar2 := 1.0; var hurt := 0.0; var word := ""; var word_t := 9.0; var word_c := Color.WHITE; var pops := []; var place_k := 0.0; var was_first := true
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; bebas = load("res://fonts/bebas-neue-latin-400-normal.woff2"); raj = load("res://fonts/rajdhani-latin-700-normal.woff2")
 	touch = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
+func pause_at() -> Vector2: return Vector2(size.x - 52, 48) * Vector2(1, 1) if size.y == 720.0 else Vector2(size.x - 52 * size.y / 720.0, 48 * size.y / 720.0)
 func layout() -> void:
 	var s := size; var u := s.y / 720.0; var safe := 26.0 * u
 	btn = {"thread": {"c": Vector2(s.x - 132 * u - safe, s.y - 140 * u), "r": 84 * u}, "jump": {"c": Vector2(s.x - 300 * u - safe, s.y - 88 * u), "r": 60 * u}, "hit": {"c": Vector2(s.x - 278 * u - safe, s.y - 238 * u), "r": 60 * u}, "dash": {"c": Vector2(s.x - 108 * u - safe, s.y - 312 * u), "r": 56 * u}}
+func fresh() -> void: hint_k = 0; hurt = 0; word_t = 9; pops.clear(); bar = 1; bar2 = 1; place_k = 0; let_go()
+func let_go() -> void: pads.clear(); down.clear(); stick_f = -1; stick = Vector2.ZERO
 func say(t: String, c := Color.WHITE) -> void: word = t; word_t = 0; word_c = c
 func pop(p: Vector3, t: String, c: Color, s := 30.0) -> void: pops.append({"p": p, "t": t, "c": c, "k": 0.0, "s": s})
 func finger(id: int, at: Vector2, on: bool, moved: bool) -> void:
 	touch = true; layout()
+	if on and not moved and at.distance_to(pause_at()) < 62 * size.y / 720.0: m.pause(); return
 	if on and not moved:
 		var best := ""; var bd := INF
-		for k in btn: var d: float = at.distance_to(btn[k].c) / btn[k].r; if d < bd: bd = d; best = k
+		for k in btn:
+			if k == "hit" and m.kind == "race": continue
+			var d: float = at.distance_to(btn[k].c) / btn[k].r; if d < bd: bd = d; best = k
 		if at.x > size.x * 0.45 and bd < 1.75: pads[id] = best; down[best] = true; m.press(best); flash[best] = 1.0
 		elif at.x < size.x * 0.5 and stick_f < 0: stick_f = id; stick_at = at; stick = Vector2.ZERO
 	elif not on:
@@ -40,10 +46,20 @@ func _draw() -> void:
 	if size.y < 60: return
 	if m == null or m.pl == null: return
 	if m.frames < 6: draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05)); return
+	_body(); if m.curtain > 0: _curtain(m.curtain)
+## between two places: dark comes down along a thread
+func _curtain(k: float) -> void:
+	var y := size.y * minf(1, k * 1.02); draw_rect(Rect2(0, 0, size.x, y), Color(0.02, 0.03, 0.05)); if k < 1: draw_line(Vector2(0, y), Vector2(size.x, y), Color(0.75, 0.97, 1.0, 0.9), 3 * size.y / 720.0)
+	if k >= 1 and m.load_wait: _text(raj, size / 2, "WAITING FOR YOUR FRIEND", 30 * size.y / 720.0, Color(0.6, 0.93, 1.0))
+func _body() -> void:
 	layout(); var s := size; var u := s.y / 720.0; var cy := Color(0.55, 0.93, 1.0)
-	if hurt > 0: for i in 5: draw_rect(Rect2(Vector2.ONE * i * 14 * u, s - Vector2.ONE * i * 28 * u), Color(1, 0.12, 0.05, hurt * 0.16 * (1 - i / 5.0)), false, 15 * u)
-	if m.mode == "title": _title(s, u); return
+	if hurt > 0 and m.prefs.flash: for i in 5: draw_rect(Rect2(Vector2.ONE * i * 14 * u, s - Vector2.ONE * i * 28 * u), Color(1, 0.12, 0.05, hurt * 0.16 * (1 - i / 5.0)), false, 15 * u)
+	if m.mode == "title": return
 	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; _text(bebas, p - Vector2(0, 70 * u * sqrt(q.k)), q.t, q.s * u * (1.0 + 0.6 * maxf(0, 1 - q.k * 9)), Color(q.c.r, q.c.g, q.c.b, a))
+	if m.kind == "race": _race(s, u)
+	else: _fight(s, u, cy)
+	_say(s, u, cy)
+func _fight(s: Vector2, u: float, _cy: Color) -> void:
 	# four knots
 	for i in m.T.HEARTS: var c := Vector2((44 + i * 40) * u, 46 * u); var on: bool = i < m.pl.hearts; draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 11 * u, 0, TAU, 20, Color(1.0, 0.35, 0.22) if on else Color(1, 1, 1, 0.16), 5 * u, true); if on: draw_circle(c, 4.5 * u, Color(1.0, 0.75, 0.6))
 	# the chain
@@ -55,15 +71,63 @@ func _draw() -> void:
 	if m.boss.on:      # he is outside the picture: an arrow where he will come from
 		var q: Vector2 = m.cam.unproject_position(Vector3(m.boss.x, m.boss.y + 2, 0)) * s / Vector2(m.get_viewport().get_visible_rect().size); var side := -1.0 if q.x < -40 * u else 1.0 if q.x > s.x + 40 * u else 0.0
 		if side != 0: var hot: bool = m.boss.st in ["tell_charge", "charge"]; var a2 := 0.55 + 0.45 * sin(Time.get_ticks_msec() * (0.03 if hot else 0.008)); var c2 := Vector2((s.x if side > 0 else 0.0) - side * 34 * u, clampf(q.y, 120 * u, s.y - 330 * u)); draw_colored_polygon(PackedVector2Array([c2 + Vector2(side * 24, 0) * u, c2 + Vector2(-side * 14, -26) * u, c2 + Vector2(-side * 14, 26) * u]), Color(1, 0.3, 0.12, a2 if hot else a2 * 0.6))
-	_text(raj, Vector2(s.x - 126 * u, 52 * u), clock(m.clock), 24 * u, Color(1, 1, 1, 0.75), false)
+	_text(raj, Vector2(s.x - 210 * u, 56 * u), clock(m.clock), 24 * u, Color(1, 1, 1, 0.75), false)
+	if m.mode == "win": _win(s, u)
+func _say(s: Vector2, u: float, cy: Color) -> void:
 	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, (84 + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
-	if hint_k > 0.01 and m.HINT.has(hint): var t: Array = m.HINT[hint]; _text(bebas, Vector2(s.x / 2, s.y * 0.235), t[0], 40 * u, Color(1, 1, 1, hint_k)); _text(raj, Vector2(s.x / 2, s.y * 0.235 + 32 * u), t[2] if touch else t[3] if m.pad else t[1], 24 * u, Color(cy.r, cy.g, cy.b, hint_k * 0.95))
-	if m.mode == "win": _win(s, u)
-	elif touch: _thumbs(u)
+	if hint_k > 0.01 and m.HINT.has(hint): var t: Array = m.HINT[hint]; _text(bebas, Vector2(s.x / 2, s.y * 0.235), t[0], 40 * u, Color(1, 1, 1, hint_k)); _text(raj, Vector2(s.x / 2, s.y * 0.235 + 32 * u), t[2] if touch else t[3] if m.pad else keyed(t[1]), 24 * u, Color(cy.r, cy.g, cy.b, hint_k * 0.95))
+	if m.mode == "play" and m.menu.screen == "":
+		if touch: _thumbs(u)
+		var c := pause_at(); draw_circle(c, 25 * u, Color(0.02, 0.05, 0.08, 0.5)); for x in [-7.0, 7.0]: draw_line(c + Vector2(x, -10) * u, c + Vector2(x, 10) * u, Color(1, 1, 1, 0.75), 6 * u)
+func keyed(t: String) -> String:
+	for k in m.prefs.keys: t = t.replace("%" + k, m.prefs.name_of(k))
+	return t
+const ME := Color(1.0, 0.50, 0.30); const HE := Color(0.45, 1.0, 0.55)
+func on_screen(p: Vector3) -> Vector2: return m.cam.unproject_position(p) * size / Vector2(m.get_viewport().get_visible_rect().size)
+func _race(s: Vector2, u: float) -> void:
+	var r = m.race; var a: float = r.along(0); var b: float = r.along(1); var first: bool = r.winner == 0 if r.winner >= 0 else a >= b
+	if first != was_first: was_first = first; place_k = 1.0
+	place_k = maxf(0, place_k - 0.05)
+	# the way as a thread: he and I on it
+	var w := minf(620 * u, s.x * 0.46); var x := (s.x - w) / 2; var y := 44 * u; var sag := func(k: float) -> Vector2: return Vector2(x + w * k, y + sin(k * PI) * 10 * u)
+	var pts := PackedVector2Array(); for i in 25: pts.append(sag.call(i / 24.0)); 
+	draw_polyline(pts, Color(0.01, 0.02, 0.03, 0.7), 9 * u, true); draw_polyline(pts, Color(0.75, 0.95, 1.0, 0.55), 3 * u, true); draw_arc(sag.call(1.0), 9 * u, 0, TAU, 20, Color(1, 0.8, 0.45), 4 * u, true)
+	var q: Vector2 = sag.call(b); draw_colored_polygon(PackedVector2Array([q + Vector2(0, -13) * u, q + Vector2(12, 0) * u, q + Vector2(0, 13) * u, q + Vector2(-12, 0) * u]), HE); q = sag.call(a); draw_circle(q, 13 * u, Color(0.02, 0.03, 0.05)); draw_circle(q, 10.5 * u, ME)
+	# first or second, and what has been won
+	if r.t >= 0 and m.mode == "play": _text(bebas, Vector2(34 * u, 74 * u), "1ST" if first else "2ND", (62 + 26 * place_k) * u, Color(1, 0.82, 0.45) if first else Color(0.8, 0.86, 0.92), false); _text(raj, Vector2(36 * u, 104 * u), clock(maxf(0, r.t if r.lanes[0].time < 0 else r.lanes[0].time)), 24 * u, Color(1, 1, 1, 0.8), false)
+	if not m.close_k: for k in 2: for i in m.NEED: var c := Vector2(s.x / 2 + (k * 2 - 1) * (w / 2 + (56 + i * 30) * u), y); var on: bool = m.score[k] > i; draw_arc(c, 9 * u, 0, TAU, 20, Color(1, 1, 1, 0.35), 2.5 * u, true); if on: draw_circle(c, 7.5 * u, ME if k == 0 else HE)
+	# the other one: his mark over his head, or an arrow at the edge with how far he is
+	var o = r.lanes[1].pl; var name_ := "FRIEND" if m.online() else "RIVAL"
+	if not o.dead and m.mode == "play":
+		var p := on_screen(Vector3(o.p.x, o.p.y + 1.55, 0)); var d: float = o.p.x - m.pl.p.x
+		if p.x > 0 and p.x < s.x and p.y > 90 * u and p.y < s.y: _text(raj, p, name_, 20 * u, Color(HE.r, HE.g, HE.b, 0.9)); draw_colored_polygon(PackedVector2Array([p + Vector2(-7, 6) * u, p + Vector2(7, 6) * u, p + Vector2(0, 15) * u]), HE)
+		else: var e := 1.0 if d > 0 else -1.0; var c := Vector2(s.x - 44 * u if e > 0 else 44 * u, clampf(p.y, 170 * u, s.y * 0.5)); draw_colored_polygon(PackedVector2Array([c + Vector2(e * 20, 0) * u, c + Vector2(-e * 8, -18) * u, c + Vector2(-e * 8, 18) * u]), HE); _text(raj, c + Vector2(-e * 34, 8) * u, "%d m" % absi(int(d)), 22 * u, HE)
+	if m.pl.aim and m.pl.aim.foe and m.mode == "play": var p := on_screen(Vector3(o.p.x, o.p.y, 0)); draw_arc(p, 40 * u, Time.get_ticks_msec() * 0.004, Time.get_ticks_msec() * 0.004 + 5.0, 30, Color(0.55, 0.95, 1.0), 4 * u, true)
+	if m.online() and m.room.state == "lost": _text(raj, Vector2(s.x / 2, 118 * u), "THE LINE IS CUT, CALLING AGAIN" + ".".repeat(int(Time.get_ticks_msec() / 400.0) % 4), 26 * u, Color(1, 0.7, 0.4))
+	if m.mode == "over": _result(s, u)
+func _result(s: Vector2, u: float) -> void:
+	var k := clampf(m.win_t * 3, 0, 1); var e := 1 - pow(1 - k, 3); var r = m.race; var won: bool = m.last_win == 0; draw_rect(Rect2(0, s.y * 0.20, s.x, s.y * 0.68), Color(0.01, 0.02, 0.03, 0.72 * k)); var over: bool = m.match_over()
+	var t := ("YOU ARE READY" if m.close_k else "YOU WIN THE MATCH" if over else "FIRST!") if won or m.close_k else ("HE WINS THE MATCH" if not m.online() else "YOUR FRIEND WINS") if over else "SECOND"
+	if t == "HE WINS THE MATCH": t = "THE RIVAL WINS"
+	_text(bebas, Vector2(s.x / 2, s.y * 0.34), t, (92 + 50 * (1 - e)) * u, Color(1, 0.8, 0.4, k) if won or m.close_k else Color(0.85, 0.9, 0.95, k))
+	# two threads: how long each took
+	var top := 0.0; for q in 2: top = maxf(top, r.lanes[q].time)
+	for q in 2:
+		var y := s.y * (0.43 + 0.075 * q); var tm: float = r.lanes[q].time; var c: Color = ME if q == 0 else HE; c.a = k; var x0 := s.x * 0.5 - 190 * u; var gone: float = clampf(m.win_t - 0.2, 0, 1); var l: float = 380 * u * (tm / top if tm > 0 and top > 0 else r.along(q)) * (1 - pow(1 - gone, 3))
+		_text(raj, Vector2(x0 - 20 * u - 110 * u, y + 9 * u), "YOU" if q == 0 else "FRIEND" if m.online() else "RIVAL", 26 * u, c, false); draw_line(Vector2(x0, y), Vector2(x0 + 380 * u, y), Color(1, 1, 1, 0.12 * k), 8 * u); draw_line(Vector2(x0, y), Vector2(x0 + l, y), c, 8 * u); if tm < 0: draw_line(Vector2(x0 + l, y), Vector2(x0 + l + 14 * u, y + 12 * u), c, 4 * u)
+		_text(raj, Vector2(x0 + 400 * u, y + 9 * u), clock(tm) if tm > 0 else "ON THE WAY", 26 * u, Color(1, 1, 1, k), false)
+	if not m.close_k: _text(bebas, Vector2(s.x / 2, s.y * 0.68), "%d  :  %d" % m.score, 84 * u, Color(1, 1, 1, k))
+	else: _text(raj, Vector2(s.x / 2, s.y * 0.64), "NOW A REAL ONE, OR A FRIEND", 30 * u, Color(0.6, 0.93, 1.0, k))
+	if m.online() and not over: _text(raj, Vector2(s.x / 2, s.y * 0.80), "NEXT RACE IN %d" % maxi(1, ceili(4 - m.next_t)), 30 * u, Color(0.6, 0.93, 1.0, k))
+	if m.online() and over and m.his and not m.asked: _text(raj, Vector2(s.x / 2, s.y * 0.72), "YOUR FRIEND WANTS ANOTHER ONE", 28 * u, HE)
+func _win(s: Vector2, u: float) -> void:
+	var k := clampf(m.win_t * 2, 0, 1); draw_rect(Rect2(Vector2(0, s.y * 0.22), Vector2(s.x, s.y * 0.62)), Color(0.01, 0.02, 0.03, 0.66 * k)); _text(bebas, Vector2(s.x / 2, s.y * 0.38), "THE BEAST IS DOWN", 92 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2, s.y * 0.51), clock(m.clock), 74 * u, Color(1, 1, 1, k))
+	_text(raj, Vector2(s.x / 2, s.y * 0.58), ("NEW BEST" if m.new_best else "BEST  " + clock(m.prefs.best)) + "     FALLS  %d     LONGEST CHAIN  x%d" % [m.pl.deaths, m.chain], 26 * u, Color(0.6, 0.93, 1.0, k))
 func _thumbs(u: float) -> void:
-	var want: String = {"thread": "thread", "again": "thread", "zip": "dash", "jump": "jump", "break": "dash"}.get(m.hint, "")
+	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "break": "dash"}.get(m.hint, "")
 	for k in btn:
+		if k == "hit" and m.kind == "race": continue
 		var b = btn[k]; var on: bool = down.get(k, false); var ready := true; var c := Color(0.62, 0.92, 1.0)
 		if k == "thread": ready = m.pl.aim != null or m.pl.a != null
 		if k == "dash": ready = m.pl.dash_ok or m.pl.a != null; if m.pl.a: c = Color(1.0, 0.74, 0.25)
@@ -78,13 +142,3 @@ func _icon(k: String, c: Vector2, r: float, col: Color, u: float) -> void:
 		"jump": draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.1), c + Vector2(0, -r * 0.65), c + Vector2(r * 0.7, r * 0.1)]), col, w, true); draw_line(c + Vector2(0, -r * 0.55), c + Vector2(0, r * 0.75), col, w, true)
 		"dash": for i in 2: var o := Vector2((i - 0.65) * r * 0.75, 0); draw_polyline(PackedVector2Array([c + o + Vector2(-r * 0.25, -r * 0.6), c + o + Vector2(r * 0.4, 0), c + o + Vector2(-r * 0.25, r * 0.6)]), col, w, true)
 		"hit": draw_arc(c + Vector2(-r * 0.5, r * 0.35), r * 1.05, -1.45, 0.35, 20, col, w * 1.5, true); draw_line(c + Vector2(-r * 0.55, r * 0.5), c + Vector2(r * 0.15, -r * 0.2), col, w, true)
-func _title(s: Vector2, u: float) -> void:
-	draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.02, 0.03, 0.34)); var y := s.y * 0.40; _text(bebas, Vector2(s.x / 2, y), "THREADBREAK", 150 * u, Color.WHITE)
-	var w := bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(150 * u)).x; var pts := PackedVector2Array(); for i in 41: var k := i / 40.0; pts.append(Vector2(s.x / 2 - w / 2 + w * k, y + 26 * u + sin(k * PI) * 16 * u + sin(k * 26 + Time.get_ticks_msec() * 0.004) * 1.6 * u))
-	draw_polyline(pts, Color(0.4, 0.9, 1.0, 0.25), 9 * u, true); draw_polyline(pts, Color(0.75, 0.97, 1.0), 3 * u, true); _text(raj, Vector2(s.x / 2, y + 88 * u), "DON'T TOUCH THE FLOOR", 28 * u, Color(1.0, 0.75, 0.35))
-	var a := 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.005); _text(bebas, Vector2(s.x / 2, s.y * 0.72), "TAP TO START" if touch else "PRESS ANY KEY", 52 * u, Color(1, 1, 1, a))
-	if m.best > 0: _text(raj, Vector2(s.x / 2, s.y * 0.72 + 44 * u), "BEST  " + clock(m.best), 26 * u, Color(0.6, 0.93, 1.0))
-	if not touch: _text(raj, Vector2(s.x / 2, s.y - 34 * u), "A D move    SPACE jump    K or right mouse: thread    L or shift: dash    J or left mouse: hit", 21 * u, Color(1, 1, 1, 0.6))
-func _win(s: Vector2, u: float) -> void:
-	var k := clampf(m.win_t * 2, 0, 1); draw_rect(Rect2(Vector2(0, s.y * 0.22), Vector2(s.x, s.y * 0.56)), Color(0.01, 0.02, 0.03, 0.66 * k)); _text(bebas, Vector2(s.x / 2, s.y * 0.40), "THE BEAST IS DOWN", 92 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2, s.y * 0.53), clock(m.clock), 74 * u, Color(1, 1, 1, k))
-	_text(raj, Vector2(s.x / 2, s.y * 0.60), ("NEW BEST" if m.new_best else "BEST  " + clock(m.best)) + "     FALLS  %d     LONGEST CHAIN  x%d" % [m.pl.deaths, m.chain], 26 * u, Color(0.6, 0.93, 1.0, k)); if m.win_t > 1.2: _text(bebas, Vector2(s.x / 2, s.y * 0.72), "TAP: AGAIN" if touch else "ANY KEY: AGAIN", 42 * u, Color(1, 1, 1, 0.6 + 0.4 * sin(m.win_t * 5)))

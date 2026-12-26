@@ -3,7 +3,7 @@ extends MeshInstance3D
 var im := ImmediateMesh.new(); var mat := StandardMaterial3D.new()
 var shake := 0.0; var burst := []; var born := 0.0
 func _ready() -> void:
-	mesh = im; mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; mat.vertex_color_use_as_albedo = true; mat.disable_fog = true; material_override = mat; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(500, 160, 20))
+	mesh = im; mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.cull_mode = BaseMaterial3D.CULL_DISABLED; mat.vertex_color_use_as_albedo = true; mat.disable_fog = true; material_override = mat; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(900, 260, 20))
 static func tone(n: int) -> Color: return Color(0.85, 0.95, 1.0).lerp(Color(0.25, 0.85, 1.0), clampf(n / 2.0, 0, 1)).lerp(Color(1.0, 0.72, 0.18), clampf((n - 2) / 3.0, 0, 1))
 func caught() -> void: shake = 1.0; born = 0.0
 func snap(a: Vector2, b: Vector2, c: Color) -> void: burst.append({"a": a, "b": b, "c": c, "t": 0.0})
