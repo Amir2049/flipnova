@@ -76,7 +76,7 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 func _say(s: Vector2, u: float, cy: Color) -> void:
 	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, (84 + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
-	if hint_k > 0.01 and m.HINT.has(hint): var t: Array = m.HINT[hint]; _text(bebas, Vector2(s.x / 2, s.y * 0.235), t[0], 40 * u, Color(1, 1, 1, hint_k)); _text(raj, Vector2(s.x / 2, s.y * 0.235 + 32 * u), t[2] if touch else t[3] if m.pad else keyed(t[1]), 24 * u, Color(cy.r, cy.g, cy.b, hint_k * 0.95))
+	if hint_k > 0.01 and m.menu.screen == "" and m.HINT.has(hint): var t: Array = m.HINT[hint]; _text(bebas, Vector2(s.x / 2, s.y * 0.235), t[0], 40 * u, Color(1, 1, 1, hint_k)); _text(raj, Vector2(s.x / 2, s.y * 0.235 + 32 * u), t[2] if touch else t[3] if m.pad else keyed(t[1]), 24 * u, Color(cy.r, cy.g, cy.b, hint_k * 0.95))
 	if m.mode == "play" and m.menu.screen == "":
 		if touch: _thumbs(u)
 		var c := pause_at(); draw_circle(c, 25 * u, Color(0.02, 0.05, 0.08, 0.5)); for x in [-7.0, 7.0]: draw_line(c + Vector2(x, -10) * u, c + Vector2(x, 10) * u, Color(1, 1, 1, 0.75), 6 * u)

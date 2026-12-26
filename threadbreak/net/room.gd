@@ -3,7 +3,7 @@ extends RefCounted
 # Several servers are dialled at once and both sides knock on all of them: the first that carries an answer is used, the others wait in reserve.
 const Line := preload("res://net/line.gd")
 const VER := 1; const ABC := "ACDEFGHJKMNPRTUVWXY34679"      # no letters that look alike
-const ROADS := [["wss://public.cloud.shiftr.io", "public", "public"], ["wss://broker.emqx.io:8084/mqtt", "", ""], ["wss://broker.hivemq.com:8884/mqtt", "", ""]]
+const ROADS := [["wss://public.cloud.shiftr.io", "public", "public"], ["wss://mqtt.eclipseprojects.io/mqtt", "", ""], ["wss://broker.emqx.io:8084/mqtt", "", ""], ["wss://broker.hivemq.com:8884/mqtt", "", ""]]
 const QUIET := 3.0; const GONE := 25.0
 var host := false; var code := ""; var state := "off"; var why := ""      # off, dialling, waiting, ready, lost, over
 var lines := []; var road := -1; var me := 0; var you := 0; var clock := 0.0; var heard := 0.0; var knock := 0.0

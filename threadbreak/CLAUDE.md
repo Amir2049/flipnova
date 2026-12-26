@@ -1,27 +1,36 @@
 # THREADBREAK
 A small 2.5D action game in **Godot 4.6** (`gl_compatibility`, web + Android). Separate from `mayhem/` and from `/index.html`.
-One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding = slingshot, HIT; speed is strength, and every blow without touching the floor makes the next one stronger. One way in (about 20 s) and one beast, THE STAMPEDE.
+One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding = slingshot; speed is everything. **A race against a friend**: the same way for both, about half a minute, first one there wins, two wins take the match. The other runner is something to swing from too (GRAB). Alone: a rival made of rules, three levels. The beast (THE STAMPEDE) is an extra on the title.
 
 ## Rules
 - No music. No AI-made pictures, video or models: everything is built in code (`view/`), sounds are listed in `audio/SOURCES.md`, fonts are OFL (`fonts/`).
-- **Do not add bosses, moves or systems before real people have said that swinging feels good.** The size was cut on purpose (the first plan had ten bosses).
+- **Do not add modes, bosses, moves or systems before real people have asked for another race by themselves.** The size was cut on purpose. Agreed with the owner: three friends play it without explanation; if fewer than two ask for another race, the project is closed.
 - Four buttons, never more.
 - Never report a number or picture the real game did not make. The pilot is not a person.
 
 ## Layout
 - `sim/` = the rules, no picture, own physics at 120 steps a second, deterministic. `tune.gd` = every number of the feel; `world.gd` = the way, the arena, hints; `player.gd`; `boss.gd`; `pilot.gd` = a player made of rules who presses the same buttons (tests, pictures, title).
-- `view/` = the picture, reads the rules and `w.events`, never writes. `hud.gd` also holds the thumbs' buttons. `main.gd` joins buttons, rules, picture, camera, retries.
+- **The race** (`sim/`): `track.gd` makes a way from a number, `tracks.gd` = the list of ways that passed (written by `tools/tracks.sh`; **make it again after any change in `track.gd`, `player.gd`, `runner.gd` or `tune.gd`**), `race.gd` = two lanes, levels (`LEVELS`, the rival waits and hurries), shared gates, the grab; track < 0 = the lesson. `runner.gd` = a racer made of rules, `hands.gd` = unsteady hands over him.
+- **Online** (`net/`): `line.gd` one MQTT line over a web socket (web and Android the same), `room.gd` the room: code of four letters, all servers in `ROADS` dialled at once, the first that answers carries, another takes over when it dies; `friend.gd` = where he is, drawn smoothly. Everybody runs his own body; the count starts when both have the way and the clocks agree. The servers are free public test servers: no names go over them, nobody promises that they are up.
+- The beast's armour: a blow counts only after the thread (`pl.lit`), otherwise "clank" (`N.armour`).
+- `view/` = the picture, reads the rules and `w.events`, never writes. `hud.gd` also holds the thumbs' buttons. `menu.gd` = all screens, `prefs.gd` = settings and records (`user://threadbreak.cfg`), `main.gd` joins buttons, rules, picture, camera, menus, online.
 - Kindness: a held THREAD catches as soon as it can (`wish`), and reaches further (`SAVE`) while he falls below his last floor.
 
 ## Commands
-- `bash tests/run.sh GODOT [fights]` parses every script (one that does not load hangs Godot), then the rules: feel, the way, fights.
+- `bash tests/run.sh GODOT [fights]` parses every script (one that does not load hangs Godot), then the rules: feel, the way, fights, some ways, the rival, the beast without the thread, two games over a bad line. `tests/elsetrap.py` finds an `else` that GDScript gives to the wrong `if`.
 - `GODOT --headless --path . -s tests/run.gd -- clumsy 0.2 5`: unsteady hands (late by up to 0.2 s, one press in twelve forgotten): where he falls, gets stuck, how many tries the beast takes. **Run it after every change of the way or the beast**: it found a step nobody could climb.
 - `bash tools/shots.sh GODOT TAG 1,5,9 [--boss] [--touch] [--idle] [--title] [--zoom=6] [--beast]`: pictures from the real game (`out/shots/TAG`), one step per picture, needs xvfb.
+- `GODOT --headless --path . -s tests/run.gd -- races A B` (the rival against unsteady hands), `tracks A B`, `lazy masher|walker|camper|pilot N`, `tests/stuck.gd -- TRACK SEED LATE`.
+- `bash tests/online.sh GODOT [LAG JITTER LOSS] [cut|leave|quick|roads]`: two real games and a local server; `cut` = the line drops, `leave` = the friend goes, `roads` = one server is down and one dies in the race.
+- `node tools/webrace.cjs FILE.html OUTDIR PORT|real SECONDS [bots]`: two web pages, real clicks. Start arguments of the game are read in `main.gd` `_ready` (`--track=N --level= --boss --menu=SCREEN --known --touch --bot`).
 - Web: `GODOT --headless --path . --export-release Web out/web/index.html`, then `python3 tools/one_file.py out/web out/THREADBREAK.html` (one double-click file), check with `node tools/webcheck.cjs FILE.html OUTDIR [phone]`.
 - Android: `bash tools/build_apk.sh GODOT KEYSTORE USER PASSWORD OUT.apk`. The keystore never goes in the repo.
 
 ## GDScript traps
 `if a: x; else: y` on one line and `for …: if …:` followed by an indented block do not parse; `var x :=` fails on untyped values.
 
-## Measured (2026-12-26, pilot, not people)
-Way in: 13.5 s without a fall; hands late by up to 0.3 s: 18 to 30 s, about one fall a run. Beast: about one or two tries, 45 to 60 s a win. Not measured: a real phone, the sound by ear, whether it is fun.
+**`else` belongs to the last `if` of the line above**, also when that one is inside a one-line body: run `tests/elsetrap.py`.
+
+## Measured (2026-12-26, rules at the buttons, not people)
+Ways: 114 of 210 passed, clean runner 26 to 31 s. Unsteady hands (late by up to 0.2 s, one press in twelve forgotten) won 10 of 12 on easy, 9 of 12 on normal, 3 of 12 on hard, about six changes of the lead a race. Beast: pilot 4 of 5, about 40 s; hitting without the thread, or walking without it: 0 of 4 each. Online: full matches over a local server with 90 to 170 ms and one message in ten lost, a line cut for 5 s, a server dying in the race; also over a real Mosquitto 2.0.18, between two games and between two web pages.
+Not measured: the public servers themselves (this container lets no web socket out; on that day shiftr answered "Instance Unreachable"), a real phone, the sound by ear, whether it is fun.

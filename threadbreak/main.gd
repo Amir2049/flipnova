@@ -350,13 +350,24 @@ func _want() -> Vector3:
 	if kind == "race":
 		x += 1.6; z += 1.6; var d: float = race.lanes[1].pl.p.x - p.x; if absf(d) < 17 and race.lanes[1].time < 0: z += 2.2 * smoothstep(17, 6, absf(d)); x += clampf(d, -5, 5) * 0.22      # both in the picture while they are near
 		if mode == "title": y -= 1.2; z += 3
-		return Vector3(x, y, z)
+		return _stay(_see(Vector3(x, y, z)))
 	var ar := w.ARENA; arena_k = clampf((p.x - ar.position.x + 1) / 5.0, 0, 1) if not boss.on else 1.0
 	if arena_k > 0:
 		var bx := lerpf(p.x, boss.x, 0.42) if boss.hp > 0 else p.x; var gap := absf(p.x - boss.x); var zz := clampf(17 + gap * 0.44, 22, 35); var asp := get_viewport().get_visible_rect().size.aspect(); var hw := zz * tan(deg_to_rad(18)) * asp
 		bx = clampf(bx, ar.position.x + hw - 3, ar.end.x - hw + 3) if hw * 2 < ar.size.x + 6 else ar.get_center().x; x = lerpf(x, bx, arena_k); y = lerpf(y, ar.position.y + 5.6 + (p.y - ar.position.y) * 0.22, arena_k); z = lerpf(z, zz, arena_k)
 	if hud.touch and mode == "play": y -= arena_k * 0.9; z += 1.6 * arena_k; x += 1.6 * arena_k * clampf((x - ar.get_center().x) / 6.0, 0, 1) * 1.6
-	return Vector3(x, y, z)
+	return Vector3(x, y, z).lerp(_stay(_see(Vector3(x, y, z))), 1.0 - arena_k)
+## the picture does not follow him into the depth: it stops a little below the lowest floor around him
+func _stay(c: Vector3) -> Vector3:
+	var low := INF
+	for q in w.solids: if q.on and q.r.end.x > pl.p.x - 15 and q.r.position.x < pl.p.x + 19: low = minf(low, q.r.end.y)
+	return c if low == INF else Vector3(c.x, maxf(c.y, low + 1.2), c.z)
+## what his thread hangs from (or is about to) belongs in the picture, and so does he: further back when both do not fit
+func _see(c: Vector3) -> Vector3:
+	var a = pl.a if pl.a else (pl.aim if pl.aim and (pl.aim.zip or not pl.ground) else null); if a == null or a.foe or mode == "title": return c
+	var low := 4.2 if hud.touch else 2.4; var span: float = a.p.y - pl.p.y + 1.6 + low; var k := 1.0 if pl.a else 0.6
+	var z := maxf(c.z, minf(span / 2.0 / tan(deg_to_rad(18)), 29.0)); var h := z * tan(deg_to_rad(18)); var y := maxf(c.y, a.p.y + 1.6 - h); y = minf(y, pl.p.y - low + h)
+	return Vector3(c.x, lerpf(c.y, y, k), lerpf(c.z, z, k))
 func _thread_of(y, body, who, at: Vector2, dt: float, tone: Color, aim) -> float:
 	var held = who.a.p if who.a else null; var slack := 0.0; var ten := 0.0
 	if who.a: slack = maxf(0, who.length - at.distance_to(who.a.p)) * 0.6; ten = clampf(who.speed() / 22.0, 0.15, 1) if slack < 0.1 else 0.0
