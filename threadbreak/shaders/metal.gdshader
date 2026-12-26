@@ -13,6 +13,7 @@ uniform float metal = 0.0;
 uniform float track = 0.0;        // a floor on which wheels run
 uniform bool local = false;       // for things that move: the pattern sticks to them
 uniform vec3 hot : source_color = vec3(0.0);      // added light: a blow, heat
+uniform float relief = 1.0;       // how deep chips, scratches and rust are
 uniform float near = 1.0;         // 0 = far away: no bolts, no bumps
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 wp; varying vec3 wn;
@@ -39,6 +40,10 @@ void fragment() {
 	vec3 c = tint * (0.86 + 0.26 * per) * (0.84 + 0.32 * t2.r); c = mix(c, bare * (0.75 + 0.4 * t2.b), steel); c = mix(c, rust * (0.7 + 0.7 * t2.g), ru * 0.85);
 	c *= (1.0 - 0.55 * seam) * (1.0 - 0.45 * COLOR.g);
 	ALBEDO = c; ROUGHNESS = clamp(mix(mix(rough, 0.40, steel), 0.86, ru) + 0.12 * (t2.r - 0.5), 0.2, 0.95); METALLIC = mix(mix(metal, 0.75, steel), 0.0, ru); SPECULAR = 0.42;
+	if (near > 0.5) {      // RELIEF (a normal map out of the height): paint is thick, chips and scratches lie deeper, rust swells
+		float h = (-0.011 * clamp(edge * 0.3 + chips + scratch * 0.6, 0.0, 1.0) + 0.007 * ru * (0.4 + t2.g) + 0.004 * t2.r) * close * relief; vec3 px = dFdx(wp), py = dFdy(wp); vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1);
+		vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); n = normalize(abs(det) * n - g + n * 1e-7);
+	}
 	vec3 m = normalize(n + (T * bump.x + B * bump.y) * close); NORMAL = normalize((local ? MODEL_NORMAL_MATRIX * m : m)); NORMAL = normalize((VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	EMISSION = hot;
 }

@@ -3,11 +3,11 @@ extends Node3D
 const Kit := preload("res://view/kit.gd")
 var root := Node3D.new(); var body := Node3D.new(); var wheels := []; var jaw: Node3D; var eye_m: StandardMaterial3D; var core_m: StandardMaterial3D; var grill_m: StandardMaterial3D; var hull: ShaderMaterial; var core: MeshInstance3D; var lamp := OmniLight3D.new(); var warn: MeshInstance3D; var warn_m: StandardMaterial3D
 var turn := PI; var roll := 0.0; var pitch := 0.0; var lift := 0.0; var kick := Vector2.ZERO; var gone := 0.0; var place; var wave_n := []; var bolt_n := []; var shake := 0.0; var lamps: StandardMaterial3D
-var plate: ShaderMaterial; var vein: StandardMaterial3D; var armour := []; var rods := []; var dark_n: MeshInstance3D; var ride := 0.0; var ride_v := 0.0; var was_vx := 0.0; var power := 1.0
+var plate: ShaderMaterial; var vein: StandardMaterial3D; var armour := []; var rods := []; var dark_n: MeshInstance3D; var ride := 0.0; var ride_v := 0.0; var was_vx := 0.0; var power := 1.0; var heat := 0.0; var tip: StandardMaterial3D; var beam: MeshInstance3D; var torn := 0
 func setup(p) -> void:
 	place = p; add_child(root); root.add_child(body); var k := Kit.new()
 	hull = p.metal(Color("2B2A30"), {"local": true, "panel": 1.25, "rusty": 0.3, "worn": 0.75, "rough": 0.5, "bare": Color("8C8F92")}); plate = p.metal(Color("5A2118"), {"local": true, "panel": 0.9, "rusty": 0.35, "worn": 0.9, "rough": 0.46, "bare": Color("8A8178")})
-	var dark: Material = p.metal(Color("171C21"), {"local": true, "panel": 0.0, "rusty": 0.25, "worn": 0.35, "metal": 0.0, "bare": Color("4A5258"), "rough": 0.6}); var bone := Kit.flat(Color("8C7B60"), 0.5); var tip := Kit.flat(Color("3B2A20"), 0.4); var brass: Material = p.metal(Color("9C6330"), {"local": true, "panel": 0.0, "rusty": 0.15, "worn": 0.9, "metal": 0.6, "bare": Color("F0C588"), "rough": 0.36})
+	var dark: Material = p.metal(Color("171C21"), {"local": true, "panel": 0.0, "rusty": 0.25, "worn": 0.35, "metal": 0.0, "bare": Color("4A5258"), "rough": 0.6}); var bone := Kit.flat(Color("8C7B60"), 0.5); tip = Kit.flat(Color("3B2A20"), 0.4); tip.emission_enabled = true; tip.emission_energy_multiplier = 0.0; var brass: Material = p.metal(Color("9C6330"), {"local": true, "panel": 0.0, "rusty": 0.15, "worn": 0.9, "metal": 0.6, "bare": Color("F0C588"), "rough": 0.36})
 	grill_m = Kit.lamp(Color(1.0, 0.42, 0.10), 2.0); lamps = Kit.lamp(Color(1.0, 0.55, 0.2), 1.0); vein = Kit.lamp(Color(1.0, 0.36, 0.08), 1.6)
 	# +x is forward. the trunk: a boiler on a frame, ribs round it, and what burns inside shows between them when the armour is gone
 	for z in [-0.85, 0.85]: k.add(k.box(4.7, 0.42, 0.34), Vector3(-0.15, 1.02, z), dark)
@@ -32,9 +32,11 @@ func setup(p) -> void:
 	# armour in three pieces: brow and shoulders go with the second part of the fight, the side plates with the third
 	for i in 2: var n := Node3D.new(); body.add_child(n); armour.append(n)
 	k.add(k.box(1.65, 1.0, 2.62), Vector3(1.22, 2.95, 0), plate, Vector3(0, 0, -0.14)); k.add(k.box(1.15, 0.24, 2.0), Vector3(2.22, 2.52, 0), plate, Vector3(0, 0, -0.30)); for z in [-1.36, 1.36]: k.add(k.rod(0.42, 0.14, 16), Vector3(1.2, 2.55, z), brass, Vector3(PI / 2, 0, 0)); k.add(k.rod(0.16, 0.24, 8), Vector3(1.2, 2.55, z), dark, Vector3(PI / 2, 0, 0))
-	k.done(armour[0], true, 2)
-	for z in [-1.0, 1.0]: k.add(k.box(2.05, 1.05, 0.14), Vector3(-0.05, 2.32, z * 1.24), plate, Vector3(-0.10 * z, 0, 0)); for i in 4: k.add(k.box(0.2, 0.1, 0.06), Vector3(-0.8 + i * 0.5, 2.62, z * 1.30), lamps, Vector3(-0.10 * z, 0, 0))
-	k.add(k.box(1.9, 0.14, 1.3), Vector3(-0.35, 3.36, 0), plate); k.done(armour[1], true, 2)
+	_part(k, armour[0])
+	for z in [-1.0, 1.0]:
+		k.add(k.box(2.05, 1.05, 0.14), Vector3(-0.05, 2.32, z * 1.24), plate, Vector3(-0.10 * z, 0, 0)); for i in 4: k.add(k.box(0.2, 0.1, 0.06), Vector3(-0.8 + i * 0.5, 2.62, z * 1.30), lamps, Vector3(-0.10 * z, 0, 0))
+		_part(k, armour[1])
+	k.add(k.box(1.9, 0.14, 1.3), Vector3(-0.35, 3.36, 0), plate); _part(k, armour[1])
 	eye_m = Kit.lamp(Color(1.0, 0.75, 0.3), 3.0); for z in [-0.72, 0.72]: var e := MeshInstance3D.new(); e.mesh = k.box(0.62, 0.18, 0.3); e.material_override = eye_m; e.position = Vector3(2.42, 1.98, z * 1.28); e.rotation = Vector3(0, 0, -0.62); body.add_child(e)
 	core_m = Kit.lamp(Color(0.35, 0.9, 1.0), 1.2); core = MeshInstance3D.new(); core.mesh = k.ball(0.50, 18); core.material_override = core_m; core.position = Vector3(-1.3, 3.55, 0); body.add_child(core); var cage := Kit.new(); for i in 4: cage.add(cage.ring(0.56, 0.67, 22), Vector3(-1.3, 3.5, 0), dark, Vector3(PI / 2, i * PI / 4, 0))
 	cage.add(cage.ring(0.56, 0.72, 22), Vector3(-1.3, 3.42, 0), brass); cage.done(body, true, 2)
@@ -45,8 +47,11 @@ func setup(p) -> void:
 		m.done(w, true, 2); wheels.append([w, q[1]])
 	for z in [-1.62, 1.62]: var n := MeshInstance3D.new(); n.mesh = k.box(1.0, 0.13, 0.09); n.material_override = brass; n.layers = 2; root.add_child(n); rods.append([n, z])
 	lamp.position = Vector3(3.6, 1.7, 2.2); lamp.omni_range = 6; lamp.light_color = Color(1, 0.6, 0.3); lamp.light_energy = 1.2; lamp.light_specular = 0.2; root.add_child(lamp)
+	beam = p.glow(Color(1.0, 0.62, 0.32), 0.2, 3, Vector2(7.5, 13.0), Vector3.ZERO); beam.reparent(root); beam.position = Vector3(9.2, 1.55, 0.2); beam.rotation = Vector3(0, 0, PI / 2 - 0.05); beam.layers = 2      # the head lamp: in dusty air its light can be seen, and it turns red before he comes
 	dark_n = p.blob(Vector2(7.2, 4.4), 0.9)
 	warn = MeshInstance3D.new(); var t := TorusMesh.new(); t.inner_radius = 0.965; t.outer_radius = 1.0; t.rings = 48; t.ring_segments = 4; warn.mesh = t; warn.rotation.x = PI / 2; warn_m = StandardMaterial3D.new(); warn_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; warn_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; warn_m.disable_fog = true; warn.material_override = warn_m; warn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(warn); warn.visible = false
+## each plate is a thing of its own, so that it can fall alone
+func _part(k, into: Node3D) -> void: var n := Node3D.new(); into.add_child(n); k.done(n, true, 2)
 ## a wave along the floor: three teeth of hot iron, a child of the place because it runs on its own. Its shape says danger, the light only helps
 func _wave() -> Node3D:
 	var n := Node3D.new(); place.add_child(n); var k := Kit.new(); var m := Kit.lamp(Color(0.95, 0.15, 0.08), 1.2); var h := Kit.lamp(Color(1.0, 0.60, 0.20), 1.2); for q in [[-0.5, 0.8, 0.26], [0.0, 1.35, 0.32], [0.5, 0.95, 0.27]]: k.add(k.rod(q[2], q[1], 7, 0.02), Vector3(q[0], q[1] / 2, 0), m, Vector3(0, 0, -0.18)); k.add(k.rod(q[2] * 0.5, q[1] * 0.6, 6, 0.01), Vector3(q[0], q[1] * 0.3, 0.2), h, Vector3(0, 0, -0.18))
@@ -69,8 +74,11 @@ func tick(dt: float, time: float, b, at: float, waves: Array, bolts: Array, f: f
 	body.rotation.z = pitch + ride; body.position = Vector3(kick.x * cos(turn) + sin(time * 71) * 0.07 * shake, lift + kick.y + sin(time * 93) * 0.05 * shake + 0.02 * sin(time * 9), 0); body.scale = Vector3(1 - absf(kick.x) * 0.12, 1 + absf(kick.x) * 0.08 + kick.y * 0.1, 1)
 	for i in wheels.size(): wheels[i][0].rotation.z -= spinv / wheels[i][1] * dt; wheels[i][0].position.y = wheels[i][1] + (lift if i > 1 else 0.0)
 	var w0: Node3D = wheels[0][0]; for q in rods: var a := w0.rotation.z; var pin := Vector3(w0.position.x + cos(a) * 0.42, w0.position.y + sin(a) * 0.42, q[1]); var joint := Vector3(0.0 + cos(a) * 0.30, 0.98, q[1]); var d := joint - pin; q[0].position = (pin + joint) / 2; q[0].rotation.z = atan2(d.y, d.x); q[0].scale.x = d.length()
-	armour[0].visible = b.phase < 1; armour[1].visible = b.phase < 2; dark_n.position = Vector3(at, b.y + 0.025, 0.0); dark_n.visible = visible; dark_n.scale = Vector3.ONE * (1.0 - 0.25 * lift)
+	for i in 2: armour[i].visible = b.phase < i + 1
+	heat = move_toward(heat, 1.0 if b.st in ["charge", "crash"] and b.t < 1.2 else 0.0, dt * (1.6 if b.st in ["charge", "crash"] else 0.30)); tip.emission = Color(1.0, 0.10, 0.02).lerp(Color(1.0, 0.52, 0.14), heat); tip.emission_energy_multiplier = 1.7 * heat * heat      # BLACK-BODY: iron that has rubbed and struck glows, and cools slowly
+	dark_n.position = Vector3(at, b.y + 0.025, 0.0); dark_n.visible = visible; dark_n.scale = Vector3.ONE * (1.0 - 0.25 * lift)
 	var red: float = u if tell else 1.0 if b.st == "charge" else 0.0; var hot := Color(1.0, 0.72, 0.28).lerp(Color(1.0, 0.10, 0.04), red); eye_m.emission = hot; eye_m.emission_energy_multiplier = 0.25 if b.st == "crash" else (1.6 + 1.6 * red) * power; grill_m.emission_energy_multiplier = (1.0 + 1.2 * red + b.phase * 0.2 + 0.2 * sin(time * 12)) * power; grill_m.emission = Color(1.0, 0.42, 0.10).lerp(Kit.DANGER, red); vein.emission_energy_multiplier = (0.9 + 0.5 * sin(time * (3 + 3 * b.phase)) + red) * power; lamps.emission = hot; lamp.light_color = hot; lamp.light_energy = (0.9 + 1.5 * red) * power; lamps.emission_energy_multiplier = (0.7 + red) * power
+	beam.visible = b.on or power > 0 and b.hp <= 0; beam.material_override.set_shader_parameter("color", Color(1.0, 0.62, 0.32).lerp(Color(1.0, 0.16, 0.08), red)); beam.material_override.set_shader_parameter("power", (0.16 + 0.50 * red) * power * (0.4 if b.st == "crash" else 1.0))
 	var cc := Color(0.35, 0.9, 1.0); if b.st == "crash": cc = Color(1.0, 0.85, 0.35)
 	if b.st == "tell_shake": cc = Color(1.0, 0.12, 0.05) if fmod(time, 0.12) < 0.06 else Color(1, 0.8, 0.6)
 	core_m.emission = cc; core_m.emission_energy_multiplier = ((1.3 if b.st in ["crash", "tell_shake"] else 1.1) + 0.8 * b.hurt_t / 0.18) * power; core.scale = Vector3.ONE * (1.0 + 0.10 * sin(time * (16 if b.st == "crash" else 5)) + b.hurt_t * 1.2)

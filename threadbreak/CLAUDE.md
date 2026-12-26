@@ -33,6 +33,8 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 ## The look (0.3)
 Design, before/after pictures, costs: `docs/2026-12-26-look.md`. `view/kit.gd` = colours and bevelled parts, `shaders/metal.gdshader` = all metal, `view/place.gd` = depth layers and light, `view/thread.gd` = ribbons in pixels. Bright cyan = thread, red = danger; nothing in the background may be brighter than they are. Render layer 2 = hero and beast (own lights). `COST` in `main.gd` = the steps of picture quality. After every change take the same moments again (`--boss --known`, `--way --known`) and look.
 
+**0.4**: `view/marks.gd` = what the fight leaves behind and what moves because of it (skid marks, cracks, debris, torn plates, haze, motes, impact light, ribbon trail); names, meanings and what was left out: `docs/2026-12-26-techniques.md`. No engine decals or volumetric fog in this renderer. Everything there is emptied by `marks.clear()`.
+
 ## GDScript traps
 `SurfaceTool.append_from` loses meshes without an index when mixed with indexed ones: `st.index()` first. A web mesh takes at most 256 surfaces: draw many ribbons as one.
 

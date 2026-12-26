@@ -6,18 +6,19 @@ const World := preload("res://sim/world.gd")
 const Z0 := -4.2; const Z1 := 1.5
 var w: World
 var env: Environment
-var key: DirectionalLight3D
+var key: DirectionalLight3D; var back: DirectionalLight3D
 var kit := Kit.new()
 var grain: Texture2D; static var grain_: Texture2D
 var spin := []                   # [node, speed]
 var pump := []                   # [node, height, stroke, speed, phase]
 var belt := []                   # [node, x from, x to, speed]
-var sway := []                   # [node, phase]: what hangs
+var sway := []                   # [node, phase, angle, speed]: what hangs
+var ropes := []                  # [node, stretch, speed]: cables that sag
 var vents := []                  # where steam comes out
 var jolt := 0.0; var busy := 0.0; var pace := 0.0; var clock := 0.0
 var anchors := []                # {n, ring, ticks, core, halo, k, s, a}
 var movers := {}                 # solid id -> node
-var fire_nodes := []; var flame: Material; var flame_in: Material
+var fire_nodes := []; var flame: ShaderMaterial
 var foot: MeshInstance3D
 var warm := Color(1.0, 0.58, 0.24); var cold := Color("64F5FF")
 var rng := RandomNumberGenerator.new()
@@ -64,10 +65,11 @@ func _light() -> void:
 	e.background_mode = Environment.BG_SKY; e.sky = sky; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.52, 0.60, 0.66); e.ambient_light_energy = 0.42; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = 1.15; if OS.get_cmdline_user_args().has("--agx"): e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.glow_enabled = true; e.glow_intensity = 0.38; e.glow_bloom = 0.0; e.glow_hdr_threshold = 1.15
+	e.ssao_radius = 1.1; e.ssao_intensity = 1.6
 	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_light_color = MOOD[mood][3]; e.fog_depth_begin = 25; e.fog_depth_end = 98; e.fog_depth_curve = 0.62; e.fog_density = 1.0; e.fog_sky_affect = 0.0
 	env = e; var we := WorldEnvironment.new(); we.environment = e; add_child(we)
 	key = DirectionalLight3D.new(); key.rotation_degrees = Vector3(-52, 32, 0); key.light_color = MOOD[mood][4]; key.light_energy = 1.25; key.light_specular = 0.55; key.shadow_enabled = true; key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; key.directional_shadow_max_distance = 48; key.shadow_bias = 0.06; key.shadow_blur = 1.6; key.shadow_opacity = 0.75; add_child(key)
-	var back := DirectionalLight3D.new(); back.rotation_degrees = Vector3(-30, 160, 0); back.light_color = warm.lerp(Color("FFD29A"), 0.4); back.light_energy = 0.85; back.light_specular = 0.25; back.light_cull_mask = 1; add_child(back)      # from behind: everything he can stand on has a warm edge
+	back = DirectionalLight3D.new(); back.rotation_degrees = Vector3(-30, 160, 0); back.light_color = warm.lerp(Color("FFD29A"), 0.4); back.light_energy = 0.85; back.light_specular = 0.25; back.light_cull_mask = 1; add_child(back)      # from behind: everything he can stand on has a warm edge
 	var rim := DirectionalLight3D.new(); rim.rotation_degrees = Vector3(-20, 168, 0); rim.light_color = Color("F2EBDD"); rim.light_energy = 0.95; rim.light_specular = 0.3; rim.light_cull_mask = 2; add_child(rim)      # he and the beast have an edge of their own
 	var face := DirectionalLight3D.new(); face.rotation_degrees = Vector3(-14, -24, 0); face.light_color = Color(0.72, 0.86, 1.0); face.light_energy = 0.40; face.light_specular = 0.2; face.light_cull_mask = 2; add_child(face)
 func _way() -> void:
@@ -190,7 +192,9 @@ func _hall(x0: float, x1: float, y: float) -> void:
 	_windows(Vector3(172.0, y - 2, -34.0), 2, 20.0); _windows(Vector3(214.0, y - 2, -34.0), 3, 18.0)
 	for x in [183.8, 206.4]: _hang(Vector3(x, y + 17.6, -5.6), 4.6)
 	for q in [[x0 + 1.2, 1.0, -5.0], [x1 - 1.5, 1.0, -5.0], [x0 + 12, 0.4, -4.8], [x1 - 12, 0.4, -4.8]]: vents.append(Vector3(q[0], y + q[1], q[2])); kit.bar(Vector3(q[0], y - 1, q[2]), Vector3(q[0], y + q[1], q[2]), 0.14, brass, 8); kit.add(kit.ring(0.10, 0.22, 14), Vector3(q[0], y + q[1], q[2]), brass)
-	_cable(Vector3(x0, y + 16, -7), Vector3(x0 + 15, y + 17.5, -7.4), 3.0); _cable(Vector3(x1 - 17, y + 17.5, -7.4), Vector3(x1, y + 15, -7), 3.4)
+	for q in [[x0, 15.0, 3.0], [x1 - 17, 17.0, 3.4]]:      # two that bounce when the hall is struck
+		var n := Node3D.new(); n.position = Vector3(q[0], y + 16.5, -7.2); add_child(n); var k := Kit.new(); var last := Vector3.ZERO; for i in range(1, 15): var u := i / 14.0; var p := Vector3(q[1] * u, -sin(u * PI) * q[2], 0); k.bar(last, p, 0.05, dull, 4); last = p
+		k.done(n, false); ropes.append([n, 0.0, 0.0])
 func _tower(x: float, b: float, z: float) -> void:      # four legs and what holds them together
 	for sx in [-0.7, 0.7]: for sz in [-0.7, 0.7]: kit.add(kit.box(0.30, 36, 0.30), Vector3(x + sx, b + 8, z + sz), iron)
 	for j in 9: var y := b - 7 + j * 3.6; kit.add(kit.box(1.75, 0.22, 1.75), Vector3(x, y, z), iron); kit.beam(Vector3(x - 0.7, y, z + 0.7), Vector3(x + 0.7, y + 3.6, z + 0.7), 0.12, iron)
@@ -199,7 +203,7 @@ func _truss(at: Vector3, l: float) -> void:
 	var n := int(l / 2.0); for j in n: kit.beam(at + Vector3(l * j / n, 0.0 if j % 2 else 1.7, 0), at + Vector3(l * (j + 1) / n, 1.7 if j % 2 else 0.0, 0), 0.13, iron)
 func _hang(at: Vector3, l: float) -> void:      # a lamp on a chain; it swings when the hall is hit
 	var n := Node3D.new(); n.position = at; add_child(n); var k := Kit.new(); k.bar(Vector3.ZERO, Vector3(0, -l, 0), 0.035, dull, 5); k.add(k.rod(0.75, 0.5, 14, 0.16), Vector3(0, -l, 0), iron); k.add(k.ball(0.20, 10), Vector3(0, -l - 0.24, 0), Kit.lamp(Color("FFD29A"), 1.5)); k.done(n, false)
-	var g := glow(Color("FFD29A"), 0.12, 1, Vector2(5.5, 8.5), Vector3.ZERO); g.reparent(n); g.position = Vector3(0, -l - 4.4, -0.2); sway.append([n, rng.randf() * 6.0])
+	var g := glow(Color("FFD29A"), 0.12, 1, Vector2(5.5, 8.5), Vector3.ZERO); g.reparent(n); g.position = Vector3(0, -l - 4.4, -0.2); sway.append([n, rng.randf() * 6.0, 0.0, 0.0])
 func _gears(at: Vector3, r: float) -> void:      # two that really mesh: teeth and speeds fit
 	var bed := iron; kit.add(kit.box(r * 3.6, 0.5, 1.6), at + Vector3(r * 0.4, -r - 0.9, -0.6), bed)
 	var a := _cog(at, r, 20, brass); var r2 := r * 0.6; var b := _cog(at + Vector3((r + r2) * 0.93, r * 0.52, 0), r2, 12, iron); spin.append([a, 0.5]); spin.append([b, -0.5 * r / r2])
@@ -250,20 +254,34 @@ func _ink() -> void:      # sparse black shapes close to the eye, under the way 
 	if not w.arena: return
 	for q in [[-4.0, 0.0], [38.0, 0.0], [75.0, 0.0], [135.0, 9.0], [158.0, 6.0]]: var y: float = q[1] - 6.5; kit.bar(Vector3(q[0] - 6, y, 5), Vector3(q[0] + 7, y + 1.2, 5), 0.35, ink, 8); kit.bar(Vector3(q[0] + 3, y - 8, 5.2), Vector3(q[0] + 3, y + 1, 5.2), 0.5, ink, 8)
 	kit.done(self, false)
-## burning floor: tongues with a point, red outside and light inside, so that it is a danger by its shape as well
+## burning floor: two sheets of fire, one behind the other
 func _fire() -> Node3D:
-	if not flame: flame = Kit.lamp(Color(0.92, 0.13, 0.05), 1.0); flame_in = Kit.lamp(Color(1.0, 0.50, 0.12), 1.15)
-	var n := Node3D.new(); add_child(n); var k := Kit.new(); for j in 4: var x := (j - 1.5) * 0.52; var h := 0.65 + rng.randf() * 0.75; var z := (j % 2) * -0.6; var a := (rng.randf() - 0.5) * 0.35; k.add(k.rod(0.27, h, 7, 0.01), Vector3(x, h / 2, z), flame, Vector3(0, 0, a)); k.add(k.rod(0.17, h * 0.55, 6, 0.01), Vector3(x, h * 0.28, z + 0.16), flame_in, Vector3(0, 0, a))
-	k.done(n, false); var g := glow(Color(1.0, 0.22, 0.06), 0.20, 0, Vector2(3.2, 2.2), Vector3.ZERO); g.reparent(n); g.position = Vector3(0, 0.35, -0.9); return n
+	if not flame: flame = ShaderMaterial.new(); flame.shader = preload("res://shaders/fire.gdshader"); flame.set_shader_parameter("grain", grain); flame.render_priority = 2
+	var n := Node3D.new(); add_child(n); for i in 2: var q := QuadMesh.new(); q.size = Vector2(2.4 - i * 0.2, 1.9 - i * 0.4); var m := MeshInstance3D.new(); m.mesh = q; m.material_override = flame; m.position = Vector3(0.35 * i, 0.93 - i * 0.20, -0.9 * (1 - i)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(m)
+	return n
 ## the hall feels what happens in it: k = how hard
-func struck(k: float) -> void: jolt = minf(1.0, jolt + k)
+func struck(k: float, from := INF) -> void:
+	jolt = minf(1.0, jolt + k); if k < 0.1: return
+	for s in sway: var d: float = s[0].position.x - from if from < INF else 1.0; s[3] += signf(d) * k * (1.5 + rng.randf()) * (1.0 / (1.0 + absf(d) * 0.05) if from < INF else 0.7)
+	for q in ropes: q[2] -= k * (2.2 + rng.randf() * 1.4)
+## COLOUR SCRIPT: every part of the fight has its own light. 0 = as built, 1 = the armour is off, 2 = the floor burns, 3 = it is over
+const SCRIPT := [[Color(0.52, 0.60, 0.66), 0.42, 1.25, Color(1, 1, 1)], [Color(0.60, 0.54, 0.56), 0.42, 1.12, Color(1.0, 0.86, 0.76)], [Color(0.66, 0.50, 0.50), 0.44, 1.08, Color(1.0, 0.78, 0.68)], [Color(0.50, 0.66, 0.80), 0.50, 1.15, Color(0.82, 0.95, 1.0)]]
+var act := 0; var now_ := []
+func _mood(dt: float) -> void:
+	var to: Array = SCRIPT[act]; if now_.is_empty(): now_ = SCRIPT[0].duplicate()
+	if now_[0].is_equal_approx(to[0]) and is_equal_approx(now_[2], to[2]): return
+	var k := 1 - exp(-1.3 * dt); for i in 4: now_[i] = lerp(now_[i], to[i], k)
+	env.ambient_light_color = now_[0]; env.ambient_light_energy = now_[1]; key.light_energy = now_[2]; key.light_color = MOOD[mood][4] * now_[3]; back.light_color = warm.lerp(Color("FFD29A"), 0.4) * now_[3]
 
 func tick(dt: float, time: float, aim, held, me: Vector2) -> void:
 	pace = lerpf(pace, busy, 1 - exp(-2.5 * dt)); clock += dt * (1.0 + 1.4 * pace); jolt = maxf(0, jolt - dt * 0.55); var fast := 1.0 + 1.6 * pace
 	for s in spin: s[0].rotation.z += s[1] * dt * fast
 	for s in pump: s[0].position.y = s[1] + (0.5 + 0.5 * sin(clock * s[3] + s[4])) * s[2]
 	for s in belt: s[0].position.x += s[3] * dt; if s[0].position.x > s[2]: s[0].position.x = s[1]
-	for s in sway: s[0].rotation.z = sin(time * 1.1 + s[1]) * 0.025 + sin(time * 3.4 + s[1]) * 0.30 * jolt * jolt
+	for s in sway:      # SECONDARY MOTION: a real spring; the hall is struck, the lamps swing on, and come to rest late
+		s[3] += (-7.5 * s[2] - 0.55 * s[3] + sin(time * 1.1 + s[1]) * 0.18) * dt; s[2] = clampf(s[2] + s[3] * dt, -0.7, 0.7); s[0].rotation.z = s[2]
+	for q in ropes: q[2] += (-90.0 * q[1] - 2.6 * q[2]) * dt; q[1] = clampf(q[1] + q[2] * dt, -0.35, 0.35); q[0].scale.y = 1.0 + q[1]
+	_mood(dt)
 	if end_line: end_line.scale.x = (0.5 + 0.08 * sin(time * 13)) * end_k; end_line.visible = end_k > 0.02
 	var fy: float = w.floor_under(me.x, me.y); var up := me.y - fy; foot.visible = fy > -50 and up < 9.0
 	if foot.visible: foot.position = Vector3(me.x, fy + 0.03, 0.05); var q := clampf((up - 0.6) / 8.0, 0, 1); foot.scale = Vector3.ONE * (1.0 + q * 0.9); foot.material_override.set_shader_parameter("power", 0.78 * (1.0 - q * 0.72))
@@ -281,4 +299,4 @@ func tick(dt: float, time: float, aim, held, me: Vector2) -> void:
 	while fire_nodes.size() < w.fires.size(): fire_nodes.append(_fire())
 	for i in fire_nodes.size():
 		var n: Node3D = fire_nodes[i]; n.visible = i < w.fires.size(); if not n.visible: continue
-		var q = w.fires[i]; n.position = Vector3((q.x0 + q.x1) / 2, q.y, 0.7); n.scale = Vector3((1.0 if i % 2 else -1.0), maxf(0.05, (0.85 + 0.28 * sin(time * (15 + i % 5) + i * 2.1)) * minf(1, q.t * 2.5)), 1)
+		var q = w.fires[i]; n.position = Vector3((q.x0 + q.x1) / 2, q.y, 0.7); n.scale = Vector3((1.0 if i % 2 else -1.0), maxf(0.05, minf(1, q.t * 2.5)), 1)
