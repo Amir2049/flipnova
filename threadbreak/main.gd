@@ -20,7 +20,9 @@ var race: Race; var demo: Runner; var rival; var yarn2; var room: Room; var frie
 var kind := ""; var mode := "title"; var paused := false; var pad := false; var pressed := {}; var acc := 0.0; var stop := 0.0; var slow := 1.0; var clock := 0.0; var new_best := false; var win_t := 0.0; var chain := 0; var hint := ""; var seen := {}
 var cp := Vector3(0, 4, 21); var trauma := 0.0; var push := Vector2.ZERO; var step_d := 0.0; var auto := false; var shots := {}; var shot_dir := ""; var started := 0.0; var arena_k := 0.0; var frames := 0; var warm_n := 0; var zoom := 0.0; var idle := false; var burn_t := 0.0; var clank_t := 0.0; var level := 0; var slow_t := 0.0; var look := ""; var args := PackedStringArray()
 
+var latch := preload("res://sim/latch.gd").new()
 func _ready() -> void:
+	Input.joy_connection_changed.connect(func(_id, there): if not there and pad: pause())      # the pad fell asleep or was pulled out: nobody is hurt meanwhile
 	seed(7); args = OS.get_cmdline_user_args(); auto = args.has("--auto"); idle = args.has("--idle"); get_tree().quit_on_go_back = false
 	for a in args:
 		if a.begins_with("--shots="): shot_dir = a.trim_prefix("--shots=")
@@ -108,7 +110,7 @@ func pause() -> void:
 	if mode != "play" or menu.screen != "": return
 	_let_all_go(); paused = not online(); menu.open("pause", false); sfx.play("ui", -8)
 func resume() -> void: menu.close(); paused = false; pressed.clear()
-func _let_all_go() -> void: pressed.clear(); hud.let_go(); Input.flush_buffered_events()
+func _let_all_go() -> void: pressed.clear(); latch.clear(); hud.let_go(); Input.flush_buffered_events()
 func _notification(n: int) -> void:
 	if n in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT] and hud and shot_dir == "" and not test_bot: _let_all_go(); sfx.hush(true); pause()
 	if n in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_WM_WINDOW_FOCUS_IN] and hud: sfx.hush(false)
@@ -212,13 +214,13 @@ func _buttons() -> Dictionary:
 	if menu.screen != "" or mode != "play": pressed.clear(); return _nothing()
 	var k := func(a: Array) -> bool: return a.any(func(q): return Input.is_physical_key_pressed(q))
 	var x := float(k.call([KEY_D, KEY_RIGHT])) - float(k.call([KEY_A, KEY_LEFT])); var y := float(k.call([KEY_W, KEY_UP])) - float(k.call([KEY_S, KEY_DOWN]))
-	var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)); if j.length() > 0.2: j = j.normalized() * clampf((j.length() - 0.2) / 0.75, 0, 1); x = j.x; y = j.y
+	var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)); var dz: float = prefs.STICK[prefs.stick]; if j.length() > dz: j = j.normalized() * clampf((j.length() - dz) / (0.95 - dz), 0, 1); x = j.x; y = j.y
 	if hud.stick_f >= 0: x = hud.stick.x; y = hud.stick.y
 	var mouse: bool = not hud.touch and (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or kind == "race" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
 	var i := {"x": x, "y": y, "jump": prefs.held("jump") or hud.down.get("jump", false) or Input.is_joy_button_pressed(0, JOY_BUTTON_A), "thread": prefs.held("thread") or hud.down.get("thread", false) or mouse or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.35 or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER) or kind == "race" and Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER), "hit": prefs.held("hit") or hud.down.get("hit", false) or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or not hud.touch and kind == "beast" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)}
 	for q in ["jump", "thread", "dash", "hit", "heavy", "trap"]: i[q + "_p"] = pressed.get(q, false)
 	if i.thread_p: i.thread = true
-	pressed.clear(); return i
+	pressed.clear(); return latch.pass_on(i, pl.a != null, T.DT) if prefs.tap else i
 
 # ------------------------------------------------------------------ time
 func _process(real: float) -> void:

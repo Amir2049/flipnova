@@ -92,6 +92,12 @@ func go(g: Array, i: Dictionary, s := 1) -> void: for k in s: g[1].tick(i, T.DT)
 func heard(g: Array, type: String) -> Array: return g[0].events.filter(func(e): return e.type == type)
 const KK := preload("res://sim/attacks.gd")
 func blows() -> void:
+	# THREAD by tapping: on, off, off again when nothing is caught, off when the thread is gone
+	var la := preload("res://sim/latch.gd").new(); var one := func(p: Dictionary, c: bool): return la.pass_on(press(p), c, T.DT)
+	var a1: bool = one.call({"thread_p": true}, false).thread; for k in 30: one.call({}, true)
+	var a2: bool = one.call({}, true).thread; var a3: bool = one.call({"thread_p": true}, true).thread; one.call({"thread_p": true}, false); for k in 80: one.call({}, false)
+	var a4: bool = one.call({}, false).thread; one.call({"thread_p": true}, false); one.call({}, true); var a5: bool = one.call({}, false).thread
+	ok(a1 and a2 and not a3 and not a4 and not a5, "thread by tapping: %s" % str([a1, a2, a3, a4, a5]))
 	# the frames of every blow are what the table says, and one blow counts once
 	var g := ring(4.3); g[1].face = -1.0; g[2].face = -1.0; var h: float = g[2].hp; go(g, press({"hit_p": true})); var first := -1.0; var t := T.DT; while g[1].hit_t >= 0 and t < 1: go(g, press()); t += T.DT; if first < 0 and g[2].hp < h: first = t
 	ok(absf(first - 4 / 60.0) < 0.02 and absf(t - 15 / 60.0) < 0.02, "a lash lands after %.3f s and is over after %.3f s" % [first, t]); ok(heard(g, "boss_hit").size() == 1, "one blow, one hit (behind it, %.1f)" % (h - g[2].hp))

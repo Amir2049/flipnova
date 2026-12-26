@@ -57,12 +57,12 @@ func _lay() -> void:
 			for q in l: _put(q[0], q[1], Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"kind": "slide"}); y += 74 * u
 			_put("flash", "FLASHES  " + ("ON" if P.flash else "OFF"), Rect2(cx - 330 * u, y, 660 * u if not OS.has_feature("pc") and not OS.has_feature("web") else 321 * u, 62 * u), {"size": 34.0})
 			if OS.has_feature("pc") or OS.has_feature("web"): _put("full", "FULL SCREEN  " + ("ON" if P.full else "OFF"), Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
-			y += 74 * u; _put("look", "PICTURE  " + m.LOOKS[P.look], Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"size": 34.0}); y += 80 * u
+			y += 74 * u; _put("look", "PICTURE  " + m.LOOKS[P.look], Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("tap", "THREAD  " + ("TAP" if P.tap else "HOLD"), Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0}); y += 80 * u
 			if not m.hud.touch: _put("keys", "KEYS", Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("learn", "LEARN AGAIN", Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
 			else: _put("learn", "LEARN AGAIN", Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"size": 34.0})
 			_back()
 		"keys":
-			_col([["b_jump", "JUMP"], ["b_thread", "THREAD"], ["b_dash", "DASH"], ["b_hit", "HIT"], ["b_reset", "AS BEFORE", {"size": 30.0}]], s.y * 0.24, 520, 66, 12)
+			_col([["b_jump", "JUMP"], ["b_thread", "THREAD"], ["b_dash", "DASH"], ["b_hit", "HIT"], ["b_reset", "AS BEFORE", {"size": 30.0}], ["stick", "PAD STICK  " + P.STICKS[P.stick], {"size": 30.0}]], s.y * 0.24, 520, 66, 12)
 			for k in 4: items[k].sub = "PRESS A KEY" if ask == items[k].id else P.name_of(items[k].id.trim_prefix("b_"))
 			_back()
 		"pause":
@@ -157,6 +157,8 @@ func act(id: String) -> void:
 		"copy": DisplayServer.clipboard_set(m.link() if m.link() != "" else m.room.code); tell("COPIED")
 		"del": typed = typed.left(-1)
 		"flash": P.flash = not P.flash; P.write()
+		"tap": P.tap = not P.tap; P.write(); m._let_all_go()
+		"stick": P.stick = (P.stick + 1) % 3; P.write()
 		"full": P.full = not P.full; m.settle(); P.write()
 		"learn":
 			P.known = {}; P.lesson = false; P.write()
