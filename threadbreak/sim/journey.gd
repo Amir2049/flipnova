@@ -60,7 +60,7 @@ func build() -> void:
 	# --- the gate: iron that only speed breaks, and behind it nothing at all
 	var g = w.box(121, 122, 13, 19); g.kind = "gate"; g.hp = 1; w.box(118, 125, 19, 30); w.box(122, 169, -8, 4)
 	w.checks.assign([Vector2(-650, -36), Vector2(-595, -36), Vector2(-539, -36), Vector2(-505, -37), Vector2(-461, -36), Vector2(-399, -38.6), Vector2(-339, -39.5), Vector2(-292, -44), Vector2(-212, TOP), Vector2(-124, TOP), Vector2(-40, TOP), Vector2(48, TOP), Vector2(89.5, -32), Vector2(106, 13), Vector2(130, 4), Vector2(174.5, 4)])
-	w.hints = [[-657.0, -640.0, "move"], [-636.0, -596.0, "jump"], [-568.0, -540.0, "thread"], [-522.0, -505.0, "again"], [-208.0, -190.0, "signal"], [-12.0, 6.0, "press"], [27.0, 40.0, "wheel"], [88.0, 104.0, "zip"], [105.0, 121.0, "break"]]
+	w.hints = [[-657.0, -640.0, "move"], [-636.0, -596.0, "jump"], [-568.0, -540.0, "thread"], [-522.0, -505.0, "again"], [-208.0, -190.0, "signal"], [-12.0, 6.0, "press"], [27.0, 40.0, "wheel"], [88.0, 104.0, "zip"], [105.0, 121.0, "break"], [136.0, 156.0, "iron"]]
 	for k in wheels: _turn(k, 0.0)
 
 func _wheel(x: float, y: float, r: float, sp: float, n: int) -> void:

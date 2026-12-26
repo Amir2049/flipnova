@@ -293,7 +293,7 @@ func _slide(st: Vector2, dt: float) -> void:
 	var s := signf(st.x) * signf(e.x) if absf(st.x) > 0.2 else 0.0
 	if s != 0.0: line_v += s * Ties.PUSH * dt * float(line_v * s < Ties.PACE)
 	elif absf(e.y) < 0.12: line_v = move_toward(line_v, 0, 5.0 * dt)
-	if st.y < -0.6: l.draw = minf(1.0, l.draw + dt / Ties.DRAW); line_v = move_toward(line_v, 0, 26.0 * l.draw * dt)      # drawn like a bow
+	if st.y < -0.6: l.draw = minf(1.0, l.draw + dt / Ties.DRAW); line_v = move_toward(line_v, 0, 48.0 * dt)      # drawn like a bow: he digs his heels in, on a slope too
 	else: l.draw = move_toward(l.draw, 0.0, 5.0 * dt)
 	line_v = clampf(line_v, -Ties.SLIDE, Ties.SLIDE); line_u += line_v * dt / d.length(); v = e * line_v
 	if line_u <= 0.0 or line_u >= 1.0: _off(); _move(v * dt); return

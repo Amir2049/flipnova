@@ -87,3 +87,16 @@ save('wound', mix((pluck(196, 0.4, 0.985, 1), 1, 0), (pluck(784, 0.3, 0.985, 1),
 save('horns', mix((L('artisticdude_swishes/swish-7.wav', 0.55), 1, 0), (lp(noise(0.35), 500) * env(int(0.35 * SR), 0.05, 0.10), 0.9, 0), (L(D[0], 0.4), 0.2, 0.03)), 0.85, 0.5)
 save('tail', mix((L('artisticdude_swishes/swish-12.wav', 0.5), 1, 0), (L('rubberduck_100/gong_01.ogg', 1.6), 0.25, 0.10), (L('starninjas_impact/impact.9.ogg', 0.8), 0.8, 0.09)), 0.9, 0.6)
 save('trap', mix((pluck(147, 0.6, 0.990, 1), 1, 0.03), (pluck(294, 0.5, 0.990, 1), 0.5, 0.05), (L('kenney_iface/click_002.ogg', 0.6), 0.6, 0), (L('artisticdude_swishes/swish-2.wav', 1.2), 0.5, 0)), 0.75, 0.6)
+# --- 2.0: threads between two things, iron on a chain
+rng = np.random.default_rng(20)
+save('tie', mix((pluck(131, 0.5, 0.988, 1), 1, 0.05), (pluck(196, 0.45, 0.988, 1), 0.7, 0.11), (L('kenney_iface/click_002.ogg', 0.7), 0.5, 0), (L('kenney_iface/click_002.ogg', 0.9), 0.6, 0.10), (L('kenney_rpg/cloth1.ogg', 1.5), 0.4, 0)), 0.75, 0.55)      # two knots, one after the other
+for i in range(2): save(f'creak_{i+1}', mix((hp(L(f'kenney_rpg/creak{i+1}.ogg', 1.5), 300)[:int(0.3 * SR)], 1, 0), (pluck(233 + 40 * i, 0.25, 0.97, 0.5), 0.3, 0)), 0.5, 0.3)
+k = t(0.34); save('strain', mix((hp(noise(0.34), 1600) * (k / 0.34) ** 1.5, 0.35, 0), (np.sin(2 * np.pi * np.cumsum(520 + 900 * (k / 0.34) ** 2) / SR) * (k / 0.34), 0.35, 0), (pluck(311, 0.34, 0.99, 1), 0.7, 0)), 0.6)      # it is about to go
+save('snap', mix((hp(noise(0.08), 1500) * env(int(0.08 * SR), 0.001, 0.015), 1, 0), (pluck(165, 0.5, 0.975, 1), 0.9, 0), (L('artisticdude_swishes/swish-4.wav', 1.4), 0.6, 0.02), (L('starninjas_impact/impact.2.ogg', 1.3), 0.5, 0)), 0.85, 0.5)
+for i in range(2): save(f'clang_{i+1}', mix((L(D[i], 0.55), 1, 0), (L('starninjas_ding/ding.4.ogg', 0.6 + 0.08 * i), 0.5, 0), (L(f'starninjas_impact/impact.{4 + i}.ogg', 0.8), 0.9, 0)), 0.8, 0.7)
+z = np.zeros(int(0.8 * SR))
+for i in range(11): j = int((0.62 * (i / 11) ** 0.7) * SR); c = L(D[i % 3], 1.5 + 0.12 * (i % 4))[:int(0.09 * SR)]; c = c / np.abs(c).max() * np.linspace(1, 0, len(c)); z[j:j + len(c)] += c[:len(z) - j] * (0.5 + 0.5 * rng.random())
+save('chain', mix((z, 0.9, 0), (hp(noise(0.6), 2500) * env(int(0.6 * SR), 0.05, 0.25), 0.15, 0), (L('starninjas_impact/impact.6.ogg', 0.9), 0.7, 0)), 0.75, 0.8)      # the chain runs out
+save('thud', mix((L('starninjas_impact/impact.10.ogg', 0.6), 1, 0), (L('rubberduck_bang/bang_02.ogg', 0.7), 0.6, 0), (L(D[2], 0.35), 0.35, 0), (np.sin(2 * np.pi * np.cumsum(80 * np.exp(-t(0.4) * 6) + 30) / SR) * env(int(0.4 * SR), 0.003, 0.14), 1, 0)), 0.92, 0.8)
+save('spring', mix((pluck(98, 0.5, 0.985, 1), 1, 0), (pluck(147, 0.45, 0.985, 1), 0.6, 0.01), (L('artisticdude_swishes/swish-10.wav', 0.9), 0.8, 0.02)), 0.8, 0.5)
+save('steal', mix((pluck(82, 0.7, 0.99, 1), 0.9, 0), (L('rubberduck_creature/grunt_08.ogg', 0.7), 0.6, 0.02), (L('pyrano_whoosh/whoosh2_0.wav', 0.9), 0.9, 0), (L('starninjas_ding/ding.4.ogg', 1.0), 0.4, 0)), 0.88, 0.8)

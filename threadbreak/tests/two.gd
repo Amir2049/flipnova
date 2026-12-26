@@ -110,7 +110,7 @@ func hall_things() -> void:
 	ok(absf(g[2].x - x0) > 0.4 and signf(g[2].x - x0) == signf(win.p.x - x0), "a winch drags it (%.1f m in half a second)" % (g[2].x - x0))
 	# its own plate back in its face
 	g = hall(4.0); t = g[0].ties.thing(200.5, 4.6, "plate"); h = g[2].hp; g[0].ties.struck(t, Vector2(-1, 0.1).normalized(), 12.0, false); go(g, press(), 50); ok(g[2].hitby.has("plate") and h - g[2].hp > 5, "a plate knocked at it: %.0f" % (h - g[2].hp)); for k in 3: t.p = Vector2(200.5, 5.0); t.rest = 0; g[0].ties.struck(t, Vector2(-1, 0.1).normalized(), 12.0, false); go(g, press(), 50)
-	ok(t not in g[0].ties.things and g[0].ties.things.size() == 2, "after two such blows it is scrap")
+	ok(t not in g[0].ties.things and g[0].ties.things.all(func(q): return q.kind == "weight"), "after two such blows it is scrap")
 	# nothing on the floor hurts by itself
 	g = hall(4.0); t = g[0].ties.thing(193, 4.6, "plate"); g[2].st = "charge"; g[2].vx = -17; g[1].safe = 9; go(g, press(), 60); ok(not g[2].hitby.has("plate"), "what he did not start is no blow")
 	# he cuts a thread
@@ -133,6 +133,8 @@ func rail() -> void:
 	g = hall(-14); var t = g[0].ties.things[0]; g[2].x = 192; g[2].face = -1.0; g[0].ties.take(g[0].ties.peg(182.0, 4.1)); g[0].ties.tie(t.an); go(g, press(), 60); ok(t.hang, "a thread to a weight only holds it"); g[1].safe = 9; g[2].st = "charge"; g[2].t = 0; for k in 240: go(g, press())
 	ok(heard(g, "trip").size() == 1 and g[2].hitby.has("iron"), "it runs through, trips, and the iron falls on it: %s, chain of %d" % [str(g[2].hitby), g[0].ties.best])
 func bow() -> void:
+	var sl := hall(-14); sl[0].ties.take(sl[0].ties.peg(178.0, 8.0)); sl[0].ties.tie(sl[0].ties.peg(190.0, 13.0)); sl[1].p = Vector2(184, 12.6); sl[1].v = Vector2.ZERO; sl[1].ground = false; go(sl, press(), 30); var sx: float = sl[1].p.x; go(sl, press({"y": -1.0}), 60)
+	ok(sl[1].line != null and sl[1].line.draw > 0.6 and absf(sl[1].p.x - sx) < 1.5, "he can draw a sloping thread without sliding off (%.1f m)" % absf(sl[1].p.x - sx))
 	var tops := []
 	for hold in [0, 30, 66]:
 		var g := taut(); var p = g[1]; p.p = Vector2(0, 7.2); p.v = Vector2(0, -2); go(g, press(), 24); go(g, press({"y": -1.0}), hold); go(g, press({"y": -1.0, "jump": true, "jump_p": true})); var y0: float = p.p.y; var top := y0; for k in 120: go(g, press({"jump": true})); top = maxf(top, p.p.y)

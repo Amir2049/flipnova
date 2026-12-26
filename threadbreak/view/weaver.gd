@@ -52,6 +52,7 @@ func tick(dt: float, time: float, pl, at: Vector2) -> void:
 		tilt = -clampf(sp * 0.026 + push_x * 0.006, -0.45, 0.52); bob = absf(sin(stride)) * 0.05
 		if push_x < -28 and sp > 3: L = [[0.75, -0.25], [-0.15, -0.95]]; A = [[-0.5, 0.5], [1.2, 0.5]]; bob = -0.06      # he brakes: one leg out in front, weight back
 	elif pl.ground: var b := sin(time * 2.6) * 0.03; A = [[0.25 + b, 0.45], [-0.25 - b, 0.55]]; L = [[0.10, -0.15], [-0.12, -0.1]]; bob = b * 0.4
+	elif pl.line: var dr: float = pl.line.draw; var go: float = clampf(pl.line_v * face * signf(pl.line.b.p.x - pl.line.a.p.x) / 12.0, -1, 1); tilt = -0.22 * go + 0.05 * sin(time * 5); L = [[0.75 + 0.5 * dr, -0.9 - 1.1 * dr], [-0.25 + 0.5 * dr, -0.7 - 1.3 * dr]]; A = [[1.45 + 0.18 * sin(time * 7), 0.2], [-1.45 + 0.18 * sin(time * 7), 0.2]]; bob = -0.05 - 0.10 * dr      # on a thread: arms out, knees soft
 	elif loose > 0: var u := loose / 0.32; tilt = -clampf(v.x * face * 0.03, -0.3, 0.5) + 0.25 * u; L = [[1.0 - 0.3 * u, -0.5], [0.35 + 0.5 * u, -0.9]]; A = [[2.6 + 0.5 * u, 0.2], [-1.2 - 0.7 * u, 0.3]]      # the arm still shows where the thread was
 	elif v.y > 2: tilt = -clampf(v.x * face * 0.025, -0.3, 0.4); L = [[0.9, -1.3], [0.05, -0.7]]; A = [[2.2, 0.4], [-0.7, 0.5]]
 	elif v.y > -4: tilt = -clampf(v.x * face * 0.02, -0.3, 0.3); L = [[1.15, -1.7], [0.75, -1.6]]; A = [[1.5, 0.7], [-1.1, 0.7]]      # the top of the jump: knees up

@@ -31,17 +31,20 @@ func _line(a: Vector2, b: Vector2, slack: float, wob: float, time: float, reach:
 func _part(pts: Array, u: float, l: float) -> Array:      # a short piece of the line
 	var out := []; for i in 5: var k := clampf(u - l / 2 + l * i / 4.0, 0, 0.9999) * (pts.size() - 1); out.append(pts[int(k)].lerp(pts[int(k) + 1], k - int(k)))
 	return out
-func tick(dt: float, time: float, hand: Vector2, to, slack: float, tension: float, tone_: Color, aim) -> void:
+## ripe: how good it would be to let go now, 0..1. From .62 the thread itself says so: it swells and turns gold
+func tick(dt: float, time: float, hand: Vector2, to, slack: float, tension: float, tone_: Color, aim, ripe := 0.0) -> void:
 	im.clear_surfaces(); shake = maxf(0, shake - dt * 3.5); born += dt; run += dt * (1.2 + 2.6 * tension)
 	if to != null:
-		var pts := _line(hand, to, slack, 0.14 * shake + 0.010 * tension, time, clampf(born / 0.05, 0.2, 1)); var core := (1.6 + 0.4 * tension) * px; var c := tone_
+		var pts := _line(hand, to, slack, 0.14 * shake + 0.010 * tension, time, clampf(born / 0.05, 0.2, 1)); var good := smoothstep(0.55, 0.85, ripe); var core := (1.6 + 0.4 * tension + 1.1 * good) * px; var c := tone_.lerp(Color("FFD35C"), good * 0.85)
 		_strip(pts, core + 5.0 * px, Color(0.01, 0.03, 0.05, 0.42), edge, true); _strip(pts, core + 1.6 * px, Color(0.01, 0.03, 0.05, 0.92), edge)
 		c.a = 0.20 + 0.10 * tension; _strip(pts, core + 5.0 * px, c, light, true); c.a = 1.0; _strip(pts, core, c, light); _strip(pts, core * 0.45, Color(0.55, 0.55, 0.55, 1), light)
 		if tension > 0.2 and born > 0.08: for i in 2: var u := fmod(run + i * 0.5, 1.0); c.a = 0.55 * tension * sin(u * PI); _strip(_part(pts, u, 0.16), 7.5 * px, c, light, true)
 	elif aim != null:      # where it would go: a few faint dashes
 		var d: Vector2 = aim - hand; var l := minf(d.length(), 30.0); var u := 0.9 + fmod(time * 1.5, 0.9)
 		while u < l - 0.8: var a := hand + d.normalized() * u; var b := hand + d.normalized() * (u + 0.30); var q := [Vector3(a.x, a.y, 0.4), Vector3(b.x, b.y, 0.4)]; _strip(q, 2.2 * px, Color(0.01, 0.03, 0.05, 0.45), edge); _strip(q, 1.1 * px, Color(0.39, 0.96, 1.0, 0.45), light); u += 0.9
+	_bursts(dt, time)
+	_done()
+func _bursts(dt: float, time: float) -> void:
 	for i in range(burst.size() - 1, -1, -1):      # let go: it is pulled back to the ring and is gone in a fifth of a second
 		var q = burst[i]; q.t += dt; var u: float = q.t / 0.20; if u >= 1: burst.remove_at(i); continue
 		var b: Vector2 = q.b; var a: Vector2 = q.a.lerp(b, u * u); var c: Color = q.c; c.a = (1 - u) * 0.8; _strip(_line(a, b, u * 1.4, 0.3 * u, time, 1.0), (2.2 * (1 - u) + 0.6) * px, c, light)
-	_done()

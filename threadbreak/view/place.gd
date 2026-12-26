@@ -98,7 +98,7 @@ func _way() -> void:
 		for i in ends.size() - 1: var l: float = ends[i + 1] - ends[i]; kit.add(kit.box(l, r.size.y, Z1 - Z0, 0.0), Vector3(ends[i] + l / 2, r.get_center().y, (Z0 + Z1) / 2), here)
 		if r.end.y < 28 and r.size.x > 1.5: _floor(r, trim, amber, pipe)
 		if r.end.y < 28 and r.size.x > 1.5 and r.size.y > 1.5: _veil(r)
-	for a in w.anchors: if not a.foe: _anchor(a, trim)
+	for a in w.anchors: if not a.foe and not a.tie: _anchor(a, trim)      # what is only for tying is drawn in view/cords.gd
 	if w.finish < 1e6: _finish()
 	if w.arena: _buffers()
 	kit.done(self)

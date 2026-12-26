@@ -59,6 +59,7 @@ func _arena() -> void:
 	for q in [[180.0, 10.2], [187.5, 11.6], [195.0, 12.4], [202.5, 11.6], [210.0, 10.2]]: anchor(q[0], a.position.y + q[1])
 	for x in [184.0, 206.0]: ties.thing(x, a.position.y + 10.2, "weight", a.end.y)      # iron on a chain, over its way
 	for x in [173.2, 216.8]: ties.winch(x, a.position.y + 9.6)
+	if j: ties.thing(147.0, 8.0, "weight", 21.0)      # one to try, where nobody is
 
 func door(shut: bool) -> void:
 	for s in solids: if s.kind == "door": s.on = shut
