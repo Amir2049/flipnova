@@ -40,7 +40,7 @@ func _lay() -> void:
 			else:      # one button, on the left: the beast has the right side of the picture. Who has been in the hall can go straight back to it
 				cx = _mid(); _put("play", "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0, "rope": 760.0}); y += 122 * u
 				if P.lesson: _put("hall", "STRAIGHT TO THE BEAST", Rect2(cx - 190 * u, y, 380 * u, 70 * u), {"size": 34.0})
-			_put("set", "", Rect2(s.x - 100 * u, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
+			_put("set", "", Rect2(s.x - 100 * u - m.hud.inset.y, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
 		"levels":
 			var l := []; for k in ["easy", "normal", "hard"]: l.append(["lv_" + k, k.to_upper(), {"sub": "WON %d" % P.wins.get(k, 0), "hero": k == P.level}])
 			_col(l, s.y * 0.36); _back(); for i in 3: if items[i].hero and t < 0.05: focus = i
@@ -78,7 +78,7 @@ func _lay() -> void:
 		"moves": _back()
 		"gone": _put("leave", "OK", Rect2(cx - 130 * u, s.y * 0.60, 260 * u, 76 * u), {"hero": true})
 	focus = clampi(focus, 0, maxi(0, items.size() - 1))
-func _back() -> void: _put("back", "", Rect2(30 * u, 26 * u, 76 * u, 66 * u), {"kind": "back"})
+func _back() -> void: _put("back", "", Rect2(30 * u + m.hud.inset.x, 26 * u, 76 * u, 66 * u), {"kind": "back"})
 
 # ------------------------------------------------------------------ hands
 func _at(p: Vector2) -> int:

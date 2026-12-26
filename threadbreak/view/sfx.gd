@@ -2,7 +2,10 @@ extends Node
 # Sounds. No music. `play` takes a name and picks one of its variants; loops follow a number (speed, tension).
 var bank := {}; var pool := []; var at := 0; var loops := {}; var last := {}; var muted := false; var vol := 1.0; var far := 0.0; var air := 1.0      # how loud the things that happen are, and the place
 const NAMES := ["boom", "catch_1", "catch_2", "catch_3", "charge", "crash", "dash_1", "dash_2", "die", "fizz", "glint", "go", "gold", "growl", "guard", "heavy_1", "heavy_2", "heavy_3", "hit_1", "hit_2", "hit_3", "hit_4", "horns", "hurt_1", "hurt_2", "jump_1", "jump_2", "land_1", "land_2", "let_go_1", "let_go_2", "parry", "rev", "roar", "shake", "sling", "slip", "smash", "spit", "step_1", "step_2", "step_3", "step_4", "stomp", "swing_1", "swing_2", "swing_3", "swing_4", "tail", "trap", "ui", "wind", "wound", "zip"]
+## The whole mix (measured with tools/loud.sh): nothing over -1 dBTP, about -18 LUFS while something happens. The web page plays samples without effects, so the trim has to do most of it.
+const TRIM := -3.5
 func _ready() -> void:
+	AudioServer.set_bus_volume_db(0, TRIM); var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -1.5; AudioServer.add_bus_effect(0, lim)
 	for n in NAMES:
 		var k: String = n; if k[-2] == "_" and k[-1].is_valid_int(): k = k.left(-2)
 		if not bank.has(k): bank[k] = []

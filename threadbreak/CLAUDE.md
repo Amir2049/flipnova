@@ -31,6 +31,7 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 - Web: `GODOT --headless --path . --export-release Web out/web/index.html`, then `python3 tools/one_file.py out/web out/THREADBREAK.html` (one double-click file), check with `node tools/webcheck.cjs FILE.html OUTDIR [phone]`.
 - Android: `bash tools/build_apk.sh GODOT KEYSTORE USER PASSWORD OUT.apk`. The keystore never goes in the repo.
 
+- `bash tools/loud.sh GODOT OUTDIR SECONDS [--way --from=8 | --boss]`: how loud the game is, from a recording (aim about -18 LUFS, peak under -1 dBFS). **Run it after every new sound: nobody here can hear.** `--notch=0.06` = as if the phone had a notch (`inset` in `view/hud.gd`).
 - `bash tools/perf.sh GODOT [LOOK 1 low..4 ultra] [FRAMES] [args]`: time of a frame (processor graphics: only for comparing). `--look=N`, `--perf=FRAMES`, `--agx` are read in `main.gd` / `place.gd`.
 
 ## The look (0.3)

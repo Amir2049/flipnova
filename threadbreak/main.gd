@@ -466,7 +466,7 @@ func _breathe(dt: float) -> void:
 	drip_t -= dt; if drip_t < 0: drip_t = 0.35 + randf() * 0.5; for q in place.pools: if absf(q.x - pl.p.x) < 26 and randf() < 0.5: bits.drip(q, 11.0)
 	if w.j and w.j.riding():      # the wheels over the joints, the smoke, the wind
 		clack_t -= dt; if clack_t < 0: clack_t = 0.62 / maxf(0.3, w.j.fast()); sfx.play("land", -17, 0.62, 0.02)
-		bits.steam(Vector3(-52.0, w.j.TOP + 5.2, -4.4), 1, 1.8, 4.6, -7.0 * w.j.fast())
+		bits.steam(Vector3(-52.0, w.j.TOP + 5.2, -4.4), 1, 1.8, 4.6, -14.0 * w.j.fast())
 	if w.j and w.j.fire.on and pl.p.x < 110 and randf() < 0.5: bits.put("spark", Vector2(lerpf(88.5, 103.5, randf()), w.j.fire.y + 0.6), Vector2((randf() - 0.5) * 2, 4 + randf() * 5), 1.0 + randf() * 0.7, 0.07, Color(1.0, 0.45, 0.15), -1.0, 0.4, 0.2)
 	steam_t -= dt; if steam_t < 0:
 		steam_t = 0.10; for q in place.vents: if absf(q.x - pl.p.x) < 28 and randf() < 0.12 + 0.5 * place.busy + place.jolt: bits.steam(q, 1, 0.8, 3.4)

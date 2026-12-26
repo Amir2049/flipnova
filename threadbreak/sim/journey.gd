@@ -68,7 +68,8 @@ func low(x: float) -> float: return -50.0 if x < -300 else -56.0 if x < -240 els
 ## how far the train has gone after u seconds
 func gone(u: float) -> float:
 	var a := clampf(u, 0, RAMP); var b := clampf(u - RAMP, 0, end - 2 * RAMP); var c := clampf(u - end + RAMP, 0, RAMP); return V * (a * a / RAMP / 2 + b + c - c * c / RAMP / 2)
-func fast() -> float: return V * clampf(minf(t / RAMP, (end - t) / RAMP), 0, 1)
+## 0 = stands, 1 = full speed. Not metres: the wind and the wheels are played by it
+func fast() -> float: return clampf(minf(t / RAMP, (end - t) / RAMP), 0, 1)
 func riding() -> bool: return t >= 0 and t < end
 ## where the land is that he came from, and the land he goes to, against where they are built
 func off() -> Vector2: return Vector2(-gone(maxf(0, t)), gone(end) - gone(maxf(0, t)))
