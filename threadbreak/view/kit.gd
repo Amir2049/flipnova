@@ -1,6 +1,7 @@
 extends RefCounted
 # Builds big still things out of small shapes: everything of one material and one stretch of the way becomes one mesh, so a phone draws dozens of things and not a thousand.
 # Every vertex carries a colour for the metal shader: r = an edge that gets rubbed, g = dirt.
+const EVERYWHERE := AABB(Vector3(-800, -200, -40), Vector3(1700, 460, 80))      # for meshes that are written anew every frame. Too small a box and they are simply not drawn there: 0.8 showed no thread on the roofs and the train because of that (tests/seen.gd)
 const CHUNK := 26.0
 # the works in nine colours (the owner's guide)
 const NIGHT := Color("0B1420"); const STEEL := Color("243A49"); const MID := Color("536875"); const COPPER := Color("E88A42"); const LIGHT := Color("FFD29A"); const CYAN := Color("64F5FF"); const CREAM := Color("F2EBDD"); const DANGER := Color("FF5049"); const GOLD := Color("FFD35C")

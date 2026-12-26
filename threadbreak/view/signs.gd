@@ -2,9 +2,10 @@ extends Node3D
 # THE SIGNS OF THE FIGHT, always the same ones: a gold star with a ring that closes on it = press HIT when it is closed; the thread over the floor = the trap; light that winds round his arm = the heavy blow. Only reads the rules.
 const K := preload("res://sim/attacks.gd")
 const GOLD := Color("FFD35C"); const LEAD := 0.42      # s before it arrives that the ring starts to close
+const Kit := preload("res://view/kit.gd")
 var star := MeshInstance3D.new(); var ring := MeshInstance3D.new(); var sm: StandardMaterial3D; var rm: StandardMaterial3D; var trap := MeshInstance3D.new(); var trap_im := ImmediateMesh.new(); var pegs := []; var coil := MeshInstance3D.new(); var coil_im := ImmediateMesh.new(); var tm: StandardMaterial3D; var was := false; var trap_k := 0.0; var show_k := 0.0
 func _mat(c: Color) -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.disable_fog = true; m.albedo_color = c; m.vertex_color_use_as_albedo = true; m.render_priority = 4; return m
-func _node(n: MeshInstance3D, mesh: Mesh, m: Material) -> void: n.mesh = mesh; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(900, 260, 20)); add_child(n); n.visible = false
+func _node(n: MeshInstance3D, mesh: Mesh, m: Material) -> void: n.mesh = mesh; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = Kit.EVERYWHERE; add_child(n); n.visible = false
 func _ready() -> void:
 	sm = _mat(GOLD); rm = _mat(GOLD); rm.no_depth_test = true; sm.no_depth_test = true; tm = _mat(Color.WHITE)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)      # four points, long and thin: nothing else in the game has this shape

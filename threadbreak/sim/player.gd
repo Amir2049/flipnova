@@ -67,11 +67,13 @@ var stun := 0.0
 var check := 0
 var deaths := 0
 var air_time := 0.0
+# fallen on the way in: the thread takes him back (sim/journey.gd says when and where to)
+var lift_t := 0.0; var lift_a := Vector2.ZERO; var lift_b := Vector2.ZERO; var stood_on = null; var falls := 0; var gap := Vector2.INF; var gap_n := 0; var sad := {}      # sad: how often he died in which place
 var targets: Callable           # () -> Array of {p, r, what}: what can be hit now (the boss gives it)
 var strike: Callable            # (what, blow, dir, at) -> void; blow = {id, dmg, stg, heavy, power}
 
 func spawn(at: Vector2) -> void:
-	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = T.HEARTS; dead = false; safe = 0.6; stun = 0.0; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
+	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = T.HEARTS; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
 func body() -> Rect2: return Rect2(p.x - T.HX, p.y - T.HY, T.HX * 2, T.HY * 2)
 func speed() -> float: return v.length()
 
@@ -79,18 +81,19 @@ func speed() -> float: return v.length()
 func tick(i: Dictionary, dt: float) -> void:
 	prev = p; w.me = self
 	if dead: dead_t += dt; return
+	if lift_t > 0: _lift(dt); return
 	if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: p += ground_s.d      # what he stands on takes him along
 	safe = maxf(0, safe - dt); stun = maxf(0, stun - dt); dash_cd = maxf(0, dash_cd - dt); drop_t = maxf(0, drop_t - dt)
 	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); dbuf = 0.10 if i.dash_p else maxf(0, dbuf - dt); _hands(i, dt)
 	if ground and id != "bounce" or a: rise_ok = true; lifts = 0; bounces = 0
 	if i.thread_p: wish = true      # the button stays held: he catches as soon as there is something to catch
 	if not i.thread: tbuf = 0.0; wish = false
-	if ground: stood = p.y
+	if ground: stood = p.y; stood_on = ground_s if ground_s != null and (ground_s.kind in ["solid", "car"] or w.j and ground_s in w.j.nests) else stood_on
 	var st := Vector2(i.x, i.y); if st.length() > 1.0: st = st.normalized()
 	if stun > 0.0: st = Vector2.ZERO
 	if i.get("trap_p", false) or i.thread_p and ground and st.y < -0.75: if _trap(): tbuf = 0.0; wish = false
 	if absf(st.x) > 0.25 and hit_t < 0: face = signf(st.x)
-	coyote = T.COYOTE if ground else maxf(0, coyote - dt); air_time = 0.0 if ground else air_time + dt
+	coyote = w.coyote if ground else maxf(0, coyote - dt); air_time = 0.0 if ground else air_time + dt
 	aim = _pick(st)
 	if a == null and (tbuf > 0 and stun > 0 or (tbuf > 0 or wish) and stun <= 0) and aim != null and dash_t <= 0 and not _locked():
 		if stun > 0: stun = 0; w.emit("escape", {"p": p})      # hurt and thrown: a thread caught now saves him
@@ -119,7 +122,21 @@ func tick(i: Dictionary, dt: float) -> void:
 	_strike(dt)
 	for f in w.fires: if ground and p.x > f.x0 and p.x < f.x1 and absf(p.y - T.HY - f.y) < 0.5: hurt(Vector2(p.x - face, p.y), "fire")
 	for g in w.solids: if g.kind == "gate" and g.on and speed() > 14.5 and g.r.grow(0.7).has_point(p): _smash(g)
+	if w.j and a == null and not ground and v.y < 0 and w.j.lost(p, stood_on) and _held_back(): return
 	if p.y < w.low(p.x): die("fall")
+## the thread has him: no heart, no way back to the last lamp, only the moment it takes
+func _held_back() -> bool:
+	if gap.distance_to(Vector2(p.x, 0)) < 9.0: gap_n += 1
+	else: gap = Vector2(p.x, 0); gap_n = 1
+	var to: Vector2 = w.j.put(stood_on, p.x, gap_n >= w.j.CARRY); if to == Vector2.INF: return false
+	var over: bool = gap_n >= w.j.CARRY; if over: gap_n = 0
+	falls += 1; lift_to(to, over); return true
+func lift_to(to: Vector2, over: bool) -> void:
+	safe = maxf(safe, 1.0); lift_t = w.j.LIFT_T; lift_a = p; lift_b = to + Vector2(0, T.HY + 0.02); _calm(); tbuf = 0; jbuf = 0; wish = false; dash_t = 0; zip_t = 0; a = World.Anchor.new(); a.id = -1; a.p = lift_b + Vector2(0, 6.5); taut = true; w.emit("held", {"p": p, "a": a, "over": over})
+func _lift(dt: float) -> void:
+	lift_t -= dt; var u := smoothstep(0.0, 1.0, 1.0 - lift_t / w.j.LIFT_T); var top := maxf(lift_a.y, lift_b.y) + 3.4; var m := Vector2((lift_a.x + lift_b.x) / 2, top)
+	p = lift_a.lerp(m, u).lerp(m.lerp(lift_b, u), u); v = (p - prev) / dt; if absf(lift_b.x - lift_a.x) > 0.5: face = signf(lift_b.x - lift_a.x)
+	if lift_t <= 0: lift_t = 0; p = lift_b; v = Vector2.ZERO; a = null; taut = false; safe = 1.0; ground = true; dash_ok = true; face = 1.0; w.emit("land", {"p": p, "speed": 0.3})
 
 func _free(st: Vector2, held: bool, dt: float) -> void:
 	var m := T.RUN * _slow(); var x := v.x
@@ -322,9 +339,11 @@ func hurt(from: Vector2, why: String) -> bool:
 		return false
 	if parry_t > 0 and why in K.GUARDED: _guard(from, why); return false
 	hearts -= 1; safe = T.SAFE_T; _calm(); tbuf = 0; if a: a.cool = 0.3; a = null; zip_t = 0
-	v = Vector2(signf(p.x - from.x) * 9.0 if absf(p.x - from.x) > 0.01 else -face * 9.0, 11.0); stun = 0.22; ground = false; dash_ok = true; w.emit("hurt", {"p": p, "why": why, "left": hearts})
+	var soft: bool = w.j != null and not targets_on(); var side := signf(p.x - from.x) if absf(p.x - from.x) > 0.01 else -face; v = Vector2(side * 3.5, 7.0) if soft else Vector2(side * 9.0, 11.0); stun = 0.15 if soft else 0.22;      # on the way he stumbles, in the fight he is thrown
+	ground = false; dash_ok = true; w.emit("hurt", {"p": p, "why": why, "left": hearts})
 	if hearts <= 0: die(why)
 	return true
+func targets_on() -> bool: return targets.is_valid() and not targets.call().is_empty()
 ## what a well timed defence gives: a moment for the counter, the dash back, flow
 func _gift(fam: String) -> void: recent.clear(); counter_t = K.COUNTER; dash_ok = true; dash_cd = 0; _feed(fam)
 func _guard(from: Vector2, why: String) -> void:
@@ -332,7 +351,7 @@ func _guard(from: Vector2, why: String) -> void:
 	w.emit("guard", {"p": p + Vector2(face * 0.8, 0.2), "why": why}); if on_guard.is_valid(): on_guard.call(why)
 func die(why: String) -> void:
 	if dead: return
-	dead = true; dead_t = 0; deaths += 1; a = null; w.emit("die", {"p": p, "why": why})
+	dead = true; dead_t = 0; deaths += 1; sad[check] = sad.get(check, 0) + 1; a = null; w.emit("die", {"p": p, "why": why})
 
 # ------------------------------------------------------------------ boxes
 func _move(d: Vector2) -> void:
@@ -348,7 +367,7 @@ func _step(d: Vector2) -> void:
 		var b := body(); if not s.r.intersects(b): continue
 		var up := s.r.end.y - b.position.y
 		if up < 0.03 or b.end.y - s.r.position.y < 0.03: continue      # resting on it or brushing under it is not running into it (positions are 32 bit: 200 m out they are a hair off)
-		if up > 0 and up < T.STEP and v.y <= 6.0 and not _full(Vector2(p.x, s.r.end.y + T.HY + 0.01)): p.y = s.r.end.y + T.HY + 0.001; continue      # the lip of a ledge
+		if up > 0 and up < w.step and v.y <= 6.0 and not _full(Vector2(p.x, s.r.end.y + T.HY + 0.01)): p.y = s.r.end.y + T.HY + 0.001; continue      # the lip of a ledge
 		if s.kind == "gate" and v.length() > 13.0: _smash(s); continue
 		p.x = s.r.position.x - T.HX if s.r.get_center().x > p.x else s.r.end.x + T.HX
 		if a: v = v * 0.4

@@ -4,9 +4,9 @@ const T := preload("res://sim/tune.gd"); const World := preload("res://sim/world
 const Place := preload("res://view/place.gd"); const Weaver := preload("res://view/weaver.gd"); const Beast := preload("res://view/beast.gd"); const Yarn := preload("res://view/thread.gd"); const Bits := preload("res://view/bits.gd"); const Marks := preload("res://view/marks.gd"); const Hud := preload("res://view/hud.gd"); const Signs := preload("res://view/signs.gd"); const Look := preload("res://view/debug.gd"); const K := preload("res://sim/attacks.gd"); const Sfx := preload("res://view/sfx.gd"); const Menu := preload("res://view/menu.gd"); const Prefs := preload("res://view/prefs.gd")
 const Room := preload("res://net/room.gd"); const Friend := preload("res://net/friend.gd")
 const HINT := {      # what, keys (%s: his own), thumbs, pad. A hint goes when he has done the thing.
-	"move": ["RUN", "A  D", "left thumb", "left stick"], "jump": ["JUMP", "%jump", "the arrow", "A / cross"], "thread": ["HOLD THE THREAD, LET GO ON THE WAY UP", "hold %thread or a mouse button", "hold the big button", "hold R2"],
+	"low": ["LOW BAR: GET READY", "%jump", "the arrow", "A / cross"], "now": ["JUMP!", "%jump", "the arrow", "A / cross"], "high": ["STAY DOWN", "do not jump", "do not jump", "do not jump"], "move": ["RUN", "A  D", "left thumb", "left stick"], "jump": ["JUMP", "%jump", "the arrow", "A / cross"], "thread": ["HOLD THE THREAD, LET GO ON THE WAY UP", "hold %thread or a mouse button", "hold the big button", "hold R2"],
 	"again": ["CATCH THE NEXT ONE IN THE AIR", "hold, let go, hold", "hold, let go, hold", "hold, let go, hold"], "zip": ["THREAD, THEN DASH: SLINGSHOT", "hold %thread, press %dash", "hold the big one, press the double arrow", "hold R2, press B / circle"], "break": ["SPEED BREAKS THINGS", "%dash: dash", "the double arrow", "B / circle: dash"],
-	"signal": ["A LOW BAR: JUMP.  A HIGH BAR: STAY DOWN", "%jump", "the arrow", "A / cross"], "press": ["IT HITS, IT RISES: THEN GO", "wait for the red line to go out", "wait for the red line to go out", "wait for the red line to go out"], "wheel": ["RIDE THE WHEEL UP, JUMP TO THE NEXT", "%jump", "the arrow", "A / cross"],
+	"signal": ["JUMP ON THE TRAIN", "%jump", "the arrow", "A / cross"], "press": ["IT HITS, IT RISES: THEN GO", "wait for the red line to go out", "wait for the red line to go out", "wait for the red line to go out"], "wheel": ["RIDE THE WHEEL UP, JUMP TO THE NEXT", "%jump", "the arrow", "A / cross"],
 	"grab": ["THREAD ON YOUR RIVAL: FLY PAST", "%thread", "the big button", "R2"],
 	"boss": ["GET BEHIND IT OR ABOVE IT, AND HIT", "%hit or left mouse", "the blade", "X / square"], "wall": ["IT CRASHED: NOW!", "%hit or left mouse", "the blade", "X / square"], "burn": ["THE FLOOR BURNS: STAY ON THE THREAD", "", "", ""],
 	"bolt": ["BOLTS: ONE CALM BLOW SENDS THEM BACK", "wait for it, then %hit", "wait for it, then the blade", "wait for it, then X / square"],
@@ -19,7 +19,7 @@ const NEED := 2      # races to win
 ## the race and the friend online are set aside at the owner's wish (2026-12-26). Everything is still here and still tested: --race on the command line, ?race=1 on the web
 var RACE := false
 const LOOKS := ["AUTO", "LOW", "MEDIUM", "HIGH", "ULTRA"]      # what the picture costs; AUTO follows the device
-var back_t := 0.0; var clack_t := 0.0; var watch; var lost := ""; var from := 0; var mag := 1.0; var final_t := 0.0; var fling_t := 0.0; var drip_t := 0.0; var steam_t := 0.0; var skid := 0.0; var frame_ms := []; var perf := 0; var perf_at := 0
+var bar_was := ""; var walk_j := false; var intro := 0.0; var lead := 0.0; var back_t := 0.0; var clack_t := 0.0; var watch; var lost := ""; var from := 0; var mag := 1.0; var final_t := 0.0; var fling_t := 0.0; var drip_t := 0.0; var steam_t := 0.0; var skid := 0.0; var frame_ms := []; var perf := 0; var perf_at := 0
 var w: World; var pl: Player; var boss: Boss; var pilot; var place; var weaver; var beast; var thread; var bits; var marks; var hud; var sfx; var menu; var prefs := Prefs.new(); var cam := Camera3D.new()
 var race: Race; var demo: Runner; var rival; var yarn2; var room: Room; var friend: Friend; var score := [0, 0]; var round_ := 0; var bag := []; var asked := false; var his := false; var load_wait := false; var told := false; var last_win := -1; var gone_why := ""; var wait_t := 0.0; var send_t := 0.0; var next_t := 0.0; var beep := 9; var curtain := 0.0; var after: Callable; var close_k := false; var only_net := ""; var is_built := false; var go_t := 0.0; var met := false; var test_bot := false; var log_t := 0.0
 var kind := ""; var mode := "title"; var paused := false; var pad := false; var pressed := {}; var acc := 0.0; var stop := 0.0; var slow := 1.0; var clock := 0.0; var new_best := false; var win_t := 0.0; var chain := 0; var hint := ""; var seen := {}
@@ -38,6 +38,7 @@ func _ready() -> void:
 	test_bot = args.has("--bot"); prefs.off = shot_dir != "" or auto or test_bot; if not prefs.off: prefs.read()
 	if shot_dir == "" and not auto: randomize()
 	if args.has("--known"): prefs.lesson = true
+	prefs.far = int(_arg("--far=", str(prefs.far)))
 	RACE = args.has("--race") or args.has("--bot") or OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('race')||''", true)) != ""
 	prefs.look = clampi(int(_arg("--look=", str(prefs.look))), 0, 4)
 	weaver = Weaver.new(); add_child(weaver); rival = Weaver.new(); rival.paint = 1; add_child(rival); thread = Yarn.new(); add_child(thread); yarn2 = Yarn.new(); add_child(yarn2); bits = Bits.new(); add_child(bits)
@@ -82,7 +83,7 @@ func stage_race(track: int, lv: String, far: bool) -> void:
 	warm_n = 2; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); rival.reset(Vector3(pl.p.x - 1.8, pl.p.y, 0)); cp = _want()
 func _marks() -> void: marks = Marks.new(); add_child(marks); marks.setup(place, w)
 func _soft() -> void: _paint()      # what the device could not hold in the last place it will not hold in this one
-func best() -> float: return prefs.best if from == 0 else prefs.best_b
+func best() -> float: return prefs.best if from == 0 else prefs.best_b if from == w.hall() else -1.0      # from the middle of the way: no record
 ## behind the title the game shows itself: he fights the beast
 func attract() -> void:
 	mode = "title"; score = [0, 0]
@@ -102,9 +103,25 @@ func _beast_again() -> void:
 	if kind != "beast": stage_beast()
 	begin_beast()
 func _place_him(at: int) -> void:
-	clock = 0; pl.deaths = 0; pl.check = at; chain = 0; seen = {}; used = {}; hurts = 0; lost = ""; stop = 0; slow = 1.0; mag = 1.0; arena_k = 0; boss.reset(); marks.clear(); beast.torn = 0; place.act = 0; for s in w.solids: if s.kind == "gate": s.on = true
+	clock = 0; pl.deaths = 0; pl.falls = 0; pl.sad = {}; intro = 0.0; lead = 0.0; pl.check = at; chain = 0; seen = {}; used = {}; hurts = 0; lost = ""; stop = 0; slow = 1.0; mag = 1.0; arena_k = 0; boss.reset(); marks.clear(); beast.torn = 0; place.act = 0; for s in w.solids: if s.kind == "gate": s.on = true
 	w.again(at); pl.spawn(w.checks[at]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); weaver.near = 0.0; hud.fresh(); cp = _want(); w.events.clear()
-func begin_beast() -> void: mode = "play"; _place_him(from); sfx.start(); sfx.play("go", -4)
+func begin_beast() -> void:
+	mode = "play"; _place_him(from); sfx.start(); intro = INTRO if from == 0 and (not auto or args.has("--intro")) else 0.0
+	if intro > 0: place.road.seen_t = 1.3; cp = _open()
+	else: sfx.play("go", -4)
+## the first seconds: he stands on a roof, the beast goes over the far bridge, and one knows what this is about. Any press ends it
+const INTRO := 5.2
+func _open() -> Vector3:
+	var u := 1.0 - intro / INTRO; var a := Vector3(pl.p.x + 0.9, pl.p.y + 0.9, 8.5); var b := Vector3(pl.p.x + 5.0, pl.p.y + 4.6, 25.0); return a.lerp(b, smoothstep(0.16, 0.50, u))
+func _intro(real: float) -> void:
+	var was := intro; intro = maxf(0.0, intro - real); var at := func(s: float) -> bool: return was > INTRO - s and intro <= INTRO - s
+	if at.call(1.35): sfx.play("roar", -5, 0.85); shake(0.45); sfx.play("charge", -14, 0.7)
+	if at.call(1.7): hud.say("IT IS AWAKE", Color("E88A42"))
+	if at.call(3.4): hud.say("BRING IT DOWN", Color("F2EBDD"))
+	if intro <= 0: sfx.play("go", -4)
+func skip() -> bool:
+	if intro <= 0: return false
+	intro = 0.0; hud.word_t = 9.0; place.road.seen_t = -1.0; sfx.play("go", -4); return true
 func match_over() -> bool: return score.max() >= NEED or close_k
 func online() -> bool: return room != null and met
 func restart() -> void:
@@ -185,6 +202,7 @@ func _result(win: int) -> void:
 func press(k: String) -> void: pressed[k] = true
 func _input(e: InputEvent) -> void:
 	if curtain > 0.5: return
+	if intro > 0 and menu.screen == "" and (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode not in [KEY_ESCAPE, KEY_P] or e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed or e is InputEventJoypadButton and e.pressed): skip()
 	if e is InputEventKey: pad = false; hud.touch = false
 	if e is InputEventMouseButton and not hud_big(): hud.touch = false
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M and menu.screen not in ["join", "keys"]: sfx.muted = not sfx.muted; return
@@ -215,9 +233,11 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventJoypadMotion and e.axis == JOY_AXIS_TRIGGER_RIGHT and e.axis_value < 0.3: seen["r2"] = false
 func _nothing() -> Dictionary: return {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}
 func _buttons() -> Dictionary:
+	if intro > 0: return _nothing()
+	if args.has("--walk"): var o := _nothing(); o.x = 1.0; var q := fmod(clock, 1.7); o.jump = q < 0.2; o.jump_p = o.jump and not walk_j; walk_j = o.jump; return o      # somebody who runs and jumps without looking: what happens to him?
 	if kind == "beast" and (auto or mode == "title"): return _nothing() if idle and boss.on else pilot.input(T.DT)
 	if demo: return demo.input(T.DT) if race.t >= 0 and not idle else _nothing()
-	if menu.screen != "" or mode != "play": pressed.clear(); return _nothing()
+	if menu.screen != "" or mode != "play" or intro > 0: pressed.clear(); return _nothing()
 	var k := func(a: Array) -> bool: return a.any(func(q): return Input.is_physical_key_pressed(q))
 	var x := float(k.call([KEY_D, KEY_RIGHT])) - float(k.call([KEY_A, KEY_LEFT])); var y := float(k.call([KEY_W, KEY_UP])) - float(k.call([KEY_S, KEY_DOWN]))
 	var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)); var dz: float = prefs.STICK[prefs.stick]; if j.length() > dz: j = j.normalized() * clampf((j.length() - dz) / (0.95 - dz), 0, 1); x = j.x; y = j.y
@@ -256,18 +276,28 @@ func _step() -> void:
 	if mode != "win" or boss.t < 0.1: pl.tick(_buttons(), T.DT)
 	else: pl.tick(_nothing(), T.DT)
 	boss.tick(T.DT); w.tick(T.DT); clank_t = maxf(0, clank_t - T.DT)
-	if mode == "play": if not pl.dead: clock += T.DT
-	if pl.ground: for k in w.checks.size(): if pl.p.x > w.checks[k].x and k > pl.check: pl.check = k; lost = ""; if w.j and k in [9, 11, 12] and pl.p.x < 110: _learn({9: "signal", 11: "press", 12: "wheel"}[k])
+	if mode == "play": if not pl.dead and intro <= 0: clock += T.DT
+	if pl.ground: for k in w.checks.size(): if pl.p.x > w.checks[k].x and k > pl.check: pl.check = k; prefs.reach(k); lost = ""; if w.j and k in [9, 11, 12] and pl.p.x < 110: _learn({9: "signal", 11: "press", 12: "wheel"}[k])
 	if pl.dead and pl.dead_t > T.RETRY and mode != "title": _again()
 	var ev := w.events; w.events = []; for e in ev: _event(e)
 	if mode == "play": for q in [["stagger", "saw_fall"], ["crash", "saw_wall"]]: if boss.st == q[0] and boss.t > 0.9 and boss.t < 0.9 + T.DT: _learn(q[1])
 	hint = ""; if mode == "title" and (boss.st == "die" and boss.t > 1.2 or pl.dead or pl.check < w.hall()) and not after.is_valid(): fade(attract)
 	if mode == "play":
 		if not prefs.lesson: for h in w.hints: if pl.p.x > h[0] and pl.p.x < h[1] and pl.p.x < 170: hint = h[2]
-		for h in w.hints: if h[2] in ["signal", "press", "wheel"] and prefs.known.get(h[2], 0) < 2: if pl.p.x > h[0] and pl.p.x < h[1]: hint = h[2]
+		var bar := coming(); if bar == "now" and bar_was != "now": sfx.play("ui", -6, 1.7)
+		bar_was = bar
+		if bar != "" and prefs.known.get("signal", 0) < 2: hint = bar
+		for h in w.hints: if h[2] in ["press", "wheel"] and prefs.known.get(h[2], 0) < 2: if pl.p.x > h[0] and pl.p.x < h[1]: hint = h[2]
 		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb"]: hint = "lost_" + lost
 		if boss.on: hint = "" if hud.word_t < 1.0 else _teach()
 		burn_t = burn_t + T.DT if boss.phase == 2 else 0.0
+## the next signal on the train: "low", "high" or nothing
+const NOW := 0.55      # who presses a quarter of a second after the word is over the bar when it comes
+func coming() -> String:
+	if w.j == null or not w.j.riding() or pl.dead: return ""
+	var near := 1.25; var k := ""
+	for q in w.j.arms(): var s: float = (q[0].position.x - pl.p.x) / maxf(4.0, w.j.V * maxf(0.3, w.j.fast()) + pl.v.x); if s > -0.05 and s < near: near = s; k = q[1]
+	return "now" if k == "low" and near < NOW else k
 ## one thing at a time, when it can be used, and never again once he has done it twice
 func _teach() -> String:
 	var k := prefs.known; var new := func(q: String, n := 2) -> bool: return k.get(q, 0) < n
@@ -363,7 +393,7 @@ func _his_thread() -> void:      # over the line there are no events, only where
 	if _his_had and not has: _his_event({"type": "let_go", "p": q.p})
 	_his_had = has
 ## how well it was done: being hurt costs most, then time; using few of the blows costs a little
-func rank() -> String: var bad := hurts * 1.0 + pl.deaths * 4.0 + maxf(0, clock - (55.0 if from > 0 else 180.0)) / 12.0 + maxf(0, 9 - used.size()) * 0.5; return "S" if bad < 1.5 else "A" if bad < 4 else "B" if bad < 8 else "C"
+func rank() -> String: var bad := hurts * 1.0 + pl.deaths * 4.0 + pl.falls * 1.0 + maxf(0, clock - (55.0 if from > 0 else 180.0)) / 12.0 + maxf(0, 9 - used.size()) * 0.5; return "S" if bad < 1.5 else "A" if bad < 4 else "B" if bad < 8 else "C"
 func shake(k: float, dir := Vector2.ZERO) -> void: trauma = minf(1.0, trauma + k); push += dir
 
 func _event(e: Dictionary) -> void:
@@ -393,6 +423,7 @@ func _event(e: Dictionary) -> void:
 		"press_hold": var d := absf(p.x - pl.p.x); if d < 18: sfx.play("stomp", -4 - d * 0.5, 0.85); shake(clampf(0.34 - d * 0.03, 0, 0.3)); for sx in [-1.0, 1.0]: bits.dust(p + Vector2(sx * e.w * 0.5, 0.2), 5, 5, 0.9)
 		"fire_up": sfx.play("roar", -8, 0.6); sfx.play("fizz", 0, 0.6); shake(0.5); hud.pop(Vector3(pl.p.x, pl.p.y + 4.6, 1), "IT CLIMBS", Color("E88A42"), 54)
 		"rest": sfx.play("glint", -6); bits.ring(p, 2.0, Color("FFD29A"), 0.4, 0.08)
+		"held": sfx.play("catch", -4); sfx.play("zip", -9, 0.9); thread.caught(); bits.ring(e.a.p, 1.5, Color(0.39, 0.96, 1.0), 0.22, 0.07); hud.pop(Vector3(e.p.x, e.p.y + 2.6, 1), "OVER YOU GO" if e.over else "GOT YOU", Color("64F5FF"), 34)
 		"wound": sfx.play("wound", -7); bits.ring(p, 1.5, Color("FFD35C"), 0.2, 0.1); weaver.squash = 0.12
 		"guard":
 			sfx.play("guard", -1); sfx.play("heavy", -7, 1.2); stop = 0.10; slow = 0.55; shake(0.45, Vector2(-pl.face * 0.35, 0)); bits.flash(p, 3.4, Color("FFD35C")); bits.ring(p, 2.8, Color("FFD35C"), 0.28, 0.14); bits.sparks(p, Vector2(-pl.face, 0.6), 22, 18); marks.light(p, Color(1.0, 0.85, 0.5), 5.0, 0.24); hud.pop(Vector3(p.x - pl.face * 2.0, p.y + 1.0, 1), "PARRY", Color("FFD35C"), 44); weaver.squash = -0.15; used["guard"] = true; _learn("guard")
@@ -440,7 +471,7 @@ func _event(e: Dictionary) -> void:
 		"boss_die":
 			sfx.play("boom", 0); sfx.play("roar", -4, 0.7); stop = 0.22; slow = 0.22; shake(1.0); place.struck(1.0, p.x); place.act = 3; marks.light(p, Color(1.0, 0.75, 0.45), 9.0, 0.6); marks.debris(p, 26, 17, Color(0.24, 0.18, 0.16), 1.0, Vector2.ZERO, 0.5); _grit(8); for i in 5: bits.bits(p + Vector2(randf() - 0.5, randf()) * 3, 14, 17)
 			bits.sparks(p, Vector2.ZERO, 40, 24); bits.dust(p, 26, 9, 2.6); bits.ring(p, 13, Color(0.9, 0.62, 0.32), 0.8, 0.03); bits.flash(p, 7, Color(1, 0.85, 0.6), 0.16); if mode == "title": return
-			mode = "win"; win_t = -1.6; final_t = 1.7; new_best = best() <= 0 or clock < best(); if new_best: prefs.set("best" if from == 0 else "best_b", clock); prefs.write()
+			mode = "win"; win_t = -1.6; final_t = 1.7; new_best = best() == 0 or clock < best(); prefs.far = 0; prefs.write(); if new_best: prefs.set("best" if from == 0 else "best_b", clock); prefs.write()
 ## what each blow looks and sounds like: how wide it opens, how thick, how long it stays
 const CUT := {"lash": [2.3, 0.30, 0, 0, 1.12], "twin": [2.3, 0.30, 1, 0, 1.24], "cross": [2.7, 0.42, 0, 1, 0.92], "heavy": [3.0, 0.62, 0, 0, 0.66], "rise": [2.6, 0.40, 1, 0, 1.0], "air": [2.6, 0.32, 0, 0, 1.18], "orbit": [5.6, 0.26, 0, 0, 0.95], "bounce": [1.3, 0.55, 0, 0, 0.85], "grapple": [1.6, 0.5, 1, 0, 0.9], "sling": [1.5, 0.7, 0, 0, 0.6], "counter": [2.4, 0.55, 1, 1, 0.8]}
 func _swung(e: Dictionary, p: Vector2, tone: Color) -> void:
@@ -480,10 +511,12 @@ func _breathe(dt: float) -> void:
 func _want() -> Vector3:
 	if mode == "title" and kind == "beast": var pa := get_viewport().get_visible_rect().size.aspect(); return Vector3(203.0 + sin(started * 0.13) * 0.35 - maxf(0, pa - 1.78) * 1.6, 7.7 + sin(started * 0.17) * 0.12, 15.6)
 	if mode == "win" and kind == "beast": var half := 18.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.x, w.ARENA.position.x + half - 5, w.ARENA.end.x - half + 5), w.ARENA.position.y + 3.3, 18.0)
-	var p := pl.p; var x := p.x + clampf(pl.v.x * 0.24, -5.5, 5.5) + pl.face * 1.3; var y := p.y + 2.3 + clampf(pl.v.y * 0.05, -1.6, 0.8); var z := 18.6 + clampf(pl.speed() - 10, 0, 16) * 0.16; if pl.a and not pl.a.foe: x = lerpf(x, pl.a.p.x, 0.3); y = lerpf(y, pl.a.p.y - 4.0, 0.35); z += 1.4
+	var p := pl.p; var x := p.x + lead; var y := p.y + 2.3 + clampf(pl.v.y * 0.05, -1.6, 0.8); var z := 18.6 + clampf(pl.speed() - 10, 0, 16) * 0.16; if pl.a and not pl.a.foe: x = lerpf(x, pl.a.p.x, 0.3); y = lerpf(y, pl.a.p.y - 4.0, 0.35); z += 1.4
 	elif pl.aim and pl.aim.zip: y = lerpf(y, pl.aim.p.y - 5.0, 0.5); z += 1.5
-	if w.j and p.x < 104 and p.x > -298: var on_train: bool = w.j.riding(); var far := 1.0 if on_train else 0.55; z = maxf(z, 19.5 + 6.5 * far); if on_train: var hu: Array = w.j.hunter(); var close := smoothstep(26.0, 15.0, p.x - hu[1]) if hu[0] else 0.0; z += 1.5 + 2.5 * close - (2.5 if hud.touch else 0.0); x = p.x + lerpf(3.4 if hu[0] else 4.4, -1.0, close); y = maxf(p.y + 1.6, w.j.TOP + 2.6)
+	if w.j and p.x < 104 and p.x > -298: var on_train: bool = w.j.riding(); var far := 1.0 if on_train else 0.55; z = maxf(z, 19.5 + 6.5 * far); if on_train: var hu: Array = w.j.hunter(); var close := smoothstep(26.0, 15.0, p.x - hu[1]) if hu[0] else 0.0; z += 1.5 + 2.5 * close - (5.0 if hud.touch else 0.0); x = p.x + lerpf(3.4 if hu[0] else 4.4, -1.0, close); y = maxf(p.y + 1.6, w.j.TOP + 2.6)
 	if hud.touch and mode == "play": y -= 1.3      # the thumbs cover the lower right corner: what matters stays above it
+	if w.j and p.x < 176 and mode == "play" and (pl.a or pl.aim):      # what he hangs on, or can take next, belongs in the picture
+		var q: Vector2 = (pl.a if pl.a else pl.aim).p; var need := q.y + 1.3 - z * tan(deg_to_rad(18)); if need > y: var up := minf(need, maxf(y, p.y + z * 0.10)); z += clampf((need - up) / tan(deg_to_rad(18)), 0, 4.5); y = up
 	if kind == "race":
 		x += 1.6; z += 1.6; var d: float = race.lanes[1].pl.p.x - p.x; if absf(d) < 17 and race.lanes[1].time < 0: z += 2.2 * smoothstep(17, 6, absf(d)); x += clampf(d, -5, 5) * 0.22      # both in the picture while they are near
 		if mode == "title": y -= 1.2; z += 3
@@ -524,7 +557,7 @@ func _thread_of(y, body, who, at: Vector2, dt: float, tone: Color, aim) -> float
 	y.tick(dt, w.time, Vector2(body.hand.x, body.hand.y), held, slack, ten, tone, aim); return ten
 ## the beast in its hall, or wherever the journey shows it
 func _beast(dt: float, f: float) -> void:
-	var h = place.road.hunter(dt, pl.p) if place.road and not boss.on and pl.p.x < 100 and mode == "play" else null; beast.deep = place.road.deep if h else 0.0; beast.size = 1.7 if h and beast.deep < -20 else 1.0
+	var h = place.road.hunter(dt, pl.p) if place.road and not boss.on and (pl.p.x < 100) and mode == "play" else null; beast.deep = place.road.deep if h else 0.0; beast.size = 1.7 if h and beast.deep < -20 else 1.0
 	if h: beast.tick(dt, w.time, h, h.x, [], [], f)
 	else: beast.tick(dt, w.time, boss, lerpf(boss.px, boss.x, f), boss.waves, boss.bolts, f)
 func _show(real: float, dt: float, f: float) -> void:
@@ -549,7 +582,9 @@ func _show(real: float, dt: float, f: float) -> void:
 	var loud := 0.0 if paused else 0.4 if mode == "title" else 1.0; sfx.far = -14.0 if mode == "title" else 0.0
 	sfx.level("gale", maxf(clampf((pl.speed() - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + pl.speed() * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6)); sfx.level("place", 0.20, real)
 	# the camera: soft, a little ahead of him, never shaking so much that he cannot be read
-	_mag(real); var to := _want(); var gap := Vector2(to.x - cp.x, to.y - cp.y); to.x = cp.x + signf(gap.x) * maxf(0, absf(gap.x) - 0.15); to.y = cp.y + signf(gap.y) * maxf(0, absf(gap.y) - 0.30)      # small steps do not move the eye
+	if mode != "title" and not paused: lead = lerpf(lead, clampf(pl.v.x * 0.24, -5.5, 5.5) + pl.face * 1.3, 1 - exp(-real * 3.2))      # looking ahead goes softer than following: a short step back does not swing the whole town
+	if intro > 0 and not paused and curtain <= 0: _intro(real)
+	_mag(real); var to := _open() if intro > 0 else _want(); var gap := Vector2(to.x - cp.x, to.y - cp.y); to.x = cp.x + signf(gap.x) * maxf(0, absf(gap.x) - 0.15); to.y = cp.y + signf(gap.y) * maxf(0, absf(gap.y) - 0.30)      # small steps do not move the eye
 	var k := 1 - exp(-real * (6.5 if arena_k < 0.5 else 5.0)); if paused: k = 0
 	cp.x = lerpf(cp.x, to.x, k); cp.y = lerpf(cp.y, to.y, 1 - exp(-real * 5.0) if not paused else 0.0); cp.z = lerpf(cp.z, to.z, 1 - exp(-real * 2.6)); trauma = maxf(0, trauma - real * 1.9); push = push.lerp(Vector2.ZERO, 1 - exp(-13 * real)); var amp: float = prefs.shake / 8.0 * (0.3 if mode == "title" else 1.0); var s := trauma * trauma * 0.5 * amp; var tt := started * 31
 	cam.position = cp + Vector3(sin(tt * 1.1) * s + push.x * amp, cos(tt * 1.37) * s + push.y * amp, 0); cam.rotation = Vector3(-0.035, 0, sin(tt * 0.9) * s * 0.018)

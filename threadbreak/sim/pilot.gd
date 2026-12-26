@@ -12,7 +12,7 @@ var hold := false
 var last := {}
 var hop := 0.0
 var rng := RandomNumberGenerator.new()
-var zipd := 0.0
+var zipd := 0.0; var held_t := 0.0
 var cd := 0.0; var slackt := 0.0
 func input(dt: float) -> Dictionary:
 	hop = maxf(0, hop - dt); cd = maxf(0, cd - dt); zipd = maxf(0, zipd - dt)
@@ -31,6 +31,7 @@ func _run(i: Dictionary) -> void:
 	if pl.ground:
 		var front: float = w.floor_under(p.x + pl.v.x * 0.07 + 0.5, p.y - T.HY + 0.6)
 		if front < p.y - T.HY - 1.0: hop = 0.28
+		held_t = held_t + T.DT if last.get("jump", false) else 0.0; if held_t > 0.5: hop = 0.0      # held against a wall it does nothing: let go and press again
 		if w.solid_at(Vector2(p.x + 0.9, p.y - 0.3)) and cd <= 0: hop = 0.3; cd = 0.45
 	i.jump = hop > 0
 	if p.x > 98 and p.x < 104.5 and p.y < 13.7:      # the slingshot

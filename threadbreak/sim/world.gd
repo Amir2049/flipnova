@@ -17,6 +17,7 @@ var pieces := []               # [x from, name]: what a generated way is made of
 var fires := []                 # {x0,x1,y,t}
 var trap := {}                 # {x,y,t}: a thread strung low over the floor, one at a time
 var finish := INF; var x_end := 236.0; var arena := true      # a race: where it is won, how long the place is, whether the beast lives here
+var step := T.STEP; var coyote := T.COYOTE      # how kind an edge is: the way in is kinder than the race
 var j: Journey = null; var me = null      # the journey to the beast, and who is on it
 const ARENA := Rect2(172, 4, 46, 17)
 

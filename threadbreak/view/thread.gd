@@ -1,10 +1,11 @@
 extends MeshInstance3D
 # The thread itself. Four layers, all measured in points of the picture and not in metres, so that it is the same thread near and far: a dark edge (it can be read in front of a lamp and with the soft light switched off), a halo, a bright core, and pulses that run from the hand to the ring while it pulls.
 # It tells him how things stand without a number: a lazy curve when slack, straight and humming when it pulls; cyan, then white, then gold with every blow he lands without touching the floor.
+const Kit := preload("res://view/kit.gd")
 var im := ArrayMesh.new(); var bag := {}; var light := StandardMaterial3D.new(); var edge := StandardMaterial3D.new()
 var shake := 0.0; var burst := []; var born := 0.0; var px := 0.013; var run := 0.0
 func _mat(m: StandardMaterial3D, add: bool, order: int) -> void: m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; m.disable_fog = true; m.render_priority = order; m.disable_receive_shadows = true
-func _ready() -> void: mesh = im; _mat(edge, false, 3); _mat(light, true, 4); cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(900, 260, 20))
+func _ready() -> void: mesh = im; _mat(edge, false, 3); _mat(light, true, 4); cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = Kit.EVERYWHERE
 static func tone(n: int) -> Color: return Color("64F5FF").lerp(Color("F2EBDD"), clampf(n / 3.0, 0, 1)).lerp(Color("FFD35C"), clampf((n - 2) / 3.0, 0, 1))
 func caught() -> void: shake = 1.0; born = 0.0; run = 0.0
 func snap(a: Vector2, b: Vector2, c: Color) -> void: if a.distance_to(b) > 0.5: burst.append({"a": a, "b": b, "c": c, "t": 0.0})

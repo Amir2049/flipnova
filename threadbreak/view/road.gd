@@ -100,7 +100,7 @@ func _works() -> void:
 	for wh in j.wheels:
 		var c: Node3D = place._cog(Vector3(wh.c.x, wh.c.y, -3.4), wh.r - 1.3, 22, place.brass); var k := Kit.new(); for i in wh.plates.size(): var a: float = i * TAU / wh.plates.size(); k.beam(Vector3.ZERO, Vector3(cos(a), sin(a), 0) * wh.r, 0.26, iron)
 		k.done(c, false); kit.add(kit.box(0.7, 40, 0.9), Vector3(wh.c.x, wh.c.y - 20.4, -5.2), dark); var ps := []
-		for s in wh.plates: var n := _node(Vector3.ZERO); k.add(k.box(2.5, 0.34, 4.2), Vector3(0, 0.03, -1.1), iron); k.add(k.box(2.5, 0.09, 0.06), Vector3(0, 0.13, 1.03), Kit.lamp(Color("FFD29A"), 1.3)); k.add(k.box(0.5, 0.7, 0.5), Vector3(0, -0.4, -2.8), dark); k.done(n); ps.append(n)
+		for s in wh.plates: var n := _node(Vector3.ZERO); k.add(k.box(j.PLATE * 2, 0.34, 4.2), Vector3(0, 0.03, -1.1), iron); k.add(k.box(j.PLATE * 2, 0.09, 0.06), Vector3(0, 0.13, 1.03), Kit.lamp(Color("FFD29A"), 1.3)); k.add(k.box(0.5, 0.7, 0.5), Vector3(0, -0.4, -2.8), dark); k.done(n); ps.append(n)
 		cogs.append([c, ps])
 func _furnace() -> void:
 	var ports := Kit.lamp(Color(1.0, 0.36, 0.10), 0.5)
@@ -144,6 +144,7 @@ func hunter(dt: float, me: Vector2):
 		beast.y = j.TOP - 3.0; beast.x = bx; beast.vx = 9.0 + (bx - was) / maxf(dt, 0.001) * 0.5; var st := "charge" if bite else "chase"; if st != beast.st: beast.st = st; beast.t = 0.0
 		return beast
 	out = false; if me.x > -288 and me.x < -236: seen_t = maxf(0.0, seen_t) + dt
+	elif seen_t >= 0 and me.x < -600: seen_t += dt      # the first look at it: main.gd starts it
 	elif me.x < -300: seen_t = -1.0
 	if seen_t < 0 or seen_t > 8.0 or me.x > -200: return null
 	deep = -45.0; beast.y = place.town.position.y - 10.5; beast.vx = 14.0; beast.x = place.town.position.x - 60.0 + seen_t * 14.0; if beast.st != "chase": beast.st = "chase"; beast.t = 0.0

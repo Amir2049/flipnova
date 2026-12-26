@@ -24,6 +24,7 @@ func go_back() -> void:
 func tell(s: String) -> void: note = s; note_t = 3.5
 
 # ------------------------------------------------------------------ what hangs where
+const WHERE := ["THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE LEDGE", "THE TRAIN", "THE TRAIN", "THE YARD", "THE WHEELS", "THE FURNACE", "THE GATE", "THE GATE", "THE BEAST"]
 func _put(id: String, label: String, r: Rect2, o := {}) -> void: var d := {"id": id, "label": label, "r": r, "sub": "", "hero": false, "kind": "tag", "size": 40.0, "rope": 22.0}; d.merge(o, true); items.append(d)
 func _col(l: Array, y: float, w := 420.0, h := 74.0, gap := 18.0) -> void:
 	var x := size.x / 2 - w * u / 2; var top := items.size(); for q in l: _put(q[0], q[1], Rect2(x, y, w * u, h * u), q[2] if q.size() > 2 else {}); y += (h + gap) * u
@@ -38,8 +39,9 @@ func _lay() -> void:
 				_put("solo" if first else "friend", "RACE" if first else "RACE A FRIEND", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 62.0, "rope": 760.0}); y += 122 * u
 				_put("friend" if first else "solo", "WITH A FRIEND" if first else "RACE A BOT", Rect2(cx - 250 * u, y, 240 * u, 70 * u), {"size": 34.0}); _put("beast", "THE BEAST", Rect2(cx + 10 * u, y, 240 * u, 70 * u), {"size": 34.0})
 			else:      # one button, on the left: the beast has the right side of the picture. Who has been in the hall can go straight back to it
-				cx = _mid(); _put("play", "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0, "rope": 760.0}); y += 122 * u
-				if P.lesson: _put("hall", "STRAIGHT TO THE BEAST", Rect2(cx - 190 * u, y, 380 * u, 70 * u), {"size": 34.0})
+				cx = _mid(); var on: bool = P.far >= 3; _put("on" if on else "play", "GO ON" if on else "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0 if not on else 54.0, "rope": 760.0, "sub": WHERE[P.far] if on else ""}); y += 122 * u
+				if on: _put("play", "FROM THE START", Rect2(cx - 215 * u, y, 210 * u, 66 * u), {"size": 28.0}); _put("hall", "THE BEAST", Rect2(cx + 5 * u, y, 210 * u, 66 * u), {"size": 28.0})
+				else: _put("hall", "STRAIGHT TO THE BEAST", Rect2(cx - 190 * u, y, 380 * u, 66 * u), {"size": 32.0})
 			_put("set", "", Rect2(s.x - 100 * u - m.hud.inset.y, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
 		"levels":
 			var l := []; for k in ["easy", "normal", "hard"]: l.append(["lv_" + k, k.to_upper(), {"sub": "WON %d" % P.wins.get(k, 0), "hero": k == P.level}])
@@ -150,6 +152,7 @@ func act(id: String) -> void:
 		"friend": open("friend")
 		"beast": m.beast_now(m.from)
 		"play": m.beast_now(0)
+		"on": m.beast_now(P.far)
 		"hall": m.beast_now(15)
 		"look": P.look = (P.look + 1) % 5; P.write(); m.dress()
 		"open": m.open_room("")

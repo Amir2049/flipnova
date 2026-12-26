@@ -45,7 +45,12 @@ func finger(id: int, at: Vector2, on: bool, moved: bool) -> void:
 		if id == stick_f: stick_f = -1; stick = Vector2.ZERO
 	elif id == stick_f:
 		var r := 78.0 * size.y / 720.0; var d := at - stick_at; if d.length() > r: stick_at = at - d.normalized() * r; d = d.normalized() * r
-		stick = d / r; stick.y = -stick.y; if stick.length() < 0.18: stick = Vector2.ZERO
+		stick = even(d / r)
+## a thumb never moves quite level: what is nearly level is level, and full speed comes before the edge
+static func even(q: Vector2) -> Vector2:
+	var l := q.length(); if l < 0.18: return Vector2.ZERO
+	var o := Vector2(q.x, -q.y) / l * minf(1.0, l * 1.3); if absf(o.y) < absf(o.x) * 0.62: o = Vector2(signf(o.x) * o.length(), 0)
+	return o
 func _text(f: Font, at: Vector2, t: String, s: float, c: Color, center := true) -> void:
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; var p := at - Vector2(w / 2 if center else 0.0, 0); draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), int(s * 0.22), Color(0.01, 0.02, 0.03, 0.65 * c.a)); draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
 func _process(dt: float) -> void:
@@ -66,6 +71,7 @@ func _body() -> void:
 	layout(); var s := size; var u := s.y / 720.0; var cy := Color(0.55, 0.93, 1.0)
 	if hurt > 0 and m.prefs.flash: for i in 5: draw_rect(Rect2(Vector2.ONE * i * 14 * u, s - Vector2.ONE * i * 28 * u), Color(1, 0.12, 0.05, hurt * 0.16 * (1 - i / 5.0)), false, 15 * u)
 	if m.mode == "title": return
+	if m.intro > 0: _film(s, u); return
 	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; _text(bebas, p - Vector2(0, 34 * u * sqrt(q.k)), q.t, q.s * u * (1.0 + 0.35 * maxf(0, 1 - q.k * 9)), Color(q.c.r, q.c.g, q.c.b, a))
 	if m.kind == "race": _race(s, u)
 	else: _fight(s, u, cy)
@@ -88,11 +94,25 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 		var bal: float = m.boss.stg / m.boss.N.full; var down: bool = m.boss.st == "stagger"; if down: bal = 1.0 - m.boss.t / m.boss.N.down      # its balance: when this is full it falls
 		var y2 := y + 24 * u; var w2 := w * 0.72; var x2 := (s.x - w2) / 2; draw_line(Vector2(x2, y2), Vector2(x2 + w2, y2), Color(0.02, 0.04, 0.06, 0.8), 9 * u); if bal > 0.01: var full: bool = down or bal > 0.8 and fmod(Time.get_ticks_msec() * 0.001, 0.2) < 0.1; draw_line(Vector2(s.x / 2 - w2 / 2 * bal, y2), Vector2(s.x / 2 + w2 / 2 * bal, y2), Color.WHITE if full else Color("FFD35C") if m.boss.tough <= 0 else Color("8C8468"), 5 * u)
 		_text(raj, Vector2(s.x / 2, y - 14 * u), "THE STAMPEDE", 20 * u, Color("F2EBDD"))
+	_bar(s, u)
 	if m.boss.on:      # he is outside the picture: an arrow where he will come from
 		var q: Vector2 = m.cam.unproject_position(Vector3(m.boss.x, m.boss.y + 2, 0)) * s / Vector2(m.get_viewport().get_visible_rect().size); var side := -1.0 if q.x < -40 * u else 1.0 if q.x > s.x + 40 * u else 0.0
 		if side != 0: var hot: bool = m.boss.st in ["tell_charge", "charge"]; var a2 := 0.55 + 0.45 * sin(Time.get_ticks_msec() * (0.03 if hot else 0.008)); var c2 := Vector2((s.x if side > 0 else 0.0) - side * 34 * u, clampf(q.y, 120 * u, s.y - 330 * u)); draw_colored_polygon(PackedVector2Array([c2 + Vector2(side * 24, 0) * u, c2 + Vector2(-side * 14, -26) * u, c2 + Vector2(-side * 14, 26) * u]), Color(1, 0.3, 0.12, a2 if hot else a2 * 0.6))
 	_text(raj, Vector2(s.x - 196 * u - inset.y, 57 * u), clock(m.clock), 26 * u, Color(0.95, 0.92, 0.87, 0.9), false)
 	if m.mode == "win": _win(s, u)
+## the first look: two dark bands, nothing else over the picture
+func _film(s: Vector2, u: float) -> void:
+	var h := 62 * u; for y in [0.0, s.y - h]: draw_rect(Rect2(0, y, s.x, h), Color(0.01, 0.02, 0.03))
+	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.30), word, 78 * u, Color(word_c.r, word_c.g, word_c.b, a))
+	_text(raj, Vector2(s.x - 150 * u - inset.y, s.y - 22 * u), "TAP TO SKIP" if touch else "ANY KEY: SKIP", 20 * u, Color(1, 1, 1, 0.45))
+## a bar comes from the right: where it will sweep, before it is in the picture
+func _bar(s: Vector2, u: float) -> void:
+	var k: String = m.coming(); if k == "" or m.pl == null: return
+	var h: float = m.w.j.TOP + (2.4 if k == "high" else 0.7); var y: float = on_screen(Vector3(m.pl.p.x, h, 0)).y; var on := 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.03); var red := Color(1.0, 0.29, 0.22, on); var x := s.x - 24 * u - inset.y
+	for i in 3: var c := Vector2(x - i * 34 * u, y); draw_polyline(PackedVector2Array([c + Vector2(12, -20) * u, c + Vector2(-8, 0) * u, c + Vector2(12, 20) * u]), Color(red.r, red.g, red.b, on * (1.0 - i * 0.28)), 9 * u, true)
+	var me := on_screen(Vector3(m.pl.p.x, m.pl.p.y + 2.1, 0)); var d := 1.0 if k == "high" else -1.0; if k == "low": on = 0.28
+	if k == "now": me.y -= 6 * u
+	for i in 2: var c := me + Vector2(0, -d * i * 18 * u); draw_polyline(PackedVector2Array([c + Vector2(-17, -9 * d) * u, c + Vector2(0, 9 * d) * u, c + Vector2(17, -9 * d) * u]), Color(1.0, 0.83, 0.36, on), 6 * u, true)
 func _say(s: Vector2, u: float, cy: Color) -> void:
 	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, (84 + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
@@ -148,7 +168,7 @@ func _win(s: Vector2, u: float) -> void:
 	_text(raj, Vector2(s.x / 2, s.y * 0.39), ("NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     BEST FLOW  x%d     MOVES  %d OF %d" % [m.pl.deaths, m.chain, m.used.size(), m.K.NAME.size()], 26 * u, Color(0.6, 0.93, 1.0, k))
 	_text(bebas, Vector2(s.x / 2 + 190 * u, s.y * 0.325), m.rank(), 92 * u, Color(1, 0.83, 0.36, k))
 func _thumbs(u: float) -> void:
-	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread"}.get(m.hint, "")
+	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread"}.get(m.hint, "")
 	for k in btn:
 		if k == "hit" and m.kind == "race": continue
 		var b = btn[k]; var on: bool = down.get(k, false); var ready := true; var c := Color(0.62, 0.92, 1.0)

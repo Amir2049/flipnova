@@ -6,23 +6,28 @@ extends RefCounted
 const V := 18.0; const RAMP := 2.5; const RIDE := 27.0; const SOON := 4.0; const TOP := -60.0
 const CARS := [[-189.0, -171.4, 9.0], [-168.0, -150.4, 13.0], [-147.0, -129.4, 17.0], [-126.0, -114.0, 21.0], [-100.0, -83.2, 24.8], [-80.0, -65.4, 99.0], [-62.0, -50.0, 99.0]]      # from, to, when the beast has it
 const WARN := 1.4
-const REST := [7, 10, 12, 14]      # places where nothing happens: his hearts come back
+const REST := [7, 9, 10, 12, 14]      # places where nothing happens: his hearts come back
 const MID := 15.6                # the second place to go on from: the ride at this moment
 ## signals: when it reaches which place on the train, and whether it sweeps low (jump) or high (stay down)
 const ARMS := [[4.6, -180.0, "low"], [6.6, -176.0, "low"], [9.6, -160.0, "low"], [11.2, -157.0, "high"], [13.4, -140.0, "low"], [14.4, -138.0, "low"], [16.6, -121.0, "high"], [20.0, -93.0, "low"], [21.4, -92.0, "high"], [23.6, -74.0, "low"]]
-const LOW := [0.0, 0.95]; const HIGH := [1.95, 5.2]; const THIN := 0.5
+const LOW := [0.0, 0.95]; const HIGH := [1.95, 5.2]; const THIN := 0.5; const PLATE := 1.6
 const PRESS := {"tell": 0.55, "down": 0.10, "hold": 0.40, "up": 0.8, "tall": 3.4}
 const FIRE := [2.6, 5.4, 0.22]; const FAR := 12.0      # m/s at first, at most, more every second; it never stays further below him than this
 var w
 var t := -1.0                    # the ride: -1 = has not left
 var end := RIDE                  # when it stands in the yard: sooner for who is at the front sooner
 var cars := []; var yard: Array = []; var station: Array = []
+var nests := []                  # balconies between the wheels: once there he does not lose them again
 var presses := []                # {x0, x1, y, every, at, k, st}: k = 0 up .. 1 down
 var wheels := []                 # {c, r, sp, a, plates}
 var fire := {}                   # {x0, x1, y, from, top, v}
+const HOLD := 3.0; const LIFT_T := 0.55; const CARRY := 3      # so far below everything he could still land on, the thread takes him back, in this time; so many falls into the same gap and it carries him over
+const HELP := 16.0
+var help_t := 0.0; var help_n := 0
 var arrived := false; var down := false; var rested := -1
 
 func build() -> void:
+	w.step = 0.75; w.coyote = 0.16
 	# --- the roofs. A jump carries 5.9 m, one thread 24 m: what must be crossed is at most 0.7 of that
 	w.box(-660, -657, -48, -10); w.box(-657, -600, -48, -36); w.box(-625, -621.5, -36, -34.7); w.box(-597, -575, -48, -36); w.box(-571, -555, -48, -34.6)
 	w.box(-555, -541, -48, -38.2); w.anchor(-547.5, -26);      # the first thread hangs over a terrace: who falls climbs out and tries again
@@ -43,7 +48,8 @@ func build() -> void:
 	yard = [w.box(-48, 30, -70, TOP)]
 	for q in [[1.0, 5.0, 2.7, 0.0], [11.0, 15.0, 2.7, 0.0], [18.5, 22.5, 2.7, 1.35]]: presses.append({"x0": q[0], "x1": q[1], "y": TOP, "every": q[2], "at": q[3], "k": 0.0, "st": "up"})
 	w.box(30, 46, -70, TOP - 2.3); w.box(46, 88, -70, TOP)
-	_wheel(38, TOP + 2.6, 4.2, -0.55, 6); _wheel(60, -54.4, 5.6, -0.62, 6); _wheel(70.6, -46.0, 5.6, -0.66, 6); _wheel(81, -37.4, 5.0, -0.70, 6)
+	_wheel(38, TOP + 2.6, 4.2, -0.48, 6); _wheel(60, -54.4, 5.6, -0.50, 6); _wheel(70.6, -46.0, 5.6, -0.54, 6); _wheel(81, -37.4, 5.0, -0.58, 6)
+	nests = [w.box(61.6, 66.2, -50.0, -49.6, "thin"), w.box(72.6, 77.2, -41.6, -41.2, "thin")]
 	for q in [[65.5, -50.2], [75.8, -40.4], [84.6, -28.0]]: w.anchor(q[0], q[1])             # the short way for those who can
 	# --- the furnace
 	w.box(88, 104, -70, -32); w.box(86, 88, -26.5, 26); w.box(104, 122, -70, 13)
@@ -58,13 +64,28 @@ func build() -> void:
 
 func _wheel(x: float, y: float, r: float, sp: float, n: int) -> void:
 	var k := {"c": Vector2(x, y), "r": r, "sp": sp, "a": 0.0, "plates": []}; wheels.append(k)
-	for i in n: k.plates.append(w.box(x - 1.25, x + 1.25, y - 0.4, y, "thin"))
+	for i in n: k.plates.append(w.box(x - PLATE, x + PLATE, y - 0.4, y, "thin"))
 func _turn(k: Dictionary, dt: float) -> void:
 	k.a += k.sp * dt
 	for i in k.plates.size():
-		var s = k.plates[i]; var a: float = k.a + i * TAU / k.plates.size(); var at: Vector2 = k.c + Vector2(cos(a), sin(a)) * k.r - Vector2(1.25, 0.4); s.d = at - s.r.position if dt > 0 else Vector2.ZERO; s.r.position = at
+		var s = k.plates[i]; var a: float = k.a + i * TAU / k.plates.size(); var at: Vector2 = k.c + Vector2(cos(a), sin(a)) * k.r - Vector2(PLATE, 0.4); s.d = at - s.r.position if dt > 0 else Vector2.ZERO; s.r.position = at
 ## how deep he may fall at x before he is lost
 func low(x: float) -> float: return -50.0 if x < -300 else -56.0 if x < -240 else -76.0 if x > -48 and x < 104 else -67.0 if x < -48 else -11.0
+## is he lost? Deeper than anything near that he could still land on
+func lost(p: Vector2, from) -> bool:
+	if from in nests: return p.x > from.r.position.x - 9 and p.x < 88 and p.y < from.r.end.y - 4.5
+	var least := INF
+	for s in w.solids: if s.on and s.kind != "thin" and s.r.end.x > p.x - 20 and s.r.position.x < p.x + 24 and s.r.end.y > low(p.x): least = minf(least, s.r.end.y)
+	return least < INF and p.y < least - HOLD
+## where the thread puts him down: the place he left, or the next one if that has gone or if he has fallen here too often
+func put(from, x: float, over: bool) -> Vector2:
+	var best = null
+	if from != null and from.on and not over and not _going(from): best = from
+	else:
+		for s in w.solids: if s.on and s.kind in ["solid", "car"] and s.r.size.x > 5 and s.r.end.x > x + 1.5 and absf(s.r.end.y - (from.r.end.y if from != null else TOP)) < 12 and not _going(s) and (best == null or s.r.position.x < best.r.position.x): best = s
+	if best == null: return Vector2.INF
+	var m: float = minf(1.4, best.r.size.x / 2); return Vector2(clampf(x, best.r.position.x + m, best.r.end.x - m), best.r.end.y)
+func _going(s) -> bool: var i := cars.find(s); return i >= 0 and CARS[i][2] - t < 1.6 and not arrived
 ## how far the train has gone after u seconds
 func gone(u: float) -> float:
 	var a := clampf(u, 0, RAMP); var b := clampf(u - RAMP, 0, end - 2 * RAMP); var c := clampf(u - end + RAMP, 0, RAMP); return V * (a * a / RAMP / 2 + b + c - c * c / RAMP / 2)
@@ -98,7 +119,13 @@ func again(k: int) -> void:
 func tick(dt: float, pl) -> void:
 	for k in wheels: _turn(k, dt)
 	if pl.check in REST and pl.check > rested: rested = pl.check; if pl.hearts < 4: pl.hearts = 4; w.emit("rest", {"p": pl.p})
-	_presses(pl); _train(dt, pl); _burn(dt, pl)
+	_presses(pl); _train(dt, pl); _burn(dt, pl); _help(dt, pl)
+## whoever cannot get up the wheels is not kept there: after HELP seconds without a step forward the thread takes him one balcony up
+func _help(dt: float, pl) -> void:
+	if pl.p.x < 30 or pl.p.x > 87.5 or pl.p.y > -31 or pl.dead: help_t = 0.0; help_n = 0; return
+	var n: int = nests.find(pl.stood_on) + 1; if n != help_n: help_n = n; help_t = 0.0
+	help_t += dt; if help_t < HELP or pl.a != null or pl.lift_t > 0: return
+	help_t = 0.0; pl.lift_to(Vector2(89.8, -32) if n >= nests.size() else Vector2(nests[n].r.get_center().x, nests[n].r.end.y), true)
 func _presses(pl) -> void:
 	for q in presses:
 		var u := fmod(w.time + q.at, q.every); var free: float = q.every - PRESS.tell - PRESS.down - PRESS.hold - PRESS.up; var was: String = q.st
@@ -131,5 +158,5 @@ func _burn(dt: float, pl) -> void:
 		if pl.p.x > 92.0 and pl.p.x < 104.0 and pl.p.y > -33 and pl.p.y < 9: fire.on = true; w.emit("fire_up", {"p": Vector2(96, -34)})
 		return
 	if pl.p.x > 104 and pl.p.y > 13: fire.y = move_toward(fire.y, fire.top - 6, dt * 6); return
-	fire.v = minf(fire.v + FIRE[2] * dt, FIRE[1]); fire.y = minf(maxf(fire.y + fire.v * dt, pl.p.y - FAR), fire.top)
+	fire.v = minf(fire.v + FIRE[2] * dt, FIRE[1]); var calm := maxf(0.5, 1.0 - 0.17 * pl.sad.get(pl.check, 0)); fire.y = minf(maxf(fire.y + fire.v * calm * dt, pl.p.y - FAR), fire.top)
 	if pl.p.x > 88 and pl.p.x < 104 and pl.p.y - 0.72 < fire.y - 0.3: pl.die("fire")

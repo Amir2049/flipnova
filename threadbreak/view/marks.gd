@@ -3,6 +3,7 @@ extends Node3D
 # skid marks, impact decals, bouncing debris, torn-off parts, heat haze, dust motes, impact light, ribbon trail.
 const World := preload("res://sim/world.gd")
 const SKIDS := 220; const CHUNKS := 64
+const Kit := preload("res://view/kit.gd")
 var place; var w; var time := 0.0
 var skid := MultiMesh.new(); var skid_m := ShaderMaterial.new(); var skid_i := 0; var last := {}
 var scars := []                  # {n, m, heat, t}
@@ -14,7 +15,7 @@ var blink := OmniLight3D.new(); var blink_t := 0.0; var blink_n := 0.2; var blin
 var ribbon := MeshInstance3D.new(); var rib := ArrayMesh.new(); var path := []; var rib_k := 0.0
 func _mm(mm: MultiMesh, mesh: Mesh, mat: Material, n: int, custom := false) -> MultiMeshInstance3D:
 	mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = custom; mm.mesh = mesh; mm.instance_count = n; mm.visible_instance_count = 0
-	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-100, -60, -20), Vector3(900, 260, 40)); add_child(i); return i
+	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = mat; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = Kit.EVERYWHERE; add_child(i); return i
 func setup(p, world) -> void:
 	place = p; w = world; var q := QuadMesh.new(); q.size = Vector2.ONE; q.orientation = PlaneMesh.FACE_Y
 	skid_m.shader = preload("res://shaders/skid.gdshader"); skid_m.set_shader_parameter("grain", p.grain); skid_m.render_priority = 0; _mm(skid, q, skid_m, SKIDS, true)
@@ -27,7 +28,7 @@ func setup(p, world) -> void:
 	for i in 2:
 		var m := ShaderMaterial.new(); m.shader = preload("res://shaders/haze.gdshader"); m.set_shader_parameter("grain", p.grain); m.render_priority = -20; var n := MeshInstance3D.new(); var f := QuadMesh.new(); f.size = Vector2.ONE; n.mesh = f; n.material_override = m; n.visible = false; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); haze.append([n, m])
 	blink.omni_range = 11.0; blink.omni_attenuation = 1.2; blink.light_specular = 0.4; blink.visible = false; add_child(blink)
-	var rm := StandardMaterial3D.new(); rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; rm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; rm.cull_mode = BaseMaterial3D.CULL_DISABLED; rm.vertex_color_use_as_albedo = true; rm.disable_fog = true; ribbon.mesh = rib; ribbon.material_override = rm; ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ribbon.custom_aabb = AABB(Vector3(-100, -60, -10), Vector3(900, 260, 20)); add_child(ribbon)
+	var rm := StandardMaterial3D.new(); rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; rm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; rm.cull_mode = BaseMaterial3D.CULL_DISABLED; rm.vertex_color_use_as_albedo = true; rm.disable_fog = true; ribbon.mesh = rib; ribbon.material_override = rm; ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ribbon.custom_aabb = Kit.EVERYWHERE; add_child(ribbon)
 func clear() -> void:
 	C.clear(); path.clear(); last.clear(); skid_i = 0; skid.visible_instance_count = 0; blink_t = 0
 	for q in parts: q.n.queue_free()
