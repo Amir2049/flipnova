@@ -19,6 +19,7 @@ func _init() -> void:
 	if part in ["all", "way"]: way()
 	if part in ["all", "fast"]: fights(0.12, int(args[1]) if args.size() > 1 else 6)
 	if part in ["all", "slow"]: fights(0.25, int(args[1]) if args.size() > 1 else 6)
+	if part == "lazy": masher(args[1], int(args[2]))
 	if part == "clumsy": clumsy(float(args[1]), int(args[2]))
 	print("%s: %d of %d passed" % [part, n - fails, n]); quit(1 if fails else 0)
 ## unsteady hands: every press and every let-go comes 0..`late` s after he meant it, and one press in `miss` is forgotten. Shows where the way is unkind.
@@ -54,6 +55,25 @@ func clumsy(late: float, runs: int) -> void:
 			for e in w.events: if e.type == "hurt" or e.type == "die" and e.get("why", "") == "fall": why[e.why] = why.get(e.why, 0) + 1
 			if b.hp <= 0: won += 1; ft += q; break
 	print("     hands up to %.2f s late, one press in 12 forgotten: way done %d of %d in %s s, falls, by the last place he stood %s | beast: %d won, %d tries, %.0f s a win, hurt by %s" % [late, done, runs, str(times), str(falls), won, tries, ft / maxf(1, won), str(why)])
+## who can beat the beast without playing the game? masher = runs at it, jumps, hits, never looks. walker = the pilot without a thread. camper = stands in the corner and hits.
+func masher(kind: String, count: int) -> void:
+	var won := 0; var len := 0.0; var died := 0.0; var left := 0; var by := {}; var held := 0.0; var all := 0.0
+	for k in count:
+		var g := make(); var w = g[0]; var p = g[1]; var b := Boss.new(); b.setup(w, p, k + 1); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = 0.25; p.spawn(Vector2(177, 4)); var t := 0.0; var rng := RandomNumberGenerator.new(); rng.seed = k + 1; var hits := 0.0; var jump := 0.0
+		while t < 180 and not p.dead and b.hp > 0:
+			var i := press()
+			if kind == "pilot": i = pi.input(T.DT)
+			elif kind == "walker": i = pi.input(T.DT); i.thread = false; i.thread_p = false
+			else:
+				hits -= T.DT; jump -= T.DT; i.x = signf(b.x - p.p.x) if kind == "masher" else -1.0
+				if hits <= 0: hits = 0.12 + rng.randf() * 0.12; i.hit_p = true
+				if jump <= 0 and kind == "masher": jump = 0.35 + rng.randf() * 0.4; i.jump_p = true
+				i.jump = jump > 0.15
+			p.tick(i, T.DT); b.tick(T.DT); w.tick(T.DT); t += T.DT; all += T.DT; if p.a: held += T.DT
+		if b.hp <= 0: won += 1; len += t; left += p.hearts
+		else: died += t
+		for z in b.hitby: by[z] = by.get(z, 0) + int(b.hitby[z])
+	print("     %s: won %d of %d, %.0f s a win, %.1f hearts left, lost after %.0f s, on the thread %.0f %% of the fight, hurt it with %s" % [kind, won, count, len / maxf(1, won), left / maxf(1, won), died / maxf(1, count - won), 100 * held / all, str(by)])
 func feel() -> void:
 	var g := make(true); var w = g[0]; var p = g[1]; var t := 0.0
 	while p.v.x < T.RUN - 0.05 and t < 1: p.tick(press({"x": 1.0}), T.DT); t += T.DT
