@@ -166,10 +166,10 @@ func blows() -> void:
 ## the ways to fight side by side: who wins, how long, with what, how long nothing happens
 func styles(count: int, late: float, only := "") -> void:
 	var res := {}
-	for kind in (["air", "ground", "thread", "mix", "masher", "camper", "waiter", "hopper"] if only == "" else only.split(",")):
+	for kind in (["air", "ground", "thread", "mix", "weave", "masher", "camper", "waiter", "hopper"] if only == "" else only.split(",")):
 		var won := 0; var len := 0.0; var left := 0; var all := 0.0; var by := {}; var why := {}; var gaps := []; var used := {}; var g_ := 0; var s_ := 0; var f_ := 0; var tr := 0; var open_t := 0.0; var fl := 0.0; var beast := 0.0
 		for k in count:
-			var g := make(); var w = g[0]; var p = g[1]; var b := Boss.new(); b.setup(w, p, k + 1); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = late; pi.rng.seed = k + 1; pi.style = kind if kind in ["air", "ground", "thread", "mix"] else "ground"; p.spawn(Vector2(177, 4)); var t := 0.0; var rng := RandomNumberGenerator.new(); rng.seed = k + 1; var hits := 0.0; var jump := 0.0; var last := 0.0
+			var g := make(); var w = g[0]; var p = g[1]; var b := Boss.new(); b.setup(w, p, k + 1); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = late; pi.rng.seed = k + 1; pi.style = kind if kind in ["air", "ground", "thread", "mix", "weave"] else "ground"; p.spawn(Vector2(177, 4)); var t := 0.0; var rng := RandomNumberGenerator.new(); rng.seed = k + 1; var hits := 0.0; var jump := 0.0; var last := 0.0
 			while t < 180 and not p.dead and b.hp > 0:
 				var i := press()
 				if kind == "hopper":      # stays over its back and does nothing but bounce

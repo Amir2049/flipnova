@@ -54,4 +54,10 @@ const LIMP := 0.35           # what is left of its blow without any pull
 const SLACK := 4.0           # s until a ring that threw him in a fight holds again: the next shot comes from another one
 const FLING := 0.6           # so long after the slingshot HIT still carries it
 const STONE := 8.5           # and so far away it still finds the beast
+# --- what is saved up (0..100): from letting go well, from its charge, from chains; strong blows, a second dash and a short slingshot take it
+const KEEP := 2.0; const LEAK := 8.0
+const SPEND := 50.0; const SPENT := 0.30      # a strong blow takes up to SPEND and is up to so much stronger
+const DASH_COST := 35.0; const PULL_COST := 25.0
+# --- stealing the charge: THREAD on the horn while it runs
+const STEAL := 9.5; const STEAL_V := 20.0; const STEAL_BANK := 20.0
 const LIFT := [7.5, 6.5, 4.0, 0.0]      # what a blow in the air holds him up by, less every time until he touches the floor or a thread

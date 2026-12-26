@@ -2,7 +2,7 @@ extends RefCounted
 # HE WHO SWINGS. All movement is worked out here, on a plane, in fixed steps of 1/120 s: no physics engine, so the same buttons always give the same flight.
 const T := preload("res://sim/tune.gd")
 const World := preload("res://sim/world.gd")
-const K := preload("res://sim/attacks.gd")
+const K := preload("res://sim/attacks.gd"); const Ties := preload("res://sim/ties.gd")
 var w: World
 var p := Vector2.ZERO           # the middle of the body
 var prev := Vector2.ZERO
@@ -29,6 +29,14 @@ var want := 0.0
 var taut := false
 var zip_t := 0.0
 var zip_d := Vector2.ZERO
+var aim_was: World.Anchor = null; var aim_t := 0.0      # the ring he could catch a moment ago
+var stick := Vector2.ZERO; var quality_dir := Vector2.ZERO; var point := Vector2.ZERO      # point: the right stick
+var ripe_best := 0.0; var ripe_t := 9.0; var land_t := 9.0
+# standing on a tight thread
+var line: Ties.Line = null; var line_u := 0.0; var line_v := 0.0
+# what is saved up
+var bank := 0.0; var bank_t := 0.0; var stole := false
+var on_steal: Callable
 # hit: the blow that is running, as data (sim/attacks.gd)
 var id := ""                    # "" = none
 var hit_t := -1.0               # since it began, -1 = not hitting
@@ -73,7 +81,7 @@ var targets: Callable           # () -> Array of {p, r, what}: what can be hit n
 var strike: Callable            # (what, blow, dir, at) -> void; blow = {id, dmg, stg, heavy, power}
 
 func spawn(at: Vector2) -> void:
-	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = T.HEARTS; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
+	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = T.HEARTS; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; bank = 0.0; stole = false; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
 func body() -> Rect2: return Rect2(p.x - T.HX, p.y - T.HY, T.HX * 2, T.HY * 2)
 func speed() -> float: return v.length()
 
@@ -85,26 +93,34 @@ func tick(i: Dictionary, dt: float) -> void:
 	if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: p += ground_s.d      # what he stands on takes him along
 	safe = maxf(0, safe - dt); stun = maxf(0, stun - dt); dash_cd = maxf(0, dash_cd - dt); drop_t = maxf(0, drop_t - dt)
 	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); dbuf = 0.10 if i.dash_p else maxf(0, dbuf - dt); _hands(i, dt)
-	if ground and id != "bounce" or a: rise_ok = true; lifts = 0; bounces = 0
+	if ground and id != "bounce" or a or line: rise_ok = true; lifts = 0; bounces = 0
 	if i.thread_p: wish = true      # the button stays held: he catches as soon as there is something to catch
 	if not i.thread: tbuf = 0.0; wish = false
 	if ground: stood = p.y; stood_on = ground_s if ground_s != null and (ground_s.kind in ["solid", "car"] or w.j and ground_s in w.j.nests) else stood_on
 	var st := Vector2(i.x, i.y); if st.length() > 1.0: st = st.normalized()
 	if stun > 0.0: st = Vector2.ZERO
-	if i.get("trap_p", false) or i.thread_p and ground and st.y < -0.75: if _trap(): tbuf = 0.0; wish = false
+	stick = st; point = Vector2(i.get("aim_x", 0.0), i.get("aim_y", 0.0)); land_t = land_t + dt if ground else 0.0
+	if i.get("trap_p", false) or i.thread_p and ground and st.y < -0.75: if _tie_here(): tbuf = 0.0; wish = false
 	if absf(st.x) > 0.25 and hit_t < 0: face = signf(st.x)
-	coyote = w.coyote if ground else maxf(0, coyote - dt); air_time = 0.0 if ground else air_time + dt
-	aim = _pick(st)
-	if a == null and (tbuf > 0 and stun > 0 or (tbuf > 0 or wish) and stun <= 0) and aim != null and dash_t <= 0 and not _locked():
+	coyote = w.coyote if ground or line else maxf(0, coyote - dt); air_time = 0.0 if ground else air_time + dt
+	aim = _pick(st); if aim: aim_was = aim; aim_t = T.EYE
+	else: aim_t = maxf(0, aim_t - dt)
+	var get_ := aim if aim else aim_was if aim_t > 0 and aim_was.on and aim_was.cool <= 0 and not aim_was.tie and not w.blocked(p, aim_was.p) else null
+	if a == null and (tbuf > 0 and stun > 0 or (tbuf > 0 or wish and line == null) and stun <= 0) and get_ != null and dash_t <= 0 and not _locked():
 		if stun > 0: stun = 0; w.emit("escape", {"p": p})      # hurt and thrown: a thread caught now saves him
-		_catch(aim)
+		_catch(get_)
 	if a and a.foe and not a.on: a = null; zip_t = 0
+	_watch(dt)
 	if a and zip_t <= 0 and (not i.thread or not a.on): _let_go(false)
 	if dbuf > 0 and stun <= 0 and not _locked() and _dash(st): dbuf = 0
 	if hit_buf > 0 and stun <= 0: _hit(st)
 	_wind(i, st, dt)
 	if jbuf > 0 and stun <= 0 and not _locked():
-		if a: _let_go(true); jbuf = 0
+		if a:
+			if st.y < -0.75 and not a.foe and w.ties.carry == null and _may_tie(): var q := a; _let_go(false); w.ties.take(q)      # DOWN: he drops off and leaves it tied there
+			else: _let_go(true)
+			jbuf = 0
+		elif line: _spring()
 		elif coyote > 0:
 			if ground and st.y < -0.6 and ground_s and ground_s.kind == "thin": drop_t = 0.22; ground = false; coyote = 0; jbuf = 0
 			else: _jump()
@@ -115,10 +131,14 @@ func tick(i: Dictionary, dt: float) -> void:
 	elif zip_t > 0: _zip(dt)
 	elif id == "sling" and not hit_done and hit_t < _up() + _d().f[1] * K.F and not ground: pass      # the stone flies straight
 	elif a: _swing(st, dt)
+	elif line: pass
 	else: _free(st, i.jump, dt)
 	if v.length() > T.CAP + 5: v = v.normalized() * (T.CAP + 5)
-	_move(v * dt)
-	if a and zip_t <= 0: _hold()
+	if line and dash_t <= 0 and zip_t <= 0: _slide(st, dt)
+	else:
+		_move(v * dt)
+		if a and zip_t <= 0: _hold()
+		else: _board()
 	_strike(dt)
 	for f in w.fires: if ground and p.x > f.x0 and p.x < f.x1 and absf(p.y - T.HY - f.y) < 0.5: hurt(Vector2(p.x - face, p.y), "fire")
 	for g in w.solids: if g.kind == "gate" and g.on and speed() > 14.5 and g.r.grow(0.7).has_point(p): _smash(g)
@@ -132,7 +152,7 @@ func _held_back() -> bool:
 	var over: bool = gap_n >= w.j.CARRY; if over: gap_n = 0
 	falls += 1; lift_to(to, over); return true
 func lift_to(to: Vector2, over: bool) -> void:
-	safe = maxf(safe, 1.0); lift_t = w.j.LIFT_T; lift_a = p; lift_b = to + Vector2(0, T.HY + 0.02); _calm(); tbuf = 0; jbuf = 0; wish = false; dash_t = 0; zip_t = 0; a = World.Anchor.new(); a.id = -1; a.p = lift_b + Vector2(0, 6.5); taut = true; w.emit("held", {"p": p, "a": a, "over": over})
+	safe = maxf(safe, 1.0); lift_t = w.j.LIFT_T; lift_a = p; lift_b = to + Vector2(0, T.HY + 0.02); _calm(); tbuf = 0; jbuf = 0; wish = false; dash_t = 0; zip_t = 0; line = null; a = World.Anchor.new(); a.id = -1; a.p = lift_b + Vector2(0, 6.5); taut = true; w.emit("held", {"p": p, "a": a, "over": over})
 func _lift(dt: float) -> void:
 	lift_t -= dt; var u := smoothstep(0.0, 1.0, 1.0 - lift_t / w.j.LIFT_T); var top := maxf(lift_a.y, lift_b.y) + 3.4; var m := Vector2((lift_a.x + lift_b.x) / 2, top)
 	p = lift_a.lerp(m, u).lerp(m.lerp(lift_b, u), u); v = (p - prev) / dt; if absf(lift_b.x - lift_a.x) > 0.5: face = signf(lift_b.x - lift_a.x)
@@ -142,7 +162,7 @@ func _free(st: Vector2, held: bool, dt: float) -> void:
 	var m := T.RUN * _slow(); var x := v.x
 	if absf(st.x) > 0.15:
 		var goal := st.x * m if ground else signf(st.x) * m * maxf(absf(st.x), 0.6)
-		if x * signf(goal) > absf(goal): x = move_toward(x, goal, (T.OVER_GROUND if ground else T.OVER_AIR) * dt)      # faster than he can run: keep it
+		if x * signf(goal) > absf(goal): x = move_toward(x, goal, (0.0 if ground and land_t < T.GLIDE else T.OVER_GROUND if ground else T.OVER_AIR) * dt)      # faster than he can run: keep it
 		else: x = move_toward(x, goal, (T.ACC if ground else T.AIR_ACC) * dt)
 	elif stun <= 0: x = move_toward(x, 0, (T.BRAKE if ground else T.AIR_BRAKE) * dt)
 	v.x = x
@@ -151,12 +171,16 @@ func _free(st: Vector2, held: bool, dt: float) -> void:
 	if ground and v.y <= 0: v.y = -1.0; return
 	var fast := st.y < -0.6
 	v.y = maxf(v.y - T.GRAV * (T.FALL if v.y < 0 else 1.0) * (1.35 if fast else 1.0) * dt, -(T.FAST_FALL if fast else T.MAX_FALL))
-func _jump() -> void: v.y = T.JUMP; jumping = true; ground = false; coyote = 0; jbuf = 0; w.emit("jump", {"p": p})
+func _jump() -> void:
+	v.y = T.JUMP; if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: var with: Vector2 = ground_s.d / T.DT; v += Vector2(clampf(with.x, -6, 6), clampf(with.y, 0, 4))      # what he stood on gives him its speed
+	jumping = true; ground = false; coyote = 0; jbuf = 0; w.emit("jump", {"p": p})
 func _dash(st: Vector2) -> bool:
 	if a:
-		if zip_t <= 0: zip_t = T.ZIP_T; pull = clampf((p.distance_to(a.p) - K.PULL[0]) / (K.PULL[1] - K.PULL[0]), 0, 1); w.emit("zip", {"p": p, "to": a.p}); dash_ok = true
+		if zip_t <= 0: zip_t = T.ZIP_T; pull = _drawn(); w.emit("zip", {"p": p, "to": a.p}); dash_ok = true
 		return true
-	if dash_cd > 0 or not dash_ok: return false
+	if dash_cd > 0: return false
+	if not dash_ok: if ground or not spend(K.DASH_COST): return false
+	line = null
 	var d := st if st.length() > 0.35 else Vector2(face, 0); d = d.normalized(); if absf(d.y) < 0.35: d = Vector2(signf(d.x), 0)
 	if ground and d.y < 0: d = Vector2(face, 0)
 	dash_v = d * maxf(T.DASH, minf(v.dot(d), T.CAP)); dash_t = T.DASH_T; dash_cd = T.DASH_REST + T.DASH_T; dash_ok = ground; ground = false; dash_n = 0.0; slipped = false; if hit_t >= 0: _end()
@@ -175,21 +199,28 @@ func _meant(st: Vector2) -> Vector2:
 	var dir := Vector2(face * 0.75, 0.66)
 	if v.length() > 11: dir = (Vector2(signf(v.x) * 0.8, 0.6) + dir * 0.4).normalized()
 	if st.length() > 0.4: dir = Vector2(st.x * 0.9, 0.55 + st.y * 0.6).normalized()
+	if point.length() > 0.4: dir = point.normalized()
 	return dir
 ## how well an anchor fits what he means: 1.5 = right there where he points, under -0.75 = not at all
 func score(q: World.Anchor, dir: Vector2) -> float:
 	if not q.on or q.cool > 0 or q == a: return -INF
+	var end = w.ties.carry; if q == end or q.tie and end == null: return -INF
 	var far := T.SAVE if not ground and v.y < -4.0 and p.y < stood - 0.6 else T.REACH      # falling below the last floor: the thread reaches further and saves him
 	var d := q.p - p; var l := d.length()
-	if l > far or l < 1.2 or (d.y < 1.0 and not q.boss and not q.foe): return -INF
-	return d.normalized().dot(dir) * 1.5 - l / T.REACH * 0.55 + (0.08 if q == aim else 0.0) - (0.25 if q.boss else 0.0) - (0.2 if q.foe else 0.0)
+	if l > far or l < 1.2 or (d.y < 1.0 and not q.boss and not q.foe and not q.tie): return -INF
+	var s := d.normalized().dot(dir) * 1.5 - l / T.REACH * 0.55 + (0.14 if q == aim else 0.0) - (0.2 if q.foe else 0.0)
+	if end: return s + (0.2 if q.tie or q.boss else 0.0) - (0.6 if w.ties.why_not(q) != "" else 0.0)      # with an end in his hand: what it can be tied to
+	return s - (0.25 if q.boss else 0.0)
 func _catch(q: World.Anchor) -> void:
+	if w.ties.carry and w.ties.carry != q: w.ties.tie(q); if q.tie: tbuf = 0; wish = false; return      # weights, plates, winches: tied, and he goes on
+	line = null; ripe_t = 9.0; ripe_best = 0.0; stole = false
 	if q.foe: a = q; tbuf = 0; wish = false; jumping = false; dash_ok = true; length = p.distance_to(q.p); zip_t = T.FOE_T; ground = false; w.emit("grab", {"p": p, "a": q}); return      # the other runner: no swing, straight past him
 	a = q; tbuf = 0; wish = false; zip_t = 0; jumping = false; dash_ok = true; length = maxf(p.distance_to(q.p), T.MIN_LEN); want = maxf(length * T.REEL, T.MIN_LEN)
 	var fl := w.floor_under(q.p.x, p.y + 0.5); if fl > -90: want = minf(want, maxf(T.MIN_LEN, q.p.y - fl - T.HY - T.CLEAR))
 	var n := (p - q.p).normalized(); var tg := Vector2(-n.y, n.x); var r := v - q.v; var k := r.dot(tg)
 	if absf(k) > 1.0: v = q.v + tg * signf(k) * minf(T.CAP, lerpf(absf(k), r.length(), 0.75))      # what he fell with becomes what he swings with
 	ground = false; w.emit("catch", {"p": p, "a": q})
+	if q.boss and on_steal.is_valid() and p.distance_to(q.p) < K.STEAL and on_steal.call(): stole = true; save_up(K.STEAL_BANK, "steal"); w.emit("steal", {"p": q.p})
 func _swing(st: Vector2, dt: float) -> void:
 	v.y -= T.SWING_G * dt; length = move_toward(length, want, T.REEL_SPEED * dt)
 	if absf(st.y) > 0.6: want = clampf(want - signf(st.y) * 6.0 * dt, T.MIN_LEN, T.REACH)
@@ -201,12 +232,83 @@ func _hold() -> void:
 	if l <= length: return
 	var n := d / l; var to := a.p + n * length; _move(to - p); var o := (v - a.v).dot(n); if o > 0: v -= n * o
 func _let_go(hop: bool) -> void:
-	var q := a; a = null; q.cool = 0.22; taut = false; zip_t = 0; var n := (p - q.p).normalized(); var ang := absf(atan2(n.x, -n.y)); var out := signf(n.x) == signf(v.x)
-	var gold := out and v.y > 1.5 and ang > T.GOLD_ANGLE and ang < 1.35 and v.length() > 8
-	v = v * T.LET_GO; if gold: v += Vector2(signf(v.x) * 0.55, 0.85) * T.GOLD
-	if hop: v.y = maxf(v.y + 4.0, 11.0)
+	var q := a; a = null; q.cool = 0.22; taut = false; zip_t = 0; 
+	var good := maxf(_ripe(q), ripe_best if ripe_t <= T.LATE else 0.0); var k := 0 if stole else T.tier(good)
+	v = v * T.GAIN[k]; if k >= 2 and v.angle_to(Vector2(0, 1)) * signf(v.x) > 0.6: v = v.rotated(T.LIFTS * signf(v.x))
+	if stole: _thrown()
+	elif hop: v.y = maxf(v.y + 4.0, 11.0)
 	if v.length() > T.CAP: v = v.normalized() * T.CAP
-	coyote = 0; w.emit("let_go", {"p": p, "gold": gold, "speed": v.length()})
+	if k > 0: save_up(T.SAVED[k], "let_go")
+	coyote = 0; w.emit("let_go", {"p": p, "gold": k >= 2, "tier": k, "speed": v.length()})
+## how good a moment this is to let go: 0..1
+func ripe() -> float: return _ripe(a) if a and zip_t <= 0 else 0.0
+func _ripe(q: World.Anchor) -> float:
+	var n := p - q.p; var to := v - q.v; if n.length() < 0.5 or n.x * to.x <= 0 or to.y < 0.5 or to.length() < 7.0: return 0.0
+	var way := quality_dir if quality_dir != Vector2.ZERO else stick
+	return 0.62 * clampf(1.0 - absf(absf(atan2(n.x, -n.y)) - T.BEST) / T.WIDE, 0, 1) + 0.28 * clampf((to.length() - 9.0) / 8.0, 0, 1) + (0.10 if way.x * to.x >= 0 else 0.0)
+func _watch(dt: float) -> void:
+	ripe_t += dt; var r := ripe(); if r >= ripe_best or ripe_t > T.LATE: ripe_best = r; ripe_t = 0.0
+## its charge is his: the stick says where to, and with the stick left alone it is saved
+func _thrown() -> void:
+	stole = false; safe = maxf(safe, 0.30); dash_ok = true
+	if stick.length() < 0.35: save_up(K.STEAL_BANK, "steal"); v = Vector2(v.x * 0.4, 13.0)
+	else: v = Vector2(stick.x, maxf(stick.y, 0.0) + 0.55).normalized() * K.STEAL_V
+## what he saves up, and what takes it
+func save_up(k: float, why: String) -> void: bank = minf(100.0, bank + k); bank_t = K.KEEP; w.emit("bank", {"n": k, "why": why})
+func spend(k: float) -> bool:
+	if bank < k: return false
+	bank -= k; w.emit("spend", {"n": k, "p": p}); return true
+func _drawn() -> float:
+	var k := clampf((p.distance_to(a.p) - K.PULL[0]) / (K.PULL[1] - K.PULL[0]), 0, 1)
+	return 0.9 if k < 0.6 and targets_on() and spend(K.PULL_COST) else k      # a short thread, but something saved up
+
+# ------------------------------------------------------------------ a thread between two things
+func _may_tie() -> bool: return w.j == null or p.x > 118.0      # on the way in he has enough to learn
+## DOWN + THREAD on the floor (or the button for it anywhere)
+func _tie_here() -> bool:
+	var t = w.ties
+	if a: if not _may_tie() or t.carry: return false
+	if a: var q := a; _let_go(false); t.take(q); return true
+	if not ground:
+		if t.carry == null or aim == null: return false
+		t.tie(aim); return true
+	if t.carry and t.carry.kind != "peg":      # the other end into the floor
+		if trap_cd > 0 or stun > 0: return false
+		trap_cd = K.TRAP_REST; t.tie(t.peg(p.x + face * 0.6, p.y - T.HY + 0.1)); return true
+	if not _trap(): return false
+	if _may_tie(): t.take(t.peg(w.trap.x, w.trap.y + 0.1))
+	return true
+## he falls on a tight thread: it holds him
+func _board() -> void:
+	if a or ground or line or dash_t > 0 or drop_t > 0 or v.y > -0.5 or id in ["bounce", "sling"]: return
+	var f0 := prev.y - T.HY; var f1 := p.y - T.HY
+	for l in w.ties.lines:
+		if not l.tight or l.at >= 0: continue
+		var d: Vector2 = l.b.p - l.a.p; if absf(d.y) > absf(d.x) * Ties.STEEP or absf(d.x) < 1.0: continue
+		var u0: float = l.u_at(prev.x); var u1: float = l.u_at(p.x); if u1 < 0.02 or u1 > 0.98 or f0 < l.a.p.y + d.y * u0 - 0.02 or f1 > l.a.p.y + d.y * u1: continue
+		var e := d.normalized(); var k := v.dot(e); line = l; line_u = u1; line_v = clampf(signf(k) * lerpf(absf(k), v.length(), 0.6) if absf(k) > 1.0 else k, -Ties.SLIDE, Ties.SLIDE); jumping = false; dash_ok = true; w.emit("board", {"p": p, "speed": v.length()}); return
+func _slide(st: Vector2, dt: float) -> void:
+	var l := line; if l not in w.ties.lines: _off(); _move(v * dt); return
+	var d: Vector2 = l.b.p - l.a.p; var e := d.normalized(); line_v -= T.SWING_G * e.y * dt
+	var s := signf(st.x) * signf(e.x) if absf(st.x) > 0.2 else 0.0
+	if s != 0.0: line_v += s * Ties.PUSH * dt * float(line_v * s < Ties.PACE)
+	elif absf(e.y) < 0.12: line_v = move_toward(line_v, 0, 5.0 * dt)
+	if st.y < -0.6: l.draw = minf(1.0, l.draw + dt / Ties.DRAW); line_v = move_toward(line_v, 0, 26.0 * l.draw * dt)      # drawn like a bow
+	else: l.draw = move_toward(l.draw, 0.0, 5.0 * dt)
+	line_v = clampf(line_v, -Ties.SLIDE, Ties.SLIDE); line_u += line_v * dt / d.length(); v = e * line_v
+	if line_u <= 0.0 or line_u >= 1.0: _off(); _move(v * dt); return
+	l.at = line_u; var to: Vector2 = l.a.p + d * line_u + Vector2(0, T.HY - (0.08 + Ties.SAG * l.draw) * sqrt(4.0 * line_u * (1.0 - line_u))); var way := to - p; _move(way)
+	if ground: _off(); return
+	if p.distance_to(to) > 0.2: _off(); v = Vector2(-v.x * 0.2, 0.0)      # a wall
+	ground = false
+func _off() -> void:
+	if line: line.at = -1.0; w.emit("off", {"p": p})
+	line = null
+## JUMP on the thread: the further it is drawn, the higher
+func _spring() -> void:
+	var k := line.draw; var s := Ties.stage(k); v = line_v * (line.b.p - line.a.p).normalized(); v.y = maxf(v.y, 0.0) * 0.5 + T.JUMP + Ties.BOW * k; v = v.limit_length(T.CAP); line.draw = 0.0; line.over = 0.0; _off()
+	jumping = k < 0.3; coyote = 0; jbuf = 0; drop_t = 0.12; dash_ok = true; if s >= 2: save_up(12, "bow"); fling = K.FLING; pull = k
+	w.emit("spring", {"p": p, "draw": k, "stage": s})
 ## THREAD + DASH: the thread pulls him in and throws him past the anchor
 func _zip(dt: float) -> void:
 	zip_t -= dt; if a == null: zip_t = 0; return
@@ -220,6 +322,7 @@ func _zip(dt: float) -> void:
 
 # ------------------------------------------------------------------ hitting
 func _hands(i: Dictionary, dt: float) -> void:
+	bank_t = maxf(0, bank_t - dt); if bank_t <= 0: bank = maxf(0, bank - K.LEAK * dt)
 	parry_t = maxf(0, parry_t - dt); counter_t = maxf(0, counter_t - dt); fling = maxf(0, fling - dt) if not ground else 0.0; trap_cd = maxf(0, trap_cd - dt); dash_n += dt; last_t += dt
 	flow_t = maxf(0, flow_t - dt); if flow_t <= 0 and flow > 0: flow -= 1; flow_t = 0.6
 	if i.hit_p:
@@ -259,7 +362,7 @@ func _hit(st: Vector2) -> void:
 	if counter_t > 0: k = "counter"; d = _aim(Vector2.ZERO, 6.5)
 	elif a and a.boss: k = "grapple"
 	elif fling > 0: k = "sling"; d = _aim(Vector2.ZERO, K.STONE); d = v.normalized() if d == Vector2(face, 0) else d
-	elif a: k = "orbit"
+	elif a or line: k = "orbit"
 	elif not ground and (st.y < -0.6 or st.length() < 0.3 and d.y < -0.8): k = "bounce"; d = Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)
 	elif st.y > 0.6 and (ground or rise_ok): k = "rise"; d = Vector2(face * 0.45, 1.0).normalized()
 	elif ground:
@@ -268,6 +371,7 @@ func _hit(st: Vector2) -> void:
 	if _may(k): hit_buf = 0; _begin(k, d)
 func _begin(k: String, d: Vector2) -> void:
 	if hit_t >= 0: _end()
+	if line and k in ["bounce", "rise", "sling", "counter"]: _off()
 	id = k; hit_t = 0.0; hit_done = false; struck = {}; serial += 1; hit_dir = d; power = 0.0; if absf(d.x) > 0.3: face = signf(d.x)
 	match k:
 		"counter": counter_t = 0; if absf(d.x) > 0.2 and a == null: v.x = d.x * 15.0
@@ -298,6 +402,11 @@ func _strike(dt: float) -> void:
 			if l > 0.3 and w.blocked(p, q): continue
 			struck[key] = true; _land(t, q, o, main)
 			if hit_t < 0: return      # the beast threw him off in the same moment
+		for t in w.ties.things:      # iron on a chain, a plate on the floor
+			if t.rise or struck.has(t): continue
+			var q := _near(t.rect()); var l := q.distance_to(p); if l > o.reach or l > 0.6 and (q - p).normalized().dot(hit_dir) < o.cone or l > 0.3 and w.blocked(p, q): continue
+			struck[t] = true; dash_ok = true; w.ties.struck(t, hit_dir, o.dmg * (1.0 + K.SPEED * v.length() / T.CAP), o.has("heavy") or id == "rise"); _feed("iron")
+	elif hit_t >= up + o.f[1] * K.F and struck.is_empty(): struck["air"] = true; w.ties.cut(p + hit_dir * 1.1, 1.3)
 	if hit_t > _whole(): _end()
 ## the blow lands: how strong, and what it does to him
 func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
@@ -306,7 +415,8 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	var kin: String = K.KIN.get(id, id); if main and (kin == id or recent.is_empty() or recent[-1] != kin): recent.append(kin); if recent.size() > K.MEMORY + 1: recent.pop_front()
 	dull = maxi(0, recent.count(kin) - 1 - K.FREE) if main else 0; var worn := 1.0 - K.DULL * dull; k *= worn; if id == "sling": worn *= lerpf(K.LIMP, 1.0, pull); k *= lerpf(K.LIMP, 1.0, pull)
 	k *= 1.0 + K.FLOW * flow; var dmg: float = o.dmg * k * lerpf(1.0, K.FULL_DMG, power); var stg: float = o.stg * lerpf(1.0, K.FULL_STG, power) * worn
-	strike.call(t.what, {"id": id, "dmg": dmg, "stg": stg, "most": o.dmg * K.FULL_DMG * K.MOST, "heavy": o.has("heavy"), "power": power, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
+	var more := 1.0; if main and (o.has("heavy") or id == "grapple") and bank >= 20: var u := minf(bank, K.SPEND); spend(u); more += K.SPENT * u / K.SPEND      # what he saved goes into it
+	strike.call(t.what, {"id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more, "heavy": o.has("heavy"), "power": power, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
 	if not main: if fresh: _feed("bolt")
 	if not main: return
 	if hit_t < 0: return
@@ -338,7 +448,8 @@ func hurt(from: Vector2, why: String) -> bool:
 		if dash_n <= K.SLIP and not slipped and why in K.SLIPPED: slipped = true; _gift("slip"); w.emit("slip", {"p": p, "why": why})
 		return false
 	if parry_t > 0 and why in K.GUARDED: _guard(from, why); return false
-	hearts -= 1; safe = T.SAFE_T; _calm(); tbuf = 0; if a: a.cool = 0.3; a = null; zip_t = 0
+	hearts -= 1; safe = T.SAFE_T; _calm(); tbuf = 0; if a: a.cool = 0.3
+	a = null; zip_t = 0; stole = false; _off(); bank *= 0.5
 	var soft: bool = w.j != null and not targets_on(); var side := signf(p.x - from.x) if absf(p.x - from.x) > 0.01 else -face; v = Vector2(side * 3.5, 7.0) if soft else Vector2(side * 9.0, 11.0); stun = 0.15 if soft else 0.22;      # on the way he stumbles, in the fight he is thrown
 	ground = false; dash_ok = true; w.emit("hurt", {"p": p, "why": why, "left": hearts})
 	if hearts <= 0: die(why)
@@ -351,7 +462,7 @@ func _guard(from: Vector2, why: String) -> void:
 	w.emit("guard", {"p": p + Vector2(face * 0.8, 0.2), "why": why}); if on_guard.is_valid(): on_guard.call(why)
 func die(why: String) -> void:
 	if dead: return
-	dead = true; dead_t = 0; deaths += 1; sad[check] = sad.get(check, 0) + 1; a = null; w.emit("die", {"p": p, "why": why})
+	dead = true; dead_t = 0; deaths += 1; sad[check] = sad.get(check, 0) + 1; a = null; _off(); w.emit("die", {"p": p, "why": why})
 
 # ------------------------------------------------------------------ boxes
 func _move(d: Vector2) -> void:

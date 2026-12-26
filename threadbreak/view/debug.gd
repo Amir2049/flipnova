@@ -47,7 +47,7 @@ func _draw() -> void:
 		var d: Vector2 = q.p - pl.p; var sc: float = pl.score(q, pl._meant(Vector2.ZERO)); var shut: bool = w.blocked(pl.p, q.p); draw_arc(at(q.p), 10, 0, TAU, 16, cy if not shut else Color(0.5, 0.5, 0.5), 2.0); note(at(q.p) + Vector2(12, -6), "%.1f m  %s%s" % [d.length(), "%.2f" % sc if sc > -9 else "-", " shut" if shut else ""], Color(0.7, 0.9, 1)); if q == pl.aim: draw_circle(at(q.p), 6, cy)
 	if pl.a:
 		var n: Vector2 = (pl.p - pl.a.p).normalized(); var tg := Vector2(-n.y, n.x); arrow(pl.p, tg * pl.v.dot(tg) * 0.12, cy); draw_line(at(pl.p), at(pl.a.p), cy if pl.taut else Color(0.4, 0.6, 0.7), 1.5); note(at(pl.p.lerp(pl.a.p, 0.5)) + Vector2(10, 0), "%.1f / %.1f m %s" % [pl.p.distance_to(pl.a.p), pl.length, "tight" if pl.taut else "slack"], cy)
-		var p: Vector2 = pl.p; var v: Vector2 = pl.v * T.LET_GO; for i in 24: v.y -= T.GRAV * (T.FALL if v.y < 0 else 1.0) / 30.0; p += v / 30.0; draw_circle(at(p), 2.5, cy)
+		var p: Vector2 = pl.p; var v: Vector2 = pl.v * T.GAIN[T.tier(pl.ripe())]; for i in 24: v.y -= T.GRAV * (T.FALL if v.y < 0 else 1.0) / 30.0; p += v / 30.0; draw_circle(at(p), 2.5, cy)
 	var y := 170.0; var l := []
 	var o2: Dictionary = K.A.get(pl.id, {}); var fr := int(pl.hit_t * 60); var part := ""; if not o2.is_empty(): var up: float = pl._up() * 60; part = "wind up" if fr < up else "LIVE" if fr < up + o2.f[1] else "recover"
 	l.append("BLOW %s #%d  frame %d of %d  %s  %s%s" % [K.NAME.get(pl.id, "-"), pl.serial, maxi(fr, 0), int(pl._whole() * 60) if not o2.is_empty() else 0, part, str(o2.get("f", "")), "  landed" if pl.hit_done and pl.id != "" else ""])

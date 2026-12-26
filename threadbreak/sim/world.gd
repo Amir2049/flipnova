@@ -1,11 +1,11 @@
 extends RefCounted
 # The place: solids (boxes), anchors, gates, checkpoints. Render-free. Everything that happens is put on `events`; the picture and the sounds only read it.
 const T := preload("res://sim/tune.gd")
-const Journey := preload("res://sim/journey.gd")
+const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd")
 class Solid:
 	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO      # d: how far it moved in the last step
 class Anchor:
-	var p: Vector2; var v := Vector2.ZERO; var on := true; var id := 0; var boss := false; var cool := 0.0; var zip := false; var foe := false
+	var p: Vector2; var v := Vector2.ZERO; var on := true; var id := 0; var boss := false; var cool := 0.0; var zip := false; var foe := false; var kind := "ring"; var tie := false; var thing = null; var f := Vector2.ZERO; var wind := 0.0      # tie: only for tying, never for swinging; f: what threads pull at it now; wind: a winch, m/s
 var solids: Array[Solid] = []
 var anchors: Array[Anchor] = []
 var checks: Array[Vector2] = []
@@ -20,12 +20,16 @@ var finish := INF; var x_end := 236.0; var arena := true      # a race: where it
 var step := T.STEP; var coyote := T.COYOTE      # how kind an edge is: the way in is kinder than the race
 var j: Journey = null; var me = null      # the journey to the beast, and who is on it
 const ARENA := Rect2(172, 4, 46, 17)
+var ties := Ties.new()          # threads between two things, and the things (sim/ties.gd)
+func _init() -> void: ties.w = self
 
 func emit(type: String, d := {}) -> void: d["type"] = type; d["t"] = time; events.append(d)
 func box(x0: float, x1: float, y0: float, y1: float, kind := "solid") -> Solid:
 	var s := Solid.new(); s.r = Rect2(x0, y0, x1 - x0, y1 - y0); s.kind = kind; s.id = solids.size(); solids.append(s); return s
 func anchor(x: float, y: float, b := false) -> Anchor:
-	var a := Anchor.new(); a.p = Vector2(x, y); a.boss = b; a.id = anchors.size(); anchors.append(a); return a
+	var a := loose_anchor(Vector2(x, y)); a.boss = b; if b: a.kind = "horn"
+	anchors.append(a); return a
+func loose_anchor(p: Vector2) -> Anchor: var a := Anchor.new(); a.p = p; a.id = anchors.size(); return a
 
 ## lesson: the same way in, as the first race of somebody new: it ends on the arena's floor, and no beast is there
 func build(lesson := false) -> void:
@@ -53,6 +57,8 @@ func _arena() -> void:
 	var d := box(a.position.x - 3, a.position.x, a.position.y, a.end.y); d.kind = "door"; d.on = false
 	for s in [[173.5, 177.5], [212.5, 216.5]]: box(s[0], s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")
 	for q in [[180.0, 10.2], [187.5, 11.6], [195.0, 12.4], [202.5, 11.6], [210.0, 10.2]]: anchor(q[0], a.position.y + q[1])
+	for x in [184.0, 206.0]: ties.thing(x, a.position.y + 10.2, "weight", a.end.y)      # iron on a chain, over its way
+	for x in [173.2, 216.8]: ties.winch(x, a.position.y + 9.6)
 
 func door(shut: bool) -> void:
 	for s in solids: if s.kind == "door": s.on = shut
@@ -66,21 +72,22 @@ func floor_under(x: float, y: float) -> float:
 	return best
 ## does the straight line from a to b meet a solid?
 func blocked(a: Vector2, b: Vector2) -> bool:
-	for s in solids:
-		if not s.on or s.kind == "thin": continue
-		var d := b - a; var t0 := 0.0; var t1 := 1.0; var ok := true
-		for i in 2:
-			if absf(d[i]) < 1e-6:
-				if a[i] < s.r.position[i] or a[i] > s.r.end[i]: ok = false; break
-			else:
-				var u := (s.r.position[i] - a[i]) / d[i]; var w := (s.r.end[i] - a[i]) / d[i]
-				t0 = maxf(t0, minf(u, w)); t1 = minf(t1, maxf(u, w))
-				if t0 > t1: ok = false; break
-		if ok: return true
+	for s in solids: if s.on and s.kind != "thin" and crosses(s.r, a, b): return true
 	return false
+static func crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
+	var d := b - a; var t0 := 0.0; var t1 := 1.0
+	for i in 2:
+		if absf(d[i]) < 1e-6:
+			if a[i] < r.position[i] or a[i] > r.end[i]: return false
+		else:
+			var u := (r.position[i] - a[i]) / d[i]; var w := (r.end[i] - a[i]) / d[i]
+			t0 = maxf(t0, minf(u, w)); t1 = minf(t1, maxf(u, w))
+			if t0 > t1: return false
+	return true
 func tick(dt: float) -> void:
 	time += dt; if j and me: j.tick(dt, me)
 	if not trap.is_empty(): trap.t -= dt; if trap.t <= 0: emit("trap_gone", {"p": Vector2(trap.x, trap.y)}); trap = {}
+	ties.tick(dt)
 	for a in anchors: a.cool = maxf(0.0, a.cool - dt)
 	for i in range(fires.size() - 1, -1, -1): fires[i].t -= dt; if fires[i].t <= 0.0: fires.remove_at(i)
 	for s in solids:

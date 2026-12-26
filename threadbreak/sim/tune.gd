@@ -36,9 +36,16 @@ const REEL := 0.80           # the thread shortens to this share right after it 
 const REEL_SPEED := 9.0
 const MIN_LEN := 2.6
 const CLEAR := 1.35          # so far above the floor at the lowest point
-const LET_GO := 1.06
-const GOLD := 2.4            # let go while rising, past this angle: a push
-const GOLD_ANGLE := 0.42
+# --- letting go: how good the moment is (0..1: angle, speed, where he points), and what it gives. Never added up: each time a share of the speed he has
+const BEST := 0.80; const WIDE := 0.50      # rad from straight down: the best place, and how far from it is worth nothing
+const TIER := [0.42, 0.62, 0.85]            # good, very good, perfect
+const GAIN := [1.0, 1.05, 1.10, 1.15]
+const SAVED := [0.0, 6.0, 12.0, 22.0]       # what the bank gets
+static func tier(q: float) -> int: return 0 if q < TIER[0] else 1 if q < TIER[1] else 2 if q < TIER[2] else 3
+const LIFTS := 0.10                         # rad a very good one turns him upwards
+const LATE := 0.05                          # so long after the best moment it still counts
+const EYE := 0.08                           # a ring that has just gone out of reach is still caught
+const GLIDE := 0.10                         # s after a landing in which the floor eats no speed
 const CAP := 27.0
 const ZIP := 25.0
 const ZIP_T := 0.42

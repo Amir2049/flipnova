@@ -41,7 +41,7 @@ func _run(i: Dictionary) -> void:
 		return
 	if p.x > 95 and p.x < 98.7 and p.y > 4.2 and pl.ground and cd <= 0: hop = 0.3; cd = 0.45
 	if pl.a:
-		i.thread = true; var n: Vector2 = p - pl.a.p; if pl.v.length() < 1.5 and pl.a.p.x > 60: slackt += T.DT; if slackt > 0.4: slackt = 0; i.dash = true      # hangs against a wall: slingshot up
+		i.thread = true; var n: Vector2 = p - pl.a.p; if pl.v.length() < 1.5: slackt += T.DT; if slackt > (0.4 if pl.a.p.x > 60 else 0.8): slackt = 0; i.dash = true      # hangs against a wall: slingshot up
 		if n.x > 0 and atan2(n.x, -n.y) > 0.72 and pl.v.x > 2: i.thread = false
 	elif not pl.ground and pl.aim and pl.aim.p.x > p.x - 1.0 and pl.v.y < 6 and (w.floor_under(p.x + 3.0, p.y) < p.y - 7 or p.y < pl.stood - 0.5): i.thread = true
 ## the places of the journey that ask for more than running and swinging; false = the old rules do
@@ -110,6 +110,7 @@ func _fight(i: Dictionary) -> void:
 	match how:
 		"ground": _ground(i, see)
 		"thread": _tricks(i, see)
+		"weave": _weave(i, see)
 		_: _air(i, see)
 	if quiet > 0: i.hit = false
 ## s until something the blade can meet arrives, as he reckons it from what he saw a moment ago; INF = nothing does
@@ -162,12 +163,31 @@ func _tricks(i: Dictionary, see: Array) -> void:
 	if pl.a and pl.a.boss: i.thread = true; i.hit = not last.get("hit", false) and pl.id != "grapple"
 	if pl.fling > 0: i.x = signf(d); i.y = 0.0; i.thread = false; i.dash = false; i.hit = b.body().grow(K.STONE - 1.0).has_point(p) and see[0] != "tell_shake" and not last.get("hit", false)
 	if pl.id == "sling": i.thread = false
+## threads between things: a trap under the iron, tied to it; the horn tied to whatever is near; its charge stolen
+func _weave(i: Dictionary, see: Array) -> void:
+	var p: Vector2 = pl.p; var d: float = b.x - p.x; var t = w.ties; var k: String = see[0]
+	if pl.a and pl.a.boss:
+		if pl.stole: i.x = signf(d); i.y = 0.6; i.thread = false; return      # thrown over it
+		if t.carry == null and t.lines.size() < 2 and k not in ["tell_shake"]: i.thread = true; i.y = -1.0; i.jump = not last.get("jump", false); return
+		i.thread = true; i.hit = not last.get("hit", false) and pl.id != "grapple"; return
+	if t.carry and pl.a == null:      # an end in his hand: up, and catch what hangs there
+		i.y = 1.0; i.x = signf(d) * 0.3 if k not in ["charge", "tell_gore", "gore"] else 0.0; if pl.ground and cd <= 0: hop = 0.3; cd = 0.5
+		i.jump = hop > 0; i.thread = not pl.ground and pl.aim != null and t.why_not(pl.aim) == ""; return
+	if k == "charge" and pl.a == null and not b.stolen and absf(d) < 9.0 and pl.aim and pl.aim.boss and not pl.ground: i.thread = true; return
+	if pl.ground and pl.trap_cd <= 0 and t.lines.size() < 2 and k not in ["charge", "tell_charge", "tell_gore", "gore"] and absf(d) > 6:
+		var best = null; for q in t.things: if q.hang and (q.p.x - p.x) * signf(d) > -3.0 and absf(q.p.x - p.x) < absf(d) - 4.0 and (best == null or absf(q.p.x - p.x) < absf(best.p.x - p.x)): best = q
+		if best and absf(best.p.x - p.x) > 2.5: i.x = signf(best.p.x - p.x); return
+		if best:
+			i.thread = pl.face == signf(d) and not last.get("thread", false); i.y = -1.0 if i.thread else 0.0; if not i.thread: i.x = signf(d)
+			return
+	_air(i, see)
 func _air(i: Dictionary, see: Array) -> void:
 	var p: Vector2 = pl.p; var d: float = b.x - p.x; var ar: Rect2 = w.ARENA
 	var low: bool = p.y < b.y + 4.0; var danger: bool = see[0] in ["charge", "tell_turn", "gore", "tail"] or see[0] in ["tell_charge", "tell_gore", "tell_tail"] and see[2] > 0.25
 	if see[0] in ["tell_gore", "gore", "tell_tail", "tail"] and absf(d) > 7: danger = false
 	var shake: bool = see[0] == "tell_shake"
 	if shake and absf(d) < 6: _away(i, see, d); return
+	if pl.ground and pl.ground_s and pl.ground_s.kind == "thin" and pl.ground_s != b.top and absf(d) < 4.5 and not danger and pl.p.y > b.y + b.H + 1: i.y = -1.0; i.jump = not last.get("jump", false); return      # it stands under his platform: down onto its back
 	if pl.a:
 		i.thread = true; i.x = signf(d); var n: Vector2 = p - pl.a.p
 		if danger and absf(d) < 9: i.y = 0.8
