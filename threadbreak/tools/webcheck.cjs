@@ -8,7 +8,7 @@ const { chromium, devices } = require('playwright'); const [,, file, out, phone]
   await p.screenshot({ path: out + '/1_title.png' }); const s = p.viewportSize();
   const shot = (n) => p.screenshot({ path: out + '/' + n + '.png' }), wait = (ms) => p.waitForTimeout(ms);
   if (phone) { const cdp = await c.newCDPSession(p); const f = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts }), tap = async (x, y) => { await f('touchStart', [{ x, y, id: 0 }]); await wait(250); await f('touchEnd', []); };
-    await tap(422, 236); await wait(4500); await shot('2_start');
+    await tap(228, 236); await wait(4500); await shot('2_start');
     await f('touchStart', [{ x: 120, y: 280, id: 1 }]); await f('touchMove', [{ x: 170, y: 280, id: 1 }]); await wait(2500); await f('touchStart', [{ x: 170, y: 280, id: 1 }, { x: s.width - 170, y: s.height - 48, id: 2 }]); await wait(500); await shot('3_run_jump'); await f('touchEnd', []); await wait(600);
     await tap(s.width - 30, 26); await wait(900); await shot('4_pause'); }
   else { await p.keyboard.press('Enter', { delay: 250 }); await wait(4500); await shot('2_start'); await p.keyboard.down('KeyD'); await wait(2500); await p.keyboard.down('Space'); await wait(500); await shot('3_run_jump'); await p.keyboard.up('Space');

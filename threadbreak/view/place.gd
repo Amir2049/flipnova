@@ -108,6 +108,12 @@ func _buffers() -> void:
 			kit.add(kit.box(3.0, 0.42, 0.24, 0.05), Vector3(x0 + s * 1.5, y0 + h, Z1 + 0.26), brass)
 			for i in 6: kit.add(kit.ball(0.075, 6), Vector3(x0 + s * (0.3 + i * 0.48), y0 + h, Z1 + 0.40), rib)
 			for i in 2: kit.bar(Vector3(x0 + s * 0.3, y0 + h + 0.7 + i * 0.0, Z1 + 0.1), Vector3(x0 + s * 2.8, y0 + h + 4.6, Z1 + 0.1), 0.10, dark, 5) if i == 0 else kit.bar(Vector3(x0 + s * 2.8, y0 + h + 0.7, Z1 + 0.08), Vector3(x0 + s * 0.3, y0 + h + 4.6, Z1 + 0.08), 0.10, dark, 5)
+	var stone := metal(Color("0D1115"), {"rusty": 0.12, "worn": 0.5, "panel": 3.0, "rough": 0.9, "metal": 0.0}); var h0 := Vector3(a.get_center().x, 0, -38.0); var hw := 59.0      # towers where the hall ends: nobody sees the edge of the picture
+	for s in [-1.0, 1.0]:
+		var x: float = h0.x + s * hw; kit.add(kit.box(7.0, 70, 3.0, 0.1), Vector3(x, 14, h0.z + 1.0), stone)
+		for d in [-2.9, 0.0, 2.9]: kit.add(kit.box(0.9, 70, 0.7, 0.1), Vector3(x + d, 14, h0.z + 2.8), dark)
+		for y in [-2.0, 9.0, 20.0, 31.0]: kit.add(kit.box(8.2, 1.1, 4.4, 0.15), Vector3(x, y, h0.z + 1.2), dark); kit.add(kit.box(8.4, 0.22, 4.6, 0.05), Vector3(x, y + 0.7, h0.z + 1.2), brass)
+		for y in [3.4, 14.4, 25.4]: for d in [-1.45, 1.45]: kit.add(kit.box(0.9, 3.4, 0.2, 0.05), Vector3(x + d, y, h0.z + 2.55), Kit.lamp(Color(0.62, 0.34, 0.14), 0.55))
 	for z in [-3.6, -1.7, 0.2]: kit.add(kit.rod(0.62, 0.16, 18), Vector3(a.end.x - 0.02, a.position.y + 1.9, z), rib, Vector3(0, 0, PI / 2)); kit.add(kit.rod(0.44, 0.24, 16), Vector3(a.end.x - 0.04, a.position.y + 1.9, z), brass, Vector3(0, 0, PI / 2))
 ## a floor: a lip that shows where it ends, drains, what runs under it, a rail behind
 func _floor(r: Rect2, trim: Material, amber: Material, pipe: Material) -> void:
@@ -207,7 +213,7 @@ func follow(cam: Vector3) -> void:
 	var m := floor_mats; for f in m: f.set_shader_parameter("far_at", town.position)
 var floor_mats := []
 func _hall(x0: float, x1: float, y: float) -> void:
-	_far("hall", Vector2(118, 52.9), Vector3((x0 + x1) / 2, y + 16.0, -38.0)); plate.set_shader_parameter("edge", 0.10)
+	_far("hall", Vector2(118, 52.9), Vector3((x0 + x1) / 2, y + 16.0, -38.0)); plate.set_shader_parameter("edge", 0.0)
 	for x in [x0 - 1.0, x1 + 1.5]: _tower(x, y, -8.0); _tower(x + (4.5 if x < 190 else -4.5), y, -12.5)
 	_truss(Vector3(x0 - 2, y + 18.5, -8.0), x1 - x0 + 4.0); _pistons(Vector3(x0 + 5.0, y - 2.0, -10.0), 2); _gears(Vector3(x1 - 6.5, y + 1.2, -10.5), 2.4)
 	for x in [183.8, 206.4]: _hang(Vector3(x, y + 17.6, -5.6), 4.6)
