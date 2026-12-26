@@ -6,7 +6,7 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 
 ## Rules
 - No music. No AI-made pictures, video or models: everything is built in code (`view/`) or by Blender scripts (`tools/blender/`), sounds are listed in `audio/SOURCES.md`, fonts are OFL (`fonts/`).
-- **Do not add modes or bosses unasked.** Blows and defence were added in 0.6 because the owner asked for it (a long directive, cut off in its section 15). Next, agreed: one connected journey to the beast (roofs, bridge with a train, factory, hall) in place of rooms.
+- **Do not add modes or bosses unasked.** Blows and defence were added in 0.6 because the owner asked for it (a long directive, cut off in its section 15). 0.8: one connected journey to the beast in place of a room.
 - Four buttons on the phone, never more: which blow it is comes from what he is doing. The pad has two shortcuts.
 - Never report a number or picture the real game did not make. The pilot is not a person.
 
@@ -16,6 +16,7 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 - **Online** (`net/`): `line.gd` one MQTT line over a web socket (web and Android the same), `room.gd` the room: code of four letters, all servers in `ROADS` dialled at once, the first that answers carries, another takes over when it dies; `friend.gd` = where he is, drawn smoothly. Everybody runs his own body; the count starts when both have the way and the clocks agree. The servers are free public test servers: no names go over them, nobody promises that they are up.
 - **The fight (0.6)**: `sim/attacks.gd` = every blow as data and every number of his defence; `N` in `sim/boss.gd` = the beast's. `view/signs.gd` = the gold ring, the trap, the coil; `view/weaver.gd` `match pl.id` = a pose for each blow, `SWEEP` = its blade; `sim/latch.gd` = THREAD by tapping; `WHY`/`LOST` in `main.gd` = what hurt him; `view/debug.gd` = `--debug` (F6 stop, F7 step, F8 hide). Read first: `docs/COMBAT_DESIGN.md`, then `BOSS_BEHAVIOR`, `BALANCING`, `MOVEMENT_PHYSICS`, `GAME_FEEL`, `GAMEPLAY_AUDIT`, `PLAYTESTING`, `PERFORMANCE` in `docs/`.
 - `view/` = the picture, reads the rules and `w.events`, never writes. `hud.gd` also holds the thumbs' buttons. `menu.gd` = all screens, `prefs.gd` = settings and records (`user://threadbreak.cfg`), `main.gd` joins buttons, rules, picture, camera, menus, online.
+- **The journey (0.8)**: `sim/journey.gd` (rules, all numbers; the train stands still, the land goes by), `view/road.gd` (its picture), design and numbers `docs/2026-12-26-journey.md`. The hall is `w.hall()`, never a number; whoever is put back to a place calls `w.again(k)` first. `build(true)` = the old way in, only for the first race. After every change: `tests/run.gd -- way`, `tests/walk.gd -- 0.12 6`, `--way --from=K` for pictures.
 - Kindness: a held THREAD catches as soon as it can (`wish`), and reaches further (`SAVE`) while he falls below his last floor.
 
 ## Commands

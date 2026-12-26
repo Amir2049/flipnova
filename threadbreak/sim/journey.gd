@@ -1,0 +1,134 @@
+extends RefCounted
+# THE JOURNEY TO THE BEAST: roofs, a train, a factory, a furnace, silence, the hall. Render-free; `sim/world.gd` asks it to build and to tick.
+# Plan and measurements: docs/2026-12-26-journey.md. Every place has ONE idea, first where it costs nothing, then in earnest:
+#   roofs: the thread carries him     train: it moves, signals sweep over it, the beast eats it from behind     factory: iron that comes down, wheels that go round     furnace: the fire climbs too
+# THE TRAIN STANDS STILL in here and the land goes by: `off()` says how far the station has gone and how far the yard still is. So nothing about him has to be reckoned on moving ground.
+const V := 18.0; const RAMP := 2.5; const RIDE := 27.0; const SOON := 4.0; const TOP := -60.0
+const CARS := [[-189.0, -171.4, 9.0], [-168.0, -150.4, 13.0], [-147.0, -129.4, 17.0], [-126.0, -114.0, 21.0], [-100.0, -83.2, 24.8], [-80.0, -65.4, 99.0], [-62.0, -50.0, 99.0]]      # from, to, when the beast has it
+const WARN := 1.4
+const REST := [7, 10, 12, 14]      # places where nothing happens: his hearts come back
+const MID := 15.6                # the second place to go on from: the ride at this moment
+## signals: when it reaches which place on the train, and whether it sweeps low (jump) or high (stay down)
+const ARMS := [[4.6, -180.0, "low"], [6.6, -176.0, "low"], [9.6, -160.0, "low"], [11.2, -157.0, "high"], [13.4, -140.0, "low"], [14.4, -138.0, "low"], [16.6, -121.0, "high"], [20.0, -93.0, "low"], [21.4, -92.0, "high"], [23.6, -74.0, "low"]]
+const LOW := [0.0, 0.95]; const HIGH := [1.95, 5.2]; const THIN := 0.5
+const PRESS := {"tell": 0.55, "down": 0.10, "hold": 0.40, "up": 0.8, "tall": 3.4}
+const FIRE := [2.6, 5.4, 0.22]; const FAR := 12.0      # m/s at first, at most, more every second; it never stays further below him than this
+var w
+var t := -1.0                    # the ride: -1 = has not left
+var end := RIDE                  # when it stands in the yard: sooner for who is at the front sooner
+var cars := []; var yard: Array = []; var station: Array = []
+var presses := []                # {x0, x1, y, every, at, k, st}: k = 0 up .. 1 down
+var wheels := []                 # {c, r, sp, a, plates}
+var fire := {}                   # {x0, x1, y, from, top, v}
+var arrived := false; var down := false; var rested := -1
+
+func build() -> void:
+	# --- the roofs. A jump carries 5.9 m, one thread 24 m: what must be crossed is at most 0.7 of that
+	w.box(-660, -657, -48, -10); w.box(-657, -600, -48, -36); w.box(-625, -621.5, -36, -34.7); w.box(-597, -575, -48, -36); w.box(-571, -555, -48, -34.6)
+	w.box(-555, -541, -48, -38.2); w.anchor(-547.5, -26);      # the first thread hangs over a terrace: who falls climbs out and tries again
+	w.box(-541, -522, -48, -36)
+	w.anchor(-514.5, -28); w.box(-507, -491, -48, -37)
+	for q in [[-484, -27.6], [-472, -26.4]]: w.anchor(q[0], q[1])
+	w.box(-464, -446, -48, -36)
+	for q in [[-440, -26.6], [-429, -25.6], [-417.5, -26.4], [-406, -28]]: w.anchor(q[0], q[1])
+	w.box(-402, -382, -48, -38.6)
+	for q in [[-374, -28.4], [-362, -27.4], [-350.5, -28.6]]: w.anchor(q[0], q[1])
+	w.box(-341, -326, -48, -39.5); w.anchor(-319, -30); w.anchor(-307.5, -31.5)
+	w.box(-298, -240, -66, -44)                                                              # the ledge: nothing to do but look
+	# --- the station and the train
+	station = [w.box(-240, -192, -66, TOP), w.box(-229, -226, TOP, TOP + 1.3), w.box(-203, -200, TOP, TOP + 1.3)]      # luggage: something to do on the way to the train
+	for c in CARS: var s = w.box(c[0], c[1], TOP - 2.6, TOP); s.kind = "car"; cars.append(s)
+	w.anchor(-107, TOP + 9.2)
+	# --- the yard and the factory
+	yard = [w.box(-48, 30, -70, TOP)]
+	for q in [[1.0, 5.0, 2.7, 0.0], [11.0, 15.0, 2.7, 0.0], [18.5, 22.5, 2.7, 1.35]]: presses.append({"x0": q[0], "x1": q[1], "y": TOP, "every": q[2], "at": q[3], "k": 0.0, "st": "up"})
+	w.box(30, 46, -70, TOP - 2.3); w.box(46, 88, -70, TOP)
+	_wheel(38, TOP + 2.6, 4.2, -0.55, 6); _wheel(60, -54.4, 5.6, -0.62, 6); _wheel(70.6, -46.0, 5.6, -0.66, 6); _wheel(81, -37.4, 5.0, -0.70, 6)
+	for q in [[65.5, -50.2], [75.8, -40.4], [84.6, -28.0]]: w.anchor(q[0], q[1])             # the short way for those who can
+	# --- the furnace
+	w.box(88, 104, -70, -32); w.box(86, 88, -26.5, 26); w.box(104, 122, -70, 13)
+	for q in [[95.0, -22.6], [98.6, -14.4], [93.8, -6.2], [98.6, 2.0], [94.5, 9.8], [102.2, 17.6]]: w.anchor(q[0], q[1])
+	for q in [[100.5, 104.0, -22.0], [88.0, 91.5, -17.0], [100.5, 104.0, -10.0], [88.0, 91.5, -2.0], [100.5, 104.0, 5.8]]: w.box(q[0], q[1], q[2] - 0.4, q[2], "thin")
+	fire = {"x0": 88.0, "x1": 104.0, "from": -39.0, "y": -39.0, "top": 9.5, "v": FIRE[0], "on": false}
+	# --- the gate: iron that only speed breaks, and behind it nothing at all
+	var g = w.box(121, 122, 13, 19); g.kind = "gate"; g.hp = 1; w.box(118, 125, 19, 30); w.box(122, 169, -8, 4)
+	w.checks.assign([Vector2(-650, -36), Vector2(-595, -36), Vector2(-539, -36), Vector2(-505, -37), Vector2(-461, -36), Vector2(-399, -38.6), Vector2(-339, -39.5), Vector2(-292, -44), Vector2(-212, TOP), Vector2(-124, TOP), Vector2(-40, TOP), Vector2(48, TOP), Vector2(89.5, -32), Vector2(106, 13), Vector2(130, 4), Vector2(174.5, 4)])
+	w.hints = [[-657.0, -640.0, "move"], [-636.0, -596.0, "jump"], [-568.0, -540.0, "thread"], [-522.0, -505.0, "again"], [-208.0, -190.0, "signal"], [-12.0, 6.0, "press"], [27.0, 40.0, "wheel"], [88.0, 104.0, "zip"], [105.0, 121.0, "break"]]
+	for k in wheels: _turn(k, 0.0)
+
+func _wheel(x: float, y: float, r: float, sp: float, n: int) -> void:
+	var k := {"c": Vector2(x, y), "r": r, "sp": sp, "a": 0.0, "plates": []}; wheels.append(k)
+	for i in n: k.plates.append(w.box(x - 1.25, x + 1.25, y - 0.4, y, "thin"))
+func _turn(k: Dictionary, dt: float) -> void:
+	k.a += k.sp * dt
+	for i in k.plates.size():
+		var s = k.plates[i]; var a: float = k.a + i * TAU / k.plates.size(); var at: Vector2 = k.c + Vector2(cos(a), sin(a)) * k.r - Vector2(1.25, 0.4); s.d = at - s.r.position if dt > 0 else Vector2.ZERO; s.r.position = at
+## how deep he may fall at x before he is lost
+func low(x: float) -> float: return -50.0 if x < -300 else -56.0 if x < -240 else -76.0 if x > -48 and x < 104 else -67.0 if x < -48 else -11.0
+## how far the train has gone after u seconds
+func gone(u: float) -> float:
+	var a := clampf(u, 0, RAMP); var b := clampf(u - RAMP, 0, end - 2 * RAMP); var c := clampf(u - end + RAMP, 0, RAMP); return V * (a * a / RAMP / 2 + b + c - c * c / RAMP / 2)
+func fast() -> float: return V * clampf(minf(t / RAMP, (end - t) / RAMP), 0, 1)
+func riding() -> bool: return t >= 0 and t < end
+## where the land is that he came from, and the land he goes to, against where they are built
+func off() -> Vector2: return Vector2(-gone(maxf(0, t)), gone(end) - gone(maxf(0, t)))
+## the signals now: [rect, low or high, s until it is over x]
+func arms() -> Array:
+	var out := []; if not riding(): return out
+	for q in ARMS:
+		var x: float = q[1] + gone(q[0]) - gone(t); var h: Array = LOW if q[2] == "low" else HIGH
+		if x > -235 and x < -20: out.append([Rect2(x - THIN / 2, TOP + h[0], THIN, h[1] - h[0]), q[2]])
+	return out
+## the beast behind the train: [is it there, where its nose is, how near it is to the next bite 0..1]
+func hunter() -> Array:
+	if t < 3.0 or t > end - 0.8: return [false, 0.0, 0.0]
+	for i in CARS.size(): if CARS[i][2] > t: var u := clampf(1.0 - (CARS[i][2] - t) / WARN, 0, 1); var from: float = CARS[i][0]; var back := lerpf(14.0, 4.6, smoothstep(3.0, 6.0, t)) if i == 0 else lerpf(9.0, 4.6, smoothstep(CARS[i - 1][2], CARS[i - 1][2] + 1.6, t)); return [true, from - back + 3.4 * u * u, u]
+	return [false, 0.0, 0.0]
+## he starts again from place k: what hangs on time starts with him
+func again(k: int) -> void:
+	rested = k; t = -1.0; end = RIDE; arrived = false; if k == 9: t = MID
+	if k >= 10: t = RIDE + 5; arrived = true
+	for i in cars.size(): cars[i].on = t < CARS[i][2]; cars[i].shake = 0.0
+	for s in yard: s.on = arrived
+	down = k >= 10; if down: for s in cars: s.on = false
+	for s in station: s.on = t < RAMP
+	fire.y = fire.from; fire.v = FIRE[0]; fire.on = false
+	for s in w.solids: if s.kind == "gate": s.on = true
+func tick(dt: float, pl) -> void:
+	for k in wheels: _turn(k, dt)
+	if pl.check in REST and pl.check > rested: rested = pl.check; if pl.hearts < 4: pl.hearts = 4; w.emit("rest", {"p": pl.p})
+	_presses(pl); _train(dt, pl); _burn(dt, pl)
+func _presses(pl) -> void:
+	for q in presses:
+		var u := fmod(w.time + q.at, q.every); var free: float = q.every - PRESS.tell - PRESS.down - PRESS.hold - PRESS.up; var was: String = q.st
+		if u < free: q.st = "up"; q.k = 0.0
+		elif u < free + PRESS.tell: q.st = "tell"; q.k = 0.04
+		elif u < free + PRESS.tell + PRESS.down: q.st = "down"; q.k = (u - free - PRESS.tell) / PRESS.down
+		elif u < q.every - PRESS.up: q.st = "hold"; q.k = 1.0
+		else: q.st = "lift"; q.k = (q.every - u) / PRESS.up
+		if was != q.st and q.st in ["tell", "hold"]: w.emit("press_" + q.st, {"p": Vector2((q.x0 + q.x1) / 2, q.y), "w": q.x1 - q.x0})
+		if q.st in ["down", "hold"] and pl.safe <= 0 and Rect2(q.x0, q.y + PRESS.tall * (1 - q.k), q.x1 - q.x0, PRESS.tall).intersects(pl.body()): pl.hurt(Vector2(q.x1 if pl.p.x < q.x1 - 1.0 else q.x0, q.y), "press")
+func _train(dt: float, pl) -> void:
+	if t < 0:
+		if pl.p.x > -186.0 and pl.p.x < -150.0 and pl.ground and pl.p.y < TOP + 3: t = 0.0; w.emit("ride", {"p": pl.p})
+		else: return
+	if arrived:
+		if not down and pl.p.x > -43.0 and pl.ground: down = true; w.emit("bridge", {"p": Vector2(-56, TOP)}); for s in cars: s.on = false
+		return
+	var was := t; t += dt; for q in [2.0, RAMP]: if was < q and t >= q: if q == RAMP: for s in station: s.on = false
+	for i in cars.size():
+		var end: float = CARS[i][2]; if not cars[i].on: continue
+		if was < end - WARN and t >= end - WARN: cars[i].shake = WARN; w.emit("car_shakes", {"p": Vector2(CARS[i][0], TOP), "s": cars[i]})
+		if t >= end: cars[i].on = false; w.emit("car_gone", {"p": Vector2((CARS[i][0] + CARS[i][1]) / 2, TOP), "s": cars[i], "i": i})
+	for q in ARMS: var at: float = q[0] - 1.05; if was < at and t >= at: w.emit("signal", {"k": q[2], "p": Vector2(q[1], TOP)})
+	if pl.safe <= 0: for q in arms(): if q[0].intersects(pl.body()): pl.hurt(Vector2(pl.p.x + 1, pl.p.y), "signal_" + q[1]); break
+	if pl.p.x > CARS[6][0] and pl.ground and end > t + SOON: end = t + SOON
+	if t >= end: arrived = true; for s in yard: s.on = true
+	if arrived: w.emit("arrived", {"p": Vector2(-50, TOP)})
+func _burn(dt: float, pl) -> void:
+	if not fire.on:
+		if pl.p.x > 92.0 and pl.p.x < 104.0 and pl.p.y > -33 and pl.p.y < 9: fire.on = true; w.emit("fire_up", {"p": Vector2(96, -34)})
+		return
+	if pl.p.x > 104 and pl.p.y > 13: fire.y = move_toward(fire.y, fire.top - 6, dt * 6); return
+	fire.v = minf(fire.v + FIRE[2] * dt, FIRE[1]); fire.y = minf(maxf(fire.y + fire.v * dt, pl.p.y - FAR), fire.top)
+	if pl.p.x > 88 and pl.p.x < 104 and pl.p.y - 0.72 < fire.y - 0.3: pl.die("fire")

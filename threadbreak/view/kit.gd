@@ -48,7 +48,7 @@ func beam(a: Vector3, b: Vector3, w: float, mat: Material) -> void:
 	var d := b - a; var l := d.length(); var y := d / l; var x := y.cross(Vector3(0, 0, 1)); if x.length() < 0.01: x = Vector3(1, 0, 0)
 	x = x.normalized(); _tool(a.x, mat).append_from(box(w, 1.0, w, 0.0), 0, Transform3D(Basis(x, y * l, x.cross(y)), (a + b) * 0.5))
 func done(into: Node3D, shadows := true, layer := 1) -> void:
-	for k in bag: var m := MeshInstance3D.new(); m.mesh = bag[k].commit(); m.material_override = k[1]; m.layers = layer; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; into.add_child(m)
+	for k in bag: var m := MeshInstance3D.new(); m.mesh = bag[k].commit(); m.material_override = k[1]; m.layers = layer; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.set_meta("x", (k[0] + 0.5) * CHUNK); into.add_child(m)
 	bag.clear()
 static func lamp(c: Color, e := 2.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0, 0, 0); m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = e; m.roughness = 1; return m

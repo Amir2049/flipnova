@@ -27,6 +27,7 @@ func _edge(i: Dictionary) -> Dictionary:
 	last = i; return i
 func _run(i: Dictionary) -> void:
 	var p: Vector2 = pl.p; i.x = 1.0
+	if w.j and _way(i, p): return
 	if pl.ground:
 		var front: float = w.floor_under(p.x + pl.v.x * 0.07 + 0.5, p.y - T.HY + 0.6)
 		if front < p.y - T.HY - 1.0: hop = 0.28
@@ -42,6 +43,64 @@ func _run(i: Dictionary) -> void:
 		i.thread = true; var n: Vector2 = p - pl.a.p; if pl.v.length() < 1.5 and pl.a.p.x > 60: slackt += T.DT; if slackt > 0.4: slackt = 0; i.dash = true      # hangs against a wall: slingshot up
 		if n.x > 0 and atan2(n.x, -n.y) > 0.72 and pl.v.x > 2: i.thread = false
 	elif not pl.ground and pl.aim and pl.aim.p.x > p.x - 1.0 and pl.v.y < 6 and (w.floor_under(p.x + 3.0, p.y) < p.y - 7 or p.y < pl.stood - 0.5): i.thread = true
+## the places of the journey that ask for more than running and swinging; false = the old rules do
+var rings := false               # takes the short way up between the wheels
+func _way(i: Dictionary, p: Vector2) -> bool:
+	var j = w.j; var feet := p.y - T.HY; i.jump = hop > 0
+	if j.riding() and p.x > -190 and p.x < -48: _ride(i, p, j); return true
+	if p.x > -10 and p.x < 27 and feet < j.TOP + 6:      # the presses: he waits in front until it lifts
+		for q in j.presses:
+			if p.x > q.x0 - 1.4 and p.x < q.x0 - 0.2: var u := fmod(w.time + q.at, q.every); var free: float = q.every - j.PRESS.tell - j.PRESS.down - j.PRESS.hold - j.PRESS.up; i.x = 1.0 if u < free - 0.35 + 0.3 else 0.0
+		return true
+	if p.x > 27 and p.x < 88 and feet < -31.5: return _climb(i, p, j)
+	if p.x >= 88 and p.x < 104.2 and feet < 13:      # the furnace: thread, dash, thread, dash
+		if pl.a: i.thread = true; i.dash = not last.get("dash", false); return true
+		if pl.ground and cd <= 0 and p.x > 91: hop = 0.3; cd = 0.6
+		if not pl.ground and pl.v.y < 9 and pl.aim: i.thread = true
+		var up = null; for a in w.anchors: if a.p.x > 88 and a.p.x < 104 and a.p.y > p.y + 2.0 and (up == null or a.p.y < up.p.y): up = a
+		i.x = signf(up.p.x - p.x) if up and absf(up.p.x - p.x) > 0.8 else 0.0; if p.y > 12.0: i.x = 1.0
+		return true
+	return false
+## on the train: over the low ones, under the high ones, and never on the car it is about to eat
+func _ride(i: Dictionary, p: Vector2, j) -> void:
+	var here := 0; for k in j.CARS.size(): if p.x > j.CARS[k][0] - 0.3: here = k
+	var c: Array = j.CARS[here]; var go: bool = c[2] - j.t < 5.0; var goal: float = c[1] if go else minf(c[1] - 5.0, c[0] + 8.0); i.x = 1.0 if go or p.x < goal - 0.4 else 0.0
+	if pl.a: var n: Vector2 = p - pl.a.p; i.x = 1.0; i.thread = not (n.x > 0 and atan2(n.x, -n.y) > 0.72 and pl.v.x > 2)
+	elif not pl.ground and here == 3 and p.x > c[1] + 0.5 and pl.aim: i.thread = true
+	if pl.ground:
+		for q in j.arms():
+			var gap: float = q[0].position.x - p.x; if gap < -0.5: continue
+			if q[1] == "low" and gap < 5.2 + pl.v.x * 0.2 and gap > 0: hop = 0.3
+			if q[1] == "high" and gap < 16 and gap > -1 and p.x > c[1] - 4.0: i.x = 0.0      # a leap now would end in it
+		if go and p.x > c[1] - 1.5 and i.x > 0: hop = 0.3
+	elif pl.a == null and pl.v.y < -2.0 and pl.dash_ok and here < 6 and here != 3 and p.x > c[1] - 0.2 and p.x + pl.v.x * maxf(0.05, (p.y - T.HY - j.TOP) / 14.0) < j.CARS[here + 1][0] + 0.2: i.dash = not last.get("dash", false); i.x = 1.0      # too short: the dash carries him over
+	i.jump = hop > 0
+func _climb(i: Dictionary, p: Vector2, j) -> bool:
+	if rings and p.x > 56:
+		if pl.a: i.thread = true; i.dash = not last.get("dash", false); return true
+		if pl.ground and cd <= 0: hop = 0.3; cd = 0.6
+		if not pl.ground and pl.v.y < 9 and pl.aim: i.thread = true
+		i.x = 1.0; if back: i.x = -1.0; i.thread = false; back = p.x > 60
+		elif pl.ground and p.x > 78 and p.y < j.TOP + 3: back = true      # fallen: back to the first ring
+		return true
+	var feet := p.y - T.HY; var on = null; if pl.ground: for k in j.wheels: if pl.ground_s in k.plates: on = k
+	var to = null; for k in j.wheels: if (k.c.x > p.x + 0.5 if on == null else k.c.x > on.c.x + 1) and to == null: to = k      # the next wheel to the right
+	if on == null and pl.ground and feet < j.TOP + 1 and p.x > 46: to = j.wheels[1]      # fallen: back to the first one
+	if on:      # ride over the top, step off where the next one comes up
+		var next: bool = to != null and to.c.x - on.c.x < 13; i.x = 0.0
+		var plate_x: float = pl.ground_s.r.get_center().x; if absf(p.x - plate_x) > 0.85: i.x = signf(plate_x - p.x)
+		var best = null; if next: for s in to.plates: if s.r.get_center().x < to.c.x - to.r * 0.5 and s.r.end.y < feet + 1.6 and s.r.end.y > feet - 3.0 and absf(s.r.get_center().x - p.x) < 5.2: best = s
+		if best or not next and p.x > on.c.x + 0.8: jump_to = best; i.x = 1.0; hop = 0.3
+	elif not pl.ground:
+		i.x = signf(jump_to.r.get_center().x - p.x) if jump_to and absf(jump_to.r.get_center().x - p.x) > 0.3 else 0.0 if jump_to else 1.0
+	else:
+		jump_to = null; if to == null: return false
+		var at: float = to.c.x - to.r - 2.6; if to.c.x < 45: at = 29.2 if feet > j.TOP - 1 else 31.4
+		i.x = signf(at - p.x) if absf(at - p.x) > 0.5 else 0.0
+		if feet < j.TOP - 1 and to.c.x > 45 and p.x > 44.5: hop = 0.3      # out of the pit on the far side
+		if i.x == 0.0: for s in to.plates: if s.r.get_center().x < to.c.x - to.r * 0.6 and s.r.end.y > feet - 0.6 and s.r.end.y < feet + 1.7: jump_to = s; hop = 0.3; i.x = 1.0
+	i.jump = hop > 0; return true
+var jump_to = null; var back := false
 func _fight(i: Dictionary) -> void:
 	hist.append([b.st, b.x, b.t, b.face, b.vx]); var lag := int(react / T.DT); if hist.size() > lag + 1: hist.pop_front()
 	var see: Array = hist[0]; quiet = maxf(0, quiet - T.DT)

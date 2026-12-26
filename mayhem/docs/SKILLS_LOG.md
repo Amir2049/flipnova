@@ -78,3 +78,9 @@ A friend's playtest note: the wrestlers' looks and the hitting are "not the best
 The owner asked for skills for creative thinking, to find a big idea.
 - `pantarhei-brainstorm`: https://github.com/fairyanna85/pantarhei-brainstorm @ c9a0ce2, code MIT, method texts CC BY 4.0. A small, new repo (no stars). Cloned read-only outside the project, only its markdown and JSON read, nothing run, not copied here. Used for: `docs/specs/2026-12-24-ideas-session.md` (seven method cards, 41 ideas, judged only at the end).
 - `smixs/creative-director-skill` and `abagames/ai-builds-games-humans-refine`: found by search, access was not given in the session, so they were not read.
+
+## Level design for THREADBREAK (vetted copy, 2026-12-26)
+The owner asked for skills to be found and used, and whether they make a difference. The work was the journey to the beast.
+- `level-design`: https://github.com/gamedev-skills/awesome-gamedev-agent-skills @ 47ad654, Apache-2.0, LICENSE and NOTICE copied. Only markdown, read in full, nothing run. Used for: measuring the jump before drawing a gap (`threadbreak/tests/metrics.gd`), pacing as data with a check, teach before test, a rest before the climax, grey boxes and checks before pictures. What came of it: `threadbreak/docs/2026-12-26-journey.md`.
+- Read, not copied: `omer-metin/skills-for-antigravity` level-design (`sharp_edges.md`, Apache-2.0): way back after a fall, rule of three.
+- Looked at, not used: Godot Optimization plugin (2D, Godot 4.7/4.8), GameGene (a remote server), GodotPrompter (needs another plugin), Claude-Code-Game-Studios (a team of agents), pluginagentmarketplace level-design (Unity), Skyrant's copy (the same text again).

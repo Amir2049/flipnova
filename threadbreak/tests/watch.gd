@@ -3,7 +3,7 @@ extends RefCounted
 #   needs a real window shape (xvfb): without a display Godot gives the camera a square picture and every number is wrong. bash tools/watch.sh GODOT 844x390 --touch --style=mix
 var m; var n := 0; var out := 0; var edge := 0; var thumb := 0; var beast_n := 0; var beast_out := 0; var tell_n := 0; var tell_out := 0; var sp := []; var cam := []; var zoom := []; var last := Vector2.INF; var lc := Vector3.INF; var small := []; var cover := 0; var bolts := 0; var bolts_out := 0
 func look() -> void:
-	if m.kind != "beast" or not m.boss.on or m.pl.dead: last = Vector2.INF; lc = Vector3.INF; return
+	if m.kind != "beast" or not m.boss.on and not m.args.has("--way") or m.pl.dead: last = Vector2.INF; lc = Vector3.INF; return
 	var s: Vector2 = m.hud.size; var h: Vector2 = m.hud.on_screen(Vector3(m.pl.p.x, m.pl.p.y, 0)); var scr := Rect2(Vector2.ZERO, s); n += 1
 	if not scr.has_point(h): out += 1
 	elif not scr.grow(-0.07 * s.y).has_point(h): edge += 1

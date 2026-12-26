@@ -150,7 +150,7 @@ func act(id: String) -> void:
 		"friend": open("friend")
 		"beast": m.beast_now(m.from)
 		"play": m.beast_now(0)
-		"hall": m.beast_now(5)
+		"hall": m.beast_now(15)
 		"look": P.look = (P.look + 1) % 5; P.write(); m.dress()
 		"open": m.open_room("")
 		"code": typed = ""; open("join")

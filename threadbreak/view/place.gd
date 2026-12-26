@@ -3,8 +3,10 @@ extends Node3D
 # From front to back: dark pipes close to the eye (never where he is), the floor he runs on, machines behind the rail, a line that still carries hot iron, tall windows, towers in the haze. What moves in it answers to the fight.
 const Kit := preload("res://view/kit.gd")
 const World := preload("res://sim/world.gd")
+const Road := preload("res://view/road.gd")
 const Z0 := -4.2; const Z1 := 1.5
 var w: World
+var road: Road = null
 var env: Environment
 var key: DirectionalLight3D; var back: DirectionalLight3D
 var kit := Kit.new()
@@ -40,6 +42,7 @@ func _far(name: String, size: Vector2, at: Vector3) -> void:
 	if name == "town": floor_mats = mirrors.slice(1)
 ## the height of the way at x: what stands behind it climbs with it
 func lev(x: float) -> float:
+	if w.j: return lerpf(-38.0, -44.0, clampf((x + 400) / 100.0, 0, 1)) if x < -240 else -60.0 if x < 88 else 4.0
 	if w.arena: return 0.0
 	var a: Vector2 = w.checks[0]
 	for c in w.checks:
@@ -68,7 +71,9 @@ static func _grain() -> Texture2D:
 
 func build(world: World, mood_ := 0) -> void:
 	w = world; mood = mood_; warm = MOOD[mood][0]; rng.seed = 11 + mood * 5; grain = _grain()
-	_light(); _way(); _back(); foot = blob(Vector2(1.5, 1.1), 0.75)
+	_light(); if w.j: road = Road.new()
+	_way(); _back(); if road: road.split()
+	foot = blob(Vector2(1.5, 1.1), 0.75)
 func _light() -> void:
 	var e := Environment.new(); var sky := Sky.new(); var sm := ShaderMaterial.new(); sm.shader = preload("res://shaders/sky.gdshader"); sm.set_shader_parameter("low", MOOD[mood][1]); sm.set_shader_parameter("mid", MOOD[mood][2]); sky.sky_material = sm; sky.radiance_size = Sky.RADIANCE_SIZE_128
 	e.background_mode = Environment.BG_SKY; e.sky = sky; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.52, 0.60, 0.66); e.ambient_light_energy = 0.42; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -86,7 +91,7 @@ func _way() -> void:
 	mirrors.append(arena_m); mirrors.append(floor_m)
 	for s in w.solids:
 		var r: Rect2 = s.r; if s.kind in ["door", "gate"]: _mover(s); continue
-		if r.size.x > 100: continue
+		if r.size.x > 100 or w.j and (s.kind == "car" or s.kind == "thin" and w.j.wheels.any(func(k): return s in k.plates)): continue
 		if s.kind == "thin": _mover(s); continue
 		var ends := [r.position.x]; while ends[-1] + 24 < r.end.x: ends.append(ends[-1] + 24)      # long ones in pieces, so that the camera only pays for what it sees
 		ends.append(r.end.x); var here: Material = arena_m if w.arena and r.size.x > 40 else floor_m
@@ -182,10 +187,12 @@ func _back() -> void:
 	win = Kit.lamp(Color("E88A42"), 0.62); win2 = Kit.lamp(Color("536875"), 0.5); ember = Kit.lamp(Color(1.0, 0.36, 0.10), 1.25)
 	_town()
 	if w.arena: _hall(w.ARENA.position.x, w.ARENA.end.x, w.ARENA.position.y)
-	var x := -14.0; var kind := 0
+	if road: road.setup(self)
+	var x := -14.0 if not road else 0.0; var kind := 0
 	while x < w.x_end + 12:      # behind the rail: one machine, then air. The gaps are what makes it deep.
 		if w.arena and x > w.ARENA.position.x - 14 and x < w.ARENA.end.x + 8: x = w.ARENA.end.x + 9; continue
-		var b := lev(x); var z := -8.5 - rng.randf() * 3
+		if road and x > 82 and x < 108: x = 108.0
+		var b := lev(x); var z := -8.5 - (4.0 if road and x < 90 else 0.0) - rng.randf() * 3
 		match kind % 6:
 			0: _tower(x, b, z); _truss(Vector3(x, b + 14 + rng.randf() * 4, z), 13 + rng.randf() * 5); _hang(Vector3(x + 7, b + 14, z), 5.0)
 			1: _gears(Vector3(x + 2, b + 2.5 + rng.randf() * 2, z), 2.6 + rng.randf())
@@ -195,9 +202,9 @@ func _back() -> void:
 			5: _pipes(Vector3(x - 3, b + 6 + rng.randf() * 3, z), 16.0)
 		kind += 1 + int(rng.randf() < 0.35); x += 15 + rng.randf() * 9
 	kit.done(self, false)
-	x = -10.0
+	x = -10.0 if not road else -660.0
 	while x < (w.ARENA.position.x - 4 if w.arena else w.x_end - 6): glow(Color(0.62, 0.86, 1.0), 0.07 + rng.randf() * 0.06, 1, Vector2(5 + rng.randf() * 5, 40), Vector3(x, 13 + lev(x), -13 - rng.randf() * 8), 0.30); x += 21 + rng.randf() * 17
-	x = 0.0
+	x = 0.0 if not road else -680.0
 	while x < (w.ARENA.position.x - 30 if w.arena else w.x_end - 6): glow(MOOD[mood][3].lightened(0.1), 0.20, 2, Vector2(74, 13), Vector3(x, lev(x) - 3.0 + rng.randf() * 2, -15 - rng.randf() * 10)); x += 40
 	_ink()
 ## the hall of the beast: one great wheel to know the place by, off the middle; an iron line that still runs; air where he swings
@@ -208,6 +215,10 @@ func _town() -> void:
 const TOWN := [Vector3(0.22, 0.30, 0.44), Vector3(0.44, 0.38, 0.34)]
 func follow(cam: Vector3) -> void:
 	if not town: return
+	if road:      # how far he has come decides how near the house of the beast is, the ride counted in
+		var g: float = w.j.gone(maxf(0, w.j.t)); var k := clampf((cam.x + 650 + g) / 1050.0, 0, 1); var b := lerpf(-36.0, -58.0, smoothstep(-300, -200, cam.x)); town.position = Vector3(cam.x + lerpf(24, -24, k), b + (cam.y - b) * 0.86 + 7.0, -46.0); town.visible = cam.x < 0; plate_n.visible = cam.x > 136
+		for f in floor_mats: f.set_shader_parameter("far_at", town.position)
+		return
 	var x1: float = w.ARENA.position.x if w.arena else w.x_end; var u := clampf(cam.x / maxf(1.0, x1), 0.0, 1.0); town.position = Vector3(cam.x + lerpf(24.0, -24.0, u), cam.y * 0.86 + 7.0, -46.0); town.visible = not w.arena or cam.x < x1 + 6.0
 	if plate_n != town: plate_n.visible = cam.x > x1 - 36.0
 	var m := floor_mats; for f in m: f.set_shader_parameter("far_at", town.position)
@@ -277,7 +288,7 @@ func _wheel(at: Vector3, r: float, mat: Material) -> void:
 	k.done(n, false); spin.append([n, (0.07 + rng.randf() * 0.06) * (1 if rng.randf() < 0.5 else -1)])
 func _ink() -> void:      # sparse black shapes close to the eye, under the way and above the hall: never where he is
 	var ink := StandardMaterial3D.new(); ink.albedo_color = Color("070D14"); ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ink.disable_fog = true
-	if not w.arena: return
+	if not w.arena or road: return
 	for q in [[-4.0, 0.0], [38.0, 0.0], [75.0, 0.0], [135.0, 9.0], [158.0, 6.0]]: var y: float = q[1] - 6.5; kit.bar(Vector3(q[0] - 6, y, 5), Vector3(q[0] + 7, y + 1.2, 5), 0.35, ink, 8); kit.bar(Vector3(q[0] + 3, y - 8, 5.2), Vector3(q[0] + 3, y + 1, 5.2), 0.5, ink, 8)
 	kit.done(self, false)
 ## burning floor: two sheets of fire, one behind the other
@@ -308,6 +319,7 @@ func tick(dt: float, time: float, aim, held, me: Vector2) -> void:
 	for s in sway:      # SECONDARY MOTION: a real spring; the hall is struck, the lamps swing on, and come to rest late
 		s[3] += (-7.5 * s[2] - 0.55 * s[3] + sin(time * 1.1 + s[1]) * 0.18) * dt; s[2] = clampf(s[2] + s[3] * dt, -0.7, 0.7); s[0].rotation.z = s[2]
 	for q in ropes: q[2] += (-90.0 * q[1] - 2.6 * q[2]) * dt; q[1] = clampf(q[1] + q[2] * dt, -0.35, 0.35); q[0].scale.y = 1.0 + q[1]
+	if road: road.tick(dt, time, me)
 	_mood(dt); flare = maxf(0, flare - dt * 1.4)
 	if plate and plate != town_m: var e := 1 - exp(-1.3 * dt); lit[0] = lit[0].lerp(LIGHTS[act][0], e); lit[1] = lit[1].lerp(LIGHTS[act][1], e); plate.set_shader_parameter("cold_k", lit[0]); plate.set_shader_parameter("warm_k", lit[1]); plate.set_shader_parameter("flare", flare); var m: ShaderMaterial = mirrors[0]; m.set_shader_parameter("far_ck", lit[0]); m.set_shader_parameter("far_wk", lit[1] * (1.0 + flare))
 	if end_line: end_line.scale.x = (0.5 + 0.08 * sin(time * 13)) * end_k; end_line.visible = end_k > 0.02

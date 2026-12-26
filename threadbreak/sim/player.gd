@@ -77,8 +77,9 @@ func speed() -> float: return v.length()
 
 ## i: {x, y, jump, jump_p, thread, thread_p, dash_p, hit_p}  (_p = pressed in this very step)
 func tick(i: Dictionary, dt: float) -> void:
-	prev = p
+	prev = p; w.me = self
 	if dead: dead_t += dt; return
+	if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: p += ground_s.d      # what he stands on takes him along
 	safe = maxf(0, safe - dt); stun = maxf(0, stun - dt); dash_cd = maxf(0, dash_cd - dt); drop_t = maxf(0, drop_t - dt)
 	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); dbuf = 0.10 if i.dash_p else maxf(0, dbuf - dt); _hands(i, dt)
 	if ground and id != "bounce" or a: rise_ok = true; lifts = 0; bounces = 0
@@ -118,7 +119,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	_strike(dt)
 	for f in w.fires: if ground and p.x > f.x0 and p.x < f.x1 and absf(p.y - T.HY - f.y) < 0.5: hurt(Vector2(p.x - face, p.y), "fire")
 	for g in w.solids: if g.kind == "gate" and g.on and speed() > 14.5 and g.r.grow(0.7).has_point(p): _smash(g)
-	if p.y < w.kill_y: die("fall")
+	if p.y < w.low(p.x): die("fall")
 
 func _free(st: Vector2, held: bool, dt: float) -> void:
 	var m := T.RUN * _slow(); var x := v.x

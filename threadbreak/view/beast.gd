@@ -2,6 +2,7 @@ extends Node3D
 # THE STAMPEDE, from outside: half bull, half engine. Whatever it is about to do can be read from its body before it happens.
 const Kit := preload("res://view/kit.gd")
 var root := Node3D.new(); var body := Node3D.new(); var wheels := []; var eye_m: StandardMaterial3D; var core_m: StandardMaterial3D; var grill_m: StandardMaterial3D; var hull: ShaderMaterial; var core: MeshInstance3D; var lamp := OmniLight3D.new(); var warn: MeshInstance3D; var warn_m: StandardMaterial3D
+var deep := 0.0; var size := 1.0      # the journey shows it on other rails and far away
 var turn := PI; var roll := 0.0; var pitch := 0.0; var lift := 0.0; var kick := Vector2.ZERO; var gone := 0.0; var place; var wave_n := []; var bolt_n := []; var shake := 0.0; var lamps: StandardMaterial3D
 var plate: ShaderMaterial; var vein: StandardMaterial3D; var armour := []; var dark_n: MeshInstance3D; var ride := 0.0; var ride_v := 0.0; var was_vx := 0.0; var power := 1.0; var heat := 0.0; var tip: StandardMaterial3D; var beam: MeshInstance3D; var torn := 0
 const MODEL := preload("res://models/beast.glb")      # sculpted by tools/blender/beast.py
@@ -43,12 +44,12 @@ func _swing(dt: float, time: float, b) -> void:
 	tail[0][0] = at; var lash: float = 26.0 if b.st in ["roar", "tell_charge", "tell_turn", "tell_shake"] else 7.0
 	for i in range(1, tail.size()):
 		var q: Array = tail[i]; var v: Vector3 = (q[0] - q[1]) * 0.965; q[1] = q[0]; var u := i / 6.0; q[0] += v + (Vector3(0, -15.0 + 9.0 * power * (1.0 - u) + sin(time * 5.0 - i * 0.5) * lash * u, cos(time * 3.7 - i * 0.6) * lash * 0.5 * u) + back * 13.0 * power * (1.0 - 0.7 * u)) * minf(dt, 0.03) * minf(dt, 0.03)
-	for k in 3: for i in range(1, tail.size()): var d: Vector3 = tail[i][0] - tail[i - 1][0]; tail[i][0] = tail[i - 1][0] + d.normalized() * l; tail[i][0].y = maxf(tail[i][0].y, b.y + 0.3); tail[i][0].z = clampf(tail[i][0].z, -3.0, 1.2)
+	for k in 3: for i in range(1, tail.size()): var d: Vector3 = tail[i][0] - tail[i - 1][0]; tail[i][0] = tail[i - 1][0] + d.normalized() * l; tail[i][0].y = maxf(tail[i][0].y, b.y + 0.3); tail[i][0].z = clampf(tail[i][0].z, deep - 3.0, deep + 1.2)
 	var up: float = clampf(b.t / b.n("tell_tail"), 0, 1) if b.st == "tell_tail" else 1.0 if b.st == "tail" else 0.0      # the tail says it first: it stands up like a scorpion's, then it comes down flat behind him
 	if up > 0 and dt > 0:
 		var s := smoothstep(0.0, 0.10, b.t) if b.st == "tail" else 0.0; var k := smoothstep(0.0, 0.55, up)
 		for i in range(1, tail.size()): var w := i / 6.0; var hi := at + back * sin(w * 2.0) * 1.7 + Vector3(0, w * w * 2.9 + 0.3 * w, 0); var lo := at + back * w * 3.6 + Vector3(0, -1.0 * w, 0.4 * w); var to := hi.lerp(lo, s); tail[i][0] = tail[i][0].lerp(to, k if s <= 0 else maxf(k, 0.8)); tail[i][1] = tail[i][0]
-	for i in tail.size(): var a: Vector3 = tail[i][0]; var d: Vector3 = (tail[i + 1][0] - a) if i < tail.size() - 1 else (a - tail[i - 1][0]); var x := -d.normalized(); var z := x.cross(Vector3.UP).normalized(); tail_n[i].global_transform = Transform3D(Basis(x, z.cross(x), z), a)
+	for i in tail.size(): tail_n[i].visible = size < 1.1; var a: Vector3 = tail[i][0]; var d: Vector3 = (tail[i + 1][0] - a) if i < tail.size() - 1 else (a - tail[i - 1][0]); var x := -d.normalized(); var z := x.cross(Vector3.UP).normalized(); tail_n[i].global_transform = Transform3D(Basis(x, z.cross(x), z), a)
 ## a wave along the floor: three teeth of hot iron, a child of the place because it runs on its own. Its shape says danger, the light only helps
 func _wave() -> Node3D:
 	var n := Node3D.new(); place.add_child(n); var k := Kit.new(); var iron: Material = place.metal(Color("2A2226"), {"rusty": 0.2, "worn": 1.0, "panel": 0.0, "bare": Color("FF7A3A")}); var hot := Kit.lamp(Color(1.0, 0.24, 0.06), 1.7)
@@ -61,7 +62,7 @@ func _wave() -> Node3D:
 		var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = fire; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(m)
 	var g: MeshInstance3D = place.glow(Color(1.0, 0.2, 0.08), 0.35, 0, Vector2(3.6, 2.8), Vector3.ZERO); g.reparent(n); g.position = Vector3(-0.2, 0.5, -0.5); return n
 func tick(dt: float, time: float, b, at: float, waves: Array, bolts: Array, f: float) -> void:
-	position = Vector3(at, b.y, 0); turn = lerpf(turn, 0.0 if b.face > 0 else PI, 1 - exp(-13 * dt)); root.rotation.y = turn - 0.34 * cos(turn)
+	position = Vector3(at, b.y, deep); scale = Vector3.ONE * size; turn = lerpf(turn, 0.0 if b.face > 0 else PI, 1 - exp(-13 * dt)); root.rotation.y = turn - 0.34 * cos(turn)
 	var tell: bool = b.st.begins_with("tell"); var u: float = clampf(b.t / 0.7, 0, 1); var g: float = clampf(b.t / b.n(b.st), 0, 1) if b.st in ["tell_gore", "tell_tail"] else 0.0; var out: bool = b.st in ["crash", "stagger"]; var P := 0.0; var Li := 0.0; var spinv: float = b.vx * b.face; shake = maxf(0, shake - dt * 3)
 	# he hangs on springs: speeding up lifts the nose, braking pushes it down, the wall throws all of it forward
 	var acc: float = clampf((b.vx - was_vx) / maxf(dt, 0.001), -120, 120) * b.face if dt > 0.001 else 0.0; was_vx = b.vx; ride_v += (-160.0 * ride - 11.0 * ride_v + acc * 0.55) * minf(dt, 0.03); ride += ride_v * minf(dt, 0.03); ride = clampf(ride, -0.16, 0.16)
@@ -102,7 +103,7 @@ func tick(dt: float, time: float, b, at: float, waves: Array, bolts: Array, f: f
 	for i in wheels.size(): wheels[i][0].rotation.z -= spinv / wheels[i][1] * dt; wheels[i][0].position.y = wheels[i][1] + (lift if i > 1 else 0.0)
 	for i in 2: armour[i].visible = b.phase < i + 1
 	heat = move_toward(heat, 1.0 if b.st in ["charge", "crash"] and b.t < 1.2 else 0.0, dt * (1.6 if b.st in ["charge", "crash"] else 0.30)); tip.emission = Color(1.0, 0.10, 0.02).lerp(Color(1.0, 0.40, 0.08), heat); tip.emission_energy_multiplier = 1.05 * heat * heat      # BLACK-BODY: iron that has rubbed and struck glows, and cools slowly
-	dark_n.position = Vector3(at, b.y + 0.025, 0.0); dark_n.visible = visible; dark_n.scale = Vector3.ONE * (1.0 - 0.25 * lift)
+	dark_n.position = Vector3(at, b.y + 0.025, deep); dark_n.visible = visible; dark_n.scale = Vector3.ONE * (1.0 - 0.25 * lift)
 	var red: float = u if tell else 1.0 if b.st in ["charge", "gore", "tail"] else 0.0; var hot := Color(1.0, 0.50, 0.10).lerp(Color(1.0, 0.07, 0.03), red); eye_m.emission = hot; eye_m.emission_energy_multiplier = 0.25 if out else (1.6 + 1.6 * red) * power; grill_m.emission_energy_multiplier = (1.0 + 1.2 * red + b.phase * 0.2 + 0.2 * sin(time * 12)) * power; grill_m.emission = Color(1.0, 0.42, 0.10).lerp(Kit.DANGER, red); vein.emission_energy_multiplier = (0.9 + 0.5 * sin(time * (3 + 3 * b.phase)) + red) * power; lamps.emission = hot; lamp.light_color = hot; lamp.light_energy = (0.9 + 1.5 * red) * power; lamps.emission_energy_multiplier = (0.7 + red) * power
 	beam.visible = b.on or power > 0 and b.hp <= 0; beam.material_override.set_shader_parameter("color", Color(1.0, 0.62, 0.32).lerp(Color(1.0, 0.16, 0.08), red)); beam.material_override.set_shader_parameter("power", (0.16 + 0.50 * red) * power * (0.4 if out else 1.0))
 	var cc := Color(0.35, 0.9, 1.0); if out: cc = Color(1.0, 0.85, 0.35)

@@ -31,11 +31,11 @@ func clumsy(late: float, runs: int, whole := false) -> void:
 	var falls := {}; var done := 0; var total := 0.0; var times := []; var won := 0; var tries := 0; var ft := 0.0; var why := {}
 	for r in runs:
 		var g := make(); var w = g[0]; var p = g[1]; var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.react = 0.2; var h := Hands.new(); h.late = late; h.rng.seed = r + 1; var t := 0.0; var f := 0; var last_x := 0.0; var b := Boss.new(); b.setup(w, p, r + 1); pi.b = b
-		while t < 100 and p.p.x < 176:
+		while t < 260 and p.p.x < 176:
 			p.tick(h.pass_on(pi.input(T.DT), T.DT), T.DT); w.tick(T.DT); t += T.DT
 			for k in w.checks.size(): if p.p.x > w.checks[k].x and p.ground: p.check = maxi(p.check, k)
 			if p.ground: last_x = p.p.x
-			if p.dead: f += 1; var z := "%d" % int(last_x); falls[z] = falls.get(z, 0) + 1; t += T.RETRY; p.spawn(w.checks[p.check])
+			if p.dead: f += 1; var z := "%d" % int(last_x); falls[z] = falls.get(z, 0) + 1; t += T.RETRY; w.again(p.check); p.spawn(w.checks[p.check])
 		if p.p.x >= 176: done += 1; times.append(int(t))
 		else: times.append("stuck at %.0f,%.0f thread %s" % [p.p.x, p.p.y, str(p.a != null)])
 		for k in 6:      # six tries at the beast
@@ -246,13 +246,17 @@ func feel() -> void:
 	ok(g1[1].p == g2[1].p, "the same buttons, the same flight")
 func way() -> void:
 	var g := make(); var w = g[0]; var p = g[1]; var pi := Pilot.new(); pi.w = w; pi.pl = p; var t := 0.0; var log := []; var fast := 0.0
-	while t < 90 and p.p.x < 176:
+	while t < 170 and p.p.x < 176:
 		p.tick(pi.input(T.DT), T.DT); w.tick(T.DT); t += T.DT; fast = maxf(fast, p.speed())
 		for k in w.checks.size(): if p.p.x > w.checks[k].x and p.ground: p.check = maxi(p.check, k)
-		if p.dead: log.append("%.0f,%.0f" % [p.p.x, p.p.y]); p.spawn(w.checks[p.check]); if log.size() > 12: break
-	var steps := []; for s in w.solids: if s.kind == "solid" and s.r.position.x > -10 and s.r.position.x < 120 and s.r.end.y < 12: var from: float = w.floor_under(s.r.position.x - 0.6, s.r.end.y - 0.2); if from > -90 and s.r.end.y - from > 2.3 and s.r.end.y - from < 12: steps.append("%.0f: %.1f m" % [s.r.position.x, s.r.end.y - from])
-	ok(steps.is_empty(), "no step on the way is higher than a jump %s" % str(steps))
-	ok(p.p.x >= 176, "the way in can be done: %.1f s, fell %d times %s, top speed %.1f; stands at %.0f,%.0f" % [t, log.size(), str(log), fast, p.p.x, p.p.y])
+		if p.dead: log.append("%.0f,%.0f" % [p.p.x, p.p.y]); w.again(p.check); p.spawn(w.checks[p.check]); if log.size() > 12: break
+	ok(p.p.x >= 176, "the journey can be done: %.1f s, fell %d times %s, top speed %.1f; stands at %.0f,%.0f" % [t, log.size(), str(log), fast, p.p.x, p.p.y])
+	var bad := []      # who falls starts again from the last place: from every one of them the next must be in reach, with everything that hangs on time set back
+	for k in w.hall():
+		g = make(); w = g[0]; p = g[1]; pi = Pilot.new(); pi.w = w; pi.pl = p; p.check = k; w.again(k); p.spawn(w.checks[k]); var u := 0.0
+		while u < 45 and not p.dead and not (p.ground and p.p.x > w.checks[k + 1].x): p.tick(pi.input(T.DT), T.DT); w.tick(T.DT); u += T.DT
+		if p.dead or u >= 45: bad.append("%d: %.0f,%.0f" % [k, p.p.x, p.p.y])
+	ok(bad.is_empty(), "from each of %d places the next one is in reach %s" % [w.hall(), str(bad)])
 func fights(react: float, count: int) -> void:
 	var won := 0; var len := 0.0; var left := 0; var why := {}; var by := {}; var worst := ""
 	for k in count:
