@@ -1,0 +1,63 @@
+extends Node3D
+# DRAWN LOOKS, to choose from (--art=paper|shadow|comic|paint). Takes the finished world and gives every solid thing one flat material, one light, another far picture, and a sheet over it that draws edges. Only looks: no rule, no size, no place changes.
+const FLAT := preload("res://shaders/art.gdshader"); const FAR := preload("res://shaders/far_art.gdshader"); const INK := preload("res://shaders/ink.gdshader")
+# colours by what a thing is: floor (front, top), steel dark / light, brass, rust, dark, bone, red
+const LOOKS := {
+	"paper": {"id": 1, "floor": ["3B4C6B", "F3E4C8"], "steel1": "55698A", "steel2": "8FA3B5", "brass": "E9A83F", "rust": "C4683F", "dark": "33405C", "bone": "FFF6E6", "red": "D8402F", "cloak": "1E55C8", "scarf": "F03A24",
+		"shade": "B7A7B8", "haze": "EDC09A", "edge": "FFFFFF", "ink": "2A1E38", "veil": ["2B3550", 0.0], "far": {"high": "F0A96B", "mid": "F8CF96", "low": "FCE6BF", "disc": "FFF3D6", "far": "EDB389", "near": "9C5F6B", "lamp": "FFE9A8"}, "key": 1.0},
+	"shadow": {"id": 2, "floor": ["07060C", "2B1420"], "steel1": "0B0910", "steel2": "14101A", "brass": "6A3A12", "rust": "1A0C0E", "dark": "050408", "bone": "2A2226", "red": "3A060C", "cloak": "0A0A14", "scarf": "FF3A20",
+		"shade": "5A4A58", "haze": "8A3A22", "edge": "FFB05A", "ink": "050408", "veil": ["050308", 1.0], "far": {"high": "5A1420", "mid": "E0662A", "low": "FFC25A", "disc": "FFE9A8", "far": "C4502A", "near": "3A1018", "lamp": "FFD98A"}, "key": 1.0},
+	"comic": {"id": 3, "floor": ["2F6F8F", "FFD27A"], "steel1": "3E86A6", "steel2": "79BFD0", "brass": "FFB51F", "rust": "E0602C", "dark": "27405E", "bone": "FFF7E4", "red": "E8202E", "cloak": "2458F0", "scarf": "FF3218",
+		"shade": "7E86C0", "haze": "8FD6D8", "edge": "FFFFFF", "ink": "10101E", "veil": ["18284A", 0.35], "far": {"high": "2AA7C8", "mid": "7FDCD6", "low": "FFF0B8", "disc": "FFF9DC", "far": "8FD9D2", "near": "3F9DB4", "lamp": "FFE36A"}, "key": 1.0},
+	"paint": {"id": 4, "floor": ["4A5A56", "A9B77C"], "steel1": "56706E", "steel2": "86A39A", "brass": "D9A24E", "rust": "A5603C", "dark": "33443F", "bone": "F4E8D0", "red": "B8352F", "cloak": "2A5CB4", "scarf": "E8432C",
+		"shade": "6C78A8", "haze": "B9CFCB", "edge": "FFF0C8", "ink": "22303A", "veil": ["22303A", 0.45], "far": {"high": "6FA9C8", "mid": "BCD9D6", "low": "FBE3B6", "disc": "FFF4D2", "far": "B4CFCF", "near": "6F958F", "lamp": "FFE2A0"}, "key": 1.0}}
+var L: Dictionary; var place; var cam: Camera3D; var world; var seen := {}; var done := {}; var sky := MeshInstance3D.new(); var sky_m := ShaderMaterial.new(); var sheet := MeshInstance3D.new(); var t := 0
+func setup(name_: String, p, c: Camera3D, w) -> void:
+	L = LOOKS[name_]; place = p; cam = c; world = w; process_priority = 100
+	var q := QuadMesh.new(); q.size = Vector2(230, 130); sky.mesh = q; sky_m.shader = FAR; sky_m.set_shader_parameter("look", L.id); sky_m.set_shader_parameter("grain", p.grain); for k in L.far: sky_m.set_shader_parameter(k, Color(L.far[k]))
+	sky.material_override = sky_m; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sky)
+	var im := ShaderMaterial.new(); im.shader = INK; im.render_priority = -30; im.set_shader_parameter("look", L.id); im.set_shader_parameter("ink", Color(L.ink)); im.set_shader_parameter("grain", p.grain); im.set_shader_parameter("wide", {1: 1.3, 2: 1.0, 3: 2.0, 4: 1.6}[L.id]); var s := QuadMesh.new(); s.size = Vector2.ONE; sheet.mesh = s; sheet.material_override = im; sheet.custom_aabb = AABB(Vector3(-2000, -2000, -500), Vector3(4000, 4000, 1000)); sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.visible = L.id != 2; add_child(sheet)
+	var e: Environment = p.env; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.tonemap_exposure = 1.0; e.fog_enabled = false; e.glow_intensity = 0.30 if L.id == 2 else 0.10; e.ssao_enabled = false
+	for l in p.find_children("*", "DirectionalLight3D", true, false): l.visible = l == p.key
+	p.key.light_cull_mask = 0xFFFFF; p.key.shadow_opacity = 1.0; p.key.shadow_blur = 0.6; p.key.rotation_degrees = Vector3(-48, 28, 0); _sweep(get_parent())
+## what a colour of the iron world is in this one
+func _role(c: Color, floor_: bool) -> String:
+	if floor_: return "floor"
+	if c.v > 0.68 and c.s < 0.32: return "bone"
+	if (c.h < 0.04 or c.h > 0.92) and c.s > 0.5: return "red"
+	if c.h >= 0.04 and c.h < 0.17 and c.s > 0.3: return "brass" if c.v > 0.45 else "rust"
+	if c.v < 0.17: return "dark"
+	return "steel1" if c.v < 0.33 else "steel2"
+func _flat(m: Material, actor: bool) -> Material:
+	if done.has(m): return done[m]
+	var o := ShaderMaterial.new(); var c := Color.GRAY; var r := ""; o.shader = FLAT
+	if m is ShaderMaterial:
+		if m.shader == FLAT: return m
+		var f: String = m.shader.resource_path.get_file(); if not f in ["metal.gdshader", "cloth.gdshader"]: return m
+		c = m.get_shader_parameter("tint"); r = _role(c, m.get_shader_parameter("wet") != null)
+		if f == "cloth.gdshader": actor = true; r = "scarf" if c.h < 0.05 and c.s > 0.7 else "cloak" if c.h > 0.55 and c.h < 0.72 and c.s > 0.5 else r
+		o = m; for k in ["local", "panel", "ribbon"]: var v = m.get_shader_parameter(k); if v != null: o.set_shader_parameter(k, v)
+		o.shader = FLAT      # the same object goes on, so what the game changes in it still arrives
+	elif m is StandardMaterial3D and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and not m.emission_enabled and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED: r = _role(m.albedo_color, false)
+	else: return m
+	var b = L[r]; o.set_shader_parameter("base", Color(b[0] if b is Array else b)); o.set_shader_parameter("top", Color(b[1]) if b is Array else Color(b).lerp(Color(L.floor[1]), 0.45)); for k in ["shade", "haze", "edge"]: o.set_shader_parameter(k, Color(L[k]))
+	o.set_shader_parameter("look", L.id); o.set_shader_parameter("actor", 1.0 if actor else 0.0); o.set_shader_parameter("grain", place.grain); done[m] = o; done[o] = o; return o
+func _sweep(n: Node) -> void:
+	for c in n.get_children(): if c != self: _sweep(c)
+	if seen.has(n) or not n is GeometryInstance3D: return
+	seen[n] = true; var actor: bool = n.layers == 2; var m: Material = n.material_override
+	if m is ShaderMaterial:
+		match m.shader.resource_path.get_file():
+			"plate.gdshader", "pool.gdshader", "haze.gdshader": n.transparency = 1.0; n.layers = 0; return
+			"glow.gdshader": if n.get_parent() == place: n.layers = 0; return
+			"veil.gdshader": m.set_shader_parameter("ink", Color(L.veil[0])); if L.veil[1] == 0.0: n.layers = 0
+	elif m is StandardMaterial3D and m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and m.vertex_color_use_as_albedo and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and n is MeshInstance3D and n.mesh is ArrayMesh and n.get_aabb().size.x > 200: n.layers = 0; return      # the painted cloths of the theatre: the far picture has its own
+	if m: n.material_override = _flat(m, actor)
+	if n is MeshInstance3D and n.mesh:
+		for i in n.get_surface_override_material_count(): var s: Material = n.get_surface_override_material(i); if s: n.set_surface_override_material(i, _flat(s, actor))
+	var mesh = n.mesh if n is MeshInstance3D else n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null
+	if mesh is ArrayMesh: for i in mesh.get_surface_count(): var s: Material = mesh.surface_get_material(i); if s: mesh.surface_set_material(i, _flat(s, actor))
+func _process(_dt: float) -> void:
+	t += 1; if t < 12 or t % 20 == 0: _sweep(get_parent())
+	place.key.light_energy = 1.0; place.key.light_color = Color.WHITE; var p := cam.position; sky.position = Vector3(p.x, p.y, -100.0); sky_m.set_shader_parameter("eye", Vector2(p.x, p.y))
+	var hall: float = world.ARENA.position.x - 30.0; var k := 0 if p.x < 88.0 else 1 if p.x < hall and world.stage and world.stage.on else 2; for i in 3: sky_m.set_shader_parameter("place%d" % i, 1.0 if i == k else 0.0)
