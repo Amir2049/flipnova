@@ -113,7 +113,7 @@ func damage(l: Limb, d: float, why: String, at: Vector2, heavy: bool, dir: Vecto
 func _cut(l: Limb, why := "") -> void:
 	l.cut = true; l.limp = true; l.down = false; l.ring.on = false; var at := Vector2(l.p.x, l.high() + 1.6); waves.clear(); bolts.clear(); needles.clear(); stg = 0; falls = 0
 	for q in w.ties.lines.duplicate(): if l.ring in [q.a, q.b]: w.ties.untie(q, "gone")
-	if pl.a == l.ring: pl._let_go(false)
+	if pl.a == l.ring: pl._lost()
 	l.end.on = l.i < 2; l.end.p = Vector2(clampf(l.p.x, w.ARENA.position.x + 5.0, w.ARENA.end.x - 5.0), fy + 15.5)
 	w.emit("cut_rope", {"p": at, "i": l.i, "n": phase + 1, "why": why})
 	if l.i == 2: w.puppets.drop_all(); hp = 0; on = false; go("die"); w.door(false); w.emit("boss_die", {"p": l.p}); return
@@ -141,6 +141,7 @@ func _send_back(b: Dictionary) -> void: b.mine = true; b.t = 0.0; b.v = (face_at
 # ------------------------------------------------------------------ what he does
 func _harm(l: Limb, why: String, less := 0.2) -> void:      # what hurts is smaller than what is seen, and nobody is hurt by the floor he stands on
 	if pl.dead or pl.p.y - T.HY > l.high() - 0.25: return
+	if pl.a and pl.riding and (pl.a == l.ring or why == "clap" and pl.a.boss): return      # what carries him does not strike him
 	if l.rect().grow(-less).intersects(pl.body()): pl.hurt(Vector2(l.p.x, l.p.y), why)
 func _pose(l: Limb, k: String) -> void:
 	if l.i == 2 or l.pose == k: return
@@ -184,7 +185,7 @@ func _next() -> void:
 	tell(k, l)
 func tell(k: String, l: Limb) -> void:
 	if k != "sweep": back_ = false
-	go("tell_" + k, l.i); l.limp = false
+	go("tell_" + k, l.i); l.limp = false; for q in limbs: q.ring.run += 1
 	match k:
 		"slam": _pose(l, "flat"); l.tx = l.p.x
 		"sweep": _pose(l, "side"); side = 1.0 if l.p.x < pl.p.x else -1.0; var a0: float = w.ARENA.position.x + 1.6; var a1: float = w.ARENA.end.x - 1.6; run.x = clampf(pl.p.x - side * N.reach, a0, a1); run.y = clampf(run.x + side * N.far, a0, a1)
@@ -298,6 +299,7 @@ func _body(l: Limb, dt: float) -> void:
 			l.p.y = lo; if not l.down: l.down = true; w.emit("thump", {"p": Vector2(l.p.x, fy), "i": l.i, "speed": -l.v.y})
 			l.v.y = 0; l.v.x = move_toward(l.v.x, 0, 30 * dt)
 	else: l.v = (l.p - l.pp) / dt
+	l.ring.wrist = on and not l.cut and l.out and (st in ["tell_sweep", "sweep", "tell_swing", "swing"] and l == cur or st in ["tell_clap", "clap"] and l.i < 2)      # it opens as he draws back: whoever takes it is carried
 	l.ring.on = on and not l.cut and l.out and hp > 0 and st != "roar"; l.ring.p = Vector2(l.p.x, l.high() + 3.4); l.ring.v = l.v; l.ring.f = Vector2.ZERO; _tops(l)
 func _tops(l: Limb) -> void:
 	var r := Rect2(l.p.x - l.half.x + 0.15, l.high() - 0.3, l.half.x * 2 - 0.3, 0.3); l.top.d = r.position - l.top.r.position if l.top.on else Vector2.ZERO; l.top.r = r; l.top.on = l.out and l.toss <= 0 and l.pose != "edge" and (on or l.cut) and st != "roar"

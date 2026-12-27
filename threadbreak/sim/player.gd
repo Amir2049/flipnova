@@ -36,6 +36,8 @@ var ripe_best := 0.0; var ripe_t := 9.0; var land_t := 9.0
 var line: Ties.Line = null; var line_u := 0.0; var line_v := 0.0
 # what is saved up
 var bank := 0.0; var bank_t := 0.0; var stole := false
+# carried by an open wrist: its speed, s since it had that, which run of which ring has given him its strength already
+var riding := false; var ride_v := Vector2.ZERO; var ride_t := 9.0; var gave := {}
 var on_steal: Callable
 # UNBOUND
 var feats := []; var free_t := 0.0; var free_cd := 0.0; var free_dash := false; var boost := 0.0      # boost: how hard the next bounce throws him up
@@ -114,7 +116,8 @@ func tick(i: Dictionary, dt: float) -> void:
 		_catch(get_)
 	if a and a.foe and not a.on: a = null; zip_t = 0
 	_watch(dt)
-	if a and zip_t <= 0 and (not i.thread or not a.on): _let_go(false)
+	if a and not a.on: _lost()
+	if a and zip_t <= 0 and not i.thread: _let_go(false)
 	if dbuf > 0 and stun <= 0 and not _locked() and _dash(st): dbuf = 0
 	if hit_buf > 0 and stun <= 0: _hit(st)
 	_wind(i, st, dt)
@@ -216,7 +219,7 @@ func score(q: World.Anchor, dir: Vector2) -> float:
 	if l > far or l < 1.2 or (d.y < 1.0 and not q.boss and not q.foe and not q.tie): return -INF
 	var s := d.normalized().dot(dir) * 1.5 - l / T.REACH * 0.55 + (0.14 if q == aim else 0.0) - (0.2 if q.foe else 0.0)
 	if end: return s + (0.2 if q.tie or q.boss else 0.0) - (0.6 if w.ties.why_not(q) != "" else 0.0)      # with an end in his hand: what it can be tied to
-	return s - (0.25 if q.boss else 0.0)
+	return s + (T.W_WANT if q.wrist else -0.25 if q.boss else 0.0)      # what is open now is meant before what always hangs there
 func _catch(q: World.Anchor) -> void:
 	if w.ties.carry and w.ties.carry != q: w.ties.tie(q); if q.tie: tbuf = 0; wish = false; return      # weights, plates, winches: tied, and he goes on
 	line = null; ripe_t = 9.0; ripe_best = 0.0; stole = false
@@ -225,10 +228,16 @@ func _catch(q: World.Anchor) -> void:
 	var fl := w.floor_under(q.p.x, p.y + 0.5); if fl > -90: want = minf(want, maxf(T.MIN_LEN, q.p.y - fl - T.HY - T.CLEAR))
 	var n := (p - q.p).normalized(); var tg := Vector2(-n.y, n.x); var r := v - q.v; var k := r.dot(tg)
 	if absf(k) > 1.0: v = q.v + tg * signf(k) * minf(T.CAP, lerpf(absf(k), r.length(), 0.75))      # what he fell with becomes what he swings with
-	ground = false; w.emit("catch", {"p": p, "a": q})
+	riding = q.wrist; ride_t = 9.0; ground = false; w.emit("catch", {"p": p, "a": q})
+	if riding: want = T.W_LEN; v = q.v + (v - q.v).limit_length(T.W_SWING); w.emit("wrist", {"p": q.p, "a": q, "first": gave.get(q.id, -1) != q.run}); return
 	if q.boss and on_steal.is_valid() and p.distance_to(q.p) < K.STEAL and on_steal.call(): stole = true; save_up(K.STEAL_BANK, "steal"); feat("steal"); w.emit("steal", {"p": q.p})
 func _swing(st: Vector2, dt: float) -> void:
-	v.y -= T.SWING_G * dt; length = move_toward(length, want, T.REEL_SPEED * dt)
+	v.y -= T.SWING_G * dt; length = move_toward(length, want, (T.W_REEL if riding else T.REEL_SPEED) * dt)
+	if riding:      # it carries him: the stick is for where he will leave it (way_out)
+		if a.v.length() > T.W_STILL: ride_v = a.v; ride_t = 0.0
+		else: ride_t += dt
+		if a.boss and on_steal.is_valid() and on_steal.call(): save_up(K.STEAL_BANK, "steal"); feat("steal"); w.emit("steal", {"p": a.p})
+		v = a.v + (v - a.v) * (1.0 - T.W_CALM * dt); v = a.v + (v - a.v).limit_length(T.W_SWING if ride_t <= 0 else T.W_STOP); return
 	if absf(st.y) > 0.6: want = clampf(want - signf(st.y) * 6.0 * dt, T.MIN_LEN, T.REACH)
 	var n := (p - a.p).normalized(); var tg := Vector2(-n.y, n.x); if tg.x < 0: tg = -tg
 	if absf(st.x) > 0.2 and n.y < 0.25: v += tg * st.x * T.PUMP * dt * (1.0 if signf(v.dot(tg)) == signf(st.x) or v.length() < 4 else 1.6)
@@ -237,7 +246,14 @@ func _hold() -> void:
 	var d := p - a.p; var l := d.length(); taut = l > length - 0.02
 	if l <= length: return
 	var n := d / l; var to := a.p + n * length; _move(to - p); var o := (v - a.v).dot(n); if o > 0: v -= n * o
+## what he hung on is gone: he keeps the speed he has, nothing is added, nothing taken
+func _lost() -> void:
+	var q := a; a = null; taut = false; zip_t = 0; stole = false; v = v.limit_length(T.CAP); w.emit("lost_ring", {"p": p, "a": q})
 func _let_go(hop: bool) -> void:
+	if riding and ride_t <= T.W_KEEP and zip_t <= 0:
+		var h := a; var first: bool = gave.get(h.id, -1) != h.run; v = way_out(Vector2(stick.x, 1.0) if hop and stick.y > -0.6 else stick).limit_length(T.CAP); gave[h.id] = h.run; a = null; h.cool = 0.3; taut = false; coyote = 0; jumping = false
+		if first: dash_ok = true; safe = maxf(safe, 0.30); if stick.length() < 0.35 and not hop: save_up(K.STEAL_BANK, "steal")
+		w.emit("let_go", {"p": p, "gold": first, "tier": 2 if first else 0, "speed": v.length(), "way": v}); return
 	var q := a; a = null; q.cool = 0.22; taut = false; zip_t = 0; 
 	var good := maxf(_ripe(q), ripe_best if ripe_t <= T.LATE else 0.0); var k := 0 if stole else T.tier(good)
 	v = v * T.GAIN[k]; if k >= 2 and v.angle_to(Vector2(0, 1)) * signf(v.x) > 0.6: v = v.rotated(T.LIFTS * signf(v.x))
@@ -254,6 +270,11 @@ func _ripe(q: World.Anchor) -> float:
 	return 0.62 * clampf(1.0 - absf(absf(atan2(n.x, -n.y)) - T.BEST) / T.WIDE, 0, 1) + 0.28 * clampf((to.length() - 9.0) / 8.0, 0, 1) + (0.10 if way.x * to.x >= 0 else 0.0)
 func _watch(dt: float) -> void:
 	ripe_t += dt; var r := ripe(); if r >= ripe_best or ripe_t > T.LATE: ripe_best = r; ripe_t = 0.0
+## where he goes if he lets go of what carries him now: up = over it, on, back, down = off it; the stick left alone = the speed he has. Its speed is given once in each run
+func way_out(st: Vector2) -> Vector2:
+	if a == null or not riding or ride_t > T.W_KEEP or st.length() < 0.35 or gave.get(a.id, -1) == a.run: return v
+	if st.y < -0.6 and absf(st.x) < 0.5: return Vector2(v.x * 0.3, minf(v.y, -6.0))
+	return Vector2(st.x, maxf(st.y, 0.0) + 0.55).normalized() * minf(T.W_OUT[0] + T.W_OUT[1] * ride_v.length(), T.W_OUT[2])
 ## its charge is his: the stick says where to, and with the stick left alone it is saved
 func _thrown() -> void:
 	stole = false; safe = maxf(safe, 0.30); dash_ok = true

@@ -5,7 +5,7 @@ const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://s
 class Solid:
 	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO; var deck := false; var hid := false      # d: how far it moved in the last step; deck: the top of something that lies about
 class Anchor:
-	var p: Vector2; var v := Vector2.ZERO; var on := true; var id := 0; var boss := false; var cool := 0.0; var zip := false; var foe := false; var kind := "ring"; var tie := false; var thing = null; var f := Vector2.ZERO; var wind := 0.0; var part := ""      # part: a loose part of the beast; tie: only for tying, never for swinging; f: what threads pull at it now; wind: a winch, m/s
+	var p: Vector2; var v := Vector2.ZERO; var on := true; var id := 0; var boss := false; var cool := 0.0; var zip := false; var foe := false; var kind := "ring"; var tie := false; var thing = null; var f := Vector2.ZERO; var wind := 0.0; var wrist := false; var run := 0; var part := ""      # part: a loose part of the beast; tie: only for tying, never for swinging; wrist: open now: whoever catches it is carried and thrown (run: which of its runs this is); f: what threads pull at it now; wind: a winch, m/s
 var solids: Array[Solid] = []
 var anchors: Array[Anchor] = []
 var checks: Array[Vector2] = []

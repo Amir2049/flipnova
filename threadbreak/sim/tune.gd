@@ -42,6 +42,13 @@ const TIER := [0.42, 0.62, 0.85]            # good, very good, perfect
 const GAIN := [1.0, 1.05, 1.10, 1.15]
 const SAVED := [0.0, 6.0, 12.0, 22.0]       # what the bank gets
 static func tier(q: float) -> int: return 0 if q < TIER[0] else 1 if q < TIER[1] else 2 if q < TIER[2] else 3
+# --- an open wrist: what moves and may be caught carries him, close above it, and he leaves it the way he points (sim/player.gd way_out)
+const W_LEN := 2.6; const W_REEL := 20.0    # m of thread, and how fast he is drawn up to it
+const W_SWING := 11.0                       # so fast at most he swings against what carries him: it is a ride, not a wheel
+const W_STILL := 3.0                        # slower than this it gives nothing: an ordinary ring
+const W_OUT := [12.0, 0.36, 21.0]           # m/s he leaves with: this, and so much of its own speed, never more than that. Once in each run
+const W_CALM := 2.2; const W_WANT := 0.45   # how soon he hangs still over it; how much sooner an open wrist is taken than a ring
+const W_STOP := 17.0; const W_KEEP := 0.25   # what carried him strikes something: he swings on, not round it; and for so long its speed is still his to take
 const LIFTS := 0.10                         # rad a very good one turns him upwards
 const LATE := 0.05                          # so long after the best moment it still counts
 const EYE := 0.08                           # a ring that has just gone out of reach is still caught
