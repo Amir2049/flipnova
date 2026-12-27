@@ -1,6 +1,6 @@
 # THREADBREAK
 A small 2.5D action game in **Godot 4.6** (`gl_compatibility`, web + Android). Separate from `mayhem/` and from `/index.html`.
-**Since 3.0 the game is the way in and THE PUPPET KING (`docs/2026-12-27-king.md`); THE STAMPEDE is set aside at the owner's request: `--stampede` / `?stampede=1`, code and tests stay.** **Since 0.3 The race (rival, online) is set aside at the owner's request: hidden behind `--race` / `?race=1` (`RACE` in `main.gd`), code and tests stay. Do not bring it back unasked.**
+**Since 3.0 the game is the way in and THE PUPPET KING (`docs/2026-12-27-king.md`); THE STAMPEDE is set aside at the owner's request: `--stampede` / `?stampede=1`, code and tests stay.** **Since 0.3 the race (rival, online) is set aside at the owner's request: hidden behind `--race` / `?race=1` (`RACE` in `main.gd`), code and tests stay. Do not bring it back unasked.**
 
 One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding = slingshot; speed is everything. **A race against a friend**: the same way for both, about half a minute, first one there wins, two wins take the match. The other runner is something to swing from too (GRAB). Alone: a rival made of rules, three levels.
 
@@ -9,6 +9,7 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 - Three ropes, no life bar. Taut (his hand lies there) takes double, free very little: do not raise `HANGS`, closed eyes win again.
 - Checks after every change of a number: `-s tests/king.gd`, `-s tests/train.gd`, `-s tests/court.gd -- STYLE FIGHTS LATE SEED GRADE` for air, ground, thread, mix, `KING=1 bash tests/blind.sh GODOT` (2, 3 = the harder ones), `bash tests/soak.sh GODOT 60` (everything pressed, no script error allowed), `tools/watch.sh` (is what threatens in the picture).
 - Start arguments: `--phase=1|2` = the first ropes are cut, `--grade=0..2`, `--crowns=N` (pictures), `--soak=SEED`. Pictures of a blow: `--when=tell_slam,tell_sweep,…`.
+- The packages leave `models/beast.glb` out (`exclude_filter`): there `--stampede` does nothing; from the project it works.
 - Prefs: `crowns`, `grade`, `times`, `knots`.
 
 ## Rules
@@ -62,7 +63,7 @@ Design, before/after pictures, costs: `docs/2026-12-26-look.md`. `view/kit.gd` =
 
 **0.5**: the beast, the hero and the far pictures are built by scripts in Blender; what, why, costs: `docs/2026-12-26-leap.md`.
 - `BL -b --factory-startup --python-exit-code 1 -P tools/blender/beast.py -- $PWD/models/beast.glb` (same with `weaver.py`). Parts are found by name and material name in `view/beast.gd` / `view/weaver.gd`; vertex colour: r = edges, g = dirt, a = openness. Look at a model alone: `look.py -- IN.glb OUT.png side`.
-- `hall.py` / `town.py -- OUTDIR cold|warm WIDTH SAMPLES THREADS` (2560 px takes 10 to 25 minutes each on four slow cores; try with 640), then `exr2png.py`, `tools/plates.sh hall`, `tools/import.sh GODOT`. The game mixes the cold and the warm picture by the fight (`LIGHTS` in `view/place.gd`): new light needs no new render.
+- `hall.py` / `town.py -- OUTDIR cold|warm WIDTH SAMPLES THREADS` (2560 px takes 10 to 25 minutes each on four slow cores; try with 640), then `exr2png.py` (3.0: gain 1.0 for cold, 0.72 for warm, or it outshines the thread), `tools/plates.sh hall`, `tools/import.sh GODOT`. The game mixes the cold and the warm picture by the fight (`LIGHTS` in `view/place.gd`): new light needs no new render.
 - **After a fresh checkout run `bash tools/import.sh GODOT`**: `.import` files are not in the repo, without it the far pictures are stored without mipmaps.
 - The title is a standing picture (`_poster` in `main.gd`), no fight runs behind it. The win screen writes nothing over the beast.
 

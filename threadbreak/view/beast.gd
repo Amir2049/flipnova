@@ -5,14 +5,14 @@ var root := Node3D.new(); var body := Node3D.new(); var wheels := []; var eye_m:
 var deep := 0.0; var size := 1.0      # the journey shows it on other rails and far away
 var turn := PI; var roll := 0.0; var pitch := 0.0; var lift := 0.0; var kick := Vector2.ZERO; var gone := 0.0; var place; var shots := preload("res://view/shots.gd").new(); var shake := 0.0; var lamps: StandardMaterial3D
 var plate: ShaderMaterial; var vein: StandardMaterial3D; var armour := []; var dark_n: MeshInstance3D; var ride := 0.0; var ride_v := 0.0; var was_vx := 0.0; var power := 1.0; var heat := 0.0; var tip: StandardMaterial3D; var beam: MeshInstance3D; var torn := 0
-const MODEL := preload("res://models/beast.glb")      # sculpted by tools/blender/beast.py
+const MODEL := "res://models/beast.glb"      # sculpted by tools/blender/beast.py; read only when he is wanted (--stampede)
 var head := Node3D.new(); var chin := Node3D.new(); var nod := 0.0; var gape := 0.0; var glare: Array = []; var tail := []; var tail_n := []; var mane: ShaderMaterial; var mane_n: MeshInstance3D; var mane_k := 0.0; var ember: StandardMaterial3D; var nostril: StandardMaterial3D; var bed: MeshInstance3D; var mats := {}
 func _take(src: Node, what: String, into: Node3D, at := Vector3.ZERO, turned := false) -> MeshInstance3D:
 	var o: MeshInstance3D = src.find_child(what, true, false); var n := MeshInstance3D.new(); n.mesh = o.mesh; n.layers = 2; n.position = at; into.add_child(n); if turned: n.rotation.y = PI
 	for i in o.mesh.get_surface_count(): var k := o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); n.set_surface_override_material(i, mats.get(k, mats.dark))
 	return n
 func setup(p) -> void:
-	place = p; shots.place = p; add_child(shots); add_child(root); root.add_child(body); var src := MODEL.instantiate()
+	place = p; shots.place = p; add_child(shots); add_child(root); root.add_child(body); var src: Node = load(MODEL).instantiate()
 	hull = p.metal(Color("23262D"), {"local": true, "panel": 0.0, "rusty": 0.10, "worn": 0.65, "rough": 0.42, "metal": 0.55, "bare": Color("8E999F"), "relief": 0.6, "chip": 0.2}); plate = p.metal(Color("5C0E12"), {"local": true, "panel": 0.0, "rusty": 0.06, "worn": 0.70, "rough": 0.26, "metal": 0.45, "bare": Color("C48A4A"), "relief": 0.5, "chip": 0.12})
 	tip = StandardMaterial3D.new(); tip.albedo_color = Color("241A17"); tip.roughness = 0.35; tip.emission_enabled = true; tip.emission_energy_multiplier = 0.0; nostril = Kit.lamp(Color(1.0, 0.36, 0.08), 1.5); ember = Kit.lamp(Color(1.0, 0.45, 0.12), 1.2)
 	grill_m = nostril; lamps = ember; vein = Kit.lamp(Color(1.0, 0.36, 0.08), 1.6); eye_m = Kit.lamp(Color(1.0, 0.75, 0.3), 3.0)

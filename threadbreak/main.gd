@@ -49,6 +49,7 @@ func _ready() -> void:
 	prefs.far = int(_arg("--far=", str(prefs.far)))
 	RACE = args.has("--race") or args.has("--bot") or OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('race')||''", true)) != ""
 	STAMPEDE = args.has("--stampede") or OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('stampede')||''", true)) != ""
+	if not ResourceLoader.exists(Beast.MODEL): STAMPEDE = false      # the packages go out without his model
 	prefs.look = clampi(int(_arg("--look=", str(prefs.look))), 0, 4)
 	weaver = Weaver.new(); add_child(weaver); rival = Weaver.new(); rival.paint = 1; add_child(rival); thread = Yarn.new(); add_child(thread); yarn2 = Yarn.new(); add_child(yarn2); bits = Bits.new(); add_child(bits)
 	cam.fov = 36; cam.far = 160; cam.near = 0.5; add_child(cam); cam.make_current(); sfx = Sfx.new(); add_child(sfx); var layer := CanvasLayer.new(); add_child(layer); hud = Hud.new(); hud.m = self; layer.add_child(hud); menu = Menu.new(); menu.m = self; layer.add_child(menu)
