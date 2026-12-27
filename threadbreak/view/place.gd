@@ -157,7 +157,7 @@ func _anchor(a, trim: Material) -> void:
 	var ticks := Node3D.new(); n.add_child(ticks); for i in 4: var t := MeshInstance3D.new(); t.mesh = kit.box(0.30, 0.075, 0.05); t.material_override = m; t.cast_shadow = none; t.position = Vector3(cos(i * PI / 2), sin(i * PI / 2), 0) * 0.78; t.rotation.z = i * PI / 2; ticks.add_child(t)
 	var h := glow(cold, 0.16, 0, Vector2(2.8, 2.8), Vector3.ZERO); h.reparent(n); h.position = Vector3(0, 0, -0.35)
 	if a.zip: for i in 2: for sx in [-1.0, 1.0]: var c := MeshInstance3D.new(); c.mesh = kit.box(0.52, 0.10, 0.10); c.material_override = m; c.cast_shadow = none; c.position = Vector3(sx * 0.17, 1.15 + i * 0.34, 0.3); c.rotation.z = -sx * 0.8; n.add_child(c)      # arrows up: this one is for the slingshot
-	anchors.append({"n": n, "m": m, "h": h, "k": 0.0, "s": 0.0, "a": a, "core": core, "ticks": ticks}); if a.boss: return
+	anchors.append({"n": n, "m": m, "h": h, "k": 0.0, "s": 0.0, "a": a, "core": core, "ticks": ticks}); if a.boss or w.gear and a == w.gear.ring: return      # that one sits on the crank of the great gear (view/works.gd)
 	var up: float = 25.0 if w.arena and w.ARENA.has_point(a.p) else a.p.y + 26; var y: float = a.p.y
 	kit.add(kit.box(0.44, 0.5, 0.40), Vector3(a.p.x, y + 0.92, -0.05), trim); for z in [-0.17, 0.10]: kit.add(kit.box(0.26, 0.5, 0.07), Vector3(a.p.x, y + 0.56, z), trim)
 	for sx in [-0.14, 0.14]: kit.bar(Vector3(a.p.x + sx, y + 1.1, -0.05), Vector3(a.p.x + sx, up, -0.5), 0.035, trim, 5)
@@ -334,7 +334,7 @@ func tick(dt: float, time: float, aim, held, me: Vector2) -> void:
 	for s in movers:
 		var n: Node3D = movers[s]; var c: Vector2 = s.r.get_center()
 		if s.kind == "door": n.position.y = lerpf(n.position.y, c.y if s.on else c.y + s.r.size.y + 1, 1 - exp(-9 * dt))
-		elif s.kind == "thin": n.position.y = lerpf(n.position.y, c.y if s.on else c.y - 26, 1 - exp(-(7.0 if s.on else 2.6) * dt)); n.rotation.z = lerpf(n.rotation.z, 0.0 if s.on else 0.6, 1 - exp(-4 * dt))
+		elif s.kind == "thin": n.position.y = c.y if s.on and s.d != Vector2.ZERO and absf(n.position.y - c.y) < 1.0 else lerpf(n.position.y, c.y if s.on else c.y - 26, 1 - exp(-(7.0 if s.on else 2.6) * dt)); n.rotation.z = lerpf(n.rotation.z, 0.0 if s.on else 0.6, 1 - exp(-4 * dt))
 		else: n.visible = s.on
 	while fire_nodes.size() < w.fires.size(): fire_nodes.append(_fire())
 	for i in fire_nodes.size():

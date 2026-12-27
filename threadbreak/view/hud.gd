@@ -21,7 +21,7 @@ func _cut() -> void:
 func layout() -> void:
 	var s := size; var u := s.y / 720.0; _cut(); var safe := 26.0 * u + maxf(0, inset.y - 44 * u)
 	btn = {"thread": {"c": Vector2(s.x - 132 * u - safe, s.y - 140 * u), "r": 84 * u}, "jump": {"c": Vector2(s.x - 300 * u - safe, s.y - 88 * u), "r": 60 * u}, "hit": {"c": Vector2(s.x - 278 * u - safe, s.y - 238 * u), "r": 60 * u}, "dash": {"c": Vector2(s.x - 108 * u - safe, s.y - 312 * u), "r": 56 * u}}
-func fresh() -> void: hint_k = 0; hurt = 0; word_t = 9; pops.clear(); named_t = 9; bar = 1; bar2 = 1; place_k = 0; let_go()
+func fresh() -> void: hint_k = 0; hurt = 0; word_t = 9; pops.clear(); named_t = 9; link_t = 9.0; knot_n = 0; bar = 1; bar2 = 1; place_k = 0; let_go()
 func let_go() -> void: pads.clear(); down.clear(); stick_f = -1; stick = Vector2.ZERO
 func blow(k: String) -> void: named = k; named_t = 0.0
 func say(t: String, c := Color.WHITE) -> void: word = t; word_t = 0; word_c = c
@@ -72,7 +72,7 @@ func _body() -> void:
 	if hurt > 0 and m.prefs.flash: for i in 5: draw_rect(Rect2(Vector2.ONE * i * 14 * u, s - Vector2.ONE * i * 28 * u), Color(1, 0.12, 0.05, hurt * 0.16 * (1 - i / 5.0)), false, 15 * u)
 	if m.mode == "title": return
 	if m.intro > 0: _film(s, u); return
-	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; _text(bebas, p - Vector2(0, 34 * u * sqrt(q.k)), q.t, q.s * u * (1.0 + 0.35 * maxf(0, 1 - q.k * 9)), Color(q.c.r, q.c.g, q.c.b, a))
+	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; p.y = maxf(p.y, 236 * u) if m.hint != "" and absf(p.x - s.x / 2) < 330 * u and m.boss and m.boss.on else p.y; _text(bebas, p - Vector2(0, 34 * u * sqrt(q.k)), q.t, q.s * u * (1.0 + 0.35 * maxf(0, 1 - q.k * 9)), Color(q.c.r, q.c.g, q.c.b, a))
 	if m.kind == "race": _race(s, u)
 	else: _fight(s, u, cy)
 	_say(s, u, cy)
@@ -81,9 +81,9 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 	for i in m.T.HEARTS: var c := Vector2((44 + i * 40) * u + inset.x, 46 * u); var on: bool = i < m.pl.hearts; draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 11 * u, 0, TAU, 20, Color("FF5049") if on else Color(1, 1, 1, 0.16), 5 * u, true); if on: draw_circle(c, 4.5 * u, Color(1.0, 0.75, 0.6))
 	# the chain: under his knots, out of the way of the hand and the ring
 	var n: int = m.pl.flow; if n != air_was: air_k = 1.0 if n > air_was else 0.0; air_was = n
-	air_k = maxf(0, air_k - 0.06); named_t += 0.0167; if n > 0: var c: Color = m.Yarn.tone(n); _text(bebas, Vector2(28 * u + inset.x, 126 * u), "x%d" % n, (46 + mini(n, 8) * 2 + 14 * air_k) * u, c, false)
-	if named_t < 1.6: var c: Color = m.Yarn.tone(n); _text(raj, Vector2(30 * u + inset.x, 148 * u), m.K.NAME.get(named, "") + ("  WORN" if m.pl.dull >= 2 else ""), 20 * u, Color(c.r, c.g, c.b, minf(1, (1.6 - named_t) * 3) * 0.95), false)      # what it was called: so he learns that there are different ones
-	_saved(u)
+	air_k = maxf(0, air_k - 0.06); named_t += 0.0167; if n > 0: var c: Color = m.Yarn.tone(n); _text(bebas, Vector2(28 * u + inset.x, 152 * u), "x%d" % n, (46 + mini(n, 8) * 2 + 14 * air_k) * u, c, false)
+	if named_t < 1.6: var c: Color = m.Yarn.tone(n); _text(raj, Vector2(30 * u + inset.x, 174 * u), m.K.NAME.get(named, "") + ("  WORN" if m.pl.dull >= 2 else ""), 20 * u, Color(c.r, c.g, c.b, minf(1, (1.6 - named_t) * 3) * 0.95), false)      # what it was called: so he learns that there are different ones
+	_saved(u); _knots(u); _last(s, u); _linked(s, u)
 	if m.boss.on: var k: float = 1.0 - clampf(m.pl.trap_cd / m.K.TRAP_REST, 0, 1); var c := Vector2((60 + m.T.HEARTS * 40) * u + inset.x, 46 * u); var cc := Color(0.39, 0.96, 1.0) if k >= 1 else Color(0.5, 0.6, 0.65); draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 13 * u, -PI / 2, -PI / 2 + TAU * k, 24, Color(cc.r, cc.g, cc.b, 0.9 if k >= 1 else 0.4), 2.5 * u, true); draw_line(c + Vector2(-8, 3) * u, c + Vector2(8, 3) * u, cc, 2.5 * u); for sx in [-8.0, 8.0]: draw_line(c + Vector2(sx, -4) * u, c + Vector2(sx, 6) * u, cc, 3 * u)      # the trap: there again?
 	if m.boss.on or m.boss.st == "die" and m.boss.t < 1.5:
 		var k: float = m.boss.hp / m.Boss.HP; if k < bar - 0.0005: bar_t = 0.35
@@ -108,6 +108,31 @@ func _saved(u: float) -> void:
 	saved = k; saved_k = maxf(0, saved_k - 0.05); if k <= 0.01: return
 	var a := Vector2(29 * u + inset.x, 71 * u); var w := 150 * u; draw_line(a - Vector2(3 * u, 0), a + Vector2(w + 3 * u, 0), Color(0.02, 0.04, 0.06, 0.75), 11 * u); draw_line(a, a + Vector2(w * k, 0), (Color("FFD35C") if k >= 0.5 else Color("F2EBDD")).lerp(Color.WHITE, saved_k * 0.6), (5 + 3 * saved_k) * u)
 	for q in [m.K.DASH_COST / 100.0, 0.5]: draw_line(a + Vector2(w * q, -5 * u), a + Vector2(w * q, 5 * u), Color(0.02, 0.04, 0.06), 2.5 * u)
+## five knots: every kind of skill ties one. With the fifth he is UNBOUND, and the same row runs out like a clock
+var knot_k := 0.0; var knot_n := 0
+func _knots(u: float) -> void:
+	var pl = m.pl; var n: int = pl.feats.size(); if n > knot_n: knot_k = 1.0
+	knot_n = n; knot_k = maxf(0, knot_k - 0.05); if n == 0 and pl.free_t <= 0: return
+	var free: bool = pl.free_t > 0; var k: float = pl.free_t / m.K.FREE_T; var need: int = m.K.FEATS; var a := Vector2(37 * u + inset.x, 92 * u); draw_line(a, a + Vector2((need - 1) * 30 * u, 0), Color(0.02, 0.04, 0.06, 0.7), 5 * u)
+	for i in need:
+		var c := a + Vector2(i * 30 * u, 0); var on: bool = i < n or free and i < k * need; var r := (8.5 + (4.0 * knot_k if i == n - 1 else 0.0)) * u; var d := func(q: float) -> PackedVector2Array: return PackedVector2Array([c + Vector2(0, -q), c + Vector2(q, 0), c + Vector2(0, q), c + Vector2(-q, 0)])
+		draw_colored_polygon(d.call(r + 3 * u), Color(0.02, 0.04, 0.06, 0.8)); draw_colored_polygon(d.call(r), (Color("64F5FF") if free else Color("FFD35C")) if on else Color(1, 1, 1, 0.14))
+	if free: _text(raj, a + Vector2((need - 1) * 30 * u + 20 * u, 8 * u), "UNBOUND", 20 * u, Color("64F5FF"), false)
+## it lies there: three ways to end it, said once for each fall
+const LAST := [["POWER", "fin_power", ["hold %hit", "hold the blade", "hold X"], "a heavy blow"], ["TEAR", "fin_extract", ["%thread, then %hit", "big one, then blade", "R2, then X"], "takes a part off"], ["LAUNCH", "fin_momentum", ["down and %hit", "down and blade", "down and X"], "throws you high"]]
+var last_k := 0.0
+func _last(s: Vector2, u: float) -> void:
+	last_k = move_toward(last_k, 1.0 if m.hint == "last" else 0.0, 0.10); if last_k <= 0.01 or m.menu.screen != "": return
+	var big := 1.2 if touch else 1.0; var w := 214 * big * u; for i in 3:
+		var q: Array = LAST[i]; var x := s.x / 2 + (i - 1) * w; var y := 112 * u; var old: bool = m.prefs.known.get(q[1], 0) >= 3; var a := last_k * (0.75 if old else 1.0); draw_rect(Rect2(x - w / 2 + 5 * u, y, w - 10 * u, (62 if old else 84) * big * u), Color(0.02, 0.04, 0.06, 0.66 * last_k)); draw_rect(Rect2(x - w / 2 + 5 * u, y, w - 10 * u, 3 * u), Color(1.0, 0.83, 0.36, a))
+		_text(bebas, Vector2(x, y + 29 * big * u), q[0], 30 * big * u, Color(1.0, 0.83, 0.36, a)); _text(raj, Vector2(x, y + 51 * big * u), keyed(q[2][1 if touch else 2 if m.pad else 0]), 19 * big * u, Color(0.6, 0.93, 1.0, a)); if not old: _text(raj, Vector2(x, y + 73 * big * u), q[3], 18 * big * u, Color(0.95, 0.92, 0.87, a))
+## one thing led to another: what, in its order, for two seconds
+const STEP := {"tie": "TIED", "snap": "SNAPPED", "trip": "TRIPPED", "drop": "IRON DOWN", "iron": "IRON HIT", "plate": "PLATE HIT", "wheel": "WHEEL HIT", "tusk": "HORN HIT", "part": "PART OFF", "gear": "GEAR", "crash": "WALL", "fall": "IT FELL", "choke": "CHOKED", "block": "BLOCKED", "power": "POWER", "extract": "TORN OUT", "momentum": "LAUNCH"}
+var link_t := 9.0; var link_s := ""
+func linked(n: int, steps: Array) -> void: if n >= 3: link_t = 0.0; link_s = "  >  ".join(PackedStringArray(steps.slice(-6).map(func(q): return STEP.get(q, str(q).to_upper()))))
+func _linked(s: Vector2, u: float) -> void:
+	link_t += 0.0167; if link_t > 2.6 or m.menu.screen != "": return
+	var a := minf(1, (2.6 - link_t) * 2.5); _text(raj, Vector2(s.x / 2, (232 if m.hint != "" else 124) * u), link_s, 24 * u, Color(1.0, 0.83, 0.36, a))
 ## the first look: two dark bands, nothing else over the picture
 func _film(s: Vector2, u: float) -> void:
 	var h := 62 * u; for y in [0.0, s.y - h]: draw_rect(Rect2(0, y, s.x, h), Color(0.01, 0.02, 0.03))
@@ -124,7 +149,7 @@ func _bar(s: Vector2, u: float) -> void:
 func _say(s: Vector2, u: float, cy: Color) -> void:
 	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, (84 + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
-	if hint_k > 0.01 and m.menu.screen == "" and (m.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
+	if hint_k > 0.01 and hint != "last" and m.menu.screen == "" and (m.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
 		var t: Array = m.HINT[hint] if m.HINT.has(hint) else m.LOST[hint.trim_prefix("lost_")]; var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0) if not (m.boss and m.boss.on) else 128 * u; var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); _text(bebas, Vector2(s.x / 2, y), t[0], 38 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
 	if m.mode == "play" and m.menu.screen == "":
 		if touch: _thumbs(u)
@@ -176,7 +201,7 @@ func _win(s: Vector2, u: float) -> void:
 	_text(raj, Vector2(s.x / 2, s.y * 0.39), ("NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     BEST FLOW  x%d     MOVES  %d OF %d" % [m.pl.deaths, m.chain, m.used.size(), m.K.NAME.size()], 26 * u, Color(0.6, 0.93, 1.0, k))
 	_text(bebas, Vector2(s.x / 2 + 190 * u, s.y * 0.325), m.rank(), 92 * u, Color(1, 0.83, 0.36, k))
 func _thumbs(u: float) -> void:
-	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread"}.get(m.hint, "")
+	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread", "over": "hit", "part": "hit", "unbound": "hit", "last": "hit"}.get(m.hint, "")
 	for k in btn:
 		if k == "hit" and m.kind == "race": continue
 		var b = btn[k]; var on: bool = down.get(k, false); var ready := true; var c := Color(0.62, 0.92, 1.0)

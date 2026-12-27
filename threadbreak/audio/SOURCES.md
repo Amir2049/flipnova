@@ -4,3 +4,4 @@ Built by `tools/make_audio.py`.
 - **Made in the script** from noise and plucked strings: the thread (`catch`, `let_go`, `gold`, `zip`, `hum`), `gale` (the wind while he flies, called `wind` before 0.6), `rev`, `charge`, `place`, `fizz`.
 - **0.6**, from the same recordings and strings: `glint`, `guard`, `slip`, `wind` (the thread is wound up), `wound`, `horns`, `tail`, `trap`.
 - **2.0**, from the same CC0 recordings and plucked strings: `tie`, `creak`, `strain`, `snap`, `clang`, `chain`, `thud`, `spring`, `steal`.
+- **2.1**, from the same CC0 recordings, noise and plucked strings: `part`, `loose`, `gear`, `steam`, `over`, `unbound`, `knot`, `break`. The three strings of `unbound` are struck at once: a sound, not a tune.

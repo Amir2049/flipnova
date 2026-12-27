@@ -4,7 +4,7 @@ extends "res://view/thread.gd"
 #   an ELASTIC one carries pulses that run to its middle, a TIGHT one has a bar at each end: one can stand on it
 const Ties := preload("res://sim/ties.gd")
 const CY := Color("64F5FF"); const GD := Color("FFD35C"); const RD := Color("FF5049")
-var kit; var iron: Material; var brass: Material; var dark: Material; var rust: Material; var nodes := {}; var wheels := []; var pegs := []; var turned := 0.0
+var kit; var iron: Material; var brass: Material; var dark: Material; var rust: Material; var nodes := {}; var wheels := []; var pegs := []; var turned := 0.0; var beast = null; var marks_ := {}; var tail_ := []; var loose_k := 0.0
 func build(w, place, k) -> void:
 	kit = k; iron = place.metal(Color("39424A"), {"rusty": 0.30, "worn": 1.0, "panel": 0.0, "local": true}); brass = place.metal(Color("B07A35"), {"rusty": 0.12, "worn": 0.8, "panel": 0.0, "metal": 0.8, "local": true}); dark = place.metal(Color("171D23"), {"rusty": 0.3, "worn": 0.6, "panel": 0.0, "local": true}); rust = place.metal(Color("8E3A22"), {"rusty": 0.45, "worn": 0.9, "panel": 0.0, "local": true})
 	for a in w.anchors: if a.kind == "winch": _winch(a)
@@ -28,6 +28,7 @@ func _thing_node(t) -> Array:
 		_part_of(body, kit.box(h.x * 2, h.y * 2, 1.2, 0.12), iron, Vector3.ZERO); for y in [-0.36, 0.36]: _part_of(body, kit.box(h.x * 2 + 0.08, 0.16, 1.28, 0.03), brass, Vector3(0, y, 0))
 		_part_of(body, kit.box(h.x * 1.7, 0.18, 1.0, 0.04), rust, Vector3(0, -h.y - 0.04, 0)); _part_of(body, kit.ring(0.16, 0.30, 16), brass, Vector3(0, h.y + 0.18, 0), Vector3(PI / 2, 0, 0))
 		var mesh: Mesh = kit.ring(0.09, 0.17, 10, 5); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = 60; var c := MultiMeshInstance3D.new(); c.multimesh = mm; c.material_override = dark; c.set_as_top_level(true); c.custom_aabb = Kit.EVERYWHERE; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(c); links = [c, mm]
+	elif beast and t.kind != "plate": beast.piece(t.kind, body)      # a wheel, its armour, a horn
 	else:      # a plate the beast has lost
 		_part_of(body, kit.box(h.x * 2, h.y * 2, 1.1, 0.06), rust, Vector3.ZERO, Vector3(0, 0, 0)); _part_of(body, kit.box(h.x * 1.2, h.y * 2 + 0.10, 0.5, 0.03), brass, Vector3.ZERO); for x in [-0.6, 0.6]: _part_of(body, kit.ball(0.07, 6), iron, Vector3(x, h.y, 0.4))
 	return [n, body, links, _mark(body)]
@@ -55,7 +56,7 @@ func _hoop(at: Vector2, r: float, c: Color, w: float, from := 0.0, to := TAU) ->
 	_strip(q, (w + 1.5) * px, Color(0.01, 0.03, 0.05, 0.7), edge); _strip(q, w * px, c, light)
 ## everything of a frame. hand: the end he carries is in it
 func show_all(dt: float, time: float, w, pl, hand: Vector2) -> void:
-	im.clear_surfaces(); var t = w.ties; var live := {}; var peg_n := 0
+	im.clear_surfaces(); var t = w.ties; beast_b = t.b; var live := {}; var peg_n := 0
 	for q in t.things:
 		if not nodes.has(q): nodes[q] = _thing_node(q)
 		live[q] = true; var n: Array = nodes[q]; n[0].visible = absf(q.p.x - pl.p.x) < 40; if n[2]: n[2][0].visible = n[0].visible
@@ -67,9 +68,10 @@ func show_all(dt: float, time: float, w, pl, hand: Vector2) -> void:
 		if live.has(q): continue
 		nodes[q][0].queue_free(); if nodes[q][2]: nodes[q][2][0].queue_free()
 		nodes.erase(q)
+	_grips(pl, t)
 	for q in wheels:
 		var on := false; for l in t.lines: on = on or q[1] in [l.a, l.b] and not l.tight and l.ten < 0.98
-		if on: q[0].rotation.z -= dt * 9.0
+		if on: q[0].rotation.z -= dt * (9.0 if q[1].wind < 6.0 else 17.0)
 		q[2].emission = CY if t.carry and pl.aim == q[1] else Kit.LIGHT
 	for l in t.lines:
 		var c := look(l.ten, time); var pts := _cord(l.a.p, l.b.p, l, time); var old: float = 1.0 if l.t > 2.0 else 0.45 + 0.55 * absf(sin(time * 9)); var cc: Color = c[0] * old; _draw(pts, cc, c[1], 0.20 + 0.20 * l.ten)
@@ -86,7 +88,28 @@ func show_all(dt: float, time: float, w, pl, hand: Vector2) -> void:
 			var q = pl.aim; var no: String = t.why_not(q)
 			if no != "": _cross(q.p, 0.5, RD)
 			else: _hoop(q.p, 0.95 + 0.08 * sin(time * 12), CY, 2.4); _dashes(a, q.p)
-	_bursts(dt, time); _done()
+	_choke(time); _second(dt, time, pl); _bursts(dt, time); _done()
+## a part that is loose can be tied: the same square mark as on everything else that is only for tying
+func _grips(pl, t) -> void:
+	if t.b == null: return
+	for k in t.b.grips:
+		if not marks_.has(k): var n := Node3D.new(); n.set_as_top_level(true); add_child(n); marks_[k] = [n, _mark(n)]
+		var g = t.b.grips[k]; var q: Array = marks_[k]; q[0].visible = g.on; if g.on: q[0].position = Vector3(g.p.x, g.p.y, 2.2); q[0].scale = Vector3.ONE * 1.35; q[1].emission = CY if t.carry and pl.aim == g else Kit.LIGHT; q[1].emission_energy_multiplier = 1.7
+## its engine while it winds up: a ring that closes as he hits it. Closed = it chokes
+func _choke(time: float) -> void:
+	var b = beast_b; if b == null or b.st != "tell_over": return
+	var at := Vector2(b.x - b.face * 1.3, b.y + b.H); _hoop(at, 1.25 + 0.05 * sin(time * 20), Color(0.5, 0.5, 0.5), 2.0); _hoop(at, 1.25, GD, 4.5, PI / 2, PI / 2 + TAU * clampf(b.choke / b.N.choke, 0.03, 1))
+var beast_b = null
+## UNBOUND: a second thread runs beside his way, twisted round the first
+func _second(dt: float, time: float, pl) -> void:
+	loose_k = move_toward(loose_k, 1.0 if pl.free_t > 0 else 0.0, dt * 5); if loose_k <= 0: tail_.clear(); return
+	if dt > 0: tail_.push_front(pl.p)
+	if tail_.size() > 26: tail_.pop_back()
+	if tail_.size() < 3: return
+	for s in [-1.0, 1.0]:
+		var pts := []; var n := tail_.size()
+		for i in n: var d: Vector2 = tail_[maxi(0, i - 1)] - tail_[mini(n - 1, i + 1)]; var x := Vector2(-d.y, d.x).normalized() if d.length() > 0.02 else Vector2(0, 1); var u := i / float(n - 1); var p: Vector2 = tail_[i] + x * s * sin(u * 9.0 - time * 14.0) * (0.55 * (1 - u) + 0.1); pts.append(Vector3(p.x, p.y, 0.5 + 0.2 * s))
+		var ends_soon: float = 1.0 if pl.free_t > 1.5 else 0.45; _draw(pts, (CY if s > 0 else GD) * ends_soon, 2.6 * loose_k)
 ## about to snap: single strands stand off it, so that it is a shape and not only a colour
 func _fray(a: Vector2, b: Vector2, time: float) -> void:
 	var e := (b - a).normalized(); var n := Vector2(-e.y, e.x); var l := a.distance_to(b)

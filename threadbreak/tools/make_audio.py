@@ -100,3 +100,15 @@ save('chain', mix((z, 0.9, 0), (hp(noise(0.6), 2500) * env(int(0.6 * SR), 0.05, 
 save('thud', mix((L('starninjas_impact/impact.10.ogg', 0.6), 1, 0), (L('rubberduck_bang/bang_02.ogg', 0.7), 0.6, 0), (L(D[2], 0.35), 0.35, 0), (np.sin(2 * np.pi * np.cumsum(80 * np.exp(-t(0.4) * 6) + 30) / SR) * env(int(0.4 * SR), 0.003, 0.14), 1, 0)), 0.92, 0.8)
 save('spring', mix((pluck(98, 0.5, 0.985, 1), 1, 0), (pluck(147, 0.45, 0.985, 1), 0.6, 0.01), (L('artisticdude_swishes/swish-10.wav', 0.9), 0.8, 0.02)), 0.8, 0.5)
 save('steal', mix((pluck(82, 0.7, 0.99, 1), 0.9, 0), (L('rubberduck_creature/grunt_08.ogg', 0.7), 0.6, 0.02), (L('pyrano_whoosh/whoosh2_0.wav', 0.9), 0.9, 0), (L('starninjas_ding/ding.4.ogg', 1.0), 0.4, 0)), 0.88, 0.8)
+# --- 2.1: the beast comes apart, the great gear, steam, the unbound thread
+rng = np.random.default_rng(21)
+save('part', mix((L('rubberduck_bang/bang_02.ogg', 0.9), 0.8, 0), (L('starninjas_ding/ding.4.ogg', 0.5), 0.6, 0.02), (L('kenney_rpg/creak2.ogg', 0.8), 0.5, 0), (L('rubberduck_bfh/bfh1_falling_03.ogg', 0.9), 0.7, 0.10)), 0.92, 1.1)      # bolts give way, a piece falls off
+save('loose', mix((L('kenney_rpg/creak1.ogg', 0.7), 0.9, 0), (L(D[1], 0.8), 0.5, 0.05), (L(D[2], 1.0), 0.35, 0.16)), 0.6, 0.6)
+k = t(1.3); z = np.zeros(int(1.3 * SR)); at = 0.0; i = 0
+while at < 1.2: c = L(D[i % 3], 0.8 + 0.1 * (i % 2))[:int(0.08 * SR)]; c = c / np.abs(c).max() * np.linspace(1, 0, len(c)); j = int(at * SR); z[j:j + len(c)] += c[:len(z) - j]; at += 0.17 - 0.09 * at / 1.2; i += 1
+save('gear', mix((z, 0.6, 0.12), (L('starninjas_impact/impact.6.ogg', 0.6), 1, 0), (lp(noise(1.3), 260) * np.minimum(1, k * 4) * (1.3 - k), 0.8, 0)), 0.8, 1.4)      # the switch goes down, teeth begin to run
+save('steam', mix((hp(noise(0.95), 1500) * np.minimum(1, t(0.95) * 14) * np.exp(-t(0.95) * 2.4), 0.8, 0), (lp(noise(0.95), 700) * env(int(0.95 * SR), 0.03, 0.3), 0.7, 0)), 0.6)
+k = t(1.4); f = 30 + 120 * (k / 1.4) ** 1.6; ph = np.cumsum(f) / SR; save('over', mix((np.tanh(5 * np.sin(2 * np.pi * ph) * (1 + 0.5 * np.sin(2 * np.pi * ph * 0.5))) * (0.3 + 0.7 * k / 1.4), 0.8, 0), (hp(noise(1.4), 900) * (k / 1.4) ** 2, 0.35, 0), (L('rubberduck_creature/roar_04.ogg', 0.6), 0.5, 0)), 0.85)      # the engine climbs: this one is different
+save('unbound', mix((pluck(98, 1.1, 0.994, 1), 1, 0), (pluck(147, 1.0, 0.994, 1), 0.8, 0.05), (pluck(196, 0.9, 0.994, 1), 0.7, 0.10), (L('pyrano_whoosh/whoosh2_0.wav', 0.8), 0.8, 0), (L('starninjas_ding/ding.4.ogg', 0.7), 0.3, 0.1)), 0.85, 1.2)      # a second thread springs off his arm: three strings struck at once, no tune
+save('knot', mix((pluck(392, 0.22, 0.985, 1), 0.8, 0), (L('kenney_iface/click_002.ogg', 1.1), 0.5, 0)), 0.45, 0.25)
+save('break', mix((L('rubberduck_100/explosion.ogg', 0.9), 0.9, 0.03), (L('artisticdude_swishes/swish-7.wav', 0.5), 0.8, 0), (pluck(73, 0.9, 0.99, 1), 0.9, 0), (L('starninjas_impact/impact.10.ogg', 0.5), 1, 0.02), (L('starninjas_ding/ding.4.ogg', 0.6), 0.4, 0.02)), 0.97, 1.3)
