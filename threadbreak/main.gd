@@ -34,7 +34,7 @@ var RACE := false
 ## THE STAMPEDE, the boss until 2.1, is set aside at the owner's wish (2026-12-27): --stampede, ?stampede=1. Code and tests stay
 var STAMPEDE := false; var court = null
 const LOOKS := ["AUTO", "LOW", "MEDIUM", "HIGH", "ULTRA"]      # what the picture costs; AUTO follows the device
-var bar_was := ""; var walk_j := false; var intro := 0.0; var lead := 0.0; var back_t := 0.0; var clack_t := 0.0; var watch; var lost := ""; var from := 0; var mag := 1.0; var final_t := 0.0; var fling_t := 0.0; var drip_t := 0.0; var steam_t := 0.0; var skid := 0.0; var frame_ms := []; var perf := 0; var perf_at := 0
+var bar_was := ""; var walk_j := false; var intro := 0.0; var lead := 0.0; var back_t := 0.0; var clack_t := 0.0; var watch; var lost := ""; var from := 0; var mag := 1.0; var final_t := 0.0; var fling_t := 0.0; var drip_t := 0.0; var steam_t := 0.0; var skid := 0.0; var frame_ms := []; var perf_ev := []; var perf := 0; var perf_at := 0
 const Ghosts := preload("res://view/ghosts.gd"); const Hero := preload("res://view/hero.gd"); const Living := preload("res://view/living.gd")
 var ghosts; var living; var w: World; var pl: Player; var boss; var pilot; var place; var weaver; var beast; var thread; var bits; var marks; var hud; var sfx; var menu; var prefs := Prefs.new(); var cam := Camera3D.new()
 var race: Race; var demo: Runner; var rival; var yarn2; var room: Room; var friend: Friend; var score := [0, 0]; var round_ := 0; var bag := []; var asked := false; var his := false; var load_wait := false; var told := false; var last_win := -1; var gone_why := ""; var wait_t := 0.0; var send_t := 0.0; var next_t := 0.0; var beep := 9; var curtain := 0.0; var after: Callable; var close_k := false; var only_net := ""; var is_built := false; var go_t := 0.0; var met := false; var test_bot := false; var log_t := 0.0
@@ -552,6 +552,7 @@ func shake(k: float, dir := Vector2.ZERO) -> void:
 	trauma = minf(1.0, trauma + k); push += dir
 
 func _event(e: Dictionary) -> void:
+	if perf: perf_ev.append("%d %s" % [frames, e.type])
 	if mode == "title" and e.type not in ["land", "catch", "let_go", "swing", "boss_hit", "crash", "stomp", "boss_die", "phase", "sling"]: return
 	if mode == "play" and kind == "beast": tally.take(e)
 	var p: Vector2 = e.get("p", pl.p); var feet := pl.p - Vector2(0, T.HY); var tone := Yarn.tone(pl.flow)
@@ -884,7 +885,7 @@ func _show(real: float, dt: float, f: float) -> void:
 	if warm_n > 0:      # everything is drawn once behind the curtain, so that nothing stands still later
 		var n := 8 - warm_n; var hx: float = w.ARENA.position.x + 24; var c := Vector2(hx, 10) if kind == "beast" else pl.p; if kind == "beast": cam.position = Vector3([hx, -560, hx + 18, 60, -150, 165, 262, 395][clampi(n, 0, 7)], [12, -34, 12, -48, -56, 10, 11, 14][clampi(n, 0, 7)], 34)
 		if kind == "beast": c = Vector2(cam.position.x, cam.position.y - 2.0)      # and lit once by a blow: a lamp that goes on needs its own programs for all that stands around it
-		bits.sparks(c, Vector2.UP, 3, 4); bits.dust(c, 2, 2, 1); bits.bits(c, 2, 3); bits.ring(c, 2); bits.flash(c, 2); marks.light(c, Color.WHITE, 0.5); marks.debris(c, 1, 3)
+		bits.sparks(c, Vector2.UP, 3, 4); bits.dust(c, 2, 2, 1); bits.bits(c, 2, 3); bits.ring(c, 2); bits.flash(c, 2); marks.blink_t = 0.0; marks.light(c, Color.WHITE, 0.5); marks.blink.visible = true; marks.blink.light_energy = 0.5; marks.blink.omni_range = 90.0; marks.debris(c, 1, 3)
 		if kind == "beast" and warm_n == 1: marks.clear()
 		if kind == "beast": _all_out()
 	if zoom > 0: cam.position = Vector3(boss.x, boss.y + 2.4, zoom) if look == "beast" else Vector3(at.x, at.y + 0.2, zoom)
@@ -902,10 +903,11 @@ func _all_out() -> void:
 		for n in r.find_children("*", "Node3D", true, false): if not n.visible: _out.append(n); n.visible = true
 	if art and art.cine and art.cine.has_method("first"): art.cine.first(Vector3(at.x, at.y, -20))
 	if court and beast.chest: beast.position = Vector3(at.x - beast.chest.position.x, at.y - 3.0 - beast.chest.position.y, 0)
+	weaver.position = Vector3(at.x + 2.0, at.y - 3.0, 0)
 	if pups: pups.position = Vector3(at.x + 646.0, at.y + 26.0, 3)
 func _all_back() -> void:
 	for n in _out: if is_instance_valid(n): n.visible = false
-	_out.clear(); if beast and court: beast.position = Vector3.ZERO
+	marks.blink.omni_range = 11.0; _out.clear(); if beast and court: beast.position = Vector3.ZERO
 	if pups: pups.position = Vector3.ZERO
 ## what the picture costs, from all to little: [points, soft light, smoothing of edges, shadow map (0 = none)]
 const COST := [[1.0, true, Viewport.MSAA_4X, 4096], [1.0, true, Viewport.MSAA_2X, 2048], [0.8, true, Viewport.MSAA_2X, 2048], [0.75, false, Viewport.MSAA_DISABLED, 1024], [0.6, false, Viewport.MSAA_DISABLED, 1024], [0.55, false, Viewport.MSAA_DISABLED, 0]]
@@ -927,7 +929,7 @@ func _measure() -> void:      # --auto --boss --perf=300 : the pilot plays, ever
 	var now := Time.get_ticks_usec(); if frames > 40: frame_ms.append((now - perf_at) / 1000.0)
 	perf_at = now; if frame_ms.size() < perf: return
 	if watch: watch.say()
-	print("slow frames ", range(frame_ms.size()).filter(func(q): return frame_ms[q] > 75).map(func(q): return [q + 41, int(frame_ms[q])]))
+	print("slow frames ", range(frame_ms.size()).filter(func(q): return frame_ms[q] > 75).map(func(q): return [q + 41, int(frame_ms[q])]), " ", ", ".join(perf_ev))
 	var l := frame_ms.duplicate(); l.sort(); var n := l.size(); print("perf %s level %d %s: median %.1f mean %.1f p95 %.1f p99 %.1f worst %.1f ms, %d frames, calls %d tris %d" % [get_viewport().get_visible_rect().size, level, "beast" if from > 0 else "way", l[n / 2], l.reduce(func(a, b): return a + b, 0.0) / n, l[int(n * 0.95)], l[int(n * 0.99)], l[-1], n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]); get_tree().quit()
 func _shoot() -> void:      # --auto --shots=DIR --at=1.5,3 : the pilot plays, pictures at those seconds (every frame is 1/60 s, however slow the machine)
 	var th := _arg("--then=", "").split(":"); if th.size() == 2 and frames == int(float(th[1]) * 60): (pause() if th[0] == "pause" else menu.act("moves") if th[0] == "moves2" else menu.open(th[0])); if th[0] == "moves2": menu.act("page")
