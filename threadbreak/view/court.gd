@@ -13,7 +13,7 @@ const LOST := {"slam": ["HIS HAND CAME DOWN ON YOU", "red floor: run, or %dash",
 func teach() -> String:
 	var b = m.boss; var pl = m.pl; var k: Dictionary = m.prefs.known; var new := func(q: String, n := 2) -> bool: return k.get(q, 0) < n
 	if m.lost != "" and b.fight_t < 5.0 and b.st != "roar": return "lost_" + m.lost
-	if b.st in ["roar", "phase", "head"]: return ""
+	if b.hp <= 0 or b.st in ["roar", "phase", "head"]: return ""
 	if pl.counter_t > 0 and new.call("counter"): return "counter"
 	if pl.free_t > 0 and pl.free_t < 6.5 and new.call("break_"): return "free"
 	if b.st == "stagger" and new.call("k_limp"): return "limp"
@@ -62,7 +62,7 @@ func event(e: Dictionary) -> bool:
 			var last: bool = e.i == 2; m.stop = 0.18 if not last else 0.24; m.slow = 0.30; sfx.play("snap", 0, 0.6); sfx.play("unbound", -6, 0.8); m.shake(0.8, Vector2(0, 0.5)); bits.ring(p, 4.5, GOLD, 0.4, 0.12); bits.ring(p, 7.5, CY, 0.5, 0.06); bits.flash(p, 5, Color(1, 0.9, 0.7)); marks.light(p, Color(1.0, 0.85, 0.6), 7.0, 0.5); place.struck(0.8, p.x)
 			for q in 26: bits.put("spark", p + Vector2(0, randf() * 2), Vector2.from_angle(randf() * TAU) * (3 + randf() * 12), 0.8 + randf() * 0.5, 0.12, Color(0.85, 0.62, 0.34), 16, 1, 0.3)
 			hud.say(["ONE THREAD BROKEN", "TWO THREADS BROKEN", "THREADBREAK"][clampi(e.n - 1, 0, 2)], GOLD); m._grit(8)
-		"phase": sfx.play("roar", -2, 0.9 - 0.08 * e.n); m.shake(0.7); place.act = e.n
+		"phase": sfx.play("roar", -2, 0.9 - 0.08 * e.n); m.shake(0.7); place.act = m.act_of(e.n)
 		"head": sfx.play("part", -2, 0.7); sfx.play("chain", -3, 0.6); sfx.play("roar", -4, 0.62); m.shake(0.7); hud.say("HE COMES HIMSELF", LIGHT); bits.sparks(p + Vector2(0, -3), Vector2.UP, 26, 15); place.struck(0.7, p.x); m._grit(6)
 		"tell":
 			match e.k:
@@ -95,9 +95,9 @@ func event(e: Dictionary) -> bool:
 	return true
 ## where the eye wants to be in this fight: [x, y, z, how near the numbers of the guide may pull it]
 func eye(p: Vector2, hw_of: Callable) -> Vector3:
-	var b = m.boss; var ar: Rect2 = m.w.ARENA; var l = b.cur; var gap := absf(p.x - l.p.x); var on_it: bool = m.pl.ground and m.pl.ground_s and b.limbs.any(func(q): return q.top == m.pl.ground_s); var z := clampf(21.0 + gap * 0.30, 23.0, 29.0); if on_it or b.open() and gap < 6: z = 21.0
+	var b = m.boss; var ar: Rect2 = m.w.ARENA; var l = b.cur; var gap := absf(p.x - l.p.x); var on_it: bool = m.pl.ground and m.pl.ground_s and b.limbs.any(func(q): return q.top == m.pl.ground_s); var z := clampf(18.5 + gap * 0.30, 20.5, 26.5); if on_it or b.open() and gap < 6: z = 19.0
 	if b.st in ["roar", "phase", "head"]: z = 29.0
-	if b.phase >= 2 and b.st in ["tell_swing", "swing"]: z = 29.0
+	if b.phase >= 2 and b.st in ["tell_swing", "swing"]: z = 28.0
 	var hw: float = hw_of.call(z); var x := lerpf(p.x, l.p.x, 0.40) if b.hp > 0 else p.x; if b.st == "roar": x = lerpf(p.x, b.cx, 0.7)
 	x = clampf(x, ar.position.x + hw - 3, ar.end.x - hw + 3) if hw * 2 < ar.size.x + 6 else ar.get_center().x
 	return Vector3(x, ar.position.y + 6.8 + (p.y - ar.position.y) * 0.30 + (1.6 if b.st == "roar" else 0.0), z)

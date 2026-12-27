@@ -17,7 +17,7 @@ func setup(p) -> void:
 	place = p; shots.place = p; add_child(shots); var src := MODEL.instantiate()
 	eye_m = Kit.lamp(Color(1.0, 0.75, 0.3), 3.0); vein = Kit.lamp(Color(1.0, 0.36, 0.08), 1.6)
 	mats = {"bone": p.metal(Color("D9CFBB"), {"local": true, "panel": 0.0, "rusty": 0.04, "worn": 0.42, "chip": 0.45, "metal": 0.0, "bare": Color("4A3A2E"), "rust": Color("6A5238"), "rough": 0.30, "relief": 0.7}),
-		"plate": p.metal(Color("7E1016"), {"local": true, "panel": 0.0, "rusty": 0.05, "worn": 0.60, "rough": 0.26, "metal": 0.25, "bare": Color("C48A4A"), "relief": 0.5, "chip": 0.30}), "dark": p.metal(Color("15171E"), {"local": true, "panel": 0.0, "rusty": 0.05, "worn": 0.5, "metal": 0.2, "bare": Color("6B757C"), "rough": 0.30, "relief": 0.4}),
+		"plate": p.metal(Color("5A0A12"), {"local": true, "panel": 0.0, "rusty": 0.05, "worn": 0.60, "rough": 0.26, "metal": 0.25, "bare": Color("C48A4A"), "relief": 0.5, "chip": 0.30}), "dark": p.metal(Color("15171E"), {"local": true, "panel": 0.0, "rusty": 0.05, "worn": 0.5, "metal": 0.2, "bare": Color("6B757C"), "rough": 0.30, "relief": 0.4}),
 		"brass": p.metal(Color("B87E30"), {"local": true, "panel": 0.0, "rusty": 0.0, "worn": 0.8, "metal": 0.85, "bare": Color("FFE0A0"), "rough": 0.26, "relief": 0.4}), "vein": vein, "eye": eye_m}
 	add_child(chest); _take(src, "chest", chest); add_child(head); _take(src, "head", head); head.add_child(chin); chin.position = Vector3(0, -0.95, 0.1); _take(src, "jaw", chin)
 	for i in 2: var a := Node3D.new(); var b := Node3D.new(); add_child(a); add_child(b); _take(src, "upper", a); _take(src, "fore", b); arms.append([a, b]); var h := Node3D.new(); add_child(h); _take(src, "palm", h); palms.append(h); hands.append([0.0 if i == 0 else PI, 0.0, 0.1, 0.0]); shadows.append(p.blob(Vector2(7.4, 4.0), 0.85))
@@ -79,7 +79,7 @@ func _signs(b, time: float) -> void:
 			for s in [-1.0, 1.0]: var x: float = b.tx_of() + s * (6.2 - 4.2 * u); for k in [-1.0, 1.0]: _bar(signs_im, Vector3(x + s * 0.9, y + k * 1.7, 1.2), Vector3(x, y, 1.2), 0.12, c)
 			_bar(signs_im, Vector3(b.tx_of(), y - 2.0, 1.2), Vector3(b.tx_of(), y + 2.0, 1.2), 0.06, c * 0.8)
 		"tell_needle", "needle":
-			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); for q in b.needles: var hit: bool = b.st == "needle"; var w: float = (0.40 * maxf(0.0, 1.0 - b.t * 5.0) + 0.05) if hit else 0.035 + 0.05 * u; _bar(signs_im, Vector3(q.x, fy, 0.8), Vector3(q.x, top, 0.8), w, (Color(1.0, 0.8, 0.6) if hit else red) * (0.35 + 0.65 * u)); for s in [-1.0, 1.0]: _bar(signs_im, Vector3(q.x + s * 0.55, fy + 0.06, 0.9), Vector3(q.x + s * 0.15, fy + 0.06, 0.9), 0.07, red * (0.4 + 0.6 * u))
+			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); for q in b.needles: var hit: bool = b.st == "needle"; var w: float = (0.40 * maxf(0.0, 1.0 - b.t * 5.0) + 0.05) if hit else 0.06 + 0.07 * u; _bar(signs_im, Vector3(q.x, fy, 0.8), Vector3(q.x, top, 0.8), w, (Color(1.0, 0.8, 0.6) if hit else red) * (0.55 + 0.45 * u)); for s in [-1.0, 1.0]: _bar(signs_im, Vector3(q.x + s * 0.55, fy + 0.06, 0.9), Vector3(q.x + s * 0.15, fy + 0.06, 0.9), 0.07, red * (0.4 + 0.6 * u))
 		"tell_swing":
 			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var r: float = b._long(l); for i in 13: var a: float = b.N.swing_a * (1.0 - fmod(i / 6.5 + time * (0.5 + 1.2 * u), 2.0)) * b.side; var at := Vector2(b.cx + sin(a) * r, top - cos(a) * r); var tan_: Vector2 = Vector2(cos(a), sin(a)) * -b.side; var c := red * (0.3 + 0.6 * u); for s in [-1.0, 1.0]: _bar(signs_im, Vector3(at.x - tan_.x * 0.6 - tan_.y * s * 0.7, at.y - tan_.y * 0.6 + tan_.x * s * 0.7, 1.0), Vector3(at.x, at.y, 1.0), 0.10, c)
 	if any: signs_im.surface_end()
@@ -99,7 +99,7 @@ func tick(dt: float, time: float, b, _at: float, waves: Array, bolts: Array, f: 
 	power = move_toward(power, 0.0 if dead and b.t > 1.4 or b.st in ["sleep"] or b.st == "roar" and b.t < b.n("roar") * 0.5 else 1.0, dt * 4.0); if dead and b.t < 1.4: power = 0.2 if fmod(b.t, 0.21) < 0.09 else 0.9
 	var mid := 0.0; for l in b.limbs: if l.out and not l.cut: mid += (l.p.x - b.cx) * 0.5
 	lean = lerpf(lean, clampf(mid * 0.30, -4.5, 4.5), 1 - exp(-3.0 * dt)); var br := sin(time * 1.6); var sx := sin(time * 61.0) * 0.12 * shake; var arms_off := float(b.limbs[0].cut) - float(b.limbs[1].cut)
-	chest.position = Vector3(b.cx + lean + sx, fy + 11.6 - 24.0 * (1.0 - up) + 0.18 * br, BACK); chest.rotation = Vector3(0.05 + 0.02 * br, clampf(lean * 0.05, -0.2, 0.2), -lean * 0.02 + arms_off * 0.10 + 0.02 * sin(time * 0.9)); if b.phase >= 2: chest.rotation.x = 0.35; chest.position.y -= 1.5
+	chest.position = Vector3(b.cx + lean + sx, fy + 9.0 - 24.0 * (1.0 - up) + 0.18 * br, BACK); chest.rotation = Vector3(0.05 + 0.02 * br, clampf(lean * 0.05, -0.2, 0.2), -lean * 0.02 + arms_off * 0.10 + 0.02 * sin(time * 0.9)); if b.phase >= 2: chest.rotation.x = 0.35; chest.position.y -= 1.5
 	_head(b, dt, time, u, fy, dead)
 	# the hands, the arms that hold them, the fingers
 	for i in 2:

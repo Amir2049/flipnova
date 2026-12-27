@@ -129,7 +129,7 @@ func _ropes(s: Vector2, u: float) -> void:
 		else: var d := 1.0 if i == 0 else -1.0; draw_line(ic + Vector2(-12 * d, 1) * u, ic + Vector2(0, 1) * u, cc, 8 * u); for f in 3: draw_line(ic + Vector2(0, -2 + f * 3.4) * u, ic + Vector2(12 * d, -3 + f * 4) * u, cc, 2.2 * u)
 	var bal: float = b.stg / b.N.full; var down: bool = b.st == "stagger"; if down: bal = clampf(1.0 - b.t / b.down_for(), 0, 1)
 	var y2 := y + 44 * u; var w2 := w * 1.6; draw_line(Vector2(s.x / 2 - w2 / 2, y2), Vector2(s.x / 2 + w2 / 2, y2), Color(0.02, 0.04, 0.06, 0.8), 8 * u); if bal > 0.01: var full: bool = down or bal > 0.8 and fmod(Time.get_ticks_msec() * 0.001, 0.2) < 0.1; draw_line(Vector2(s.x / 2 - w2 / 2 * bal, y2), Vector2(s.x / 2 + w2 / 2 * bal, y2), Color.WHITE if full else Color("FFD35C") if b.tough <= 0 else Color("8C8468"), 4.5 * u)
-	_text(raj, Vector2(s.x / 2, y - 16 * u), "THE PUPPET KING", 20 * u, Color("F2EBDD"))
+	if b.fight_t < 6: _text(raj, Vector2(s.x / 2, y - 16 * u), "THE PUPPET KING", 20 * u, Color("F2EBDD"))      # after that everybody knows who he is
 ## what he has saved up: a thin bar under his knots, a notch where it buys a second dash, gold when a heavy blow takes it
 var saved := 0.0; var saved_k := 0.0
 func _saved(u: float) -> void:
@@ -179,10 +179,15 @@ func _say(s: Vector2, u: float, cy: Color) -> void:
 	if word_t < 1.5 and not (word == "IT IS DOWN" and m.hint in ["last", "fall"]): var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, ((66 if m.boss and m.boss.on else 84) + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = 0.0 if last_k > 0.01 else move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
 	if hint_k > 0.01 and hint != "last" and m.menu.screen == "" and (m.HINT.has(hint) or m.court and m.court.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
-		var t: Array = m.hint_of(hint); var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0) if not (m.boss and m.boss.on) else 128 * u; var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); _text(bebas, Vector2(s.x / 2, y), t[0], 38 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
+		var t: Array = m.hint_of(hint); var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0) if not (m.boss and m.boss.on) else 128 * u; var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); if m.court and m.boss.on: _plate(s, y, big, u, t[0], how)
+		_text(bebas, Vector2(s.x / 2, y), t[0], 38 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
 	if m.mode == "play" and m.menu.screen == "":
 		if touch: _thumbs(u)
 		var c := pause_at(); draw_circle(c, 25 * u, Color(0.02, 0.05, 0.08, 0.5)); for x in [-7.0, 7.0]: draw_line(c + Vector2(x, -10) * u, c + Vector2(x, 10) * u, Color(1, 1, 1, 0.75), 6 * u)
+## his face and his collar are white: what stands in front of them needs something dark behind it
+func _plate(s: Vector2, y: float, big: float, u: float, a: String, b: String) -> void:
+	var w := maxf(bebas.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, int(38 * big * u)).x, raj.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, int(24 * big * u)).x) / 2 + 20 * u; var c := Color(0.02, 0.04, 0.06, 0.72 * hint_k); var n := Color(c.r, c.g, c.b, 0); var y0 := y - 36 * big * u; var y1 := y + 42 * big * u; var x := s.x / 2; var f := 60 * u
+	draw_rect(Rect2(x - w, y0, w * 2, y1 - y0), c); for sx in [-1.0, 1.0]: draw_polygon(PackedVector2Array([Vector2(x + sx * w, y0), Vector2(x + sx * (w + f), y0), Vector2(x + sx * (w + f), y1), Vector2(x + sx * w, y1)]), PackedColorArray([c, n, n, c]))
 func keyed(t: String) -> String:
 	for k in m.prefs.keys: t = t.replace("%" + k, m.prefs.name_of(k))
 	return t

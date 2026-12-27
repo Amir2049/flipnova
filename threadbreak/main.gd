@@ -104,7 +104,7 @@ func attract() -> void:
 	if RACE: stage_race(Tracks.KIND[randi() % Tracks.KIND.size()], "hard", false); demo = Runner.new(); demo.setup(w, pl, 9, 0.05, 0.0, 0.8); race.t = 0.0
 	else:
 		if kind != "beast": stage_beast()
-		_place_him(w.hall()); if court: boss.pose(0.0); pl.p.x = 199.5; pl.prev = pl.p; pl.face = -1.0; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
+		_place_him(w.hall()); if court: boss.pose(0.0); pl.p.x = 197.2; pl.prev = pl.p; pl.face = -1.0; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
 		if court: return
 		boss.x = 207.4; boss.px = boss.x; pl.p.x = 202.9; pl.prev = pl.p; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()      # the picture on the box: he, and what waits for him
 	if menu.screen == "": menu.open("title", false)
@@ -123,6 +123,7 @@ func _place_him(at: int) -> void:
 	w.again(at); pl.spawn(w.checks[at]); rest = pl.p.y; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); weaver.near = 0.0; hud.fresh(); cp = _want(); w.events.clear()
 func begin_beast() -> void:
 	mode = "play"; _place_him(from); sfx.start(); intro = INTRO if from == 0 and (not auto or args.has("--intro")) else 0.0
+	if court and auto and int(_arg("--phase=", "0")) > 0: boss.skip(int(_arg("--phase=", "0")))      # pictures of the later parts of the fight
 	if intro > 0: place.road.seen_t = 1.3; cp = _open()
 	else: sfx.play("go", -4)
 ## the first seconds: he stands on a roof, the beast goes over the far bridge, and one knows what this is about. Any press ends it
@@ -366,7 +367,7 @@ func _poster() -> void:
 	if boss.st == "roar" and boss.t > 1.1: boss.st = "think"; boss.t = 0.0
 	elif boss.st != "roar" and boss.t > 6.5: boss.st = "roar"; boss.t = 0.0; bits.sparks(Vector2(boss.x - 3.2, boss.y + 2.6), Vector2(-1, 0.3), 12, 10); place.struck(0.6, boss.x); for q in 4: _smoke(1.4)
 func _again() -> void:
-	var at: Vector2 = w.checks[pl.check]; if boss.on or boss.hp < boss.HP: marks.clear(); boss.reset(boss.phase if boss.hp > 0 else 0); beast.torn = boss.phase; place.act = boss.phase; boss.rng.seed = 7 + pl.deaths; hud.bar = boss.hp / boss.HP; hud.bar2 = hud.bar
+	var at: Vector2 = w.checks[pl.check]; if boss.on or boss.hp < boss.HP: marks.clear(); boss.reset(boss.phase if boss.hp > 0 else 0); beast.torn = boss.phase; place.act = act_of(boss.phase); boss.rng.seed = 7 + pl.deaths; hud.bar = boss.hp / boss.HP; hud.bar2 = hud.bar
 	tally.q.tries += 1; back_t = 4.0; w.again(pl.check); pl.spawn(at); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); bits.ring(pl.p, 2.4); if absf(at.x - cp.x) > 30: cp = _want()
 func _step_race() -> void:
 	var g := []; if online(): for s in w.solids: if s.kind == "gate" and s.on: g.append(s)
@@ -584,6 +585,7 @@ func _event(e: Dictionary) -> void:
 			sfx.play("boom", 0); sfx.play("roar", -4, 0.7); stop = 0.22; slow = 0.22; shake(1.0); place.struck(1.0, p.x); place.act = 3; marks.light(p, Color(1.0, 0.75, 0.45), 9.0, 0.6); marks.debris(p, 26, 17, Color(0.24, 0.18, 0.16), 1.0, Vector2.ZERO, 0.5); _grit(8); for i in 5: bits.bits(p + Vector2(randf() - 0.5, randf()) * 3, 14, 17)
 			bits.sparks(p, Vector2.ZERO, 40, 24); bits.dust(p, 26, 9, 2.6); bits.ring(p, 13, Color(0.9, 0.62, 0.32), 0.8, 0.03); bits.flash(p, 7, Color(1, 0.85, 0.6), 0.16); if mode == "title": return
 			won()
+func act_of(n: int) -> int: return 4 if court and n >= 2 else n
 func why_of(k: String) -> String: return court.WHY.get(k, WHY.get(k, "")) if court else WHY.get(k, "")
 func hint_of(k: String) -> Array:
 	if k.begins_with("lost_"): var q := k.trim_prefix("lost_"); return court.LOST[q] if court and court.LOST.has(q) else LOST[q]
@@ -648,8 +650,9 @@ func _calm(p: Vector2) -> float:
 	else: rest = clampf(rest, p.y - 2.9, p.y + 0.4)
 	return rest
 func _want() -> Vector3:
-	if mode == "title" and court: var pk := get_viewport().get_visible_rect().size.aspect(); return Vector3(186.5 + sin(started * 0.13) * 0.4 - maxf(0, pk - 1.78) * 3.0, 11.6 + sin(started * 0.17) * 0.15, 26.5)
+	if mode == "title" and court: var pk := get_viewport().get_visible_rect().size.aspect(); return Vector3(186.2 + sin(started * 0.13) * 0.4 - maxf(0, pk - 1.78) * 4.0, 12.5 + sin(started * 0.17) * 0.15, 29.5)
 	if mode == "title" and kind == "beast": var pa := get_viewport().get_visible_rect().size.aspect(); return Vector3(203.0 + sin(started * 0.13) * 0.35 - maxf(0, pa - 1.78) * 1.6, 7.7 + sin(started * 0.17) * 0.12, 15.6)
+	if mode == "win" and court: var hk := 27.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.limbs[2].p.x, w.ARENA.position.x + hk - 4, w.ARENA.end.x - hk + 4), w.ARENA.position.y + 6.3, 27.0)
 	if mode == "win" and kind == "beast": var half := 18.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.x, w.ARENA.position.x + half - 5, w.ARENA.end.x - half + 5), w.ARENA.position.y + 3.3, 18.0)
 	var p := pl.p; var x := p.x + lead; var fl: float = _calm(p) if boss else p.y; var y := fl + 2.3 + (clampf(pl.v.y * 0.05, -1.6, 0.8) if pl.a or absf(fl - p.y) > 2.8 or fl == p.y or fl > p.y else 0.0); var z := 18.6 + clampf(pl.speed() - 10, 0, 16) * 0.16; if pl.a and not pl.a.foe: x = lerpf(x, pl.a.p.x, 0.3); y = lerpf(y, pl.a.p.y - 4.0, 0.35); z += 1.4
 	elif pl.aim and pl.aim.zip: y = lerpf(y, pl.aim.p.y - 5.0, 0.5); z += 1.5

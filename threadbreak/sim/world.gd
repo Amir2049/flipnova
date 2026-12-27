@@ -3,7 +3,7 @@ extends RefCounted
 const T := preload("res://sim/tune.gd")
 const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd")
 class Solid:
-	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO; var deck := false      # d: how far it moved in the last step; deck: the top of something that lies about
+	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO; var deck := false; var hid := false      # d: how far it moved in the last step; deck: the top of something that lies about
 class Anchor:
 	var p: Vector2; var v := Vector2.ZERO; var on := true; var id := 0; var boss := false; var cool := 0.0; var zip := false; var foe := false; var kind := "ring"; var tie := false; var thing = null; var f := Vector2.ZERO; var wind := 0.0; var part := ""      # part: a loose part of the beast; tie: only for tying, never for swinging; f: what threads pull at it now; wind: a winch, m/s
 var solids: Array[Solid] = []

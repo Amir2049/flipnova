@@ -11,5 +11,5 @@ void vertex() {
 void fragment() {
 	float s = fract(UV.x * 3.0 + m * 1.35); float ridge = sin(s * 3.1416); float fibre = 0.5 + 0.5 * sin((UV.x * 60.0 + m * 26.0) + sin(m * 7.0) * 1.5);
 	vec3 c = mix(deep, tint, pow(ridge, 0.6) * (0.72 + 0.28 * fibre)); float band = smoothstep(4.9, 4.7, m) * smoothstep(0.1, 0.3, m);
-	ALBEDO = mix(c, c * vec3(1.15, 0.9, 0.75), wound); ROUGHNESS = 0.85; EMISSION = hot * band * (glow * (0.35 + 0.65 * ridge) + wound * 0.35 * ridge);
+	ALBEDO = mix(c, c * vec3(1.15, 0.9, 0.75), wound); ROUGHNESS = 0.85; EMISSION = hot * band * (0.6 * glow * (0.35 + 0.65 * ridge) + wound * 0.35 * ridge);
 }

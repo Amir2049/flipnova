@@ -33,7 +33,7 @@ const MOOD := [[Color("E88A42"), Color(0.045, 0.035, 0.04), Color(0.07, 0.125, 0
 var mood := 0
 var plate: ShaderMaterial; var plate_n: MeshInstance3D; var flare := 0.0
 ## the far picture: what tools/blender/hall.py built and lit, seen through two lights that the fight mixes (LIGHTS)
-const LIGHTS := [[Vector3(0.66, 0.78, 0.92), Vector3(0.36, 0.33, 0.31)], [Vector3(0.36, 0.38, 0.54), Vector3(0.50, 0.37, 0.30)], [Vector3(0.16, 0.12, 0.20), Vector3(0.52, 0.24, 0.16)], [Vector3(0.95, 1.10, 1.25), Vector3(0.08, 0.09, 0.12)]]
+const LIGHTS := [[Vector3(0.66, 0.78, 0.92), Vector3(0.36, 0.33, 0.31)], [Vector3(0.36, 0.38, 0.54), Vector3(0.50, 0.37, 0.30)], [Vector3(0.16, 0.12, 0.20), Vector3(0.52, 0.24, 0.16)], [Vector3(0.95, 1.10, 1.25), Vector3(0.08, 0.09, 0.12)], [Vector3(0.30, 0.42, 0.70), Vector3(0.13, 0.09, 0.07)]]      # the last one: the king's third part, moonlight. Red stays free for his marks
 var mirrors := []      # floors that show the far picture
 func _far(name: String, size: Vector2, at: Vector3) -> void:
 	plate = ShaderMaterial.new(); plate.shader = preload("res://shaders/plate.gdshader"); plate.set_shader_parameter("cold", load("res://models/%s_cold.webp" % name)); plate.set_shader_parameter("warm", load("res://models/%s_warm.webp" % name)); plate.set_shader_parameter("grain", grain); plate.set_shader_parameter("cold_k", LIGHTS[0][0]); plate.set_shader_parameter("warm_k", LIGHTS[0][1])
@@ -172,7 +172,7 @@ func _mover(s) -> void:
 	var r: Rect2 = s.r; var n := Node3D.new(); add_child(n); n.position = Vector3(r.get_center().x, r.get_center().y, 0); var k := Kit.new(); movers[s] = n
 	var tr := Kit.flat(Color(0.13, 0.15, 0.17), 0.45, 0.6)
 	if s.kind == "thin":
-		if s.r.size.x < 2: n.queue_free(); movers.erase(s); return      # the back of the beast draws itself
+		if s.r.size.x < 2 or s.hid: n.queue_free(); movers.erase(s); return      # the back of the beast draws itself
 		k.add(k.box(r.size.x, 0.32, 3.4), Vector3(0, 0.04, -0.6), metal(Color("4A5962"), {"panel": 1.2, "rusty": 0.25, "local": true})); k.add(k.box(r.size.x, 0.06, 0.05), Vector3(0, -0.02, 1.13), Kit.lamp(Kit.CYAN, 0.8))
 		for x in [-r.size.x / 2 + 0.4, r.size.x / 2 - 0.4]: k.bar(Vector3(x, 0.1, -1.8), Vector3(x, 14, -1.8), 0.05, tr, 5)
 	else:
@@ -304,7 +304,7 @@ func struck(k: float, from := INF) -> void:
 	for s in sway: var d: float = s[0].position.x - from if from < INF else 1.0; s[3] += signf(d) * k * (1.5 + rng.randf()) * (1.0 / (1.0 + absf(d) * 0.05) if from < INF else 0.7)
 	for q in ropes: q[2] -= k * (2.2 + rng.randf() * 1.4)
 ## COLOUR SCRIPT: every part of the fight has its own light. 0 = as built, 1 = the armour is off, 2 = the floor burns, 3 = it is over
-const SCRIPT := [[Color(0.52, 0.60, 0.66), 0.42, 1.25, Color(1, 1, 1)], [Color(0.60, 0.54, 0.56), 0.42, 1.12, Color(1.0, 0.86, 0.76)], [Color(0.66, 0.50, 0.50), 0.44, 1.08, Color(1.0, 0.78, 0.68)], [Color(0.50, 0.66, 0.80), 0.50, 1.15, Color(0.82, 0.95, 1.0)]]
+const SCRIPT := [[Color(0.52, 0.60, 0.66), 0.42, 1.25, Color(1, 1, 1)], [Color(0.60, 0.54, 0.56), 0.42, 1.12, Color(1.0, 0.86, 0.76)], [Color(0.66, 0.50, 0.50), 0.44, 1.08, Color(1.0, 0.78, 0.68)], [Color(0.50, 0.66, 0.80), 0.50, 1.15, Color(0.82, 0.95, 1.0)], [Color(0.46, 0.56, 0.74), 0.42, 1.12, Color(0.86, 0.94, 1.10)]]
 var lit := [LIGHTS[0][0], LIGHTS[0][1]]; var act := 0; var now_ := []
 func _mood(dt: float) -> void:
 	var to: Array = SCRIPT[act]; if now_.is_empty(): now_ = SCRIPT[0].duplicate()

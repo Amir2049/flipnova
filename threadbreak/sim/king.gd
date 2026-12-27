@@ -34,7 +34,7 @@ var fy := 0.0; var cx := 0.0
 func setup(world, player, seed_ := 7) -> void:
 	w = world; pl = player; rng.seed = seed_; fy = w.ARENA.position.y; cx = w.ARENA.get_center().x
 	for i in 3:
-		var l := Limb.new(); l.i = i; l.side = [-1.0, 1.0, 0.0][i]; l.HP = ROPES[i]; HP += l.HP; l.top = w.box(0, 1, -90, -89, "thin"); l.top.on = false; l.ring = w.anchor(0, 0, true); l.ring.on = false
+		var l := Limb.new(); l.i = i; l.side = [-1.0, 1.0, 0.0][i]; l.HP = ROPES[i]; HP += l.HP; l.top = w.box(0, 1, -90, -89, "thin"); l.top.on = false; l.top.hid = true; l.ring = w.anchor(0, 0, true); l.ring.on = false
 		l.end = w.anchor(0, 0); l.end.kind = "end"; l.end.on = false; l.home = Vector2(cx + l.side * 12.5, fy + N.up); limbs.append(l)
 	for i in 3: var q = w.anchor(0, 0); q.kind = "string"; q.on = false; strings.append(q)
 	cur = limbs[1]; horn = cur.ring; top = cur.top; pl.targets = Callable(self, "targets"); pl.strike = Callable(self, "struck"); pl.on_guard = Callable(self, "guarded"); pl.on_steal = Callable(self, "robbed"); w.ties.b = self; parts.b = self; parts.w = w; reset()
@@ -49,6 +49,10 @@ func reset(ph := 0) -> void:
 	if ph >= 2: limbs[2].out = true; limbs[2].p = Vector2(cx, fy + 14.0); limbs[2].pp = limbs[2].p
 	for s in w.solids: if s.kind == "thin" and not s.deck and not limbs.any(func(l): return l.top == s): s.on = true; s.t = 0
 	_sum(); _show_as(alive()[-1]); for l in limbs: _tops(l)
+## tests and pictures: as if the first N ropes had been cut
+func skip(n: int) -> void:
+	for i in n: limbs[i].cut = true
+	reset(n)
 func wake() -> void: on = true; w.door(true); go("roar", cur.i); w.emit("roar", {"p": Vector2(cx, fy + 14)})
 func go(s: String, who := -1) -> void:
 	st = s; t = 0.0; lock = false; stolen = false
