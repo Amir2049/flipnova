@@ -6,6 +6,9 @@ extends RefCounted
 const V := 18.0; const RAMP := 2.5; const RIDE := 27.0; const SOON := 4.0; const TOP := -60.0
 const CARS := [[-189.0, -171.4, 9.0], [-168.0, -150.4, 13.0], [-147.0, -129.4, 17.0], [-126.0, -114.0, 21.0], [-100.0, -83.2, 24.8], [-80.0, -65.4, 99.0], [-62.0, -50.0, 99.0]]      # from, to, when the beast has it
 const WARN := 1.4
+## the king's hand falls on the wagon he stands on: the same red mark that he will meet in the hall, where it costs less. Only when the king is there
+const SLAMS := [17.4, 24.1]; const SLAM := {"need": 1.45, "lock": 0.56, "half": 2.5, "stay": 1.0}
+var slam := {}                   # {x, t, st: tell | down, lock}
 const REST := [7, 9, 10, 12, 14]      # places where nothing happens: his hearts come back
 const MID := 15.6                # the second place to go on from: the ride at this moment
 ## signals: when it reaches which place on the train, and whether it sweeps low (jump) or high (stay down)
@@ -109,7 +112,7 @@ func hunter() -> Array:
 	return [false, 0.0, 0.0]
 ## he starts again from place k: what hangs on time starts with him
 func again(k: int) -> void:
-	bars.clear(); clear = 0; rested = k; t = -1.0; end = RIDE; arrived = false; if k == 9: t = MID
+	slam = {}; bars.clear(); clear = 0; rested = k; t = -1.0; end = RIDE; arrived = false; if k == 9: t = MID
 	if k >= 10: t = RIDE + 5; arrived = true
 	for i in cars.size(): cars[i].on = t < CARS[i][2]; cars[i].shake = 0.0
 	for s in yard: s.on = arrived
@@ -154,9 +157,21 @@ func _train(dt: float, pl) -> void:
 		if t >= end: cars[i].on = false; w.emit("car_gone", {"p": Vector2((CARS[i][0] + CARS[i][1]) / 2, TOP), "s": cars[i], "i": i})
 	for q in ARMS: var at: float = q[0] - 1.05; if was < at and t >= at: w.emit("signal", {"k": q[2], "p": Vector2(q[1], TOP)})
 	if pl.safe <= 0: for q in arms(): if q[0].intersects(pl.body()): pl.hurt(Vector2(pl.p.x + 1, pl.p.y), "signal_" + q[1]); break
+	if w.king: _slam(dt, pl, was)
 	if pl.p.x > CARS[6][0] and pl.ground and end > t + SOON: end = t + SOON
 	if t >= end: arrived = true; for s in yard: s.on = true
 	if arrived: w.emit("arrived", {"p": Vector2(-50, TOP)})
+func _slam(dt: float, pl, was: float) -> void:
+	for at in SLAMS: if was < at and t >= at and not pl.dead and pl.lift_t <= 0: slam = {"x": pl.p.x, "t": 0.0, "st": "tell", "lock": false}; w.emit("hand", {"p": Vector2(pl.p.x, TOP)})
+	if slam.is_empty(): return
+	slam.t += dt
+	if slam.st == "tell":
+		if slam.t < SLAM.need * SLAM.lock:
+			slam.x = pl.p.x + pl.v.x * 0.1; for c in CARS: if pl.p.x > c[0] - 1.5 and pl.p.x < c[1] + 1.5: slam.x = clampf(slam.x, c[0] + SLAM.half, c[1] - SLAM.half)
+		elif not slam.lock: slam.lock = true; w.emit("lock", {"p": Vector2(slam.x, TOP), "w": SLAM.half})
+		if slam.t < SLAM.need: return
+		slam.st = "down"; slam.t = 0.0; w.emit("stomp", {"p": Vector2(slam.x, TOP), "why": "slam", "i": 1}); if absf(pl.p.x - slam.x) < SLAM.half + 0.15 and pl.p.y < TOP + 2.4: pl.hurt(Vector2(slam.x, TOP + 1), "slam")
+	elif slam.t > SLAM.stay: slam = {}
 func _burn(dt: float, pl) -> void:
 	if not fire.on:
 		if pl.p.x > 92.0 and pl.p.x < 104.0 and pl.p.y > -33 and pl.p.y < 9: fire.on = true; w.emit("fire_up", {"p": Vector2(96, -34)})

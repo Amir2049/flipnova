@@ -75,6 +75,7 @@ func _ride(i: Dictionary, p: Vector2, j) -> void:
 			if q[1] == "high" and gap < 16 and gap > -1 and p.x > c[1] - 4.0: i.x = 0.0      # a leap now would end in it
 		if go and p.x > c[1] - 1.5 and i.x > 0: hop = 0.3
 	elif pl.a == null and pl.v.y < -2.0 and pl.dash_ok and here < 6 and here != 3 and p.x > c[1] - 0.2 and p.x + pl.v.x * maxf(0.05, (p.y - T.HY - j.TOP) / 14.0) < j.CARS[here + 1][0] + 0.2: i.dash = not last.get("dash", false); i.x = 1.0      # too short: the dash carries him over
+	if not j.slam.is_empty() and j.slam.st == "tell" and absf(p.x - j.slam.x) < 3.6 and pl.ground: i.x = 1.0; if j.slam.lock and pl.dash_ok: i.dash = not last.get("dash", false)
 	i.jump = hop > 0
 func _climb(i: Dictionary, p: Vector2, j) -> bool:
 	if rings and p.x > 56:

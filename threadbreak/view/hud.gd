@@ -170,6 +170,10 @@ func _film(s: Vector2, u: float) -> void:
 ## a bar comes from the right: where it will sweep, before it is in the picture
 func _bar(s: Vector2, u: float) -> void:
 	var k: String = m.coming(); if k == "" or m.pl == null: return
+	if k == "hand":      # out of the red: the arrow says where to
+		var a := on_screen(Vector3(m.pl.p.x, m.pl.p.y + 2.1, 0)); var g := 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.03)
+		for i in 2: var c := a + Vector2(i * 18 * u, 0); draw_polyline(PackedVector2Array([c + Vector2(-9, -17) * u, c + Vector2(9, 0) * u, c + Vector2(-9, 17) * u]), Color(1.0, 0.83, 0.36, g), 6 * u, true)
+		return
 	var h: float = m.w.j.TOP + (2.4 if k == "high" else 0.7); var y: float = on_screen(Vector3(m.pl.p.x, h, 0)).y; var on := 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.03); var red := Color(1.0, 0.29, 0.22, on); var x := s.x - 24 * u - inset.y
 	for i in 3: var c := Vector2(x - i * 34 * u, y); draw_polyline(PackedVector2Array([c + Vector2(12, -20) * u, c + Vector2(-8, 0) * u, c + Vector2(12, 20) * u]), Color(red.r, red.g, red.b, on * (1.0 - i * 0.28)), 9 * u, true)
 	var me := on_screen(Vector3(m.pl.p.x, m.pl.p.y + 2.1, 0)); var d := 1.0 if k == "high" else -1.0; if k == "low": on = 0.28

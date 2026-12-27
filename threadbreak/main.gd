@@ -320,9 +320,10 @@ func _step() -> void:
 		if not prefs.lesson: for h in w.hints: if pl.p.x > h[0] and pl.p.x < h[1] and pl.p.x < 170: hint = h[2]
 		var bar := coming(); if bar == "now" and bar_was != "now": sfx.play("ui", -6, 1.7)
 		bar_was = bar
-		if bar != "" and prefs.known.get("signal", 0) < 2: hint = bar
+		if bar == "hand": hint = "hand" if prefs.known.get("hand", 0) < 3 else ""
+		elif bar != "" and prefs.known.get("signal", 0) < 2: hint = bar
 		for h in w.hints: if h[2] in ["press", "wheel"] and prefs.known.get(h[2], 0) < 2: if pl.p.x > h[0] and pl.p.x < h[1]: hint = h[2]
-		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb"]: hint = "lost_" + lost
+		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb", "slam"]: hint = "lost_" + lost
 		if boss.on: hint = "" if hud.word_t < 1.0 else _teach()
 		burn_t = burn_t + T.DT if boss.phase == 2 else 0.0
 ## a lamp on the way goes on: from here he starts again
@@ -334,7 +335,9 @@ func coming() -> String:
 	if w.j == null or not w.j.riding() or pl.dead: return ""
 	var near := 1.25; var k := ""
 	for q in w.j.arms(): var s: float = (q[0].position.x - pl.p.x) / maxf(4.0, w.j.V * maxf(0.3, w.j.fast()) + pl.v.x); if s > -0.05 and s < near: near = s; k = q[1]
-	return "now" if k == "low" and near < NOW else k
+	if k == "low" and near < NOW: return "now"
+	if w.j.slam.size() and w.j.slam.st == "tell" and absf(pl.p.x - w.j.slam.x) < w.j.SLAM.half + 2.5: return "hand"      # his hand is nearer than the next bar
+	return k
 ## one thing at a time, when it can be used, and never again once he has done it twice
 func _choose() -> bool: return w.has("finish") and ["fin_power", "fin_extract", "fin_momentum"].any(func(q): return prefs.known.get(q, 0) < 3)      # the three ways to end a fall: said until he has done each of them
 func _teach() -> String:
@@ -721,7 +724,7 @@ func _thread_of(y, body, who, at: Vector2, dt: float, tone: Color, aim) -> float
 func _beast(dt: float, f: float) -> void:
 	var h = place.road.hunter(dt, pl.p) if place.road and not boss.on and (pl.p.x < 100) and mode == "play" else null; beast.deep = place.road.deep if h else 0.0; beast.size = 1.7 if h and beast.deep < -20 else 1.0
 	if court:      # the king: on the way he hunts the train, else he is in his hall (asleep below its floor: not drawn)
-		if h: beast.visible = true; beast.hunt(dt, w.time, h, beast.deep, w.j.hunter()[2] if beast.deep > -20 else 0.0, pl.p, false); return
+		if h: beast.visible = true; beast.hunt(dt, w.time, h, beast.deep, w.j.hunter()[2] if beast.deep > -20 else 0.0, pl.p, w.j); return
 		beast.grab = Vector3.ZERO; beast.visible = boss.st != "sleep" or pl.p.x > 120
 	if h: beast.tick(dt, w.time, h, h.x, [], [], f)
 	else: beast.tick(dt, w.time, boss, lerpf(boss.px, boss.x, f), boss.waves, boss.bolts, f)

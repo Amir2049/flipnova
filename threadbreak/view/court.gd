@@ -4,6 +4,7 @@ var m; var was := ""; var tw := 0.0; var creak := 0.0
 const HOT := Color("FF5049"); const GOLD := Color("FFD35C"); const LIGHT := Color("E88A42"); const CY := Color("64F5FF")
 ## one line at a time, when it can be used, never again once he has done it twice
 const HINT := {
+	"hand": ["HIS HAND: OUT OF THE RED", "D, or %dash", "run, or the double arrow", "run, or B / circle"],
 	"king": ["CUT THE ROPE ABOVE THE HAND", "jump on it, then %hit", "jump on it, then the blade", "jump on it, then X / square"], "lies": ["IT LIES THERE: GET ON IT, CUT!", "%jump, then %hit", "the arrow, then the blade", "A / cross, then X / square"], "mark": ["GET OUT OF THE RED", "run, or %dash", "run, or the double arrow", "run, or B / circle"],
 	"over": ["JUMP OVER IT, OR HIT ON THE GOLD STAR", "%jump or %hit", "the arrow, or the blade", "A, or X / square"], "drop": ["THEY MEET WHERE YOU ARE: DROP DOWN", "down, or let go", "thumb down, or let go", "stick down, or let go"], "bolt": ["RIVETS: ONE CALM BLOW SENDS THEM BACK", "wait for it, then %hit", "wait for it, then the blade", "wait for it, then X / square"],
 	"strings": ["HIS STRINGS ARE RINGS NOW: SWING", "hold %thread", "hold the big button", "hold R2"], "face": ["THE LAST ROPE: UP ON HIS CROWN", "%jump, then hold %thread", "the arrow, then the big button", "A / cross, then hold R2"], "arc": ["SWING ABOVE HIM, OR HIT ON THE STAR", "hold %thread, or %hit", "the big button, or the blade", "R2, or X / square"], "limp": ["HE HANGS LIMP: CUT!", "%hit or left mouse", "the blade", "X / square"], "free": ["UNBOUND: THROUGH THE ROPE", "hold %hit to the end, let go", "hold the blade to the end, let go", "hold X / square to the end, let go"] }
@@ -75,6 +76,7 @@ func event(e: Dictionary) -> bool:
 				"spit": sfx.play("glint", -8, 0.8); sfx.play("fizz", -9, 1.3)
 				"needle": sfx.play("glint", -6, 1.4); sfx.play("creak", -10, 1.5)
 				"swing": sfx.play("chain", -5, 0.7); sfx.play("growl", -4, 0.7)
+		"hand": m._learn("hand"); sfx.play("creak", -4, 0.6); sfx.play("wind", -5, 0.6); m.shake(0.2)
 		"lock": sfx.play("ui", -5, 0.7)
 		"swoop": sfx.play("dash", -4, 0.55); m.shake(0.12)
 		"stomp":

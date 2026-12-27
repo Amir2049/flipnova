@@ -9,7 +9,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var late := float(a[0]) if a.size() > 0 else 0.0; var runs := int(a[1]) if a.size() > 1 else 1; var done := 0; var sum := {}; var fell := {}; var why := {}; var total := []; var longest := 0.0; var held_n := 0
 	var at0 := int(a[3]) if a.size() > 3 else 0; var r0 := int(a[4]) if a.size() > 4 else 0
 	for r in range(r0, r0 + runs):
-		var w := World.new(); w.build(); var p := Player.new(); p.w = w; w.again(at0); p.check = at0; p.spawn(w.checks[at0]); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.rings = a.size() > 2 and a[2] == "rings"; var rng := RandomNumberGenerator.new(); rng.seed = r + 1; var t := 0.0; var from := 0.0; var log := []; var hist := []; var alone := 0.0; var held := {}
+		var w := World.new(); w.king = not a.has("bull"); w.build(); var p := Player.new(); p.w = w; w.again(at0); p.check = at0; p.spawn(w.checks[at0]); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.rings = a.size() > 2 and a[2] == "rings"; var rng := RandomNumberGenerator.new(); rng.seed = r + 1; var t := 0.0; var from := 0.0; var log := []; var hist := []; var alone := 0.0; var held := {}
 		while t < 260 and p.p.x < 176 and t - from < 60:
 			var i := pi.input(T.DT)
 			if late > 0: hist.append(i.duplicate()); var n := int((late * 0.5 + late * 0.5 * (0.5 + 0.5 * sin(t * 1.7 + r))) / T.DT); while hist.size() > n + 1: hist.pop_front()

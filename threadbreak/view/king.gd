@@ -63,14 +63,15 @@ func _bar(im: ImmediateMesh, a: Vector3, b: Vector3, w: float, c: Color, c2 := C
 	var d := b - a; var s := Vector3(-d.y, d.x, 0).normalized() * w; if c2.r < 0: c2 = c
 	for q in [[a + s, c], [a - s, c], [b - s, c2], [a + s, c], [b - s, c2], [b + s, c2]]: im.surface_set_color(q[1]); im.surface_add_vertex(q[0])
 ## what is about to happen, in red: on the floor where the hand will fall, along the floor where it will sweep, from the ceiling where a needle will drop, in the air where the hands will meet
+func _mark(x: float, w: float, fy: float, u: float, lock: bool, time: float, arrows := true) -> void:
+	var red := Color(1.0, 0.16, 0.10); var blink := 1.0 if lock else 0.55 + 0.2 * sin(time * 18.0); var c := red * blink; var z := 1.0; _bar(signs_im, Vector3(x - w, fy + 0.07, z), Vector3(x + w, fy + 0.07, z), 0.09, c)
+	for s in [-1.0, 1.0]: _bar(signs_im, Vector3(x + s * w, fy + 0.05, z), Vector3(x + s * w, fy + 1.5 + 1.2 * float(lock), z), 0.07, c, c * 0.0)      # brackets: this wide, no more
+	if arrows: for k in 3: var y := fy + 1.2 + fmod(k * 1.5 + 4.5 - fmod(time * (3.0 + 6.0 * u), 4.5), 4.5); var f := 0.5 * blink * (1.0 - (y - fy - 1.2) / 4.5); for s in [-1.0, 1.0]: _bar(signs_im, Vector3(x + s * 0.8, y + 0.45, z), Vector3(x, y, z), 0.08, red * f)      # arrows that fall
 func _signs(b, time: float) -> void:
 	signs_im.clear_surfaces(); lines_im.clear_surfaces(); var red := Color(1.0, 0.16, 0.10); var fy: float = b.fy; var top: float = b.w.ARENA.end.y; var u: float = clampf(b.t / maxf(0.01, b.winds() if b.has_method("winds") else 1.0), 0, 1); var l = b.cur; var any := false
 	if b.on and b.hp > 0: match b.st:
 		"tell_slam", "tell_chomp", "slam", "chomp":
-			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var w: float = l.half.x; var blink := 1.0 if b.lock or b.st in ["slam", "chomp"] else 0.55 + 0.2 * sin(time * 18.0); var c := red * blink; var x: float = l.tx if b.st.begins_with("tell") else l.p.x; var z := 1.0
-			_bar(signs_im, Vector3(x - w, fy + 0.07, z), Vector3(x + w, fy + 0.07, z), 0.09, c)
-			for s in [-1.0, 1.0]: _bar(signs_im, Vector3(x + s * w, fy + 0.05, z), Vector3(x + s * w, fy + 1.5 + 1.2 * float(b.lock), z), 0.07, c, c * 0.0)      # brackets: this wide, no more
-			for k in 3: var y := fy + 1.2 + fmod(k * 1.5 + 4.5 - fmod(time * (3.0 + 6.0 * u), 4.5), 4.5); var f := 0.5 * blink * (1.0 - (y - fy - 1.2) / 4.5); for s in [-1.0, 1.0]: _bar(signs_im, Vector3(x + s * 0.8, y + 0.45, z), Vector3(x, y, z), 0.08, red * f)      # arrows that fall
+			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); _mark(l.tx if b.st.begins_with("tell") else l.p.x, l.half.x, fy, u, b.lock or b.st in ["slam", "chomp"], time)
 		"tell_sweep":
 			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var r: Rect2 = b.w.ARENA; var n := int(r.size.x / 2.4)
 			for i in n: var d := fmod(i * 2.4 + time * (4.0 + 16.0 * u), n * 2.4); var x := (r.position.x + d) if b.side > 0 else (r.end.x - d); var c := red * (0.30 + 0.6 * u) * smoothstep(0, 3, d); for s in [-1.0, 1.0]: _bar(signs_im, Vector3(x - b.side * 0.45, fy + 0.85 + s * 0.55, 0.9), Vector3(x, fy + 0.85, 0.9), 0.09, c)
@@ -124,7 +125,7 @@ func tick(dt: float, time: float, b, _at: float, waves: Array, bolts: Array, f: 
 	_signs(b, time)
 ## ON THE WAY: h = where the journey says that he is (view/road.gd). Far off he walks behind the houses; at the train his hand comes over the wagons out of the dark, shows its fingers, and takes the last one
 var walk := 0.0; var grab := Vector3.ZERO; var hot_u := 0.0
-func hunt(dt: float, time: float, h, far_: float, u: float, me: Vector2, clear_: bool) -> void:
+func hunt(dt: float, time: float, h, far_: float, u: float, me: Vector2, j) -> void:
 	position = Vector3.ZERO; shots.tick(time, [], [], 0.0); signs_im.clear_surfaces(); lines_im.clear_surfaces(); power = move_toward(power, 1.0, dt * 2.0); shake = maxf(0, shake - dt * 2.0); walk += dt; for q in shadows: q.visible = false
 	for s in stumps: s.visible = false
 	var away: bool = far_ < -20; var step := walk * 1.7; var sway := sin(step); var up_ := absf(cos(step)) * 1.1
@@ -139,14 +140,22 @@ func hunt(dt: float, time: float, h, far_: float, u: float, me: Vector2, clear_:
 		if away or i == 0:      # the hand that swings along
 			var w_ := sin(step + PI * i); var p := sh + Vector3(3.0 + 5.0 * w_, -9.0 + 3.0 * absf(w_), 4.0); a[2] = 0.5; a[3] = 0.05; t = Transform3D(Basis(Vector3.UP, -0.4) * Basis(Vector3(0, 0, 1), -0.5), p)
 		else:      # the hand that hunts: it hangs over the last wagon, opens, and falls on it
-			var high := 6.4 + 0.5 * sin(walk * 2.1) + 1.8 * smoothstep(0.0, 0.5, u); var to := Vector3(h.x - 1.2, h.y + 3.0 + lerpf(high, 1.05, smoothstep(0.62, 0.86, u)), lerpf(-3.4, 0.2, smoothstep(0.1, 0.6, u))); grab = grab.lerp(to, 1 - exp(-(26.0 if bite else 6.0) * dt)); var curl := 0.3 + 0.12 * sin(walk * 3.0); if u > 0: curl = lerpf(curl, -0.32, smoothstep(0.05, 0.45, u)); if bite: curl = lerpf(-0.32, 1.1, smoothstep(0.80, 1.0, u))
+			var high := 6.4 + 0.5 * sin(walk * 2.1) + 1.8 * smoothstep(0.0, 0.5, u); var to := Vector3(h.x - 1.2, h.y + 3.0 + lerpf(high, 1.05, smoothstep(0.62, 0.86, u)), lerpf(-3.4, 0.2, smoothstep(0.1, 0.6, u))); var fast := bite; if j.slam.size():      # it leaves the last wagon alone and comes for him
+				var su: float = clampf(j.slam.t / j.SLAM.need, 0, 1) if j.slam.st == "tell" else 1.0; to = Vector3(j.slam.x, j.TOP + (1.05 if j.slam.st == "down" else lerpf(6.0, 9.5, su)), 0.1); fast = true
+			grab = grab.lerp(to, 1 - exp(-(30.0 if fast else 6.0) * dt)); var curl := 0.3 + 0.12 * sin(walk * 3.0); if u > 0: curl = lerpf(curl, -0.32, smoothstep(0.05, 0.45, u)); if bite: curl = lerpf(-0.32, 1.1, smoothstep(0.80, 1.0, u))
+			if j.slam.size(): curl = -0.25 if j.slam.st == "tell" else 0.03
 			a[2] = lerpf(a[2], curl, 1 - exp(-16 * dt)); a[3] = lerpf(a[3], 0.20 * clampf(u * 2.0, 0, 1), 1 - exp(-10 * dt)); t = Transform3D(Basis(Vector3.UP, 0.12) * Basis(Vector3(0, 0, 1), 0.10 * sway + (0.24 * smoothstep(0.0, 0.5, u) if not bite else 0.0)), grab)
 		palms[i].transform = t; palms[i].visible = true; _fingers(i, t, time); _arm(i, sh, t * Vector3(-3.0, 0, 0), sd); hands[i][0] = 0.0; hands[i][1] = 0.0
 		var eye := t * Vector3(-0.1, 1.0, 0); _rope(ropes[i], eye, eye + Vector3(-2.0 * sway * 0.3, 46.0, 0), 0.19); ropes[i].visible = true
 	var c := head.transform * Vector3(0, 3.3, 0); _rope(ropes[2], c, c + Vector3(-1.0 * sway, 50.0, 0), 0.24); ropes[2].visible = true
 	for r in ropes: r.material_override.set_shader_parameter("left", 1.0); r.material_override.set_shader_parameter("glow", 0.05); r.material_override.set_shader_parameter("cut", 0.0)
 	for n in [chest, head]: n.visible = true
-	if clear_: grab = Vector3.ZERO
+	if away: return
+	var car := []; if u > 0: for c_ in j.CARS: if c_[2] > j.t: car = c_; break
+	if car.is_empty() and j.slam.is_empty(): return
+	signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); if car.size(): _mark((car[0] + car[1]) / 2, (car[1] - car[0]) / 2 - 0.2, j.TOP, u, u > 0.6, time, false)      # this wagon is his
+	if j.slam.size(): _mark(j.slam.x, j.SLAM.half, j.TOP, clampf(j.slam.t / j.SLAM.need, 0, 1), j.slam.lock, time)
+	signs_im.surface_end()
 func _head(b, dt: float, time: float, u: float, fy: float, dead: bool) -> void:
 	var l = b.limbs[2]; var out: bool = l.out and b.st != "sleep"; deep_k = move_toward(deep_k, 1.0 if out else 0.0, dt / 1.2) if out else 0.0; var k := smoothstep(0, 1, deep_k); var back := Vector3(chest.position.x + 0.3 * sin(time * 1.1), chest.position.y + 5.9 + 0.12 * sin(time * 1.6 + 0.6), BACK + 1.0); var front := Vector3(l.p.x, l.p.y, 0.0) + Vector3(kick.x, kick.y, 0) * 0.8
 	head.position = back.lerp(front, k); head.scale = Vector3.ONE * lerpf(BIG, 1.0, k)
