@@ -122,6 +122,31 @@ func tick(dt: float, time: float, b, _at: float, waves: Array, bolts: Array, f: 
 			_rope(stumps[i], eye + Vector3(0.9, 0.35 if i < 2 else 0.6, 0.6), eye - Vector3(0.0, 0.1, 0), 0.16); stumps[i].material_override.set_shader_parameter("cut", 1.0); continue
 		_rope(r, eye, Vector3(tops[i], top + 6, z - 0.3), 0.19 if i < 2 else 0.24); m.set_shader_parameter("cut", 0.0); m.set_shader_parameter("left", l.hp / l.HP); m.set_shader_parameter("glow", ((0.55 + 0.35 * sin(time * 9.0)) if b.open() and l.limp or b.open() and b.cur == l else 0.05) * float(b.on) + 1.6 * clampf(l.hurt_t / 0.18, 0, 1))
 	_signs(b, time)
+## ON THE WAY: h = where the journey says that he is (view/road.gd). Far off he walks behind the houses; at the train his hand comes over the wagons out of the dark, shows its fingers, and takes the last one
+var walk := 0.0; var grab := Vector3.ZERO; var hot_u := 0.0
+func hunt(dt: float, time: float, h, far_: float, u: float, me: Vector2, clear_: bool) -> void:
+	position = Vector3.ZERO; shots.tick(time, [], [], 0.0); signs_im.clear_surfaces(); lines_im.clear_surfaces(); power = move_toward(power, 1.0, dt * 2.0); shake = maxf(0, shake - dt * 2.0); walk += dt; for q in shadows: q.visible = false
+	for s in stumps: s.visible = false
+	var away: bool = far_ < -20; var step := walk * 1.7; var sway := sin(step); var up_ := absf(cos(step)) * 1.1
+	if away: chest.position = Vector3(h.x, h.y + 5.0 + up_, -43.0); chest.rotation = Vector3(0.05, 0.45, 0.05 * sway)
+	else:
+		var want := Vector3(me.x - 14.5 + 2.0 * u, h.y + 5.0 + up_ * 0.6 - 1.2 * u, -25.0); if grab == Vector3.ZERO: chest.position = want + Vector3(-30, -6, 0); grab = Vector3(h.x - 26, h.y + 16, -8)
+		chest.position = chest.position.lerp(want, 1 - exp(-2.2 * dt)); chest.rotation = Vector3(0.16 + 0.10 * u, 0.55, 0.04 * sway)
+	head.scale = Vector3.ONE * BIG; head.position = chest.position + Vector3(0.6 + 0.3 * sway, 5.9 + 0.2 * up_, 1.6); deep_k = 0.0; var bite := u > 0.62; var look := 0.75 if away else clampf(0.5 + 0.2 * sin(walk * 0.7), 0, 1); nod = nod.lerp(Vector3(0.10 + 0.16 * u, look, 0.10 * sway), 1 - exp(-5 * dt)); gape = lerpf(gape, 0.12 + 0.7 * u, 1 - exp(-9 * dt)); head.rotation = nod; chin.rotation.x = gape * 0.62; chin.position.y = -0.95 - 0.30 * gape
+	var hot := Color(1.0, 0.62, 0.20).lerp(Color(1.0, 0.07, 0.03), u); eye_m.emission = hot; eye_m.emission_energy_multiplier = 3.4 * power; vein.emission = Color(1.0, 0.42, 0.10); vein.emission_energy_multiplier = 1.4 * power; lamp.light_color = hot; lamp.light_energy = 0.8 * power; for g in glare: g.material_override.set_shader_parameter("color", hot); g.material_override.set_shader_parameter("power", 0.55 * power)
+	for i in 2:
+		var sd := -1.0 if i == 0 else 1.0; var sh := chest.transform * Vector3(sd * 5.6, -1.6, 0.2); var a: Array = hands[i]; var t: Transform3D
+		if away or i == 0:      # the hand that swings along
+			var w_ := sin(step + PI * i); var p := sh + Vector3(3.0 + 5.0 * w_, -9.0 + 3.0 * absf(w_), 4.0); a[2] = 0.5; a[3] = 0.05; t = Transform3D(Basis(Vector3.UP, -0.4) * Basis(Vector3(0, 0, 1), -0.5), p)
+		else:      # the hand that hunts: it hangs over the last wagon, opens, and falls on it
+			var high := 6.4 + 0.5 * sin(walk * 2.1) + 1.8 * smoothstep(0.0, 0.5, u); var to := Vector3(h.x - 1.2, h.y + 3.0 + lerpf(high, 1.05, smoothstep(0.62, 0.86, u)), lerpf(-3.4, 0.2, smoothstep(0.1, 0.6, u))); grab = grab.lerp(to, 1 - exp(-(26.0 if bite else 6.0) * dt)); var curl := 0.3 + 0.12 * sin(walk * 3.0); if u > 0: curl = lerpf(curl, -0.32, smoothstep(0.05, 0.45, u)); if bite: curl = lerpf(-0.32, 1.1, smoothstep(0.80, 1.0, u))
+			a[2] = lerpf(a[2], curl, 1 - exp(-16 * dt)); a[3] = lerpf(a[3], 0.20 * clampf(u * 2.0, 0, 1), 1 - exp(-10 * dt)); t = Transform3D(Basis(Vector3.UP, 0.12) * Basis(Vector3(0, 0, 1), 0.10 * sway + (0.24 * smoothstep(0.0, 0.5, u) if not bite else 0.0)), grab)
+		palms[i].transform = t; palms[i].visible = true; _fingers(i, t, time); _arm(i, sh, t * Vector3(-3.0, 0, 0), sd); hands[i][0] = 0.0; hands[i][1] = 0.0
+		var eye := t * Vector3(-0.1, 1.0, 0); _rope(ropes[i], eye, eye + Vector3(-2.0 * sway * 0.3, 46.0, 0), 0.19); ropes[i].visible = true
+	var c := head.transform * Vector3(0, 3.3, 0); _rope(ropes[2], c, c + Vector3(-1.0 * sway, 50.0, 0), 0.24); ropes[2].visible = true
+	for r in ropes: r.material_override.set_shader_parameter("left", 1.0); r.material_override.set_shader_parameter("glow", 0.05); r.material_override.set_shader_parameter("cut", 0.0)
+	for n in [chest, head]: n.visible = true
+	if clear_: grab = Vector3.ZERO
 func _head(b, dt: float, time: float, u: float, fy: float, dead: bool) -> void:
 	var l = b.limbs[2]; var out: bool = l.out and b.st != "sleep"; deep_k = move_toward(deep_k, 1.0 if out else 0.0, dt / 1.2) if out else 0.0; var k := smoothstep(0, 1, deep_k); var back := Vector3(chest.position.x + 0.3 * sin(time * 1.1), chest.position.y + 5.9 + 0.12 * sin(time * 1.6 + 0.6), BACK + 1.0); var front := Vector3(l.p.x, l.p.y, 0.0) + Vector3(kick.x, kick.y, 0) * 0.8
 	head.position = back.lerp(front, k); head.scale = Vector3.ONE * lerpf(BIG, 1.0, k)

@@ -155,5 +155,5 @@ func hunter(dt: float, me: Vector2):
 	elif seen_t >= 0 and me.x < -600: seen_t += dt      # the first look at it: main.gd starts it
 	elif me.x < -300: seen_t = -1.0
 	if seen_t < 0 or seen_t > 8.0 or me.x > -200: return null
-	deep = -45.0; beast.y = place.town.position.y - 10.5; beast.vx = 14.0; beast.x = place.town.position.x - 60.0 + seen_t * 14.0; if beast.st != "chase": beast.st = "chase"; beast.t = 0.0
+	deep = -45.0; beast.y = place.town.position.y - 10.5; beast.vx = 14.0; beast.x = place.town.position.x - (28.0 - seen_t * 5.0 if w.king else 60.0 - seen_t * 14.0); if beast.st != "chase": beast.st = "chase"; beast.t = 0.0
 	return beast

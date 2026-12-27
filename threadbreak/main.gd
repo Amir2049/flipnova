@@ -132,9 +132,9 @@ func _open() -> Vector3:
 	var u := 1.0 - intro / INTRO; var a := Vector3(pl.p.x + 0.9, pl.p.y + 0.9, 8.5); var b := Vector3(pl.p.x + 5.0, pl.p.y + 4.6, 25.0); return a.lerp(b, smoothstep(0.16, 0.50, u))
 func _intro(real: float) -> void:
 	var was := intro; intro = maxf(0.0, intro - real); var at := func(s: float) -> bool: return was > INTRO - s and intro <= INTRO - s
-	if at.call(1.35): sfx.play("roar", -5, 0.85); shake(0.45); sfx.play("charge", -14, 0.7)
-	if at.call(1.7): hud.say("IT IS AWAKE", Color("E88A42"))
-	if at.call(3.4): hud.say("BRING IT DOWN", Color("F2EBDD"))
+	if at.call(1.35): sfx.play("roar", -5, 0.85); shake(0.45); sfx.play("chain" if court else "charge", -14, 0.7)
+	if at.call(1.7): hud.say("THE KING IS AWAKE" if court else "IT IS AWAKE", Color("E88A42"))
+	if at.call(3.4): hud.say("CUT HIS ROPES" if court else "BRING IT DOWN", Color("F2EBDD"))
 	if intro <= 0: sfx.play("go", -4)
 func skip() -> bool:
 	if intro <= 0: return false
@@ -478,9 +478,9 @@ func _event(e: Dictionary) -> void:
 		"ride": sfx.play("rev", -6, 0.7); shake(0.35); for i in 8: bits.steam(Vector3(-52.4, w.j.TOP + 5.2, -4.4), 2, 1.6, 4.0)
 		"signal": sfx.play("ui", -4, 0.62 if e.k == "low" else 0.85)      # low bell, low bar
 		"clear": sfx.play("slip", -12, 1.0 + 0.06 * minf(e.n, 8)); buzz(9); bits.sparks(e.at, Vector2(-1, 0.3), 7, 9, Color("FFD35C")); hud.pop(Vector3(p.x - 1.6, p.y + (1.0 if e.k == "low" else 0.2), 1), "CLEAN" if e.n < 2 else "CLEAN x%d" % e.n, Color("FFD35C"), 28 + 2 * minf(e.n, 8))
-		"car_shakes": sfx.play("growl", -3, 0.9); shake(0.2)
-		"car_gone": sfx.play("crash", -3, 0.8); sfx.play("roar", -9, 1.15); shake(0.6); bits.dust(p, 18, 8, 2.0); bits.bits(p, 14, 11); marks.debris(p, 12, 11, Color(0.22, 0.13, 0.09), 0.4, Vector2(-1, 0.4), 0.4)
-		"arrived": sfx.play("charge", -8, 0.7); shake(0.5); bits.sparks(p, Vector2(-1, 0.4), 18, 10)
+		"car_shakes": sfx.play("creak" if court else "growl", -3, 0.7 if court else 0.9); shake(0.2); if court: sfx.play("wind", -8, 0.6)
+		"car_gone": sfx.play("crash", -3, 0.8); sfx.play("stomp" if court else "roar", -5 if court else -9, 0.9 if court else 1.15); shake(0.6); bits.dust(p, 18, 8, 2.0); bits.bits(p, 14, 11); marks.debris(p, 12, 11, Color(0.22, 0.13, 0.09), 0.4, Vector2(-1, 0.4), 0.4)
+		"arrived": sfx.play("clang" if court else "charge", -8, 0.7); shake(0.5); bits.sparks(p, Vector2(-1, 0.4), 18, 10)
 		"bridge": sfx.play("crash", -1, 0.7); sfx.play("roar", -6, 0.9); shake(0.9); hud.say("THE BRIDGE IS GONE", Color("E88A42")); bits.dust(p, 30, 10, 2.4); marks.debris(p, 14, 12, Color(0.2, 0.18, 0.17), 0.3, Vector2.ZERO, 0.45)
 		"press_tell": if absf(p.x - pl.p.x) < 16: sfx.play("fizz", -12, 0.8)
 		"press_hold": var d := absf(p.x - pl.p.x); if d < 18: sfx.play("stomp", -4 - d * 0.5, 0.85); shake(clampf(0.34 - d * 0.03, 0, 0.3)); for sx in [-1.0, 1.0]: bits.dust(p + Vector2(sx * e.w * 0.5, 0.2), 5, 5, 0.9)
@@ -708,6 +708,9 @@ func _thread_of(y, body, who, at: Vector2, dt: float, tone: Color, aim) -> float
 ## the beast in its hall, or wherever the journey shows it
 func _beast(dt: float, f: float) -> void:
 	var h = place.road.hunter(dt, pl.p) if place.road and not boss.on and (pl.p.x < 100) and mode == "play" else null; beast.deep = place.road.deep if h else 0.0; beast.size = 1.7 if h and beast.deep < -20 else 1.0
+	if court:      # the king: on the way he hunts the train, else he is in his hall (asleep below its floor: not drawn)
+		if h: beast.visible = true; beast.hunt(dt, w.time, h, beast.deep, w.j.hunter()[2] if beast.deep > -20 else 0.0, pl.p, false); return
+		beast.grab = Vector3.ZERO; beast.visible = boss.st != "sleep" or pl.p.x > 120
 	if h: beast.tick(dt, w.time, h, h.x, [], [], f)
 	else: beast.tick(dt, w.time, boss, lerpf(boss.px, boss.x, f), boss.waves, boss.bolts, f)
 func _show(real: float, dt: float, f: float) -> void:
