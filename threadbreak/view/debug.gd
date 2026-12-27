@@ -1,13 +1,14 @@
 extends Control
-# FOR THE ONE WHO TUNES IT (--debug): what the rules see, drawn over the picture. F6 stops the game, F7 goes on by one frame of 1/60 s, F8 shows and hides this.
+# FOR THE ONE WHO TUNES IT (--debug): what the rules see, drawn over the picture. F6 stops the game, F7 goes on by one frame of 1/60 s, F8 shows and hides this, F9 runs at a quarter of the speed.
 # green he    red what hurts now (thin: what is about to)    yellow his blow    purple the weak point    orange what can be met with HIT, and when    cyan where the thread can go (with its score), its speed and the way he flies if he lets go
 const T := preload("res://sim/tune.gd"); const K := preload("res://sim/attacks.gd")
-var m; var on := true; var frozen := false; var once := 0; var font: Font
+var m; var on := true; var crawl := false; var frozen := false; var once := 0; var font: Font
 func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; font = load("res://fonts/rajdhani-latin-700-normal.woff2")
 func key(k: int) -> void:
 	match k:
 		KEY_F6: frozen = not frozen
 		KEY_F7: once = 2
+		KEY_F9: crawl = not crawl
 		KEY_F8: on = not on; queue_redraw()
 ## frozen: the time that has gathered is thrown away, two steps of the rules are one frame
 func hold() -> void: if frozen: m.acc = 0.0; if once > 0: m.acc = T.DT * (once + 0.01); once = 0
@@ -53,5 +54,12 @@ func _draw() -> void:
 	l.append("BLOW %s #%d  frame %d of %d  %s  %s%s" % [K.NAME.get(pl.id, "-"), pl.serial, maxi(fr, 0), int(pl._whole() * 60) if not o2.is_empty() else 0, part, str(o2.get("f", "")), "  landed" if pl.hit_done and pl.id != "" else ""])
 	l.append("speed %.1f of %.0f   floor %s   flow %d %s   lifts %d bounces %d" % [pl.speed(), T.CAP, pl.ground, pl.flow, str(pl.fams), pl.lifts, pl.bounces]); l.append("parry %.3f  alone %.2f  counter %.2f  fling %.2f  wind %.2f  trap %.1f  dash %.2f" % [pl.parry_t, minf(pl.alone, 9), pl.counter_t, pl.fling, pl.wind, pl.trap_cd, pl.dash_cd])
 	l.append("BEAST %s %.2f s  phase %d  life %d  balance %.0f  steadier %.1f  rage %.1f of %.0f" % [b.st, b.t, b.phase + 1, b.hp, b.stg, b.tough, b.rage, b.temper()])
+	var pt := []; for k in b.parts.ALL: pt.append("%s %s" % [k, ["whole", "hurt", "LOOSE", "off"][b.parts.st(k)]])
+	l.append("PARTS " + "  ".join(PackedStringArray(pt)) + "   knots %d %s  unbound %.1f" % [pl.feats.size(), str(pl.feats), pl.free_t])
+	if w.gear: l.append("GEAR %s %.1f s   lifts %s" % [w.gear.st, w.gear.t, str(w.gear.lifts.map(func(q): return snappedf(q.s.r.end.y - q.y0, 0.1)))])
+	if b.st == "tell_over": l.append("OVERDRIVE %.2f of %.2f s  choke %.0f of %.0f" % [b.t, b.n("tell_over"), b.choke, b.N.choke]); box(b.path(), red, false)
+	var y0: Dictionary = m.tally.q; l.append("SO FAR blows %d kinds  chains best %d %s  release %s  open %.0f%%" % [y0.blows.size(), y0.chain_best, str(y0.chains), str(y0.release), 100.0 * y0.open / maxf(1, y0.time)])
+	for k in b.grips: if b.grips[k].on: box(Rect2(b.grips[k].p - Vector2(0.4, 0.4), Vector2(0.8, 0.8)), or_, false)
+	if crawl: l.append("QUARTER SPEED: F9")
 	if frozen: l.append("STOPPED: F7 = one frame on")
 	for s in l: note(Vector2(28, y), s, Color(1, 1, 0.8), 17); y += 21

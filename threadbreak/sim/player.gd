@@ -472,13 +472,14 @@ func _trap() -> bool:
 func _smash(g: World.Solid) -> void: g.on = false; w.emit("smash", {"s": g, "p": p, "v": v})
 
 # ------------------------------------------------------------------ hurt
+var numb := false      # PRACTICE: everything hits him as before, but no knot opens
 func hurt(from: Vector2, why: String) -> bool:
 	if safe > 0 or dead: return false
 	if dash_t > 0:
 		if dash_n <= K.SLIP and not slipped and why in K.SLIPPED: slipped = true; _gift("slip"); w.emit("slip", {"p": p, "why": why})
 		return false
 	if parry_t > 0 and why in K.GUARDED: _guard(from, why); return false
-	hearts -= 1; safe = T.SAFE_T; if free_t > 0: w.emit("bound", {"p": p, "why": "hurt"})
+	hearts -= 0 if numb else 1; safe = T.SAFE_T; if free_t > 0: w.emit("bound", {"p": p, "why": "hurt"})
 	_calm(); feats.pop_back(); tbuf = 0; if a: a.cool = 0.3
 	a = null; zip_t = 0; stole = false; _off(); bank *= 0.5
 	var soft: bool = w.j != null and not targets_on(); var side := signf(p.x - from.x) if absf(p.x - from.x) > 0.01 else -face; v = Vector2(side * 3.5, 7.0) if soft else Vector2(side * 9.0, 11.0); stun = 0.15 if soft else 0.22;      # on the way he stumbles, in the fight he is thrown

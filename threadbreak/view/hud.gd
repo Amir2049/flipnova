@@ -119,7 +119,7 @@ func _knots(u: float) -> void:
 		draw_colored_polygon(d.call(r + 3 * u), Color(0.02, 0.04, 0.06, 0.8)); draw_colored_polygon(d.call(r), (Color("64F5FF") if free else Color("FFD35C")) if on else Color(1, 1, 1, 0.14))
 	if free: _text(raj, a + Vector2((need - 1) * 30 * u + 20 * u, 8 * u), "UNBOUND", 20 * u, Color("64F5FF"), false)
 ## it lies there: three ways to end it, said once for each fall
-const LAST := [["POWER", "fin_power", ["hold %hit", "hold the blade", "hold X"], "a heavy blow"], ["TEAR", "fin_extract", ["%thread, then %hit", "big one, then blade", "R2, then X"], "takes a part off"], ["LAUNCH", "fin_momentum", ["down and %hit", "down and blade", "down and X"], "throws you high"]]
+const LAST := [["POWER", "fin_power", ["hold %hit", "hold the blade", "hold X"], "a heavy blow"], ["TEAR", "fin_extract", ["%thread, then %hit", "big button, then blade", "R2, then X"], "takes a part off"], ["LAUNCH", "fin_momentum", ["down and %hit", "down and blade", "down and X"], "throws you high"]]
 var last_k := 0.0
 func _last(s: Vector2, u: float) -> void:
 	last_k = move_toward(last_k, 1.0 if m.hint == "last" else 0.0, 0.10); if last_k <= 0.01 or m.menu.screen != "": return
@@ -147,7 +147,7 @@ func _bar(s: Vector2, u: float) -> void:
 	if k == "now": me.y -= 6 * u
 	for i in 2: var c := me + Vector2(0, -d * i * 18 * u); draw_polyline(PackedVector2Array([c + Vector2(-17, -9 * d) * u, c + Vector2(0, 9 * d) * u, c + Vector2(17, -9 * d) * u]), Color(1.0, 0.83, 0.36, on), 6 * u, true)
 func _say(s: Vector2, u: float, cy: Color) -> void:
-	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, (84 + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
+	if word_t < 1.5 and not (word == "IT IS DOWN" and m.hint in ["last", "fall"]): var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, ((66 if m.boss and m.boss.on else 84) + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
 	if hint_k > 0.01 and hint != "last" and m.menu.screen == "" and (m.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
 		var t: Array = m.HINT[hint] if m.HINT.has(hint) else m.LOST[hint.trim_prefix("lost_")]; var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0) if not (m.boss and m.boss.on) else 128 * u; var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); _text(bebas, Vector2(s.x / 2, y), t[0], 38 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
@@ -198,7 +198,7 @@ func _result(s: Vector2, u: float) -> void:
 func _win(s: Vector2, u: float) -> void:
 	var k := clampf(m.win_t * 2, 0, 1); var d := Color(0.004, 0.008, 0.016, 0.9 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.58      # what lies there is the trophy: nothing is written over it
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); _text(bebas, Vector2(s.x / 2, s.y * 0.20), "THE BEAST IS DOWN", 100 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2 - 40 * u, s.y * 0.325), clock(m.clock), 74 * u, Color(1, 1, 1, k))
-	_text(raj, Vector2(s.x / 2, s.y * 0.39), ("NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     BEST FLOW  x%d     MOVES  %d OF %d" % [m.pl.deaths, m.chain, m.used.size(), m.K.NAME.size()], 26 * u, Color(0.6, 0.93, 1.0, k))
+	_text(raj, Vector2(s.x / 2, s.y * 0.39), ("PRACTICE: NOT COUNTED" if m.eased else "NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     BEST FLOW  x%d     MOVES  %d OF %d" % [m.pl.deaths, m.chain, m.moves_used(), m.K.NAME.size()], 26 * u, Color(0.6, 0.93, 1.0, k))
 	_text(bebas, Vector2(s.x / 2 + 190 * u, s.y * 0.325), m.rank(), 92 * u, Color(1, 0.83, 0.36, k))
 func _thumbs(u: float) -> void:
 	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread", "over": "hit", "part": "hit", "unbound": "hit", "last": "hit"}.get(m.hint, "")

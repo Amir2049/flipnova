@@ -69,15 +69,19 @@ func _lay() -> void:
 			_back()
 		"pause":
 			var l := [["resume", "GO ON", {"hero": true}]]; if not m.online(): l.append(["again", "START AGAIN"])
-			if m.kind == "beast": l.append(["moves", "MOVES"])
-			l.append(["set", "SETTINGS"]); l.append(["leave", "LEAVE" if ask != "leave" else "SURE? LEAVE", {"hero": ask == "leave"}]); _col(l, s.y * (0.30 if l.size() < 5 else 0.24))
+			var pair: bool = m.kind == "beast"; if not pair: l.append(["set", "SETTINGS"])
+			_col(l, s.y * 0.25); var y := s.y * 0.25 + l.size() * 92 * u
+			if pair:
+				for q in [["moves", "MOVES", 0, 0], ["report", "THIS FIGHT", 1, 0], ["numb", "PRACTICE  " + ("ON" if m.pl.numb else "OFF"), 0, 1], ["set", "SETTINGS", 1, 1]]: _put(q[0], q[1], Rect2(cx + (-250 + 255 * q[2]) * u, y + q[3] * 84 * u, 245 * u, 68 * u), {"size": 30.0, "rope": 14.0})
+				y += 176 * u
+			_put("leave", "LEAVE" if ask != "leave" else "SURE? LEAVE", Rect2(cx - 210 * u, y, 420 * u, 70 * u), {"hero": ask == "leave", "size": 36.0})
 		"result":
 			var l := []; var y := s.y * 0.74
 			if m.match_over(): _put("next", "RACE AGAIN" if not m.asked else "WAITING", Rect2(cx - 270 * u, y, 330 * u, 80 * u), {"hero": not m.asked, "size": 44.0}); _put("leave", "LEAVE", Rect2(cx + 80 * u, y, 190 * u, 80 * u), {"size": 36.0})
 			else: _put("next", "NEXT RACE", Rect2(cx - 190 * u, y, 380 * u, 76 * u), {"hero": true, "size": 44.0})
 			if m.online() and not m.match_over(): items.clear()      # it starts by itself for both
-		"beastwin": _put("beast", "AGAIN", Rect2(cx - 250 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("leave", "LEAVE", Rect2(cx + 10 * u, s.y * 0.855, 240 * u, 76 * u))
-		"moves": _back()
+		"beastwin": _put("beast", "AGAIN", Rect2(cx - 375 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("report", "THIS FIGHT", Rect2(cx - 120 * u, s.y * 0.855, 240 * u, 76 * u), {"size": 34.0}); _put("leave", "LEAVE", Rect2(cx + 135 * u, s.y * 0.855, 240 * u, 76 * u))
+		"moves", "report": _back()
 		"gone": _put("leave", "OK", Rect2(cx - 130 * u, s.y * 0.60, 260 * u, 76 * u), {"hero": true})
 	focus = clampi(focus, 0, maxi(0, items.size() - 1))
 func _back() -> void: _put("back", "", Rect2(30 * u + m.hud.inset.x, 26 * u, 76 * u, 66 * u), {"kind": "back"})
@@ -170,6 +174,8 @@ func act(id: String) -> void:
 			else: m.beast_now(0)
 		"keys": open("keys")
 		"moves": open("moves")
+		"report": open("report")
+		"numb": m.practice(not m.pl.numb); tell("YOU CAN BE HIT, NOT BEATEN. NO BEST TIME" if m.pl.numb else "EVERY HIT COUNTS AGAIN")
 		"b_reset": P.keys = P.KEYS.duplicate(); P.write()
 		"resume": m.resume()
 		"again": m.restart()
@@ -235,6 +241,7 @@ func _draw() -> void:
 		"settings": head("SETTINGS", 0.15)
 		"keys": head("KEYS", 0.15)
 		"moves": _moves(s)
+		"report": _report(s)
 		"pause": head("PAUSED" if not m.online() else "THE RACE GOES ON")
 		"room":
 			var c: String = m.room.code if m.room else ""
@@ -249,11 +256,29 @@ func _draw() -> void:
 	if m.prefs.broken and screen == "settings": text(raj, Vector2(s.x / 2, s.y * 0.95), "THIS DEVICE DOES NOT LET ME REMEMBER SETTINGS", 24 * u, AM)
 ## every blow, how it is done with what he holds in his hands, and what it is good for. The ones he has landed in this fight are lit
 const LIST := [["lash", "HIT, HIT, HIT", "three in a row while they land"], ["heavy", "HOLD HIT, LET GO", "cuts plates, stops the bolts. A miss costs"], ["rise", "UP + HIT", "off the floor and into the air"], ["air", "HIT IN THE AIR", "keeps you up for a moment"], ["bounce", "DOWN + HIT", "from above: bounce, lower each time"], ["orbit", "HIT ON THE THREAD", "all round you while you swing"],
-	["grapple", "THREAD ON THE HORN, HIT", "pulls you in, feet first"], ["sling", "THREAD, DASH, HIT", "the longer the pull, the harder"], ["guard", "HIT AS THE RING CLOSES", "horns, tail and charge. It reels"], ["slip", "DASH AT THE LAST MOMENT", "through anything but fire"], ["counter", "HIT AFTER EITHER", "strong, and very quick"], ["trap", "DOWN + THREAD ON THE FLOOR", "it runs into it and trips"], ["tie", "DOWN + JUMP ON A THREAD", "it stays tied: THREAD on the other end"], ["steal", "THREAD ON THE HORN AS IT RUNS", "its charge is yours"]]
+	["grapple", "THREAD ON THE HORN, HIT", "pulls you in, feet first"], ["sling", "THREAD, DASH, HIT", "the longer the pull, the harder"], ["guard", "HIT AS THE RING CLOSES", "horns, tail and charge. It reels"], ["slip", "DASH AT THE LAST MOMENT", "through anything but fire"], ["counter", "HIT AFTER EITHER", "strong, and very quick"], ["trap", "DOWN + THREAD ON THE FLOOR", "it runs into it and trips"], ["tie", "DOWN + JUMP ON A THREAD", "it stays tied: THREAD on the other end"], ["steal", "THREAD ON THE HORN AS IT RUNS", "its charge is yours"], ["parts", "HIT A PART UNTIL IT HANGS LOOSE", "then hard, or tie it: it comes off"], ["break", "FIVE KNOTS, THEN HOLD HIT", "UNBOUND: right through the beast"]]
 func _moves(s: Vector2) -> void:
 	head("MOVES", 0.125); text(raj, Vector2(s.x / 2, s.y * 0.175), "CHANGE YOUR BLOWS. THE BAR UNDER YOUR KNOTS IS SAVED SPEED: IT MAKES A HEAVY ONE STRONGER", 23 * u, AM); var w := minf(s.x * 0.45, 600 * u)
 	for i in LIST.size():
-		var q: Array = LIST[i]; var x := s.x / 2 - w - 12 * u if i < 7 else s.x / 2 + 12 * u; var y := s.y * 0.215 + (i % 7) * 78 * u; var lit: bool = m.used.has(q[0]); draw_rect(Rect2(x, y, w, 70 * u), Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(x, y, 5 * u, 70 * u), CY if lit else Color(0.35, 0.40, 0.44))
-		text(bebas, Vector2(x + 22 * u, y + 31 * u), m.K.NAME[q[0]], 32 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + 58 * u), q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
+		var q: Array = LIST[i]; var x := s.x / 2 - w - 12 * u if i < 8 else s.x / 2 + 12 * u; var y := s.y * 0.205 + (i % 8) * 69 * u; var lit: bool = m.used.has(q[0]); draw_rect(Rect2(x, y, w, 63 * u), Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(x, y, 5 * u, 63 * u), CY if lit else Color(0.35, 0.40, 0.44))
+		text(bebas, Vector2(x + 22 * u, y + 28 * u), m.K.NAME.get(q[0], "TAKE IT APART"), 31 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + 53 * u), q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
+## what this fight was made of, counted from the rules. No mark, no advice: only what happened
+func _report(s: Vector2) -> void:
+	var o: Dictionary = m.tally.sum(); head("THIS FIGHT", 0.125); var N: Dictionary = m.K.NAME; var P: Dictionary = m.Boss.Parts.ALL
+	text(raj, Vector2(s.x / 2, s.y * 0.175), "%s     TRIES %d     TOP SPEED %d     IN THE AIR %d%%     OPEN %d%%" % [m.hud.clock(o.time), o.tries, int(o.top), int(o.air * 100), int(o.open * 100)], 24 * u, AM); var w := minf(s.x * 0.30, 400 * u); var x0 := s.x / 2 - w * 1.5 - 14 * u; var top := s.y * 0.215
+	var rows := [[], [], []]; var b: Array = o.blows.keys(); b.sort_custom(func(p, q): return o.blows[p].dmg > o.blows[q].dmg)
+	for k in b.slice(0, 10): rows[0].append([N.get(k, {"iron": "FALLING IRON", "bolt": "ITS OWN BOLT", "crash": "THE WALL", "part": "A PART TORN OFF", "trip": "TRIPPED", "chain": "A CHAIN", "wheel": "A WHEEL", "tusk": "A HORN", "plate": "A PLATE", "armour": "ITS ARMOUR", "steal": "STOLEN CHARGE"}.get(k, str(k).to_upper())), "%d%%" % roundi(o.blows[k].share * 100), o.blows[k].share])
+	for q in o.parts: rows[1].append([P[q[0]].name + " OFF", m.hud.clock(q[1]), -1.0])
+	for k in o.finish: rows[1].append([{"power": "POWER", "extract": "TORN OUT", "momentum": "LAUNCH"}[k], "x%d" % o.finish[k], -1.0])
+	for q in [["tie", "THINGS TIED"], ["switch", "RING TO RING"], ["guard", "MET IT"], ["slip", "SLIPPED BY"], ["steal", "CHARGE STOLEN"], ["choke", "CHOKED"], ["unbound", "UNBOUND"]]: if o[q[0]] > 0: rows[1].append([q[1], "x%d" % o[q[0]], -1.0])
+	for k in o.hurt: rows[2].append([m.WHY.get(k, str(k).to_upper()), "x%d" % o.hurt[k], -1.0])
+	if rows[2].is_empty(): rows[2].append(["NOTHING HIT YOU", "", -1.0])
+	var c: Array = o.chain_ways.keys(); c.sort_custom(func(p, q): return p.count(">") > q.count(">")); var chains := []; for k in c.slice(0, 3): chains.append(" > ".join(PackedStringArray(Array(str(k).split(" > ")).slice(-5).map(func(z): return m.hud.STEP.get(z, z.to_upper())))))
+	for i in 3:
+		var x := x0 + i * (w + 14 * u); draw_rect(Rect2(x, top, w, 466 * u), Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(x, top, w, 4 * u), [CY, AM, Color(1.0, 0.36, 0.30)][i]); text(bebas, Vector2(x + 18 * u, top + 42 * u), ["YOUR BLOWS", "WHAT YOU DID", "WHAT HIT YOU"][i], 34 * u, W, false)
+		for j in mini(rows[i].size(), 10):
+			var q: Array = rows[i][j]; var y := top + (84 + j * 40) * u; if q[2] >= 0: draw_rect(Rect2(x + 18 * u, y + 7 * u, (w - 36 * u) * q[2], 5 * u), Color(CY.r, CY.g, CY.b, 0.8))
+			text(raj, Vector2(x + 18 * u, y), q[0], fit(raj, q[0], 23 * u, w - 110 * u), Color(0.92, 0.93, 0.93), false); var vw := raj.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(23 * u)).x; text(raj, Vector2(x + w - 18 * u - vw, y), q[1], 23 * u, CY, false)
+	if chains.size(): var x := x0 + 2 * (w + 14 * u) + 18 * u; var y := top + 300 * u; text(bebas, Vector2(x, y), "LONGEST CHAINS", 30 * u, W, false); for i in chains.size(): text(raj, Vector2(x, y + (32 + i * 40) * u), chains[i], fit(raj, chains[i], 21 * u, w - 36 * u), AM, false)
 func _tags() -> void:
 	for i in items.size(): tag(items[i].r, items[i], i == focus and (not m.hud.touch or i == held), i == held, minf(0.25, i * 0.03) if screen != "join" else 0.0)
