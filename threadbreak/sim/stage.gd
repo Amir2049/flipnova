@@ -117,7 +117,8 @@ func _fall(dt: float, pl) -> void:
 		if b and b.has_method("lend") and b.guest:
 			b.sink(fall.s.d.y); if fall.play < PLAY.size() and fall.t > PLAY[fall.play][0] and b.st in ["think", "sleep"] and w.may(b, PLAY[fall.play][1]): b.reach(PLAY[fall.play][1], 2 if PLAY[fall.play][1] == "chomp" else 0); fall.play += 1
 			elif fall.play >= PLAY.size() and b.st == "think": b.dismiss()
-		if fall.come < (GUEST.size() if w.ease > 0 else 1) and fall.t > GUEST[fall.come]: fall.come += 1; var gx: float = pl.p.x + 7.0; if gx > _x(302.5): gx = pl.p.x - 7.0
+		if fall.come < (GUEST.size() if w.ease > 0 else 1) and fall.t > GUEST[fall.come]:
+			fall.come += 1; var gx: float = pl.p.x + 7.0; if gx > _x(302.5): gx = pl.p.x - 7.0
 			w.puppets.put("sword", gx, to, _x(285), _x(303), 14.0)
 		for q in w.puppets.list: if q.p.x > _x(284) and q.p.x < _x(304) and q.y > fall.y1 - 0.1: q.y += fall.s.d.y; q.p.y += fall.s.d.y
 		if to <= fall.y1: fall.st = "low"; fall.t = 0.0; w.emit("lift_stop", {"p": Vector2(fall.s.r.get_center().x, to)})
