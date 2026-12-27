@@ -114,7 +114,7 @@ func loops(secs: float, seed_: int) -> void:
 	for k in 3:
 		var w := 0; var d := 0.0; var t := 0.0; var by := {}
 		for s in 16: var z := blind(pool[k][1], 100 + s, 0.03); w += int(z[2]); d += z[0] / 16; t += z[1] / 16; for h in z[3]: by[h] = by.get(h, 0) + int(z[3][h] / 16)
-		print("  won %d of 16, took %d of 1450 in %.0f s  %s\n     %s" % [w, d, t, str(by), str(pool[k][1].map(func(q): return "%s%s%s %.2f" % [{-1: "away ", 0: "", 1: "to "}[q[0]], {-1: "down ", 0: "", 1: "up "}[q[1]], q[2], q[3]]))])
+		print("  won %d of 16, took %d of 1750 in %.0f s  %s\n     %s" % [w, d, t, str(by), str(pool[k][1].map(func(q): return "%s%s%s %.2f" % [{-1: "away ", 0: "", 1: "to "}[q[0]], {-1: "down ", 0: "", 1: "up "}[q[1]], q[2], q[3]]))])
 
 ## every trick that once won with closed eyes: none of them may come back
 const TRICKS := [

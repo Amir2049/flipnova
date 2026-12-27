@@ -28,3 +28,6 @@ Checks: `tests/run.gd -- blows` (35), `-- styles`.
 
 ## 2.0
 New ways to hurt it, all by the same four buttons: iron, plate, trip over any thread, stolen charge, and a heavy blow with what the bank holds. Numbers: `CHAIN_REACTIONS.md`, `BALANCING.md`.
+
+## 2.1
+The last blow of a fall: POWER, TEAR or LAUNCH (`_finish` in `sim/boss.gd`), one for each fall, chosen by what he does. LAUNCH needs a fall of `DIVE` m, or every bounce would spend it. UNBOUND: `FEATS` different feats, numbers beside it in `sim/attacks.gd`.

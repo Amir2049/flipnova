@@ -90,3 +90,6 @@ The owner asked for the strongest collection to be found and downloaded. Chosen:
 - What came of it at once: `audio-design` (measure loudness) found THREADBREAK 0.8 clipping at -3.5 LUFS on the train; `game-ui-ux` (safe area) found that a notch could cover hearts and pause; `godot-shaders`: all 15 shaders compile. `platformer`: late and early jumps (0.12 / 0.15 s) and `camera-systems`: smoothing were already as they advise.
 - `Donchitos/Claude-Code-Game-Studios` @ abc0de7 (MIT), looked at, not used: 70+ commands for a studio of agents, tied to its own hooks and shell scripts.
 - `thedivergentai/GD-Agentic-Skills` and `jame581/GodotPrompter`: found by search, access was not given in the session, so they were not read.
+
+## THREADBREAK 2.1 (2026-12-27): no new skill, those here held against the result
+- `combat-design` + `gameplay-design-review`: LAUNCH was spent by every bounce, so there was nothing to choose. `game-feel` + `game-detail-bar` (one headline at a time): gold words on each other. `superpowers:systematic-debugging`: the weak floor style was its script. `superpowers:test-driven-development`: the checks failed first. `camera-systems`, `audio-design`, `performance-optimization`: measured, nothing to mend.

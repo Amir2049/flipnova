@@ -32,3 +32,28 @@ Final numbers of 0.7, pilots 0.2 s late (`tests/styles.sh`), 16 fights each. Bef
 - Tried against it and taken out, because it changed nothing: no bank, no release bonus, no second dash, half damage for iron that is only knocked down, more life.
 - 56 fights are too few to see a change here: use at least three sets of seeds.
 - **The hidden race was not balanced again.** With the new way of letting go, unsteady hands won 4 of 6 on easy, 2 of 6 on normal, 0 of 6 on hard (before: 10, 9 and 3 of 12). Before it is shown again: `tools/tracks.sh`, then `races`.
+
+## 2.1 (2026-12-27, scripts, not people). Life 1750
+| 16 fights a style, 0.2 s late | won | seconds |
+|---|---|---|
+| air / ground / thread / mix / weave | 16 / 14 / 16 / 15 / 15 | 38 / 39 / 35 / 42 / 42 |
+| masher, camper, waiter, hopper | 0 | |
+
+| Unsteady hands, 10 runs each | way | beast |
+|---|---|---|
+| 0.3 s late | 10 of 10 | 10 of 10 in 23 tries |
+| 0.4 s late | 10 of 10 | 9 of 10 in 30 tries |
+
+| mix, 12 fights (section 47) | won | seconds | strongest blow |
+|---|---|---|---|
+| B: moving and fighting only | 9 | 51 | 32 % |
+| C: and tying, parts, gear, finishers | 12 | 43 | 30 % |
+| D: and the bank | 12 | 44 | 29 % |
+| E: and UNBOUND | 12 | 41 | 27 % |
+
+A was not run beside them (an older version, other life); B is the nearest thing. C, D and E are the same within what 12 fights can tell.
+
+**Risks**
+- **Closed eyes** (`tests/blind.sh`, 168 fights): 72 won, 42 %, with fingers off by 0.03 s; 32 % with 0.08 s (measured at 1700 life). 0.9.1: 18 %, 2.0: 33 %. Reason: more things in the hall hit the beast without being aimed at, and it lies 0.5 s longer while the last blow is open. Tried and taken back: 1850 life (floor style 8 of 12), a more impatient beast (no change, slow hands 2 of 5). Newly bred loops: 1 of 114 won while breeding, the best 6 of 16.
+- Only heavy blows: 12 of 16. Only the chain on the floor: 13 of 16. Not dominant, but a player who finds one can stay with it.
+- Slow hands (0.4 s): one set of five needs 20 tries.

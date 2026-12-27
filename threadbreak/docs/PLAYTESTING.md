@@ -13,3 +13,12 @@ If the answer to 4 is no, more moves will not help; ask what bored them.
 5. Do they tie anything without being told twice? The first iron hangs alone in the corridor before the beast.
 6. Do they understand the square mark and the red cross?
 7. After something falls on the beast by a chain: do they try to do it again?
+
+## For 2.1
+Say nothing, watch, then ask. Numbers from 1 to 7: how quickly it answers, moving, fighting, freedom, fairness, catching the ring you meant, better than before, fun as a whole.
+Then: What was the best thing to do? What did not do what you wanted? What did you try that did nothing? Did you find a way of your own? What could go? **Would you play again without being asked?**
+
+Watch: do they see the three signs when it falls, and choose? Does anybody touch the gear or the switches? Do they notice UNBOUND?
+What they did is in THIS FIGHT (pause) and in `user://fights` on the device, nowhere else.
+
+**No answers yet.** Do not write any here that nobody gave.

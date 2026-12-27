@@ -38,6 +38,38 @@ JUMP, THREAD, DASH, HIT and a stick. What is new hangs on things he already does
 | 13, 14, 15 tying things | done, `CHAIN_REACTIONS.md`. The slow moment: a short one while he takes an end |
 | 16 sliding on a thread | done |
 | 17 overstretch | as far as the text goes (three steps); the snap above .90 is **own** |
-| 18 and on | not received |
+| 18 and on | received on 2026-12-27, below |
 
 Seen only by scripts: no person, no real phone, no ears.
+
+# 2.1: sections 18 to 53 (received 2026-12-27)
+Everything below was measured with scripts that press the four buttons, in a container without a graphics chip. **No person has played 2.0 or 2.1, no real phone was used, nobody has heard it.**
+
+| | State |
+|---|---|
+| 18 to 26 blows, combos, parry, dodge, trap | were there since 0.6 and 0.7, checked again (35 of 35), nothing built twice |
+| 27 three finishers | done. POWER: a heavy blow wound up to the end or the slingshot. TEAR: THREAD on it, then HIT, takes the worst part off. LAUNCH: DOWN + HIT after a fall of 3.4 m, throws him up and fills the bank. One for each fall; ordinary blows go on |
+| 28 parts | six, not eight (`sim/parts.gd`): horns, two wheels, armour, pipes, gun. Whole, hurt, loose, off |
+| 29 what is missing changes it | done, table in `BOSS_BEHAVIOR.md`. All 64 sets of missing parts can still be beaten, 60 of them at the first try (`tests/sets.gd`, a whole fight each) |
+| 30 choice of attack | was there; new: the same blow over and over makes it impatient, and it never reads the buttons |
+| 31 attacks | charge, horns, stamp, steam, bolts, turn in the middle of a charge, overdrive, tail, red ring, fire |
+| 32 overdrive charge | done: he can be above it, dodge, lay a trap, choke the bare engine, steal its speed, or let the gear stop it |
+| 33 great gear | done: stands behind, its crank and belts are in his plane. Slow, fast, choked |
+| 34 hall | floor switches, a platform that goes up and down, winches, steam, the armour as something to stand on |
+| 35 chains | log with what led to what, 64 entries at most, the same thing twice in a row does not count |
+| 36 six scenes | done with the four buttons, `tests/scenes.gd` plays them again. The presses were **found by a random search**, not by a person |
+| 37, 38 UNBOUND | five different feats, 8 s, two threads, and THREADBREAK (slingshot and HIT) once |
+| 39 to 42 impact, bodies, camera, sound | new events have their own of each; the rest was there. Loudness -17.6 LUFS, peak -4.8 dBFS |
+| 43 teaching | one hint for each new thing, gone once done |
+| 44 trying again | 0.75 s, everything is put back (`again()` in `tests/parts.gd`) |
+| 45 practice | in the pause menu: hearts are not lost, nothing is counted. `--debug`: F6 stop, F7 step, F8 hide, F9 quarter speed. **No separate room**: the hall does it |
+| 46 numbers of a fight | THIS FIGHT in the pause menu and after winning; JSON and CSV on the device only (`user://fights`, last 20) |
+| 47 variants | `--off=…` leaves a system out, table in `BALANCING.md`. The questions for people are in `PLAYTESTING.md`, unanswered |
+| 48, 49 exploits, speed | `GAMEPLAY_AUDIT.md`, `PERFORMANCE.md` |
+
+## Left out, and why
+- **Wheel spin and engine burst**: near him there are horns, tail and the red ring already. Two more signs to learn, no new answer.
+- **A generator, a left and a right horn**: from the side nobody sees the difference.
+- **Turning the gear backwards for as long as he likes**: needs a fifth button.
+- **Pistons, counterweights**: the weights on chains and the lift do the same things.
+- **A bank above 100 in UNBOUND**: the numbers show more is saved than spent already.

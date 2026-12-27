@@ -1,5 +1,5 @@
 # THE STAMPEDE
-Three phases at two thirds and one third of 1450 life. Rules: `sim/boss.gd`.
+Three phases at two thirds and one third of 1750 life. Rules: `sim/boss.gd`.
 
 | It does | Sign | Answer |
 |---|---|---|
@@ -15,3 +15,16 @@ Three phases at two thirds and one third of 1450 life. Rules: `sim/boss.gd`.
 - After a defeat it stands at the beginning of the phase he had reached.
 - It never begins an attack in the moment after it has hurt him.
 - Down when: it runs into a wall, trips over the trap, or its balance is full.
+
+## Its parts (2.1, `sim/parts.gd`)
+Whole, hurt, loose, off. A loose one comes off by a hard blow, TEAR, a tight thread, or its own charge while it is tied.
+| Off | Then |
+|---|---|
+| horns | they reach less far |
+| front wheel | it cannot turn in the middle of a charge |
+| rear wheel | it runs slower |
+| armour | the engine is bare, and it thinks faster |
+| pipes | steam that throws him up |
+| gun | it cannot spit |
+
+**Overdrive** (from phase 2, at most every 17 s, 1.5 to 1.35 s of warning, red arrows on the floor): be above it, dash through, lay a trap, choke or hit the bare engine, steal its speed, or run the gear. If it finds nothing it lies there 1.9 s.

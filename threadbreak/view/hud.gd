@@ -25,7 +25,15 @@ func fresh() -> void: hint_k = 0; hurt = 0; word_t = 9; pops.clear(); named_t = 
 func let_go() -> void: pads.clear(); down.clear(); stick_f = -1; stick = Vector2.ZERO
 func blow(k: String) -> void: named = k; named_t = 0.0
 func say(t: String, c := Color.WHITE) -> void: word = t; word_t = 0; word_c = c
-func pop(p: Vector3, t: String, c: Color, s := 30.0) -> void: pops.append({"p": p, "t": t, "c": c, "k": 0.0, "s": s})
+const PAIN := Color("FFE3DA")
+## a word in the picture. Two never stand on each other: the bigger one stays, what hurt him is always said
+func pop(p: Vector3, t: String, c: Color, s := 30.0) -> void:
+	for i in range(pops.size() - 1, -1, -1):
+		var q: Dictionary = pops[i]
+		if q.has("v") or absf(q.p.x - p.x) > 6.5 or absf(q.p.y - p.y) > 3.0: continue
+		if c != PAIN and q.k < 0.45 and (q.c == PAIN or q.s > s): return
+		pops.remove_at(i)
+	pops.append({"p": p, "t": t, "c": c, "k": 0.0, "s": s})
 ## how much a blow took: beside the place of the blow, on the side where neither he nor his ring is, and blows that follow each other add up in one number
 func took(p: Vector2, side: float, v: float, c: Color) -> void:
 	if not pops.is_empty() and pops[-1].has("v") and pops[-1].k < 0.30: var q = pops[-1]; q.v += v; q.t = str(int(round(q.v))); q.k = 0.0; q.c = c; q.s = 30 + minf(18, q.v * 0.5); return
@@ -72,7 +80,7 @@ func _body() -> void:
 	if hurt > 0 and m.prefs.flash: for i in 5: draw_rect(Rect2(Vector2.ONE * i * 14 * u, s - Vector2.ONE * i * 28 * u), Color(1, 0.12, 0.05, hurt * 0.16 * (1 - i / 5.0)), false, 15 * u)
 	if m.mode == "title": return
 	if m.intro > 0: _film(s, u); return
-	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; p.y = maxf(p.y, 236 * u) if m.hint != "" and absf(p.x - s.x / 2) < 330 * u and m.boss and m.boss.on else p.y; _text(bebas, p - Vector2(0, 34 * u * sqrt(q.k)), q.t, q.s * u * (1.0 + 0.35 * maxf(0, 1 - q.k * 9)), Color(q.c.r, q.c.g, q.c.b, a))
+	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; p.y = maxf(p.y, 252 * u) if m.hint != "" and absf(p.x - s.x / 2) < 330 * u and m.boss and m.boss.on else p.y; _text(bebas, p - Vector2(0, 34 * u * sqrt(q.k)), q.t, q.s * u * (1.0 + 0.35 * maxf(0, 1 - q.k * 9)), Color(q.c.r, q.c.g, q.c.b, a))
 	if m.kind == "race": _race(s, u)
 	else: _fight(s, u, cy)
 	_say(s, u, cy)
@@ -122,7 +130,7 @@ func _knots(u: float) -> void:
 const LAST := [["POWER", "fin_power", ["hold %hit", "hold the blade", "hold X"], "a heavy blow"], ["TEAR", "fin_extract", ["%thread, then %hit", "big button, then blade", "R2, then X"], "takes a part off"], ["LAUNCH", "fin_momentum", ["from high: down, %hit", "from high: down, blade", "from high: down, X"], "throws you up"]]
 var last_k := 0.0
 func _last(s: Vector2, u: float) -> void:
-	last_k = move_toward(last_k, 1.0 if m.hint == "last" else 0.0, 0.10); if last_k <= 0.01 or m.menu.screen != "": return
+	last_k = move_toward(last_k, 1.0 if m.hint == "last" else 0.0, 0.10 if m.hint == "" else 0.25); if last_k <= 0.01 or m.menu.screen != "": return
 	var big := 1.2 if touch else 1.0; var w := 214 * big * u; for i in 3:
 		var q: Array = LAST[i]; var x := s.x / 2 + (i - 1) * w; var y := 112 * u; var old: bool = m.prefs.known.get(q[1], 0) >= 3; var a := last_k * (0.75 if old else 1.0); draw_rect(Rect2(x - w / 2 + 5 * u, y, w - 10 * u, (62 if old else 84) * big * u), Color(0.02, 0.04, 0.06, 0.66 * last_k)); draw_rect(Rect2(x - w / 2 + 5 * u, y, w - 10 * u, 3 * u), Color(1.0, 0.83, 0.36, a))
 		_text(bebas, Vector2(x, y + 29 * big * u), q[0], 30 * big * u, Color(1.0, 0.83, 0.36, a)); _text(raj, Vector2(x, y + 51 * big * u), keyed(q[2][1 if touch else 2 if m.pad else 0]), 19 * big * u, Color(0.6, 0.93, 1.0, a)); if not old: _text(raj, Vector2(x, y + 73 * big * u), q[3], 18 * big * u, Color(0.95, 0.92, 0.87, a))
@@ -148,7 +156,7 @@ func _bar(s: Vector2, u: float) -> void:
 	for i in 2: var c := me + Vector2(0, -d * i * 18 * u); draw_polyline(PackedVector2Array([c + Vector2(-17, -9 * d) * u, c + Vector2(0, 9 * d) * u, c + Vector2(17, -9 * d) * u]), Color(1.0, 0.83, 0.36, on), 6 * u, true)
 func _say(s: Vector2, u: float, cy: Color) -> void:
 	if word_t < 1.5 and not (word == "IT IS DOWN" and m.hint in ["last", "fall"]): var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, ((66 if m.boss and m.boss.on else 84) + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
-	hint_k = move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
+	hint_k = 0.0 if last_k > 0.01 else move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
 	if hint_k > 0.01 and hint != "last" and m.menu.screen == "" and (m.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
 		var t: Array = m.HINT[hint] if m.HINT.has(hint) else m.LOST[hint.trim_prefix("lost_")]; var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0) if not (m.boss and m.boss.on) else 128 * u; var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); _text(bebas, Vector2(s.x / 2, y), t[0], 38 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
 	if m.mode == "play" and m.menu.screen == "":

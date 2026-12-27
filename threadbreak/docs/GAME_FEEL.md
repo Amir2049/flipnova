@@ -11,3 +11,8 @@
 - **A tied thread says how hard it pulls**: thin and calm, white and trembling, thick gold, red and fraying. It creaks.
 - **Round ring = swing, square mark = only for tying.** A dashed line shows where the thread would go; a red cross says it cannot.
 - 11 new sounds (tie, creak, strain, snap, spring, clang, chain, thud, steal), sources in `audio/SOURCES.md`. Nobody has judged them by ear. Loudness: train -21.5 LUFS, fight -17.6 LUFS with the style that ties most (0.9.1: -21.8, -19.3), peaks under -4.9 dBFS.
+
+## 2.1
+- When it falls three signs say what the last blow can be. They go away for good once he has done each three times.
+- One gold word in a place. The bigger one stays, what hurt him always does.
+- A loose part rattles and shows a square mark; the overdrive charge draws its way on the floor in red arrows; the thread that chokes the engine closes like a ring.

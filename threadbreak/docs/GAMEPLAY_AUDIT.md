@@ -22,3 +22,49 @@ Four buttons on a phone. So a blow is chosen by what he is doing (floor, air, th
 
 ## 2.0
 What was there before, what was asked, what was done and what was not: `IMPLEMENTATION_PROGRESS.md`. Root cause of what was missing: the thread only ever joined him to a ring, so nothing in the hall could act on anything else.
+
+# 2.1: the thirty questions (2026-12-27)
+Answers from scripts and pictures. "Person" = only somebody who plays can answer.
+
+**Found and mended in this audit**
+| | What | Why | Now |
+|---|---|---|---|
+| P1 | LAUNCH was spent by any bounce: 35 of 35 last blows of the air style | it only asked for DOWN + HIT, which everybody does anyway | needs a fall of 3.4 m; the air style no longer gets it by accident |
+| P1 | the floor style won 6 of 12 | its script had no answer to the overdrive charge | lays a thread over its way: 14 of 16. It was the script, not the rule |
+| P2 | hitting one plate three times was "a chain of three" | every step counted | only a different thing makes it longer |
+| P2 | gold words stood on each other | no rule who goes first | one word in a place, what hurt him always wins (`tests/words.gd`) |
+
+| Question | Answer |
+|---|---|
+| 1 answers at once? | jump, hit, dash, run and thread after one step, 8 ms, without the time of screen and glass |
+| 2 swing keeps speed? | yes, checked; no speed is made from nothing |
+| 3 moving fun in an empty hall? | person. The owner called the train fun in 0.8 |
+| 4 the ring he will catch is clear? | marked before the press, walls refused |
+| 5 one blow rules? | bounce 26 to 38 %, air 22 to 33 %. Only bouncing wins 4 of 8 in 80 s instead of 40. Still the two strongest habits |
+| 6 worth learning? | without parts, ties, bank, gear, finishers: 9 of 12 and 51 s; with them 12 of 12 and 41 s |
+| 7 can he begin? | yes, median 0.3 s between blows; 0.5 to 1.7 waits over 3 s a fight |
+| 8 blow and picture together? | same data (`sim/attacks.gd`) for both |
+| 9 each blow felt? | seen in pictures; person, and ears |
+| 10 moving and fighting together? | one blow in four within 1 s of the thread |
+| 11 air in hand? | yes; what holds him up gets less each time |
+| 12 why it was PERFECT? | the thread swells and turns gold first; person |
+| 13 is saved speed useful? | half: weave saves 205 and spends 70 a fight. Most of it runs out |
+| 14 unexpected chains? | 6 to 20 different ones of three and more in 12 to 16 fights |
+| 15 does tying stop the flow? | weave is as fast as the others (39 s) |
+| 16 other orders of parts? | 8 to 12 different in 12 fights of the free styles; **armour is first nearly always, on the floor always the front wheel** |
+| 17 fair answers? | six to the overdrive; nothing starts in the moment after he was hurt |
+| 18 blows nobody can escape? | none found: with 0.3 s late hands 5 of 5 win in 7 to 14 tries |
+| 19 waiting? | see 7; longest seen 15.9 s, once |
+| 20 camera in the way? | he is out of the picture 0.0 % of the time on 844x390 |
+| 21 words in the way? | under a word 0.4 % |
+| 22 abilities too many? | see 30 |
+| 23 UNBOUND more than damage? | it changes how he moves; it makes a fight about as long as without |
+| 24 back from a mistake? | he loses one heart and gets a moment; practice exists |
+| 25 more than one way? | five styles win 14 of 16 or more; hammering, hiding, waiting, hopping 0 |
+| 26 endless loops? | bank, balance, lift in the air and UNBOUND all have a floor or a rest |
+| 27 again at once? | 0.75 s, checked for leftovers |
+| 28 steady under load? | everything torn off, tied and kicked: 0.29 ms a step in the middle, 1.0 ms the worst |
+| 29 chains understood? | written under the count; person |
+| 30 only complicated? | **the great gear**: no style wins faster with it. Kept because two of the six scenes need it. First to go if people do not touch it |
+
+**Not solved**: buttons pressed in a loop without looking win more often than in 2.0 (`BALANCING.md`).

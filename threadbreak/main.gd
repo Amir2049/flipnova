@@ -537,7 +537,7 @@ func _event(e: Dictionary) -> void:
 		"parry": used["bolt"] = true; sfx.play("parry", -4); stop = 0.06; bits.ring(p, 2.2, Color("FFD35C"), 0.24, 0.10); bits.flash(p, 2.6, Color("FFD35C")); shake(0.2); hud.pop(Vector3(p.x + _free_side(p) * 2.2, p.y + 0.6, 1), "RETURN", Color("FFD35C"), 32)
 		"hurt":
 			hurts += 1; if w.j: w.j.clear = 0
-			lost = e.why if LOST.has(e.why) else lost; if WHY.has(e.why): hud.pop(Vector3(p.x, p.y + 1.7, 1), WHY[e.why], Color("FFE3DA"), 46)
+			lost = e.why if LOST.has(e.why) else lost; if WHY.has(e.why): hud.pop(Vector3(p.x, p.y + 1.7, 1), WHY[e.why], hud.PAIN, 46)
 			sfx.play("hurt", -2); stop = 0.09; shake(0.55); hud.hurt = 1.0; weaver.hurt = 0.4; bits.sparks(p, Vector2.ZERO, 14, 12, Color(1, 0.35, 0.2)); bits.flash(p, 2.8, Color(1, 0.4, 0.25))
 		"die": lost = "climb" if e.why == "fire" and pl.p.x < 110 else lost; sfx.play("die", -4); bits.sparks(p, Vector2.ZERO, 26, 13, Color(1, 0.4, 0.25)); bits.ring(p, 3.2, Color(1, 0.35, 0.2), 0.4); shake(0.4)
 		"roar":

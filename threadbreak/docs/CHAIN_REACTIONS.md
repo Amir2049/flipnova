@@ -19,3 +19,8 @@ A chain counts what happens within 2.2 s of the last thing (`LINK`). From the th
 **The bank** (0 to 100) keeps for 2 s, then runs out. In: good releases, stealing its charge, chains, a full bow. Out: a heavy blow (up to 50, up to 30 % stronger), a second dash (35), a weak slingshot (25). Nothing fills it while he does nothing.
 
 **To add a thing**: one line in `CAN`, one `ties.thing(...)` in `world.gd`, a mesh in `view/cords.gd`, a check in `tests/two.gd`.
+
+## 2.1
+- New things: a wheel (rolls, presses switches), the armour (stand on it, swing from it, it stops bolts), a horn. New steps: gear, switch, part, finisher.
+- The same thing twice in a row keeps a chain alive and does not make it longer.
+- The six scenes of the directive: `tests/scenes.gd`, presses in `tests/scenes/*.json`, looked for with `-- find N SECONDS SEED`. After a change of the rules some must be looked for again; that is normal. A scene nobody finds any more is a fault.

@@ -19,3 +19,13 @@ No real phone was measured.
 | draw calls | 200 | 214 |
 
 Tied threads, chains and iron cost nothing that can be measured here. No real phone was measured.
+
+## 2.1 (2026-12-27, alone, LOW, 300 frames)
+| | median | 95 of 100 under | 99 of 100 | worst | draw calls |
+|---|---|---|---|---|---|
+| mix | 50.5 ms | 57.0 | 63.8 | 77.2 | 249 |
+| weave | 53.3 ms | 59.0 | 62.9 | 76.6 | 258 |
+
+As fast as 2.0 here, 40 draw calls more. Drawn by the processor: it says nothing about 60 pictures a second on a phone.
+- Rules alone: 0.22 ms a step in a quiet hall, 0.29 ms with every part torn off, tied and kicked (p99 0.42, worst 1.0). Two steps for each picture at 60.
+- `bash tests/fps.sh GODOT 12`: the same fight at 60, 90, 120 and 144 pictures a second ends in the same place; at 30 one step later, the same life left.
