@@ -1,4 +1,6 @@
 # How the fight works
+3.0: his blows are the same; the boss is new (`2026-12-27-king.md`, numbers `N` in `sim/king.gd`): what counts is the rope, taut takes double, free very little.
+
 All numbers: `sim/attacks.gd` (his), `N` in `sim/boss.gd` (the beast's). Nothing about a blow stands anywhere else.
 
 | Blow | How | Wind up / live / recover (frames of 1/60 s) | Damage / balance |

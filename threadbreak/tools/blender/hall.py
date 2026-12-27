@@ -1,4 +1,4 @@
-"""The hall behind the beast, built and lit here, path traced once and kept as two pictures: cold light (moon through the windows) and warm light (furnace, molten iron).
+"""The hall behind the king, built and lit here, path traced once and kept as two pictures: cold light (moon through the windows) and warm light (furnace, molten iron).
 The game adds them up with weights of its own, so that the hall can flare up, burn red or go cold.   blender -b ... -P hall.py -- OUTDIR cold|warm|both WIDTH SAMPLES"""
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -71,21 +71,30 @@ for z in (Z0 - 2.3 * BAY, Z0 - 5.2 * BAY):
         for y in (30, 32.6): K.tube([(-W, y, z + dz), (W, y, z + dz)], .3, 'steel', 6)
         for i in range(18): u = -W + i * 3; K.tube([(u, 30 if i % 2 else 32.6, z + dz), (u + 3, 32.6 if i % 2 else 30, z + dz)], .16, 'dark', 5)
 K.make()
-# ---------------------------------------------- two stone bulls that watch the way to the furnace: the head of the beast himself
-beast = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../models/beast.glb')
-if os.path.exists(beast):
-    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=beast); new = [o for o in bpy.data.objects if o not in old]
+# ---------------------------------------------- two rows of stone kings that watch the way to the furnace, and everybody who hung on his strings before
+king = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../models/king.glb')
+if os.path.exists(king):
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=king); new = [o for o in bpy.data.objects if o not in old]
     for o in new:
         if o.name.split('.')[0] in ('head', 'jaw'):
-            for i in range(len(o.data.materials)): n = o.data.materials[i].name.split('.')[0]; o.data.materials[i] = mat('lamp' if n in ('eye',) else 'stone' if n in ('bone', 'horn', 'hull', 'dark') else 'brass')
+            at = o.matrix_world.translation.copy()
+            for i in range(len(o.data.materials)): n = o.data.materials[i].name.split('.')[0]; o.data.materials[i] = mat('lamp' if n in ('eye', 'glow') else 'brass' if n in ('brass', 'gold') else 'dark' if n in ('ink', 'hair', 'black', 'void') else 'stone')
             for x, s in ((-22, 1), (22, -1)):
-                for z in (Z0 - 1.0 * BAY - 0, Z0 - 4.0 * BAY):
-                    q = o.copy(); q.data = o.data; bpy.context.collection.objects.link(q); M = Matrix.Translation(G(x, 4.5, z)) @ Matrix.Rotation(math.radians(-38 if s > 0 else -142), 4, 'Z') @ Matrix.Scale(4.6, 4) @ Matrix.Translation(-G(2.1, 1.6, 0)); q.matrix_world = M
+                for z in (Z0 - 1.0 * BAY, Z0 - 4.0 * BAY):
+                    q = o.copy(); q.data = o.data; q.parent = None; bpy.context.collection.objects.link(q); q.matrix_world = Matrix.Translation(G(x, 3.6, z)) @ Matrix.Rotation(math.radians(38 * s), 4, 'Z') @ Matrix.Scale(2.5, 4) @ o.matrix_world
         o.hide_render = True
     T = Part("plinth")
     for x in (-22, 22):
-        for z in (Z0 - BAY, Z0 - 4 * BAY): T.box((x, -4.5, z), (11, 7, 11), 'stone', bevel=.4); T.box((x, -.7, z), (12, .8, 12), 'steel', bevel=.15)
+        for z in (Z0 - BAY, Z0 - 4 * BAY): T.box((x, -5.5, z), (10, 5, 10), 'stone', bevel=.4); T.box((x, -2.7, z), (11, .8, 11), 'steel', bevel=.15)
     T.make()
+def puppet(x, y, z, k, lean):      # limp, on four strings: head down, arms half up, legs loose
+    P = Part("puppet"); p = lambda a, b, c=0: (x + (a + b * lean) * k, y + b * k, z + c * k)
+    P.lathe(p(0, 0), (0, 1, 0), [(-1.3 * k, .55 * k), (-1.1 * k, .75 * k), (0, .55 * k), (.9 * k, .85 * k), (1.2 * k, .3 * k)], 'dark', 14); P.lathe(p(.25, 1.75, .35), (0.3, 1, 0), [(-.6 * k, .1 * k), (-.45 * k, .45 * k), (.1 * k, .62 * k), (.55 * k, .4 * k), (.68 * k, .05 * k)], 'stone', 14)
+    for s in (-1, 1):
+        up = R.uniform(.2, 1.5); P.tube([p(s * .85, .9), p(s * 1.7, .3), p(s * 2.3, up)], .2 * k, 'stone', 8); P.lathe(p(s * 2.35, up + .15), (0, 1, 0), [(-.3 * k, .05 * k), (0, .32 * k), (.3 * k, .05 * k)], 'brass', 8); P.tube([p(s * 2.35, up + .3), (x + s * 2.0 * k, 60, z)], .05 * k, 'brass', 5)
+        P.tube([p(s * .4, -1.2), p(s * .5 + R.uniform(-.2, .2), -2.5, .3), p(s * .45, -3.8)], .22 * k, 'stone', 8); P.box(p(s * .45, -3.95, .2), (.5 * k, .35 * k, .9 * k), 'dark', bevel=.03)
+    P.tube([p(.2, 2.3, .2), (x, 60, z)], .06 * k, 'brass', 5); P.make()
+for x, y, z, k in ((-13, 19, .9, 1.5), (11, 23, 1.7, 1.6), (-8, 27, 2.6, 1.5), (15, 17.5, 2.9, 1.7), (-14, 21, 3.7, 1.7), (7, 25, 4.3, 1.6), (-25, 24, 1.9, 1.5), (25, 20, 1.3, 1.5), (3, 31, 1.2, 1.3), (-4, 20, 5.2, 1.7), (12, 21, 5.6, 1.7)): puppet(x, y, Z0 - z * BAY, k * 1.6, R.uniform(-.12, .12))
 # ---------------------------------------------- light and air
 def world(c, e): w = bpy.data.worlds.new('w'); S.world = w; b = next((x for x in w.node_tree.nodes if x.type == 'BACKGROUND'), None) or w.node_tree.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value = (*c, 1); b.inputs[1].default_value = e
 world((.10, .24, .46), .30 if cold else 0.0)

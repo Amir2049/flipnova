@@ -58,6 +58,7 @@ func _ready() -> void:
 	settle(); dress(); Engine.max_fps = 0; var web := ""
 	if OS.has_feature("web"): web = str(JavaScriptBridge.eval("(new URLSearchParams(location.search).get('room')||'')+','+(new URLSearchParams(location.search).get('net')||'')", true)); if only_net == "": only_net = web.get_slice(",", 1)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('bot')||''", true)) != "": test_bot = true
+	if _arg("--soak=", "") != "": soak_ = RandomNumberGenerator.new(); soak_.seed = int(_arg("--soak=", "1"))
 	if auto and args.has("--boss"): stage_beast(); from = int(_arg("--from=", str(w.hall()))); begin_beast()
 	elif auto and args.has("--way"): stage_beast(); from = int(_arg("--from=", "0")); begin_beast()
 	elif auto: stage_race(int(_arg("--track=", "-1")), _arg("--level=", "normal"), false); mode = "play"
@@ -259,12 +260,23 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventJoypadMotion and e.axis == JOY_AXIS_TRIGGER_RIGHT and e.axis_value > 0.4 and not seen.get("r2", false): seen["r2"] = true; pad = true; press("thread")
 	elif e is InputEventJoypadMotion and e.axis == JOY_AXIS_TRIGGER_RIGHT and e.axis_value < 0.3: seen["r2"] = false
 func _nothing() -> Dictionary: return {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}
+## --soak=SEED: somebody without a plan presses everything and never dies. Not one error is allowed (tests/soak.sh)
+var soak_: RandomNumberGenerator; var soak_i := {}; var soak_t := 0.0
+func _soak() -> Dictionary:
+	pl.numb = true; pl.hearts = 4; soak_t -= T.DT; var i := _nothing(); var was: Dictionary = soak_i.duplicate()
+	if soak_t <= 0:
+		soak_t = soak_.randf_range(0.03, 0.4); var to := signf(boss.x - pl.p.x) if boss and boss.on else 1.0; soak_i = {"x": [-1.0, 0.0, 1.0, to, to][soak_.randi() % 5], "y": [-1.0, 0.0, 0.0, 1.0][soak_.randi() % 4]}
+		for k in ["jump", "thread", "dash", "hit"]: soak_i[k] = soak_.randf() < 0.42
+	for k in soak_i: i[k] = soak_i[k]
+	for k in ["jump", "thread", "dash", "hit"]: i[k + "_p"] = i.get(k, false) and not was.get(k, false)
+	return i
 func _buttons() -> Dictionary:
 	if intro > 0: return _nothing()
 	if args.has("--walk"): var o := _nothing(); o.x = 1.0; var q := fmod(clock, 1.7); o.jump = q < 0.2; o.jump_p = o.jump and not walk_j; walk_j = o.jump; return o      # somebody who runs and jumps without looking: what happens to him?
 	if args.has("--rail"):      # only for pictures: a thread from the platform to a ring, he lands on it and draws it
 		var o := _nothing(); if w.ties.lines.is_empty() and clock < 0.5: w.ties.take(w.ties.peg(176.5, 10.9)); w.ties.tie(w.anchors.filter(func(q): return absf(q.p.x - 187.5) < 0.1)[0]); pl.p = Vector2(182.6, 16.0); pl.v = Vector2.ZERO; boss.x = 200
 		o.y = -1.0 if clock > 0.25 and clock < 1.2 else 0.0; o.x = 0.0; o.jump_p = clock > 1.2 and clock < 1.22; o.jump = clock > 1.2 and clock < 1.5; return o
+	if soak_: return _soak()
 	if kind == "beast" and (auto or mode == "title"): return _nothing() if idle and boss.on else pilot.input(T.DT)
 	if demo: return demo.input(T.DT) if race.t >= 0 and not idle else _nothing()
 	if menu.screen != "" or mode != "play" or intro > 0: pressed.clear(); return _nothing()
@@ -747,6 +759,7 @@ func _show(real: float, dt: float, f: float) -> void:
 	if mode in ["win", "over"]:
 		if court and mode == "win" and win_t < 0.7 and win_t + real >= 0.7 and not eased: weaver.crown(prefs.crowns, true); sfx.play("glint", -4, 0.9); sfx.play("ui", -6, 1.4)      # his crown, in his size
 		win_t += real
+		if soak_ and win_t > 3.0 and menu.screen == "beastwin": print("soak: won, next"); menu.act("report"); menu.act("back"); menu.act("harder" if court and boss.grade < 2 else "beast"); return
 		if menu.screen == "" and win_t > 1.0 and not after.is_valid():
 			if mode == "win": menu.open("beastwin", false)
 			elif not online() or match_over(): menu.open("result", false)

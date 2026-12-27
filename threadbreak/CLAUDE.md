@@ -1,8 +1,15 @@
 # THREADBREAK
 A small 2.5D action game in **Godot 4.6** (`gl_compatibility`, web + Android). Separate from `mayhem/` and from `/index.html`.
-**Since 0.3 the game is the way in and THE STAMPEDE. The race (rival, online) is set aside at the owner's request: hidden behind `--race` / `?race=1` (`RACE` in `main.gd`), code and tests stay. Do not bring it back unasked.**
+**Since 3.0 the game is the way in and THE PUPPET KING (`docs/2026-12-27-king.md`); THE STAMPEDE is set aside at the owner's request: `--stampede` / `?stampede=1`, code and tests stay.** **Since 0.3 The race (rival, online) is set aside at the owner's request: hidden behind `--race` / `?race=1` (`RACE` in `main.gd`), code and tests stay. Do not bring it back unasked.**
 
-One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding = slingshot; speed is everything. **A race against a friend**: the same way for both, about half a minute, first one there wins, two wins take the match. The other runner is something to swing from too (GRAB). Alone: a rival made of rules, three levels. The beast (THE STAMPEDE) is an extra on the title.
+One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding = slingshot; speed is everything. **A race against a friend**: the same way for both, about half a minute, first one there wins, two wins take the match. The other runner is something to swing from too (GRAB). Alone: a rival made of rules, three levels.
+
+## 3.0: THE PUPPET KING
+- Rules `sim/king.gd` (`N` = all numbers, `ANGRY`/`HANGS` = king II and III, `Limb` = a hand or the head), its player made of rules `sim/pilot_king.gd`; picture `view/king.gd`, model `tools/blender/king.py` (Blender: `/opt/tools/blender-5.3.1-linux-x64/blender`), hall, words, camera, sounds `view/court.gd`; waves and bolts of both bosses `view/shots.gd`. `World.king` = the hall and the train are his; `court` in `main.gd` is null with the bull.
+- Three ropes, no life bar. Taut (his hand lies there) takes double, free very little: do not raise `HANGS`, closed eyes win again.
+- Checks after every change of a number: `-s tests/king.gd`, `-s tests/train.gd`, `-s tests/court.gd -- STYLE FIGHTS LATE SEED GRADE` for air, ground, thread, mix, `KING=1 bash tests/blind.sh GODOT` (2, 3 = the harder ones), `bash tests/soak.sh GODOT 60` (everything pressed, no script error allowed), `tools/watch.sh` (is what threatens in the picture).
+- Start arguments: `--phase=1|2` = the first ropes are cut, `--grade=0..2`, `--crowns=N` (pictures), `--soak=SEED`. Pictures of a blow: `--when=tell_slam,tell_sweep,…`.
+- Prefs: `crowns`, `grade`, `times`, `knots`.
 
 ## Rules
 - **The owner's law: always use many fitting skills** (`.claude/skills/` at the root). At the least, by kind of work:

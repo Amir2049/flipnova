@@ -1,4 +1,6 @@
 # THE STAMPEDE
+**Since 3.0 the boss is THE PUPPET KING: `2026-12-27-king.md`. This page is about the beast before him (`--stampede`).**
+
 Three phases at two thirds and one third of 1750 life. Rules: `sim/boss.gd`.
 
 | It does | Sign | Answer |

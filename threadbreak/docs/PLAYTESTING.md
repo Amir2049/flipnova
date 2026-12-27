@@ -1,4 +1,6 @@
 # Playtest
+3.0: ask also: do they understand without a word that the ropes are the goal? Do they get on the hand? Which of the three knots do they try for?
+
 No person has played 0.7 yet. Everything in the other documents comes from scripts that press the buttons.
 
 Give it to someone, say nothing, watch:

@@ -1,4 +1,6 @@
 # Audit of the fight (what 0.5 was, what 0.6 changed)
+3.0: audit of the new boss at the end of `2026-12-27-king.md`.
+
 The second, harder look and 0.7: `2026-12-26-critic.md`. It corrects the sentence about hammering here and there.
 Asked for by the owner on 2026-12-26: a long directive about combat and movement. It arrived cut off in section 15 (defence); nothing after that is known here.
 

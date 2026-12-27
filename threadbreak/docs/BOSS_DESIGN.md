@@ -1,4 +1,6 @@
 # THE STAMPEDE since 2.0
+**Since 3.0 the boss is THE PUPPET KING: `2026-12-27-king.md`. This page is about the beast before him (`--stampede`).**
+
 What it does, its signs and the answers: `BOSS_BEHAVIOR.md` (unchanged). New is what can be done with it:
 - **It is heavy (12), and its horn holds a thread.** Whatever hangs on the horn comes along.
 - **Its charge can be stolen**: THREAD on the horn while it runs. It loses a fifth of its speed, he is thrown where the stick points and the bank gets 20. Once each charge.

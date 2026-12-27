@@ -1,4 +1,6 @@
 # Balance (measured 2026-12-26 with rules at the buttons, not people)
+Since 3.0 the boss is THE PUPPET KING; his numbers stand at the end of `2026-12-27-king.md`. Below: the beast (`--stampede`).
+
 Final numbers of 0.7, pilots 0.2 s late (`tests/styles.sh`), 16 fights each. Before and after: `2026-12-26-critic.md`.
 
 | Style | won | seconds a win |

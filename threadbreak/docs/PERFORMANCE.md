@@ -1,4 +1,6 @@
 # Performance
+3.0, the king beside the beast on the same day: 54 to 56 ms against 53 ms, 183 against 230 draw calls, 97 against 110 thousand triangles (`tools/perf.sh GODOT 1 240 --style=mix [--stampede]`).
+
 Time of a frame while the pilot fights, drawn by the processor of a container (no graphics chip). Only good for comparing two versions measured on the same day, one after the other: `bash tools/perf.sh GODOT LOOK FRAMES`.
 
 | Picture | 0.5 | 0.6 |

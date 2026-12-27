@@ -73,3 +73,6 @@ Everything below was measured with scripts that press the four buttons, in a con
 - **Turning the gear backwards for as long as he likes**: needs a fifth button.
 - **Pistons, counterweights**: the weights on chains and the lift do the same things.
 - **A bank above 100 in UNBOUND**: the numbers show more is saved than spent already.
+
+## 3.0
+The directive ends with 2.1. 3.0 is another wish of the owner: a new, giant boss. Of 2.x stay the bank, tying, the rail, UNBOUND, the stolen charge, the report; parts, the three last blows, overdrive and the great gear belong to the beast and rest with it (`--stampede`). `2026-12-27-king.md`.
