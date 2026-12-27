@@ -51,7 +51,7 @@ func scar(p: Vector3, face: Vector3, size: Vector2, heat := 1.0) -> void:
 # ------------------------------------------------------------------ pieces
 ## the floor under a piece; his own back does not count, he carries it away
 func _low(x: float, y: float) -> float:
-	var A := World.ARENA; return A.position.y if w.arena and x > A.position.x and x < A.end.x and y > A.position.y - 0.5 else w.floor_under(x, y)
+	var A: Rect2 = w.ARENA; return A.position.y if w.arena and x > A.position.x and x < A.end.x and y > A.position.y - 0.5 else w.floor_under(x, y)
 func debris(p: Vector2, n: int, speed := 10.0, c := Color(0.20, 0.23, 0.26), heat := 0.0, dir := Vector2.ZERO, size := 0.3) -> void:
 	for i in n:
 		if C.size() >= CHUNKS: C.pop_front()
@@ -66,7 +66,7 @@ func tear(from: Node3D, v: Vector3) -> void:
 func _fall(q: Dictionary, dt: float, bounce: float) -> void:
 	q.t += dt; q.heat = maxf(0, q.heat - dt * 0.75); if q.rest > 0: q.rest += dt; return
 	q.v.y -= 30.0 * dt; q.p += q.v * dt; var l: float = q.spin.length(); if l > 0.01: q.b = (Basis(q.spin / l, l * dt) * q.b).orthonormalized()
-	q.p.z = maxf(q.p.z, -3.5); var A := World.ARENA; if q.p.x > A.position.x and q.p.y < A.end.y + 2 and w.arena: if q.p.x < A.position.x + 0.3 or q.p.x > A.end.x - 0.3: q.p.x = clampf(q.p.x, A.position.x + 0.3, A.end.x - 0.3); q.v.x *= -0.4
+	q.p.z = maxf(q.p.z, -3.5); var A: Rect2 = w.ARENA; if q.p.x > A.position.x and q.p.y < A.end.y + 2 and w.arena: if q.p.x < A.position.x + 0.3 or q.p.x > A.end.x - 0.3: q.p.x = clampf(q.p.x, A.position.x + 0.3, A.end.x - 0.3); q.v.x *= -0.4
 	var g: float = q.low + q.h + q.s.y * 0.5 * (0.0 if q.h > 0 else 1.0); if q.p.z > 1.5: return      # over the front edge it falls on into the dark
 	if q.p.y < g and q.v.y < 0:
 		q.p.y = g; var hard: float = -q.v.y; q.v.y = hard * bounce; q.v.x *= 0.62; q.v.z *= 0.55; q.spin *= 0.55

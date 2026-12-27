@@ -19,7 +19,7 @@ var trap := {}                 # {x,y,t}: a thread strung low over the floor, on
 var finish := INF; var x_end := 236.0; var arena := true      # a race: where it is won, how long the place is, whether the beast lives here
 var step := T.STEP; var coyote := T.COYOTE      # how kind an edge is: the way in is kinder than the race
 var j: Journey = null; var me = null      # the journey to the beast, and who is on it
-const ARENA := Rect2(172, 4, 46, 17)
+var ARENA := Rect2(172, 4, 46, 17); var king := false      # king: the hall of THE PUPPET KING, higher, with two rows of rings (before build)
 var ties := Ties.new()          # threads between two things, and the things (sim/ties.gd)
 var gear: Gear = null           # the great gear of the hall
 ## what is switched off, to compare one version with another (--off=parts,over ... or tests): parts finish over gear unbound bank ties rail adapt
@@ -56,7 +56,17 @@ func _lesson() -> void:
 	box(122, 122.6, -8, 13)
 	checks = [Vector2(-6, 0), Vector2(23, 0), Vector2(51.5, 0), Vector2(91.5, 2), Vector2(106, 13), Vector2(174.5, 4)]; arena = false; finish = 196.0
 	hints = [[-13.0, 6.0, "move"], [6.0, 21.0, "jump"], [26.0, 50.0, "thread"], [55.0, 90.0, "again"], [91.0, 104.5, "zip"], [107.0, 121.0, "break"]]
+## the hall of the king: 30 m high. Rings in two rows: the lower one is reached from the floor, the upper one from the lower one or from a hand that throws him
+const HIGH := [[180.0, 10.2], [187.5, 11.6], [195.0, 12.4], [202.5, 11.6], [210.0, 10.2], [183.5, 20.4], [191.5, 21.6], [198.5, 21.6], [206.5, 20.4]]
+func _court() -> void:
+	ARENA.size.y = 30.0; var a := ARENA; box(a.position.x - 3, a.end.x + 3, -8, a.position.y); box(a.end.x, a.end.x + 3, a.position.y, a.end.y + 6); box(a.position.x - 3, a.end.x + 3, a.end.y, a.end.y + 6)
+	var d := box(a.position.x - 3, a.position.x, a.position.y, a.end.y); d.kind = "door"; d.on = false
+	for s in [[173.5, 177.5], [212.5, 216.5]]: box(s[0], s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")
+	for q in HIGH: anchor(q[0], a.position.y + q[1])
+	for x in [184.0, 206.0]: ties.thing(x, a.position.y + 10.2, "weight", a.position.y + 18.0)
+	if j: ties.thing(147.0, 8.0, "weight", 21.0)
 func _arena() -> void:
+	if king: _court(); return
 	var a := ARENA; box(a.position.x - 3, a.end.x + 3, -8, a.position.y); box(a.end.x, a.end.x + 3, a.position.y, 30); box(a.position.x - 3, a.end.x + 3, a.end.y, 30)
 	var d := box(a.position.x - 3, a.position.x, a.position.y, a.end.y); d.kind = "door"; d.on = false
 	for s in [[173.5, 177.5], [212.5, 216.5]]: box(s[0], s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")

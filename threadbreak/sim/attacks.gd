@@ -43,8 +43,8 @@ const PARRY := 0.133         # HIT so short before the horns arrive
 const FRESH := 0.35          # and only if the button had been left alone that long: hammering never parries
 const SLIP := 0.11           # DASH so short before anything arrives
 const COUNTER := 0.50        # after either, HIT is the counter
-const GUARDED := ["charge", "gore", "tail"]      # what a blade can meet; waves, fire and the shaking off cannot be met
-const SLIPPED := ["charge", "gore", "tail", "wave", "bolt", "shake"]
+const GUARDED := ["charge", "gore", "tail", "sweep", "swing"]      # what a blade can meet; waves, fire and the shaking off cannot be met
+const SLIPPED := ["charge", "gore", "tail", "wave", "bolt", "shake", "slam", "sweep", "clap", "needle", "swing", "chomp"]
 # --- the trap: DOWN + THREAD on the floor
 const TRAP_T := 9.0
 const TRAP_REST := 9.0
