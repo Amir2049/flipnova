@@ -39,15 +39,30 @@ The way back: `--off=weave` (the old blows), `--body=old` (the old body); before
 ## Measured (scripts at the buttons, no people; processor graphics)
 | | 3.5 | 4.0 |
 |---|---|---|
-| king I, five fights each, late by up to 0.12 s: ground / air / mix / thread | 5, 4, 5, 5 of 5; 45, 64, 48, 52 s | 5, 5, 5, 5 of 5; 34, 55, 44, 52 s |
-| mindless: masher, camper, waiter, hopper | not run again | 0 of 3 each on FAIR; **on CALM jumping and hitting wins, 3 of 3** |
-| CALM, FIERCE (king I); king II, king III (mix) | | 5, 3, 4, 3 of 5 |
-| 28 bred loops with closed eyes, 84 fights | 74 % | 69 % |
-| share of the fight in gaps over 4 s without a blow that lands | 46 to 62 % | 46 to 68 %: **no better**. A puppet stands near more often, the script dodges the king instead of striking it |
+| king I, five fights each, late by up to 0.12 s: ground / air / mix / thread | 5, 4, 5, 5 of 5; 45, 64, 48, 52 s | after the review 5, 4, 4, 5 of 5; 38, 50, 50, 51 s |
+| mindless on FAIR | not run again | camper, waiter 0 of 3; masher 3 of 15 (0 of 3 at first was a small sample; the pilot's hopper plays the same fight as the masher); **on CALM mashing wins, 3 of 3** |
+| CALM, FIERCE (king I); king II, king III (mix) | | 5, 3, 5, 3 of 5 |
+| 28 bred loops with closed eyes, 84 fights | 74 % | 69 % before, 77 % after the review: still the weak side |
+| share of the fight in gaps over 4 s without a blow that lands | 46 to 62 % | 44 to 62 %: **no better**. A puppet stands near more often, the script dodges the king instead of striking it |
 | the whole way, high, two runs | 173, 202 s | 212, 192 s |
 | a frame, PAINT+, roofs / king | 47 / 64 ms | 45 to 49 / 64 ms |
 | the first good hit, no shader cache | stands 617 ms | 238 ms. Five smaller ones (130 to 230 ms) are as before |
 | loudness, way / king | | -21.7 / -19.2 LUFS, peak -4.7 dBFS |
 | picture on a phone, 921 steps | | he outside 0 %, puppets that strike outside 0 of 54 |
+
+## The review (a second pair of eyes, scripts against the rules)
+Ten faults, each with a test in `tests/weave.gd` ("review") before it was mended:
+1. A stitch ate the counter of a perfect dodge and the punish on the king's hand. Now the counter goes first, and a stitch in his hand pulls his rope.
+2. METEOR never came out of a real jump (0 of 54): the press was the bounce. Now DOWN + HIT with nobody below waits until the button is let go (bounce) or held (stone): 54 of 54 in the same script but for jumps that land first (48).
+3. Over a gap THREAD took a puppet and not the ring. With no floor under him it is always the ring.
+4. Carried back after a fall he kept hold of somebody. He lets go.
+5. The throw went to the king whatever the stick said. Now where he points; near enough to a puppet, right at it; the king only when he lies that way or nobody points.
+6. The whirl and the own puppet broke a rule on the lift's drum (script error).
+7. REEL OUT struck iron behind him. Only where the spool is.
+8. Taking and throwing was far slower than mashing. Swing full after 0.5 s (0.8), he walks faster with somebody on the thread, the throw is aimed: 34 puppets in 36 to 43 s, mashing 30 s (was 95 against 30, partly because the script threw at nobody).
+9. HIT wound up before a catch went off during the whirl.
+10. A stitch gave a cut-off hand one point of life back.
+And: hitting with the reel in the air holds him up less each time, like every other blow.
+Left as it is: UP + HIT held on the floor is first the rising blow, then the wheel.
 
 Not known: a real phone, how it sounds, whether it is fun for a person. The low way at the wheels still stops the walking script for up to a minute, in 3.5 as well.

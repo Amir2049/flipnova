@@ -107,6 +107,12 @@ func _react(q: Puppet, o: Dictionary, k: String, dir: Vector2, at: Vector2, part
 ## he flies and lives: what he meets on the way takes more from him, and from that one too
 func throw_(q: Puppet, v: Vector2, how: String) -> void:
 	w.director.done(q); q.st = "hurl"; q.t = 0.0; q.v = v; q.how = how; q.hits = {}; q.hurls += 1; q.z = 0.0; q.lock = false; q.spin = signf(v.x + 0.01); q.to = _king_ahead(q, signf(v.x), 22.0) if how == "hurl" else null
+## he points somewhere: the king's hand only when it lies that way and nobody of theirs does
+func along(q: Puppet, d: Vector2):
+	var b = w.foe; if b == null or not b.on or not b.has_method("bowled"): return null
+	for z in list: if z != q and z.up() and z.st != "come" and z.p.distance_to(q.p) < 14.0 and (z.p - q.p).normalized().dot(d) > 0.93: return null
+	var best := 22.0; var to = null; for l in b.alive(): if l.out and (l.p - q.p).normalized().dot(d) > 0.72: var x: float = l.p.distance_to(q.p); if x < best: best = x; to = l
+	return to
 func _king_ahead(q: Puppet, side: float, far: float):
 	var b = w.foe; if b == null or not b.on or not b.has_method("bowled"): return null
 	var best := far; var to = null; for l in b.alive(): if l.out and (l.p.x - q.p.x) * side > -1.0: var d: float = l.p.distance_to(q.p); if d < best: best = d; to = l

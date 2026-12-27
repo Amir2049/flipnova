@@ -123,7 +123,8 @@ func struck(what, o: Dictionary, dir: Vector2, at: Vector2) -> void:
 		if o.fresh: _send_back(what)
 		else: bolts.erase(what); w.emit("fizz", {"p": what.p})
 		return
-	var l: Limb = limbs[int(what.right(1))]; var rope: bool = what.begins_with("rope"); var d: float = o.dmg * (TAUT if open() else float(HANGS[grade])) if rope else o.dmg * N.body
+	var l: Limb = limbs[int(what.right(1))]; if l.cut or hp <= 0: return
+	var rope: bool = what.begins_with("rope"); var d: float = o.dmg * (TAUT if open() else float(HANGS[grade])) if rope else o.dmg * N.body
 	if not rope: w.emit("clank", {"p": at, "d": dir, "dmg": d}); hitby["body"] = hitby.get("body", 0.0) + d; l.hp = maxf(1.0, l.hp - d); _sum(); shove(o.stg); return      # the hand itself: it shakes him, the rope hardly feels it
 	damage(l, minf(d, o.most), o.id, at, o.heavy or open(), dir, o); if hp > 0 and on: shove(o.stg * 0.45)
 func damage(l: Limb, d: float, why: String, at: Vector2, heavy: bool, dir: Vector2, o: Dictionary) -> void:

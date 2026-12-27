@@ -4,7 +4,7 @@ extends RefCounted
 #   STITCH  DASH through them sews them up, HIT draws the thread tight
 #   REEL    HIT held: out and back, round the world, or down with him on it. Where it is at this moment: spool()
 const T := preload("res://sim/tune.gd"); const K := preload("res://sim/attacks.gd")
-const W := {"near": 4.6, "far": 6.6, "tall": 3.4, "caught": 0.12, "r": 2.7, "spin": [9.0, 16.0], "full": 0.8, "most": 1.7, "whirl_dmg": 9.0, "again": 0.35, "hurl": [19.0, 29.0], "slow": 0.55, "float": -4.0,
+const W := {"near": 4.6, "far": 6.6, "tall": 3.4, "caught": 0.12, "r": 2.7, "spin": [9.0, 16.0], "full": 0.5, "most": 1.7, "whirl_dmg": 9.0, "again": 0.35, "hurl": [19.0, 29.0], "slow": 0.75, "float": -4.0,
 	"weak": 0.45, "mate": 12.0, "echo": 0.6, "echo_king": 0.4, "late": 0.07, "beside": 2.1, "arm": 2.7,
 	"stitch_t": 4.0, "ripe": 1.3, "stitches": 6, "pull": 0.12, "shock": 3.3, "slam_shock": 2.7, "drive": [2.3, 6.6], "drive_v": 21.0, "run": 4.0, "ahead": 7.5, "meteor_v": 34.0, "toss": 15.0}
 const CAN := ["wait", "tell", "hurt", "air", "down", "rest", "open", "lie", "lift", "hurl", "bash", "pulled"]      # who rushes at him with the blade cannot be taken: that one is met or left
@@ -31,11 +31,11 @@ func can(z) -> bool: return z.st in CAN and not (z.st == "hurl" and z.how == "hu
 ## whom THREAD would take now. On the floor whoever stands near in front of him; UP always means a ring; in the air only who is in the air too, or when there is no ring
 func meant(st: Vector2):
 	if not on() or q or pl.a or pl.line or pl.stun > 0 or pl.lift_t > 0 or st.y > 0.55 or pl.point.length() > 0.4 or w.ties.carry or pl.aim and pl.aim.wrist: return null
-	var best = null; var bl := INF
+	var best = null; var bl := INF; var gap_: bool = not pl.ground and w.floor_under(pl.p.x, pl.p.y) < pl.stood - T.HY - 3.0      # nothing under him: THREAD is his life, not a blow
 	for z in _foes():
 		if not can(z): continue
 		var d: Vector2 = z.p - pl.p; var l := d.length(); var flies: bool = z.st in AIRY or z.struck_t < 0.8; if l > (W.far if flies else W.near) or absf(d.y) > W.tall + (1.6 if flies else 0.0): continue
-		if not pl.ground and not flies and pl.aim: continue
+		if not pl.ground and pl.aim and (not flies or gap_): continue
 		var s: float = signf(st.x) if absf(st.x) > 0.3 else pl.face; if d.x * s < -0.8 and not (flies and l < 3.0): continue
 		if w.blocked(pl.p, z.p): continue
 		l -= 1.5 * float(flies); if l < bl: bl = l; best = z
@@ -70,13 +70,23 @@ func _whirl(dt: float) -> void:
 		var key = z.what if not z.what is String else "beast"; if z.has("foe") and z.what == q or t - hits.get(key, -9.0) < W.again or not z.r.grow(0.75).has_point(q.p): continue
 		hits[key] = t; var o := blow("flail", W.whirl_dmg * (1.0 + 0.5 * power()), 6.0, "launch"); q.hp = maxf(1.0, q.hp - 3.0); w.emit("whirl_hit", {"p": q.p, "d": d})
 		if z.get("part", "body") == "rope": continue
-		if z.has("foe"): w.puppets.struck(z.what, o, d, z.r.get_center(), "body")
+		if z.has("foe"): _of(z).struck(z.what, o, d, z.r.get_center(), z.part)
 		else: pl.strike.call(z.what, o, d, pl._near(z.r))
 	
+func _of(z: Dictionary): return w.stage if z.part == "drum" else w.puppets      # a drum is a thing of the stage
 func blow(id: String, dmg: float, stg: float, react: String, heavy := false, stop := 0.05) -> Dictionary: return {"id": id, "dmg": dmg * (1.0 + K.FLOW * pl.flow), "stg": stg, "most": dmg * K.MOST, "heavy": heavy, "power": 0.0, "dive": 0.0, "fresh": false, "fast": false, "stop": stop, "react": react}
 func _hurl(st: Vector2) -> void:
 	var z = q; var k := power(); q = null; z.z = 0.0; var d := st.normalized() if st.length() > 0.35 else _toward(z); if pl.ground and d.y < 0.0: d = Vector2(signf(d.x) if absf(d.x) > 0.2 else pl.face, 0.0)
-	pl.hit_buf = 0.0; pl._begin("hurl", d); z.p = pl.p + Vector2(d.x * 1.3, 0.6 + d.y); z.thrown = K.A.hurl.dmg * (0.75 + 0.5 * k); w.puppets.throw_(z, d * lerpf(W.hurl[0], W.hurl[1], k) + Vector2(0, 3.0), "hurl"); pl._feed("hurl"); w.emit("hurl", {"p": z.p, "d": d, "power": k})
+	if st.length() > 0.35: d = _at_one(z, d)
+	pl.hit_buf = 0.0; pl._begin("hurl", d); z.p = pl.p + Vector2(d.x * 1.3, 0.6 + d.y); z.thrown = K.A.hurl.dmg * (0.75 + 0.5 * k); w.puppets.throw_(z, d * lerpf(W.hurl[0], W.hurl[1], k) + Vector2(0, 3.0), "hurl"); if st.length() > 0.35: z.to = w.puppets.along(z, d)
+	pl._feed("hurl"); w.emit("hurl", {"p": z.p, "d": d, "power": k})
+## pointed about at one of them: right at him
+func _at_one(z, d: Vector2) -> Vector2:
+	var best := 16.0; var out := d
+	for g in _foes():
+		if g == z or not g.up() or g.st in ["come", "snared"]: continue
+		var to: Vector2 = g.p - pl.p; var l := to.length(); if l < best and to.normalized().dot(d) > 0.80 and not w.blocked(pl.p, g.p): best = l; out = to.normalized()
+	return out
 ## nobody points anywhere: at the nearest of them in front of him, or the king
 func _toward(z) -> Vector2:
 	var best := INF; var d := Vector2(pl.face, 0.1)
@@ -133,7 +143,7 @@ func pull() -> void:
 	var all := sewn.duplicate(); sewn.clear(); sewn_t = 9.0; var d := Vector2(pl.hit_dir.x, 0); var k: float = 1.0 + 0.25 * (all.size() - 1); var i := 0; w.emit("draw", {"p": pl.p, "n": all.size(), "at": all.map(func(s): return where(s))})
 	for s in all:
 		var o := blow("draw", K.A.draw.dmg * k, K.A.draw.stg * k, "push", true, K.A.draw.stop * K.F)
-		if not s.foe: pl.strike.call(s.what, o, d, where(s)); continue
+		if not s.foe: pl.strike.call("rope" + s.what.right(1) if s.what.begins_with("body") else s.what, o, d, where(s)); continue      # sewn to his hand: the pull goes up into the rope
 		var z = s.what; if not z.up(): continue
 		if z.kind == "shield" and z.st in ["wait", "tell", "bash"]: z.st = "open"; z.t = 0.0      # the thread went round it
 		w.puppets.struck(z, o, -d, z.p, "body"); if not z.up() or z.kind == "hang": continue
@@ -150,7 +160,8 @@ func spool() -> Vector2:
 ## the second hit: on its way back, on its second round
 func again() -> void:
 	var u: float = (pl.hit_t - pl._up()) / (K.A[pl.id].f[1] * K.F); if back or u < 0.42 or u > 1.0: return
-	back = true; pl.struck.clear(); w.emit("reel_back", {"p": spool()})
+	back = true; for k in pl.struck.keys(): if not w.ties.things.has(k): pl.struck.erase(k)
+	w.emit("reel_back", {"p": spool()})
 func began(k: String) -> void:
 	back = false
 	if mate and K.A.has(k) and k not in ["break", "grapple", "sling"]: echoes.append([k, (K.A[k].f[0] + 1.0) * K.F + W.late, pl.hit_dir])
@@ -193,7 +204,7 @@ func _echo(k: String, d: Vector2) -> void:
 		if not (z.has("foe") or z.what is String) or z.get("part", "") == "rope" and z.has("foe") or n >= 3: continue
 		var e := Vector2(clampf(mate.p.x, z.r.position.x, z.r.end.x), clampf(mate.p.y, z.r.position.y, z.r.end.y)); if e.distance_to(mate.p) > W.arm: continue
 		n += 1; var o := blow("mate", a.dmg * (W.echo if z.has("foe") else W.echo_king), a.stg * W.echo_king, a.get("react", K.REACT.get(k, "push")), false, 0.02); o.mate = true
-		if z.has("foe"): w.puppets.struck(z.what, o, d, e, "body")
+		if z.has("foe"): _of(z).struck(z.what, o, d, e, z.part)
 		else: pl.strike.call(z.what, o, d, e)
 ## the blow that was meant for him
 func save() -> bool:
