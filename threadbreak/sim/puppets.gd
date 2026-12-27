@@ -25,6 +25,7 @@ class Puppet:
 	func up() -> bool: return st not in ["fly", "gone", "limp"]      # it still is one of them
 var w; var list: Array = []; var groups: Array = []; var beat := 0.0; var count := 0; var felled := 0; var row := 0; var row_t := 0.0; var on := true; var blocked := false; var left := []      # blocked: the last blow met a shield; left: rings of those who are gone [ring, s]
 func build(first := false) -> void:
+	while w.anchors.filter(func(q): return q.kind == "relay").size() < 3: var a = w.anchor(0, 0); a.kind = "relay"; a.on = false      # made ahead: the picture is built once
 	groups.clear(); list.clear(); for q in WAY + (_behind(first) if w.stage and w.stage.on else [FIRST] if first else []): groups.append({"q": q, "awake": false, "done": false})
 func _behind(first: bool) -> Array:
 	var out := []; for q in BEHIND: out.append([q[0] + w.Stage.X0, q[1] + w.Stage.X0, q[2], q[3].map(func(z): return [z[0], z[1] + w.Stage.X0] + z.slice(2))])

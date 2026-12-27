@@ -46,7 +46,7 @@ func _shape(b, i: int, time: float) -> Vector2:
 func _hand(b, i: int, at: Vector2, time: float, dt: float) -> Transform3D:
 	var l = b.limbs[i]; var h: Array = hands[i]; var turn := 0.0 if i == 0 else PI; if l.pose == "side": turn = 0.0 if b.side > 0 else PI
 	var tilt := PI / 2 if l.pose == "edge" else 0.0; var s := _shape(b, i, time); var e := 1 - exp(-16 * dt); h[0] = lerpf(h[0], turn, 1 - exp(-11 * dt)); h[1] = lerpf(h[1], tilt, e); h[2] = lerpf(h[2], s.x, e); h[3] = lerpf(h[3], s.y, e)
-	var sway := 0.0; if not l.cut and not l.limp and b.on: sway = clampf(-l.v.x * 0.012, -0.25, 0.25) + 0.05 * sin(time * 1.9 + i * 2.0); if b.st == "tell_slam" and b.cur == l: sway += 0.22 * clampf(b.t / b.n("tell_slam") * 1.4, 0, 1) * (1.0 if i == 0 else -1.0)
+	var sway := 0.0; if not l.cut and not l.limp and (b.on or b.guest): sway = clampf(-l.v.x * 0.012, -0.25, 0.25) + 0.05 * sin(time * 1.9 + i * 2.0); if b.st == "tell_slam" and b.cur == l: sway += 0.22 * clampf(b.t / b.n("tell_slam") * 1.4, 0, 1) * (1.0 if i == 0 else -1.0)
 	var bas := Basis(Vector3.UP, h[0]) * Basis(Vector3(0, 0, 1), h[1] + (sway if h[0] < 1.6 else -sway)); var off := bas * Vector3(0.9 if l.pose == "side" else 0.0, 0, 0); return Transform3D(bas, Vector3(at.x, at.y, 0.0) + off + Vector3(kick.x, kick.y, 0) * (1.0 if b.cur == l else 0.0))
 func _fingers(i: int, t: Transform3D, time: float) -> void:
 	var h: Array = hands[i]; var zs := [-1.14, -0.38, 0.38, 1.14]
@@ -68,12 +68,12 @@ func _mark(x: float, w: float, fy: float, u: float, lock: bool, time: float, arr
 	for s in [-1.0, 1.0]: _bar(signs_im, Vector3(x + s * w, fy + 0.05, z), Vector3(x + s * w, fy + 1.5 + 1.2 * float(lock), z), 0.07, c, c * 0.0)      # brackets: this wide, no more
 	if arrows: for k in 3: var y := fy + 1.2 + fmod(k * 1.5 + 4.5 - fmod(time * (3.0 + 6.0 * u), 4.5), 4.5); var f := 0.5 * blink * (1.0 - (y - fy - 1.2) / 4.5); for s in [-1.0, 1.0]: _bar(signs_im, Vector3(x + s * 0.8, y + 0.45, z), Vector3(x, y, z), 0.08, red * f)      # arrows that fall
 func _signs(b, time: float) -> void:
-	signs_im.clear_surfaces(); lines_im.clear_surfaces(); var red := Color(1.0, 0.16, 0.10); var fy: float = b.fy; var top: float = b.w.ARENA.end.y; var u: float = clampf(b.t / maxf(0.01, b.winds() if b.has_method("winds") else 1.0), 0, 1); var l = b.cur; var any := false
-	if b.on and b.hp > 0: match b.st:
+	signs_im.clear_surfaces(); lines_im.clear_surfaces(); var red := Color(1.0, 0.16, 0.10); var fy: float = b.fy; var top: float = b.room.end.y; var u: float = clampf(b.t / maxf(0.01, b.winds() if b.has_method("winds") else 1.0), 0, 1); var l = b.cur; var any := false
+	if (b.on or b.guest) and b.hp > 0: match b.st:
 		"tell_slam", "tell_chomp", "slam", "chomp":
 			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); _mark(l.tx if b.st.begins_with("tell") else l.p.x, l.half.x, fy, u, b.lock or b.st in ["slam", "chomp"], time)
 		"tell_sweep":
-			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var r: Rect2 = b.w.ARENA; var n := int(r.size.x / 2.4)
+			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var r: Rect2 = b.room; var n := int(r.size.x / 2.4)
 			for i in n: var d := fmod(i * 2.4 + time * (4.0 + 16.0 * u), n * 2.4); var x := (r.position.x + d) if b.side > 0 else (r.end.x - d); var c := red * (0.30 + 0.6 * u) * smoothstep(0, 3, d); for s in [-1.0, 1.0]: _bar(signs_im, Vector3(x - b.side * 0.45, fy + 0.85 + s * 0.55, 0.9), Vector3(x, fy + 0.85, 0.9), 0.09, c)
 		"tell_clap":
 			any = true; signs_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var y: float = b.hold; var c := red * (1.0 if b.lock or u > 0.7 else 0.6 + 0.2 * sin(time * 18.0))
@@ -92,9 +92,9 @@ func _signs(b, time: float) -> void:
 	if any: lines_im.surface_end()
 
 func tick(dt: float, time: float, b, _at: float, waves: Array, bolts: Array, f: float) -> void:
-	shots.tick(time, waves, bolts, f); position = Vector3.ZERO; kick = kick.lerp(Vector2.ZERO, 1 - exp(-13 * dt)); shake = maxf(0, shake - dt * 2.0); var fy: float = b.fy; var top: float = b.w.ARENA.end.y; var u: float = clampf(b.t / maxf(0.01, b.n(b.st)), 0, 1); var dead: bool = b.st == "die" and b.hp <= 0
+	shots.tick(time, waves, bolts, f); position = Vector3.ZERO; kick = kick.lerp(Vector2.ZERO, 1 - exp(-13 * dt)); shake = maxf(0, shake - dt * 2.0); var fy: float = b.fy; var top: float = b.room.end.y; var u: float = clampf(b.t / maxf(0.01, b.n(b.st)), 0, 1); var dead: bool = b.st == "die" and b.hp <= 0
 	# he is pulled up by his strings: a jerk, then he hangs there and sways
-	var want := 0.0 if b.st == "sleep" or b.st == "roar" and b.t < b.n("roar") * 0.24 else 1.0; if dead: want = 1.0 - smoothstep(0.5, 3.0, b.t) * 0.55
+	var want := 0.0 if b.st in ["sleep", "leave"] or b.st == "roar" and b.t < b.n("roar") * 0.24 else 1.0; if dead: want = 1.0 - smoothstep(0.5, 3.0, b.t) * 0.55
 	if dt > 0: up_v += (150.0 * (want - up) - 13.0 * up_v) * minf(dt, 0.03) * (1.0 if not dead else 0.3); up += up_v * minf(dt, 0.03)
 	if b.st == "sleep": up = 0.0; up_v = 0.0; power = 0.0
 	power = move_toward(power, 0.0 if dead and b.t > 1.4 or b.st in ["sleep"] or b.st == "roar" and b.t < b.n("roar") * 0.5 else 1.0, dt * 4.0); if dead and b.t < 1.4: power = 0.2 if fmod(b.t, 0.21) < 0.09 else 0.9

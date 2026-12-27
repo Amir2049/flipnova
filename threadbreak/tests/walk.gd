@@ -12,7 +12,7 @@ func _init() -> void:
 	for r in range(r0, r0 + runs):
 		var w := World.new(); w.king = not a.has("bull"); w.build(); var p := Player.new(); p.w = w; w.again(at0); p.check = at0; var b = null; if w.king: b = King.new(); b.setup(w, p, r + 1); w.again(at0)
 		p.spawn(w.checks[at0]); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.rings = a.size() > 2 and a[2] == "rings"; var rng := RandomNumberGenerator.new(); rng.seed = r + 1; var t := 0.0; var from := 0.0; var log := []; var hist := []; var alone := 0.0; var held := {}
-		while t < 260 and p.p.x < w.ARENA.position.x + 4 and t - from < 60:
+		while t < 260 and p.p.x < w.ARENA.position.x + 4 and t - from < float(OS.get_environment("STUCK") if OS.has_environment("STUCK") else "60"):
 			var i := pi.input(T.DT)
 			if late > 0: hist.append(i.duplicate()); var n := int((late * 0.5 + late * 0.5 * (0.5 + 0.5 * sin(t * 1.7 + r))) / T.DT); while hist.size() > n + 1: hist.pop_front()
 			if late > 0: i = _join(hist, held, rng)

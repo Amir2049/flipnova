@@ -81,7 +81,7 @@ func _meet(i: Dictionary, far: float) -> bool:
 	return true
 ## behind the stage. rings = the high way (what moves carries him), else the low one
 func _step_up(i: Dictionary, p: Vector2, to: float) -> void:
-	var feet := p.y - T.HY; var best = null; for s in w.solids: if s.on and s.kind == "thin" and s.r.end.y > feet + 0.4 and s.r.end.y < feet + 2.6 and absf(s.r.get_center().x - p.x) < 7.0 and not s.hid and (best == null or s.r.end.y < best.r.end.y): best = s
+	var feet := p.y - T.HY; var best = null; for s in w.solids: if s.on and s.kind == "thin" and s.r.end.y > feet + 0.4 and s.r.end.y < feet + 2.6 and absf(s.r.get_center().x - p.x) < 11.0 and not s.hid and (best == null or s.r.end.y < best.r.end.y): best = s
 	if best == null:
 		i.x = signf(to - p.x); if pl.ground and cd <= 0 and (w.solid_at(Vector2(p.x + 0.9 * i.x, p.y - 0.3)) or pl.ground_s and pl.ground_s.kind == "thin" and p.x > pl.ground_s.r.end.x - 0.8): hop = 0.34; cd = 0.55
 		return
@@ -106,7 +106,12 @@ func _behind(i: Dictionary, p: Vector2, u: float) -> bool:
 			return true
 	elif k and k.guest and k.st == "sweep" and feet > 8 and u > 100 and p.x - k.cur.p.x < 6.0 and p.x > k.cur.p.x and pl.ground and cd <= 0: hop = 0.34; cd = 0.5
 	if u > 34 and u < 42 and feet < 3.9 or u > 78 and u < 86 and feet < 8.9 or u > 142.2 and u < 150 and feet < 8.9: _step_up(i, p, w.Stage.X0 + 43.0 if u < 60 else w.Stage.X0 + 88.0 if u < 100 else w.Stage.X0 + 152.0); return true
-	if rings and u > 150 and u < 158 and feet > 8.8 and feet < 15.5: _step_up(i, p, w.Stage.X0 + 160.0); return true
+	if pl.line:      # on the rope: he slides, and jumps off before its end
+		i.x = 1.0; if cd <= 0 and p.x > pl.line.b.p.x - 1.6: hop = 0.3; cd = 0.6
+		return true
+	if u > 150 and u < 163 and pl.ground and feet < 9.2 and was_up > 9.5: tries_ += 1
+	was_up = feet if pl.ground else was_up
+	if rings and tries_ < 4 and u > 150 and u < 163 and feet > 8.8 and feet < 14.9: _step_up(i, p, w.Stage.X0 + 160.0); return true
 	if u > 257 and u < 273 and feet < 17.9:      # the lift
 		var l = g.lifts[0]; var on: bool = pl.ground and pl.ground_s == l.s
 		if not l.ours: i.x = signf(l.drum.get_center().x - 1.2 - p.x) if absf(l.drum.get_center().x - 1.2 - p.x) > 0.4 else 0.0; pl.face = 1.0; i.hit = i.x == 0.0 and not last.get("hit", false); return true
@@ -122,6 +127,7 @@ func _behind(i: Dictionary, p: Vector2, u: float) -> bool:
 	i.x = 1.0; if w.solid_at(Vector2(p.x + 0.9, p.y - 0.3)) and cd <= 0 and pl.ground: hop = 0.3; cd = 0.45
 	return true
 ## the places of the journey that ask for more than running and swinging; false = the old rules do
+var tries_ := 0; var was_up := 0.0      # a person gives the ropes up after four falls and takes the floor
 var rings := false               # takes the short way up between the wheels
 func _way(i: Dictionary, p: Vector2) -> bool:
 	var j = w.j; var feet := p.y - T.HY; i.jump = hop > 0

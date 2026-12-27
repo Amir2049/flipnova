@@ -37,6 +37,18 @@ for y, r in ((-.44, .475), (-.88, .67)): D.lathe((0, 0, 0), Y, [(y - .05, r), (y
 D.lathe((0, 0, 0), Y, [(-.03, .26), (.02, .32), (.06, .28), (.09, .14)], "bone", 16)
 for i in range(7): a = i * math.tau / 7; D.spike((math.sin(a) * .47, -1.08, math.cos(a) * .47), (math.sin(a) * .50, -1.42, math.cos(a) * .50), .10, "steel", 6)
 for i in range(8): a = (i + .5) * math.tau / 8; D.rivet((math.sin(a) * .60, -.66 - .12, math.cos(a) * .60), (math.sin(a), 0, math.cos(a)), "brass", .035)
-parts = [A, C, B, L, W, H, D]; objs = [p.make() for p in parts]
+# the one with a shield: a tall board with rounded top, brass rim, the king's face pressed into it. Origin: its middle, it looks along +z
+S = Part("pshield"); pts = [(-.58, -.95), (.58, -.95), (.62, .35), (.46, .74), (.20, .94), (-.20, .94), (-.46, .74), (-.62, .35)]
+S.box((0, -.28, 0), (1.16, 1.30, .12), "dark", bevel=.03); S.lathe((0, .34, 0), (0, 0, 1), [(-.06, .02), (-.06, .60), (.0, .64), (.06, .60), (.07, .02)], "dark", 26)
+for a, b in zip(pts, pts[1:] + pts[:1]): S.tube([(a[0], a[1], .05), (b[0], b[1], .05)], [.055, .055], "brass", 6)
+S.lathe((0, .22, .06), (0, 0, 1), [(0, .34), (.05, .33), (.12, .22), (.15, .06)], "bone", 22)
+for s in (-1, 1):
+    S.lathe((s * .12, .28, .18), (0, 0, 1), [(0, .07), (.03, .05)], "dark", 10); S.tube([(s * .02, .10, .20), (s * .16, .05, .19), (s * .32, .16, .13)], [.035, .05, .015], "dark", 6)
+    for y in (-.80, -.35): S.rivet((s * .44, y, .07), (0, 0, 1), "brass", .06)
+S.box((0, -.52, .07), (.62, .09, .05), "plate", bevel=.02)
+# the stagehand: a flat cap, a scarf, sleeves rolled up. Small and round
+K = Part("whead"); mask(K, .32); K.lathe((0, .20, -.02), Y, [(-.02, .30), (.03, .36), (.10, .37), (.17, .28), (.20, .05)], "plate", 18); K.tube([(-.20, .20, .24), (0, .17, .46), (.20, .20, .24)], [.05, .075, .05], "dark", 8, True, .5)
+K.lathe((0, -.33, -.02), Y, [(-.06, .22), (0, .29), (.05, .24)], "brass", 16)
+parts = [A, C, B, L, W, H, D, S, K]; objs = [p.make() for p in parts]
 for o in objs: shade([o], (), 20, .5); print(o.name, tris(o))
 save(OUT, objs)

@@ -38,9 +38,9 @@ func _blocks() -> void:
 	w.box(_x(42), _x(66), B, y); w.box(_x(66), _x(86), B, 0); _steps([[78.4, 81.8, 2.2], [82.2, 86, 4.4], [79.5, 84.6, 6.7]]); w.box(_x(86), _x(104), B, 9)
 	# 3  boards that slide; the king's hand sweeps over them, under them it cannot reach
 	w.box(_x(104), _x(150), B, 3); board(_x(110), 9, 6, 2.2, 5.0, 0.0); board(_x(122), 9, 6, 3.0, 5.6, 1.6); board(_x(134), 9, 6, 3.0, 5.2, 3.0); board(_x(145), 9, 5.5, 1.8, 4.6, 1.0); _steps([[142.6, 145.8, 5.1], [146.2, 150, 7.1]]); w.anchor(_x(128), 18.4)
-	w.box(_x(150), _x(162), B, 9); _steps([[151, 154.4, 11.3], [154.8, 158, 13.5], [156.5, 163, 15.7]])
+	w.box(_x(150), _x(162), B, 9); _steps([[151, 155.4, 11.0], [154.6, 159.4, 13.0], [158.4, 164, 15.0]])
 	# 4  two ropes to slide on, a moment to breathe
-	w.box(_x(162), _x(232), B, y); rail(Vector2(_x(161.2), 15.4), Vector2(_x(193), 11.6)); rail(Vector2(_x(197), 11.8), Vector2(_x(225), 7.2))
+	w.box(_x(162), _x(232), B, y); rail(Vector2(_x(162), 14.7), Vector2(_x(193), 11.6)); rail(Vector2(_x(196.2), 9.8), Vector2(_x(225), 6.2))
 	# 5  one with a shield, iron over its head, and a lift whose drum a stagehand turns
 	w.box(_x(232), _x(264), B, y); cart(_x(236), _x(258), 7.6); w.box(_x(264), _x(272), B, 3.3); w.box(_x(272), _x(284), B, 18); lift(_x(264.05), _x(271.95), y, 18, Vector2(_x(261.0), y)); w.anchor(_x(250), 13.6)
 	# 6  the stage goes down, and the king reaches in

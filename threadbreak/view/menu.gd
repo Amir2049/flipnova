@@ -26,7 +26,7 @@ func tell(s: String) -> void: note = s; note_t = 3.5
 
 # ------------------------------------------------------------------ what hangs where
 const HOW := ["6 KNOTS. HE TAKES HIS TIME", "4 KNOTS. AS IT IS MEANT", "3 KNOTS. TWO AT ONCE"]
-const WHERE := ["THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE LEDGE", "THE TRAIN", "THE TRAIN", "THE YARD", "THE WHEELS", "THE FURNACE", "THE GATE", "THE GATE", "THE KING"]
+const WHERE := ["THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE LEDGE", "THE TRAIN", "THE TRAIN", "THE YARD", "THE WHEELS", "THE FURNACE", "THE GATE", "BACKSTAGE", "THE PUPPETS", "THE PAINTED SEA", "THE ROPES", "THE WINCH", "THE TRAPDOOR", "THE SILENCE", "THE KING"]
 func _put(id: String, label: String, r: Rect2, o := {}) -> void: var d := {"id": id, "label": label, "r": r, "sub": "", "hero": false, "kind": "tag", "size": 40.0, "rope": 22.0}; d.merge(o, true); items.append(d)
 func _col(l: Array, y: float, w := 420.0, h := 74.0, gap := 18.0) -> void:
 	var x := size.x / 2 - w * u / 2; var top := items.size(); for q in l: _put(q[0], q[1], Rect2(x, y, w * u, h * u), q[2] if q.size() > 2 else {}); y += (h + gap) * u

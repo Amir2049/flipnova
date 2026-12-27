@@ -157,7 +157,7 @@ func _anchor(a, trim: Material) -> void:
 	var ticks := Node3D.new(); n.add_child(ticks); for i in 4: var t := MeshInstance3D.new(); t.mesh = kit.box(0.30, 0.075, 0.05); t.material_override = m; t.cast_shadow = none; t.position = Vector3(cos(i * PI / 2), sin(i * PI / 2), 0) * 0.78; t.rotation.z = i * PI / 2; ticks.add_child(t)
 	var h := glow(cold, 0.16, 0, Vector2(2.8, 2.8), Vector3.ZERO); h.reparent(n); h.position = Vector3(0, 0, -0.35)
 	if a.zip: for i in 2: for sx in [-1.0, 1.0]: var c := MeshInstance3D.new(); c.mesh = kit.box(0.52, 0.10, 0.10); c.material_override = m; c.cast_shadow = none; c.position = Vector3(sx * 0.17, 1.15 + i * 0.34, 0.3); c.rotation.z = -sx * 0.8; n.add_child(c)      # arrows up: this one is for the slingshot
-	anchors.append({"n": n, "m": m, "h": h, "k": 0.0, "s": 0.0, "a": a, "core": core, "ticks": ticks}); if a.boss or a.kind in ["end", "string"] or w.gear and a == w.gear.ring: return      # that one sits on the crank of the great gear (view/works.gd)
+	anchors.append({"n": n, "m": m, "h": h, "k": 0.0, "s": 0.0, "a": a, "core": core, "ticks": ticks}); if a.boss or a.kind in ["end", "string", "cart", "relay"] or w.gear and a == w.gear.ring: return      # that one sits on the crank of the great gear (view/works.gd)
 	var up: float = w.ARENA.end.y + 4.0 if w.arena and w.ARENA.has_point(a.p) else a.p.y + 26; var y: float = a.p.y
 	kit.add(kit.box(0.44, 0.5, 0.40), Vector3(a.p.x, y + 0.92, -0.05), trim); for z in [-0.17, 0.10]: kit.add(kit.box(0.26, 0.5, 0.07), Vector3(a.p.x, y + 0.56, z), trim)
 	for sx in [-0.14, 0.14]: kit.bar(Vector3(a.p.x + sx, y + 1.1, -0.05), Vector3(a.p.x + sx, up, -0.5), 0.035, trim, 5)
@@ -192,6 +192,7 @@ func _back() -> void:
 	while x < w.x_end + 12:      # behind the rail: one machine, then air. The gaps are what makes it deep.
 		if w.arena and x > w.ARENA.position.x - 14 and x < w.ARENA.end.x + 8: x = w.ARENA.end.x + 9; continue
 		if road and x > 82 and x < 108: x = 108.0
+		if w.stage and w.stage.on and x > w.Stage.X0 and x < w.ARENA.position.x - 40 and kind % 6 in [2, 3, 5]: kind += 1; continue      # backstage: no tanks and pipes, wheels and ropes
 		var b := lev(x); var z := -8.5 - (4.0 if road and x < 90 else 0.0) - rng.randf() * 3
 		match kind % 6:
 			0: _tower(x, b, z); _truss(Vector3(x, b + 14 + rng.randf() * 4, z), 13 + rng.randf() * 5); _hang(Vector3(x + 7, b + 14, z), 5.0)
@@ -216,7 +217,7 @@ const TOWN := [Vector3(0.22, 0.30, 0.44), Vector3(0.44, 0.38, 0.34)]
 func follow(cam: Vector3) -> void:
 	if not town: return
 	if road:      # how far he has come decides how near the house of the beast is, the ride counted in
-		var g: float = w.j.gone(maxf(0, w.j.t)); var k := clampf((cam.x + 650 + g) / 1050.0, 0, 1); var b := lerpf(-36.0, -58.0, smoothstep(-300, -200, cam.x)); town.position = Vector3(cam.x + lerpf(24, -24, k), b + (cam.y - b) * 0.86 + 7.0, -46.0); town.visible = cam.x < 0; plate_n.visible = cam.x > 136
+		var g: float = w.j.gone(maxf(0, w.j.t)); var k := clampf((cam.x + 650 + g) / 1050.0, 0, 1); var b := lerpf(-36.0, -58.0, smoothstep(-300, -200, cam.x)); town.position = Vector3(cam.x + lerpf(24, -24, k), b + (cam.y - b) * 0.86 + 7.0, -46.0); town.visible = cam.x < 0; plate_n.visible = cam.x > w.ARENA.position.x - 36
 		for f in floor_mats: f.set_shader_parameter("far_at", town.position)
 		return
 	var x1: float = w.ARENA.position.x if w.arena else w.x_end; var u := clampf(cam.x / maxf(1.0, x1), 0.0, 1.0); town.position = Vector3(cam.x + lerpf(24.0, -24.0, u), cam.y * 0.86 + 7.0, -46.0); town.visible = not w.arena or cam.x < x1 + 6.0
@@ -333,7 +334,7 @@ func tick(dt: float, time: float, aim, held, me: Vector2) -> void:
 		q.ticks.visible = q.s > 0.03; q.ticks.rotation.z = time * 1.6 * (1.0 - q.k) + PI / 4 * q.k; q.ticks.scale = Vector3.ONE * (1.7 - 0.7 * q.s - 0.18 * q.k); q.core.visible = q.k > 0.05; q.core.scale = Vector3.ONE * q.k
 		q.h.visible = q.s > 0.03; q.h.material_override.set_shader_parameter("color", c); q.h.material_override.set_shader_parameter("power", 0.18 * q.s + 0.10 * q.k)
 	for s in movers:
-		var n: Node3D = movers[s]; var c: Vector2 = s.r.get_center()
+		var n: Node3D = movers[s]; var c: Vector2 = s.r.get_center(); if s.d.x != 0.0: n.position.x = c.x
 		if s.kind == "door": n.position.y = lerpf(n.position.y, c.y if s.on else c.y + s.r.size.y + 1, 1 - exp(-9 * dt))
 		elif s.kind == "thin": n.position.y = c.y if s.on and s.d != Vector2.ZERO and absf(n.position.y - c.y) < 1.0 else lerpf(n.position.y, c.y if s.on else c.y - 26, 1 - exp(-(7.0 if s.on else 2.6) * dt)); n.rotation.z = lerpf(n.rotation.z, 0.0 if s.on else 0.6, 1 - exp(-4 * dt))
 		else: n.visible = s.on
