@@ -69,7 +69,7 @@ var flow_t := 0.0; var recent := []; var dull := 0      # the kinds of the last 
 var fams := []
 var on_guard: Callable          # (why) -> void: the beast learns that its blow was met
 # health
-var hearts := T.HEARTS
+var hearts := T.HEARTS; var most := T.HEARTS      # most: CALM gives more, FIERCE less
 var safe := 0.0
 var dead := false
 var dead_t := 0.0
@@ -83,7 +83,7 @@ var targets: Callable           # () -> Array of {p, r, what}: what can be hit n
 var strike: Callable            # (what, blow, dir, at) -> void; blow = {id, dmg, stg, heavy, power}
 
 func spawn(at: Vector2) -> void:
-	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = T.HEARTS; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; bank = 0.0; stole = false; feats.clear(); free_cd = 0.0; boost = 0.0; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
+	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = most; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; bank = 0.0; stole = false; feats.clear(); free_cd = 0.0; boost = 0.0; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
 func body() -> Rect2: return Rect2(p.x - T.HX, p.y - T.HY, T.HX * 2, T.HY * 2)
 func speed() -> float: return v.length()
 
@@ -396,10 +396,11 @@ func _begin(k: String, d: Vector2) -> void:
 		"break": a = null; zip_t = 0; v = d * K.BREAK_V; ground = false; jumping = false; safe = maxf(safe, 0.45)
 	w.emit("swing", {"p": p, "d": d, "id": k, "n": serial})
 ## where he means: the stick, or what is near (a thumb on glass cannot aim)
+func _all() -> Array: return (targets.call() if targets.is_valid() else []) + w.puppets.targets()
 func _aim(st: Vector2, far: float) -> Vector2:
 	var d := Vector2(face, 0); if absf(st.y) > 0.6 and absf(st.y) > absf(st.x): return Vector2(0, signf(st.y)) if not ground or st.y > 0 else d
 	var bl := far
-	for t in (targets.call() if targets.is_valid() else []):
+	for t in _all():
 		var q := _near(t.r); var l := q.distance_to(p); if l >= bl: continue
 		var to := (q - p).normalized() if l > 0.05 else (Vector2(0, -1) if not ground else d); if absf(st.x) > 0.5 and to.x * st.x < -0.5: continue      # he points the other way: he means it
 		bl = l; d = to
@@ -411,7 +412,7 @@ func _strike(dt: float) -> void:
 	hit_t += dt; var up := _up()
 	if hit_t > up and hit_t < up + o.f[1] * K.F:
 		for g in w.solids: if g.kind == "gate" and g.on and g.r.grow(T.H_REACH * 0.7).has_point(p): _smash(g)
-		for t in (targets.call() if targets.is_valid() else []):
+		for t in _all():
 			var main: bool = t.what is String; var key = "beast" if main else t.what; if struck.has(key): continue
 			var q := _near(t.r); var l := q.distance_to(p); if l > o.reach + (K.FREE_ARM if free_t > 0 and id in ["orbit", "air"] else 0.0) or l > 0.6 and (q - p).normalized().dot(hit_dir) < o.cone: continue
 			if l > 0.3 and w.blocked(p, q): continue
@@ -432,9 +433,11 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	k *= 1.0 + K.FLOW * flow; var dmg: float = o.dmg * k * lerpf(1.0, K.FULL_DMG, power); var stg: float = o.stg * lerpf(1.0, K.FULL_STG, power) * worn
 	var more := 1.0; if main and (o.has("heavy") or id == "grapple") and bank >= 20: var u := minf(bank, K.SPEND); spend(u); more += K.SPENT * u / K.SPEND      # what he saved goes into it
 	if id == "break": power = 1.0; more = 1.0 + K.BREAK_BANK * bank / 100.0; if bank > 0: spend(bank)
-	strike.call(t.what, {"id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": o.has("heavy"), "power": power, "dive": high - p.y, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
-	if not main: if fresh: _feed("bolt"); feat("bolt")
-	if not main: return
+	var foe: bool = t.has("foe"); var o2 := {"id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": o.has("heavy"), "power": power, "dive": high - p.y, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}
+	if foe: w.puppets.struck(t.what, o2, hit_dir, q, t.part)
+	else: strike.call(t.what, o2, hit_dir, q)
+	if not main and not foe: if fresh: _feed("bolt"); feat("bolt")
+	if not main and not foe: return
 	if hit_t < 0: return
 	hit_done = true; dash_ok = true; free_dash = true; high = p.y; _feed(o.fam)
 	match id:
@@ -492,7 +495,8 @@ func targets_on() -> bool: return targets.is_valid() and not targets.call().is_e
 func _gift(fam: String) -> void: feat(fam); recent.clear(); counter_t = K.COUNTER; dash_ok = true; dash_cd = 0; _feed(fam)
 func _guard(from: Vector2, why: String) -> void:
 	parry_t = 0; safe = maxf(safe, 0.45); _end(); wind = -1; held = 0; face = signf(from.x - p.x) if absf(from.x - p.x) > 0.01 else face; v = Vector2(-face * 7.0, maxf(v.y, 0.0)); _gift("guard")
-	w.emit("guard", {"p": p + Vector2(face * 0.8, 0.2), "why": why}); if on_guard.is_valid(): on_guard.call(why)
+	w.emit("guard", {"p": p + Vector2(face * 0.8, 0.2), "why": why}); if why == "puppet": w.puppets.met(from)
+	elif on_guard.is_valid(): on_guard.call(why)
 func die(why: String) -> void:
 	if dead: return
 	dead = true; dead_t = 0; deaths += 1; sad[check] = sad.get(check, 0) + 1; a = null; _off(); w.emit("die", {"p": p, "why": why})

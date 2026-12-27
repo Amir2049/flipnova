@@ -1,5 +1,6 @@
 extends Control
 # THE MENUS: tags of old steel that hang on threads over the living picture. What is chosen hangs on a lit thread. Mouse, fingers, keys and pad all reach everything.
+var wants := ""      # what he pressed when he was asked how hard it should be
 var m; var u := 1.0; var bebas: Font; var raj: Font
 var screen := ""; var trail := []; var items := []; var focus := 0; var held := -1; var t := 0.0; var typed := ""; var note := ""; var note_t := 0.0; var ask := ""; var steel: Texture2D; var quiet := 0.0; var nudge := {}
 const W := Color(1, 1, 1); const CY := Color(0.55, 0.93, 1.0); const AM := Color(1.0, 0.75, 0.35)
@@ -24,6 +25,7 @@ func go_back() -> void:
 func tell(s: String) -> void: note = s; note_t = 3.5
 
 # ------------------------------------------------------------------ what hangs where
+const HOW := ["6 KNOTS. HE TAKES HIS TIME", "4 KNOTS. AS IT IS MEANT", "3 KNOTS. TWO AT ONCE"]
 const WHERE := ["THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE LEDGE", "THE TRAIN", "THE TRAIN", "THE YARD", "THE WHEELS", "THE FURNACE", "THE GATE", "THE GATE", "THE KING"]
 func _put(id: String, label: String, r: Rect2, o := {}) -> void: var d := {"id": id, "label": label, "r": r, "sub": "", "hero": false, "kind": "tag", "size": 40.0, "rope": 22.0}; d.merge(o, true); items.append(d)
 func _col(l: Array, y: float, w := 420.0, h := 74.0, gap := 18.0) -> void:
@@ -42,12 +44,17 @@ func _lay() -> void:
 				cx = _mid(); var on: bool = P.far >= 3; _put("on" if on else "play", "GO ON" if on else "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0 if not on else 54.0, "rope": 760.0, "sub": WHERE[P.far] if on else ""}); y += 122 * u
 				if on: _put("play", "FROM THE START", Rect2(cx - 215 * u, y, 210 * u, 66 * u), {"size": 28.0}); _put("hall", "THE BEAST" if m.STAMPEDE else "THE KING", Rect2(cx + 5 * u, y, 210 * u, 66 * u), {"size": 28.0})
 				else: _put("hall", "STRAIGHT TO THE BEAST" if m.STAMPEDE else "STRAIGHT TO THE KING", Rect2(cx - 190 * u, y, 380 * u, 66 * u), {"size": 32.0})
+				if m.court and P.ease >= 0: _put("ease", "HOW HARD", Rect2(cx - 150 * u, y + 86 * u, 300 * u, 52 * u), {"size": 25.0, "sub": m.EASE[P.ease]})
 			_put("set", "", Rect2(s.x - 100 * u - m.hud.inset.y, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
+		"ease":      # asked once, before the first run; afterwards it hangs under PLAY
+			var y := s.y * 0.27
+			for i in 3: _put("ease%d" % i, m.EASE[i], Rect2(cx - 330 * u, y + i * 118 * u, 660 * u, 100 * u), {"hero": i == (P.ease if P.ease >= 0 else 1), "size": 46.0, "rope": 760.0 if i == 0 else 18.0, "sub": HOW[i]})
+			_back(); if t < 0.05: focus = P.ease if P.ease >= 0 else 1
 		"kings":      # which one he wants to meet: every king is open once the one before has been cut down
 			var y := s.y * 0.27
 			for i in 3:
 				var open_: bool = i <= P.crowns; var kn := 0; for q in 3: kn += int(int(P.knots.get(str(i), 0)) & (1 << q) != 0)
-				var tm: float = float(P.times.get("hall" + str(i), 0.0)); _put("king%d" % i if open_ else "shut", ["THE KING", "THE KING II", "THE KING III"][i] if open_ else "?", Rect2(cx - 260 * u, y + i * 118 * u, 520 * u, 100 * u), {"hero": open_ and i == mini(2, P.crowns), "size": 46.0, "rope": 760.0 if i == 0 else 18.0, "sub": ("CUT DOWN %s FIRST" % ["", "THE KING", "KING II"][i]) if not open_ else "KNOTS %d OF 3" % kn + ("     BEST " + m.hud.clock(tm) if tm > 0 else "")})
+				var tm: float = float(P.times.get(m.race_of("hall", i, clampi(P.ease, 0, 2)), 0.0)); _put("king%d" % i if open_ else "shut", ["THE KING", "THE KING II", "THE KING III"][i] if open_ else "?", Rect2(cx - 260 * u, y + i * 118 * u, 520 * u, 100 * u), {"hero": open_ and i == mini(2, P.crowns), "size": 46.0, "rope": 760.0 if i == 0 else 18.0, "sub": ("CUT DOWN %s FIRST" % ["", "THE KING", "KING II"][i]) if not open_ else "KNOTS %d OF 3" % kn + ("     BEST " + m.hud.clock(tm) if tm > 0 else "")})
 			_back()
 		"levels":
 			var l := []; for k in ["easy", "normal", "hard"]: l.append(["lv_" + k, k.to_upper(), {"sub": "WON %d" % P.wins.get(k, 0), "hero": k == P.level}])
@@ -76,10 +83,10 @@ func _lay() -> void:
 		"pause":
 			var l := [["resume", "GO ON", {"hero": true}]]; if not m.online(): l.append(["again", "START AGAIN"])
 			var pair: bool = m.kind == "beast"; if not pair: l.append(["set", "SETTINGS"])
-			_col(l, s.y * 0.25); var y := s.y * 0.25 + l.size() * 92 * u
+			var y1: float = s.y * (0.21 if m.court else 0.25); _col(l, y1); var y := y1 + l.size() * 92 * u
 			if pair:
 				for q in [["moves", "MOVES", 0, 0], ["report", "THIS FIGHT", 1, 0], ["numb", "PRACTICE  " + ("ON" if m.pl.numb else "OFF"), 0, 1], ["set", "SETTINGS", 1, 1]]: _put(q[0], q[1], Rect2(cx + (-250 + 255 * q[2]) * u, y + q[3] * 84 * u, 245 * u, 68 * u), {"size": 30.0, "rope": 14.0})
-				y += 176 * u
+				y += 168 * u; if m.court: _put("ease", "HOW HARD", Rect2(cx - 250 * u, y, 500 * u, 58 * u), {"size": 28.0, "rope": 14.0, "sub": m.EASE[clampi(P.ease, 0, 2)]}); y += 74 * u
 			_put("leave", "LEAVE" if ask != "leave" else "SURE? LEAVE", Rect2(cx - 210 * u, y, 420 * u, 70 * u), {"hero": ask == "leave", "size": 36.0})
 		"result":
 			var l := []; var y := s.y * 0.74
@@ -155,6 +162,7 @@ func _move(d: Vector2) -> void:
 func act(id: String) -> void:
 	m.sfx.start(); m.sfx.play("ui", -8); var P = m.prefs
 	if id != "leave" and ask == "leave": ask = ""
+	if m.court and P.ease < 0 and id in ["play", "on", "hall", "learn"]: wants = id; open("ease"); return      # once, before the first run
 	match id:
 		"back": go_back()
 		"set": open("settings")
@@ -168,6 +176,15 @@ func act(id: String) -> void:
 		"hall":
 			if m.court and P.crowns > 0: open("kings")
 			else: m.beast_now(15)
+		"ease":
+			if screen == "pause": m.ease_to((clampi(P.ease, 0, 2) + 1) % 3); tell(HOW[P.ease])
+			else: wants = ""; open("ease")
+		"ease0", "ease1", "ease2":
+			m.ease_to(int(id.right(1))); var go: String = wants; wants = ""
+			if go == "": go_back()
+			else:
+				if not trail.is_empty(): screen = trail.pop_back()      # BACK never leads to the question again
+				act(go)
 		"king0", "king1", "king2": P.grade = int(id.right(1)); P.write(); m.beast_now(15)
 		"harder": P.grade = mini(2, m.boss.grade + 1); P.write(); m.beast_now(m.from)
 		"shut": m.sfx.play("clank", -10)
@@ -249,6 +266,7 @@ func _draw() -> void:
 		"title":
 			var y := s.y * 0.33; var cx := s.x / 2 if m.RACE else _mid(); text(bebas, Vector2(cx, y), "THREADBREAK", 158 * u, W); thread_under(y + 26 * u, bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(158 * u)).x, cx)
 			text(raj, Vector2(cx, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD" if m.RACE else "SWING IN. BRING IT DOWN." if m.STAMPEDE else "THREE ROPES HOLD HIM. CUT THEM.", 27 * u, AM)
+		"ease": head("HOW HARD?", 0.16)
 		"levels": head("WHO DO YOU RACE?")
 		"kings": head("WHICH KING?", 0.16)
 		"friend": head("TWO PLAYERS, ONE THREAD")

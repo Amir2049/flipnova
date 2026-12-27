@@ -122,7 +122,7 @@ func again(k: int) -> void:
 	for s in w.solids: if s.kind == "gate": s.on = true
 func tick(dt: float, pl) -> void:
 	for k in wheels: _turn(k, dt)
-	if pl.check in REST and pl.check > rested: rested = pl.check; if pl.hearts < 4: pl.hearts = 4; w.emit("rest", {"p": pl.p})
+	if pl.check in REST and pl.check > rested: rested = pl.check; if pl.hearts < pl.most: pl.hearts = pl.most; w.emit("rest", {"p": pl.p})
 	_presses(pl); _train(dt, pl); _burn(dt, pl); _help(dt, pl)
 ## whoever cannot get up the wheels is not kept there: after HELP seconds without a step forward the thread takes him one balcony up
 func _help(dt: float, pl) -> void:
@@ -177,5 +177,5 @@ func _burn(dt: float, pl) -> void:
 		if pl.p.x > 92.0 and pl.p.x < 104.0 and pl.p.y > -33 and pl.p.y < 9: fire.on = true; w.emit("fire_up", {"p": Vector2(96, -34)})
 		return
 	if pl.p.x > 104 and pl.p.y > 13: fire.y = move_toward(fire.y, fire.top - 6, dt * 6); return
-	fire.v = minf(fire.v + FIRE[2] * dt, FIRE[1]); var calm := maxf(0.5, 1.0 - 0.17 * pl.sad.get(pl.check, 0)); fire.y = minf(maxf(fire.y + fire.v * calm * dt, pl.p.y - FAR), fire.top)
+	fire.v = minf(fire.v + FIRE[2] * dt, FIRE[1]); var calm := maxf(0.5, 1.0 - 0.17 * pl.sad.get(pl.check, 0)); calm *= [0.8, 1.0, 1.08][w.ease]; fire.y = minf(maxf(fire.y + fire.v * calm * dt, pl.p.y - FAR), fire.top)
 	if pl.p.x > 88 and pl.p.x < 104 and pl.p.y - 0.72 < fire.y - 0.3: pl.die("fire")

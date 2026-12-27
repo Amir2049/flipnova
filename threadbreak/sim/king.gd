@@ -13,9 +13,10 @@ const N := {
 	"tell_clap": [1.0, 0.9, 0.9], "clap": 44.0, "wide": 8.0, "clapped": 1.7, "clap_low": 5.0,
 	"tell_spit": [1.0, 0.9, 0.8], "spit": 0.5, "bolt": 11.0, "back": 28.0, "rivets": [2, 3, 3], "bolt_dmg": 26.0, "bolt_stg": 45.0,
 	"tell_needle": [1.0, 0.9, 0.8], "needle": 0.45, "needle_w": 0.55, "string_t": 6.0, "string_y": 12.6, "apart": 5.5,
-	"tell_swing": 1.15, "swing_g": 45.0, "swing_a": 0.74, "passes": 2, "swing_hit": 8.0, "crash": 2.6, "tell_chomp": 1.20, "chomp": 50.0,
+	"tell_swing": 1.15, "swing_g": 45.0, "swing_a": 0.74, "passes": 1, "swing_hit": 8.0, "crash": 2.6, "tell_chomp": 1.20, "chomp": 50.0,
 	"wave": [0.0, 12.0, 13.0], "wave_h": 1.0, "phase": 1.7, "head": 2.2, "toss": 17.0,
 	"full": 100.0, "stagger": 3.4, "tough": 6.0, "tough_k": 0.35, "steady": 2.5, "calms": 6.0, "body": 0.18, "guard_stg": 40.0, "yank": 30.0, "trip": 40.0, "wait": 0.0, "platform": 4.0, "high": 4.0,
+	"every": [3.0, 3.5, 3.5], "beside": 8.5, "who": [["sword", "sword"], ["sword", "drop"], ["sword", "sword"]],
 	"reach": 19.0, "far": 42.0, "glide": 5.0, "rush": 16.0, "side": 21.0 }      # a sweep starts so far from him and goes so far; how fast he hangs along; how near to a wall
 class Limb:
 	var i := 0; var side := 0.0; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var half := Vector2.ONE; var hp := 1.0; var HP := 1.0; var cut := false; var out := false      # out: it is in the plane he moves in
@@ -33,7 +34,7 @@ var x := 0.0; var px := 0.0; var y := 0.0; var vx := 0.0; var face := -1.0; var 
 var fy := 0.0; var cx := 0.0; var mid := 0.0; var run := Vector2.ZERO      # cx: where he hangs now, his ropes run on rails: he comes along with him. mid: the middle of the hall. run: from where to where a sweep goes
 
 func setup(world, player, seed_ := 7) -> void:
-	w = world; pl = player; rng.seed = seed_; fy = w.ARENA.position.y; mid = w.ARENA.get_center().x; cx = mid
+	w = world; w.foe = self; pl = player; rng.seed = seed_; fy = w.ARENA.position.y; mid = w.ARENA.get_center().x; cx = mid
 	for i in 3:
 		var l := Limb.new(); l.i = i; l.side = [-1.0, 1.0, 0.0][i]; l.HP = ROPES[i]; HP += l.HP; l.top = w.box(0, 1, -90, -89, "thin"); l.top.on = false; l.top.hid = true; l.ring = w.anchor(0, 0, true); l.ring.on = false
 		l.end = w.anchor(0, 0); l.end.kind = "end"; l.end.on = false; l.home = Vector2(cx + l.side * 12.5, fy + N.up); limbs.append(l)
@@ -41,7 +42,7 @@ func setup(world, player, seed_ := 7) -> void:
 	cur = limbs[1]; horn = cur.ring; top = cur.top; pl.targets = Callable(self, "targets"); pl.strike = Callable(self, "struck"); pl.on_guard = Callable(self, "guarded"); pl.on_steal = Callable(self, "robbed"); w.ties.b = self; parts.b = self; parts.w = w; reset()
 ## ph 0: everything whole. Otherwise he goes on with the ropes he has already cut
 func reset(ph := 0) -> void:
-	st = "sleep"; t = 0; on = false; waves.clear(); bolts.clear(); needles.clear(); fight_t = 0; hitby = {}; stg = 0; stg_t = 9; tough = 0; falls = 0; guards = 0; high_t = 0; hold = 0; again = 0; last = ""; w.trap = {}; w.ties.reset(); w.fires.clear(); w.door(false); phase = ph; cx = mid
+	st = "sleep"; t = 0; on = false; waves.clear(); bolts.clear(); needles.clear(); fight_t = 0; hitby = {}; stg = 0; stg_t = 9; tough = 0; falls = 0; guards = 0; high_t = 0; hold = 0; again = 0; last = ""; w.trap = {}; w.ties.reset(); w.fires.clear(); w.door(false); w.puppets.clear(); called = 1.0; dry = 0; phase = ph; cx = mid
 	for q in strings: q.on = false
 	for l in limbs:
 		if ph == 0: l.cut = false
@@ -63,8 +64,11 @@ func alive() -> Array: return limbs.filter(func(l): return not l.cut and (l.i < 
 func hands() -> Array: return limbs.filter(func(l): return not l.cut and l.i < 2)
 func _sum() -> void: hp = limbs.reduce(func(s, l): return s + l.hp, 0.0)
 func n(k: String) -> float:
-	var q = N.get(k, 1.0); var f := float(q[phase]) if q is Array else float(q); return f * float(ANGRY[k.get_slice("_", 0)][grade]) if grade > 0 and ANGRY.has(k.get_slice("_", 0)) else f
+	var q = N.get(k, 1.0); var f := float(q[phase]) if q is Array else float(q); if w.ease != 1 and EASE.has(k.get_slice("_", 0)): f *= float(EASE[k.get_slice("_", 0)][w.ease])
+	return f * float(ANGRY[k.get_slice("_", 0)][grade]) if grade > 0 and ANGRY.has(k.get_slice("_", 0)) else f
 ## HE COMES BACK: whoever has cut him down meets him again, quicker, and with one more idea each time.  II: every hand can fall twice and the floor shakes from the first rope on.  III: after one hand the other one sweeps back
+## what he chose on the title: time to see it and time to cut
+const EASE := {"tell": [1.30, 1.0, 0.80], "think": [1.25, 1.0, 0.65], "stuck": [1.30, 1.0, 0.85], "clapped": [1.3, 1.0, 0.92], "bolt": [0.85, 1.0, 1.1]}
 const ANGRY := {"tell": [1.0, 0.87, 0.78], "think": [1.0, 0.8, 0.6], "stuck": [1.0, 0.92, 0.85], "bolt": [1.0, 1.1, 1.2]}
 ## a rope that hangs free gives way to the blade, a rope that is taut (his hand lies there) does not. This is what makes waiting for his mistake better than hammering: with 1.2 loops of buttons with closed eyes cut him down in 17 of 28 fights (docs/2026-12-27-king.md)
 const HANGS := [0.6, 0.35, 0.25]; const TAUT := 2.0
@@ -112,8 +116,8 @@ func _cut(l: Limb, why := "") -> void:
 	if pl.a == l.ring: pl._let_go(false)
 	l.end.on = l.i < 2; l.end.p = Vector2(clampf(l.p.x, w.ARENA.position.x + 5.0, w.ARENA.end.x - 5.0), fy + 15.5)
 	w.emit("cut_rope", {"p": at, "i": l.i, "n": phase + 1, "why": why})
-	if l.i == 2: hp = 0; on = false; go("die"); w.door(false); w.emit("boss_die", {"p": l.p}); return
-	phase += 1; _show_as(alive()[0]); go("phase"); again = 0; w.emit("phase", {"n": phase, "p": at})
+	if l.i == 2: w.puppets.drop_all(); hp = 0; on = false; go("die"); w.door(false); w.emit("boss_die", {"p": l.p}); return
+	w.puppets.drop_all(); called = 5.0; phase += 1; _show_as(alive()[0]); go("phase"); again = 0; w.emit("phase", {"n": phase, "p": at})
 	for z in limbs: if not z.cut: z.limp = false
 ## its balance: at 100 he goes limp, everything that still hangs falls to the floor
 func shove(k: float) -> void:
@@ -129,6 +133,9 @@ func robbed() -> bool:
 	stolen = true; shove(20.0); return true
 func yanked() -> void: shove(N.yank)
 func ironed(why: String, dmg: float, s: float, at: Vector2, dir: Vector2) -> void: damage(cur, dmg, why, at, true, dir, {}); if on: shove(s)
+## one of his own flew into him
+func bowled(l: Limb, at: Vector2, dir: Vector2) -> void:
+	pl.feat("bowl"); damage(l, w.puppets.N.dmg, "puppet", at, true, dir, {}); if on: shove(w.puppets.N.stg)
 func _send_back(b: Dictionary) -> void: b.mine = true; b.t = 0.0; b.v = (face_at() - b.p).normalized() * N.back; w.emit("parry", {"p": b.p})
 
 # ------------------------------------------------------------------ what he does
@@ -152,14 +159,25 @@ func _in(at: float, l: Limb) -> float: return clampf(at, w.ARENA.position.x + l.
 func _hit_floor(l: Limb, why: String) -> void:
 	w.emit("stomp", {"p": Vector2(l.p.x, fy), "why": why, "i": l.i}); for s in w.solids: if s.kind == "thin" and s.on and not s.deck and s.r.end.y < fy + 8 and s.r.position.y > fy + 3 and s.r.intersects(Rect2(l.p.x - l.half.x + 0.3, fy, l.half.x * 2 - 0.6, 12)) and not limbs.any(func(q): return q.top == s): s.on = false; s.t = N.platform; w.emit("platform_gone", {"s": s})
 	if phase >= 1 or grade > 0: for d in [-1.0, 1.0]: waves.append({"x": l.p.x + d * l.half.x, "px": l.p.x + d * l.half.x, "d": d, "y": fy, "go": 0.0})
+## he lets some of them down: something to do while he thinks, and something to throw at him
+var called := 7.0; var dry := 0
+func _call() -> void:
+	called = 0.0; var who: Array = N.who[phase].duplicate(); if w.ease == 2 or grade == 2: who.append("sword")
+	var a0: float = w.ARENA.position.x + 1.5; var a1: float = w.ARENA.end.x - 1.5
+	for i in who.size():
+		var s: float = [1.0, -1.0, 1.7][i]; var gx: float = pl.p.x + s * N.beside; if gx < a0 or gx > a1: gx = pl.p.x - s * N.beside * 0.6
+		w.puppets.put(who[i], clampf(gx, a0, a1), fy, a0, a1, 15.0)
+	w.emit("called", {"p": Vector2(pl.p.x, fy)})
 func _next() -> void:
+	if called > n("every") and w.puppets.alive().is_empty() and w.puppets.on: _call()      # it costs him no time: he pulls a string and goes on
 	var bag := []; var h := hands(); var up := high_t > N.high
 	if phase < 2:
 		bag = ["slam", "slam", "slam", "sweep", "sweep"]; if h.size() == 2: bag += ["clap"]
 		if phase == 1: bag += ["spit", "spit", "needle", "needle"]
 		if up: bag = ["clap", "slam", "slam", "sweep"] if h.size() == 2 else ["spit", "needle", "slam", "slam"]; high_t = 0.0      # 3.1: the hall is wide, swinging is how one gets about: not every flight is answered with the hands
 	else: bag = ["swing", "swing", "swing", "chomp", "chomp", "spit", "needle"]; if up: bag = ["swing", "swing", "chomp", "needle", "spit"]; high_t = 0.0
-	bag = bag.filter(func(q): return q != last); var k: String = bag[rng.randi() % bag.size()]; last = k; again = 0
+	if dry >= 1: bag = ["slam", "sweep"] if phase < 2 else ["chomp", "swing"]      # 3.2: never two in a row that leave nothing open: that was half of the fight spent waiting
+	bag = bag.filter(func(q): return q != last); var k: String = bag[rng.randi() % bag.size()]; last = k; again = 0; dry = dry + 1 if k in ["spit", "needle"] else 0
 	var l: Limb = limbs[2] if phase >= 2 else h[0]
 	if h.size() == 2 and phase < 2: var far: bool = k == "sweep"; l = h[0] if (absf(h[0].p.x - pl.p.x) < absf(h[1].p.x - pl.p.x)) != far else h[1]
 	if k == "slam" and pairs(): again = 1
@@ -181,7 +199,7 @@ func tick(dt: float) -> void:
 	if not on:
 		if st == "sleep" and pl.p.x > w.ARENA.position.x + 4 and pl.ground and not pl.dead: wake()
 	else:
-		fight_t += dt; stg_t += dt; tough = maxf(0, tough - dt); if stg_t > N.steady: stg = maxf(0, stg - N.calms * dt)
+		fight_t += dt; called += dt if w.puppets.alive().is_empty() else 0.0; stg_t += dt; tough = maxf(0, tough - dt); if stg_t > N.steady: stg = maxf(0, stg - N.calms * dt)
 		high_t = high_t + dt if pl.p.y > fy + 7.5 else 0.0; _glide(dt); _act(dt)
 	for l in limbs: _body(l, dt)
 	_loose(dt); x = cur.p.x; y = cur.p.y - cur.half.y; HW = cur.half.x; H = cur.half.y * 2; vx = cur.v.x; face = -1.0 if pl.p.x < x else 1.0
@@ -197,7 +215,7 @@ func _act(dt: float) -> void:
 			if phase < 2: go("think"); return
 			go("head", 2); limbs[2].out = true; w.emit("head", {"p": limbs[2].p})
 		"head": _fly(l, Vector2(cx, fy + 11.0), 9.0, dt); if t > n("head"): go("think")
-		"think": if t > n("think"): _next()
+		"think": if t > n("think") and not w.puppets.busy(): _next()
 		"tell_slam", "tell_chomp":
 			var need := winds(); if t < need * N.lock: l.tx = _in(pl.p.x + pl.v.x * 0.10, l)
 			elif not lock: lock = true; w.emit("lock", {"p": Vector2(l.tx, fy), "w": l.half.x})

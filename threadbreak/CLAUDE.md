@@ -11,7 +11,10 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 - Start arguments: `--phase=1|2` = the first ropes are cut, `--grade=0..2`, `--crowns=N` (pictures), `--soak=SEED`. Pictures of a blow: `--when=tell_slam,tell_sweep,…`.
 - The packages leave `models/beast.glb` out (`exclude_filter`): there `--stampede` does nothing; from the project it works.
 - **3.1: the owner said it was too narrow and too near.** Hall `BROAD` in `sim/world.gd` (72 m), the king hangs along (`cx` moves, `mid` = the middle), eye 28 to 38 m away (`eye` in `view/court.gd`, `back` in `_want`). Never nearer again; after a change `tools/watch.sh`: nothing that threatens may be outside.
-- Prefs: `crowns`, `grade`, `times`, `knots`.
+- Prefs: `crowns`, `grade`, `times`, `knots`, `ease`.
+- **3.2: small puppets, how hard, first steps** (`docs/2026-12-27-puppets.md`). `sim/puppets.gd` rules (places on the way `WAY`, `FIRST` only for a first-timer), `view/puppets.gd` picture, `tools/blender/puppet.py` model; the king calls them in `sim/king.gd` (`_call`, `every`), one knocked into him = `bowled`. Three ways to play: `EASE`/`MOST` in `main.gd`, `w.ease` in the rules, `--ease=0..2`; hearts are `pl.most`, never `T.HEARTS`; times by `race_of`. First steps `STEPS`, hints of the puppets `_small()` in `main.gd`.
+- Checks: `-s tests/puppets.gd`, `XDG_DATA_HOME=$(mktemp -d) … --fixed-fps 60 -s tests/start.gd -- --steps` (somebody opens it for the first time), `tests/court.gd` takes EASE as last number and says how long there is something to hit.
+- More weapons, a horde, a rage meter were begun and withdrawn by the owner: `docs/aside/2026-12-27-action.patch`. Do not bring them back unasked.
 
 ## Rules
 - **The owner's law: always use many fitting skills** (`.claude/skills/` at the root). At the least, by kind of work:

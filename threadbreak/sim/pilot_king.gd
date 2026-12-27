@@ -82,6 +82,7 @@ func _cut_it(i: Dictionary, see: Dictionary, how: String) -> void:
 	if not pl.ground and l.high() > p.y + 1.0 and pl.aim and pl.v.y < 5 and absf(d) > 1.0: i.thread = true; i.y = 0.6
 ## nothing lies open: stay near, high for who likes it there, and at the ropes when they come by
 func _wait_for(i: Dictionary, see: Dictionary, how: String) -> void:
+	if (see.st in ["think", "lift", "phase", "spit", "needle"] or w.puppets.busy()) and _meet(i, 14.0): i.jump = hop > 0; return
 	var p: Vector2 = pl.p; var ar: Rect2 = w.ARENA; winding = 0.0; var best = null
 	for q in b.alive(): if q.out and (best == null or absf(q.p.x - p.x) < absf(best.p.x - p.x)): best = q
 	if best == null: return

@@ -86,13 +86,13 @@ func _body() -> void:
 	_say(s, u, cy)
 func _fight(s: Vector2, u: float, _cy: Color) -> void:
 	# four knots
-	for i in m.T.HEARTS: var c := Vector2((44 + i * 40) * u + inset.x, 46 * u); var on: bool = i < m.pl.hearts; draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 11 * u, 0, TAU, 20, Color("FF5049") if on else Color(1, 1, 1, 0.16), 5 * u, true); if on: draw_circle(c, 4.5 * u, Color(1.0, 0.75, 0.6))
+	for i in m.pl.most: var c := Vector2((44 + i * 40) * u + inset.x, 46 * u); var on: bool = i < m.pl.hearts; draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 11 * u, 0, TAU, 20, Color("FF5049") if on else Color(1, 1, 1, 0.16), 5 * u, true); if on: draw_circle(c, 4.5 * u, Color(1.0, 0.75, 0.6))
 	# the chain: under his knots, out of the way of the hand and the ring
 	var n: int = m.pl.flow; if n != air_was: air_k = 1.0 if n > air_was else 0.0; air_was = n
 	air_k = maxf(0, air_k - 0.06); named_t += 0.0167; if n > 0: var c: Color = m.Yarn.tone(n); _text(bebas, Vector2(28 * u + inset.x, 152 * u), "x%d" % n, (46 + mini(n, 8) * 2 + 14 * air_k) * u, c, false)
 	if named_t < 1.6: var c: Color = m.Yarn.tone(n); _text(raj, Vector2(30 * u + inset.x, 174 * u), m.K.NAME.get(named, "") + ("  WORN" if m.pl.dull >= 2 else ""), 20 * u, Color(c.r, c.g, c.b, minf(1, (1.6 - named_t) * 3) * 0.95), false)      # what it was called: so he learns that there are different ones
 	_saved(u); _knots(u); _last(s, u); _linked(s, u)
-	if m.boss.on: var k: float = 1.0 - clampf(m.pl.trap_cd / m.K.TRAP_REST, 0, 1); var c := Vector2((60 + m.T.HEARTS * 40) * u + inset.x, 46 * u); var cc := Color(0.39, 0.96, 1.0) if k >= 1 else Color(0.5, 0.6, 0.65); draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 13 * u, -PI / 2, -PI / 2 + TAU * k, 24, Color(cc.r, cc.g, cc.b, 0.9 if k >= 1 else 0.4), 2.5 * u, true); draw_line(c + Vector2(-8, 3) * u, c + Vector2(8, 3) * u, cc, 2.5 * u); for sx in [-8.0, 8.0]: draw_line(c + Vector2(sx, -4) * u, c + Vector2(sx, 6) * u, cc, 3 * u)      # the trap: there again?
+	if m.boss.on: var k: float = 1.0 - clampf(m.pl.trap_cd / m.K.TRAP_REST, 0, 1); var c := Vector2((60 + m.pl.most * 40) * u + inset.x, 46 * u); var cc := Color(0.39, 0.96, 1.0) if k >= 1 else Color(0.5, 0.6, 0.65); draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 13 * u, -PI / 2, -PI / 2 + TAU * k, 24, Color(cc.r, cc.g, cc.b, 0.9 if k >= 1 else 0.4), 2.5 * u, true); draw_line(c + Vector2(-8, 3) * u, c + Vector2(8, 3) * u, cc, 2.5 * u); for sx in [-8.0, 8.0]: draw_line(c + Vector2(sx, -4) * u, c + Vector2(sx, 6) * u, cc, 3 * u)      # the trap: there again?
 	if m.court: _ropes(s, u)
 	elif m.boss.on or m.boss.st == "die" and m.boss.t < 1.5:
 		var k: float = m.boss.hp / m.boss.HP; if k < bar - 0.0005: bar_t = 0.35
@@ -179,7 +179,18 @@ func _bar(s: Vector2, u: float) -> void:
 	var me := on_screen(Vector3(m.pl.p.x, m.pl.p.y + 2.1, 0)); var d := 1.0 if k == "high" else -1.0; if k == "low": on = 0.28
 	if k == "now": me.y -= 6 * u
 	for i in 2: var c := me + Vector2(0, -d * i * 18 * u); draw_polyline(PackedVector2Array([c + Vector2(-17, -9 * d) * u, c + Vector2(0, 9 * d) * u, c + Vector2(17, -9 * d) * u]), Color(1.0, 0.83, 0.36, on), 6 * u, true)
+## the first steps: a knot for each, it closes when he has done it
+func _steps(s: Vector2, u: float) -> void:
+	var l: Array = m.steps(); if l.is_empty() or m.boss.on or m.intro > 0 or m.steps_t > 2.4 or m.menu.screen != "": return
+	var big := 1.2 if touch else 1.0; var k := clampf(2.4 - m.steps_t, 0, 1); var w := 118 * u * big; var x0 := s.x / 2 - w * (l.size() - 1) / 2.0; var y := 44 * u; var next := true
+	draw_rect(Rect2(x0 - w * 0.62, y - 26 * u * big, w * (l.size() + 0.24), 66 * u * big), Color(0.02, 0.04, 0.06, 0.5 * k)); draw_line(Vector2(x0, y), Vector2(x0 + w * (l.size() - 1), y), Color(0.6, 0.93, 1.0, 0.28 * k), 2.5 * u)
+	for i in l.size():
+		var id: String = l[i][0]; var c := Vector2(x0 + i * w, y); var done: bool = m.step_pop.has(id); var pop: float = clampf(1.0 - m.step_pop.get(id, 9.0) * 3.0, 0, 1); var r := (11 + 9 * pop) * u * big; draw_circle(c, r + 3 * u, Color(0.02, 0.04, 0.06, 0.9 * k))
+		if done: draw_circle(c, r, Color(1.0, 0.83, 0.36, k)); draw_polyline(PackedVector2Array([c + Vector2(-5, 0) * u * big, c + Vector2(-1.5, 4) * u * big, c + Vector2(5.5, -4.5) * u * big]), Color(0.05, 0.04, 0.02, k), 3 * u * big, true)
+		else: draw_arc(c, r, 0, TAU, 24, Color(0.64, 0.95, 1.0, k * (0.95 if next else 0.35)), 3 * u, true)
+		_text(raj, c + Vector2(0, 31 * u * big), l[i][1], 20 * u * big, Color(1.0, 0.86, 0.5, k) if done else Color(0.92, 0.95, 0.95, k * (1.0 if next else 0.55))); if not done: next = false
 func _say(s: Vector2, u: float, cy: Color) -> void:
+	_steps(s, u)
 	if word_t < 1.5 and not (word == "IT IS DOWN" and m.hint in ["last", "fall"]): var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, ((66 if m.boss and m.boss.on else 84) + 60 * maxf(0, 0.12 - word_t) / 0.12) * u, Color(word_c.r, word_c.g, word_c.b, a))
 	hint_k = 0.0 if last_k > 0.01 else move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
 	if hint_k > 0.01 and hint != "last" and m.menu.screen == "" and (m.HINT.has(hint) or m.court and m.court.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
@@ -247,7 +258,7 @@ func _knotted(s: Vector2, u: float, k: float) -> void:
 		for q in [[-0.5, 1.0], [0.5, 1.0]]: draw_arc(Vector2(x - w * 0.36 + q[0] * r, y), r * 0.72, 0, TAU, 24, c, 4.5 * u if on else 2.0 * u, true)      # two loops: a knot
 		_text(bebas, Vector2(x - w * 0.36 + 30 * u, y + 2 * u), m.court.KNOTS[i][0], 27 * u, c, false); _text(raj, Vector2(x - w * 0.36 + 30 * u, y + 21 * u), m.court.KNOTS[i][1] + ("" if on or not had & (1 << i) else "  (had it)"), 17 * u, Color(c.r, c.g, c.b, c.a * 0.9), false)
 func _thumbs(u: float) -> void:
-	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread", "over": "hit", "part": "hit", "unbound": "hit", "last": "hit"}.get(m.hint, "")
+	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread", "over": "hit", "part": "hit", "unbound": "hit", "last": "hit", "p_hit": "hit", "p_star": "hit", "p_king": "hit", "p_red": "dash"}.get(m.hint, "")
 	if want == "" and m.court: want = m.court.THUMB.get(m.hint, "")
 	for k in btn:
 		if k == "hit" and m.kind == "race": continue

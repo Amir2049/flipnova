@@ -1,0 +1,582 @@
+diff -ruN sim/attacks.gd /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/attacks.gd
+--- sim/attacks.gd	2026-12-27 15:05:06.111422373 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/attacks.gd	2026-12-27 15:04:37.454782216 +0000
+@@ -18,16 +18,25 @@
+ 	"grapple": {"f": [6, 5, 12], "stop": 4, "dmg": 18.0, "stg": 12.0, "reach": 3.0, "cone": -0.4, "keep": 1.0, "fam": "grapple"},
+ 	"sling": {"f": [4, 18, 16], "stop": 5, "dmg": 30.0, "stg": 30.0, "reach": 2.7, "cone": -0.2, "keep": 1.0, "fam": "sling", "heavy": true},
+ 	"counter": {"f": [3, 5, 10], "stop": 5, "dmg": 22.0, "stg": 25.0, "reach": 3.4, "cone": -0.2, "keep": 1.0, "fam": "counter", "heavy": true},
++	# --- with something in his hand (sim/arms.gd). arm: takes one of its uses when it lands; the small ones do not stand a second one
++	"reap": {"f": [5, 4, 9], "stop": 3, "dmg": 14.0, "stg": 7.0, "reach": 3.9, "cone": -1.0, "keep": 0.9, "fam": "reap", "next": "back", "arm": true},
++	"back": {"f": [5, 4, 9], "stop": 3, "dmg": 15.0, "stg": 7.0, "reach": 4.0, "cone": -1.0, "keep": 0.9, "fam": "reap", "next": "whirl", "arm": true},
++	"whirl": {"f": [5, 22, 12], "stop": 4, "dmg": 24.0, "stg": 16.0, "reach": 4.2, "cone": -1.0, "keep": 1.0, "fam": "whirl", "heavy": true, "arm": true},
++	"scythe": {"f": [4, 9, 7], "stop": 3, "dmg": 14.0, "stg": 7.0, "reach": 3.9, "cone": -1.0, "keep": 1.0, "fam": "scythe", "arm": true},
++	"toss": {"f": [6, 2, 10], "stop": 0, "dmg": 0.0, "stg": 0.0, "reach": 0.0, "cone": 1.0, "keep": 0.6, "fam": "toss"},
++	"lance": {"f": [7, 2, 12], "stop": 0, "dmg": 0.0, "stg": 0.0, "reach": 0.0, "cone": 1.0, "keep": 0.6, "fam": "lance"},
++	"quake": {"f": [11, 3, 14], "stop": 0, "dmg": 0.0, "stg": 0.0, "reach": 0.0, "cone": 1.0, "keep": 0.7, "fam": "quake"},
++	"meteor": {"f": [5, 90, 13], "stop": 0, "dmg": 0.0, "stg": 0.0, "reach": 0.0, "cone": 1.0, "keep": 1.0, "fam": "quake"},
+ 	"break": {"f": [6, 36, 14], "stop": 8, "dmg": 56.0, "stg": 45.0, "reach": 2.9, "cone": -0.4, "keep": 1.0, "fam": "break", "heavy": true},
+ }
+-const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK"}
++const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK", "reap": "REAP", "back": "REAP BACK", "whirl": "WHIRLWIND", "scythe": "SCYTHE", "wheel": "FLYING SABRE", "lance": "NAILED DOWN", "quake": "EARTHSHAKER", "meteor": "METEOR", "storm": "THE STORM"}
+ # --- how strength adds up:  dmg * (1 + SPEED * speed towards it) * (1 + FLOW * flow) * weak point, never more than MOST
+ const SPEED := 0.5
+ const SIDE := 0.6            # flying past counts this much of the speed; flying away counts nothing
+ const FLOW := 0.03
+ const FLOW_MAX := 10         # a new kind of blow feeds it, the same one again does not
+ const DULL := 0.17; const FREE := 2; const MEMORY := 5      # it gets used to a blow: every time one of the last MEMORY was of the same kind, beyond FREE, takes this much off life and balance both. One other blow in between does not wipe that out; a parry or a perfect dodge does
+-const KIN := {"twin": "lash", "cross": "lash"}               # the chain of three is one thing: one button
++const KIN := {"twin": "lash", "cross": "lash", "back": "reap", "whirl": "reap"}               # the chain of three is one thing: one button
+ const FLOW_T := 3.2
+ const WEAK := 1.2; const OPEN := 1.7
+ const MOST := 2.4
+@@ -63,6 +72,9 @@
+ const STEAL := 9.5; const STEAL_V := 20.0; const STEAL_BANK := 20.0
+ # --- UNBOUND: so many different feats (sim/player.gd feat) and for a while two threads are his. Being hurt costs the last feat, or ends it
+ const DIVE := 3.4      # m he must have fallen onto it for LAUNCH: an ordinary bounce goes up two, so nobody gets it by accident
++# --- THE STORM: his rage fills by fighting well, never by waiting. Full: HIT held, let go, and the world stands still while he goes through everybody in the picture; then they all break at once
++const RAGE := {"blow": 1.6, "down": 7.0, "feat": 11.0, "bowl": 7.0}; const RAGE_HURT := 20.0
++const STORM_FAR := 17.0; const STORM_MOST := 7; const STORM_V := 120.0; const STORM_LEG := 0.055; const STORM_END := 0.34; const STORM_DMG := 95.0; const STORM_STG := 40.0
+ const FEATS := 5; const FREE_T := 8.0; const FREE_REST := 10.0; const FREE_REACH := 3.0; const FREE_ARM := 3.2
+ const BREAK_FAR := 15.0; const BREAK_V := 26.0; const BREAK_BANK := 0.6; const BREAK_MOST := 190.0
+ const LIFT := [7.5, 6.5, 4.0, 0.0]      # what a blow in the air holds him up by, less every time until he touches the floor or a thread
+diff -ruN sim/attacks.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/attacks.gd.uid
+--- sim/attacks.gd.uid	2026-12-26 16:35:20.699527321 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/attacks.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://bylqetpdabga1
+diff -ruN sim/boss.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/boss.gd.uid
+--- sim/boss.gd.uid	2026-12-26 12:02:54.212553908 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/boss.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://6wkvr2xlqo0q
+diff -ruN sim/gear.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/gear.gd.uid
+--- sim/gear.gd.uid	2026-12-27 05:33:01.300844153 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/gear.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://bqepj2vlops84
+diff -ruN sim/hands.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/hands.gd.uid
+--- sim/hands.gd.uid	2026-12-26 13:55:54.756398587 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/hands.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://1bbnvw828nxu
+diff -ruN sim/journey.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/journey.gd.uid
+--- sim/journey.gd.uid	2026-12-26 18:31:43.829856155 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/journey.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://bycdiq0bfi6qr
+diff -ruN sim/king.gd /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/king.gd
+--- sim/king.gd	2026-12-27 15:05:06.107375770 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/king.gd	2026-12-27 15:04:37.454868403 +0000
+@@ -16,7 +16,7 @@
+ 	"tell_swing": 1.15, "swing_g": 45.0, "swing_a": 0.74, "passes": 1, "swing_hit": 8.0, "crash": 2.6, "tell_chomp": 1.20, "chomp": 50.0,
+ 	"wave": [0.0, 12.0, 13.0], "wave_h": 1.0, "phase": 1.7, "head": 2.2, "toss": 17.0,
+ 	"full": 100.0, "stagger": 3.4, "tough": 6.0, "tough_k": 0.35, "steady": 2.5, "calms": 6.0, "body": 0.18, "guard_stg": 40.0, "yank": 30.0, "trip": 40.0, "wait": 0.0, "platform": 4.0, "high": 4.0,
+-	"every": [5.0, 7.0, 6.0], "beside": 8.5, "who": [["sword", "sword"], ["sword", "drop"], ["sword", "sword"]],
++	"horde": 13.0, "pour": [2, 3, 4], "nail": 2.8, "every": [4.0, 5.0, 5.0], "beside": 8.5, "who": [["sword", "sword"], ["sword", "drop"], ["sword", "sword"]],
+ 	"reach": 19.0, "far": 42.0, "glide": 5.0, "rush": 16.0, "side": 21.0 }      # a sweep starts so far from him and goes so far; how fast he hangs along; how near to a wall
+ class Limb:
+ 	var i := 0; var side := 0.0; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var half := Vector2.ONE; var hp := 1.0; var HP := 1.0; var cut := false; var out := false      # out: it is in the plane he moves in
+@@ -42,7 +42,7 @@
+ 	cur = limbs[1]; horn = cur.ring; top = cur.top; pl.targets = Callable(self, "targets"); pl.strike = Callable(self, "struck"); pl.on_guard = Callable(self, "guarded"); pl.on_steal = Callable(self, "robbed"); w.ties.b = self; parts.b = self; parts.w = w; reset()
+ ## ph 0: everything whole. Otherwise he goes on with the ropes he has already cut
+ func reset(ph := 0) -> void:
+-	st = "sleep"; t = 0; on = false; waves.clear(); bolts.clear(); needles.clear(); fight_t = 0; hitby = {}; stg = 0; stg_t = 9; tough = 0; falls = 0; guards = 0; high_t = 0; hold = 0; again = 0; last = ""; w.trap = {}; w.ties.reset(); w.fires.clear(); w.door(false); w.puppets.clear(); called = 1.0; dry = 0; phase = ph; cx = mid
++	st = "sleep"; t = 0; on = false; waves.clear(); bolts.clear(); needles.clear(); fight_t = 0; hitby = {}; stg = 0; stg_t = 9; tough = 0; falls = 0; guards = 0; high_t = 0; hold = 0; again = 0; last = ""; w.trap = {}; w.ties.reset(); w.fires.clear(); w.door(false); w.puppets.clear(); w.arms.clear(); called = 1.0; horde = 0; dry = 0; phase = ph; cx = mid
+ 	for q in strings: q.on = false
+ 	for l in limbs:
+ 		if ph == 0: l.cut = false
+@@ -117,7 +117,7 @@
+ 	l.end.on = l.i < 2; l.end.p = Vector2(clampf(l.p.x, w.ARENA.position.x + 5.0, w.ARENA.end.x - 5.0), fy + 15.5)
+ 	w.emit("cut_rope", {"p": at, "i": l.i, "n": phase + 1, "why": why})
+ 	if l.i == 2: w.puppets.drop_all(); hp = 0; on = false; go("die"); w.door(false); w.emit("boss_die", {"p": l.p}); return
+-	w.puppets.drop_all(); called = 5.0; phase += 1; _show_as(alive()[0]); go("phase"); again = 0; w.emit("phase", {"n": phase, "p": at})
++	w.puppets.drop_all(); called = 3.0; horde = 0; phase += 1; _show_as(alive()[0]); go("phase"); again = 0; w.emit("phase", {"n": phase, "p": at})
+ 	for z in limbs: if not z.cut: z.limp = false
+ ## its balance: at 100 he goes limp, everything that still hangs falls to the floor
+ func shove(k: float) -> void:
+@@ -159,6 +159,25 @@
+ func _hit_floor(l: Limb, why: String) -> void:
+ 	w.emit("stomp", {"p": Vector2(l.p.x, fy), "why": why, "i": l.i}); for s in w.solids: if s.kind == "thin" and s.on and not s.deck and s.r.end.y < fy + 8 and s.r.position.y > fy + 3 and s.r.intersects(Rect2(l.p.x - l.half.x + 0.3, fy, l.half.x * 2 - 0.6, 12)) and not limbs.any(func(q): return q.top == s): s.on = false; s.t = N.platform; w.emit("platform_gone", {"s": s})
+ 	if phase >= 1 or grade > 0: for d in [-1.0, 1.0]: waves.append({"x": l.p.x + d * l.half.x, "px": l.p.x + d * l.half.x, "d": d, "y": fy, "go": 0.0})
++## A ROPE IS CUT: he pours a whole box of them over him, thin ones that break at the first blow, and the sabre falls with them. Nobody waits here
++var horde := 0
++func _pour() -> void:
++	horde = 1; t = 0.0; w.emit("horde", {"p": Vector2(pl.p.x, fy), "n": phase}); if pl.arm == "" or pl.arm == "needle": pl.arm = ""; w.arms.clear(); w.arms.put("sabre" if phase == 1 else "bell", Vector2(_edge_in(pl.p.x + pl.face * 2.5), fy + 13.0), fy)
++	_wave()
++func _edge_in(x_: float) -> float: return clampf(x_, w.ARENA.position.x + 1.5, w.ARENA.end.x - 1.5)
++func _wave() -> void:
++	var k: int = N.pour[w.ease] + (1 if grade == 2 else 0)
++	for i in k: var s := 1.0 if i % 2 == 0 else -1.0; var q = w.puppets.put("sword", _edge_in(pl.p.x + s * (5.0 + 2.6 * (i / 2))), fy, w.ARENA.position.x + 1.5, w.ARENA.end.x - 1.5, 13.0 + i * 1.5); q.weak = true; q.hp = 1.0
++## the needle in his hand: it falls and stays there, whatever it was about to do
++func nailed(l: Limb, at: Vector2, dir: Vector2) -> void:
++	w.emit("nailed", {"p": at, "i": l.i, "d": dir}); pl.rage(K.RAGE.feat); damage(l, w.arms.N.lance_dmg, "lance", at, true, dir, {"id": "lance", "stop": 0.07}); if not on or l.cut: return
++	shove(w.arms.N.lance_stg); if st in ["stagger", "phase", "head", "roar"] or l.i == 2: return
++	if "clap" in st: for q in hands(): _pose(q, "flat")
++	_pose(l, "flat"); l.limp = true; l.down = false; l.v = Vector2(dir.x * 5.0, 0); again = 0; go("stuck", l.i); hold = N.nail
++## the floor shakes under him
++func shaken(at: Vector2, r: float, dmg: float, s: float) -> void:
++	for q in bolts.duplicate(): if not q.mine and q.p.distance_to(at) < r: bolts.erase(q); w.emit("fizz", {"p": q.p})
++	waves = waves.filter(func(q): return absf(q.x - at.x) > r); for l in alive(): if l.out and absf(l.p.x - at.x) < r + l.half.x * 0.5 and l.p.y - l.half.y - at.y < 2.5: damage(l, dmg * (TAUT if open() else 1.0), "quake", Vector2(l.p.x, l.high() + 1.0), true, Vector2(0, 1), {"id": "quake", "stop": 0.05}); if on: shove(s)
+ ## he lets some of them down: something to do while he thinks, and something to throw at him
+ var called := 7.0; var dry := 0
+ func _call() -> void:
+@@ -194,6 +213,10 @@
+ 		"chomp": l.tx = l.p.x
+ 	w.emit("tell", {"k": k, "p": l.p, "face": face, "for": n("tell_" + k), "i": l.i})
+ func tick(dt: float) -> void:
++	if not pl.storm.is_empty(): px = x; for l in limbs: l.pp = l.p      # THE STORM: the world stands still
++	if not pl.storm.is_empty(): for q in waves: q.px = q.x
++	if not pl.storm.is_empty(): for q in bolts: q.pp = q.p
++	if not pl.storm.is_empty(): return
+ 	px = x; hurt_t = maxf(0, hurt_t - dt); for l in limbs: l.pp = l.p; l.hurt_t = maxf(0, l.hurt_t - dt); l.toss = maxf(0, l.toss - dt)
+ 	t += dt
+ 	if not on:
+@@ -212,6 +235,11 @@
+ 			if t > n("roar"): go("think")
+ 		"phase":
+ 			if t < n("phase"): return
++			if horde == 0 and w.puppets.on: _pour(); return
++			if horde > 0:      # he hangs up there and looks on
++				if t > 0.9 and horde == 1 and w.puppets.alive().size() <= 2: horde = 2; _wave()
++				if t < n("horde") and not w.puppets.alive().is_empty() and (horde == 2 or t < 0.9 or w.puppets.alive().size() > 2): return
++				horde = -1; w.emit("horde_over", {"p": pl.p, "left": w.puppets.alive().size()}); for q in w.puppets.alive(): q.st = "limp"; q.t = 0.0; q.v = Vector2.ZERO
+ 			if phase < 2: go("think"); return
+ 			go("head", 2); limbs[2].out = true; w.emit("head", {"p": limbs[2].p})
+ 		"head": _fly(l, Vector2(cx, fy + 11.0), 9.0, dt); if t > n("head"): go("think")
+@@ -257,7 +285,7 @@
+ 		"tell_needle": if t > n("tell_needle"): go("needle"); _drop()
+ 		"needle":
+ 			for q in needles: if t < 0.14 and absf(pl.p.x - q.x) < N.needle_w: pl.hurt(Vector2(q.x + 0.1, pl.p.y), "needle")
+-			if t > n("needle"): needles.clear(); go("think")
++			if t > n("needle"): w.arms.stick(_edge_in(needles[1 if pl.face < 0 else 2].x), fy); needles.clear(); go("think")
+ 		"tell_swing":
+ 			var to: float = side * N.swing_a; _hang(l, dt, to); if t > n("tell_swing"): a = to; av = 0.0; go("swing", 2); w.emit("swoop", {"p": l.p, "i": 2})
+ 		"swing": _swing(l, dt)
+diff -ruN sim/king.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/king.gd.uid
+--- sim/king.gd.uid	2026-12-27 09:52:40.419863532 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/king.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://d0gftelyu70qy
+diff -ruN sim/latch.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/latch.gd.uid
+--- sim/latch.gd.uid	2026-12-26 17:53:08.268516837 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/latch.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://drk4bg8cpt4ub
+diff -ruN sim/parts.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/parts.gd.uid
+--- sim/parts.gd.uid	2026-12-27 05:33:01.302368392 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/parts.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://dhi0wl5dcvbns
+diff -ruN sim/pilot.gd /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/pilot.gd
+--- sim/pilot.gd	2026-12-27 15:04:55.459875356 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/pilot.gd	2026-12-27 15:04:37.454919989 +0000
+@@ -46,7 +46,12 @@
+ 	elif not pl.ground and pl.aim and pl.aim.p.x > p.x - 1.0 and pl.v.y < 6 and (w.floor_under(p.x + 3.0, p.y) < p.y - 7 or p.y < pl.stood - 0.5): i.thread = true
+ ## one of the king's small puppets is near: out of what comes, then at it. react late like for everything else
+ var pup_t := 0.0; var pup_st := ""
++var rage_on := false
+ func _meet(i: Dictionary, far: float) -> bool:
++	if pl.rage_ >= 100.0 and (rage_on or w.puppets.alive().filter(func(z): return z.st != "come" and z.p.distance_to(pl.p) < 14.0).size() >= 2 or b and b.on and pl.p.distance_to(b.cur.p) < 14.0):      # THE STORM
++		rage_on = true; winding += T.DT; i.hit = winding < K.HOLD + K.FULL + 0.12; if not i.hit: rage_on = false; winding = 0.0
++		i.x = 0.0; return true
++	for z in w.arms.loose(): if pl.arm == "" and absf(z.p.x - pl.p.x) < minf(far, 10.0) and absf(z.p.y - pl.p.y) < 2.0 and pl.a == null and not w.puppets.busy() and (b == null or not b.on or b.st in ["think", "lift", "phase", "spit", "needle"]): i.x = signf(z.p.x - pl.p.x); return true      # something lies there
+ 	var p: Vector2 = pl.p; var q = null; for z in w.puppets.alive(): if z.st != "come" and absf(z.p.y - p.y) < 7.5 and absf(z.p.x - p.x) < far and (q == null or absf(z.p.x - p.x) < absf(q.p.x - p.x)): q = z
+ 	if q == null: return false
+ 	if pl.a:
+@@ -67,7 +72,7 @@
+ 		if pl._near(q.rect()).distance_to(p) < 2.2 and (pl.hit_t < 0 or pl.hit_done): i.y = 1.0; i.hit = not last.get("hit", false)
+ 		return true
+ 	if absf(d) > 2.3: i.x = signf(d)
+-	if absf(d) < 2.9 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)
++	if absf(d) < (4.4 if pl.arm != "" else 2.9) and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)
+ 	return true
+ ## the places of the journey that ask for more than running and swinging; false = the old rules do
+ var rings := false               # takes the short way up between the wheels
+diff -ruN sim/pilot.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/pilot.gd.uid
+--- sim/pilot.gd.uid	2026-12-26 12:02:54.214659836 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/pilot.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://dpfg4k6acijoe
+diff -ruN sim/pilot_king.gd /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/pilot_king.gd
+--- sim/pilot_king.gd	2026-12-27 15:04:55.460625177 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/pilot_king.gd	2026-12-27 15:04:37.454938592 +0000
+@@ -84,6 +84,8 @@
+ func _wait_for(i: Dictionary, see: Dictionary, how: String) -> void:
+ 	if (see.st in ["think", "lift", "phase", "spit", "needle"] or w.puppets.busy()) and _meet(i, 14.0): i.jump = hop > 0; return
+ 	var p: Vector2 = pl.p; var ar: Rect2 = w.ARENA; winding = 0.0; var best = null
++	if pl.arm == "needle" and pl.hit_t < 0 and see.st in ["think", "lift", "tell_slam", "tell_spit", "tell_clap"]: _tap(i); return
++	if pl.arm == "bell" and see.st == "stuck" and pl.ground and absf(b.cur.p.x - p.x) < 5.0: _tap(i); return
+ 	for q in b.alive(): if q.out and (best == null or absf(q.p.x - p.x) < absf(best.p.x - p.x)): best = q
+ 	if best == null: return
+ 	if pl.ground and pl.ground_s == best.top and see.st in ["lift", "think"]: i.x = signf(best.p.x - p.x) if absf(best.p.x - p.x) > 1.2 else 0.0; _tap(i); return      # carried up: he goes on cutting
+diff -ruN sim/pilot_king.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/pilot_king.gd.uid
+--- sim/pilot_king.gd.uid	2026-12-27 09:52:40.423095527 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/pilot_king.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://dtecshscrfl4g
+diff -ruN sim/player.gd /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/player.gd
+--- sim/player.gd	2026-12-27 15:05:06.110745933 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/player.gd	2026-12-27 15:04:37.454954699 +0000
+@@ -38,6 +38,7 @@
+ var bank := 0.0; var bank_t := 0.0; var stole := false
+ var on_steal: Callable
+ # UNBOUND
++var arm := ""; var uses := 0; var rage_ := 0.0; var storm := {}; var fell_from := 0.0      # what he holds (sim/arms.gd) and how often still; his rage 0..100; THE STORM while it runs: {pts, who, k, t}
+ var feats := []; var free_t := 0.0; var free_cd := 0.0; var free_dash := false; var boost := 0.0      # boost: how hard the next bounce throws him up
+ # hit: the blow that is running, as data (sim/attacks.gd)
+ var id := ""                    # "" = none
+@@ -83,7 +84,8 @@
+ var strike: Callable            # (what, blow, dir, at) -> void; blow = {id, dmg, stg, heavy, power}
+ 
+ func spawn(at: Vector2) -> void:
+-	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = most; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; bank = 0.0; stole = false; feats.clear(); free_cd = 0.0; boost = 0.0; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
++	p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; a = null; hearts = most; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; storm = {}; if arm != "" or rage_ > 0: arm = ""; uses = 0; rage_ = minf(rage_, 60.0)
++	trap_cd = 0.0; bank = 0.0; stole = false; feats.clear(); free_cd = 0.0; boost = 0.0; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
+ func body() -> Rect2: return Rect2(p.x - T.HX, p.y - T.HY, T.HX * 2, T.HY * 2)
+ func speed() -> float: return v.length()
+ 
+@@ -92,6 +94,7 @@
+ 	prev = p; w.me = self
+ 	if dead: dead_t += dt; return
+ 	if lift_t > 0: _lift(dt); return
++	if not storm.is_empty(): _storming(dt); return
+ 	if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: p += ground_s.d      # what he stands on takes him along
+ 	safe = maxf(0, safe - dt); stun = maxf(0, stun - dt); dash_cd = maxf(0, dash_cd - dt); drop_t = maxf(0, drop_t - dt)
+ 	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); dbuf = 0.10 if i.dash_p else maxf(0, dbuf - dt); _hands(i, dt)
+@@ -367,20 +370,26 @@
+ 		return
+ 	var was := wind; wind += dt; if was < K.FULL and wind >= K.FULL: w.emit("wound", {"p": p})
+ 	if i.get("hit", false): return
+-	var full := clampf(wind / K.FULL, 0, 1); wind = -1; var to := _through() if full >= 1.0 and free_t > 0 else Vector2.ZERO
++	var full := clampf(wind / K.FULL, 0, 1); wind = -1; if full >= 1.0 and rage_ >= 100.0 and _storm(): return
++	if arm == "sabre" and not w.arms.away(): _begin("toss", _aim(st, 20.0)); return
++	if arm == "bell": _begin("quake" if ground else "meteor", Vector2(face, 0) if ground else Vector2(0, -1)); return
++	var to := _through() if full >= 1.0 and free_t > 0 else Vector2.ZERO
+ 	if to != Vector2.ZERO: _begin("break", to); return
+ 	_begin("heavy", _aim(st, 4.4)); power = full
+ func _hit(st: Vector2) -> void:
+ 	if wind >= 0: hit_buf = 0; return
+ 	var k := "air"; var d := _aim(st, T.H_REACH + 1.4)
+ 	if counter_t > 0: k = "counter"; d = _aim(Vector2.ZERO, 6.5)
++	elif arm == "needle": k = "lance"; d = _at_him()
+ 	elif a and a.boss: k = "grapple"
+ 	elif fling > 0: k = "sling"; d = _aim(Vector2.ZERO, K.STONE); d = v.normalized() if d == Vector2(face, 0) else d
+ 	elif a or line: k = "orbit"
+-	elif not ground and (st.y < -0.6 or st.length() < 0.3 and d.y < -0.8): k = "bounce"; d = Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)
++	elif arm != "bell" and not ground and (st.y < -0.6 or arm == "" and st.length() < 0.3 and d.y < -0.8): k = "bounce"; d = Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)
++	elif arm == "bell": k = "quake" if ground else "meteor"; d = Vector2(face, 0) if ground else Vector2(0, -1)
+ 	elif st.y > 0.6 and (ground or rise_ok): k = "rise"; d = Vector2(face * 0.45, 1.0).normalized()
++	elif arm == "sabre" and not ground: k = "scythe"
+ 	elif ground:
+-		k = "lash"; var was := id if hit_t >= 0 else last_id; var ok := hit_done if hit_t >= 0 else last_hit and last_t < K.GRACE
++		k = "lash" if arm != "sabre" else "reap"; var was := id if hit_t >= 0 else last_id; var ok := hit_done if hit_t >= 0 else last_hit and last_t < K.GRACE
+ 		if ok and K.A.has(was) and K.A[was].has("next"): k = K.A[was].next
+ 	if _may(k): hit_buf = 0; _begin(k, d)
+ func _begin(k: String, d: Vector2) -> void:
+@@ -393,6 +402,9 @@
+ 		"bounce": v.y = minf(v.y, -15.0); if absf(d.x) > 0.3: v.x = signf(d.x) * maxf(absf(v.x), 13.0)
+ 		"grapple": zip_t = T.ZIP_T; w.emit("zip", {"p": p, "to": a.p})
+ 		"sling": fling = 0; v = d * maxf(v.length(), T.ZIP); jumping = false      # he is the stone: straight at it
++		"whirl": if ground: v.x = face * 13.0
++		"meteor": v = Vector2(v.x * 0.35, 5.0); fell_from = p.y; a = null; jumping = false
++		"quake": if ground: v = Vector2(face * 6.0, 7.5); ground = false; jumping = false
+ 		"break": a = null; zip_t = 0; v = d * K.BREAK_V; ground = false; jumping = false; safe = maxf(safe, 0.45)
+ 	w.emit("swing", {"p": p, "d": d, "id": k, "n": serial})
+ ## where he means: the stick, or what is near (a thumb on glass cannot aim)
+@@ -409,7 +421,7 @@
+ func _strike(dt: float) -> void:
+ 	if hit_t < 0: return
+ 	var o := _d(); if id == "grapple" and zip_t > 0 and hit_t >= _up() - 0.01 and not hit_done and a and a.p.distance_to(p) > 2.2: return      # the thread pulls him in first
+-	hit_t += dt; var up := _up()
++	hit_t += dt; var up := _up(); if K.A[id].reach <= 0.0: _heave(up, dt); return
+ 	if hit_t > up and hit_t < up + o.f[1] * K.F:
+ 		for g in w.solids: if g.kind == "gate" and g.on and g.r.grow(T.H_REACH * 0.7).has_point(p): _smash(g)
+ 		for t in _all():
+@@ -433,13 +445,14 @@
+ 	k *= 1.0 + K.FLOW * flow; var dmg: float = o.dmg * k * lerpf(1.0, K.FULL_DMG, power); var stg: float = o.stg * lerpf(1.0, K.FULL_STG, power) * worn
+ 	var more := 1.0; if main and (o.has("heavy") or id == "grapple") and bank >= 20: var u := minf(bank, K.SPEND); spend(u); more += K.SPENT * u / K.SPEND      # what he saved goes into it
+ 	if id == "break": power = 1.0; more = 1.0 + K.BREAK_BANK * bank / 100.0; if bank > 0: spend(bank)
+-	var foe: bool = t.has("foe"); var o2 := {"id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": o.has("heavy"), "power": power, "dive": high - p.y, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}
++	var foe: bool = t.has("foe"); var o2 := {"id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": o.has("heavy"), "arm": o.has("arm"), "power": power, "dive": high - p.y, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}
+ 	if foe: w.puppets.struck(t.what, o2, hit_dir, q, t.part)
+ 	else: strike.call(t.what, o2, hit_dir, q)
+ 	if not main and not foe: if fresh: _feed("bolt"); feat("bolt")
+ 	if not main and not foe: return
+ 	if hit_t < 0: return
+-	hit_done = true; dash_ok = true; free_dash = true; high = p.y; _feed(o.fam)
++	if o.has("arm") and not hit_done: w.arms.used()
++	hit_done = true; dash_ok = true; free_dash = true; high = p.y; _feed(o.fam); rage(K.RAGE.blow * (1.0 + 0.1 * flow))
+ 	match id:
+ 		"bounce": v.y = T.POGO * maxf(0.6, 1.0 - 0.12 * bounces); v.x *= 0.9; bounces += 1; if boost > 0: v.y = boost; boost = 0; bounces = 0
+ 		"sling": v = Vector2(-signf(v.x) * 5.0, 14.0); dash_t = 0; if pull > 0.6: feat("sling")
+@@ -448,15 +461,61 @@
+ 		"cross": if ground: v.x = -face * 3.0
+ 		"counter": feat("counter"); if a == null: v = Vector2(-hit_dir.x * 3.0, maxf(v.y, 9.0)); ground = false
+ 		"heavy": if not ground and a == null: v.y = maxf(v.y, 6.0)
+-		"air": if a == null: v.y = maxf(v.y, K.LIFT[mini(lifts, 3)]); lifts += 1
++		"air", "scythe": if a == null: v.y = maxf(v.y, K.LIFT[mini(lifts, 3)]); lifts += 1
+ 	if id == "grapple": v = Vector2(v.x * 0.35, 13.5)
+ 	if v.y > 2.0: ground = false
+ ## something that takes skill, and every kind counts once: with enough of them he is UNBOUND
+ func feat(k: String) -> void:
++	if w.king: rage(K.RAGE.feat); return      # with the king there is one thing that fills and one that it is good for: THE STORM
+ 	if free_t > 0 or k in feats or not w.has("unbound") or not targets_on(): return
+ 	feats.append(k); w.emit("feat", {"k": k, "n": feats.size(), "p": p}); if feats.size() < K.FEATS: return
+ 	if free_cd > 0: feats.pop_back(); return
+ 	feats.clear(); free_t = K.FREE_T; free_dash = true; dash_ok = true; dash_cd = 0; w.emit("unbound", {"p": p})
++## what he does well makes him angry; it does not leak away
++func rage(k: float) -> void:
++	if not w.king or dead: return
++	var was := rage_; rage_ = minf(100.0, rage_ + k); if was < 100.0 and rage_ >= 100.0: w.emit("raging", {"p": p})
++## at the king, or whoever is near: where a needle goes
++func _at_him() -> Vector2:
++	var best := Vector2(face, 0); var bl := 32.0; var b = w.foe
++	if b and b.on and b.has_method("nailed"): for l in b.alive(): if l.out: var q: Vector2 = l.p; var d := q.distance_to(p); if d < bl and not w.blocked(p, q): bl = d; best = (q - p).normalized()
++	return best if bl < 32.0 else _aim(Vector2.ZERO, 20.0)
++## the blows that do not hit by themselves: they send something off, or the floor does it
++func _heave(up: float, dt: float) -> void:
++	if id == "meteor":
++		if hit_t < up: return
++		if not hit_done:
++			if not ground: v = Vector2(v.x, -42.0); fell_from = maxf(fell_from, p.y); if hit_t < up + 1.5: return
++			hit_done = true; hit_t = up + K.A.meteor.f[1] * K.F; _shake(maxf(0.0, fell_from - p.y))
++	elif not hit_done and hit_t >= up and (id != "quake" or ground or hit_t > up + 0.5):
++		hit_done = true; match id:
++			"toss": if arm == "sabre": w.arms.throw_sabre(hit_dir)
++			"lance": if arm == "needle": w.arms.throw_needle(hit_dir)
++			"quake": hit_t = maxf(hit_t, up + K.A.quake.f[1] * K.F); _shake(0.0)
++	if hit_t > _whole() and (hit_done or id != "quake"): _end()
++func _shake(fall: float) -> void: w.arms.used(); _feed("quake"); w.arms.quake(p - Vector2(0, T.HY), fall); dash_ok = true
++## THE STORM: a line through everybody he can see, the nearest first, the king last
++func _storm() -> bool:
++	var who := []; var pts := [p]; var left: Array = w.puppets.alive().filter(func(q): return q.st != "come" and q.p.distance_to(p) < K.STORM_FAR); var at := p
++	while not left.is_empty() and who.size() < K.STORM_MOST:
++		left.sort_custom(func(m, n): return m.p.distance_squared_to(at) < n.p.distance_squared_to(at)); var q = left.pop_front(); if w.blocked(at, q.p): continue
++		who.append(q); at = q.p; pts.append(at)
++	var b = w.foe; if b and b.on and b.has_method("nailed"):
++		var best = null; for l in b.alive(): if l.out and (best == null or l.p.distance_to(at) < best.p.distance_to(at)): best = l
++		if best and best.p.distance_to(at) < K.STORM_FAR + 5.0: who.append(best); at = Vector2(best.p.x, best.high() + 1.7); pts.append(at)
++	if who.is_empty(): return false
++	var side := signf(at.x - pts[-2].x + 0.01 * face); var out := at + Vector2(side * 2.6, 0.4); if not w.blocked(at, out): at = out; pts.append(at)
++	_calm_hands(); rage_ = 0.0; storm = {"pts": pts, "who": who, "k": 0, "t": 0.0, "n": who.size()}; a = null; _off(); zip_t = 0; dash_t = 0; ground = false; jumping = false; v = Vector2.ZERO; w.emit("storm_go", {"p": p, "pts": pts, "n": who.size()}); return true
++func _calm_hands() -> void: _end(); wind = -1; held = 0; hit_buf = 0
++func _storming(dt: float) -> void:
++	var s := storm; s.t += dt; safe = 0.8; var k: int = s.k; var pts: Array = s.pts
++	if k < pts.size() - 1:
++		var from: Vector2 = pts[k]; var to: Vector2 = pts[k + 1]; var need := maxf(K.STORM_LEG, from.distance_to(to) / K.STORM_V); face = signf(to.x - from.x) if absf(to.x - from.x) > 0.1 else face; p = from.lerp(to, minf(1.0, s.t / need)); if s.t < need: return
++		s.k += 1; s.t = 0.0; w.emit("storm_cut", {"p": to, "from": from, "k": k, "last": s.k == pts.size() - 1}); return
++	if s.t < K.STORM_END: return
++	storm = {}; v = Vector2(face * 3.0, 9.0); dash_ok = true; w.emit("storm_end", {"p": p, "n": s.n, "pts": pts})
++	for q in s.who: if q is RefCounted and q.has_method("up"): if q.up(): w.puppets.blown(q, Vector2(face, 0.6).normalized())
++	for q in s.who: if q.has_method("high") and w.foe.on and not q.cut: w.foe.damage(q, K.STORM_DMG, "storm", Vector2(q.p.x, q.high() + 1.6), true, Vector2(face, 0), {"id": "storm", "stop": 0.0}); if w.foe.on: w.foe.shove(K.STORM_STG)
+ func _bind(why: String) -> void: free_t = 0.0; free_cd = K.FREE_REST; w.emit("bound", {"p": p, "why": why})
+ ## the way right through the beast, or nothing: too far, or something between
+ func _through() -> Vector2:
+@@ -485,7 +544,7 @@
+ 	if parry_t > 0 and why in K.GUARDED: _guard(from, why); return false
+ 	hearts -= 0 if numb else 1; safe = T.SAFE_T; if free_t > 0: w.emit("bound", {"p": p, "why": "hurt"})
+ 	_calm(); feats.pop_back(); tbuf = 0; if a: a.cool = 0.3
+-	a = null; zip_t = 0; stole = false; _off(); bank *= 0.5
++	a = null; zip_t = 0; stole = false; _off(); bank *= 0.5; rage_ = maxf(0.0, rage_ - K.RAGE_HURT)
+ 	var soft: bool = w.j != null and not targets_on(); var side := signf(p.x - from.x) if absf(p.x - from.x) > 0.01 else -face; v = Vector2(side * 3.5, 7.0) if soft else Vector2(side * 9.0, 11.0); stun = 0.15 if soft else 0.22;      # on the way he stumbles, in the fight he is thrown
+ 	ground = false; dash_ok = true; w.emit("hurt", {"p": p, "why": why, "left": hearts})
+ 	if hearts <= 0: die(why)
+diff -ruN sim/player.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/player.gd.uid
+--- sim/player.gd.uid	2026-12-26 12:02:54.218143935 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/player.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://btuyqocntdcrb
+diff -ruN sim/puppets.gd /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/puppets.gd
+--- sim/puppets.gd	2026-12-27 15:05:06.108856434 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/puppets.gd	2026-12-27 15:04:37.454985715 +0000
+@@ -13,13 +13,15 @@
+ 	[-297.0, -241.0, -44.0, [["sword", -270.0], ["sword", -262.0], ["drop", -256.0], ["sword", -248.0]]], [-43.0, 6.0, -60.0, [["sword", -22.0], ["sword", -14.0], ["drop", -10.0]]]]
+ const FIRST := [134.0, 160.0, 4.0, [["sword", 145.0], ["drop", 153.0]]]      # only for who goes straight to the king and has never met one
+ class Puppet:
+-	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false      # y: the floor under it; g: its place on the way
++	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var weak := false; var done := false      # y: the floor under it; g: its place on the way
+ 	func rect() -> Rect2: return Rect2(p - HALF, HALF * 2)
+ 	func rope() -> Rect2: return Rect2(p.x - 0.3, p.y + HALF.y + 0.25, 0.6, 2.6)
+ 	func up() -> bool: return st not in ["fly", "gone", "limp"]      # it still is one of them
+ var w; var list: Array = []; var groups: Array = []; var beat := 0.0; var count := 0; var felled := 0; var row := 0; var row_t := 0.0; var on := true
+ func build(first := false) -> void:
+ 	groups.clear(); list.clear(); for q in WAY + ([FIRST] if first else []): groups.append({"q": q, "awake": false, "done": false})
++## THE STORM: nobody moves
++func still() -> void: for q in list: q.pp = q.p
+ func clear() -> void: list.clear(); beat = 0.0; row = 0
+ ## he starts again from x: everybody who waits beyond it is there again
+ func again(x: float) -> void:
+@@ -38,15 +40,19 @@
+ func struck(q: Puppet, o: Dictionary, dir: Vector2, at: Vector2, part: String) -> void:
+ 	if not q.up(): return
+ 	if part == "rope": _fell(q, "string", at); q.st = "limp"; q.v = Vector2(dir.x * 3.0, 0); return
+-	q.hp -= o.dmg; q.hurt_t = 0.18; w.emit("pup_hit", {"p": at, "d": dir, "dmg": o.dmg, "heavy": o.heavy, "why": o.id, "stop": o.stop, "last": q.hp <= 0 or o.heavy})
+-	if q.hp > 0 and not o.heavy: q.st = "hurt"; q.t = 0.0; q.v = Vector2(signf(dir.x if absf(dir.x) > 0.2 else q.p.x - w.me.p.x) * N.back, 0); return
++	q.hp -= o.dmg; q.hurt_t = 0.18; w.emit("pup_hit", {"p": at, "d": dir, "dmg": o.dmg, "heavy": o.heavy, "why": o.id, "stop": o.stop, "last": q.hp <= 0 or o.heavy or o.get("arm", false) or q.weak})
++	if o.get("arm", false) and not o.heavy: _fell(q, "cut", at); q.done = true; w.emit("pup_break", {"p": q.p, "v": dir * 14.0, "half": true}); return      # a sabre does not push them away
++	if q.hp > 0 and not o.heavy and not q.weak: q.st = "hurt"; q.t = 0.0; q.v = Vector2(signf(dir.x if absf(dir.x) > 0.2 else q.p.x - w.me.p.x) * N.back, 0); return
+ 	_throw(q, dir, at)
++## thrown off by the floor or the storm: away, high, and it takes others with it
++func blown(q: Puppet, dir: Vector2) -> void: _throw(q, dir, q.p); q.v = Vector2(dir.x * 15.0, dir.y * 22.0); q.to = null
+ func _throw(q: Puppet, dir: Vector2, at: Vector2) -> void:
+ 	_fell(q, "blow", at); q.st = "fly"; q.t = 0.0; var side := signf(dir.x) if absf(dir.x) > 0.2 else signf(q.p.x - w.me.p.x + 0.01); q.v = Vector2(side * N.fly, N.fly_up); q.to = null
+ 	var b = w.foe; if b == null or not b.on or not b.has_method("bowled"): return
+ 	var best := float(N.far); for l in b.alive(): if l.out: var d: float = l.p.distance_to(q.p) - 6.0 * float((l.p.x - q.p.x) * side > 0); if d < best: best = d; q.to = l
+ func _fell(q: Puppet, why: String, at: Vector2) -> void:
+-	q.st = "gone"; felled += 1; row = row + 1 if row_t > 0 else 1; row_t = 2.5; q.t = 0.0; q.to = null; if w.me: w.me.save_up(N.bank, "puppet")
++	q.st = "gone"; felled += 1; row = row + 1 if row_t > 0 else 1; row_t = 2.5; q.t = 0.0; q.to = null; if w.me: w.me.save_up(N.bank, "puppet"); w.me.rage(7.0 if not q.weak else 4.0)
++	if why not in ["press", "king"] and not q.weak: w.arms.leave(q.kind, q.p, q.y)
+ 	w.emit("pup_down", {"p": q.p, "at": at, "why": why, "row": row}); var g = q.g; if g == null or list.any(func(z): return z.g == g and z.up()): return
+ 	g.done = true; var more: bool = w.me and w.me.hearts < w.me.most and not w.me.dead; if more: w.me.hearts += 1
+ 	w.emit("cleared", {"p": q.p, "heart": more})
+@@ -84,7 +90,7 @@
+ 			else:
+ 				q.v.x = clampf(dx * 2.5, -N.walk * 1.7, N.walk * 1.7); q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1); if absf(dx) < 1.4 and pl.p.y < q.p.y and q.t > 0.5 and _may(): _tell(q)
+ 		"tell":
+-			q.v = Vector2.ZERO; var need := tell_of(q)
++			q.v = Vector2.ZERO; var need := tell_of(q)      # it can be seen all that time
+ 			if q.kind == "drop":
+ 				if q.t < need * N.lock: q.tx = clampf(pl.p.x + pl.v.x * 0.08, q.x0, q.x1); q.p.x = move_toward(q.p.x, q.tx, 14.0 * dt)
+ 				elif not q.lock: q.lock = true; w.emit("pup_lock", {"p": Vector2(q.p.x, q.y)})
+diff -ruN sim/puppets.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/puppets.gd.uid
+--- sim/puppets.gd.uid	2026-12-27 13:33:09.840451495 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/puppets.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://cnv3yqncgs37t
+diff -ruN sim/race.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/race.gd.uid
+--- sim/race.gd.uid	2026-12-26 13:55:54.765539047 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/race.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://rgmgtiggyoh3
+diff -ruN sim/runner.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/runner.gd.uid
+--- sim/runner.gd.uid	2026-12-26 13:55:54.767150538 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/runner.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://quh3dq3rp3ti
+diff -ruN sim/tally.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/tally.gd.uid
+--- sim/tally.gd.uid	2026-12-27 05:33:01.322881178 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/tally.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://bvooskhb3wie0
+diff -ruN sim/ties.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/ties.gd.uid
+--- sim/ties.gd.uid	2026-12-26 21:58:26.483557551 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/ties.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://c3gh8yaq3c2e4
+diff -ruN sim/track.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/track.gd.uid
+--- sim/track.gd.uid	2026-12-26 13:55:54.768722543 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/track.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://d388kbncnf6lr
+diff -ruN sim/tracks.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/tracks.gd.uid
+--- sim/tracks.gd.uid	2026-12-26 13:55:54.769173301 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/tracks.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://bew54jtbseu3i
+diff -ruN sim/tune.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/tune.gd.uid
+--- sim/tune.gd.uid	2026-12-26 12:02:54.220017081 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/tune.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://q6nu1sldoxma
+diff -ruN sim/world.gd /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/world.gd
+--- sim/world.gd	2026-12-27 15:05:06.109827130 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/world.gd	2026-12-27 15:04:37.455153938 +0000
+@@ -1,7 +1,7 @@
+ extends RefCounted
+ # The place: solids (boxes), anchors, gates, checkpoints. Render-free. Everything that happens is put on `events`; the picture and the sounds only read it.
+ const T := preload("res://sim/tune.gd")
+-const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd")
++const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd"); const Arms := preload("res://sim/arms.gd")
+ class Solid:
+ 	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO; var deck := false; var hid := false      # d: how far it moved in the last step; deck: the top of something that lies about
+ class Anchor:
+@@ -21,12 +21,12 @@
+ var j: Journey = null; var me = null      # the journey to the beast, and who is on it
+ var ARENA := Rect2(172, 4, 46, 17); var king := false      # king: the hall of THE PUPPET KING, higher, with two rows of rings (before build)
+ var ties := Ties.new()          # threads between two things, and the things (sim/ties.gd)
+-var puppets := Puppets.new(); var foe = null; var ease := 1      # his small ones; the boss; how hard he wants it: 0 CALM, 1 FAIR, 2 FIERCE
++var arms := Arms.new(); var puppets := Puppets.new(); var foe = null; var ease := 1      # his small ones; the boss; how hard he wants it: 0 CALM, 1 FAIR, 2 FIERCE
+ var gear: Gear = null           # the great gear of the hall
+ ## what is switched off, to compare one version with another (--off=parts,over ... or tests): parts finish over gear unbound bank ties rail adapt
+ var off := {}
+ func has(what: String) -> bool: return not off.has(what)
+-func _init() -> void: ties.w = self; puppets.w = self
++func _init() -> void: ties.w = self; puppets.w = self; arms.w = self
+ 
+ func emit(type: String, d := {}) -> void: d["type"] = type; d["t"] = time; events.append(d)
+ func box(x0: float, x1: float, y0: float, y1: float, kind := "solid") -> Solid:
+@@ -45,7 +45,7 @@
+ func hall() -> int: return checks.size() - 1
+ ## he starts again from place k
+ func again(k: int) -> void:
+-	puppets.again(checks[k].x); if j: j.again(k)
++	arms.clear(); puppets.again(checks[k].x); if j: j.again(k)
+ func low(x: float) -> float: return j.low(x) if j else kill_y
+ func _lesson() -> void:
+ 	# the way in: each piece asks for one thing, and nothing is explained that can be shown
+@@ -107,7 +107,9 @@
+ func tick(dt: float) -> void:
+ 	time += dt; if j and me: j.tick(dt, me)
+ 	if not trap.is_empty(): trap.t -= dt; if trap.t <= 0: emit("trap_gone", {"p": Vector2(trap.x, trap.y)}); trap = {}
+-	puppets.tick(dt); ties.tick(dt); if gear: gear.tick(dt)
++	if me == null or me.storm.is_empty(): puppets.tick(dt); arms.tick(dt)
++	else: puppets.still()
++	ties.tick(dt); if gear: gear.tick(dt)
+ 	for a in anchors: a.cool = maxf(0.0, a.cool - dt)
+ 	for i in range(fires.size() - 1, -1, -1): fires[i].t -= dt; if fires[i].t <= 0.0: fires.remove_at(i)
+ 	for s in solids:
+diff -ruN sim/world.gd.uid /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/world.gd.uid
+--- sim/world.gd.uid	2026-12-26 12:02:54.221669023 +0000
++++ /tmp/claude-0/s/235420875214/scratchpad/undo/after/sim/world.gd.uid	1970-01-01 00:00:00.000000000 +0000
+@@ -1 +0,0 @@
+-uid://b1q0spoiw10dt
+--- /dev/null	2026-12-27 03:41:53.091423261 +0000
++++ tests/arms.gd	2026-12-27 15:02:47.619137116 +0000
+@@ -0,0 +1,47 @@
++extends SceneTree
++# godot --headless --path . -s tests/arms.gd   : what he takes from them (sabre, bell, needle), THE STORM, and what the king pours over him
++const T := preload("res://sim/tune.gd"); const World := preload("res://sim/world.gd"); const Player := preload("res://sim/player.gd"); const King := preload("res://sim/king.gd")
++var fails := 0; var n := 0; var seen := []; var w; var p; var b
++func ok(c: bool, s: String) -> void: n += 1; fails += int(not c); print(("ok   " if c else "FAIL ") + s)
++func press(o := {}) -> Dictionary: var i := {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}; i.merge(o, true); return i
++func way(at := Vector2(-530, -36), ease := 1) -> void:
++	w = World.new(); w.king = true; w.ease = ease; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(0); p.spawn(at); p.safe = 0.0; seen = []
++func hall() -> void:
++	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(Vector2(208, 4)); b.wake(); run(b.n("roar") + 0.05); p.safe = 0.0; seen = []
++func run(s: float, o := {}, stop := "") -> bool:
++	var u := 0.0
++	while u < s:
++		p.tick(press(o), T.DT); b.tick(T.DT); w.tick(T.DT); u += T.DT; for k in ["jump_p", "thread_p", "dash_p", "hit_p"]: o.erase(k)
++		var ev = w.events; w.events = []; for e in ev: seen.append(e)
++		if stop != "" and ev.any(func(e): return e.type == stop): return true
++	return stop == ""
++func got(k: String) -> int: return seen.filter(func(e): return e.type == k).size()
++func hurts(why: String) -> int: return seen.filter(func(e): return e.type == "hurt" and e.why == why).size()
++func one(kind := "sword", dx := 4.0) -> Object: w.puppets.groups.clear(); w.puppets.list.clear(); var q = w.puppets.put(kind, p.p.x + dx, p.p.y - T.HY, p.p.x - 30, p.p.x + 30); q.t = 1.0; return q
++func _init() -> void:
++	# --- the sabre
++	way(); var q = one("sword", 2.0); q.t = -9; w.puppets.struck(q, {"id": "lash", "dmg": 99.0, "heavy": false, "stop": 0.0}, Vector2(1, 0), q.p, "body"); run(0.7); ok(got("arm_take") == 1, "who falls leaves his sabre, and it comes his way"); ok(p.arm == "sabre" and p.uses == 9, "whoever walks over it has it")
++	way(); p.arm = "sabre"; p.uses = 9; q = one("sword", 3.4); q.t = -9; var r = w.puppets.put("sword", p.p.x - 3.4, -36, p.p.x - 30, p.p.x + 30); r.t = -9; run(0.3, {"hit_p": true}); ok(got("pup_down") == 2, "one cut, in front of him and behind him"); ok(p.uses == 8, "and it costs one of its uses"); ok(seen.any(func(e): return e.type == "swing" and e.id == "reap"), "HIT is the REAP")
++	way(); p.arm = "sabre"; p.uses = 9; for i in 3: q = one("sword", 2.5); q.t = -9; run(0.30, {"hit_p": true})
++	ok(seen.any(func(e): return e.type == "swing" and e.id == "whirl"), "the third in a row is the whirl")
++	way(); p.arm = "sabre"; p.uses = 1; q = one("sword", 2.5); q.t = -9; run(0.3, {"hit_p": true}); ok(p.arm == "" and got("arm_break") == 1, "worn out it breaks")
++	way(); p.arm = "sabre"; p.uses = 9; q = one("sword", 9.0); q.t = -9; r = w.puppets.put("sword", p.p.x + 12.0, -36, p.p.x - 30, p.p.x + 30); r.t = -9; run(0.75, {"hit": true, "hit_p": true}); run(1.6); ok(got("arm_throw") == 1 and got("pup_down") == 2, "held: thrown, it goes through both (%d)" % got("pup_down")); ok(p.arm == "sabre" and p.uses == 7 and got("arm_back") == 1, "and comes back into his hand")
++	# --- the bell
++	way(); p.arm = "bell"; p.uses = 4; q = one("sword", 3.0); q.t = -9; r = w.puppets.put("sword", p.p.x - 4.0, -36, p.p.x - 30, p.p.x + 30); r.t = -9; run(0.8, {"hit_p": true}); ok(got("quake") == 1 and got("pup_down") == 2 and p.uses == 3, "the bell on the floor: they fly on both sides")
++	way(); p.arm = "bell"; p.uses = 4; run(0.3, {"jump": true, "jump_p": true}); run(0.9, {"hit_p": true}); var e0 = seen.filter(func(e): return e.type == "quake"); ok(e0.size() == 1 and e0[0].fall > 1.5 and p.ground, "in the air he comes down with it, the higher the wider (%.1f)" % (e0[0].fall if e0.size() else -1.0))
++	# --- the needle
++	hall(); b.go("think"); b.t = -9; p.arm = "needle"; p.uses = 1; var rope: float = b.hp; run(0.6, {"hit_p": true}); ok(got("nailed") == 1 and b.st == "stuck" and b.open(), "the needle nails his hand down: open"); ok(p.arm == "" and b.hp < rope - 20, "it is gone, and it hurt")
++	hall(); b.skip(1); b.wake(); run(b.n("roar") + 0.05); b.tell("needle", b.hands()[0]); p.p.x = 180; run(3.0, {}, "arm_stand"); ok(w.arms.loose().size() == 1 and w.arms.list[0].k == "needle", "one of his needles stays in the floor")
++	# --- THE STORM
++	hall(); b.go("think"); b.t = -9; w.puppets.clear(); for i in 4: q = w.puppets.put("sword", p.p.x + [4, 7, -5, -8][i], 4, 173, 243); q.t = -9
++	p.rage_ = 100.0; run(0.75, {"hit": true, "hit_p": true}); run(0.05); ok(got("storm_go") == 1 and p.rage_ == 0.0, "full of rage, HIT held: THE STORM"); var x0 = b.cur.p; var t0: float = b.t; run(0.1); ok(b.t == t0, "the world stands still"); rope = b.hp; run(1.6); ok(got("storm_end") == 1 and got("pup_down") == 4, "everybody goes at once (%d)" % got("pup_down")); ok(b.hp < rope - 60, "and the king's rope feels it (%.0f)" % (rope - b.hp)); ok(p.hearts == p.most and p.storm.is_empty(), "nothing touches him")
++	hall(); w.puppets.clear(); p.p.x = 178.0; b.go("think"); b.t = -9; for l in b.limbs: l.p.x = 235.0
++	way(); w.puppets.groups.clear(); w.puppets.clear(); p.rage_ = 100.0; run(0.75, {"hit": true, "hit_p": true}); run(0.1); ok(got("storm_go") == 0 and p.rage_ == 100.0, "with nobody there it is not spent")
++	hall(); p.rage_ = 50.0; p.hurt(p.p + Vector2(1, 0), "slam"); ok(p.rage_ == 30.0, "being hurt costs rage")
++	# --- a cut rope
++	hall(); b.limbs[0].hp = 1.0; b.go("stuck", 0); b.damage(b.limbs[0], 5.0, "lash", p.p, false, Vector2(1, 0), {}); run(3.0, {}, "horde"); ok(got("horde") == 1 and w.puppets.alive().size() == 3, "a rope is cut: he pours them over him"); ok(w.arms.loose().size() == 1, "and a sabre falls with them")
++	for i in 40:
++		for z in w.puppets.alive(): if z.st != "come": w.puppets._throw(z, Vector2(1, 0), z.p)
++		run(0.15)
++	ok(got("horde_over") == 1 and got("pup_down") == 6, "two waves, then he goes on (%d)" % got("pup_down")); hall(); b.limbs[0].hp = 1.0; b.go("stuck", 0); b.damage(b.limbs[0], 5.0, "lash", p.p, false, Vector2(1, 0), {}); p.numb = true; run(18.0, {}, "horde_over"); ok(got("horde_over") == 1, "and it ends by itself")
++	print("arms: %d of %d passed" % [n - fails, n]); quit(1 if fails else 0)

@@ -21,6 +21,7 @@ func _init() -> void:
 			if p.ground: for k in w.checks.size(): if p.p.x > w.checks[k].x and k > p.check: sum[p.check] = sum.get(p.check, 0.0) + t - from; from = t; p.check = k
 			if p.dead and p.dead_t > T.RETRY: fell[p.check] = fell.get(p.check, 0) + 1; log.append("%.0f,%.0f" % [p.p.x, p.p.y]); w.again(p.check); p.spawn(w.checks[p.check]); hist.clear(); if log.size() > 40: break
 		if p.p.x >= 176: done += 1; total.append(snappedf(t, 0.1))
+		if p.p.x < 176: print("     puppets ", w.puppets.list.map(func(z): return [z.kind, z.st, snappedf(z.t, 0.1), snappedf(z.p.x, 0.1), snappedf(z.p.y, 0.1)]), " beat ", w.puppets.beat, " safe ", p.safe, " alone ", p.alone, " hit_t ", p.hit_t)
 		if runs == 1 or p.p.x < 176: print("  run %d: %.1f s, stands at %.0f,%.0f, fell %d %s" % [r, t, p.p.x, p.p.y, log.size(), str(log.slice(0, 12))])
 	total.sort(); print("  falls caught: %d" % held_n); print("late %.2f: %d of %d arrive, %s s; longest without a press %.1f s; hurt by %s" % [late, done, runs, str(total), longest, str(why)])
 	for k in NAMES.size() - 1: print("  %-28s %5.1f s   lost %d" % [NAMES[k], sum.get(k, 0.0) / runs, fell.get(k, 0)])

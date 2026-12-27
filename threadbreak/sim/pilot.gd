@@ -26,7 +26,7 @@ func _edge(i: Dictionary) -> Dictionary:
 	for k in ["jump", "thread", "dash", "hit"]: i[k + "_p"] = i[k] and not last.get(k, false)
 	last = i; return i
 func _run(i: Dictionary) -> void:
-	var p: Vector2 = pl.p; i.x = 1.0
+	var p: Vector2 = pl.p; i.x = 1.0; if _meet(i, 9.0): i.jump = hop > 0; return
 	if w.j and _way(i, p): return
 	if pl.ground:
 		var front: float = w.floor_under(p.x + pl.v.x * 0.07 + 0.5, p.y - T.HY + 0.6)
@@ -44,6 +44,31 @@ func _run(i: Dictionary) -> void:
 		i.thread = true; var n: Vector2 = p - pl.a.p; if pl.v.length() < 1.5: slackt += T.DT; if slackt > (0.4 if pl.a.p.x > 60 else 0.8): slackt = 0; i.dash = true      # hangs against a wall: slingshot up
 		if n.x > 0 and atan2(n.x, -n.y) > 0.72 and pl.v.x > 2: i.thread = false
 	elif not pl.ground and pl.aim and pl.aim.p.x > p.x - 1.0 and pl.v.y < 6 and (w.floor_under(p.x + 3.0, p.y) < p.y - 7 or p.y < pl.stood - 0.5): i.thread = true
+## one of the king's small puppets is near: out of what comes, then at it. react late like for everything else
+var pup_t := 0.0; var pup_st := ""
+func _meet(i: Dictionary, far: float) -> bool:
+	var p: Vector2 = pl.p; var q = null; for z in w.puppets.alive(): if z.st != "come" and absf(z.p.y - p.y) < 7.5 and absf(z.p.x - p.x) < far and (q == null or absf(z.p.x - p.x) < absf(q.p.x - p.x)): q = z
+	if q == null: return false
+	if pl.a:
+		if b and b.on and absf(q.p.x - p.x) < 7.0 and not w.puppets.busy(): i.x = signf(q.p.x - p.x); return true      # down to them
+		return false
+	for z in w.puppets.list: if z.st in ["tell", "cut", "fall"]: q = z
+	var key := "%d%s" % [q.id, q.st]; pup_t = pup_t + T.DT if key == pup_st else 0.0; pup_st = key; var d: float = q.p.x - p.x; var seen_: bool = pup_t > react; i.x = 0.0
+	if q.kind == "drop" and q.st in ["tell", "fall"] and seen_:
+		if absf(d) < 2.4: i.x = -signf(d) if absf(d) > 0.1 else -1.0
+		return true
+	if q.st == "cut" and d * q.face < 0:
+		if style in ["ground", "mix"]: i.hit = absf(d) < 1.15 + 0.4 + w.puppets.N.cut_v * 0.085 and pl.alone > K.FRESH and not last.get("hit", false)
+		elif pl.ground: hop = 0.3
+		return true
+	if q.kind == "drop" and q.st in ["wait", "come", "lift", "hurt"] and q.p.y - p.y > 2.0:
+		if style in ["air", "thread"] and pl.ground and cd <= 0 and absf(d) < 2.5: hop = 0.3; cd = 0.8
+		if absf(d) > 0.6: i.x = signf(d) * 0.6
+		if pl._near(q.rect()).distance_to(p) < 2.2 and (pl.hit_t < 0 or pl.hit_done): i.y = 1.0; i.hit = not last.get("hit", false)
+		return true
+	if absf(d) > 2.3: i.x = signf(d)
+	if absf(d) < 2.9 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)
+	return true
 ## the places of the journey that ask for more than running and swinging; false = the old rules do
 var rings := false               # takes the short way up between the wheels
 func _way(i: Dictionary, p: Vector2) -> bool:

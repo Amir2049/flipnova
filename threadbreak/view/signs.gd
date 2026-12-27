@@ -41,7 +41,8 @@ static func coming(b, pl) -> Array:
 	return [INF, Vector2.ZERO]
 ## true in the moment the ring begins to close (the ear gets it too)
 func tick(dt: float, time: float, b, pl, w, hand: Vector3, tone: Color) -> bool:
-	var c := coming(b, pl) if b.on and b.hp > 0 and not pl.dead else [INF, Vector2.ZERO]; var on: bool = c[0] < LEAD and c[0] > -0.02; var born := on and not was; was = on
+	var c := coming(b, pl) if b.on and b.hp > 0 and not pl.dead else [INF, Vector2.ZERO]; var z: Array = w.puppets.coming(pl) if not pl.dead else [INF, Vector2.ZERO]; if z[0] < c[0]: c = z
+	var on: bool = c[0] < LEAD and c[0] > -0.02; var born := on and not was; was = on
 	star.visible = on; ring.visible = on
 	if on:
 		var u: float = clampf(c[0] / LEAD, 0, 1); var at := Vector3(c[1].x, c[1].y, 2.2); var hot: bool = c[0] < K.PARRY; star.position = at; star.rotation.z = time * 1.5; star.scale = Vector3.ONE * (1.5 if hot else 0.75 + 0.35 * (1 - u)); ring.position = at; ring.scale = Vector3.ONE * (0.8 + 2.6 * u); sm.albedo_color = Color.WHITE if hot else GOLD; rm.albedo_color = GOLD * (0.55 + 0.45 * (1 - u))

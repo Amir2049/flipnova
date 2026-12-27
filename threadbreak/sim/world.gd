@@ -1,7 +1,7 @@
 extends RefCounted
 # The place: solids (boxes), anchors, gates, checkpoints. Render-free. Everything that happens is put on `events`; the picture and the sounds only read it.
 const T := preload("res://sim/tune.gd")
-const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd")
+const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd")
 class Solid:
 	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO; var deck := false; var hid := false      # d: how far it moved in the last step; deck: the top of something that lies about
 class Anchor:
@@ -21,11 +21,12 @@ var step := T.STEP; var coyote := T.COYOTE      # how kind an edge is: the way i
 var j: Journey = null; var me = null      # the journey to the beast, and who is on it
 var ARENA := Rect2(172, 4, 46, 17); var king := false      # king: the hall of THE PUPPET KING, higher, with two rows of rings (before build)
 var ties := Ties.new()          # threads between two things, and the things (sim/ties.gd)
+var puppets := Puppets.new(); var foe = null; var ease := 1      # his small ones; the boss; how hard he wants it: 0 CALM, 1 FAIR, 2 FIERCE
 var gear: Gear = null           # the great gear of the hall
 ## what is switched off, to compare one version with another (--off=parts,over ... or tests): parts finish over gear unbound bank ties rail adapt
 var off := {}
 func has(what: String) -> bool: return not off.has(what)
-func _init() -> void: ties.w = self
+func _init() -> void: ties.w = self; puppets.w = self
 
 func emit(type: String, d := {}) -> void: d["type"] = type; d["t"] = time; events.append(d)
 func box(x0: float, x1: float, y0: float, y1: float, kind := "solid") -> Solid:
@@ -40,9 +41,11 @@ func build(lesson := false) -> void:
 	if lesson: _lesson()
 	else: j = Journey.new(); j.w = self; j.build()
 	_arena(); if j: j.again(0)
+	if j and king: puppets.build()
 func hall() -> int: return checks.size() - 1
 ## he starts again from place k
-func again(k: int) -> void: if j: j.again(k)
+func again(k: int) -> void:
+	puppets.again(checks[k].x); if j: j.again(k)
 func low(x: float) -> float: return j.low(x) if j else kill_y
 func _lesson() -> void:
 	# the way in: each piece asks for one thing, and nothing is explained that can be shown
@@ -104,7 +107,7 @@ static func crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
 func tick(dt: float) -> void:
 	time += dt; if j and me: j.tick(dt, me)
 	if not trap.is_empty(): trap.t -= dt; if trap.t <= 0: emit("trap_gone", {"p": Vector2(trap.x, trap.y)}); trap = {}
-	ties.tick(dt); if gear: gear.tick(dt)
+	puppets.tick(dt); ties.tick(dt); if gear: gear.tick(dt)
 	for a in anchors: a.cool = maxf(0.0, a.cool - dt)
 	for i in range(fires.size() - 1, -1, -1): fires[i].t -= dt; if fires[i].t <= 0.0: fires.remove_at(i)
 	for s in solids:
