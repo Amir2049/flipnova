@@ -3,7 +3,7 @@ extends Node3D
 const Kit := preload("res://view/kit.gd")
 var root := Node3D.new(); var body := Node3D.new(); var wheels := []; var eye_m: StandardMaterial3D; var core_m: StandardMaterial3D; var grill_m: StandardMaterial3D; var hull: ShaderMaterial; var core: MeshInstance3D; var lamp := OmniLight3D.new(); var warn: MeshInstance3D; var warn_m: StandardMaterial3D
 var deep := 0.0; var size := 1.0      # the journey shows it on other rails and far away
-var turn := PI; var roll := 0.0; var pitch := 0.0; var lift := 0.0; var kick := Vector2.ZERO; var gone := 0.0; var place; var wave_n := []; var bolt_n := []; var shake := 0.0; var lamps: StandardMaterial3D
+var turn := PI; var roll := 0.0; var pitch := 0.0; var lift := 0.0; var kick := Vector2.ZERO; var gone := 0.0; var place; var shots := preload("res://view/shots.gd").new(); var shake := 0.0; var lamps: StandardMaterial3D
 var plate: ShaderMaterial; var vein: StandardMaterial3D; var armour := []; var dark_n: MeshInstance3D; var ride := 0.0; var ride_v := 0.0; var was_vx := 0.0; var power := 1.0; var heat := 0.0; var tip: StandardMaterial3D; var beam: MeshInstance3D; var torn := 0
 const MODEL := preload("res://models/beast.glb")      # sculpted by tools/blender/beast.py
 var head := Node3D.new(); var chin := Node3D.new(); var nod := 0.0; var gape := 0.0; var glare: Array = []; var tail := []; var tail_n := []; var mane: ShaderMaterial; var mane_n: MeshInstance3D; var mane_k := 0.0; var ember: StandardMaterial3D; var nostril: StandardMaterial3D; var bed: MeshInstance3D; var mats := {}
@@ -12,7 +12,7 @@ func _take(src: Node, what: String, into: Node3D, at := Vector3.ZERO, turned := 
 	for i in o.mesh.get_surface_count(): var k := o.mesh.surface_get_material(i).resource_name.get_slice(".", 0); n.set_surface_override_material(i, mats.get(k, mats.dark))
 	return n
 func setup(p) -> void:
-	place = p; add_child(root); root.add_child(body); var src := MODEL.instantiate()
+	place = p; shots.place = p; add_child(shots); add_child(root); root.add_child(body); var src := MODEL.instantiate()
 	hull = p.metal(Color("23262D"), {"local": true, "panel": 0.0, "rusty": 0.10, "worn": 0.65, "rough": 0.42, "metal": 0.55, "bare": Color("8E999F"), "relief": 0.6, "chip": 0.2}); plate = p.metal(Color("5C0E12"), {"local": true, "panel": 0.0, "rusty": 0.06, "worn": 0.70, "rough": 0.26, "metal": 0.45, "bare": Color("C48A4A"), "relief": 0.5, "chip": 0.12})
 	tip = StandardMaterial3D.new(); tip.albedo_color = Color("241A17"); tip.roughness = 0.35; tip.emission_enabled = true; tip.emission_energy_multiplier = 0.0; nostril = Kit.lamp(Color(1.0, 0.36, 0.08), 1.5); ember = Kit.lamp(Color(1.0, 0.45, 0.12), 1.2)
 	grill_m = nostril; lamps = ember; vein = Kit.lamp(Color(1.0, 0.36, 0.08), 1.6); eye_m = Kit.lamp(Color(1.0, 0.75, 0.3), 3.0)
@@ -93,17 +93,6 @@ func _swing(dt: float, time: float, b) -> void:
 		var s := smoothstep(0.0, 0.10, b.t) if b.st == "tail" else 0.0; var k := smoothstep(0.0, 0.55, up)
 		for i in range(1, tail.size()): var w := i / 6.0; var hi := at + back * sin(w * 2.0) * 1.7 + Vector3(0, w * w * 2.9 + 0.3 * w, 0); var lo := at + back * w * 3.6 + Vector3(0, -1.0 * w, 0.4 * w); var to := hi.lerp(lo, s); tail[i][0] = tail[i][0].lerp(to, k if s <= 0 else maxf(k, 0.8)); tail[i][1] = tail[i][0]
 	for i in tail.size(): tail_n[i].visible = size < 1.1; var a: Vector3 = tail[i][0]; var d: Vector3 = (tail[i + 1][0] - a) if i < tail.size() - 1 else (a - tail[i - 1][0]); var x := -d.normalized(); var z := x.cross(Vector3.UP).normalized(); tail_n[i].global_transform = Transform3D(Basis(x, z.cross(x), z), a)
-## a wave along the floor: three teeth of hot iron, a child of the place because it runs on its own. Its shape says danger, the light only helps
-func _wave() -> Node3D:
-	var n := Node3D.new(); place.add_child(n); var k := Kit.new(); var iron: Material = place.metal(Color("2A2226"), {"rusty": 0.2, "worn": 1.0, "panel": 0.0, "bare": Color("FF7A3A")}); var hot := Kit.lamp(Color(1.0, 0.24, 0.06), 1.7)
-	for q in [[-0.72, 0.62, 0.20, 0.35], [-0.30, 1.02, 0.25, 0.10], [0.14, 1.42, 0.30, -0.12], [0.62, 0.86, 0.24, -0.42]]:      # plates of the floor, torn up and standing on edge
-		k.add(k.rod(q[2], q[1], 4, 0.02), Vector3(q[0], q[1] / 2 - 0.05, 0), iron, Vector3(0, 0.7, q[3])); k.add(k.rod(q[2] * 0.45, q[1] * 0.72, 4, 0.01), Vector3(q[0] + 0.03, q[1] * 0.34, 0.24), hot, Vector3(0, 0.7, q[3]))
-	k.done(n, false); var fire := ShaderMaterial.new(); fire.shader = preload("res://shaders/mane.gdshader"); fire.set_shader_parameter("grain", place.grain); fire.set_shader_parameter("mad", 1.0); fire.set_shader_parameter("lean", 0.55); fire.render_priority = 2
-	for z in [-0.35, 0.40]:
-		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in 10: for c in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]: var u: float = (i + c[0]) / 10.0; st.set_uv(Vector2(u * 1.6 + z, c[1])); st.set_uv2(Vector2(u, 0)); st.add_vertex(Vector3(lerpf(1.25, -1.7, u), c[1] * 1.75, z))
-		var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = fire; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(m)
-	var g: MeshInstance3D = place.glow(Color(1.0, 0.2, 0.08), 0.35, 0, Vector2(3.6, 2.8), Vector3.ZERO); g.reparent(n); g.position = Vector3(-0.2, 0.5, -0.5); return n
 func tick(dt: float, time: float, b, at: float, waves: Array, bolts: Array, f: float) -> void:
 	position = Vector3(at, b.y, deep); scale = Vector3.ONE * size; turn = lerpf(turn, 0.0 if b.face > 0 else PI, 1 - exp(-13 * dt)); root.rotation.y = turn - 0.34 * cos(turn)
 	var tell: bool = b.st.begins_with("tell"); var u: float = clampf(b.t / 0.7, 0, 1); var g: float = clampf(b.t / b.n(b.st), 0, 1) if b.st in ["tell_gore", "tell_tail"] else 0.0; var out: bool = b.st in ["crash", "stagger"]; var P := 0.0; var Li := 0.0; var spinv: float = b.vx * b.face; shake = maxf(0, shake - dt * 3)
@@ -159,12 +148,7 @@ func tick(dt: float, time: float, b, at: float, waves: Array, bolts: Array, f: f
 	var bare_k: float = 0.0 if b.hp <= 0 else [0.0, 0.16, 0.26][clampi(b.phase, 0, 2)]; bed.material_override.set_shader_parameter("power", (bare_k + 0.05 * sin(time * (3 + 3 * b.phase)) * signf(bare_k)) * power); mane_k = move_toward(mane_k, 1.0 if b.phase >= 2 and b.hp > 0 else 0.0, dt * 1.6); mane_n.visible = mane_k > 0.01; mane.set_shader_parameter("up", mane_k); mane.set_shader_parameter("lean", clampf(spinv * 0.05, -0.4, 1.6)); mane.set_shader_parameter("mad", red)
 	_swing(dt, time, b)
 	warn.visible = b.st == "tell_shake" and b.hp > 0; if warn.visible: var r: float = b.N.shake_r + 1.6; warn.position = Vector3(0, b.H * 0.6, 0.8); warn.scale = Vector3.ONE * r * (1.25 - 0.25 * minf(1, b.t / b.n("tell_shake"))); warn_m.albedo_color = Color(1.0, 0.31, 0.29, 0.9)
-	while wave_n.size() < waves.size(): wave_n.append(_wave())
-	for i in wave_n.size(): var n: Node3D = wave_n[i]; n.visible = i < waves.size() and waves[i].go <= 0; if n.visible: n.position = Vector3(lerpf(waves[i].px, waves[i].x, f), waves[i].y, 0.5); n.scale = Vector3(signf(waves[i].x - waves[i].px + 0.0001), 1 + 0.12 * sin(time * 40), 1)
-	while bolt_n.size() < bolts.size(): var n: MeshInstance3D = place.glow(Color(1, 0.4, 0.12), 0.9, 0, Vector2(2.0, 2.0), Vector3.ZERO); var c := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 0.25; s.height = 0.5; c.mesh = s; c.material_override = Kit.lamp(Color(1, 0.5, 0.2), 1.9); n.add_child(c); bolt_n.append(n)
-	for i in bolt_n.size():
-		var n: MeshInstance3D = bolt_n[i]; n.visible = i < bolts.size(); if not n.visible: continue
-		var q = bolts[i]; var p: Vector2 = q.pp.lerp(q.p, f); n.position = Vector3(p.x, p.y, 0.6); var c := Color(0.3, 0.9, 1.0) if q.mine else Kit.DANGER; n.material_override.set_shader_parameter("color", c); n.get_child(0).material_override.emission = c
+	shots.tick(time, waves, bolts, f)
 	if b.hp <= 0 and b.st == "die":      # it goes out piece by piece: the lights flicker, the nose drops, a wheel gives way
 		gone = minf(gone + dt, 9); power = 0.0 if gone > 1.9 else (0.25 if fmod(gone, 0.23) < 0.09 else 1.0 - gone * 0.45); var e := 1 - exp(-2.2 * gone); body.rotation.z = -0.20 * e; body.position.y -= 0.42 * e; body.position.x += sin(time * 60) * 0.07 * maxf(0, 1 - gone); wheels[3][0].rotation.x = 0.55 * e; wheels[2][0].rotation.x = -0.35 * e; armour[0].visible = false; armour[1].visible = false
 	else: gone = 0; power = 1.0; wheels[3][0].rotation.x = 0; wheels[2][0].rotation.x = 0

@@ -82,7 +82,7 @@ func light(p: Vector2, c: Color, e: float, n := 0.16) -> void:
 
 func tick(dt: float, real: float, eye: Vector3, pl, at: Vector2, tone: Color, beast, boss) -> void:
 	time += dt; skid_m.set_shader_parameter("now", time)
-	if beast and boss: _beast(dt, beast, boss)
+	if beast and boss and not beast.wheels.is_empty(): _beast(dt, beast, boss)
 	if pl.ground and pl.speed() > 7.0: _kick(at.x, at.y - 0.7, pl.v.x * 0.5, 0.5)
 	for s in scars:
 		if not s.n.visible: continue

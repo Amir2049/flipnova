@@ -32,6 +32,7 @@ func _road(time: float, b) -> void:
 	road_im.surface_end()
 ## when does something arrive that a blade can meet, and where from? [s, place] or [INF]
 static func coming(b, pl) -> Array:
+	if b.has_method("coming"): return b.coming()
 	var d: float = pl.p.x - b.x
 	match b.st:
 		"tell_gore": if d * b.face > 0: return [b.n("tell_gore") - b.t, Vector2(b.x + b.face * 3.7, b.y + 2.0)]

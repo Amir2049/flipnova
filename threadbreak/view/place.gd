@@ -157,8 +157,8 @@ func _anchor(a, trim: Material) -> void:
 	var ticks := Node3D.new(); n.add_child(ticks); for i in 4: var t := MeshInstance3D.new(); t.mesh = kit.box(0.30, 0.075, 0.05); t.material_override = m; t.cast_shadow = none; t.position = Vector3(cos(i * PI / 2), sin(i * PI / 2), 0) * 0.78; t.rotation.z = i * PI / 2; ticks.add_child(t)
 	var h := glow(cold, 0.16, 0, Vector2(2.8, 2.8), Vector3.ZERO); h.reparent(n); h.position = Vector3(0, 0, -0.35)
 	if a.zip: for i in 2: for sx in [-1.0, 1.0]: var c := MeshInstance3D.new(); c.mesh = kit.box(0.52, 0.10, 0.10); c.material_override = m; c.cast_shadow = none; c.position = Vector3(sx * 0.17, 1.15 + i * 0.34, 0.3); c.rotation.z = -sx * 0.8; n.add_child(c)      # arrows up: this one is for the slingshot
-	anchors.append({"n": n, "m": m, "h": h, "k": 0.0, "s": 0.0, "a": a, "core": core, "ticks": ticks}); if a.boss or w.gear and a == w.gear.ring: return      # that one sits on the crank of the great gear (view/works.gd)
-	var up: float = 25.0 if w.arena and w.ARENA.has_point(a.p) else a.p.y + 26; var y: float = a.p.y
+	anchors.append({"n": n, "m": m, "h": h, "k": 0.0, "s": 0.0, "a": a, "core": core, "ticks": ticks}); if a.boss or a.kind in ["end", "string"] or w.gear and a == w.gear.ring: return      # that one sits on the crank of the great gear (view/works.gd)
+	var up: float = w.ARENA.end.y + 4.0 if w.arena and w.ARENA.has_point(a.p) else a.p.y + 26; var y: float = a.p.y
 	kit.add(kit.box(0.44, 0.5, 0.40), Vector3(a.p.x, y + 0.92, -0.05), trim); for z in [-0.17, 0.10]: kit.add(kit.box(0.26, 0.5, 0.07), Vector3(a.p.x, y + 0.56, z), trim)
 	for sx in [-0.14, 0.14]: kit.bar(Vector3(a.p.x + sx, y + 1.1, -0.05), Vector3(a.p.x + sx, up, -0.5), 0.035, trim, 5)
 	kit.add(kit.box(0.5, 0.1, 0.46), Vector3(a.p.x, y + 2.6, -0.08), trim)
@@ -226,11 +226,12 @@ var floor_mats := []
 func _hall(x0: float, x1: float, y: float) -> void:
 	_far("hall", Vector2(118, 52.9), Vector3((x0 + x1) / 2, y + 16.0, -38.0)); plate.set_shader_parameter("edge", 0.0)
 	for x in [x0 - 1.0, x1 + 1.5]: _tower(x, y, -8.0); _tower(x + (4.5 if x < 190 else -4.5), y, -12.5)
-	_truss(Vector3(x0 - 2, y + 18.5, -8.0), x1 - x0 + 4.0); _pistons(Vector3(x0 + 5.0, y - 2.0, -10.0), 2); _gears(Vector3(x1 - 6.5, y + 1.2, -10.5), 2.4)
-	for x in [183.8, 206.4]: _hang(Vector3(x, y + 17.6, -5.6), 4.6)
+	var hi := 12.0 if w.king else 0.0; _truss(Vector3(x0 - 2, y + 18.5 + hi, -8.0), x1 - x0 + 4.0); if hi > 0: for z in [-6.0, -3.6]: _truss(Vector3(x0 - 2, y + 30.6, z), x1 - x0 + 4.0)      # the rails his ropes run on
+	if hi <= 0: _pistons(Vector3(x0 + 5.0, y - 2.0, -10.0), 2); _gears(Vector3(x1 - 6.5, y + 1.2, -10.5), 2.4)      # behind the king there is nothing but he and the far wall
+	for x in ([176.5, 213.5] if w.king else [183.8, 206.4]): _hang(Vector3(x, y + 17.6 + hi * 0.4, -5.6), 4.6)
 	for q in [[x0 + 1.2, 1.0, -5.0], [x1 - 1.5, 1.0, -5.0], [x0 + 12, 0.4, -4.8], [x1 - 12, 0.4, -4.8]]: vents.append(Vector3(q[0], y + q[1], q[2])); kit.bar(Vector3(q[0], y - 1, q[2]), Vector3(q[0], y + q[1], q[2]), 0.14, brass, 8); kit.add(kit.ring(0.10, 0.22, 14), Vector3(q[0], y + q[1], q[2]), brass)
 	for q in [[x0, 15.0, 3.0], [x1 - 17, 17.0, 3.4]]:      # two that bounce when the hall is struck
-		var n := Node3D.new(); n.position = Vector3(q[0], y + 16.5, -7.2); add_child(n); var k := Kit.new(); var last := Vector3.ZERO; for i in range(1, 15): var u := i / 14.0; var p := Vector3(q[1] * u, -sin(u * PI) * q[2], 0); k.bar(last, p, 0.05, dull, 4); last = p
+		var n := Node3D.new(); n.position = Vector3(q[0], y + 16.5 + hi, -7.2); add_child(n); var k := Kit.new(); var last := Vector3.ZERO; for i in range(1, 15): var u := i / 14.0; var p := Vector3(q[1] * u, -sin(u * PI) * q[2], 0); k.bar(last, p, 0.05, dull, 4); last = p
 		k.done(n, false); ropes.append([n, 0.0, 0.0])
 func _tower(x: float, b: float, z: float) -> void:      # four legs and what holds them together
 	for sx in [-0.7, 0.7]: for sz in [-0.7, 0.7]: kit.add(kit.box(0.30, 36, 0.30), Vector3(x + sx, b + 8, z + sz), iron)

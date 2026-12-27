@@ -73,9 +73,10 @@ func _cut_it(i: Dictionary, see: Dictionary, how: String) -> void:
 	if pl.a and pl.a.boss: i.thread = true; i.hit = not last.get("hit", false) and pl.id != "grapple"; return
 	if pl.a and how == "thread" and p.distance_to(pl.a.p) > 3.0 and absf(d) < 9.0 and absf(d) > 1.0 and signf(pl.a.p.x - p.x) != -signf(d): i.thread = true; i.dash = not last.get("dash", false); return      # thrown at it
 	if pl.fling > 0 and how == "thread": i.x = signf(d); i.hit = near < K.STONE - 1.5 and not last.get("hit", false); return
-	if pl.a: i.thread = true; i.x = signf(d); var n: Vector2 = p - pl.a.p; if absf(d) < 4.0 and pl.v.y > -2 or signf(n.x) == signf(d) and absf(atan2(n.x, -n.y)) > 0.7: i.thread = false
-	else: i.x = signf(d) if absf(d) > 0.8 else 0.0
-	if pl.a: return
+	if pl.a:
+		i.thread = true; i.x = signf(d); var n: Vector2 = p - pl.a.p; if absf(d) < 4.0 and pl.v.y > -2 or signf(n.x) == signf(d) and absf(atan2(n.x, -n.y)) > 0.7: i.thread = false
+		return
+	i.x = signf(d) if absf(d) > 0.8 else 0.0
 	if how in ["thread", "air", "weave"] or l.high() > p.y + 2.2: if pl.aim and pl.aim == l.ring and not pl.ground: i.thread = true; return
 	if pl.ground and (absf(d) < l.half.x + 1.2 or how != "ground" and absf(d) < 9.0) and cd <= 0 and not on_top: hop = 0.3; cd = 0.5
 	if not pl.ground and l.high() > p.y + 1.0 and pl.aim and pl.v.y < 5 and absf(d) > 1.0: i.thread = true; i.y = 0.6
@@ -90,7 +91,9 @@ func _wait_for(i: Dictionary, see: Dictionary, how: String) -> void:
 	if how in ["ground"]: i.x = signf(ar.get_center().x - p.x) if absf(ar.get_center().x - p.x) > 6.0 else 0.0
 	else:
 		var d: float = best.p.x - p.x
-		if pl.a: i.thread = true; i.x = signf(d); var n: Vector2 = p - pl.a.p; if signf(n.x) == signf(pl.v.x) and absf(atan2(n.x, -n.y)) > 0.75: i.thread = false
-		elif pl.ground: if cd <= 0 and see.st == "think": hop = 0.3; cd = 0.8
+		if pl.a:
+			i.thread = true; i.x = signf(d); var n: Vector2 = p - pl.a.p; if signf(n.x) == signf(pl.v.x) and absf(atan2(n.x, -n.y)) > 0.75: i.thread = false
+		elif pl.ground:
+			if cd <= 0 and see.st == "think": hop = 0.3; cd = 0.8
 		elif pl.aim and not pl.aim.boss and pl.v.y < 5: i.thread = true
 	if pl._near(best.rope()).distance_to(p) < 2.3 and pl.a == null and (pl.hit_t < 0 or pl.hit_done): _tap(i)

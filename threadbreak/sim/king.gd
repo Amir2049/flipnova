@@ -64,6 +64,11 @@ func soft() -> bool: return open()
 func in_front(_at: Vector2) -> bool: return false
 func down_for() -> float: return n("stagger")
 func face_at() -> Vector2: return limbs[2].p if phase >= 2 else Vector2(cx, fy + 14.5)      # where his mouth is
+## the standing picture of the title: he hangs there and breathes, nothing is decided
+func pose(dt: float) -> void:
+	st = "think"; t = 1.0; fight_t += dt * 0.7; for l in limbs: l.pp = l.p; l.out = l.i < 2; l.limp = false
+	if dt <= 0: limbs[0].p = limbs[0].home - Vector2(0, 4.0); limbs[1].p = limbs[1].home - Vector2(0, 7.5)
+	else: _fly(limbs[0], limbs[0].home + Vector2(1.0, -4.0 + 0.4 * sin(fight_t * 1.4)), 3.0, dt); _fly(limbs[1], limbs[1].home + Vector2(-2.0, -7.6 + 0.3 * sin(fight_t * 1.1)), 3.0, dt)
 func anger() -> float: return 0.0 if hp <= 0 else clampf(float(phase) / 2.0 + 0.2 * float(st.begins_with("tell")), 0, 1)
 
 # ------------------------------------------------------------------ what he does to it
@@ -124,6 +129,12 @@ func _pose(l: Limb, k: String) -> void:
 func _fly(l: Limb, to: Vector2, speed: float, dt: float) -> void: var d := to - l.p; l.p += d.limit_length(minf(speed, d.length() * 9.0 + 0.6) * dt)
 ## how long this blow winds up: the second one of a pair is quicker
 func winds() -> float: return n(st) * (0.68 if st == "tell_slam" and phase == 1 and again == 0 else 1.0)
+func tx_of() -> float: return cur.tx
+## what a blade can meet comes nearer: [s until it is there, where] (the gold star, view/signs.gd)
+func coming() -> Array:
+	if st not in ["sweep", "swing"] or cur.v.length() < 8.0: return [INF, Vector2.ZERO]
+	var d: float = pl.p.x - cur.p.x; if d * cur.v.x <= 0 or absf(pl.p.y - cur.p.y) > cur.half.y + 0.9: return [INF, Vector2.ZERO]
+	return [maxf(0.0, (absf(d) - cur.half.x - T.HX) / maxf(8.0, absf(cur.v.x))), Vector2(cur.p.x + signf(d) * (cur.half.x + 0.7), clampf(pl.p.y + 0.4, cur.p.y - cur.half.y, cur.p.y + cur.half.y))]
 func _tied(l: Limb) -> bool: return w.ties.lines.any(func(q): return l.ring in [q.a, q.b])
 func _in(at: float, l: Limb) -> float: return clampf(at, w.ARENA.position.x + l.half.x + 0.3, w.ARENA.end.x - l.half.x - 0.3)
 func _hit_floor(l: Limb, why: String) -> void:
