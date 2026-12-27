@@ -28,7 +28,7 @@ class Thing:
 	var p := Vector2.ZERO; var v := Vector2.ZERO; var kind := ""; var half := Vector2.ONE; var mass := 1.0; var hp := 0.0; var an; var hang := false; var home := Vector2.ZERO; var top := Vector2.ZERO; var long := 0.0; var rise := false; var lie := 0.0; var by := 0.0; var rest := 0.0; var turn := 0.0; var down := false; var hits := 0; var deck = null
 	func rect() -> Rect2: return Rect2(p - half, half * 2)
 class Line:
-	var a; var b; var rest := 0.0; var goal := 0.0; var rate := 0.0; var ten := 0.0; var over := 0.0; var t := 0.0; var age := 0.0; var id := 0; var tight := false; var draw := 0.0; var grip := 0.0; var at := -1.0      # at: where somebody stands on it, 0..1
+	var a; var b; var rest := 0.0; var goal := 0.0; var rate := 0.0; var ten := 0.0; var over := 0.0; var t := 0.0; var age := 0.0; var id := 0; var tight := false; var draw := 0.0; var grip := 0.0; var at := -1.0; var keep := false      # keep: belongs to the place, it is never cut and never old. at: where somebody stands on it, 0..1
 	func u_at(x: float) -> float: return (x - a.p.x) / (b.p.x - a.p.x) if absf(b.p.x - a.p.x) > 0.01 else 0.0
 var w; var b = null      # the world, the beast
 var things: Array = []; var lines: Array = []
@@ -53,7 +53,7 @@ func reset() -> void:
 	for t in things.duplicate():
 		if t.long <= 0: gone(t); continue
 		t.p = t.home; t.v = Vector2.ZERO; t.hang = true; t.rise = false; t.hp = CAN[t.kind].hp; t.by = 0; t.lie = 0; t.an.on = true; t.an.p = t.p; t.an.v = Vector2.ZERO
-func clear() -> void: lines.clear(); carry = null; carry_t = 0
+func clear() -> void: lines = lines.filter(func(q): return q.keep); carry = null; carry_t = 0
 
 # ------------------------------------------------------------------ tying
 func take(q) -> void:
@@ -71,7 +71,7 @@ func line(a, b_) -> Line:
 	l.goal = l.rest if l.tight or "peg" in [a.kind, b_.kind] else NEAR if wind > 0 else maxf(NEAR, l.rest * SHORT); l.rate = wind if wind > 0 else TIGHTEN; return l
 func tie(q) -> bool:
 	var no := why_not(q); if no != "": w.emit("tie_no", {"p": q.p, "why": no}); return false
-	if lines.size() >= TWO: untie(lines[0], "old")
+	var mine := lines.filter(func(q): return not q.keep); if mine.size() >= TWO: untie(mine[0], "old")
 	var l := line(carry, q); lines.append(l); for e in [l.a, l.b]: if e.thing: e.thing.by = LIFE
 	if carry.kind == "peg": w.trap = {}      # the trap has become this thread
 	carry = null; w.emit("tie", {"p": (l.a.p + l.b.p) / 2, "a": l.a.p, "b": l.b.p, "tight": l.tight}); link("tie", q.p); return true
@@ -81,7 +81,7 @@ func untie(l: Line, why: String) -> void:
 ## HIT into nothing but a thread
 func cut(at: Vector2, r: float) -> bool:
 	for l in lines:
-		if l.age < 0.4 or l.at >= 0 or Geometry2D.get_closest_point_to_segment(at, l.a.p, l.b.p).distance_to(at) > r: continue
+		if l.keep or l.age < 0.4 or l.at >= 0 or Geometry2D.get_closest_point_to_segment(at, l.a.p, l.b.p).distance_to(at) > r: continue
 		w.emit("cut", {"p": at, "ten": l.ten}); untie(l, "cut"); return true
 	return false
 func snap(l: Line) -> void:
@@ -116,7 +116,8 @@ func tick(dt: float) -> void:
 	for l in lines.duplicate(): _line(l, dt)
 	for t in things.duplicate(): _thing(t, dt)
 func _line(l: Line, dt: float) -> void:
-	l.t -= dt; l.age += dt; if not l.a.on or not l.b.on or l.t <= 0: untie(l, "gone" if l.t > 0 else "old"); return
+	l.age += dt; if not l.keep: l.t -= dt
+	if not l.a.on or not l.b.on or l.t <= 0: untie(l, "gone" if l.t > 0 else "old"); return
 	if l.tight:
 		l.ten = l.draw; if l.at < 0: l.draw = move_toward(l.draw, 0.0, 6 * dt)
 	else:

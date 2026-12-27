@@ -1,7 +1,7 @@
 extends RefCounted
 # The place: solids (boxes), anchors, gates, checkpoints. Render-free. Everything that happens is put on `events`; the picture and the sounds only read it.
 const T := preload("res://sim/tune.gd")
-const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd")
+const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd"); const Stage := preload("res://sim/stage.gd"); const Director := preload("res://sim/director.gd")
 class Solid:
 	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO; var deck := false; var hid := false      # d: how far it moved in the last step; deck: the top of something that lies about
 class Anchor:
@@ -22,11 +22,13 @@ var j: Journey = null; var me = null      # the journey to the beast, and who is
 var ARENA := Rect2(172, 4, 46, 17); var king := false      # king: the hall of THE PUPPET KING, higher, with two rows of rings (before build)
 var ties := Ties.new()          # threads between two things, and the things (sim/ties.gd)
 var puppets := Puppets.new(); var foe = null; var ease := 1      # his small ones; the boss; how hard he wants it: 0 CALM, 1 FAIR, 2 FIERCE
+var stage: Stage = null; var director := Director.new()      # what moves on the way (sim/stage.gd); who may strike now (sim/director.gd)
 var gear: Gear = null           # the great gear of the hall
 ## what is switched off, to compare one version with another (--off=parts,over ... or tests): parts finish over gear unbound bank ties rail adapt
 var off := {}
 func has(what: String) -> bool: return not off.has(what)
-func _init() -> void: ties.w = self; puppets.w = self
+func _init() -> void: ties.w = self; puppets.w = self; director.w = self
+func may(who, kind: String, zone := Rect2()) -> bool: return director.take(who, kind, zone)
 
 func emit(type: String, d := {}) -> void: d["type"] = type; d["t"] = time; events.append(d)
 func box(x0: float, x1: float, y0: float, y1: float, kind := "solid") -> Solid:
@@ -39,13 +41,13 @@ func loose_anchor(p: Vector2) -> Anchor: var a := Anchor.new(); a.p = p; a.id = 
 ## lesson: the same way in, as the first race of somebody new: it ends on the arena's floor, and no beast is there
 func build(lesson := false) -> void:
 	if lesson: _lesson()
-	else: j = Journey.new(); j.w = self; j.build()
-	_arena(); if j: j.again(0)
+	else: j = Journey.new(); j.w = self; j.build(); stage = Stage.new(); stage.w = self; stage.build(); if king: ARENA.position.x += Stage.SHIFT
+	_arena(); if j: j.again(0); stage.again(0, checks[0].x)
 	if j and king: puppets.build()
 func hall() -> int: return checks.size() - 1
 ## he starts again from place k
 func again(k: int) -> void:
-	puppets.again(checks[k].x); if j: j.again(k)
+	director.clear(); puppets.again(checks[k].x); if j: j.again(k); stage.again(k, checks[k].x)
 func low(x: float) -> float: return j.low(x) if j else kill_y
 func _lesson() -> void:
 	# the way in: each piece asks for one thing, and nothing is explained that can be shown
@@ -65,10 +67,10 @@ const BROAD := 72.0      # 3.1: it was 46 like the hall of the bull, and he fill
 func _court() -> void:
 	ARENA.size = Vector2(BROAD, 30.0); x_end = ARENA.end.x + 18.0; var a := ARENA; box(a.position.x - 3, a.end.x + 3, -8, a.position.y); box(a.end.x, a.end.x + 3, a.position.y, a.end.y + 6); box(a.position.x - 3, a.end.x + 3, a.end.y, a.end.y + 6)
 	var d := box(a.position.x - 3, a.position.x, a.position.y, a.end.y); d.kind = "door"; d.on = false
-	for s in [[173.5, 177.5], [194.0, 198.0], [218.0, 222.0], [238.5, 242.5]]: box(s[0], s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")
-	for q in HIGH: anchor(q[0], a.position.y + q[1])
-	for x in [184.0, 208.0, 232.0]: ties.thing(x, a.position.y + 10.2, "weight", a.position.y + 18.0)
-	if j: ties.thing(147.0, 8.0, "weight", 21.0)
+	var o := a.position.x - 172.0; for s in [[173.5, 177.5], [194.0, 198.0], [218.0, 222.0], [238.5, 242.5]]: box(o + s[0], o + s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")
+	for q in HIGH: anchor(o + q[0], a.position.y + q[1])
+	for x in [184.0, 208.0, 232.0]: ties.thing(o + x, a.position.y + 10.2, "weight", a.position.y + 18.0)
+	if j: ties.thing(o + 147.0, 8.0, "weight", 21.0)
 func _arena() -> void:
 	if king: _court(); return
 	var a := ARENA; box(a.position.x - 3, a.end.x + 3, -8, a.position.y); box(a.end.x, a.end.x + 3, a.position.y, 30); box(a.position.x - 3, a.end.x + 3, a.end.y, 30)
@@ -105,7 +107,8 @@ static func crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
 			if t0 > t1: return false
 	return true
 func tick(dt: float) -> void:
-	time += dt; if j and me: j.tick(dt, me)
+	time += dt; if j and me: j.tick(dt, me); stage.tick(dt, me)
+	if me: director.tick(dt)
 	if not trap.is_empty(): trap.t -= dt; if trap.t <= 0: emit("trap_gone", {"p": Vector2(trap.x, trap.y)}); trap = {}
 	puppets.tick(dt); ties.tick(dt); if gear: gear.tick(dt)
 	for a in anchors: a.cool = maxf(0.0, a.cool - dt)

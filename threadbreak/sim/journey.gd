@@ -9,7 +9,7 @@ const WARN := 1.4
 ## the king's hand falls on the wagon he stands on: the same red mark that he will meet in the hall, where it costs less. Only when the king is there
 const SLAMS := [17.4, 24.1]; const SLAM := {"need": 1.45, "lock": 0.56, "half": 2.5, "stay": 1.0}
 var slam := {}                   # {x, t, st: tell | down, lock}
-const REST := [7, 9, 10, 12, 14]      # places where nothing happens: his hearts come back
+const REST := [7, 9, 10, 12, 14, 17, 20]      # places where nothing happens: his hearts come back
 const MID := 15.6                # the second place to go on from: the ride at this moment
 ## signals: when it reaches which place on the train, and whether it sweeps low (jump) or high (stay down)
 const ARMS := [[4.6, -180.0, "low"], [6.6, -176.0, "low"], [9.6, -160.0, "low"], [11.2, -157.0, "high"], [13.4, -140.0, "low"], [14.4, -138.0, "low"], [16.6, -121.0, "high"], [20.0, -93.0, "low"], [21.4, -92.0, "high"], [23.6, -74.0, "low"]]
@@ -61,9 +61,9 @@ func build() -> void:
 	for q in [[100.5, 104.0, -22.0], [88.0, 91.5, -17.0], [100.5, 104.0, -10.0], [88.0, 91.5, -2.0], [100.5, 104.0, 5.8]]: w.box(q[0], q[1], q[2] - 0.4, q[2], "thin")
 	fire = {"x0": 88.0, "x1": 104.0, "from": -39.0, "y": -39.0, "top": 9.5, "v": FIRE[0], "on": false}
 	# --- the gate: iron that only speed breaks, and behind it nothing at all
-	var g = w.box(121, 122, 13, 19); g.kind = "gate"; g.hp = 1; w.box(118, 125, 19, 30); w.box(122, 169, -8, 4)
-	w.checks.assign([Vector2(-650, -36), Vector2(-595, -36), Vector2(-539, -36), Vector2(-505, -37), Vector2(-461, -36), Vector2(-399, -38.6), Vector2(-339, -39.5), Vector2(-292, -44), Vector2(-212, TOP), Vector2(-124, TOP), Vector2(-40, TOP), Vector2(48, TOP), Vector2(89.5, -32), Vector2(106, 13), Vector2(130, 4), Vector2(174.5, 4)])
-	w.hints = [[-657.0, -640.0, "move"], [-636.0, -596.0, "jump"], [-568.0, -540.0, "thread"], [-522.0, -505.0, "again"], [-208.0, -190.0, "signal"], [-12.0, 6.0, "press"], [27.0, 40.0, "wheel"], [88.0, 104.0, "zip"], [105.0, 121.0, "break"], [136.0, 156.0, "iron"]]
+	var g = w.box(121, 122, 13, 19); g.kind = "gate"; g.hp = 1; w.box(118, 125, 19, 30); var far: float = w.Stage.SHIFT if w.king else 0.0; w.box(122 + far, 169 + far, -8, 4)      # with the king there is his BACKSTAGE between the gate and the silence
+	w.checks.assign([Vector2(-650, -36), Vector2(-595, -36), Vector2(-539, -36), Vector2(-505, -37), Vector2(-461, -36), Vector2(-399, -38.6), Vector2(-339, -39.5), Vector2(-292, -44), Vector2(-212, TOP), Vector2(-124, TOP), Vector2(-40, TOP), Vector2(48, TOP), Vector2(89.5, -32), Vector2(106, 13), Vector2(130 + far, 4), Vector2(174.5 + far, 4)])
+	w.hints = [[-657.0, -640.0, "move"], [-636.0, -596.0, "jump"], [-568.0, -540.0, "thread"], [-522.0, -505.0, "again"], [-208.0, -190.0, "signal"], [-12.0, 6.0, "press"], [27.0, 40.0, "wheel"], [88.0, 104.0, "zip"], [105.0, 121.0, "break"], [136.0 + far, 156.0 + far, "iron"]]
 	for k in wheels: _turn(k, 0.0)
 
 func _wheel(x: float, y: float, r: float, sp: float, n: int) -> void:

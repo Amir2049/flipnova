@@ -26,7 +26,7 @@ func carry(q, v: Vector2, s: float, o := {}) -> void:
 func hall(x := 208.0) -> void:
 	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(Vector2(x + w.ARENA.position.x - 172.0, w.ARENA.position.y)); seen = []; b.wake(); run(b.n("roar") + 0.05)
 func _init() -> void:
-	wrist(); lost(); king_wrist()
+	var only := OS.get_cmdline_user_args(); for k in ["wrist", "lost", "king_wrist", "branch", "chain", "relay", "shield", "cyclone", "lift"]: if only.is_empty() or k in only: print("-- ", k); call(k)
 	print("motion: %d of %d passed" % [n - fails, n]); quit(1 if fails else 0)
 
 func wrist() -> void:
@@ -70,3 +70,54 @@ func king_wrist() -> void:
 	hall(); p.p = Vector2(b.mid, b.fy + 8); p.ground = false; b.tell("clap", b.limbs[0]); var u := 0.0; while u < b.n("tell_clap") * 0.75: p.p = Vector2(b.mid, b.fy + 8); p.v = Vector2.ZERO; run(T.DT); u += T.DT
 	ok(b.limbs[0].ring.wrist and b.limbs[1].ring.wrist, "both wrists are open"); run(T.DT, {"thread": true, "thread_p": true, "x": 1.0, "y": 1.0}); ok(p.a == b.limbs[1].ring, "the outer wrist"); run(1.0, {"thread": true}, "clap"); ok(got("clap") == 1 and hurts() == 0, "over the hands as they close")
 	hall(); b.go("think", 1); run(0.05); ok(not b.limbs.any(func(q): return q.ring.wrist), "at rest nothing is open")
+## one of his on the bare floor
+func foe(kind: String, x: float, y := 0.0) -> Object: w.puppets.on = true; w.me = p; var z = w.puppets.put(kind, x, y, x - 30, x + 30); p.safe = 0.0; return z
+func swing_at(z, d: Vector2, how := {}) -> void: p.hit_dir = d; seen = []; p._begin(how.get("id", "air"), d); run(0.3, how.get("o", {}))
+## a blow on one of them is a way on: neutral it flies, up it goes with him, down he bounces off
+func branch() -> void:
+	bare(Vector2(50, 40), false); var z = foe("sword", 1.6); p.p = Vector2(0, 1.4); p.ground = false; swing_at(z, Vector2(0.4, 1).normalized(), {"id": "rise", "o": {"y": 1.0}})
+	ok(z.st == "air" and z.p.y > 1.8, "up: it goes up (%.1f, %s)" % [z.p.y, z.st]); ok(p.p.y > 2.5, "and he with it (%.1f)" % p.p.y)
+	bare(Vector2(50, 40), false); z = foe("shield", 1.6); z.face = 1.0; p.p = Vector2(0, 1.4); p.ground = false; var y0: float = z.p.y; swing_at(z, Vector2(0.4, 1).normalized(), {"id": "rise", "o": {"y": 1.0}})
+	ok(z.st != "air" and z.p.y < y0 + 0.2 and p.v.y > 5 and p.p.y > 2.6, "the heavy one stays where it is and throws him instead (%.1f, %.0f m/s)" % [p.p.y, p.v.y])
+	bare(Vector2(50, 40), false); z = foe("sword", 0.3); p.p = Vector2(0, 3.4); p.v = Vector2(0, -5); p.ground = false; swing_at(z, Vector2.DOWN, {"id": "bounce", "o": {"y": -1.0}}); ok(got("pup_hit") == 1 and p.v.y > 0, "down: off it"); ok(p.p.y > 2.4, "and up again (%.1f)" % p.p.y)
+	bare(Vector2(50, 40), false); w.box(1.2, 1.4, 0, 6); z = foe("sword", 2.3); p.p = Vector2(0.6, 1.0); swing_at(z, Vector2.RIGHT); ok(got("pup_hit") == 0, "not through a wall")
+## the dash in the air comes back for something new, twice at the most, until he stands again
+func chain() -> void:
+	bare(Vector2(50, 40), false); var q := []; for i in 4: q.append(foe("shield", 100.0 + i * 5)); for z in q: z.hp = 900.0; z.face = 1.0
+	p.ground = false; p.p = Vector2(0, 30); var back := []
+	for i in 4: p.dash_ok = false; p.free_dash = false; p.p = q[i].p + Vector2(-1.4, 0.6); p.v = Vector2.ZERO; p._calm(); p.rise_ok = false; swing_at(q[i], Vector2.RIGHT); back.append(p.dash_ok); p.ground = false; p.p.y = 30
+	ok(back == [true, true, false, false], "something new gives it back, two times: %s" % str(back)); ok(got("refund") <= 1, "it says so")
+	p.p = Vector2(0, 0.73); p.v = Vector2(0, -3); run(0.2); ok(p.ground and p.refunds == 0, "on the floor the count begins again")
+	p.ground = false; for i in 2: q[0].st = "open"; q[0].t = 0.0; p.dash_ok = false; p.p = q[0].p + Vector2(-1.4, 0.6); p.v = Vector2.ZERO; p._calm(); swing_at(q[0], Vector2.RIGHT); back[i] = p.dash_ok; p.ground = false; p.p.y = 30
+	ok(back[0] and not back[1], "the same one twice gives it once")
+	var g = w.anchor(0, 36); p.p = Vector2(0, 30); p.dash_ok = false; p._catch(g); ok(p.dash_ok, "a ring that stands still always does")
+## the hanging one: its string is something to catch; when it is gone the ring stays a while
+func relay() -> void:
+	bare(Vector2(50, 40), false); var z = foe("hang", 6.0, 0.0); run(0.3); var r = z.ring; ok(r != null and r.on and not r.boss and r.p.y > z.p.y + 2.0, "over its head there is a ring"); var x0: float = z.p.x; var most := 0.0; for i in 40: run(0.1); most = maxf(most, absf(z.p.x - 6.0))
+	ok(most > 1.5 and most < 5.0, "it swings, always the same way (%.1f m)" % most); ok(hurts() == 0, "and does nothing to him")
+	p.p = z.p + Vector2(-1.5, 0.2); p.ground = false; p.hit_dir = Vector2.RIGHT; z.hp = 1.0; p._begin("air", Vector2.RIGHT); run(0.25); ok(not z.up(), "one blow"); ok(r.on, "its ring stays"); ok(not w.puppets.targets().any(func(t): return t.what == z), "but nobody aims at it any more")
+	run(w.puppets.N.stays + 0.3); ok(not r.on, "for a while")
+	bare(Vector2(50, 40), false); z = foe("hang", 6.0, 0.0); run(0.2); p.p = z.ring.p + Vector2(-4, -3); p.ground = false; run(T.DT, {"thread": true, "thread_p": true, "x": 1.0}); ok(p.a == z.ring, "caught"); w.puppets.clear(); run(T.DT * 3, {"thread": true}); ok(p.a == null and p.v.length() <= T.CAP, "everybody gone at once: he flies on")
+## the one with the shield: not from the front
+func shield() -> void:
+	bare(Vector2(50, 40), false); var z = foe("shield", 2.0); z.face = -1.0; var h: float = z.hp; p.p = Vector2(0, 0.73); p.ground = true; swing_at(z, Vector2.RIGHT, {"id": "lash"}); ok(z.hp == h and got("pup_block") == 1, "a light blow from the front does nothing"); ok(p.v.x <= 0.5, "he is pushed off")
+	z.face = 1.0; swing_at(z, Vector2.RIGHT, {"id": "lash"}); ok(z.hp < h, "from behind it does"); h = z.hp
+	z.face = -1.0; z.st = "wait"; p.p = z.p + Vector2(-0.2, 2.6); p.ground = false; swing_at(z, Vector2.DOWN, {"id": "bounce", "o": {"y": -1.0}}); ok(z.hp < h, "from above too"); h = z.hp
+	bare(Vector2(50, 40), false); z = foe("shield", 2.0); z.face = -1.0; p.p = Vector2(0, 0.73); p.ground = true; p._begin("heavy", Vector2.RIGHT); p.power = 1.0; seen = []; run(0.5); ok(z.st in ["open", "fly", "gone"], "a heavy one breaks its guard (%s)" % z.st)
+	bare(Vector2(50, 40), false); z = foe("shield", 4.0); p.p = Vector2(1, 0.73); p.ground = true; ok(run(4.0, {}, "pup_tell"), "it warns"); ok(run(2.0, {}, "hurt"), "and pushes who stands there")
+## THREAD CYCLONE: fast, taut, along the way he flies
+func hang(speed: float, at := -0.5) -> Object: var q = bare(Vector2(0, 12), false); p.a = q; p.length = 7.0; p.want = 7.0; p.p = q.p + Vector2(sin(at), -cos(at)) * 7.0; p.v = Vector2(cos(at), sin(at)) * speed; p.ground = false; p.taut = true; return q
+func cyclone() -> void:
+	hang(18.0); var z = foe("sword", 2.6, 3.4); z.hp = 200.0; run(T.DT, {"thread": true, "x": 1.0, "hit_p": true}); ok(p.id == "cyclone", "taut, fast, forwards: the cyclone (%s)" % p.id); run(0.45, {"thread": true, "x": 1.0}); ok(got("pup_hit") == 1, "once in a pass"); ok(p.a != null, "he stays on the thread")
+	hang(18.0); z = foe("sword", -6.9, 7.0); z.hp = 200.0; run(T.DT, {"thread": true, "x": 1.0, "hit_p": true}); run(0.4, {"thread": true, "x": 1.0}); ok(got("pup_hit") == 0, "what is behind him is not struck: it is an arc, not a circle")
+	hang(18.0); run(T.DT, {"thread": true, "hit_p": true}); ok(p.id == "orbit", "stick left alone: the ordinary one"); hang(6.0); run(T.DT, {"thread": true, "x": 1.0, "hit_p": true}); ok(p.id == "orbit", "too slow: the ordinary one")
+	hang(18.0); run(T.DT, {"thread": true, "x": 1.0, "hit_p": true}); run(0.1, {"thread": true, "x": 1.0}); run(T.DT, {"x": 1.0}); ok(p.a == null, "and he can let go in the middle of it")
+	hang(18.0); run(T.DT, {"thread": true, "x": 1.0, "hit": true, "hit_p": true}); var k := 0; for i in 60: run(T.DT, {"thread": true, "x": 1.0, "hit": true}); k += int(p.id == "cyclone" and p.hit_t < 0.01)
+	ok(k <= 1, "holding the button does not do it again")
+## somebody at the drum
+func lift() -> void:
+	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(18); w.puppets.build(); var l = w.stage.lifts[0]; p.spawn(Vector2(l.drum.position.x - 5.0, 4)); p.numb = true; seen = []; run(0.2); var z = w.puppets.alive().filter(func(q): return q.kind == "hand"); ok(z.size() == 1 and l.hand == z[0], "a stagehand stands at the drum"); 
+	var went := {}; for i in 100: run(0.1); went[l.st] = true
+	ok(went.size() == 4, "it turns it all the time: up and down (%s)" % str(went.keys())); ok(not l.ours, "it is not his yet"); for q in w.puppets.list: if q.kind != "hand": q.hp = 0.1; w.puppets.struck(q, {"id": "x", "dmg": 9.0, "heavy": true, "stop": 0.0}, Vector2.RIGHT, q.p, "body")
+	p.p = Vector2(l.drum.get_center().x - 1.6, 4.73); p.ground = true; p.face = 1.0; swing_at(null, Vector2.RIGHT, {"id": "lash"}); ok(l.ours, "struck, it is his"); w.puppets.clear(); run(5.0); ok(l.st == "low", "it waits at the bottom"); p.p = Vector2(l.s.r.get_center().x, 4.73); p.v = Vector2.ZERO; var top := 0.0; for i in 50: run(0.1); top = maxf(top, p.p.y)
+	ok(top > 18.5, "he steps on it, it takes him up (%.1f)" % top)

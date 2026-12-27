@@ -28,6 +28,7 @@ func _edge(i: Dictionary) -> Dictionary:
 func _run(i: Dictionary) -> void:
 	var p: Vector2 = pl.p; i.x = 1.0; if _meet(i, 9.0): i.jump = hop > 0; return
 	if w.j and _way(i, p): return
+	if w.stage and w.stage.on and p.x > w.Stage.X0 and p.x < w.Stage.X0 + 308.0 and _behind(i, p, p.x - w.Stage.X0): i.jump = i.jump or hop > 0; return
 	if pl.ground:
 		var front: float = w.floor_under(p.x + pl.v.x * 0.07 + 0.5, p.y - T.HY + 0.6)
 		if front < p.y - T.HY - 1.0: hop = 0.28
@@ -57,6 +58,15 @@ func _meet(i: Dictionary, far: float) -> bool:
 	if q.kind == "drop" and q.st in ["tell", "fall"] and seen_:
 		if absf(d) < 2.4: i.x = -signf(d) if absf(d) > 0.1 else -1.0
 		return true
+	if q.kind == "hang": return false
+	if q.kind == "shield":      # not from the front: over it, or when its shield is down
+		var behind: bool = d * q.face > 0; if q.st in ["tell", "bash"] and not behind: i.x = -signf(d) if absf(d) < 3.6 else 0.0; return true
+		if behind or q.st in ["rest", "open", "hurt"]:
+			i.x = signf(d) if absf(d) > 1.9 else 0.0; if absf(d) < 2.9 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)
+		elif absf(d) > 3.4: i.x = signf(d)
+		elif seen_ and pl.ground and cd <= 0 and (rings or q.t > 1.5): hop = 0.35; cd = 1.4; i.x = signf(d)
+		elif not pl.ground: i.x = signf(d)
+		return true
 	if q.st == "cut" and d * q.face < 0:
 		if style in ["ground", "mix"]: i.hit = absf(d) < 1.15 + 0.4 + w.puppets.N.cut_v * 0.085 and pl.alone > K.FRESH and not last.get("hit", false)
 		elif pl.ground: hop = 0.3
@@ -68,6 +78,48 @@ func _meet(i: Dictionary, far: float) -> bool:
 		return true
 	if absf(d) > 2.3: i.x = signf(d)
 	if absf(d) < 2.9 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)
+	return true
+## behind the stage. rings = the high way (what moves carries him), else the low one
+func _step_up(i: Dictionary, p: Vector2, to: float) -> void:
+	var feet := p.y - T.HY; var best = null; for s in w.solids: if s.on and s.kind == "thin" and s.r.end.y > feet + 0.4 and s.r.end.y < feet + 2.6 and absf(s.r.get_center().x - p.x) < 7.0 and not s.hid and (best == null or s.r.end.y < best.r.end.y): best = s
+	if best == null:
+		i.x = signf(to - p.x); if pl.ground and cd <= 0 and (w.solid_at(Vector2(p.x + 0.9 * i.x, p.y - 0.3)) or pl.ground_s and pl.ground_s.kind == "thin" and p.x > pl.ground_s.r.end.x - 0.8): hop = 0.34; cd = 0.55
+		return
+	var d: float = best.r.get_center().x - p.x; i.x = signf(d) if absf(d) > 0.4 else 0.0; if pl.ground and absf(d) < best.r.size.x / 2 + 0.6 and cd <= 0: hop = 0.34; cd = 0.55
+func _ride_on(i: Dictionary, on: bool, out: Vector2) -> void: i.thread = on; i.x = 0.0 if on else out.x; i.y = 0.0 if on else out.y
+func _behind(i: Dictionary, p: Vector2, u: float) -> bool:
+	var g = w.stage; var feet := p.y - T.HY; var k = w.foe; var a = pl.a
+	if a and a.wrist or a and pl.riding:      # carried: he lets go when the end comes near
+		var end := 44.0 if u < 60 else 147.0 if u < 160 else 256.0; _ride_on(i, u < end - 4.0 and pl.ride_t < 0.1, Vector2(0.8, 0.6) if u < 100 or u > 200 else Vector2(0.45, 1.0)); return true
+	if a: i.thread = true; i.x = 1.0; var n: Vector2 = p - a.p; if n.x > 0 and (pl.v.x > 2 or a.kind == "relay") and atan2(n.x, -n.y) > 0.6: i.thread = false; i.y = 0.5
+	if a: return true
+	if rings:      # the high way
+		if not pl.ground and pl.aim and (pl.aim.wrist or pl.aim.kind == "relay") and (pl.aim.kind != "relay" or pl.aim.p.x > p.x) and (u < 40 or u > 66 and u < 86 or u > 100 and u < 146 or u > 232 and u < 256): i.thread = true; i.x = 1.0; return true
+		for c in g.carts: if c.p.x > w.Stage.X0 and absf(c.p.x - p.x) < 8.0 and feet > 3.5 and u < 262 and (u < 16 or u > 232 and u < 245):
+			i.x = signf(c.p.x - p.x) if absf(c.p.x - p.x) > 1.5 else 0.0; if c.st in ["tell", "go"] and c.to > 0 and pl.ground and cd <= 0: hop = 0.3; cd = 0.6
+			return true
+		if u > 62 and u < 66 and pl.ground and cd <= 0 and u > 64.5: hop = 0.3; cd = 0.5
+		if pl.ground and u > 104 and u < 149 and feet > 8:      # board to board
+			if k and k.guest and k.st in ["tell_sweep"]: i.x = 0.0; return true
+			if k and k.guest and k.st == "sweep" and p.x - k.cur.p.x < 9.0 and p.x > k.cur.p.x and cd <= 0: hop = 0.3; cd = 0.5
+			if pl.ground_s and p.x > pl.ground_s.r.end.x - 0.9 and cd <= 0: hop = 0.34; cd = 0.4
+			return true
+	elif k and k.guest and k.st == "sweep" and feet > 8 and u > 100 and p.x - k.cur.p.x < 6.0 and p.x > k.cur.p.x and pl.ground and cd <= 0: hop = 0.34; cd = 0.5
+	if u > 34 and u < 42 and feet < 3.9 or u > 78 and u < 86 and feet < 8.9 or u > 142.2 and u < 150 and feet < 8.9: _step_up(i, p, w.Stage.X0 + 43.0 if u < 60 else w.Stage.X0 + 88.0 if u < 100 else w.Stage.X0 + 152.0); return true
+	if rings and u > 150 and u < 158 and feet > 8.8 and feet < 15.5: _step_up(i, p, w.Stage.X0 + 160.0); return true
+	if u > 257 and u < 273 and feet < 17.9:      # the lift
+		var l = g.lifts[0]; var on: bool = pl.ground and pl.ground_s == l.s
+		if not l.ours: i.x = signf(l.drum.get_center().x - 1.2 - p.x) if absf(l.drum.get_center().x - 1.2 - p.x) > 0.4 else 0.0; pl.face = 1.0; i.hit = i.x == 0.0 and not last.get("hit", false); return true
+		if on: i.x = signf(l.s.r.get_center().x - p.x) if absf(l.s.r.get_center().x - p.x) > 0.6 else 0.0; return true
+		if l.st == "low" or u > 263.5:
+			i.x = signf(l.s.r.get_center().x - p.x); if u > 263 and feet < 3.9 and l.st == "low" and cd <= 0: hop = 0.3; cd = 0.6
+		else: i.x = 0.0
+		return true
+	if u > 284 and u < 304 and g.fall.st != "low":      # down with the stage: under the hands, out of the way of the head
+		i.x = signf(w.Stage.X0 + 294.0 - p.x) if absf(w.Stage.X0 + 294.0 - p.x) > 1.0 else 0.0
+		if k and k.guest and k.st in ["tell_chomp", "chomp"] and k.t > react: var d: float = p.x - k.cur.tx; i.x = 0.0 if absf(d) >= 4.2 else signf(d) if absf(d) > 0.1 else 1.0
+		return true
+	i.x = 1.0; if w.solid_at(Vector2(p.x + 0.9, p.y - 0.3)) and cd <= 0 and pl.ground: hop = 0.3; cd = 0.45
 	return true
 ## the places of the journey that ask for more than running and swinging; false = the old rules do
 var rings := false               # takes the short way up between the wheels

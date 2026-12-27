@@ -6,7 +6,7 @@ var fails := 0; var n := 0; var seen := []
 func ok(c: bool, s: String) -> void: n += 1; fails += int(not c); print(("ok   " if c else "FAIL ") + s)
 func press(o := {}) -> Dictionary: var i := {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}; i.merge(o, true); return i
 var w; var p; var b
-func make(x := 208.0) -> void:
+func make(x := 518.0) -> void:
 	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(Vector2(x, w.ARENA.position.y)); seen = []; b.wake(); run(b.n("roar") + 0.05)
 func run(s: float, o := {}, stop := "") -> bool:
 	var u := 0.0
@@ -48,10 +48,10 @@ func _init() -> void:
 	ok(hurts("clap") == 1, "who stays between the two hands is clapped")
 	ok(absf(b.limbs[0].p.x - b.limbs[1].p.x) < 3.0 and absf(b.limbs[0].p.y - b.limbs[1].p.y) < 0.1, "both hands hang there together (%s, %s, %s)" % [b.st, b.limbs[0].p, b.limbs[1].p])
 	# --- a rope is cut
-	make(); b.go("stuck", 0); b.limbs[0].p = Vector2(188, fy + 0.8); b.damage(b.limbs[0], 9999.0, "lash", Vector2(188, fy + 4), false, Vector2.UP, {}); run(0.05)
+	make(); b.go("stuck", 0); b.limbs[0].p = Vector2(498, fy + 0.8); b.damage(b.limbs[0], 9999.0, "lash", Vector2(498, fy + 4), false, Vector2.UP, {}); run(0.05)
 	ok(got("cut_rope") == 1 and b.phase == 1 and b.limbs[0].cut and b.on, "one rope: that hand is dead, the fight goes on"); run(2.6)
 	ok(b.limbs[0].top.on and w.anchors.any(func(a): return a.on and a.kind == "end"), "it stays as a floor, the end of the rope is a new ring")
-	b.limbs[1].p = Vector2(200, fy + 0.8); b.damage(b.limbs[1], 9999.0, "lash", Vector2(200, fy + 4), false, Vector2.UP, {}); run(4.2)
+	b.limbs[1].p = Vector2(510, fy + 0.8); b.damage(b.limbs[1], 9999.0, "lash", Vector2(510, fy + 4), false, Vector2.UP, {}); run(4.2)
 	ok(b.phase == 2 and got("head") == 1 and b.limbs[2].out, "the second rope: the head comes down")
 	# --- the head
 	p.p = Vector2(b.mid, fy + T.HY); p.v = Vector2.ZERO; p.safe = 0; p.hearts = 4; b.tell("swing", b.limbs[2]); run(b.n("tell_swing") + 2.2); ok(hurts("swing") == 1, "the head swings through who stands in the middle")

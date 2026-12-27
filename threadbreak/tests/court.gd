@@ -6,13 +6,13 @@ func _init() -> void:
 	var won := 0; var time := 0.0; var hurt := {}; var by := {}; var hearts := 0; var opened := 0.0; var all := 0.0; var phases := [0, 0, 0]; var left := []; var tells := {}; var at := [0.0, 0.0, 0.0]; var tosses := 0; var gap := 0.0; var chance := 0.0; var spent := {}; var gaps := []; var bowls := 0; var pups := 0; var parry := 0
 	for k in range(from, from + N):
 		var w := World.new(); w.king = true; w.build(); var p := Player.new(); p.w = w; var b := King.new(); b.setup(w, p, k + 1); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = late; pi.style = style; pi.rng.seed = k + 1; b.grade = int(q[4]) if q.size() > 4 else 0; w.puppets.on = not OS.has_environment("NOPUP"); w.ease = int(q[5]) if q.size() > 5 else 1; if w.ease != 1: p.most = [6, 4, 3][w.ease]
-		w.again(w.hall()); p.spawn(Vector2(177, 4)); var t := 0.0; var r := RandomNumberGenerator.new(); r.seed = k + 1; var hit := 0.0; var jump := 0.0
+		w.again(w.hall()); p.spawn(Vector2(487, 4)); var t := 0.0; var r := RandomNumberGenerator.new(); r.seed = k + 1; var hit := 0.0; var jump := 0.0
 		while t < 240 and not p.dead and b.hp > 0:
 			var i := {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}
 			if style in ["masher", "camper", "waiter", "hopper"]:
 				hit -= T.DT; jump -= T.DT; if hit <= 0 and style != "waiter": hit = 0.12 + r.randf() * 0.12; i.hit_p = true
-				i.x = signf(b.x - p.p.x) if style in ["masher", "hopper"] else -1.0 if p.p.x > 173.2 else 0.0
-				if t < 2.0 and p.p.x < 178: i.x = 1.0
+				i.x = signf(b.x - p.p.x) if style in ["masher", "hopper"] else -1.0 if p.p.x > 483.2 else 0.0
+				if t < 2.0 and p.p.x < 488: i.x = 1.0
 				if jump <= 0 and style in ["masher", "hopper"]: jump = 0.35 + r.randf() * 0.4; i.jump_p = true
 				i.jump = jump > 0.15
 			else: i = pi.input(T.DT)

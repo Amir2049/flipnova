@@ -31,10 +31,11 @@ var stg := 0.0; var stg_t := 9.0; var tough := 0.0; var hurt_t := 0.0; var hitby
 var waves := []; var bolts := []; var needles := []; var strings := []
 # what the rest of the game asks of any boss
 var x := 0.0; var px := 0.0; var y := 0.0; var vx := 0.0; var face := -1.0; var HW := 3.0; var H := 1.5; var fin := false; var trips := 0; var choke := 0.0; var rage := 0.0; var grips := {}; var parts := Parts.new(); var horn; var top
+var room := Rect2(); var guest := false      # where he is: his hall, or (guest) a place on the way he reaches into
 var fy := 0.0; var cx := 0.0; var mid := 0.0; var run := Vector2.ZERO      # cx: where he hangs now, his ropes run on rails: he comes along with him. mid: the middle of the hall. run: from where to where a sweep goes
 
 func setup(world, player, seed_ := 7) -> void:
-	w = world; w.foe = self; pl = player; rng.seed = seed_; fy = w.ARENA.position.y; mid = w.ARENA.get_center().x; cx = mid
+	w = world; w.foe = self; pl = player; rng.seed = seed_; room = w.ARENA; fy = room.position.y; mid = room.get_center().x; cx = mid
 	for i in 3:
 		var l := Limb.new(); l.i = i; l.side = [-1.0, 1.0, 0.0][i]; l.HP = ROPES[i]; HP += l.HP; l.top = w.box(0, 1, -90, -89, "thin"); l.top.on = false; l.top.hid = true; l.ring = w.anchor(0, 0, true); l.ring.on = false
 		l.end = w.anchor(0, 0); l.end.kind = "end"; l.end.on = false; l.home = Vector2(cx + l.side * 12.5, fy + N.up); limbs.append(l)
@@ -57,9 +58,26 @@ func skip(n: int) -> void:
 	reset(n)
 func wake() -> void: on = true; w.door(true); go("roar", cur.i); w.emit("roar", {"p": Vector2(cx, fy + 14)})
 func go(s: String, who := -1) -> void:
-	st = s; t = 0.0; lock = false; stolen = false
+	st = s; t = 0.0; lock = false; stolen = false; if s in ["think", "lift", "phase", "stagger", "die", "leave", "clapped", "stuck"]: w.director.done(self)
 	if who >= 0: _show_as(limbs[who])
 func _show_as(l: Limb) -> void: cur = l; horn = l.ring; top = l.top
+## ON THE WAY he reaches in from behind the set (sim/stage.gd): the same hands, the same warnings, the same rules, nothing of him can be cut there
+func lend(r: Rect2) -> void:
+	guest = true; room = r; fy = r.position.y; mid = r.get_center().x; cx = mid; waves.clear(); bolts.clear(); needles.clear(); stolen = false
+	for l in limbs: l.out = l.i < 2; l.limp = false; l.down = false; l.toss = 0; l.v = Vector2.ZERO; l.half = FLAT if l.i < 2 else HEAD; l.pose = "flat" if l.i < 2 else "head"; l.p = Vector2(cx + l.side * 12.5, fy + 26.0); l.pp = l.p
+	go("think", 0)
+func reach(k: String, i: int) -> void:
+	limbs[2].out = i == 2; if i == 2: limbs[2].p = Vector2(cx, fy + 15.0)
+	if k == "sweep": limbs[i].p.x = minf(limbs[i].p.x, pl.p.x - 8.0)
+	tell(k, limbs[i]); if k == "sweep": run.y = room.end.x - 2.0 if side > 0 else room.position.x + 2.0
+func dismiss() -> void: go("leave")
+## the floor under him goes down, and what he does with it
+func sink(d: float) -> void:
+	room.position.y += d; fy += d; if st in ["tell_clap", "clap", "clapped"]: hold += d; if st != "tell_clap": for q in hands(): q.p.y += d
+	if st in ["stuck", "stagger"]: for q in limbs: if q.down or q == cur: q.p.y += d
+func give_back() -> void:
+	if not guest: return
+	guest = false; room = w.ARENA; fy = room.position.y; mid = room.get_center().x; reset(phase)
 func alive() -> Array: return limbs.filter(func(l): return not l.cut and (l.i < 2 or phase >= 2))
 func hands() -> Array: return limbs.filter(func(l): return not l.cut and l.i < 2)
 func _sum() -> void: hp = limbs.reduce(func(s, l): return s + l.hp, 0.0)
@@ -114,7 +132,7 @@ func _cut(l: Limb, why := "") -> void:
 	l.cut = true; l.limp = true; l.down = false; l.ring.on = false; var at := Vector2(l.p.x, l.high() + 1.6); waves.clear(); bolts.clear(); needles.clear(); stg = 0; falls = 0
 	for q in w.ties.lines.duplicate(): if l.ring in [q.a, q.b]: w.ties.untie(q, "gone")
 	if pl.a == l.ring: pl._lost()
-	l.end.on = l.i < 2; l.end.p = Vector2(clampf(l.p.x, w.ARENA.position.x + 5.0, w.ARENA.end.x - 5.0), fy + 15.5)
+	l.end.on = l.i < 2; l.end.p = Vector2(clampf(l.p.x, room.position.x + 5.0, room.end.x - 5.0), fy + 15.5)
 	w.emit("cut_rope", {"p": at, "i": l.i, "n": phase + 1, "why": why})
 	if l.i == 2: w.puppets.drop_all(); hp = 0; on = false; go("die"); w.door(false); w.emit("boss_die", {"p": l.p}); return
 	w.puppets.drop_all(); called = 5.0; phase += 1; _show_as(alive()[0]); go("phase"); again = 0; w.emit("phase", {"n": phase, "p": at})
@@ -156,15 +174,15 @@ func coming() -> Array:
 	var d: float = pl.p.x - cur.p.x; if d * cur.v.x <= 0 or absf(pl.p.y - cur.p.y) > cur.half.y + 0.9: return [INF, Vector2.ZERO]
 	return [maxf(0.0, (absf(d) - cur.half.x - T.HX) / maxf(8.0, absf(cur.v.x))), Vector2(cur.p.x + signf(d) * (cur.half.x + 0.7), clampf(pl.p.y + 0.4, cur.p.y - cur.half.y, cur.p.y + cur.half.y))]
 func _tied(l: Limb) -> bool: return w.ties.lines.any(func(q): return l.ring in [q.a, q.b])
-func _in(at: float, l: Limb) -> float: return clampf(at, w.ARENA.position.x + l.half.x + 0.3, w.ARENA.end.x - l.half.x - 0.3)
+func _in(at: float, l: Limb) -> float: return clampf(at, room.position.x + l.half.x + 0.3, room.end.x - l.half.x - 0.3)
 func _hit_floor(l: Limb, why: String) -> void:
 	w.emit("stomp", {"p": Vector2(l.p.x, fy), "why": why, "i": l.i}); for s in w.solids: if s.kind == "thin" and s.on and not s.deck and s.r.end.y < fy + 8 and s.r.position.y > fy + 3 and s.r.intersects(Rect2(l.p.x - l.half.x + 0.3, fy, l.half.x * 2 - 0.6, 12)) and not limbs.any(func(q): return q.top == s): s.on = false; s.t = N.platform; w.emit("platform_gone", {"s": s})
-	if phase >= 1 or grade > 0: for d in [-1.0, 1.0]: waves.append({"x": l.p.x + d * l.half.x, "px": l.p.x + d * l.half.x, "d": d, "y": fy, "go": 0.0})
+	if not guest and (phase >= 1 or grade > 0): for d in [-1.0, 1.0]: waves.append({"x": l.p.x + d * l.half.x, "px": l.p.x + d * l.half.x, "d": d, "y": fy, "go": 0.0})
 ## he lets some of them down: something to do while he thinks, and something to throw at him
 var called := 7.0; var dry := 0
 func _call() -> void:
 	called = 0.0; var who: Array = N.who[phase].duplicate(); if w.ease == 2 or grade == 2: who.append("sword")
-	var a0: float = w.ARENA.position.x + 1.5; var a1: float = w.ARENA.end.x - 1.5
+	var a0: float = room.position.x + 1.5; var a1: float = room.end.x - 1.5
 	for i in who.size():
 		var s: float = [1.0, -1.0, 1.7][i]; var gx: float = pl.p.x + s * N.beside; if gx < a0 or gx > a1: gx = pl.p.x - s * N.beside * 0.6
 		w.puppets.put(who[i], clampf(gx, a0, a1), fy, a0, a1, 15.0)
@@ -185,19 +203,27 @@ func _next() -> void:
 	tell(k, l)
 func tell(k: String, l: Limb) -> void:
 	if k != "sweep": back_ = false
-	go("tell_" + k, l.i); l.limp = false; for q in limbs: q.ring.run += 1
+	w.may(self, k); go("tell_" + k, l.i); l.limp = false; for q in limbs: q.ring.run += 1
 	match k:
 		"slam": _pose(l, "flat"); l.tx = l.p.x
-		"sweep": _pose(l, "side"); side = 1.0 if l.p.x < pl.p.x else -1.0; var a0: float = w.ARENA.position.x + 1.6; var a1: float = w.ARENA.end.x - 1.6; run.x = clampf(pl.p.x - side * N.reach, a0, a1); run.y = clampf(run.x + side * N.far, a0, a1)
+		"sweep": _pose(l, "side"); side = 1.0 if l.p.x < pl.p.x else -1.0; var a0: float = room.position.x + 1.6; var a1: float = room.end.x - 1.6; run.x = clampf(pl.p.x - side * N.reach, a0, a1); run.y = clampf(run.x + side * N.far, a0, a1)
 		"clap": for q in hands(): _pose(q, "edge")
-		"needle": needles.clear(); for i in 3: needles.append({"x": clampf(pl.p.x + [0.0, -N.apart, N.apart][i], w.ARENA.position.x + 1.5, w.ARENA.end.x - 1.5), "t": 0.0})
+		"needle": needles.clear(); for i in 3: needles.append({"x": clampf(pl.p.x + [0.0, -N.apart, N.apart][i], room.position.x + 1.5, room.end.x - 1.5), "t": 0.0})
 		"swing": side = -1.0 if pl.p.x > mid else 1.0; left = int(N.passes) + rng.randi() % 2
 		"chomp": l.tx = l.p.x
 	w.emit("tell", {"k": k, "p": l.p, "face": face, "for": n("tell_" + k), "i": l.i})
 func tick(dt: float) -> void:
 	px = x; hurt_t = maxf(0, hurt_t - dt); for l in limbs: l.pp = l.p; l.hurt_t = maxf(0, l.hurt_t - dt); l.toss = maxf(0, l.toss - dt)
 	t += dt
-	if not on:
+	if guest:
+		if st == "leave":
+			for l in limbs: l.p.y += 30.0 * smoothstep(0.0, 0.5, t) * dt
+			if t > 1.3: give_back()
+		elif st == "think":
+			for l in hands(): _idle(l, dt)
+			limbs[2].p.y += 24.0 * dt; limbs[2].out = limbs[2].out and limbs[2].p.y < fy + 24.0
+		elif st != "sleep": _act(dt)
+	elif not on:
 		if st == "sleep" and pl.p.x > w.ARENA.position.x + 4 and pl.ground and not pl.dead: wake()
 	else:
 		fight_t += dt; called += dt if w.puppets.alive().is_empty() else 0.0; stg_t += dt; tough = maxf(0, tough - dt); if stg_t > N.steady: stg = maxf(0, stg - N.calms * dt)
@@ -205,7 +231,7 @@ func tick(dt: float) -> void:
 	for l in limbs: _body(l, dt)
 	_loose(dt); x = cur.p.x; y = cur.p.y - cur.half.y; HW = cur.half.x; H = cur.half.y * 2; vx = cur.v.x; face = -1.0 if pl.p.x < x else 1.0
 func _act(dt: float) -> void:
-	var l := cur; var ar: Rect2 = w.ARENA
+	var l := cur; var ar: Rect2 = room
 	if not "clap" in st: for q in alive(): if q != l or st in ["think", "tell_spit", "spit", "tell_needle", "needle", "phase"]: if not q.limp: _idle(q, dt)
 	match st:
 		"roar":
@@ -216,7 +242,7 @@ func _act(dt: float) -> void:
 			if phase < 2: go("think"); return
 			go("head", 2); limbs[2].out = true; w.emit("head", {"p": limbs[2].p})
 		"head": _fly(l, Vector2(cx, fy + 11.0), 9.0, dt); if t > n("head"): go("think")
-		"think": if t > n("think") and not w.puppets.busy(): _next()
+		"think": if t > n("think") and w.director.ask(self, "slam"): _next()
 		"tell_slam", "tell_chomp":
 			var need := winds(); if t < need * N.lock: l.tx = _in(pl.p.x + pl.v.x * 0.10, l)
 			elif not lock: lock = true; w.emit("lock", {"p": Vector2(l.tx, fy), "w": l.half.x})
@@ -227,7 +253,8 @@ func _act(dt: float) -> void:
 			_harm(l, st); if l.p.y <= fy + l.half.y: var twice: bool = st == "slam" and again > 0; _hit_floor(l, st); go("stuck", l.i); hold = N.short if twice else n("stuck")
 		"stuck":
 			if t > hold and not l.limp or t > hold and l.down:
-				if again > 0 and pairs() and l.i < 2: again -= 1; tell("slam", l)
+				if (again > 0 and pairs() and l.i < 2 or grade >= 2 and last == "sweep" and not back_ and hold == 0.7) and not w.director.ask(self, "slam"): pass
+				elif again > 0 and pairs() and l.i < 2: again -= 1; tell("slam", l)
 				elif grade >= 2 and last == "sweep" and not back_ and hold == 0.7 and hands().size() == 2: back_ = true; tell("sweep", hands()[1] if l == hands()[0] else hands()[0])
 				else: l.limp = false; go("lift", l.i); w.emit("up", {"p": l.p})
 		"lift":
@@ -238,7 +265,7 @@ func _act(dt: float) -> void:
 		"tell_sweep":
 			_fly(l, Vector2(run.x, fy + l.half.y), 70.0, dt); if t > n("tell_sweep"): l.v = Vector2.ZERO; go("sweep", l.i); w.emit("swoop", {"p": l.p, "i": l.i})
 		"sweep":
-			var s: float = move_toward(absf(l.v.x), N.sweep * (0.5 if stolen else 1.0), N.sweep_acc * dt); l.p.x += side * s * dt; l.v.x = side * s; _harm(l, "sweep", 0.1)
+			var s: float = move_toward(absf(l.v.x), N.sweep * ((0.8 if guest else 0.5) if stolen else 1.0), N.sweep_acc * dt); l.p.x += side * s * dt; l.v.x = side * s; _harm(l, "sweep", 0.1)
 			if not w.trap.is_empty() and w.trap.y < l.p.y + l.half.y and (l.p.x + side * l.half.x - w.trap.x) * side > 0 and absf(l.p.x - w.trap.x) < l.half.x + 1.0:      # the string over the floor: he trips over it with his hand
 				var tp := Vector2(w.trap.x, w.trap.y); w.trap = {}; trips += 1; w.ties.link("trip", tp); w.emit("trip", {"p": tp, "d": Vector2(side, 0)}); pl._feed("trap"); pl.feat("trap"); _pose(l, "flat"); l.limp = true; l.down = false; l.v = Vector2(side * 6.0, 4.0); go("stuck", l.i); hold = N.parried; shove(N.trip); return
 			if (l.p.x - run.y) * side >= 0: l.p.x = run.y; w.emit("crash", {"p": l.p, "d": side, "i": l.i}); _pose(l, "flat"); l.limp = true; l.down = false; l.v = Vector2(-side * 5.0, 3.0); go("stuck", l.i); hold = N.wall; if grade >= 2 and hands().size() == 2 and not back_: hold = 0.7
@@ -269,11 +296,11 @@ func _act(dt: float) -> void:
 ## his ropes run on rails under the roof. He follows him, slowly, and hangs still while the head swings and while something of him lies open
 func _glide(dt: float) -> void:
 	if st in ["roar", "phase", "head", "swing", "stagger", "stuck", "clap", "clapped"] or st == "tell_swing" and t > n("tell_swing") * N.lock: glide = 0.0; return
-	var far: float = w.ARENA.size.x / 2 - N.side; var to := clampf(pl.p.x, mid - far, mid + far); var most: float = N.rush if st == "tell_swing" else N.glide; glide = move_toward(glide, clampf((to - cx) * 1.5, -most, most), most * 3.0 * dt); cx += glide * dt
+	var far: float = room.size.x / 2 - N.side; var to := clampf(pl.p.x, mid - far, mid + far); var most: float = N.rush if st == "tell_swing" else N.glide; glide = move_toward(glide, clampf((to - cx) * 1.5, -most, most), most * 3.0 * dt); cx += glide * dt
 var glide := 0.0
 func _idle(l: Limb, dt: float) -> void:
 	if l.pose == "edge" or l.pose == "side": _pose(l, "flat")
-	var u := fight_t * 1.3 + l.i * 2.1; var to := Vector2(cx + l.side * 12.5, l.home.y) if l.i < 2 else Vector2(cx + 7.0 * sin(u * 0.5), fy + N.up + 1.4); if l.i < 2 and hands().size() == 1: to.x = clampf(pl.p.x + 6.0 * signf(l.p.x - pl.p.x), w.ARENA.position.x + 5, w.ARENA.end.x - 5)
+	var u := fight_t * 1.3 + l.i * 2.1; var to := Vector2(cx + l.side * 12.5, l.home.y) if l.i < 2 else Vector2(cx + 7.0 * sin(u * 0.5), fy + N.up + 1.4); if l.i < 2 and hands().size() == 1: to.x = clampf(pl.p.x + 6.0 * signf(l.p.x - pl.p.x), room.position.x + 5, room.end.x - 5)
 	_fly(l, to + Vector2(sin(u) * 0.5, sin(u * 1.7) * 0.5), 14.0, dt)
 ## he is thrown off, up to where the rings are: no harm, a way up
 func _toss(l: Limb) -> void: l.toss = 0.5; pl.ground = false; pl.v = Vector2(clampf(pl.v.x, -6, 6) + signf(cx - l.p.x) * 3.0, N.toss); pl.dash_ok = true; w.emit("toss", {"p": pl.p, "i": l.i})
@@ -284,10 +311,10 @@ func _drop() -> void:
 	for i in needles.size(): var q = strings[i]; q.p = Vector2(needles[i].x, fy + N.string_y - (1.2 if i > 0 else 0.0)); q.on = true; q.cool = 0.0; q.f.x = N.string_t      # f is nobody's pull here: how long it stays
 	w.emit("needle", {"p": Vector2(needles[0].x, fy), "xs": needles.map(func(q): return q.x)})
 # --- the head on its rope: a pendulum from the ceiling
-func _long(l: Limb) -> float: return w.ARENA.size.y - l.half.y - 0.5
-func _hang(l: Limb, dt: float, to: float) -> void: var r := _long(l); var at := Vector2(cx + sin(to) * r, w.ARENA.end.y - cos(to) * r); _fly(l, at, 30.0, dt)
+func _long(l: Limb) -> float: return room.size.y - l.half.y - 0.5
+func _hang(l: Limb, dt: float, to: float) -> void: var r := _long(l); var at := Vector2(cx + sin(to) * r, room.end.y - cos(to) * r); _fly(l, at, 30.0, dt)
 func _swing(l: Limb, dt: float) -> void:
-	var r := _long(l); av -= N.swing_g / r * sin(a) * dt * (0.55 if stolen else 1.0); a += av * dt; l.p = Vector2(cx + sin(a) * r, w.ARENA.end.y - cos(a) * r); if absf(av) * r > N.swing_hit: _harm(l, "swing", 0.35)
+	var r := _long(l); av -= N.swing_g / r * sin(a) * dt * (0.55 if stolen else 1.0); a += av * dt; l.p = Vector2(cx + sin(a) * r, room.end.y - cos(a) * r); if absf(av) * r > N.swing_hit: _harm(l, "swing", 0.35)
 	if absf(a) > N.swing_a * 0.6 and signf(a) == signf(av) and absf(av) * r < 2.0:      # the end of a pass
 		left -= 1; av = 0.0; a = signf(a) * N.swing_a; if left > 0: w.emit("swoop", {"p": l.p, "i": 2}); return
 		w.emit("crash", {"p": l.p + Vector2(signf(a) * l.half.x, 0), "d": signf(a), "i": 2}); l.limp = true; l.down = false; l.v = Vector2(-signf(a) * 2.0, 0); go("stuck", 2); hold = n("crash")
@@ -299,14 +326,14 @@ func _body(l: Limb, dt: float) -> void:
 			l.p.y = lo; if not l.down: l.down = true; w.emit("thump", {"p": Vector2(l.p.x, fy), "i": l.i, "speed": -l.v.y})
 			l.v.y = 0; l.v.x = move_toward(l.v.x, 0, 30 * dt)
 	else: l.v = (l.p - l.pp) / dt
-	l.ring.wrist = on and not l.cut and l.out and (st in ["tell_sweep", "sweep", "tell_swing", "swing"] and l == cur or st in ["tell_clap", "clap"] and l.i < 2)      # it opens as he draws back: whoever takes it is carried
-	l.ring.on = on and not l.cut and l.out and hp > 0 and st != "roar"; l.ring.p = Vector2(l.p.x, l.high() + 3.4); l.ring.v = l.v; l.ring.f = Vector2.ZERO; _tops(l)
+	l.ring.wrist = (on or guest) and not l.cut and l.out and (st in ["tell_sweep", "sweep", "tell_swing", "swing"] and l == cur or st in ["tell_clap", "clap"] and l.i < 2)      # it opens as he draws back: whoever takes it is carried
+	l.ring.on = (on or guest and l.ring.wrist) and not l.cut and l.out and hp > 0 and st != "roar"; l.ring.p = Vector2(l.p.x, l.high() + 3.4); l.ring.v = l.v; l.ring.f = Vector2.ZERO; _tops(l)
 func _tops(l: Limb) -> void:
-	var r := Rect2(l.p.x - l.half.x + 0.15, l.high() - 0.3, l.half.x * 2 - 0.3, 0.3); l.top.d = r.position - l.top.r.position if l.top.on else Vector2.ZERO; l.top.r = r; l.top.on = l.out and l.toss <= 0 and l.pose != "edge" and (on or l.cut) and st != "roar"
+	var r := Rect2(l.p.x - l.half.x + 0.15, l.high() - 0.3, l.half.x * 2 - 0.3, 0.3); l.top.d = r.position - l.top.r.position if l.top.on else Vector2.ZERO; l.top.r = r; l.top.on = l.out and l.toss <= 0 and l.pose != "edge" and (on or guest or l.cut) and st != "roar"
 func _loose(dt: float) -> void:
 	for q in strings: if q.on: q.f.x -= dt; if q.f.x <= 0: q.on = false; w.emit("string_gone", {"p": q.p})
 	for i in range(waves.size() - 1, -1, -1):
-		var q = waves[i]; q.px = q.x; q.x += q.d * n("wave") * dt; if q.x < w.ARENA.position.x or q.x > w.ARENA.end.x: waves.remove_at(i); continue
+		var q = waves[i]; q.px = q.x; q.x += q.d * n("wave") * dt; if q.x < room.position.x or q.x > room.end.x: waves.remove_at(i); continue
 		if absf(pl.p.x - q.x) < 0.45 and pl.p.y - T.HY < q.y + N.wave_h: pl.hurt(Vector2(q.x, 0), "wave")
 	for i in range(bolts.size() - 1, -1, -1):
 		if i >= bolts.size(): continue

@@ -14,15 +14,19 @@ const A := {
 	"rise": {"f": [6, 5, 12], "stop": 3, "dmg": 12.0, "stg": 7.0, "reach": 2.7, "cone": 0.0, "keep": 1.0, "fam": "rise"},
 	"air": {"f": [4, 5, 7], "stop": 2, "dmg": 12.0, "stg": 6.0, "reach": 2.7, "cone": 0.3, "keep": 1.0, "fam": "air"},
 	"orbit": {"f": [4, 8, 8], "stop": 3, "dmg": 13.0, "stg": 6.0, "reach": 3.0, "cone": -0.2, "keep": 1.0, "fam": "orbit"},
+	"cyclone": {"f": [4, 14, 10], "stop": 4, "dmg": 17.0, "stg": 10.0, "reach": 3.0, "cone": -1.0, "keep": 1.0, "fam": "cyclone"},      # along the orbit he flies, once in a pass
 	"bounce": {"f": [5, 6, 10], "stop": 3, "dmg": 9.0, "stg": 6.0, "reach": 2.3, "cone": 0.3, "keep": 1.0, "fam": "bounce"},
 	"grapple": {"f": [6, 5, 12], "stop": 4, "dmg": 18.0, "stg": 12.0, "reach": 3.0, "cone": -0.4, "keep": 1.0, "fam": "grapple"},
 	"sling": {"f": [4, 18, 16], "stop": 5, "dmg": 30.0, "stg": 30.0, "reach": 2.7, "cone": -0.2, "keep": 1.0, "fam": "sling", "heavy": true},
 	"counter": {"f": [3, 5, 10], "stop": 5, "dmg": 22.0, "stg": 25.0, "reach": 3.4, "cone": -0.2, "keep": 1.0, "fam": "counter", "heavy": true},
 	"break": {"f": [6, 36, 14], "stop": 8, "dmg": 56.0, "stg": 45.0, "reach": 2.9, "cone": -0.4, "keep": 1.0, "fam": "break", "heavy": true},
 }
-const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK"}
+const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "cyclone": "THREAD CYCLONE", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK"}
 # --- how strength adds up:  dmg * (1 + SPEED * speed towards it) * (1 + FLOW * flow) * weak point, never more than MOST
 const SPEED := 0.5
+const CYC := {"v": 13.0, "ahead": 3.0, "behind": 0.8, "wide": 2.0, "way": 0.35, "again": 1.6}      # so fast at least; m of the orbit in front of and behind him, m to both sides of it; how well the stick must agree; s until the same swing may do it again
+const HEAVY_UP := 17.0
+const BACKS := 2             # so often in one flight something new that he hits, or a ring of an enemy, gives the dash back
 const SIDE := 0.6            # flying past counts this much of the speed; flying away counts nothing
 const FLOW := 0.03
 const FLOW_MAX := 10         # a new kind of blow feeds it, the same one again does not

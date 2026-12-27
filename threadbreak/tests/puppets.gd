@@ -7,7 +7,7 @@ func press(o := {}) -> Dictionary: var i := {"x": 0.0, "y": 0.0, "jump": false, 
 func way(at := Vector2(-530, -36), ease := 1) -> void:
 	w = World.new(); w.king = true; w.ease = ease; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(0); p.spawn(at); p.safe = 0.0; seen = []
 func hall() -> void:
-	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(Vector2(208, 4)); b.wake(); run(b.n("roar") + 0.05); p.safe = 0.0; seen = []
+	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(Vector2(518, 4)); b.wake(); run(b.n("roar") + 0.05); p.safe = 0.0; seen = []
 func run(s: float, o := {}, stop := "") -> bool:
 	var u := 0.0
 	while u < s:
