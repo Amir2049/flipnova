@@ -65,6 +65,7 @@ func _ready() -> void:
 	if not RACE: web = ""
 	for a in args: if RACE and a.begins_with("--room="): open_room(a.trim_prefix("--room=")) if args.has("--host") else join_room(a.trim_prefix("--room="))
 	var c := web.get_slice(",", 0).to_upper(); if c.length() == 4: join_room(c)
+	var cr := int(_arg("--crowns=", "-1")); if cr >= 0: prefs.crowns = cr; prefs.off = true; weaver.crown(cr)      # pictures: as if so many kings had been cut down
 	var sc := _arg("--menu=", ""); if sc != "" and not args.has("--boss"): menu.open(sc)
 func _arg(k: String, or_: String) -> String:
 	for a in args: if a.begins_with(k): return a.trim_prefix(k)
@@ -97,7 +98,9 @@ func stage_race(track: int, lv: String, far: bool) -> void:
 	warm_n = 2; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); rival.reset(Vector3(pl.p.x - 1.8, pl.p.y, 0)); cp = _want()
 func _marks() -> void: marks = Marks.new(); add_child(marks); marks.setup(place, w)
 func _soft() -> void: _paint()      # what the device could not hold in the last place it will not hold in this one
-func best() -> float: return prefs.best if from == 0 else prefs.best_b if from == w.hall() else -1.0      # from the middle of the way: no record
+func best() -> float:
+	if court: var v = prefs.times.get(_race_of(), 0.0); return -1.0 if from not in [0, w.hall()] else float(v) if v is float or v is int else 0.0
+	return prefs.best if from == 0 else prefs.best_b if from == w.hall() else -1.0      # from the middle of the way: no record
 ## behind the title the game shows itself: he fights the beast
 func attract() -> void:
 	mode = "title"; score = [0, 0]
@@ -114,12 +117,14 @@ func pick() -> int:
 	if bag.is_empty(): bag = (Tracks.KIND if round_ == 0 else Tracks.ALL).duplicate(); bag.shuffle()
 	return bag.pop_back()
 func _round(track: int, lv: String) -> void: stage_race(track, lv, false); mode = "play"; sfx.start()
+func _race_of() -> String: return ("way" if from == 0 else "hall") + str(boss.grade)
 func beast_now(at := 0) -> void: from = at; leave_room(); menu.close(); fade(_beast_again)
 func _beast_again() -> void:
 	if kind != "beast": stage_beast()
 	begin_beast()
 func _place_him(at: int) -> void:
-	clock = 0; pl.deaths = 0; pl.falls = 0; pl.sad = {}; intro = 0.0; lead = 0.0; pl.check = at; chain = 0; seen = {}; used = {}; hurts = 0; tally.clear(); eased = pl.numb; lost = ""; stop = 0; slow = 1.0; mag = 1.0; arena_k = 0; boss.reset(); marks.clear(); beast.torn = 0; place.act = 0; for s in w.solids: if s.kind == "gate": s.on = true
+	clock = 0; pl.deaths = 0; pl.falls = 0; pl.sad = {}; intro = 0.0; lead = 0.0; pl.check = at; chain = 0; seen = {}; used = {}; hurts = 0; tally.clear(); eased = pl.numb; lost = ""; stop = 0; slow = 1.0; mag = 1.0; arena_k = 0; if court: boss.grade = clampi(int(_arg("--grade=", str(prefs.grade))), 0, 2); earned = 0; weaver.crown(prefs.crowns)
+	boss.reset(); marks.clear(); beast.torn = 0; place.act = 0; for s in w.solids: if s.kind == "gate": s.on = true
 	w.again(at); pl.spawn(w.checks[at]); rest = pl.p.y; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); weaver.near = 0.0; hud.fresh(); cp = _want(); w.events.clear()
 func begin_beast() -> void:
 	mode = "play"; _place_him(from); sfx.start(); intro = INTRO if from == 0 and (not auto or args.has("--intro")) else 0.0
@@ -590,8 +595,15 @@ func why_of(k: String) -> String: return court.WHY.get(k, WHY.get(k, "")) if cou
 func hint_of(k: String) -> Array:
 	if k.begins_with("lost_"): var q := k.trim_prefix("lost_"); return court.LOST[q] if court and court.LOST.has(q) else LOST[q]
 	return court.HINT[k] if court and court.HINT.has(k) else HINT[k]
+## what this fight has earned: bit 0..2 = view/court.gd KNOTS
+var earned := 0
+func _crowned() -> void:
+	earned = tally.knots(court.QUICK); if eased: earned = 0; return
+	prefs.crowns = maxi(prefs.crowns, boss.grade + 1); prefs.knots[str(boss.grade)] = int(prefs.knots.get(str(boss.grade), 0)) | earned; if new_best: prefs.times[_race_of()] = clock
+	prefs.write()
 func won() -> void:
-			mode = "win"; win_t = -1.6; final_t = 1.7; new_best = not eased and (best() == 0 or clock < best()); keep_tally(); prefs.far = 0; prefs.write(); if new_best: prefs.set("best" if from == 0 else "best_b", clock); prefs.write()
+			mode = "win"; win_t = -1.6; final_t = 1.7; new_best = not eased and (best() == 0 or clock < best()); keep_tally(); prefs.far = 0; prefs.write(); if court: _crowned(); return
+			if new_best: prefs.set("best" if from == 0 else "best_b", clock); prefs.write()
 ## he lets go: how good it was is heard and seen, and it never stops the picture
 func _let_off(e: Dictionary, p: Vector2) -> void:
 	var k: int = e.get("tier", 2 if e.gold else 0); var dv := pl.v.normalized(); sfx.play(["let_go", "let_go", "gold", "gold"][k], [-9, -7, -7, -4][k], [1.0, 1.16, 0.94, 1.12][k])
@@ -652,7 +664,7 @@ func _calm(p: Vector2) -> float:
 func _want() -> Vector3:
 	if mode == "title" and court: var pk := get_viewport().get_visible_rect().size.aspect(); return Vector3(186.2 + sin(started * 0.13) * 0.4 - maxf(0, pk - 1.78) * 4.0, 12.5 + sin(started * 0.17) * 0.15, 29.5)
 	if mode == "title" and kind == "beast": var pa := get_viewport().get_visible_rect().size.aspect(); return Vector3(203.0 + sin(started * 0.13) * 0.35 - maxf(0, pa - 1.78) * 1.6, 7.7 + sin(started * 0.17) * 0.12, 15.6)
-	if mode == "win" and court: var hk := 27.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.limbs[2].p.x, w.ARENA.position.x + hk - 4, w.ARENA.end.x - hk + 4), w.ARENA.position.y + 6.3, 27.0)
+	if mode == "win" and court: var hk := 27.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.limbs[2].p.x, w.ARENA.position.x + hk - 4, w.ARENA.end.x - hk + 4), w.ARENA.position.y + 7.6, 27.0)
 	if mode == "win" and kind == "beast": var half := 18.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.x, w.ARENA.position.x + half - 5, w.ARENA.end.x - half + 5), w.ARENA.position.y + 3.3, 18.0)
 	var p := pl.p; var x := p.x + lead; var fl: float = _calm(p) if boss else p.y; var y := fl + 2.3 + (clampf(pl.v.y * 0.05, -1.6, 0.8) if pl.a or absf(fl - p.y) > 2.8 or fl == p.y or fl > p.y else 0.0); var z := 18.6 + clampf(pl.speed() - 10, 0, 16) * 0.16; if pl.a and not pl.a.foe: x = lerpf(x, pl.a.p.x, 0.3); y = lerpf(y, pl.a.p.y - 4.0, 0.35); z += 1.4
 	elif pl.aim and pl.aim.zip: y = lerpf(y, pl.aim.p.y - 5.0, 0.5); z += 1.5
@@ -730,6 +742,7 @@ func _show(real: float, dt: float, f: float) -> void:
 	if pl.ground and absf(pl.v.x) > 2: step_d += absf(pl.v.x) * dt; if step_d > 1.8: step_d = 0; sfx.play("step", -19, 1.0, 0.1)
 	if boss and boss.on and boss.st == "charge" and dt > 0 and randf() < 0.6: bits.sparks(Vector2(boss.x - boss.face * 1.6, boss.y + 0.1), Vector2(-boss.face, 0.5), 2, 9); bits.dust(Vector2(boss.x - boss.face * 2.4, boss.y), 1, 2, 1.2)
 	if mode in ["win", "over"]:
+		if court and mode == "win" and win_t < 0.7 and win_t + real >= 0.7 and not eased: weaver.crown(prefs.crowns, true); sfx.play("glint", -4, 0.9); sfx.play("ui", -6, 1.4)      # his crown, in his size
 		win_t += real
 		if menu.screen == "" and win_t > 1.0 and not after.is_valid():
 			if mode == "win": menu.open("beastwin", false)

@@ -4,7 +4,7 @@ const Kit := preload("res://view/kit.gd"); const MODEL := preload("res://models/
 const NAME := "THE PUPPET KING"
 var place; var mats := {}; var shots := preload("res://view/shots.gd").new(); var chest := Node3D.new(); var head := Node3D.new(); var chin := Node3D.new(); var eye_m: StandardMaterial3D; var vein: StandardMaterial3D; var arms := []; var palms := []; var mm := []; var ropes := []; var tops := [0.0, 0.0, 0.0]; var stumps := []; var signs_im := ImmediateMesh.new(); var signs_n := MeshInstance3D.new(); var lines_im := ImmediateMesh.new(); var lines_n := MeshInstance3D.new(); var shadows := []; var lamp := OmniLight3D.new(); var glare := []
 var hands := []      # what is drawn, following the rules softly: [turn (y), tilt (z), curl of the fingers, spread]
-var up := 0.0; var up_v := 0.0; var gape := 0.0; var nod := Vector3.ZERO; var kick := Vector2.ZERO; var shake := 0.0; var power := 0.0; var deep_k := 0.0; var fall_a := 0.0; var gone := 0.0; var swing := [0.0, 0.0]; var swing_v := [0.0, 0.0]; var lean := 0.0; var cracks := 0.0
+var up := 0.0; var up_v := 0.0; var gape := 0.0; var nod := Vector3.ZERO; var kick := Vector2.ZERO; var shake := 0.0; var power := 0.0; var deep_k := 0.0; var fall_a := 0.0; var hum := [0.0, 0.0, 0.0]; var swing := [0.0, 0.0]; var swing_v := [0.0, 0.0]; var lean := 0.0; var cracks := 0.0
 var deep := 0.0; var size := 1.0; var torn := 0; var armour := []; var wheels := []; var heat := 0.0; var own := {}      # what the rest of the picture asks of any boss
 func _take(src: Node, what: String, into: Node3D) -> MeshInstance3D:
 	var o: MeshInstance3D = src.find_child(what, true, false); var n := MeshInstance3D.new(); n.mesh = o.mesh; n.layers = 2; into.add_child(n)
@@ -29,7 +29,7 @@ func setup(p) -> void:
 	lamp.omni_range = 9; lamp.light_color = Color(1, 0.6, 0.3); lamp.light_specular = 0.2; lamp.position = Vector3(0, -0.2, 3.4); head.add_child(lamp)
 	for x in [-0.86, 0.86]: var g: MeshInstance3D = p.glow(Color(1.0, 0.6, 0.2), 0.5, 0, Vector2(2.0, 1.1), Vector3.ZERO); g.reparent(head); g.position = Vector3(x, 0.27, 1.75); glare.append(g)
 func piece(_kind: String, _into: Node3D) -> void: pass
-func hurt(i: int, d: Vector2, heavy: bool) -> void: kick += d * (0.5 if heavy else 0.25); shake = maxf(shake, 0.5 if heavy else 0.25); if i < 2: hands[i][2] += 0.35
+func hurt(i: int, d: Vector2, heavy: bool) -> void: kick += d * (0.5 if heavy else 0.25); shake = maxf(shake, 0.5 if heavy else 0.25); hum[i] = minf(0.30, hum[i] + (0.24 if heavy else 0.12)); if i < 2: hands[i][2] += 0.35
 
 # ------------------------------------------------------------------ the pose of a hand: [curl, spread]
 func _shape(b, i: int, time: float) -> Vector2:
@@ -120,7 +120,7 @@ func tick(dt: float, time: float, b, _at: float, waves: Array, bolts: Array, f: 
 		if l.cut:
 			if i < 2: _rope(r, Vector3(l.end.p.x + 0.4 * sin(time * 0.8 + i), l.end.p.y + 0.3, -0.1), Vector3(l.end.p.x, top + 6, -0.3), 0.17); m.set_shader_parameter("cut", 1.0); m.set_shader_parameter("glow", 0.0); m.set_shader_parameter("left", 1.0)
 			_rope(stumps[i], eye + Vector3(0.9, 0.35 if i < 2 else 0.6, 0.6), eye - Vector3(0.0, 0.1, 0), 0.16); stumps[i].material_override.set_shader_parameter("cut", 1.0); continue
-		_rope(r, eye, Vector3(tops[i], top + 6, z - 0.3), 0.19 if i < 2 else 0.24); m.set_shader_parameter("cut", 0.0); m.set_shader_parameter("left", l.hp / l.HP); m.set_shader_parameter("glow", ((0.55 + 0.35 * sin(time * 9.0)) if b.open() and l.limp or b.open() and b.cur == l else 0.05) * float(b.on) + 1.6 * clampf(l.hurt_t / 0.18, 0, 1))
+		_rope(r, eye, Vector3(tops[i], top + 6, z - 0.3), 0.19 if i < 2 else 0.24); hum[i] *= exp(-5.0 * dt); m.set_shader_parameter("hum", hum[i]); m.set_shader_parameter("cut", 0.0); m.set_shader_parameter("left", l.hp / l.HP); m.set_shader_parameter("glow", ((0.55 + 0.35 * sin(time * 9.0)) if b.open() and l.limp or b.open() and b.cur == l else 0.05) * float(b.on) + 1.6 * clampf(l.hurt_t / 0.18, 0, 1))
 	_signs(b, time)
 ## ON THE WAY: h = where the journey says that he is (view/road.gd). Far off he walks behind the houses; at the train his hand comes over the wagons out of the dark, shows its fingers, and takes the last one
 var walk := 0.0; var grab := Vector3.ZERO; var hot_u := 0.0

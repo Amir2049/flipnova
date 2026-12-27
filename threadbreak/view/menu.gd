@@ -43,6 +43,12 @@ func _lay() -> void:
 				if on: _put("play", "FROM THE START", Rect2(cx - 215 * u, y, 210 * u, 66 * u), {"size": 28.0}); _put("hall", "THE BEAST" if m.STAMPEDE else "THE KING", Rect2(cx + 5 * u, y, 210 * u, 66 * u), {"size": 28.0})
 				else: _put("hall", "STRAIGHT TO THE BEAST" if m.STAMPEDE else "STRAIGHT TO THE KING", Rect2(cx - 190 * u, y, 380 * u, 66 * u), {"size": 32.0})
 			_put("set", "", Rect2(s.x - 100 * u - m.hud.inset.y, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
+		"kings":      # which one he wants to meet: every king is open once the one before has been cut down
+			var y := s.y * 0.27
+			for i in 3:
+				var open_: bool = i <= P.crowns; var kn := 0; for q in 3: kn += int(int(P.knots.get(str(i), 0)) & (1 << q) != 0)
+				var tm: float = float(P.times.get("hall" + str(i), 0.0)); _put("king%d" % i if open_ else "shut", ["THE KING", "THE KING II", "THE KING III"][i] if open_ else "?", Rect2(cx - 260 * u, y + i * 118 * u, 520 * u, 100 * u), {"hero": open_ and i == mini(2, P.crowns), "size": 46.0, "rope": 760.0 if i == 0 else 18.0, "sub": ("CUT DOWN %s FIRST" % ["", "THE KING", "KING II"][i]) if not open_ else "KNOTS %d OF 3" % kn + ("     BEST " + m.hud.clock(tm) if tm > 0 else "")})
+			_back()
 		"levels":
 			var l := []; for k in ["easy", "normal", "hard"]: l.append(["lv_" + k, k.to_upper(), {"sub": "WON %d" % P.wins.get(k, 0), "hero": k == P.level}])
 			_col(l, s.y * 0.36); _back(); for i in 3: if items[i].hero and t < 0.05: focus = i
@@ -80,6 +86,8 @@ func _lay() -> void:
 			if m.match_over(): _put("next", "RACE AGAIN" if not m.asked else "WAITING", Rect2(cx - 270 * u, y, 330 * u, 80 * u), {"hero": not m.asked, "size": 44.0}); _put("leave", "LEAVE", Rect2(cx + 80 * u, y, 190 * u, 80 * u), {"size": 36.0})
 			else: _put("next", "NEXT RACE", Rect2(cx - 190 * u, y, 380 * u, 76 * u), {"hero": true, "size": 44.0})
 			if m.online() and not m.match_over(): items.clear()      # it starts by itself for both
+		"beastwin" when m.court and m.boss.grade < 2 and not m.eased:
+			var y := s.y * 0.855; var x := cx - 470 * u; for q in [["harder", ["KING II", "KING III"][m.boss.grade], 270, true], ["beast", "AGAIN", 200, false], ["report", "THIS FIGHT", 230, false], ["leave", "LEAVE", 200, false]]: _put(q[0], q[1], Rect2(x, y, q[2] * u, 76 * u), {"hero": q[3], "size": 40.0 if q[3] else 32.0}); x += (q[2] + 13) * u
 		"beastwin": _put("beast", "AGAIN", Rect2(cx - 375 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("report", "THIS FIGHT", Rect2(cx - 120 * u, s.y * 0.855, 240 * u, 76 * u), {"size": 34.0}); _put("leave", "LEAVE", Rect2(cx + 135 * u, s.y * 0.855, 240 * u, 76 * u))
 		"moves", "report": _back()
 		"gone": _put("leave", "OK", Rect2(cx - 130 * u, s.y * 0.60, 260 * u, 76 * u), {"hero": true})
@@ -157,7 +165,12 @@ func act(id: String) -> void:
 		"beast": m.beast_now(m.from)
 		"play": m.beast_now(0)
 		"on": m.beast_now(P.far)
-		"hall": m.beast_now(15)
+		"hall":
+			if m.court and P.crowns > 0: open("kings")
+			else: m.beast_now(15)
+		"king0", "king1", "king2": P.grade = int(id.right(1)); P.write(); m.beast_now(15)
+		"harder": P.grade = mini(2, m.boss.grade + 1); P.write(); m.beast_now(m.from)
+		"shut": m.sfx.play("clank", -10)
 		"look": P.look = (P.look + 1) % 5; P.write(); m.dress()
 		"open": m.open_room("")
 		"code": typed = ""; open("join")
@@ -237,6 +250,7 @@ func _draw() -> void:
 			var y := s.y * 0.33; var cx := s.x / 2 if m.RACE else _mid(); text(bebas, Vector2(cx, y), "THREADBREAK", 158 * u, W); thread_under(y + 26 * u, bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(158 * u)).x, cx)
 			text(raj, Vector2(cx, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD" if m.RACE else "SWING IN. BRING IT DOWN." if m.STAMPEDE else "THREE ROPES HOLD HIM. CUT THEM.", 27 * u, AM)
 		"levels": head("WHO DO YOU RACE?")
+		"kings": head("WHICH KING?", 0.16)
 		"friend": head("TWO PLAYERS, ONE THREAD")
 		"settings": head("SETTINGS", 0.15)
 		"keys": head("KEYS", 0.15)
@@ -257,21 +271,25 @@ func _draw() -> void:
 ## every blow, how it is done with what he holds in his hands, and what it is good for. The ones he has landed in this fight are lit
 const LIST := [["lash", "HIT, HIT, HIT", "three in a row while they land"], ["heavy", "HOLD HIT, LET GO", "cuts plates, stops the bolts. A miss costs"], ["rise", "UP + HIT", "off the floor and into the air"], ["air", "HIT IN THE AIR", "keeps you up for a moment"], ["bounce", "DOWN + HIT", "from above: bounce, lower each time"], ["orbit", "HIT ON THE THREAD", "all round you while you swing"],
 	["grapple", "THREAD ON THE HORN, HIT", "pulls you in, feet first"], ["sling", "THREAD, DASH, HIT", "the longer the pull, the harder"], ["guard", "HIT AS THE RING CLOSES", "horns, tail and charge. It reels"], ["slip", "DASH AT THE LAST MOMENT", "through anything but fire"], ["counter", "HIT AFTER EITHER", "strong, and very quick"], ["trap", "DOWN + THREAD ON THE FLOOR", "it runs into it and trips"], ["tie", "DOWN + JUMP ON A THREAD", "it stays tied: THREAD on the other end"], ["steal", "THREAD ON THE HORN AS IT RUNS", "its charge is yours"], ["parts", "HIT A PART UNTIL IT HANGS LOOSE", "then hard, or tie it: it comes off"], ["break", "FIVE KNOTS, THEN HOLD HIT", "UNBOUND: right through the beast"]]
+const FORKING := {"grapple": ["grapple", "THREAD ON HIS HAND, HIT", ""], "steal": ["steal", "THREAD ON HIM AS HE RUSHES", ""], "parts": ["toss", "STAND ON HIS HAND AS IT RISES", "it throws you: up to the rings"], "guard": ["guard", "HIT AS THE RING CLOSES", ""]}
+const KINGS := {"heavy": "through a rope faster. A miss costs", "bounce": "from above: his crown, his hand", "grapple": "pulls you in, feet first", "guard": "sweep and swing: the hand falls flat", "trap": "his sweeping hand trips over it", "tie": "tie his hand to the floor: it stays", "steal": "THREAD on his hand as it sweeps", "toss": "it throws you up, to the rings and his crown", "break": "UNBOUND: right through the rope"}
 func _moves(s: Vector2) -> void:
 	head("MOVES", 0.125); text(raj, Vector2(s.x / 2, s.y * 0.175), "CHANGE YOUR BLOWS. THE BAR UNDER YOUR KNOTS IS SAVED SPEED: IT MAKES A HEAVY ONE STRONGER", 23 * u, AM); var w := minf(s.x * 0.45, 600 * u)
 	for i in LIST.size():
-		var q: Array = LIST[i]; var x := s.x / 2 - w - 12 * u if i < 8 else s.x / 2 + 12 * u; var y := s.y * 0.205 + (i % 8) * 69 * u; var lit: bool = m.used.has(q[0]); draw_rect(Rect2(x, y, w, 63 * u), Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(x, y, 5 * u, 63 * u), CY if lit else Color(0.35, 0.40, 0.44))
-		text(bebas, Vector2(x + 22 * u, y + 28 * u), m.K.NAME.get(q[0], "TAKE IT APART"), 31 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + 53 * u), q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
+		var q: Array = LIST[i]; if m.court: q = FORKING.get(q[0], q)
+		var x := s.x / 2 - w - 12 * u if i < 8 else s.x / 2 + 12 * u; var y := s.y * 0.205 + (i % 8) * 69 * u; var lit: bool = m.used.has(q[0]); draw_rect(Rect2(x, y, w, 63 * u), Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(x, y, 5 * u, 63 * u), CY if lit else Color(0.35, 0.40, 0.44))
+		text(bebas, Vector2(x + 22 * u, y + 28 * u), m.K.NAME.get(q[0], "TAKE IT APART" if q[0] != "toss" else "THE LIFT"), 31 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + 53 * u), KINGS.get(q[0], q[2]) if m.court else q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
 ## what this fight was made of, counted from the rules. No mark, no advice: only what happened
 func _report(s: Vector2) -> void:
 	var o: Dictionary = m.tally.sum(); head("THIS FIGHT", 0.125); var N: Dictionary = m.K.NAME; var P: Dictionary = m.Boss.Parts.ALL
 	text(raj, Vector2(s.x / 2, s.y * 0.175), "%s     TRIES %d     TOP SPEED %d     IN THE AIR %d%%     OPEN %d%%" % [m.hud.clock(o.time), o.tries, int(o.top), int(o.air * 100), int(o.open * 100)], 24 * u, AM); var w := minf(s.x * 0.30, 400 * u); var x0 := s.x / 2 - w * 1.5 - 14 * u; var top := s.y * 0.215
 	var rows := [[], [], []]; var b: Array = o.blows.keys(); b.sort_custom(func(p, q): return o.blows[p].dmg > o.blows[q].dmg)
 	for k in b.slice(0, 10): rows[0].append([N.get(k, {"iron": "FALLING IRON", "bolt": "ITS OWN BOLT", "crash": "THE WALL", "part": "A PART TORN OFF", "trip": "TRIPPED", "chain": "A CHAIN", "wheel": "A WHEEL", "tusk": "A HORN", "plate": "A PLATE", "armour": "ITS ARMOUR", "steal": "STOLEN CHARGE"}.get(k, str(k).to_upper())), "%d%%" % roundi(o.blows[k].share * 100), o.blows[k].share])
+	for q in o.ropes: rows[1].append([["LEFT ROPE CUT", "RIGHT ROPE CUT", "LAST ROPE CUT"][q[0]], m.hud.clock(q[1]), -1.0])
 	for q in o.parts: rows[1].append([P[q[0]].name + " OFF", m.hud.clock(q[1]), -1.0])
 	for k in o.finish: rows[1].append([{"power": "POWER", "extract": "TORN OUT", "momentum": "LAUNCH"}[k], "x%d" % o.finish[k], -1.0])
 	for q in [["tie", "THINGS TIED"], ["switch", "RING TO RING"], ["guard", "MET IT"], ["slip", "SLIPPED BY"], ["steal", "CHARGE STOLEN"], ["choke", "CHOKED"], ["unbound", "UNBOUND"]]: if o[q[0]] > 0: rows[1].append([q[1], "x%d" % o[q[0]], -1.0])
-	for k in o.hurt: rows[2].append([m.WHY.get(k, str(k).to_upper()), "x%d" % o.hurt[k], -1.0])
+	for k in o.hurt: rows[2].append([m.why_of(k) if m.why_of(k) != "" else str(k).to_upper(), "x%d" % o.hurt[k], -1.0])
 	if rows[2].is_empty(): rows[2].append(["NOTHING HIT YOU", "", -1.0])
 	var c: Array = o.chain_ways.keys(); c.sort_custom(func(p, q): return p.count(">") > q.count(">")); var chains := []; for k in c.slice(0, 3): chains.append(" > ".join(PackedStringArray(Array(str(k).split(" > ")).slice(-5).map(func(z): return m.hud.STEP.get(z, z.to_upper())))))
 	for i in 3:

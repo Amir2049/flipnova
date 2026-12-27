@@ -34,8 +34,18 @@ func _ready() -> void:
 	cloth = MeshInstance3D.new(); cloth.layers = 2; cloth.mesh = cloth_im; var sc := Color(0.86, 0.13, 0.08) if paint == 0 else Color(0.25, 0.80, 0.35); var cm := _cloth(sc, sc * Color(0.30, 0.18, 0.25), 0.2); cm.set_shader_parameter("ribbon", 1.0); cloth.material_override = cm; cloth.custom_aabb = Kit.EVERYWHERE; cloth.top_level = true; add_child(cloth)
 	var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; bm.cull_mode = BaseMaterial3D.CULL_DISABLED; bm.vertex_color_use_as_albedo = true; bm.disable_fog = true; blade.mesh = blade_im; blade.material_override = bm; blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; blade.top_level = true; blade.custom_aabb = Kit.EVERYWHERE; add_child(blade)
 	for i in 12: scarf.append(Vector3.ZERO); scarf_v.append(Vector3.ZERO)
+## the king's crown in his size: a prize that stays on his head. One stone more for every king
+var crown_n: Node3D; var crown_t := 9.0
+func crown(n: int, new_ := false) -> void:
+	if crown_n: crown_n.queue_free(); crown_n = null
+	if n <= 0: return
+	crown_n = Node3D.new(); head.add_child(crown_n); crown_n.position = Vector3(-0.05, 0.27, 0); crown_n.rotation.z = 0.16; var gold: Material = skin.brass; var band := CylinderMesh.new(); band.top_radius = 0.165; band.bottom_radius = 0.145; band.height = 0.09; band.radial_segments = 16; _m(band, gold, Vector3.ZERO, crown_n)
+	for i in 6: var a := i * TAU / 6 + 0.26; var sp := CylinderMesh.new(); sp.top_radius = 0.004; sp.bottom_radius = 0.042; sp.height = 0.13; sp.radial_segments = 6; _m(sp, gold, Vector3(cos(a) * 0.155, 0.10, sin(a) * 0.155), crown_n, Vector3(-sin(a) * 0.12, 0, -cos(a) * 0.12)); var b := SphereMesh.new(); b.radius = 0.022; b.height = 0.044; b.radial_segments = 8; b.rings = 4; _m(b, gold, Vector3(cos(a) * 0.17, 0.175, sin(a) * 0.17), crown_n)
+	for i in n: var st := SphereMesh.new(); st.radius = 0.028; st.height = 0.056; st.radial_segments = 8; st.rings = 4; var a := (i - (n - 1) / 2.0) * 0.55; _m(st, Kit.lamp([Color(1.0, 0.25, 0.2), Color(0.4, 0.95, 1.0), Color(1.0, 0.83, 0.36)][i], 1.6), Vector3(cos(a) * 0.162, 0.005, sin(a) * 0.162), crown_n)
+	crown_t = 0.0 if new_ else 9.0
 func reset(p: Vector3) -> void: for i in scarf.size(): scarf[i] = p; scarf_v[i] = Vector3.ZERO
 func tick(dt: float, time: float, pl, at: Vector2) -> void:
+	if crown_n and crown_t < 1.0: crown_t += maxf(dt, 0.008); var cu := clampf(crown_t / 0.55, 0, 1); crown_n.scale = Vector3.ONE * (1.0 + 1.6 * (1.0 - cu) * (1.0 - cu)); crown_n.position.y = 0.27 + 1.2 * (1.0 - cu) * (1.0 - cu)      # it falls on his head
 	near = lerpf(near, front, 1 - exp(-22 * dt)); position = Vector3(at.x, at.y, near); var v: Vector2 = pl.v; visible = not pl.dead; var face: float = pl.face
 	if pl.a: face = signf(v.x) if absf(v.x) > 2.5 else face
 	turn = lerpf(turn, 0.0 if face > 0 else PI, 1 - exp(-22 * dt))

@@ -5,7 +5,7 @@ func _init() -> void:
 	var q := OS.get_cmdline_user_args(); var style: String = q[0] if q.size() > 0 else "mix"; var N := int(q[1]) if q.size() > 1 else 8; var late := float(q[2]) if q.size() > 2 else 0.2; var from := int(q[3]) if q.size() > 3 else 0
 	var won := 0; var time := 0.0; var hurt := {}; var by := {}; var hearts := 0; var opened := 0.0; var all := 0.0; var phases := [0, 0, 0]; var left := []; var tells := {}; var at := [0.0, 0.0, 0.0]; var tosses := 0; var parry := 0
 	for k in range(from, from + N):
-		var w := World.new(); w.king = true; w.build(); var p := Player.new(); p.w = w; var b := King.new(); b.setup(w, p, k + 1); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = late; pi.style = style; pi.rng.seed = k + 1; w.again(w.hall()); p.spawn(Vector2(177, 4)); var t := 0.0; var r := RandomNumberGenerator.new(); r.seed = k + 1; var hit := 0.0; var jump := 0.0
+		var w := World.new(); w.king = true; w.build(); var p := Player.new(); p.w = w; var b := King.new(); b.setup(w, p, k + 1); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = late; pi.style = style; pi.rng.seed = k + 1; b.grade = int(q[4]) if q.size() > 4 else 0; w.again(w.hall()); p.spawn(Vector2(177, 4)); var t := 0.0; var r := RandomNumberGenerator.new(); r.seed = k + 1; var hit := 0.0; var jump := 0.0
 		while t < 240 and not p.dead and b.hp > 0:
 			var i := {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}
 			if style in ["masher", "camper", "waiter", "hopper"]:

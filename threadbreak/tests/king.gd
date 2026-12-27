@@ -71,6 +71,12 @@ func _init() -> void:
 	make(); b.tell("slam", b.limbs[1]); p.safe = 9; run(b.n("tell_slam") + 0.5); l = b.limbs[1]; var free := 0.0; while b.st == "stuck" or b.st == "lift": run(T.DT); free += T.DT
 	make(); b.tell("slam", b.limbs[1]); p.safe = 9; run(b.n("tell_slam") + 0.5); l = b.limbs[1]; w.ties.take(w.ties.peg(l.p.x + 5, fy + 0.1)); w.ties.tie(l.ring); var tied := 0.0; while (b.st == "stuck" or b.st == "lift") and tied < 12: run(T.DT); tied += T.DT
 	ok(tied > free + 0.8, "tied to the floor it stays down longer (%.1f s, not %.1f)" % [tied, free])
+	# --- a string over the floor
+	make(); b.limbs[0].p = Vector2(b.cx - 14, fy + 3); b.tell("sweep", b.limbs[0]); p.p = Vector2(b.cx + 12, fy + 9); p.safe = 9; w.trap = {"x": b.cx + 2.0, "y": fy, "t": 9.0}; run(b.n("tell_sweep") + 1.45); ok(got("trip") == 1 and b.st == "stuck" and w.trap.is_empty(), "the sweeping hand is caught by the string over the floor"); ok(absf(b.limbs[0].p.x - b.cx - 2.0) < 4.0 and b.stg >= 30, "it lies where the string was, and that shakes him")
+	# --- he comes back angrier
+	make(); var a0: float = b.n("tell_slam"); b.grade = 1; ok(b.n("tell_slam") < a0 * 0.95 and b.n("stuck") > 1.8, "II: quicker, but the hand still lies there long enough"); b.tell("slam", b.limbs[1]); p.safe = 99; run(b.n("tell_slam") + 0.4); ok(b.waves.size() == 2, "II: the floor shakes from the first rope on"); run(2.4); ok(seen.filter(func(e): return e.type == "tell" and e.k == "slam").size() >= 1, "II: it can fall twice")
+	make(); b.grade = 2; b.last = "sweep"; b.limbs[0].p = Vector2(b.cx - 14, fy + 3); p.p = Vector2(b.cx, fy + 9); p.safe = 99; b.tell("sweep", b.limbs[0]); run(b.n("tell_sweep") + 3.2); ok(seen.filter(func(e): return e.type == "tell" and e.k == "sweep" and e.i == 1).size() == 1, "III: after one hand the other one sweeps back")
+	make(); b.grade = 2; b.reset(0); ok(b.grade == 2, "a new try is against the same king")
 	# --- start again
 	make(); b.limbs[0].p.y = fy + 0.8; b.damage(b.limbs[0], 9999.0, "lash", b.limbs[0].p, false, Vector2.UP, {}); run(0.1); b.damage(b.limbs[1], 100.0, "lash", b.limbs[1].p, false, Vector2.UP, {}); b.reset(b.phase); ok(b.phase == 1 and b.limbs[0].cut and b.limbs[1].hp == b.limbs[1].HP and not b.on, "he starts again with the ropes he has cut"); b.reset(); ok(b.phase == 0 and not b.limbs[0].cut and b.hp == b.HP, "a new fight has them all")
 	print("king: %d of %d passed" % [n - fails, n]); quit(1 if fails else 0)

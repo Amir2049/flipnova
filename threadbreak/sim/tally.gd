@@ -5,7 +5,7 @@ const T := preload("res://sim/tune.gd")
 var q := {}; var last_hit := 0.0; var last_ring = null; var ring_t := 9.0; var phase := 0
 func _init() -> void: clear()
 func clear() -> void:
-	q = {"time": 0.0, "won": false, "tries": 1, "hearts": T.HEARTS, "beast_left": 1.0, "phase": 1, "blows": {}, "hurt": {}, "beast": {}, "parts": [], "finish": {}, "chains": {}, "chain_best": 0, "chain_ways": {}, "release": [0, 0, 0, 0], "catch": 0, "switch": 0, "tie": 0, "tie_no": 0, "guard": 0, "slip": 0, "clank": 0, "steal": 0, "bolt_back": 0, "trip": 0, "fall": 0, "gear": {}, "over": 0, "choke": 0, "unbound": 0, "feats": {}, "saved": 0.0, "spent": 0.0, "air": 0.0, "speed": 0.0, "top": 0.0, "flow": 0.0, "flow_best": 0, "open": 0.0, "wait": 0.0, "waits": 0}
+	q = {"time": 0.0, "won": false, "tries": 1, "hearts": T.HEARTS, "beast_left": 1.0, "phase": 1, "blows": {}, "hurt": {}, "beast": {}, "parts": [], "ropes": [], "finish": {}, "chains": {}, "chain_best": 0, "chain_ways": {}, "release": [0, 0, 0, 0], "catch": 0, "switch": 0, "tie": 0, "tie_no": 0, "guard": 0, "slip": 0, "clank": 0, "steal": 0, "bolt_back": 0, "trip": 0, "fall": 0, "gear": {}, "over": 0, "choke": 0, "unbound": 0, "feats": {}, "saved": 0.0, "spent": 0.0, "air": 0.0, "speed": 0.0, "top": 0.0, "flow": 0.0, "flow_best": 0, "open": 0.0, "wait": 0.0, "waits": 0}
 	last_hit = 0; last_ring = null; ring_t = 9; phase = 0
 func _add(d: Dictionary, k: String, v = 1) -> void: d[k] = d.get(k, 0) + v
 func tick(dt: float, pl, b) -> void:
@@ -24,6 +24,7 @@ func take(e: Dictionary) -> void:
 		"clank": last_hit = q.time; _add(q, "clank")
 		"hurt": _add(q.hurt, e.why)
 		"tell": _add(q.beast, e.k); if e.k == "over": q.over += 1
+		"cut_rope": q.ropes.append([e.i, snappedf(q.time, 0.1), e.why])
 		"part_off": q.parts.append([e.k, snappedf(q.time, 0.1), e.why])
 		"finish": _add(q.finish, e.k)
 		"chain_done": _add(q.chains, str(e.n)); q.chain_best = maxi(q.chain_best, e.n); _add(q.chain_ways, " > ".join(PackedStringArray(e.steps)))
@@ -38,6 +39,10 @@ func take(e: Dictionary) -> void:
 		"bank": q.saved += e.n
 		"spend": q.spent += e.n
 		"boss_die": q.won = true; q.beast_left = 0.0
+## the three knots a fight can earn (view/court.gd KNOTS): nothing hit him, quick, and every rope with another blow
+func knots(quick: float) -> int:
+	var by := {}; for r in q.ropes: by[r[2]] = true
+	return int(q.hurt.is_empty() and q.tries == 1) + 2 * int(q.time < quick and q.tries == 1) + 4 * int(q.ropes.size() == 3 and by.size() == 3)
 ## numbers a person can read, and the same as rows
 func sum() -> Dictionary:
 	var o := q.duplicate(true); var t: float = maxf(0.1, q.time); o.speed = snappedf(q.speed / t, 0.1); o.flow = snappedf(q.flow / t, 0.1); o.air = snappedf(q.air / t, 0.01); o.open = snappedf(q.open / t, 0.01); o.top = snappedf(q.top, 0.1); o.time = snappedf(t, 0.1); o.wait = snappedf(q.wait, 0.1); o.saved = roundf(q.saved); o.spent = roundf(q.spent); o.beast_left = snappedf(q.beast_left, 0.01)

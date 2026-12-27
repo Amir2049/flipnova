@@ -7,6 +7,9 @@ const HINT := {
 	"king": ["CUT THE ROPE ABOVE THE HAND", "jump on it, then %hit", "jump on it, then the blade", "jump on it, then X / square"], "lies": ["IT LIES THERE: GET ON IT, CUT!", "%jump, then %hit", "the arrow, then the blade", "A / cross, then X / square"], "mark": ["GET OUT OF THE RED", "run, or %dash", "run, or the double arrow", "run, or B / circle"],
 	"over": ["JUMP OVER IT, OR HIT ON THE GOLD STAR", "%jump or %hit", "the arrow, or the blade", "A, or X / square"], "drop": ["THEY MEET WHERE YOU ARE: DROP DOWN", "down, or let go", "thumb down, or let go", "stick down, or let go"], "bolt": ["RIVETS: ONE CALM BLOW SENDS THEM BACK", "wait for it, then %hit", "wait for it, then the blade", "wait for it, then X / square"],
 	"strings": ["HIS STRINGS ARE RINGS NOW: SWING", "hold %thread", "hold the big button", "hold R2"], "face": ["THE LAST ROPE: UP ON HIS CROWN", "%jump, then hold %thread", "the arrow, then the big button", "A / cross, then hold R2"], "arc": ["SWING ABOVE HIM, OR HIT ON THE STAR", "hold %thread, or %hit", "the big button, or the blade", "R2, or X / square"], "limp": ["HE HANGS LIMP: CUT!", "%hit or left mouse", "the blade", "X / square"], "free": ["UNBOUND: THROUGH THE ROPE", "hold %hit to the end, let go", "hold the blade to the end, let go", "hold X / square to the end, let go"] }
+const QUICK := 75.0; const KNOTS := [["UNTOUCHED", "nothing hit you"], ["QUICK", "under 1:15"], ["THREE WAYS", "every rope with another blow"]]
+const NAMES := ["THE PUPPET KING", "THE PUPPET KING II", "THE PUPPET KING III"]
+const MORE := ["", "HE IS QUICKER. EVERY HAND CAN FALL TWICE", "QUICKER STILL. ONE HAND SWEEPS, THEN THE OTHER"]
 const THUMB := {"king": "hit", "lies": "hit", "mark": "dash", "over": "jump", "bolt": "hit", "strings": "thread", "face": "thread", "arc": "thread", "limp": "hit", "free": "hit"}
 const WHY := {"slam": "FLATTENED", "sweep": "SWEPT AWAY", "clap": "CLAPPED", "needle": "NEEDLE", "swing": "BOWLED OVER", "chomp": "BITTEN"}
 const LOST := {"slam": ["HIS HAND CAME DOWN ON YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "sweep": ["HE SWEPT YOU AWAY", "jump over it, or %hit as the ring closes", "jump over it, or the blade as the ring closes", "jump over it, or X / square as the ring closes"], "clap": ["HE CLAPPED YOU", "drop down when the hands go wide", "drop down when the hands go wide", "drop down when the hands go wide"], "needle": ["A NEEDLE HIT YOU", "leave the thin red lines", "leave the thin red lines", "leave the thin red lines"], "swing": ["HIS HEAD BOWLED YOU OVER", "be above it, or %hit as the ring closes", "be above it, or the blade as the ring closes", "be above it, or X / square as the ring closes"], "chomp": ["HE BIT YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "bolt": ["A RIVET GOT YOU", "one calm blow sends it back", "one calm blow sends it back", "one calm blow sends it back"], "wave": ["THE SHOCK GOT YOU", "jump over it", "jump over it", "jump over it"]}
@@ -33,7 +36,7 @@ func tick(dt: float) -> void:
 	if at.call(0.02): m.sfx.play("creak", -4, 0.6); m.sfx.play("chain", -10, 0.7)
 	if at.call(0.14): m.sfx.play("strain", -8, 0.7)
 	if at.call(0.25): m.sfx.play("chain", -2, 0.8); m.sfx.play("part", -4, 0.6); m.shake(0.5, Vector2(0, 0.4)); m._grit(6); for x in [-6.0, 0.0, 6.0]: m.bits.dust(Vector2(b.cx + x, b.fy), 10, 5, 2.2)
-	if at.call(0.56): m.sfx.play("roar", -1, 0.72); m.shake(0.8); m.hud.say("THE PUPPET KING", LIGHT); m.place.struck(0.8, b.cx); m.bits.ring(b.face_at(), 9, Color(0.8, 0.4, 0.2), 0.6, 0.03)
+	if at.call(0.56): m.sfx.play("roar", -1, 0.72); m.shake(0.8); m.hud.say(NAMES[b.grade], LIGHT); m.place.struck(0.8, b.cx); m.bits.ring(b.face_at(), 9, Color(0.8, 0.4, 0.2), 0.6, 0.03)
 	if b.st != was:
 		if was == "stagger": m._learn("k_limp")
 		if was in ["stuck", "clapped"]: m._learn("k_lies")
@@ -86,7 +89,7 @@ func event(e: Dictionary) -> bool:
 		"reel": sfx.play("growl", -5, 1.2); bits.sparks(p, Vector2(0, 0.8), 14, 12)
 		"fall": sfx.play("chain", -2, 0.6); sfx.play("crash", -4, 0.8); m.stop = 0.10; m.slow = 0.5; m.shake(0.7); hud.say("HE HANGS LIMP", GOLD); m._grit(5)
 		"up": sfx.play("chain", -8, 0.9); sfx.play("creak", -12, 0.8)
-		"toss": sfx.play("spring", -4, 0.9); bits.ring(p - Vector2(0, 0.7), 1.8, CY, 0.24, 0.08); m.fling_t = 0.5; bits.dust(p - Vector2(0, 0.7), 6, 5, 0.9)
+		"toss": m.used["toss"] = true; sfx.play("spring", -4, 0.9); bits.ring(p - Vector2(0, 0.7), 1.8, CY, 0.24, 0.08); m.fling_t = 0.5; bits.dust(p - Vector2(0, 0.7), 6, 5, 0.9)
 		"spit": sfx.play("spit", -3, 0.8); bits.flash(p, 3.4, Color(1, 0.5, 0.2)); marks.light(p, Color(1.0, 0.45, 0.2), 3.0); m.shake(0.2)
 		"boss_die":
 			sfx.play("boom", 0); sfx.play("roar", -5, 0.5); m.shake(1.0); place.struck(1.0, p.x); place.act = 3; marks.light(p, Color(1.0, 0.75, 0.45), 9.0, 0.6); m._grit(10); bits.sparks(p, Vector2.ZERO, 40, 22); bits.ring(p, 13, Color(0.9, 0.62, 0.32), 0.8, 0.03); if m.mode == "title": return true

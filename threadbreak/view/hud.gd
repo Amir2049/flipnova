@@ -129,7 +129,7 @@ func _ropes(s: Vector2, u: float) -> void:
 		else: var d := 1.0 if i == 0 else -1.0; draw_line(ic + Vector2(-12 * d, 1) * u, ic + Vector2(0, 1) * u, cc, 8 * u); for f in 3: draw_line(ic + Vector2(0, -2 + f * 3.4) * u, ic + Vector2(12 * d, -3 + f * 4) * u, cc, 2.2 * u)
 	var bal: float = b.stg / b.N.full; var down: bool = b.st == "stagger"; if down: bal = clampf(1.0 - b.t / b.down_for(), 0, 1)
 	var y2 := y + 44 * u; var w2 := w * 1.6; draw_line(Vector2(s.x / 2 - w2 / 2, y2), Vector2(s.x / 2 + w2 / 2, y2), Color(0.02, 0.04, 0.06, 0.8), 8 * u); if bal > 0.01: var full: bool = down or bal > 0.8 and fmod(Time.get_ticks_msec() * 0.001, 0.2) < 0.1; draw_line(Vector2(s.x / 2 - w2 / 2 * bal, y2), Vector2(s.x / 2 + w2 / 2 * bal, y2), Color.WHITE if full else Color("FFD35C") if b.tough <= 0 else Color("8C8468"), 4.5 * u)
-	if b.fight_t < 6: _text(raj, Vector2(s.x / 2, y - 16 * u), "THE PUPPET KING", 20 * u, Color("F2EBDD"))      # after that everybody knows who he is
+	if b.fight_t < 6: _text(raj, Vector2(s.x / 2, y - 16 * u), m.court.NAMES[b.grade], 20 * u, Color("F2EBDD"))      # after that everybody knows who he is
 ## what he has saved up: a thin bar under his knots, a notch where it buys a second dash, gold when a heavy blow takes it
 var saved := 0.0; var saved_k := 0.0
 func _saved(u: float) -> void:
@@ -231,9 +231,17 @@ func _result(s: Vector2, u: float) -> void:
 	if m.online() and over and m.his and not m.asked: _text(raj, Vector2(s.x / 2, s.y * 0.72), "YOUR FRIEND WANTS ANOTHER ONE", 28 * u, HE)
 func _win(s: Vector2, u: float) -> void:
 	var k := clampf(m.win_t * 2, 0, 1); var d := Color(0.004, 0.008, 0.016, 0.9 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.58      # what lies there is the trophy: nothing is written over it
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); _text(bebas, Vector2(s.x / 2, s.y * 0.20), "THREADBREAK" if m.court else "THE BEAST IS DOWN", 100 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2 - 40 * u, s.y * 0.325), clock(m.clock), 74 * u, Color(1, 1, 1, k))
-	_text(raj, Vector2(s.x / 2, s.y * 0.39), ("PRACTICE: NOT COUNTED" if m.eased else "NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     BEST FLOW  x%d     MOVES  %d OF %d" % [m.pl.deaths, m.chain, m.moves_used(), m.K.NAME.size()], 26 * u, Color(0.6, 0.93, 1.0, k))
-	_text(bebas, Vector2(s.x / 2 + 190 * u, s.y * 0.325), m.rank(), 92 * u, Color(1, 0.83, 0.36, k))
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); _text(bebas, Vector2(s.x / 2, s.y * (0.145 if m.court else 0.20)), "THREADBREAK" if m.court else "THE BEAST IS DOWN", 100 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2 - 40 * u, s.y * (0.255 if m.court else 0.325)), clock(m.clock), 74 * u, Color(1, 1, 1, k))
+	if m.court: _knotted(s, u, k)
+	else: _text(raj, Vector2(s.x / 2, s.y * 0.39), ("PRACTICE: NOT COUNTED" if m.eased else "NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     BEST FLOW  x%d     MOVES  %d OF %d" % [m.pl.deaths, m.chain, m.moves_used(), m.K.NAME.size()], 26 * u, Color(0.6, 0.93, 1.0, k))
+	_text(bebas, Vector2(s.x / 2 + 190 * u, s.y * (0.255 if m.court else 0.325)), m.rank(), 92 * u, Color(1, 0.83, 0.36, k))
+## three knots to earn in one fight: what is there shines, what is not says what it wants
+func _knotted(s: Vector2, u: float, k: float) -> void:
+	_text(raj, Vector2(s.x / 2, s.y * 0.302), "PRACTICE: NOT COUNTED" if m.eased else ("NEW BEST" if m.new_best else "BEST  " + clock(m.best()) if m.best() > 0 else "") + ("     FALLS  %d" % m.pl.deaths if m.pl.deaths else ""), 25 * u, Color(0.6, 0.93, 1.0, k)); var w := 250 * u; var had: int = int(m.prefs.knots.get(str(m.boss.grade), 0))
+	for i in 3:
+		var on: bool = m.earned & (1 << i) != 0; var pop := clampf((m.win_t - 0.5 - 0.28 * i) * 4.0, 0, 1); var x := s.x / 2 + (i - 1) * w; var y := s.y * 0.362; var c := Color(1, 0.83, 0.36, k * pop) if on else Color(0.80, 0.85, 0.88, 0.95 * k * pop); var r := (15 + 9 * (1 - pop)) * u
+		for q in [[-0.5, 1.0], [0.5, 1.0]]: draw_arc(Vector2(x - w * 0.36 + q[0] * r, y), r * 0.72, 0, TAU, 24, c, 4.5 * u if on else 2.0 * u, true)      # two loops: a knot
+		_text(bebas, Vector2(x - w * 0.36 + 30 * u, y + 2 * u), m.court.KNOTS[i][0], 27 * u, c, false); _text(raj, Vector2(x - w * 0.36 + 30 * u, y + 21 * u), m.court.KNOTS[i][1] + ("" if on or not had & (1 << i) else "  (had it)"), 17 * u, Color(c.r, c.g, c.b, c.a * 0.9), false)
 func _thumbs(u: float) -> void:
 	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread", "over": "hit", "part": "hit", "unbound": "hit", "last": "hit"}.get(m.hint, "")
 	if want == "" and m.court: want = m.court.THUMB.get(m.hint, "")
