@@ -83,6 +83,7 @@ func tick(dt: float, time: float, pl, at: Vector2) -> void:
 			"bounce": twist = 0; A[1] = [0.15, 0.0]; A[0] = [-0.25, 0.0]; tilt = lerpf(tilt, 0.0 if absf(pl.hit_dir.x) < 0.3 else 0.75, c); L = [[1.4, -2.2], [1.2, -2.2]]
 			"grapple": twist = 0; A[1] = [-1.6, 0.4]; A[0] = [-1.2, 0.4]; tilt = lerpf(tilt, 0.9, c); L = [[1.7, -0.05], [1.4, -0.5]]
 			"sling": twist = 0; whirl = -pl.hit_t * 26.0; A = [[1.5, 1.6], [1.5, 1.6]]; L = [[1.8, -2.2], [1.7, -2.2]]
+			"break": twist = 0; A = [[a + 0.15 - 0.3 * c * (1 - s), 0.05], [a - 0.15 + 0.3 * c * (1 - s), 0.05]]; tilt += 0.5 * c - 1.75 * s * hold; L = [[-0.35 * s, -0.25], [-0.75 * s, -0.5]]      # unbound: he is the needle
 			"counter": A[1] = [a + 0.6 - 0.8 * s, 0.0]; A[0] = [-1.9, 0.2]; tilt += -0.80 * s * hold; L = [[1.0, -0.6], [-1.1, -0.15]]
 	if brace > 0 and pl.ground and sp < 9: var q := brace; L = [[0.35 + 1.0 * q, -0.4 - 1.5 * q], [-0.2 + 0.5 * q, -0.3 - 1.6 * q]]; A = [[0.5 + 0.7 * q, 0.2], [-0.6 - 0.9 * q, 0.2]]; tilt -= 0.35 * q; bob -= 0.17 * q
 	if pl.stun > 0: tilt = time * 14; L = [[0.7, -0.5], [-0.5, -0.9]]; A = [[2.0, 0.6], [-1.6, 0.4]]
@@ -98,7 +99,7 @@ func tick(dt: float, time: float, pl, at: Vector2) -> void:
 	_blade(long, blade_at, lag, pl)
 	_scarf(dt, time, head.global_position + Vector3(-0.16 * face, -0.2, 0.05), v)
 ## what he strikes with: the thread itself, drawn out of his hand and stiff with speed. As long as the blow reaches, where the blow is
-const SWEEP := {"lash": [2.6, 1.0], "twin": [2.6, -1.0], "cross": [3.0, 1.0], "heavy": [3.3, 1.0], "rise": [2.9, -1.0], "air": [2.8, 1.0], "orbit": [6.0, 1.0], "bounce": [0.5, 1.0], "grapple": [0.3, 1.0], "sling": [0.4, 1.0], "counter": [1.0, -1.0]}
+const SWEEP := {"lash": [2.6, 1.0], "twin": [2.6, -1.0], "cross": [3.0, 1.0], "heavy": [3.3, 1.0], "rise": [2.9, -1.0], "air": [2.8, 1.0], "orbit": [6.0, 1.0], "bounce": [0.5, 1.0], "grapple": [0.3, 1.0], "sling": [0.4, 1.0], "counter": [1.0, -1.0], "break": [0.35, 1.0]}
 var low := -999.0; var twisted := 0.0; var tone := Color("64F5FF"); var blade := MeshInstance3D.new(); var blade_im := ImmediateMesh.new()
 func _blade(long: float, a: float, lag: float, pl) -> void:
 	blade_im.clear_surfaces(); blade.visible = long > 0.25 and not pl.dead; if not blade.visible: return

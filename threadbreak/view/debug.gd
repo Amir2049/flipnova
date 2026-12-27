@@ -32,6 +32,8 @@ func _draw() -> void:
 	if b.on:
 		if b.st == "charge": box(b.body().grow(-0.25), red)
 		else: box(b.body(), Color(0.7, 0.7, 0.7), false)
+		if m.court: for q in b.limbs: if q.out and not q.cut: box(q.rope(), Color(0.8, 0.3, 1.0))
+	if b.on and not m.court:
 		box(b.core(), Color(0.8, 0.3, 1.0)); var a: float = b.body().end.x if b.face > 0 else b.body().position.x; if not b.soft(): draw_line(at(Vector2(a, b.y)), at(Vector2(a, b.y + b.H - 0.2)), Color(0.7, 0.75, 0.8), 6.0)      # the plates
 		if b.st in ["tell_gore", "gore"]: box(b.gore(), red, b.st == "gore" and b.t < b.N.gore)
 		if b.st in ["tell_tail", "tail"]: box(b.tail(), red, b.st == "tail" and b.t < b.N.tail)
@@ -53,8 +55,9 @@ func _draw() -> void:
 	var o2: Dictionary = K.A.get(pl.id, {}); var fr := int(pl.hit_t * 60); var part := ""; if not o2.is_empty(): var up: float = pl._up() * 60; part = "wind up" if fr < up else "LIVE" if fr < up + o2.f[1] else "recover"
 	l.append("BLOW %s #%d  frame %d of %d  %s  %s%s" % [K.NAME.get(pl.id, "-"), pl.serial, maxi(fr, 0), int(pl._whole() * 60) if not o2.is_empty() else 0, part, str(o2.get("f", "")), "  landed" if pl.hit_done and pl.id != "" else ""])
 	l.append("speed %.1f of %.0f   floor %s   flow %d %s   lifts %d bounces %d" % [pl.speed(), T.CAP, pl.ground, pl.flow, str(pl.fams), pl.lifts, pl.bounces]); l.append("parry %.3f  alone %.2f  counter %.2f  fling %.2f  wind %.2f  trap %.1f  dash %.2f" % [pl.parry_t, minf(pl.alone, 9), pl.counter_t, pl.fling, pl.wind, pl.trap_cd, pl.dash_cd])
-	l.append("BEAST %s %.2f s  phase %d  life %d  balance %.0f  steadier %.1f  rage %.1f of %.0f" % [b.st, b.t, b.phase + 1, b.hp, b.stg, b.tough, b.rage, b.temper()])
-	var pt := []; for k in b.parts.ALL: pt.append("%s %s" % [k, ["whole", "hurt", "LOOSE", "off"][b.parts.st(k)]])
+	l.append("BEAST %s %.2f s  phase %d  life %d  balance %.0f  steadier %.1f  rage %.1f of %.0f" % [b.st, b.t, b.phase + 1, b.hp, b.stg, b.tough, b.rage, (b.temper() if b.has_method("temper") else 1.0)])
+	var pt := []; for k in (b.parts.ALL if not m.court else []): pt.append("%s %s" % [k, ["whole", "hurt", "LOOSE", "off"][b.parts.st(k)]])
+	if m.court: for q in b.limbs: pt.append("%s rope %d%s" % [["left", "right", "head"][q.i], q.hp, " CUT" if q.cut else ""])
 	l.append("PARTS " + "  ".join(PackedStringArray(pt)) + "   knots %d %s  unbound %.1f" % [pl.feats.size(), str(pl.feats), pl.free_t])
 	if w.gear: l.append("GEAR %s %.1f s   lifts %s" % [w.gear.st, w.gear.t, str(w.gear.lifts.map(func(q): return snappedf(q.s.r.end.y - q.y0, 0.1)))])
 	if b.st == "tell_over": l.append("OVERDRIVE %.2f of %.2f s  choke %.0f of %.0f" % [b.t, b.n("tell_over"), b.choke, b.N.choke]); box(b.path(), red, false)

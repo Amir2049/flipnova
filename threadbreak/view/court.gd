@@ -5,7 +5,7 @@ const HOT := Color("FF5049"); const GOLD := Color("FFD35C"); const LIGHT := Colo
 ## one line at a time, when it can be used, never again once he has done it twice
 const HINT := {
 	"hand": ["HIS HAND: OUT OF THE RED", "D, or %dash", "run, or the double arrow", "run, or B / circle"],
-	"king": ["CUT THE ROPE ABOVE THE HAND", "jump on it, then %hit", "jump on it, then the blade", "jump on it, then X / square"], "lies": ["IT LIES THERE: GET ON IT, CUT!", "%jump, then %hit", "the arrow, then the blade", "A / cross, then X / square"], "mark": ["GET OUT OF THE RED", "run, or %dash", "run, or the double arrow", "run, or B / circle"],
+	"king": ["CUT THE ROPE ABOVE THE HAND", "jump on it, then %hit", "jump on it, then the blade", "jump on it, then X / square"], "lies": ["IT LIES THERE: GET ON IT, CUT!", "%jump, then %hit", "the arrow, then the blade", "A / cross, then X / square"], "stuck_": ["HIS HANDS ARE STUCK: STRIKE", "hold %thread, then %hit", "the big button, then the blade", "R2, then X / square"], "mark": ["GET OUT OF THE RED", "run, or %dash", "run, or the double arrow", "run, or B / circle"],
 	"over": ["JUMP OVER IT, OR HIT ON THE GOLD STAR", "%jump or %hit", "the arrow, or the blade", "A, or X / square"], "drop": ["THEY MEET WHERE YOU ARE: DROP DOWN", "down, or let go", "thumb down, or let go", "stick down, or let go"], "bolt": ["RIVETS: ONE CALM BLOW SENDS THEM BACK", "wait for it, then %hit", "wait for it, then the blade", "wait for it, then X / square"],
 	"strings": ["HIS STRINGS ARE RINGS NOW: SWING", "hold %thread", "hold the big button", "hold R2"], "face": ["THE LAST ROPE: UP ON HIS CROWN", "%jump, then hold %thread", "the arrow, then the big button", "A / cross, then hold R2"], "arc": ["SWING ABOVE HIM, OR HIT ON THE STAR", "hold %thread, or %hit", "the big button, or the blade", "R2, or X / square"], "limp": ["HE HANGS LIMP: CUT!", "%hit or left mouse", "the blade", "X / square"], "free": ["UNBOUND: THROUGH THE ROPE", "hold %hit to the end, let go", "hold the blade to the end, let go", "hold X / square to the end, let go"] }
 const QUICK := 75.0; const KNOTS := [["UNTOUCHED", "nothing hit you"], ["QUICK", "under 1:15"], ["THREE WAYS", "every rope with another blow"]]
@@ -22,7 +22,8 @@ func teach() -> String:
 	if pl.free_t > 0 and pl.free_t < 6.5 and new.call("break_"): return "free"
 	if b.st == "stagger" and new.call("k_limp"): return "limp"
 	if b.phase >= 2 and b.st in ["think", "stuck"] and new.call("k_face"): return "face"
-	if b.st in ["stuck", "clapped"] and new.call("k_lies", 3): return "lies"
+	if b.st == "clapped" and new.call("k_lies", 3): return "stuck_"
+	if b.st == "stuck" and new.call("k_lies", 3): return "lies"
 	if b.st in ["tell_slam", "tell_chomp"] and new.call("k_mark", 3): return "mark"
 	if b.st in ["tell_sweep", "sweep"] and new.call("k_over"): return "over"
 	if b.st == "tell_clap" and new.call("k_drop") and pl.p.y > b.fy + 2: return "drop"
@@ -103,6 +104,11 @@ func eye(p: Vector2, hw_of: Callable) -> Vector3:
 	var b = m.boss; var ar: Rect2 = m.w.ARENA; var l = b.cur; var gap := absf(p.x - l.p.x); var on_it: bool = m.pl.ground and m.pl.ground_s and b.limbs.any(func(q): return q.top == m.pl.ground_s); var z := clampf(18.5 + gap * 0.30, 20.5, 26.5); if on_it or b.open() and gap < 6: z = 19.0
 	if b.st in ["roar", "phase", "head"]: z = 29.0
 	if b.phase >= 2 and b.st in ["tell_swing", "swing"]: z = 28.0
+	var above: bool = b.st in ["tell_slam", "tell_chomp"] or b.phase == 1 and not on_it; if above: z = maxf(z, 23.0)      # the hand that will fall, the mouth that will spit
+	if b.st == "tell_sweep" and not on_it: z = 27.0      # where it comes from has to be in the picture before it comes
+	var spit: bool = b.phase < 2 and (b.st in ["tell_spit", "spit"] or b.bolts.any(func(q): return not q.mine and q.t < 0.5)); if spit: z = maxf(z, 27.5)      # so has his mouth
 	var hw: float = hw_of.call(z); var x := lerpf(p.x, l.p.x, 0.40) if b.hp > 0 else p.x; if b.st == "roar": x = lerpf(p.x, b.cx, 0.7)
+	if b.st == "tell_sweep": x = lerpf(p.x, ar.position.x + 1.6 if b.side > 0 else ar.end.x - 1.6, 0.45)
+	if spit: x = lerpf(p.x, b.face_at().x, 0.4)
 	x = clampf(x, ar.position.x + hw - 3, ar.end.x - hw + 3) if hw * 2 < ar.size.x + 6 else ar.get_center().x
-	return Vector3(x, ar.position.y + 6.8 + (p.y - ar.position.y) * 0.30 + (1.6 if b.st == "roar" else 0.0), z)
+	return Vector3(x, ar.position.y + 6.8 + (p.y - ar.position.y) * 0.30 + (1.6 if b.st == "roar" else 1.8 if spit else 0.7 if above else 0.0), z)
