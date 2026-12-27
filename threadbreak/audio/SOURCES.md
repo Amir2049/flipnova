@@ -5,3 +5,4 @@ Built by `tools/make_audio.py`.
 - **0.6**, from the same recordings and strings: `glint`, `guard`, `slip`, `wind` (the thread is wound up), `wound`, `horns`, `tail`, `trap`.
 - **2.0**, from the same CC0 recordings and plucked strings: `tie`, `creak`, `strain`, `snap`, `clang`, `chain`, `thud`, `spring`, `steal`.
 - **2.1**, from the same CC0 recordings, noise and plucked strings: `part`, `loose`, `gear`, `steam`, `over`, `unbound`, `knot`, `break`. The three strings of `unbound` are struck at once: a sound, not a tune.
+- **4.0**, from the same CC0 recordings (rubberduck_bfh and rubberduck_100: wood that is hit and breaks), noise and plucked strings: `wood`, `splinter`, `whirl`, `kick`, `reel`, `stitch`, `drawn`.

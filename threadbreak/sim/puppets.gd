@@ -8,7 +8,7 @@ extends RefCounted
 # Two ways to end one: its STRING is cut with any blow and it falls down; its BODY takes two or three, and the last one makes it fly: into the next one, into a wall, into the king (that hurts him)
 # WHO MAY STRIKE is decided in sim/director.gd, with the king and everything else that hurts: one of them at once (FIERCE: two), and none while a great blow of his is on its way
 const T := preload("res://sim/tune.gd"); const HALF := Vector2(0.55, 0.95); const HANG := 5.6
-const N := {"hp": 24.0, "walk": 3.6, "see": 15.0, "near": 5.0, "tell_cut": 0.72, "cut": 0.30, "cut_v": 23.0, "rest": 1.15, "met": 1.8, "tell_drop": 1.0, "lock": 0.6, "drop": 34.0, "lie": 1.7, "up": 6.0, "hurt": 0.38, "back": 7.0,
+const N := {"hp": 24.0, "walk": 3.6, "run": 8.5, "see": 15.0, "near": 5.0, "tell_cut": 0.72, "cut": 0.30, "cut_v": 23.0, "rest": 1.15, "met": 1.8, "tell_drop": 1.0, "lock": 0.6, "drop": 34.0, "lie": 1.7, "up": 6.0, "hurt": 0.38, "back": 7.0,
 	"fly": 24.0, "fly_up": 5.0, "at_him": 32.0, "far": 30.0, "fly_t": 1.5, "come": 1.0, "beat": 0.45, "bank": 12.0, "lift": 12.5, "fall": 26.0, "long": 11.0, "wide": 0.30, "slow": 1.7, "ring": 3.2, "high": 4.2, "stays": 6.0, "slowly": 2.3, "turn": 0.45, "tell_bash": 0.95, "bash": 0.24, "bash_v": 12.0, "open": 1.7, "dmg": 28.0, "stg": 30.0}
 const LIFE := {"sword": 24.0, "drop": 24.0, "hang": 20.0, "shield": 40.0, "hand": 10.0}; const LIVES := 1.7      # 4.0: there is more one can do to them, so they last longer
 ## what a thrown one takes when he meets something: a wall, one of his own, the floor. shock: who falls hard shakes those beside him
@@ -191,10 +191,10 @@ func _one(q: Puppet, dt: float, pl) -> void:
 				q.v.x = clampf((dx - signf(dx) * 2.0) * 3.0, -N.slowly, N.slowly); q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1); if absf(dx) < 3.0 and s == q.face and absf(pl.p.y - q.p.y) < 1.8 and q.t > 0.6 and _may(q): _tell(q)
 			elif q.kind == "sword":
 				var want := dx - signf(dx) * 3.6; for z in list: if z != q and z.up() and z.kind == "sword" and absf(z.p.x - q.p.x) < 1.6: want = signf(q.p.x - z.p.x + 0.01 * (q.id - z.id)) * 2.0
-				q.v.x = clampf(want * 3.0, -N.walk, N.walk); q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1)
+				var go: float = N.run if absf(dx) > N.near + 2.0 else N.walk; q.v.x = clampf(want * 3.0, -go, go); q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1)
 				if absf(dx) < N.near and absf(pl.p.y - q.p.y) < 2.6 and q.t > 0.35 and _may(q): _tell(q)
 			else:
-				q.v.x = clampf(dx * 2.5, -N.walk * 1.7, N.walk * 1.7); q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1); if absf(dx) < 1.4 and pl.p.y < q.p.y and q.t > 0.5 and _may(q): _tell(q)
+				var go2: float = N.run if absf(dx) > N.near else N.walk * 1.7; q.v.x = clampf(dx * 2.5, -go2, go2); q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1); if absf(dx) < 1.4 and pl.p.y < q.p.y and q.t > 0.5 and _may(q): _tell(q)
 		"tell":
 			q.v = Vector2.ZERO; var need := tell_of(q)
 			if q.kind == "drop":

@@ -112,3 +112,14 @@ k = t(1.4); f = 30 + 120 * (k / 1.4) ** 1.6; ph = np.cumsum(f) / SR; save('over'
 save('unbound', mix((pluck(98, 1.1, 0.994, 1), 1, 0), (pluck(147, 1.0, 0.994, 1), 0.8, 0.05), (pluck(196, 0.9, 0.994, 1), 0.7, 0.10), (L('pyrano_whoosh/whoosh2_0.wav', 0.8), 0.8, 0), (L('starninjas_ding/ding.4.ogg', 0.7), 0.3, 0.1)), 0.85, 1.2)      # a second thread springs off his arm: three strings struck at once, no tune
 save('knot', mix((pluck(392, 0.22, 0.985, 1), 0.8, 0), (L('kenney_iface/click_002.ogg', 1.1), 0.5, 0)), 0.45, 0.25)
 save('break', mix((L('rubberduck_100/explosion.ogg', 0.9), 0.9, 0.03), (L('artisticdude_swishes/swish-7.wav', 0.5), 0.8, 0), (pluck(73, 0.9, 0.99, 1), 0.9, 0), (L('starninjas_impact/impact.10.ogg', 0.5), 1, 0.02), (L('starninjas_ding/ding.4.ogg', 0.6), 0.4, 0.02)), 0.97, 1.3)
+# --- 4.0: the living thread. Puppets are wood; a leg is cloth and leather; the reel ticks
+rng = np.random.default_rng(40)
+for i in range(3): save(f'wood_{i+1}', mix((L(f'rubberduck_bfh/bfh1_wood_hit_0{i+1}.ogg', 1.05), 1, 0), (L(f'rubberduck_100/wooden_0{i+1}.ogg', 1.2), 0.5, 0.004)), 0.75, 0.32)
+for i in range(2): save(f'splinter_{i+1}', mix((L(f'rubberduck_bfh/bfh1_wood_breaking_0{i+1}.ogg', 1.1), 1, 0), (L(f'rubberduck_100/wooden_0{i+1}.ogg', 0.8), 0.5, 0.05), (L('rubberduck_bfh/bfh1_wood_hit_02.ogg', 1.5), 0.35, 0.14)), 0.82, 0.8)
+for i in range(2): save(f'whirl_{i+1}', mix((L(f'artisticdude_swishes/swish-{7 + 2 * i}.wav', 0.62), 1, 0), (lp(noise(0.36), 420) * np.sin(np.pi * t(0.36) / 0.36) ** 2, 0.8, 0)), 0.7, 0.45)      # somebody goes round on the thread
+for i in range(2): save(f'kick_{i+1}', mix((L('artisticdude_swishes/swish-4.wav', 1.1 + 0.2 * i), 0.7, 0), (L('kenney_rpg/cloth1.ogg', 1.2 + 0.2 * i), 0.8, 0.01), (np.sin(2 * np.pi * np.cumsum(120 * np.exp(-t(0.16) * 9) + 40) / SR) * env(int(0.16 * SR), 0.002, 0.05), 0.5, 0.05)), 0.7, 0.35)
+z = np.zeros(int(0.42 * SR)); at = 0.0; i = 0
+while at < 0.38: c = hp(noise(0.02), 2200) * env(int(0.02 * SR), 0.0006, 0.004); j = int(at * SR); z[j:j + len(c)] += c[:len(z) - j]; at += 0.034 - 0.045 * at; i += 1
+save('reel', mix((z, 0.8, 0), (L('artisticdude_swishes/swish-10.wav', 0.8), 0.7, 0), (lp(noise(0.40), 900) * env(int(0.40 * SR), 0.05, 0.14), 0.5, 0)), 0.7, 0.45)      # the thread runs off the reel
+save('stitch', mix((hp(noise(0.03), 3000) * env(int(0.03 * SR), 0.0008, 0.007), 0.8, 0), (pluck(523, 0.2, 0.975, 1), 0.6, 0.008), (L('kenney_rpg/cloth1.ogg', 1.8), 0.4, 0)), 0.55, 0.22)
+save('drawn', mix((hp(noise(0.12), 1400) * (t(0.12) / 0.12) ** 2, 0.6, 0), (pluck(110, 0.6, 0.985, 1), 1, 0.11), (pluck(220, 0.4, 0.98, 1), 0.6, 0.11), (L('rubberduck_bfh/bfh1_wood_hit_01.ogg', 0.8), 0.9, 0.12), (L('starninjas_impact/impact.2.ogg', 0.9), 0.7, 0.12)), 0.9, 0.7)      # tight, and all of them against each other

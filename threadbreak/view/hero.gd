@@ -46,7 +46,7 @@ func reset(p: Vector3) -> void:
 ## [name, pose, how long the change takes]. The first that is true wins, like the rules decide it
 func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 	var sp := absf(v.x); var fv: float = v.x * pl.face; var g: bool = pl.ground
-	if cheer: return ["cheer", M.state("cheer"), 0.25]
+	if cheer and g: return ["cheer", M.mix(M.state("cheer"), M.state("idle"), 0.10 + 0.10 * sin(time * 5.0)), 0.2]
 	if pl.lift_t > 0: return ["lifted", M.state("lifted"), 0.12]
 	if pl.stun > 0: var o := M.state("stun").duplicate(); o[M.AT.r + 2] += time * 700.0; return ["stun", o, 0.05]
 	if pl.hit_t >= 0 and M.BLOWS.has(pl.id):

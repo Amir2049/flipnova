@@ -737,7 +737,10 @@ func _swung(e: Dictionary, p: Vector2, tone: Color) -> void:
 	var gold: bool = e.id in ["counter", "sling", "break"] or e.id == "heavy" and pl.power >= 1; var col := Color("FFD35C") if gold else tone
 	if weaver is Weaver and c[0] > 0: bits.arc(p, e.d, o.reach * 0.96, col, {"span": c[0], "thick": c[1], "flip": c[2] == 1, "wait": up, "life": o.f[1] * K.F + 0.10})
 	if weaver is Weaver and c[3]: bits.arc(p, e.d, o.reach * 0.8, col, {"span": c[0], "thick": c[1] * 0.7, "flip": c[2] == 0, "wait": up + 0.03, "life": o.f[1] * K.F + 0.10})
-	sfx.play("swing", -7 if o.has("heavy") else -10, c[4]); if e.id in ["heavy", "sling", "counter"]: sfx.play("dash", -10, 0.8)
+	if e.id in Hero.FEET: sfx.play("kick", -7, c[4])
+	elif e.id in Hero.REEL: sfx.play("reel", -8, c[4]); sfx.play("whirl", -10, c[4])
+	else: sfx.play("swing", -7 if o.has("heavy") else -10, c[4])
+	if e.id in ["heavy", "sling", "counter"]: sfx.play("dash", -10, 0.8)
 	if e.id in ["rise", "bounce", "counter", "sling"]: for q in 5: bits.put("spark", p + Vector2(-e.d.y, e.d.x) * (q - 2) * 0.35, e.d * (6 + randf() * 6), 0.2, 0.05, col * 0.8, 0, 2)
 var _last_open := false; var _last_a := Vector2.ZERO; var torn_t := 1.0; var used := {}; var hurts := 0; var signs; var cords; var works; var dbg; var tally := Tally.new(); var tries := 0
 func P_kick(p: Vector2, side: int) -> void: bits.put("dust", p + Vector2(side * 0.3, 0.1), Vector2(side * (4 + randf() * 5), 0.4 + randf()), 0.45, 0.6, Color(0.45, 0.50, 0.54, 0.34), 0, 4, 0.3)
@@ -844,6 +847,7 @@ func _beast(dt: float, f: float) -> void:
 func _show(real: float, dt: float, f: float) -> void:
 	var at := pl.prev.lerp(pl.p, f); if pl.a: _last_a = pl.a.p; _last_open = pl.a.run != 0
 	var tone := Yarn.tone(pl.flow); weaver.tone = Color("FFD35C") if pl.id in ["counter", "sling", "break"] or pl.id in K.WOUND and pl.power >= 1 else tone; weaver.front = (1.45 if pl.ground else 2.1) if boss and boss.hp > 0 and boss.on and boss.body().grow(0.5).has_point(at) else 0.0
+	if weaver is Hero: weaver.perch = mode == "title"; weaver.cheer = mode == "win" and win_t > 0.1
 	weaver.tick(maxf(dt, 0.0005), w.time, pl, at); ghosts.tick(real if not paused else 0.0)
 	var ten := _thread_of(thread, weaver, pl, at, dt, tone, pl.aim.p if pl.aim and mode == "play" and not pl.dead and pl.a == null and w.ties.carry == null else null)
 	if cords: cords.px = cam.position.z * 2.0 * tan(deg_to_rad(18)) / 1080.0 * (1.25 if hud.touch else 1.0); cords.show_all(dt, w.time, w, pl, Vector2(weaver.hand.x, weaver.hand.y)); _taut(real)
@@ -926,7 +930,8 @@ func _measure() -> void:      # --auto --boss --perf=300 : the pilot plays, ever
 	print("slow frames ", range(frame_ms.size()).filter(func(q): return frame_ms[q] > 75).map(func(q): return [q + 41, int(frame_ms[q])]))
 	var l := frame_ms.duplicate(); l.sort(); var n := l.size(); print("perf %s level %d %s: median %.1f mean %.1f p95 %.1f p99 %.1f worst %.1f ms, %d frames, calls %d tris %d" % [get_viewport().get_visible_rect().size, level, "beast" if from > 0 else "way", l[n / 2], l.reduce(func(a, b): return a + b, 0.0) / n, l[int(n * 0.95)], l[int(n * 0.99)], l[-1], n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]); get_tree().quit()
 func _shoot() -> void:      # --auto --shots=DIR --at=1.5,3 : the pilot plays, pictures at those seconds (every frame is 1/60 s, however slow the machine)
-	var th := _arg("--then=", "").split(":"); if th.size() == 2 and frames == int(float(th[1]) * 60): (pause() if th[0] == "pause" else menu.open(th[0])); paused = true      # a screen over a running fight
+	var th := _arg("--then=", "").split(":"); if th.size() == 2 and frames == int(float(th[1]) * 60): (pause() if th[0] == "pause" else menu.act("moves") if th[0] == "moves2" else menu.open(th[0])); if th[0] == "moves2": menu.act("page")
+	if th.size() == 2 and frames == int(float(th[1]) * 60): paused = true      # a screen over a running fight
 	var t := frames / 60.0; var near := false; for q in shots: near = near or absf(q - t) < 0.09
 	get_viewport().disable_3d = not near      # only the pictures cost anything
 	for q in shots.keys(): if t >= q: shots.erase(q); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/s_%06.2f.png" % [shot_dir, q]); print("shot %.2f %s x %.0f %s" % [q, mode, pl.p.x, "hp %d hearts %d %s" % [boss.hp, pl.hearts, boss.st] if boss else "t %.1f rival %.0f" % [race.t, race.lanes[1].pl.p.x]], " calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

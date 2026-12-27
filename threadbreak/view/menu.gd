@@ -293,7 +293,9 @@ func _draw() -> void:
 	_tags()      # what is written hangs in front of the threads
 	match screen:
 		"title":
-			var y := s.y * 0.33; var cx := s.x / 2 if m.RACE else _mid(); text(bebas, Vector2(cx, y), "THREADBREAK", 158 * u, W); thread_under(y + 26 * u, bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(158 * u)).x, cx)
+			var y := s.y * 0.33; var cx := s.x / 2 if m.RACE else _mid(); var big := 158 * u; var wide: float = bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(big)).x; var room: float = 2.0 * (minf(cx, s.x - cx) - 30 * u - m.hud.inset.x)
+			if wide > room: big *= room / wide; wide = room      # the carved letters are wider than the iron ones: all of the name in the picture
+			text(bebas, Vector2(cx, y), "THREADBREAK", big, W); thread_under(y + 26 * u, wide, cx)
 			text(raj, Vector2(cx, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD" if m.RACE else "SWING IN. BRING IT DOWN." if m.STAMPEDE else "THREE ROPES HOLD HIM. CUT THEM.", 27 * u, AM)
 		"ease": head("HOW HARD?", 0.16)
 		"levels": head("WHO DO YOU RACE?")
