@@ -106,7 +106,8 @@ func stage_beast() -> void:
 	_clear(); kind = "beast";  w = World.new(); w.king = not STAMPEDE; w.build(); pl = Player.new(); pl.w = w; for q in _arg("--off=", "").split(",", false): w.off[q] = true
 	boss = Boss.new() if STAMPEDE else King.new(); boss.setup(w, pl, 7); pilot = Pilot.new() if STAMPEDE else KingPilot.new(); court = null
 	if not STAMPEDE: court = Court.new(); court.m = self
-	pilot.w = w; pilot.pl = pl; pilot.b = boss; pilot.rings = not args.has("--low"); pilot.style = _arg("--style=", "mix"); pilot.react = float(_arg("--late=", str(pilot.react))); place = Place.new(); add_child(place); place.build(w); beast = Beast.new() if STAMPEDE else KingView.new(); add_child(beast); beast.setup(place); signs = Signs.new(); add_child(signs); signs.build(beast.Kit.new(), beast.mats.brass); cords = Cords.new(); add_child(cords); cords.beast = beast; cords.build(w, place, beast.Kit.new()); works = Works.new(); add_child(works); works.build(w, place, beast.Kit.new()); _marks(); _soft(); rival.visible = false; yarn2.visible = false
+	pilot.w = w; pilot.pl = pl; pilot.b = boss; pilot.rings = not args.has("--low"); pilot.style = _arg("--style=", "mix"); if _arg("--tricks=", "") != "": pilot.tricks = Array(_arg("--tricks=", "").split(","))
+	pilot.react = float(_arg("--late=", str(pilot.react))); place = Place.new(); add_child(place); place.build(w); beast = Beast.new() if STAMPEDE else KingView.new(); add_child(beast); beast.setup(place); signs = Signs.new(); add_child(signs); signs.build(beast.Kit.new(), beast.mats.brass); cords = Cords.new(); add_child(cords); cords.beast = beast; cords.build(w, place, beast.Kit.new()); works = Works.new(); add_child(works); works.build(w, place, beast.Kit.new()); _marks(); _soft(); rival.visible = false; yarn2.visible = false
 	if court: pups = Pups.new(); add_child(pups); pups.setup(place, beast.mats); pups.warm()
 	back_ = Backstage.new(); add_child(back_); back_.build(w, place); wrists = WristV.new(); add_child(wrists)
 	var dress_: String = _arg("--art=", ARTS[0 if prefs.off else prefs.art].to_lower()); weaver.root.scale = Vector3.ONE * (1.12 if dress_ == "iron" else 1.36) if weaver is Weaver else Vector3.ONE * (1.34 if dress_ == "iron" else 1.48)
@@ -394,9 +395,16 @@ func _small() -> String:
 	if near == null: return ""
 	if near.kind == "drop" and near.st in ["tell", "fall"] and k.get("pup_red", 0) < 2: return "p_red"
 	if w.puppets.coming(pl)[0] < 1.0 and k.get("pup", 0) > 0 and k.get("guard", 0) < 2: return "p_star"
+	if pl.wv.on():      # the living thread, one thing after the other
+		if pl.wv.q: return "v_weak" if k.get("taken", 0) < 2 and pl.wv.q.hp <= float(w.puppets.life(pl.wv.q.kind)) * pl.wv.W.weak and pl.wv.mate == null else "v_held" if k.get("hurl", 0) < 3 or k.get("slam", 0) < 1 else ""
+		if pl.wv.ripe() and k.get("draw", 0) < 2: return "v_draw"
+		if pl.prey and k.get("pup", 0) >= 2 and k.get("snare", 0) < 3: return "v_take"
 	if boss.on and k.get("bowl", 0) < 1: return "p_king"
 	if k.get("pup", 0) < 2 and near.kind == "sword": return "p_hit"
 	if k.get("pup", 0) >= 2 and k.get("pup_string", 0) < 1 and pl.p.y > near.p.y + 0.6: return "p_string"
+	if pl.wv.on() and pl.ground and near.kind == "sword" and near.st in ["wait", "rest"] and k.get("snare", 0) >= 3 and absf(near.p.x - pl.p.x) > 2.5:
+		if k.get("drive", 0) < 2: return "v_run"
+		if k.get("draw", 0) < 2: return "v_sew"
 	return ""
 ## a lamp on the way goes on: from here he starts again
 func _lamp(k: int) -> void:

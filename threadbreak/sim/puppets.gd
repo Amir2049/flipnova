@@ -14,14 +14,14 @@ const LIFE := {"sword": 24.0, "drop": 24.0, "hang": 20.0, "shield": 40.0, "hand"
 ## what a thrown one takes when he meets something: a wall, one of his own, the floor. shock: who falls hard shakes those beside him
 const HIT := {"wall": 12.0, "each": 12.0, "land": 8.0, "shock": 1.9, "rope": 3.4}; const DOWN := 0.95; const ZONE := {"cut": 8.0, "bash": 3.6}
 const TELL := [1.35, 1.0, 0.80]; const REST := [1.5, 1.0, 0.75]      # CALM, FAIR, FIERCE
-## where they wait on the way: [x from, x to, floor, who]. Each place asks for one thing more than the one before. The fourth of a place comes only when it is FIERCE, the last one stays away when it is CALM
-const WAY := [[-540.0, -522.6, -36.0, [["sword", -527.0]]], [-463.4, -446.6, -36.0, [["drop", -452.0]]], [-401.4, -382.6, -38.6, [["sword", -391.0], ["sword", -386.0]]],
-	[-330.0, -298.5, -39.5, [["hang", -312.5, 4.6]]], [-297.0, -241.0, -44.0, [["sword", -270.0], ["sword", -262.0], ["drop", -256.0], ["sword", -248.0]]], [-43.0, 6.0, -60.0, [["sword", -22.0], ["sword", -14.0], ["drop", -10.0]]]]
+## where they wait on the way: [x from, x to, floor, who]. Each place asks for one thing more than the one before. The fifth of a place comes only when it is FIERCE, the last one stays away when it is CALM
+const WAY := [[-540.0, -522.6, -36.0, [["sword", -527.0]]], [-463.4, -446.6, -36.0, [["drop", -452.0]]], [-401.4, -382.6, -38.6, [["sword", -391.0], ["sword", -386.0], ["sword", -396.5]]],
+	[-330.0, -298.5, -39.5, [["hang", -312.5, 4.6]]], [-297.0, -241.0, -44.0, [["sword", -270.0], ["sword", -262.0], ["drop", -256.0], ["sword", -248.0], ["sword", -276.0]]], [-43.0, 6.0, -60.0, [["sword", -22.0], ["sword", -14.0], ["drop", -10.0], ["sword", -3.0]]]]
 ## and behind the stage (from the iron gate on, sim/stage.gd): each of the new ones alone first
-const BEHIND := [[44.0, 65.4, 4.0, [["sword", 58.0]]], [66.0, 86.0, 0.0, [["hang", 76.0, 8.6]]], [234.0, 257.0, 4.0, [["shield", 246.0]]], [258.0, 263.0, 4.0, [["hand", 259.4]]]]
+const BEHIND := [[44.0, 65.4, 4.0, [["sword", 58.0], ["sword", 62.5]]], [66.0, 86.0, 0.0, [["hang", 76.0, 8.6]]], [234.0, 257.0, 4.0, [["shield", 246.0], ["sword", 251.0]]], [258.0, 263.0, 4.0, [["hand", 259.4]]]]
 const FIRST := [134.0, 160.0, 4.0, [["sword", 145.0], ["drop", 153.0]]]      # only for who goes straight to the king and has never met one
 class Puppet:
-	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false; var ring = null; var z := 0.0; var struck_t := 9.0; var jug := 0; var how := ""; var thrown := 0.0; var hurls := 0; var pull_a := Vector2.ZERO; var pull_b := Vector2.ZERO; var act := ""; var act_t := 9.0; var spin := 0.0; var turn_t := 0.0      # ring: on its string, to be caught. y: the floor under it; g: its place on the way
+	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false; var ring = null; var z := 0.0; var struck_t := 9.0; var jug := 0; var how := ""; var thrown := 0.0; var hurls := 0; var grabs := 0; var pull_a := Vector2.ZERO; var pull_b := Vector2.ZERO; var act := ""; var act_t := 9.0; var spin := 0.0; var turn_t := 0.0      # ring: on its string, to be caught. y: the floor under it; g: its place on the way
 	func rect() -> Rect2: return Rect2(p - HALF, HALF * 2)
 	func rope() -> Rect2: return Rect2(p.x - 0.3, p.y + HALF.y + 0.25, 0.6, 2.6)
 	func up() -> bool: return st not in ["fly", "gone", "limp", "mate"]      # it still is one of them
@@ -170,7 +170,7 @@ func tick(dt: float) -> void:
 	var pl = w.me; beat = maxf(0, beat - dt); row_t = maxf(0, row_t - dt)
 	for g in groups:
 		if g.awake or g.done or pl.p.x < g.q[0] - 14.0 or pl.p.x > g.q[1] + 4 or absf(pl.p.y - g.q[2]) > 16: continue
-		g.awake = true; var who: Array = g.q[3]; var n: int = who.size(); if n > 1: n = mini(n, 3) + (int(n > 3) if w.ease == 2 else -1 if w.ease == 0 and n > 1 else 0)
+		g.awake = true; var who: Array = g.q[3]; var n: int = who.size(); if n > 1: n = mini(n, 4) + (int(n > 4) if w.ease == 2 else -1 if w.ease == 0 and n > 1 else 0)
 		for i in n: var z := put(who[i][0], who[i][1], g.q[2], g.q[0] + 0.7, g.q[1] - 0.7, who[i][2] if who[i].size() > 2 else 0.0); z.g = g; if z.kind == "hand" and w.stage: for l in w.stage.lifts: if absf(l.drum.get_center().x - z.p.x) < 4: l.hand = z
 	for i in range(left.size() - 1, -1, -1):
 		left[i][1] -= dt; if left[i][1] <= 0 and pl.a != left[i][0]: left[i][0].on = false; w.emit("string_gone", {"p": left[i][0].p}); left.remove_at(i)

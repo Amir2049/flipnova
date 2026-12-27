@@ -1,6 +1,6 @@
 extends Node3D
 # HE (4.0): one skinned body with a real skeleton, moved by the poses of view/moves.gd. Same outside as view/weaver.gd (the old one, still used by the rival and with --body=old), so everything else reads him as before.
-# Who moves what: moves.gd says the pose, `off` carries what was left of the last one until it is gone (no pop, no late blow), then hands that hold a thread point along it, feet that stand stand flat, cloth follows by itself.
+# (made by hand since 4.0.) Who moves what: moves.gd says the pose, `off` carries what was left of the last one until it is gone (no pop, no late blow), then hands that hold a thread point along it, feet that stand stand flat, cloth follows by itself.
 const Kit := preload("res://view/kit.gd"); const T := preload("res://sim/tune.gd"); const Kx := preload("res://sim/attacks.gd"); const M := preload("res://view/moves.gd"); const MODEL := preload("res://models/hero.glb")
 var root := Node3D.new(); var torso := Node3D.new(); var head := Node3D.new(); var eyes := []; var mats := []; var skin := {}; var paint := 0
 var scarf := []; var scarf_v := []; var cloth: MeshInstance3D; var cloth_im := ImmediateMesh.new()
@@ -53,7 +53,7 @@ func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 		if serial != pl.serial or key != "!" + pl.id: serial = pl.serial; first = _settled(); key = ""      # the same blow again starts from where he is
 		var up: float = pl._up(); var o: Dictionary = Kx.A[pl.id]; var live: float = o.f[1] * Kx.F; var back: float = o.f[2] * Kx.F; var t: float = pl.hit_t / maxf(0.001, up) if pl.hit_t < up else 1.0 + (pl.hit_t - up) / live if pl.hit_t < up + live else 2.0 + (pl.hit_t - up - live) / back
 		return ["!" + pl.id, M.at(pl.id, minf(t, 3.0), first), 0.0]
-	if pl.wv.q: var h := M.state("hold" if g else "hold_air").duplicate(); var an: float = pl.wv.ang; h[M.AT.r + 1] += 26.0 * sin(an); h[M.AT.r] += 8.0 * cos(an); h[M.AT.r + 2] -= 6.0 * pl.wv.power(); return ["haul", M.state("haul"), 0.06] if pl.wv.reeling else ["hold", h, 0.05]
+	if pl.wv.q: var h := M.state("hold" if g else "hold_air").duplicate(); var an: float = pl.wv.ang; h[M.AT.r + 2] -= 9.0 * pl.wv.power(); h[M.AT.r] += 5.0 * sin(an * 2.0); return ["haul", M.state("haul"), 0.06] if pl.wv.reeling else ["hold", h, 0.05]
 	if pl.wind >= 0:
 		var k := clampf(pl.wind / 0.42, 0, 1); var h := M.mix(M.state("wind"), M.state("wind_full"), k); h[M.AT.A + 1] += (14.0 + 22.0 * k) * sin(time * (22.0 + 16.0 * k)); h[M.AT.A] += (14.0 + 22.0 * k) * cos(time * (22.0 + 16.0 * k)); if not g: for i in 10: h[M.AT.L + i] = M.state("top")[M.AT.L + i]
 		return ["wind", h, 0.07]
@@ -120,7 +120,8 @@ func _trunk(i: int) -> Quaternion: return _q(Vector3.UP, -cur[i + 1] * side) * _
 func _limb(i: int, zs: float) -> Quaternion: return _q(Vector3.UP, cur[i + 3] * zs) * _q(Vector3.RIGHT, -cur[i + 1] * zs) * _q(Vector3.BACK, cur[i]) * _q(Vector3.UP, cur[i + 4] * zs)
 func _leg(i: int, zs: float) -> Quaternion: return _q(Vector3.UP, cur[i + 4] * zs) * _q(Vector3.RIGHT, -cur[i + 1] * zs) * _q(Vector3.BACK, cur[i])
 func _apply(pl, dt: float, time: float, v: Vector2) -> void:
-	var yw: float = -cur[M.AT.y] if side > 0 else -(180.0 - cur[M.AT.y]); yaw = lerpf(yaw, yw, 1 - exp(-26 * dt)) if absf(yw - yaw) > 0.1 else yw; root.rotation = Vector3(0, deg_to_rad(yaw), 0); turn = lerpf(turn, 0.0 if side > 0 else PI, 1 - exp(-22 * dt)); root.position.y = -T.HY
+	var yw: float = -cur[M.AT.y] if side > 0 else -(180.0 - cur[M.AT.y]); var whirl: bool = pl.wv.q != null and pl.hit_t < 0 and not pl.wv.reeling and pl.wv.t > pl.wv.W.caught; if whirl: yw = rad_to_deg(atan2(-sin(pl.wv.ang), cos(pl.wv.ang) * pl.wv.way))      # he turns with the weight
+	yaw = wrapf(yaw + wrapf(yw - yaw, -180.0, 180.0) * (1 - exp((-60.0 if whirl else -26.0) * dt)), -270.0, 90.0); root.rotation = Vector3(0, deg_to_rad(yaw), 0); turn = lerpf(turn, 0.0 if side > 0 else PI, 1 - exp(-22 * dt)); root.position.y = -T.HY
 	var st := clampf(absf(v.y) * 0.006, 0, 0.13) if not pl.ground else 0.0; torso.scale = Vector3(1 + squash * 0.45 - st * 0.5, 1 - squash * 0.8 + st, 1 + squash * 0.45 - st * 0.5)
 	var live: bool = pl.hit_t >= 0 and pl.hit_t > pl._up() * 0.7 and pl.hit_t < pl._up() + Kx.A[pl.id].f[1] * Kx.F + 0.03; var foot: bool = pl.id in FEET
 	stretch_a = lerpf(stretch_a, 1.20 if live and not foot else 1.0, 1 - exp(-40 * dt)); stretch_l = lerpf(stretch_l, 1.28 if live and foot else 1.0, 1 - exp(-40 * dt))

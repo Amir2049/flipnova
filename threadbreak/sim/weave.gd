@@ -26,7 +26,8 @@ func power() -> float: return clampf(t / W.full, 0.0, 1.0)
 
 # ------------------------------------------------------------------ who is meant
 func _foes() -> Array: return w.puppets.list
-func can(z) -> bool: return z.st in CAN and z.kind != "hang" and not (z.kind == "shield" and z.st in ["wait", "tell", "bash"] and (pl.p.x - z.p.x) * z.face > 0)
+## his own throw flies until it lands, and nobody is caught more than twice before he has touched the floor: otherwise one puppet is enough for ever
+func can(z) -> bool: return z.st in CAN and not (z.st == "hurl" and z.how == "hurl") and not (z.st in AIRY and z.grabs >= 2) and z.kind != "hang" and not (z.kind == "shield" and z.st in ["wait", "tell", "bash"] and (pl.p.x - z.p.x) * z.face > 0)
 ## whom THREAD would take now. On the floor whoever stands near in front of him; UP always means a ring; in the air only who is in the air too, or when there is no ring
 func meant(st: Vector2):
 	if not on() or q or pl.a or pl.line or pl.stun > 0 or pl.lift_t > 0 or st.y > 0.55 or pl.point.length() > 0.4 or w.ties.carry or pl.aim and pl.aim.wrist: return null
@@ -41,7 +42,7 @@ func meant(st: Vector2):
 	return best
 func snare(st: Vector2) -> bool:
 	var z = meant(st); if z == null: return false
-	q = z; w.director.done(z); from = z.p; z.st = "snared"; z.t = 0.0; z.hurls = 0; t = 0.0; turns = 0.0; hits.clear(); reeling = false; way = signf(z.p.x - pl.p.x) if absf(z.p.x - pl.p.x) > 0.1 else pl.face; ang = 0.0; pl.face = way
+	z.grabs = z.grabs + 1 if z.st in AIRY else 1; q = z; w.director.done(z); from = z.p; z.st = "snared"; z.t = 0.0; z.hurls = 0; t = 0.0; turns = 0.0; hits.clear(); reeling = false; way = signf(z.p.x - pl.p.x) if absf(z.p.x - pl.p.x) > 0.1 else pl.face; ang = 0.0; pl.face = way
 	w.emit("snare", {"p": z.p, "q": z}); return true
 
 # ------------------------------------------------------------------ every step

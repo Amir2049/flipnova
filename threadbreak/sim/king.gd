@@ -16,7 +16,7 @@ const N := {
 	"tell_swing": 1.15, "swing_g": 45.0, "swing_a": 0.74, "passes": 1, "swing_hit": 8.0, "crash": 2.6, "tell_chomp": 1.20, "chomp": 50.0,
 	"wave": [0.0, 12.0, 13.0], "wave_h": 1.0, "phase": 1.7, "head": 2.2, "toss": 17.0,
 	"full": 100.0, "stagger": 3.4, "tough": 6.0, "tough_k": 0.35, "steady": 2.5, "calms": 6.0, "body": 0.18, "guard_stg": 40.0, "yank": 30.0, "trip": 40.0, "wait": 0.0, "platform": 4.0, "high": 4.0,
-	"every": [3.0, 3.5, 3.5], "beside": 8.5, "who": [["sword", "sword"], ["sword", "drop"], ["sword", "sword"]],
+	"every": [3.0, 3.5, 3.5], "beside": 8.5, "who": [["sword", "sword"], ["sword", "drop", "sword"], ["sword", "sword", "sword"]],
 	"reach": 19.0, "far": 42.0, "glide": 5.0, "rush": 16.0, "side": 21.0 }      # a sweep starts so far from him and goes so far; how fast he hangs along; how near to a wall
 class Limb:
 	var i := 0; var side := 0.0; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var half := Vector2.ONE; var hp := 1.0; var HP := 1.0; var cut := false; var out := false      # out: it is in the plane he moves in
@@ -187,7 +187,7 @@ func _call() -> void:
 	called = 0.0; var who: Array = N.who[phase].duplicate(); if w.ease == 2 or grade == 2: who.append("sword")
 	var a0: float = room.position.x + 1.5; var a1: float = room.end.x - 1.5
 	for i in who.size():
-		var s: float = [1.0, -1.0, 1.7][i]; var gx: float = pl.p.x + s * N.beside; if gx < a0 or gx > a1: gx = pl.p.x - s * N.beside * 0.6
+		var s: float = [1.0, -1.0, 1.7, -1.7][i]; var gx: float = pl.p.x + s * N.beside; if gx < a0 or gx > a1: gx = pl.p.x - s * N.beside * 0.6
 		w.puppets.put(who[i], clampf(gx, a0, a1), fy, a0, a1, 15.0)
 	w.emit("called", {"p": Vector2(pl.p.x, fy)})
 func _next() -> void:

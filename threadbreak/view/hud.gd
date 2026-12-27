@@ -292,6 +292,13 @@ func _knotted(s: Vector2, u: float, k: float) -> void:
 		var on: bool = m.earned & (1 << i) != 0; var pop := clampf((m.win_t - 0.5 - 0.28 * i) * 4.0, 0, 1); var x := s.x / 2 + (i - 1) * w; var y := s.y * 0.362; var c := Color(1, 0.83, 0.36, k * pop) if on else Color(0.80, 0.85, 0.88, 0.95 * k * pop); var r := (15 + 9 * (1 - pop)) * u
 		for q in [[-0.5, 1.0], [0.5, 1.0]]: draw_arc(Vector2(x - w * 0.36 + q[0] * r, y), r * 0.72, 0, TAU, 24, c, 4.5 * u if on else 2.0 * u, true)      # two loops: a knot
 		_text(bebas, Vector2(x - w * 0.36 + 30 * u, y + 2 * u), m.court.KNOTS[i][0], 27 * u, c, false); _text(raj, Vector2(x - w * 0.36 + 30 * u, y + 21 * u), m.court.KNOTS[i][1] + ("" if on or not had & (1 << i) else "  (had it)"), 17 * u, Color(c.r, c.g, c.b, c.a * 0.9), false)
+## what a button does at this moment, when it is not what it always does (the same four buttons, 4.0)
+func now_does(k: String) -> String:
+	var wv = m.pl.wv; if not wv.on() or m.kind == "race": return ""
+	if wv.q: return {"thread": "THROW", "hit": "SLAM", "dash": "REEL IN", "jump": "TAKE IT" if wv.mate == null and wv.q.kind in ["sword", "drop"] and wv.q.hp <= float(m.w.puppets.life(wv.q.kind)) * wv.W.weak else "TOSS"}[k]
+	if k == "hit" and wv.ripe(): return "PULL"
+	if k == "thread" and m.pl.prey and m.pl.a == null: return "CATCH"
+	return ""
 func _thumbs(u: float) -> void:
 	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread", "over": "hit", "part": "hit", "unbound": "hit", "last": "hit", "p_hit": "hit", "p_star": "hit", "p_king": "hit", "p_red": "dash"}.get(m.hint, "")
 	if want == "" and m.court: want = m.court.THUMB.get(m.hint, "")
@@ -304,6 +311,7 @@ func _thumbs(u: float) -> void:
 		var a := (0.85 if on else 0.5) if ready else 0.2; var pulse := 1.0 + (0.07 * sin(Time.get_ticks_msec() * 0.009) if k == want else 0.0); var r: float = b.r * pulse * (0.94 if on else 1.0)
 		if skin: skin.stud(b.c, r, u, a if k != want else 0.95, skin.GOLD if c.b > 0.9 and k != want else c, float(on))
 		else: draw_circle(b.c, r, Color(0.02, 0.05, 0.08, 0.38 + 0.3 * float(on))); draw_arc(b.c, r, 0, TAU, 40, Color(c.r, c.g, c.b, a if k != want else 0.95), 4 * u, true)
+		var says := now_does(k); if says != "": ready = true; c = Color("FFD35C") if says in ["TAKE IT", "PULL"] else c; a = 0.95; _text(raj, b.c + Vector2(0, r + 24 * u if k != "hit" else -r - 11 * u), says, 23 * u, c)
 		_icon(k, b.c, r * 0.5, Color(1, 1, 1, a + 0.1), u); if k == "hit" and m.pl.wind >= 0: draw_arc(b.c, r + 9 * u, -PI / 2, -PI / 2 + TAU * clampf(m.pl.wind / m.K.FULL, 0, 1), 40, Color("FFD35C"), 7 * u, true)
 	if pull_f >= 0:      # which way he pulls, or that nothing will be thrown
 		var c := Color(1.0, 0.45, 0.35) if pull_no else Color(0.62, 0.92, 1.0); var at: Vector2 = btn.thread.c; if pull_no: _text(raj, at - Vector2(0, btn.thread.r + 16 * u), "NO THROW", 24 * u, c)

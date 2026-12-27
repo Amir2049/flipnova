@@ -26,7 +26,7 @@ func _edge(i: Dictionary) -> Dictionary:
 	for k in ["jump", "thread", "dash", "hit"]: i[k + "_p"] = i[k] and not last.get(k, false)
 	last = i; return i
 func _run(i: Dictionary) -> void:
-	var p: Vector2 = pl.p; i.x = 1.0; if _meet(i, 9.0): i.jump = hop > 0; return
+	var p: Vector2 = pl.p; i.x = 1.0; if _meet(i, 9.0): i.jump = i.jump or hop > 0; return
 	if w.j and _way(i, p): return
 	if w.stage and w.stage.on and p.x > w.Stage.X0 and p.x < w.Stage.X0 + 308.0 and _behind(i, p, p.x - w.Stage.X0): i.jump = i.jump or hop > 0; return
 	if pl.ground:
@@ -46,18 +46,19 @@ func _run(i: Dictionary) -> void:
 		if n.x > 0 and atan2(n.x, -n.y) > 0.72 and pl.v.x > 2: i.thread = false
 	elif not pl.ground and pl.aim and pl.aim.p.x > p.x - 1.0 and pl.v.y < 6 and (w.floor_under(p.x + 3.0, p.y) < p.y - 7 or p.y < pl.stood - 0.5): i.thread = true
 ## 4.0: what he does with them, one after the other: thrown, over the shoulder, reeled in, up with him or his string taken, sewn up, the reel, low, and the plain chain in between
-const TRICKS := ["hurl", "chain", "slam", "yoyo", "up", "sew", "chain", "reel_in", "trip", "world", "hurl", "meteor"]; var trick := ""; var trick_n := 0; var trick_t := 0.0; var used_t := 0.0
+var tricks := ["hurl", "chain", "slam", "yoyo", "up", "sew", "chain", "reel_in", "trip", "world", "hurl", "meteor"]; var trick := ""; var trick_n := 0; var trick_t := 0.0; var after := 0.0
 func _trick(i: Dictionary, q) -> bool:
-	var p: Vector2 = pl.p; var wv = pl.wv; trick_t += T.DT; used_t += T.DT
+	var p: Vector2 = pl.p; var wv = pl.wv; trick_t += T.DT; after = maxf(0, after - T.DT)
 	if wv.q:
 		i.thread = true; var far := signf(wv.q.p.x - p.x); var to = _other(wv.q); var aim_ := far if to == null else signf(to.x - p.x); i.x = aim_
 		match trick:
 			"slam": if wv.t > 0.35 and not last.get("hit", false): i.hit = true
 			"reel_in": if wv.t > 0.35 and not last.get("dash", false): i.dash = true
-			"up": if wv.t > (0.3 if wv.q.hp <= float(w.puppets.life(wv.q.kind)) * wv.W.weak else 0.6) and not last.get("jump", false): i.jump = true
+			"up": if wv.t > (0.3 if wv.q.hp <= float(w.puppets.life(wv.q.kind)) * wv.W.weak else 0.6) and not last.get("jump", false): i.jump = true; after = 1.1; _done()
 			_: i.thread = wv.t < 0.85; if to and absf(to.y - p.y) > 1.5: i.y = clampf((to.y - p.y) / 6.0, -1, 1)
 		return true
-	if trick == "" or trick_t > 2.6: trick = TRICKS[trick_n % TRICKS.size()]; trick_n += 1; trick_t = 0.0; winding = 0.0
+	if after > 0: return false      # tossed: now the blows in the air
+	if trick == "" or trick_t > 2.6: trick = tricks[trick_n % tricks.size()]; trick_n += 1; trick_t = 0.0; winding = 0.0
 	if w.puppets.list.any(func(z): return z.st in ["cut", "fall"] or z.st == "tell" and z.t > react) and winding <= 0: return false      # first what comes
 	var d: float = q.p.x - p.x; if absf(q.p.y - p.y) > 2.6 or q.kind in ["hang", "shield"] and trick != "sew": return false
 	match trick:

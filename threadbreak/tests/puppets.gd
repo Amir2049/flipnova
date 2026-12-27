@@ -20,7 +20,7 @@ func hurts(why: String) -> int: return seen.filter(func(e): return e.type == "hu
 func one(kind := "sword", dx := 4.0) -> Object: w.puppets.groups.clear(); w.puppets.list.clear(); var q = w.puppets.put(kind, p.p.x + dx, p.p.y - T.HY, p.p.x - 30, p.p.x + 30); q.t = 1.0; return q
 func _init() -> void:
 	way(); run(0.1); ok(w.puppets.list.size() == 1, "the first roof has one")
-	way(Vector2(-275, -44)); run(0.1); var fair: int = w.puppets.list.size(); way(Vector2(-275, -44), 0); run(0.1); var calm: int = w.puppets.list.size(); way(Vector2(-275, -44), 2); run(0.1); ok(calm == 2 and fair == 3 and w.puppets.list.size() == 4, "on the ledge: two, three or four")
+	way(Vector2(-275, -44)); run(0.1); var fair: int = w.puppets.list.size(); way(Vector2(-275, -44), 0); run(0.1); var calm: int = w.puppets.list.size(); way(Vector2(-275, -44), 2); run(0.1); ok(calm == 3 and fair == 4 and w.puppets.list.size() == 5, "on the ledge: three, four or five")
 	way(); var q = one(); ok(run(2.0, {}, "pup_tell") and run(2.0, {}, "hurt"), "a sword warns, then it hurts who stands there"); ok(hurts("puppet") == 1, "with its blade")
 	way(); q = one(); run(2.0, {}, "pup_tell"); run(w.puppets.tell_of(q) - 0.10); run(0.5, {"jump": true, "jump_p": true}); ok(hurts("puppet") == 0, "over the blade with a jump")
 	way(); q = one(); run(2.0, {}, "pup_go"); while w.puppets.coming(p)[0] > 0.07: run(T.DT)
