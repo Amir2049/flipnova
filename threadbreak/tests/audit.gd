@@ -11,11 +11,12 @@ func _init() -> void:
 		"loops": loops(float(a[1]), int(a[2]))
 		"depth": depth(int(a[1]), float(a[2]), a[3].split(",") if a.size() > 3 else PackedStringArray(["air", "ground", "thread", "mix"]))
 		"hands": hands()
-		"known": known(int(a[1]), float(a[2]) if a.size() > 2 else 0.0)
+		"known": known(int(a[1]), float(a[2]) if a.size() > 2 else 0.0, int(a[3]) if a.size() > 3 else 0)
 	quit()
 func none() -> Dictionary: return {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash": false, "dash_p": false, "hit": false, "hit_p": false}
 func fight(seed_: int) -> Array:
-	var w := World.new(); w.build(); var p := Player.new(); p.w = w; var b := Boss.new(); b.setup(w, p, seed_); p.spawn(Vector2(177, 4)); return [w, p, b]
+	var w := World.new(); w.build(); var p := Player.new(); p.w = w; var b := Boss.new(); b.setup(w, p, seed_); p.spawn(Vector2(177, 4)); for z in OS.get_environment("OFF").split(",", false): w.off[z] = true
+	return [w, p, b]
 func edges(i: Dictionary, last: Dictionary) -> Dictionary:
 	for k in ["jump", "thread", "dash", "hit"]: i[k + "_p"] = i[k] and not last.get(k, false)
 	return i
@@ -125,10 +126,10 @@ const TRICKS := [
 	[[1, 0, "hit", 0.05], [1, -1, "hit", 0.19], [0, 0, "hold", 0.14], [1, 1, "sling", 0.33]],
 	[[0, -1, "hit", 0.28], [-1, -1, "sling", 0.20], [0, 1, "hit", 0.13], [1, -1, "sling", 0.33], [1, 0, "hold", 0.41]],
 ]
-func known(count: int, shaky: float) -> void:
+func known(count: int, shaky: float, from := 0) -> void:
 	var all := 0; var worst := 0
 	for gs in TRICKS:
-		var w := 0; var d := 0.0; var t := 0.0; for s in count: var z := blind(gs, 300 + s, shaky); w += int(z[2]); d += z[0] / count; t += z[1] / count
+		var w := 0; var d := 0.0; var t := 0.0; for s in count: var z := blind(gs, 300 + from + s, shaky); w += int(z[2]); d += z[0] / count; t += z[1] / count
 		all += w; worst = maxi(worst, w); print("  trick won %d of %d, took %d in %.0f s" % [w, count, d, t])
 	print("closed eyes, fingers off by %.2f s: %d of %d won, the best trick %d of %d" % [shaky, all, count * TRICKS.size(), worst, count])
 

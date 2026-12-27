@@ -18,8 +18,9 @@ const A := {
 	"grapple": {"f": [6, 5, 12], "stop": 4, "dmg": 18.0, "stg": 12.0, "reach": 3.0, "cone": -0.4, "keep": 1.0, "fam": "grapple"},
 	"sling": {"f": [4, 18, 16], "stop": 5, "dmg": 30.0, "stg": 30.0, "reach": 2.7, "cone": -0.2, "keep": 1.0, "fam": "sling", "heavy": true},
 	"counter": {"f": [3, 5, 10], "stop": 5, "dmg": 22.0, "stg": 25.0, "reach": 3.4, "cone": -0.2, "keep": 1.0, "fam": "counter", "heavy": true},
+	"break": {"f": [6, 36, 14], "stop": 8, "dmg": 56.0, "stg": 45.0, "reach": 2.9, "cone": -0.4, "keep": 1.0, "fam": "break", "heavy": true},
 }
-const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE"}
+const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK"}
 # --- how strength adds up:  dmg * (1 + SPEED * speed towards it) * (1 + FLOW * flow) * weak point, never more than MOST
 const SPEED := 0.5
 const SIDE := 0.6            # flying past counts this much of the speed; flying away counts nothing
@@ -60,4 +61,7 @@ const SPEND := 50.0; const SPENT := 0.30      # a strong blow takes up to SPEND 
 const DASH_COST := 35.0; const PULL_COST := 25.0
 # --- stealing the charge: THREAD on the horn while it runs
 const STEAL := 9.5; const STEAL_V := 20.0; const STEAL_BANK := 20.0
+# --- UNBOUND: so many different feats (sim/player.gd feat) and for a while two threads are his. Being hurt costs the last feat, or ends it
+const FEATS := 5; const FREE_T := 8.0; const FREE_REST := 10.0; const FREE_REACH := 3.0; const FREE_ARM := 3.2
+const BREAK_FAR := 15.0; const BREAK_V := 26.0; const BREAK_BANK := 0.6; const BREAK_MOST := 190.0
 const LIFT := [7.5, 6.5, 4.0, 0.0]      # what a blow in the air holds him up by, less every time until he touches the floor or a thread

@@ -104,7 +104,10 @@ func _climb(i: Dictionary, p: Vector2, j) -> bool:
 var jump_to = null; var back := false
 func _fight(i: Dictionary) -> void:
 	hist.append([b.st, b.x, b.t, b.face, b.vx]); var lag := int(react / T.DT); if hist.size() > lag + 1: hist.pop_front()
-	var see: Array = hist[0]; quiet = maxf(0, quiet - T.DT)
+	var see: Array = hist[0]; quiet = maxf(0, quiet - T.DT); falls = b.falls if see[0] == "stagger" and falls < 0 else -1 if see[0] != "stagger" else falls
+	if falls >= 0 and style in ["mix", "weave"] and not b.fin and see[2] < 1.25: _last_blow(i, falls % 3); return
+	if ending > 0: ending -= T.DT; i.hit = false
+	if pl.free_t > 0 and style != "air" and pl.a == null and see[0] not in ["charge", "tell_gore", "gore", "tell_shake"] and absf(b.x - pl.p.x) < 11.0 and (pl.free_t < 5.0 or winding > 0): winding += T.DT; i.x = 0.0; i.hit = winding < K.HOLD + K.FULL + 0.12; winding = winding if i.hit else 0.0; return      # UNBOUND: wind up for the great one
 	if style != "air" and _defend(i, see): return
 	var how := style; if style == "mix": how = ["air", "ground", "thread"][int(b.fight_t / 6.0) % 3] if not b.soft() else "ground" if pl.ground else "air"
 	match how:
@@ -113,6 +116,16 @@ func _fight(i: Dictionary) -> void:
 		"weave": _weave(i, see)
 		_: _air(i, see)
 	if quiet > 0: i.hit = false
+var falls := -1; var ending := 0.0
+## it lies there: 0 = POWER, 1 = EXTRACTION, 2 = MOMENTUM
+func _last_blow(i: Dictionary, k: int) -> void:
+	var p: Vector2 = pl.p; var d: float = b.x - p.x; var gap: float = absf(d) - b.HW; i.x = signf(d) if gap > 1.2 else 0.0
+	match k:
+		0: winding += T.DT; i.hit = winding < K.HOLD + K.FULL + 0.08 or gap > 2.4; if not i.hit: winding = 0.0
+		1: i.thread = pl.a != null or pl.aim != null and pl.aim.boss; i.hit = pl.a != null and pl.a.boss and not last.get("hit", false) and pl.id != "grapple"; if pl.ground and pl.aim == null and gap < 6: i.x = -signf(d)
+		2:
+			if pl.ground: hop = 0.3
+			i.jump = hop > 0; i.x = signf(d) if absf(d) > 0.5 else 0.0; if not pl.ground and absf(d) < b.HW + 0.3 and p.y > b.y + b.H + 0.4: i.y = -1.0; i.hit = not last.get("hit", false)
 ## s until something the blade can meet arrives, as he reckons it from what he saw a moment ago; INF = nothing does
 func _coming(see: Array) -> float:
 	var p: Vector2 = pl.p; var d: float = p.x - b.x; var dist := absf(d)
@@ -143,7 +156,7 @@ func _away(i: Dictionary, see: Array, d: float) -> void:
 func _ground(i: Dictionary, see: Array) -> void:
 	var p: Vector2 = pl.p; var d: float = b.x - p.x; var k: String = see[0]; var gap: float = absf(d) - b.HW; var easy: bool = k in ["crash", "stagger", "reel"]
 	i.x = signf(d) if gap > 1.4 else 0.0
-	if k == "tell_charge" and gap < 7: i.x = -signf(d) if absf(p.x - w.ARENA.get_center().x) < 14 else 0.0
+	if k in ["tell_charge", "tell_over"] and gap < 7: i.x = -signf(d) if absf(p.x - w.ARENA.get_center().x) < 14 else 0.0
 	if not w.fires.is_empty(): for f in w.fires: if p.x > f.x0 - 0.8 and p.x < f.x1 + 0.8 and pl.ground: hop = 0.3
 	i.jump = hop > 0
 	if gap < 2.3:
@@ -183,7 +196,7 @@ func _weave(i: Dictionary, see: Array) -> void:
 	_air(i, see)
 func _air(i: Dictionary, see: Array) -> void:
 	var p: Vector2 = pl.p; var d: float = b.x - p.x; var ar: Rect2 = w.ARENA
-	var low: bool = p.y < b.y + 4.0; var danger: bool = see[0] in ["charge", "tell_turn", "gore", "tail"] or see[0] in ["tell_charge", "tell_gore", "tell_tail"] and see[2] > 0.25
+	var low: bool = p.y < b.y + 4.0; var danger: bool = see[0] in ["charge", "tell_turn", "gore", "tail"] or see[0] in ["tell_charge", "tell_gore", "tell_tail", "tell_over"] and see[2] > 0.25
 	if see[0] in ["tell_gore", "gore", "tell_tail", "tail"] and absf(d) > 7: danger = false
 	var shake: bool = see[0] == "tell_shake"
 	if shake and absf(d) < 6: _away(i, see, d); return

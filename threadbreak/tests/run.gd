@@ -2,7 +2,7 @@ extends SceneTree
 # godot --headless --path . -s tests/run.gd [-- --fights 20]   : the rules, without a picture
 const T := preload("res://sim/tune.gd")
 const World := preload("res://sim/world.gd"); const Player := preload("res://sim/player.gd"); const Boss := preload("res://sim/boss.gd"); const Pilot := preload("res://sim/pilot.gd"); const Hands := preload("res://sim/hands.gd"); const Race := preload("res://sim/race.gd"); const Track := preload("res://sim/track.gd"); const Runner := preload("res://sim/runner.gd")
-var fails := 0; var n := 0
+var fails := 0; var n := 0; var OFF := OS.get_environment("OFF").split(",", false)      # OFF=parts,over ... : the same without a system
 func ok(c: bool, s: String) -> void:
 	n += 1; if not c: fails += 1
 	print(("ok   " if c else "FAIL ") + s)
@@ -25,11 +25,11 @@ func _init() -> void:
 	if part == "lazy": masher(args[1], int(args[2]))
 	if part == "styles": styles(int(args[1]) if args.size() > 1 else 6, float(args[2]) if args.size() > 2 else 0.2, args[3] if args.size() > 3 else "")
 	if part == "blows": blows()
-	if part == "clumsy": clumsy(float(args[1]), int(args[2]), args.size() > 3)
+	if part == "clumsy": clumsy(float(args[1]), int(args[2]), "whole" in args, int(args[3]) if args.size() > 3 else 0)
 	print("%s: %d of %d passed" % [part, n - fails, n]); quit(1 if fails else 0)
-func clumsy(late: float, runs: int, whole := false) -> void:
+func clumsy(late: float, runs: int, whole := false, from := 0) -> void:
 	var falls := {}; var done := 0; var total := 0.0; var times := []; var won := 0; var tries := 0; var ft := 0.0; var why := {}
-	for r in runs:
+	for r in range(from, from + runs):
 		var g := make(); var w = g[0]; var p = g[1]; var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.react = 0.2; var h := Hands.new(); h.late = late; h.rng.seed = r + 1; var t := 0.0; var f := 0; var last_x := 0.0; var b := Boss.new(); b.setup(w, p, r + 1); pi.b = b
 		while t < 260 and p.p.x < 176:
 			p.tick(h.pass_on(pi.input(T.DT), T.DT), T.DT); w.tick(T.DT); t += T.DT
@@ -167,9 +167,10 @@ func blows() -> void:
 func styles(count: int, late: float, only := "") -> void:
 	var res := {}
 	for kind in (["air", "ground", "thread", "mix", "weave", "masher", "camper", "waiter", "hopper"] if only == "" else only.split(",")):
-		var won := 0; var len := 0.0; var left := 0; var all := 0.0; var by := {}; var why := {}; var gaps := []; var used := {}; var g_ := 0; var s_ := 0; var f_ := 0; var tr := 0; var open_t := 0.0; var fl := 0.0; var beast := 0.0
+		var won := 0; var len := 0.0; var left := 0; var all := 0.0; var by := {}; var why := {}; var gaps := []; var used := {}; var g_ := 0; var s_ := 0; var f_ := 0; var tr := 0; var open_t := 0.0; var fl := 0.0; var beast := 0.0; var off_n := 0; var ev := {}
 		for k in count:
-			var g := make(); var w = g[0]; var p = g[1]; var b := Boss.new(); b.setup(w, p, k + 1); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = late; pi.rng.seed = k + 1; pi.style = kind if kind in ["air", "ground", "thread", "mix", "weave"] else "ground"; p.spawn(Vector2(177, 4)); var t := 0.0; var rng := RandomNumberGenerator.new(); rng.seed = k + 1; var hits := 0.0; var jump := 0.0; var last := 0.0
+			var g := make(); var w = g[0]; var p = g[1]; var b := Boss.new(); b.setup(w, p, k + 1); for z in OFF: w.off[z] = true
+			var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.b = b; pi.react = late; pi.rng.seed = k + 1; pi.style = kind if kind in ["air", "ground", "thread", "mix", "weave"] else "ground"; p.spawn(Vector2(177, 4)); var t := 0.0; var rng := RandomNumberGenerator.new(); rng.seed = k + 1; var hits := 0.0; var jump := 0.0; var last := 0.0
 			while t < 180 and not p.dead and b.hp > 0:
 				var i := press()
 				if kind == "hopper":      # stays over its back and does nothing but bounce
@@ -193,13 +194,17 @@ func styles(count: int, late: float, only := "") -> void:
 					elif e.type == "fall": f_ += 1
 					elif e.type == "trip": tr += 1
 					elif e.type == "hurt": why[e.why] = why.get(e.why, 0) + 1
+					elif e.type == "part_off": off_n += 1
+					elif e.type in ["unbound", "choke", "gear", "steal"]: ev[e.type] = ev.get(e.type, 0) + 1
+					elif e.type == "finish": ev[e.k] = ev.get(e.k, 0) + 1
+					elif e.type == "tell" and e.k == "over": ev.over = ev.get("over", 0) + 1
 				w.events.clear()
 			all += t; if b.hp <= 0: won += 1; len += t; left += p.hearts
 			beast += b.hp; for z in b.hitby: by[z] = by.get(z, 0) + int(b.hitby[z])
 		gaps.sort(); var tot := 0.0; for z in by: tot += by[z]
 		for z in by: by[z] = int(round(100.0 * by[z] / maxf(1, tot)))
 		var G := func(q: float) -> float: return gaps[int((gaps.size() - 1) * q)] if gaps.size() else 0.0
-		res[kind] = won; print("     %-7s won %d of %d, %.0f s a win, hearts %.1f, beast had %d left | %.0f blows a minute, between them %.1f s, one in ten over %.1f, longest %.1f | parry %.1f slip %.1f fall %.1f trip %.1f a fight, flow %.1f, open %.0f %% | hurt by %s\n             damage %% %s" % [kind, won, count, len / maxf(1, won), left / maxf(1.0, won), int(beast / maxi(1, count - won)), gaps.size() / all * 60, G.call(0.5), G.call(0.9), G.call(1.0), g_ / float(count), s_ / float(count), f_ / float(count), tr / float(count), fl / all, 100 * open_t / all, str(why), str(by)])
+		res[kind] = won; print("     %-7s won %d of %d, %.0f s a win, hearts %.1f, beast had %d left | %.0f blows a minute, between them %.1f s, one in ten over %.1f, longest %.1f | parry %.1f slip %.1f fall %.1f trip %.1f a fight, flow %.1f, open %.0f %% | hurt by %s\n             damage %% %s" % [kind, won, count, len / maxf(1, won), left / maxf(1.0, won), int(beast / maxi(1, count - won)), gaps.size() / all * 60, G.call(0.5), G.call(0.9), G.call(1.0), g_ / float(count), s_ / float(count), f_ / float(count), tr / float(count), fl / all, 100 * open_t / all, str(why), str(by)]); print("             parts off %.1f a fight, all of them %s" % [off_n / float(count), str(ev)])
 	if only == "": ok(res.air > 0 and res.ground > 0 and res.thread > 0 and res.mix > 0, "every way to fight can win"); ok(res.masher + res.camper + res.waiter <= 1, "hammering, hiding in the corner and waiting for it to lie open do not")
 ## which piece throws people off
 func pieces(from: int, to: int) -> void:

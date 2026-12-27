@@ -52,6 +52,6 @@ func _draw() -> void:
 	var o2: Dictionary = K.A.get(pl.id, {}); var fr := int(pl.hit_t * 60); var part := ""; if not o2.is_empty(): var up: float = pl._up() * 60; part = "wind up" if fr < up else "LIVE" if fr < up + o2.f[1] else "recover"
 	l.append("BLOW %s #%d  frame %d of %d  %s  %s%s" % [K.NAME.get(pl.id, "-"), pl.serial, maxi(fr, 0), int(pl._whole() * 60) if not o2.is_empty() else 0, part, str(o2.get("f", "")), "  landed" if pl.hit_done and pl.id != "" else ""])
 	l.append("speed %.1f of %.0f   floor %s   flow %d %s   lifts %d bounces %d" % [pl.speed(), T.CAP, pl.ground, pl.flow, str(pl.fams), pl.lifts, pl.bounces]); l.append("parry %.3f  alone %.2f  counter %.2f  fling %.2f  wind %.2f  trap %.1f  dash %.2f" % [pl.parry_t, minf(pl.alone, 9), pl.counter_t, pl.fling, pl.wind, pl.trap_cd, pl.dash_cd])
-	l.append("BEAST %s %.2f s  phase %d  life %d  balance %.0f  steadier %.1f  rage %.1f of %.0f" % [b.st, b.t, b.phase + 1, b.hp, b.stg, b.tough, b.rage, b.n("rage")])
+	l.append("BEAST %s %.2f s  phase %d  life %d  balance %.0f  steadier %.1f  rage %.1f of %.0f" % [b.st, b.t, b.phase + 1, b.hp, b.stg, b.tough, b.rage, b.temper()])
 	if frozen: l.append("STOPPED: F7 = one frame on")
 	for s in l: note(Vector2(28, y), s, Color(1, 1, 0.8), 17); y += 21
