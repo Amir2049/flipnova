@@ -111,7 +111,7 @@ func _works() -> void:
 		cogs.append([c, ps])
 func _furnace() -> void:
 	var ports := Kit.lamp(Color(1.0, 0.36, 0.10), 0.5)
-	var brick := place.metal(Color("2A1613"), {"rusty": 0.1, "worn": 0.5, "panel": 1.4, "rough": 0.9, "metal": 0.0}) as Material; kit.add(kit.box(18, 62, 1.0, 0.0), Vector3(96, -8, -5.4), brick)
+	var brick := place.metal(Color("2A1613"), {"rusty": 0.1, "worn": 0.5, "panel": 1.4, "rough": 0.9, "metal": 0.0}) as Material; old.append(brick); kit.add(kit.box(18, 62, 1.0, 0.0), Vector3(96, -8, -5.4), brick)
 	for i in 9: kit.add(kit.box(16.4, 0.5, 0.7), Vector3(96, -34 + i * 6.4, -4.7), dark); if i % 2: for x in [91.0, 101.0]: kit.add(kit.rod(0.8, 0.3, 18), Vector3(x, -31 + i * 6.4, -4.8), ports, Vector3(PI / 2, 0, 0)); kit.add(kit.ring(0.78, 1.05, 20), Vector3(x, -31 + i * 6.4, -4.7), iron, Vector3(PI / 2, 0, 0))
 	fire_n = _node(Vector3(96, j.fire.y, 0)); for i in 9: var f: Node3D = place._fire(); f.reparent(fire_n); f.position = Vector3(-7.4 + i * 1.85, -0.5, 0.5 - (i % 2) * 1.4); f.scale = Vector3(1.0 if i % 2 else -1.0, 1.5 + 0.4 * (i % 3), 1)
 	var q := QuadMesh.new(); q.size = Vector2(16, 40); var m := MeshInstance3D.new(); m.mesh = q; var c := StandardMaterial3D.new(); c.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; c.disable_fog = true; c.albedo_color = Color(0.62, 0.10, 0.03); m.material_override = c; m.position = Vector3(0, -20.0, -0.6); fire_n.add_child(m)

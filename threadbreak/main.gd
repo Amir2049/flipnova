@@ -896,6 +896,7 @@ const COST := [[1.0, true, Viewport.MSAA_4X, 4096], [1.0, true, Viewport.MSAA_2X
 func dress() -> void: level = [2 if hud_big() else 1, 5, 3, 1, 0][prefs.look]; slow_t = 0; _paint()
 func _paint() -> void:
 	var c: Array = COST[level]; var v := get_viewport(); v.scaling_3d_scale = c[0]; v.msaa_3d = c[2]; if c[3] > 0: RenderingServer.directional_shadow_atlas_set_size(c[3], true)
+	if art and art.cine and art.cine.has_method("tier"): art.cine.tier(level)
 	if place: place.env.glow_enabled = c[1]; place.key.shadow_enabled = c[3] > 0; place.env.ssao_enabled = level == 0
 	if marks: marks.hot_air = level <= 1; marks.mote.visible = level <= 3
 ## AUTO: the picture gives way before the game does. Only looks.

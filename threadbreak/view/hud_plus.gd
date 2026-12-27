@@ -1,0 +1,129 @@
+extends RefCounted
+# PAINT+: what is written over the picture, as a small theatre would do it. His lives are spools of thread, his chain is a paper ticket, the king's ropes hang under a velvet pelmet, what to do stands on a paper band.
+# Same places, same moments, same meanings as view/hud.gd; only how it is drawn. Never colour alone: a lost spool is empty, a cut rope hangs in two ends.
+const GOLD := Color("EBB04A"); const PALE := Color("FFE3A0"); const RED := Color("B3202A"); const DEEP := Color("6E1420"); const PAPER := Color("FFE9BE"); const INK := Color("2A1C26"); const PLUM := Color("33202E"); const TEAL := Color("0E5559"); const WOOD := Color("8A5B38"); const CYAN := Color("64F5FF")
+var h; var to: CanvasItem; var big: Font; var small: Font; var tex: ImageTexture
+# Drawn again only when something on it changed: everything that stands still for a while (boards, ropes, paper, buttons) is one picture of its own. A hundred and fifty drawings a frame were a seventh of the frame on a small device.
+class Sheet extends Control:
+	var skin
+	func _draw() -> void: skin.paint(self)
+var room := SubViewport.new(); var sheet := Sheet.new(); var show := TextureRect.new(); var jobs := []; var key := []; var last := -1; var wet := 0
+func put(what: Callable, args: Array, sig := []) -> void: jobs.append([what, args]); key.append([what.get_method(), args, sig])
+var kept := []
+func paint(on: CanvasItem) -> void:
+	to = on; for q in kept: q[0].callv(q[1])
+	to = h
+func begin() -> void: jobs = []; key = []
+func finish() -> void:
+	var k: float = maxf(0.25, h.get_viewport().get_screen_transform().get_scale().x); var px := Vector2i((h.size * k).round()); key.append(px); var now := hash(key); kept = jobs
+	if now != last: last = now; wet = 3; if room.size != px: room.size = px
+	sheet.scale = Vector2.ONE * k; sheet.size = h.size; show.size = h.size
+	if wet > 0: wet -= 1; sheet.queue_redraw()      # a picture is drawn one frame after it was asked for: once is too few
+	room.render_target_update_mode = SubViewport.UPDATE_ALWAYS if wet > 0 else SubViewport.UPDATE_DISABLED
+func gone() -> void: room.queue_free(); show.queue_free()
+func setup(hud) -> void:
+	h = hud; to = hud; sheet.skin = self; room.transparent_bg = true; room.disable_3d = true; room.gui_disable_input = true; room.render_target_update_mode = SubViewport.UPDATE_DISABLED; room.add_child(sheet); hud.add_child(room); show.texture = room.get_texture(); show.show_behind_parent = true; show.mouse_filter = Control.MOUSE_FILTER_IGNORE; show.stretch_mode = TextureRect.STRETCH_SCALE; show.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; var pm := CanvasItemMaterial.new(); pm.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA; show.material = pm; hud.add_child(show)
+	big = load("res://fonts/sancreek-latin-400-normal.woff2"); small = load("res://fonts/londrina-solid-latin-400-normal.woff2"); var a := FastNoiseLite.new(); a.seed = 5; a.frequency = 0.03; a.fractal_octaves = 4; var b := FastNoiseLite.new(); b.seed = 9; b.frequency = 0.012; var im := Image.create(128, 64, false, Image.FORMAT_RGB8)
+	for y in 64: for x in 128: var v := 0.985 + 0.07 * a.get_noise_2d(x * 0.8, y * 3.0) + 0.09 * b.get_noise_2d(x * 2.0, y * 2.0) + 0.05 * (0.5 - y / 64.0); im.set_pixel(x, y, Color(v, v, v * 0.99))
+	tex = ImageTexture.create_from_image(im)
+## a flat piece of something painted: paper, cloth or wood
+func piece(P: PackedVector2Array, c: Color, edge := Color(0, 0, 0, 0), w := 1.5) -> void:
+	var lo := P[0]; var hi := P[0]; for p in P: lo = lo.min(p); hi = hi.max(p)
+	var d := (hi - lo).max(Vector2.ONE); var U := PackedVector2Array(); for p in P: U.append((p - lo) / d)
+	to.draw_polygon(P, PackedColorArray([c]), U, tex); var Q := P.duplicate(); Q.append(P[0]); if edge.a > 0: to.draw_polyline(Q, edge, w, true)
+## wood with a gold line, its corners cut in
+func board(r: Rect2, u: float, k := 1.0) -> void:
+	for q in [[0.0, Color(0.05, 0.03, 0.05, 0.55 * k), Vector2(0, 3 * u)], [0.0, Color(PLUM, 0.94 * k), Vector2.ZERO]]: piece(_cut(r, 9 * u, q[2]), q[1])
+	var o := _cut(r.grow(-1 * u), 9 * u, Vector2.ZERO); o.append(o[0]); to.draw_polyline(o, Color(GOLD, k), 2.2 * u, true); var i := _cut(r.grow(-5 * u), 8 * u, Vector2.ZERO); i.append(i[0]); to.draw_polyline(i, Color(GOLD, 0.35 * k), 1.0 * u, true)
+func _cut(r: Rect2, c: float, by: Vector2) -> PackedVector2Array:
+	var o := PackedVector2Array(); for q in [[r.position, 0.0], [Vector2(r.end.x, r.position.y), PI / 2], [r.end, PI], [Vector2(r.position.x, r.end.y), PI * 1.5]]: for i in 4: var a: float = q[1] + PI / 2 - i / 3.0 * PI / 2; o.append(q[0] + by + Vector2(cos(a), sin(a)) * c)
+	return o
+## words on paper need no edge, only ink
+func ink(f: Font, at: Vector2, t: String, s: float, c: Color, center := true) -> void: var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; to.draw_string(f, at - Vector2(w / 2 if center else 0.0, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
+func wide(f: Font, t: String, s: float) -> float: return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x
+func spool(c: Vector2, u: float, on: bool, k := 1.0) -> void:
+	var w := 11.0 * u * k; var t := 13.0 * u * k; to.draw_rect(Rect2(c.x - w * 0.42, c.y - t, w * 0.84, t * 2), WOOD if on else Color("5A4038"))
+	if on:
+		piece(PackedVector2Array([c + Vector2(-w * 0.86, -t * 0.62), c + Vector2(w * 0.86, -t * 0.62), c + Vector2(w, 0), c + Vector2(w * 0.86, t * 0.62), c + Vector2(-w * 0.86, t * 0.62), c + Vector2(-w, 0)]), Color("E0333A")); for i in 4: var y := c.y + (-0.45 + i * 0.3) * t; to.draw_line(Vector2(c.x - w * 0.9, y + 1.6 * u), Vector2(c.x + w * 0.9, y - 1.6 * u), Color("8E1824"), 1.5 * u, true)
+		to.draw_line(c + Vector2(-w * 0.45, -t * 0.5), c + Vector2(-w * 0.5, t * 0.4), Color(1, 0.75, 0.65, 0.8), 2 * u, true)
+	for s in [-1.0, 1.0]: to.draw_rect(Rect2(c.x - w * 1.05, c.y + s * t * 0.82 - 2.6 * u, w * 2.1, 5.2 * u), GOLD if on else Color("7A5F48")); to.draw_line(Vector2(c.x - w, c.y + s * t * 0.82 - 1.6 * u), Vector2(c.x + w, c.y + s * t * 0.82 - 1.6 * u), PALE if on else Color("957A60"), 1.2 * u)
+## his own corner: lives, what he saved, the chain
+func mine(u: float) -> void:
+	var m = h.m; var pl = m.pl; var low: bool = pl.hearts == 1 and pl.most > 1; put(_mine, [u], [h.inset, pl.most, pl.hearts, m.boss.on, roundi((1.0 - clampf(pl.trap_cd / m.K.TRAP_REST, 0, 1)) * 24) if m.boss.on else 0, Time.get_ticks_msec() / 40 if h.hurt > 0 or low else 0]); var n: int = pl.flow; if n > 0: put(ticket, [u, h.inset.x], [n, snappedf(h.air_k, 0.12), h.named if h.named_t < 1.6 else "", pl.dull >= 2, pl.feats.is_empty() and pl.free_t <= 0])
+func saved(u: float, k: float, hot: float) -> void: put(_saved, [u, snappedf(k, 0.02), snappedf(hot, 0.2)])
+func ropes(s: Vector2, u: float) -> void:
+	var b = h.m.boss; if not (b.on or b.st == "die" and b.t < 1.5): h.rope_was = [1.0, 1.0, 1.0]; return
+	var sig := []; var any := false; for i in 3:
+		var l = b.limbs[i]; var k: float = l.hp / l.HP; h.rope_was[i] = move_toward(h.rope_was[i], k, 0.008) if h.rope_was[i] > k else k; var hot: bool = b.on and b.open() and not l.cut and (b.cur == l or l.limp); any = any or hot; sig.append([roundi(k * 120), roundi(h.rope_was[i] * 120), l.cut, hot])
+	put(_ropes, [s, u], [sig, b.phase, Time.get_ticks_msec() / 80 if any or b.st == "stagger" or b.stg > b.N.full * 0.8 else 0, roundi(b.stg / b.N.full * 60), b.st == "stagger", b.tough <= 0, snappedf(clampf((6.0 - b.fight_t) * 2, 0, 1), 0.1)])
+func hint(s: Vector2, y: float, bigger: float, u: float, k: float, a: String, b: String) -> void: put(_hint, [s, y, bigger, u, snappedf(k, 0.06), a, b])
+func stud(c: Vector2, r: float, u: float, a := 1.0, col := GOLD, lit := 0.0) -> void: put(_stud, [c, roundf(r), u, snappedf(a, 0.05), col, lit])
+func time(s: Vector2, u: float, t: String) -> void: put(_time, [s, u], [h.inset]); h.draw_string(small, Vector2(s.x - 193 * u - h.inset.y, 56 * u), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(25 * u), PALE)
+func _mine(u: float) -> void:
+	var m = h.m; var x: float = h.inset.x; var n: int = m.pl.most; var low: bool = m.pl.hearts == 1 and n > 1; board(Rect2(16 * u + x, 20 * u, (n * 40 + 16) * u + (40 * u if m.boss.on else 0.0), 62 * u), u)
+	for i in n: var on: bool = i < m.pl.hearts; var jolt: float = 5.0 * h.hurt * sin(Time.get_ticks_msec() * 0.06) if i == m.pl.hearts else 0.0; spool(Vector2((44 + i * 40) * u + x + jolt * u, 44 * u), u, on, 1.0 + (0.10 * sin(Time.get_ticks_msec() * 0.008) if low and on else 0.0))
+	if m.boss.on: var k: float = 1.0 - clampf(m.pl.trap_cd / m.K.TRAP_REST, 0, 1); var c := Vector2((46 + n * 40) * u + x, 44 * u); to.draw_circle(c, 14 * u, Color("1C141C")); to.draw_arc(c, 13 * u, -PI / 2, -PI / 2 + TAU * k, 24, CYAN if k >= 1 else Color("7C8A8C"), 3 * u, true); to.draw_line(c + Vector2(-8, 3) * u, c + Vector2(8, 3) * u, CYAN if k >= 1 else Color("7C8A8C"), 2.4 * u, true); for s in [-1.0, 1.0]: to.draw_line(c + Vector2(8 * s, 3) * u, c + Vector2(8 * s, -5) * u, CYAN if k >= 1 else Color("7C8A8C"), 2.4 * u, true)
+func ticket(u: float, x: float) -> void:
+	var m = h.m; var n: int = m.pl.flow; if n <= 0: return
+	var t := "x%d" % n; var s: float = (44 + mini(n, 8) * 1.6) * u; var nm: String = m.K.NAME.get(h.named, "") + ("  WORN" if m.pl.dull >= 2 else "") if h.named_t < 1.6 else ""; var s2 := 19 * u; var w := maxf(wide(big, t, s), wide(small, nm, s2)) + 34 * u; var hh: float = (58 if nm == "" else 82) * u; var k: float = h.air_k
+	to.draw_set_transform(Vector2(24 * u + x, (108 if m.pl.feats.is_empty() and m.pl.free_t <= 0 else 122) * u), -0.055 + 0.03 * k, Vector2.ONE * (1.0 + 0.22 * k)); var P := PackedVector2Array(); var r := 6.0 * u; var ns := int(hh / (r * 2.0)); for i in ns: P.append(Vector2(r * 0.8, i * r * 2)); P.append(Vector2(0, i * r * 2 + r))
+	P.append(Vector2(r * 0.8, hh)); for i in ns: P.append(Vector2(w - r * 0.8, hh - i * r * 2)); P.append(Vector2(w, hh - i * r * 2 - r))
+	P.append(Vector2(w - r * 0.8, 0)); var sh := P.duplicate(); for i in sh.size(): sh[i] += Vector2(3, 5) * u
+	to.draw_colored_polygon(sh, Color(0.05, 0.03, 0.06, 0.45)); piece(P, PAPER.lerp(Color("FFD877"), 0.55 if n >= 8 else 0.0), Color(INK, 0.55), 1.2 * u); to.draw_rect(Rect2(r * 2.0, 5 * u, w - r * 4.0, hh - 10 * u), Color(RED, 0.75), false, 1.6 * u)
+	ink(big, Vector2(w / 2, 46 * u), t, s, RED if n >= 3 else INK); if nm != "": to.draw_line(Vector2(r * 3, 54 * u), Vector2(w - r * 3, 54 * u), Color(INK, 0.4), 1.2 * u); ink(small, Vector2(w / 2, 72 * u), nm, s2, INK)
+	to.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+func _saved(u: float, k: float, hot: float) -> void:
+	var a := Vector2(30 * u + h.inset.x, 70 * u); var w: float = (h.m.pl.most * 40 - 12) * u; to.draw_line(a, a + Vector2(w, 0), Color("170E15"), 9 * u); if k <= 0.01: return
+	var c := (GOLD if k >= 0.5 else PAPER).lerp(Color.WHITE, hot * 0.6); to.draw_line(a, a + Vector2(w * k, 0), c, (5 + 2 * hot) * u); to.draw_line(a - Vector2(0, 1.4 * u), a + Vector2(w * k, -1.4 * u), Color(1, 1, 1, 0.45), 1.2 * u); for q in [h.m.K.DASH_COST / 100.0, 0.5]: to.draw_line(a + Vector2(w * q, -5 * u), a + Vector2(w * q, 5 * u), GOLD, 1.8 * u)
+## the pelmet at the very top: velvet in bows, a gold fringe. It takes only what the old plate took
+func pelmet(x0: float, x1: float, y: float, u: float) -> void:
+	var n := 6; var w := (x1 - x0) / n; var P := PackedVector2Array([Vector2(x0, 0)]); var E := PackedVector2Array(); for i in n: for j in 9: var q := j / 8.0; E.append(Vector2(x0 + (i + q) * w, y + sin(q * PI) * 9 * u))
+	P.append(Vector2(x1, 0)); for i in range(E.size() - 1, -1, -1): P.append(E[i])
+	piece(P, RED); for i in range(1, n * 3): var fx := x0 + i * w / 3.0; to.draw_line(Vector2(fx, 0), Vector2(fx + (1.5 if i % 2 else -1.5) * u, y), Color(DEEP, 0.55), 3.5 * u, true)
+	to.draw_polyline(E, GOLD, 3 * u, true); for i in range(0, E.size(), 2): to.draw_line(E[i], E[i] + Vector2(0, 6 * u), PALE if i % 4 else GOLD, 1.8 * u)
+	for i in n + 1: var c := Vector2(x0 + i * w, y); to.draw_circle(c, 4.2 * u, GOLD); to.draw_circle(c + Vector2(-1, -1) * u, 1.6 * u, PALE)
+func _ropes(s: Vector2, u: float) -> void:
+	var m = h.m; var b = m.boss
+	var w := minf(178 * u, s.x * 0.155); var y := 52 * u; var gap := 26 * u; var all := w * 3 + gap * 2; pelmet(s.x / 2 - all / 2 - 26 * u, s.x / 2 + all / 2 + 26 * u, 17 * u, u); var tick := Time.get_ticks_msec()
+	for q in 3:
+		var i: int = [0, 2, 1][q]; var l = b.limbs[i]; var k: float = l.hp / l.HP; var cx := s.x / 2 + (q - 1) * (w + gap); var x := cx - w / 2; var live: bool = not l.cut and (i < 2 or b.phase >= 2); var hot: bool = live and b.on and b.open() and (b.cur == l or l.limp)
+		board(Rect2(x - 12 * u, y - 13 * u, w + 24 * u, 26 * u), u); for sx in [0.0, 1.0]: to.draw_circle(Vector2(x + w * sx, y), 6 * u, GOLD if live else Color("7A5F48")); to.draw_circle(Vector2(x + w * sx, y), 3 * u, Color("1C141C"))
+		if l.cut:
+			for sx in [0.0, 1.0]:
+				var d := 1.0 if sx == 0 else -1.0; var e0 := Vector2(x + w * sx + d * 5 * u, y); var e1 := e0 + Vector2(d * w * 0.17, 3 * u); to.draw_line(e0, e1, Color("9C7A4C"), 6 * u, true); for f in 4: to.draw_line(e1, e1 + Vector2(d * 11 * u, (f - 1) * 6 * u + 2 * u), Color("C9A66A"), 1.8 * u, true)
+			ink(big, Vector2(cx, y + 8 * u), "CUT", 24 * u, PALE); continue
+		var on := 0.80 + 0.20 * sin(tick * 0.02) if hot else 1.0; var half := (w / 2 - 6 * u) * k; var c := Color("FFC25E") if hot else Color("D2A060") if live else Color("7D6A54"); c = Color(c.r * on, c.g * on, c.b * on); var was: float = (w / 2 - 6 * u) * h.rope_was[i]
+		to.draw_line(Vector2(x + 5 * u, y), Vector2(x + w - 5 * u, y), Color(c, 0.40), 1.6 * u); if h.rope_was[i] > k + 0.002: to.draw_line(Vector2(cx - was, y), Vector2(cx + was, y), Color("FFF6DC"), 8 * u)
+		to.draw_line(Vector2(cx - half, y), Vector2(cx + half, y), c, 10 * u); to.draw_line(Vector2(cx - half, y - 3 * u), Vector2(cx + half, y - 3 * u), Color(1, 1, 0.9, 0.30), 2 * u); for j in int(half * 2 / (9 * u)): var px := cx - half + (j + 0.25) * 9 * u; to.draw_line(Vector2(px, y + 5 * u), Vector2(px + 6 * u, y - 5 * u), Color(0.28, 0.13, 0.08, 0.8), 2 * u, true)
+		var ic := Vector2(cx, y + 26 * u); var cc := Color(PALE, 1.0 if live else 0.45); to.draw_circle(ic, 15 * u, Color(PLUM, 0.92)); to.draw_arc(ic, 15 * u, 0, TAU, 28, Color(GOLD, 1.0 if live else 0.4), 2 * u, true)
+		if i == 2: piece(PackedVector2Array([ic + Vector2(-9, 6) * u, ic + Vector2(-10, -5) * u, ic + Vector2(-5, 0) * u, ic + Vector2(0, -8) * u, ic + Vector2(5, 0) * u, ic + Vector2(10, -5) * u, ic + Vector2(9, 6) * u]), cc)
+		else: var d := 1.0 if i == 0 else -1.0; to.draw_line(ic + Vector2(-9 * d, 1) * u, ic + Vector2(1 * d, 1) * u, cc, 8 * u); for f in 3: to.draw_line(ic + Vector2(0, -2 + f * 3.4) * u, ic + Vector2(10 * d, -3 + f * 4) * u, cc, 2.4 * u, true)
+	var bal: float = b.stg / b.N.full; var down: bool = b.st == "stagger"; if down: bal = clampf(1.0 - b.t / b.down_for(), 0, 1)
+	var y2 := y + 50 * u; var w2 := w * 1.5; to.draw_line(Vector2(s.x / 2 - w2 / 2 - 3 * u, y2), Vector2(s.x / 2 + w2 / 2 + 3 * u, y2), Color(PLUM, 0.9), 9 * u); for sx in [-1.0, 1.0]: to.draw_circle(Vector2(s.x / 2 + sx * (w2 / 2 + 4 * u), y2), 5 * u, GOLD)
+	if bal > 0.01: var full: bool = down or bal > 0.8 and tick % 200 < 100; to.draw_line(Vector2(s.x / 2 - w2 / 2 * bal, y2), Vector2(s.x / 2 + w2 / 2 * bal, y2), Color.WHITE if full else GOLD if b.tough <= 0 else Color("8C8468"), 5 * u)
+	if b.fight_t < 6: var t: String = m.court.NAMES[b.grade]; var a := minf(1, (6 - b.fight_t) * 2); band(Vector2(s.x / 2, y2 + 34 * u), wide(big, t, 30 * u) / 2 + 26 * u, 40 * u, u, a, RED); ink(big, Vector2(s.x / 2, y2 + 44 * u), t, 30 * u, Color(PALE, a))
+## a paper band with folded ends; k = how far it is unrolled
+func band(c: Vector2, half: float, hh: float, u: float, k: float, col := PAPER) -> void:
+	var e := 1.0 - pow(1.0 - clampf(k, 0, 1), 3.0); var w := half * (0.35 + 0.65 * e); var t := 24 * u; var y0 := c.y - hh / 2; var y1 := c.y + hh / 2; var bow := 5 * u
+	for d in [-1.0, 1.0]: piece(PackedVector2Array([Vector2(c.x + d * (w - 10 * u), y0 + 8 * u), Vector2(c.x + d * (w + t), y0 + 9 * u), Vector2(c.x + d * (w + t - 11 * u), c.y + 7 * u), Vector2(c.x + d * (w + t), y1 + 7 * u), Vector2(c.x + d * (w - 10 * u), y1 + 8 * u)]), Color(col.darkened(0.30), k), Color(INK, 0.5 * k), 1.2 * u); to.draw_colored_polygon(PackedVector2Array([Vector2(c.x + d * w, y1 - 1), Vector2(c.x + d * (w - 10 * u), y1 - 1), Vector2(c.x + d * (w - 10 * u), y1 + 8 * u)]), Color(col.darkened(0.62), k))
+	var P := PackedVector2Array(); for i in 9: var q := i / 8.0 * 2 - 1; P.append(Vector2(c.x + q * w, y0 - bow * (1 - q * q)))
+	for i in 9: var q := 1 - i / 8.0 * 2; P.append(Vector2(c.x + q * w, y1 - bow * (1 - q * q) * 0.6))
+	piece(P, Color(col, 0.97 * k), Color(INK, 0.7 * k), 1.6 * u); for q in [[y0 + 4 * u, 1.0], [y1 - 4 * u, 0.6]]: var L := PackedVector2Array(); for i in 9: var z := i / 8.0 * 2 - 1; L.append(Vector2(c.x + z * (w - 7 * u), q[0] - bow * (1 - z * z) * q[1])) 
+func _hint(s: Vector2, y: float, bigger: float, u: float, k: float, a: String, b: String) -> void:
+	var s1 := 36 * bigger * u; var s2 := 24 * bigger * u; var w := maxf(wide(big, a, s1), wide(small, b, s2)) / 2 + 30 * u; var hh := (78 if b != "" else 50) * bigger * u; var cy := y + 3 * bigger * u; var x := s.x / 2; if h.touch: x = maxf(minf(x, h.btn.jump.c.x - h.btn.jump.r - w - 30 * u), w + 30 * u)      # the thumb is never on the words
+	band(Vector2(x, cy), w, hh, u, k)
+	ink(big, Vector2(x, y - 2 * bigger * u), a, s1, Color(INK, k)); if b == "": return
+	ink(small, Vector2(x, y + 29 * bigger * u), b, s2, Color(TEAL, k))
+## a big word: gold letters, a line that runs out to both sides
+func word(at: Vector2, t: String, s: float, c: Color, u: float) -> void:
+	h._text(big, at, t, s, c); var w := wide(big, t, s) / 2 + 16 * u; for d in [-1.0, 1.0]: for q in [[7.0, Color(PLUM, 0.85 * c.a)], [3.0, Color(GOLD, c.a)]]: to.draw_line(at + Vector2(d * w, -s * 0.33), at + Vector2(d * (w + 74 * u), -s * 0.33), q[1], q[0] * u, true); to.draw_circle(at + Vector2(d * (w + 80 * u), -s * 0.33), (q[0] * 0.5 + 3.5) * u, q[1])
+## how much a blow took. A hard one stands on a torn star
+func number(p: Vector2, t: String, s: float, c: Color, k: float, hard: bool, u: float) -> void:
+	if hard:
+		var P := PackedVector2Array(); var r: float = maxf(s * 0.86, wide(big, t, s) * 0.66) * (0.7 + 0.3 * minf(1, k * 14)); for i in 22: var a := i / 22.0 * TAU + 0.2; var q := r * (1.0 + 0.10 * sin(i * 5.1)) if i % 2 == 0 else r * 0.70; P.append(p + Vector2(cos(a) * q * 1.12, sin(a) * q * 0.80 - s * 0.34))
+		piece(P, Color(RED, 0.92 * c.a), Color(INK, 0.8 * c.a), 2 * u)
+	h._text(big, p, t, s, Color(PALE, c.a) if hard else c)
+func _time(s: Vector2, u: float) -> void:
+	var r := Rect2(s.x - 208 * u - h.inset.y, 28 * u, 122 * u, 38 * u); board(r, u)
+func _stud(c: Vector2, r: float, u: float, a := 1.0, col := GOLD, lit := 0.0) -> void:
+	to.draw_circle(c + Vector2(0, 3) * u, r, Color(0.05, 0.03, 0.06, 0.35 * a)); to.draw_circle(c, r, Color(PLUM.lerp(col, 0.35 * lit), 0.55 * a + 0.3 * lit)); to.draw_arc(c, r, 0, TAU, 48, Color(col, a), 4.5 * u, true); to.draw_arc(c, r - 7 * u, 0, TAU, 44, Color(col, 0.45 * a), 1.4 * u, true); to.draw_arc(c, r, PI * 1.1, PI * 1.6, 16, Color(PALE, a), 2 * u, true)

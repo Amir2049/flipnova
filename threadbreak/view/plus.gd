@@ -1,9 +1,9 @@
 extends "res://view/cine.gd"
 # PAINT+: the painted world built anew. A town that made puppets: mills, a theatre, a clock, reels as big as houses, marionettes that still hang there (the kit of tools/blender/world.py), smoke, steam, shafts of light, machines that turn far away.
 # Only looks: floors, edges, rings and everybody's size stay what the rules say. What it replaces (boxes of view/road.gd) is hidden, not taken away. What moves in a blow comes from cine.gd and view/plus_fx.gd.
-const PAINT := preload("res://shaders/plus.gdshader"); const AIR := preload("res://shaders/plus_air.gdshader"); const BEAM := preload("res://shaders/plus_beam.gdshader"); const MODEL := preload("res://models/world.glb"); const KING := preload("res://models/king_plus.glb"); const Fx := preload("res://view/plus_fx.gd")
+const PAINT := preload("res://shaders/plus.gdshader"); const TOWN := preload("res://shaders/plus_town.gdshader"); const AIR := preload("res://shaders/plus_air.gdshader"); const BEAM := preload("res://shaders/plus_beam.gdshader"); const MODEL := preload("res://models/world.glb"); const KING := preload("res://models/king_plus.glb"); const Fx := preload("res://view/plus_fx.gd"); const Stage_ := preload("res://view/hud_plus.gd")
 const L := {"id": 6, "floor": ["8A7B62", "D9C08C"], "steel1": "43575E", "steel2": "5C8A88", "brass": "E8A93A", "rust": "A9592F", "dark": "2B2A35", "bone": "F7EEDC", "red": "B3202A", "cloak": "2463E8", "scarf": "F23A22",
-	"shade": "6F86B4", "bounce": "8C6A58", "haze": "A9C6C4", "edge": "FFE2A6", "ink": "1E1A26", "night": "2A2438", "veil": ["22303A", 0.0], "far": {"high": "4E93B4", "mid": "B4D3C6", "low": "FFD9A0", "disc": "FFF3CF", "far": "B9C4B4", "near": "84989A", "lamp": "FFE2A0"}, "halo": "FFF4D8", "outer": "16121E", "sun": "FFE3AE", "tilt": Vector3(-36, 52, 0)}
+	"shade": "6F86B4", "bounce": "8C6A58", "haze": "B9C4B2", "edge": "FFE2A6", "ink": "1E1A26", "night": "2A2438", "veil": ["22303A", 0.0], "far": {"high": "4E93B4", "mid": "B4D3C6", "low": "FFD9A0", "disc": "FFF3CF", "far": "C6C7B0", "near": "8B9892", "lamp": "FFE2A0"}, "halo": "FFF4D8", "outer": "16121E", "sun": "FFE3AE", "tilt": Vector3(-36, 52, 0)}
 const PAL := ["D9C9A6", "B8664A", "5F838C", "9C6A40", "46595F", "3F918C", "EBA934", "F7EEDC", "B3202A", "EBDDBE", "FFDD90", "55889E", "CDAA6E", "62A591", "C1935C", "2B2A35"]
 const ROLE := {"floor": 16, "steel1": 4, "steel2": 5, "brass": 6, "rust": 3, "dark": 15, "bone": 7, "red": 8, "cloak": 9, "scarf": 9}
 const WIDE := 44.0      # so long is a piece of the world that is drawn or not drawn at once
@@ -11,15 +11,20 @@ static func paint(grain: Texture2D) -> ShaderMaterial: var m := ShaderMaterial.n
 static func dress(m: ShaderMaterial, grain: Texture2D) -> void:
 	m.set_shader_parameter("pal", PackedColorArray(PAL.map(func(q): return Color(q)))); m.set_shader_parameter("grain", grain); for k in ["shade", "bounce", "haze", "night"]: m.set_shader_parameter(k, Color(L[k]))
 	m.set_shader_parameter("low", Color(L.far.low)); m.set_shader_parameter("sunny", Color(L.sun))
-var place; var w; var kit := {}; var bag := {}; var mat: ShaderMaterial; var air: ShaderMaterial; var beam: ShaderMaterial; var rng := RandomNumberGenerator.new(); var puffs := {}; var beams := {}; var spin := []; var sway := []; var fx = null
+var place; var w; var kit := {}; var bag := {}; var mat: ShaderMaterial; var town: ShaderMaterial; var air: ShaderMaterial; var beam: ShaderMaterial; var rng := RandomNumberGenerator.new(); var puffs := {}; var beams := {}; var spin := []; var sway := []; var fx = null
 func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -> void:
-	super(main, s, c, grain, ink); place = main.place; w = main.w; rng.seed = 77; mat = paint(grain); air = ShaderMaterial.new(); air.shader = AIR; air.set_shader_parameter("grain", grain); air.set_shader_parameter("smoke", Color("7F93A0")); air.set_shader_parameter("warm", Color("FFE6B8")); air.set_shader_parameter("steam", Color("F2F4EC")); air.render_priority = -40
+	super(main, s, c, grain, ink); place = main.place; w = main.w; rng.seed = 77; mat = paint(grain); town = paint(grain); town.shader = TOWN; town.set_shader_parameter("toward", Basis.from_euler(Vector3(deg_to_rad(L.tilt.x), deg_to_rad(L.tilt.y), 0)).z); air = ShaderMaterial.new(); air.shader = AIR; air.set_shader_parameter("grain", grain); air.set_shader_parameter("smoke", Color("7F93A0")); air.set_shader_parameter("warm", Color("FFE6B8")); air.set_shader_parameter("steam", Color("F2F4EC")); air.render_priority = -40
 	beam = ShaderMaterial.new(); beam.shader = BEAM; beam.set_shader_parameter("grain", grain); beam.set_shader_parameter("tint", Color("FFD99A")); beam.render_priority = -39
 	var src := MODEL.instantiate(); for n in src.find_children("*", "MeshInstance3D", true, false): kit[String(n.name)] = n.mesh
 	src.free(); if not w.j: return
 	_town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
 	_hall(); _done()
-	fx = Fx.new(); add_child(fx); fx.setup(main, mat, grain, ink); main.weaver.cloth.visible = false
+	fx = Fx.new(); add_child(fx); fx.setup(main, mat, grain, ink); tier(main.level); main.weaver.cloth.visible = false; if main.hud: var skin := Stage_.new(); skin.setup(main.hud); main.hud.dress(skin)
+## what this device holds (COST in main.gd): the weaker, the coarser what is far, the less smoke, and in the end neither smoke nor shafts of light. What threatens or carries never changes
+func tier(n: int) -> void:
+	get_viewport().mesh_lod_threshold = [1.5, 2.5, 3.5, 5.0, 5.0, 6.0][clampi(n, 0, 5)]; if fx: fx.most = [1.0, 1.0, 0.8, 0.6, 0.5, 0.4][clampi(n, 0, 5)]
+	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == air: q.visible = n < 5; q.multimesh.visible_instance_count = -1 if n < 2 else int(q.multimesh.instance_count * (0.7 if n < 4 else 0.4))
+	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == beam: q.visible = n < 4
 func event(e: Dictionary) -> void:
 	super(e); if fx: fx.event(e)
 	if e.type in MOMENT and m.prefs.zooms: punch = maxf(punch, MOMENT[e.type])
@@ -49,12 +54,14 @@ func _hurt() -> void:
 	var k := 0.0; for l in b.limbs: k += 1.0 - clampf(l.hp / l.HP, 0, 1)
 	k /= b.limbs.size(); if absf(k - broken) < 0.004: return
 	broken = k; for n in ["bone", "plate", "brass"]: m.beast.mats[n].set_shader_parameter("hurt", k)
-func _exit_tree() -> void: cam.fov = 36.0; if m and is_instance_valid(m.weaver): m.weaver.cloth.visible = true
+func _exit_tree() -> void:
+	get_viewport().mesh_lod_threshold = 1.0; cam.fov = 36.0; if m and is_instance_valid(m.hud): m.hud.dress(null)
+	if m and is_instance_valid(m.weaver): m.weaver.cloth.visible = true
 # ------------------------------------------------------------------ putting things down
 func put(name_: String, at: Vector3, size = 1.0, turn := 0.0, roll := 0.0, into: Node3D = null) -> void:
 	var sc: Vector3 = size if size is Vector3 else Vector3.ONE * size; var k := [into, int(floor(at.x / WIDE)), name_, at.z > -7.5]; if not bag.has(k): bag[k] = []
 	bag[k].append(Transform3D(Basis.from_euler(Vector3(0, turn, roll)) * Basis.from_scale(sc), at))
-func one(name_: String, at: Vector3, size = 1.0) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = kit[name_]; n.material_override = mat; n.position = at; n.scale = size if size is Vector3 else Vector3.ONE * size; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); return n
+func one(name_: String, at: Vector3, size = 1.0) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = kit[name_]; n.material_override = town if at.z < -10.0 else mat; n.position = at; n.scale = size if size is Vector3 else Vector3.ONE * size; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); return n
 func turning(name_: String, at: Vector3, r: float, speed: float) -> void: spin.append([one(name_, at, Vector3(r, r, r * 0.8)), speed])
 func hanging(name_: String, at: Vector3, size := 1.0) -> void: sway.append([one(name_, at, size), rng.randf() * TAU, 0.05 + rng.randf() * 0.04])
 func smoke(at: Vector3, n := 6, size := 2.0, what := 0.0, quick := 0.12) -> void:
@@ -68,7 +75,7 @@ func _many(mesh: Mesh, m: Material, all: Array, into: Node3D, shadow: bool) -> M
 	var q := MultiMesh.new(); q.transform_format = MultiMesh.TRANSFORM_3D; q.use_custom_data = true; q.mesh = mesh; q.instance_count = all.size(); for i in all.size(): var a = all[i]; q.set_instance_transform(i, a if a is Transform3D else Transform3D(Basis(), a[0])); q.set_instance_custom_data(i, Color(rng.randf(), 0, 0) if a is Transform3D else a[1])
 	var n := MultiMeshInstance3D.new(); n.multimesh = q; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (into if into else self).add_child(n); return n
 func _done() -> void:
-	for k in bag: _many(kit[k[2]], mat, bag[k], k[0], k[3] and k[0] == null)
+	for k in bag: _many(kit[k[2]], mat if k[3] or k[0] else town, bag[k], k[0], k[3] and k[0] == null)
 	var q := QuadMesh.new(); q.size = Vector2.ONE; for k in puffs: var n := _many(q, air, puffs[k], null, false); n.extra_cull_margin = 14.0
 	for k in beams: _many(q, beam, beams[k], null, false)
 	bag.clear(); puffs.clear(); beams.clear()
@@ -124,6 +131,13 @@ func _yard() -> void:
 	for s in w.solids:
 		var b: Rect2 = s.r; if s.kind != "solid" or b.position.x < -50 or b.end.x > 126 or b.size.x < 6: continue
 		_front(b, i, 1 if b.size.y < 20 else 4); i += 1
+	for i2 in w.j.presses.size():      # the stamps: a painted plate and a wheel in place of a bare block
+		var p: Dictionary = w.j.presses[i2]; var l: float = p.x1 - p.x0; var n := maxi(1, int(round(l / 4.0))); for k in n: put("side", Vector3((k + 0.5) * l / n - l / 2, 3.46, 1.32), Vector3(l / n / 4.0, 1.42, 1), 0, 0, place.road.presses[i2].n)
+		put("gear", Vector3(0, 6.4, -0.6), 1.9, 0, 0, place.road.presses[i2].n)
+	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(18, 62, 1); b.mesh = bm; b.position = Vector3(96, -8, -5.4); var fm := paint(place.grain); var pal := PAL.duplicate(); pal[1] = "7A4238"; fm.set_shader_parameter("pal", PackedColorArray(pal.map(func(q): return Color(q)))); fm.set_shader_parameter("role", 1.0); b.material_override = fm; add_child(b)      # the chimney he climbs: old brick, the fire below paints it
+	for k in 3: turning("gear2", Vector3(96, -20 + k * 13.0, -4.6), 3.4, 0.10 if k % 2 else -0.08)
+	var g: float = w.j.TOP; for k in 2: put("face%d" % (k * 2), Vector3(-10.5, g + 26.6 + k * 18.0, -1.34), Vector3(1.25, 1, 1))      # the gate house
+	put("column", Vector3(-10.5, g, -8.0), Vector3(1.2, 0.34, 1.2)); put("gear", Vector3(-10.5, g + 14.0, -0.7), 1.7); put("edge", Vector3(-10.5, g + 9.2, -1.3), Vector3(1.4, 1.5, 1))
 	for q in [["reels", -36], ["crane", -26], ["crate", -14], ["reel", -4], ["pipes", 8], ["tub", 20], ["crate", 49], ["reels", 84]]: put(q[0], Vector3(q[1], -60, -5.6 - rng.randf()), 1.0)
 	for q in [["loom", -18, -13.0], ["loom", 70, -14.0], ["rack", 40, -15.0]]: put(q[0], Vector3(q[1], -60, q[2]))
 	turning("gear", Vector3(12, -50, -14), 6.5, 0.10); turning("gear2", Vector3(21.5, -54, -14), 3.6, -0.18); turning("gear2", Vector3(80, -46, -17), 7.0, -0.08); turning("gear", Vector3(68, -30, -19), 5.0, 0.12)

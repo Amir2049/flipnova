@@ -26,7 +26,7 @@ void fragment() {
 	// ---- what it is made of
 	float line = 0.0; float px = fwidth(uv.y) + fwidth(uv.x);
 	if (k == 1) { vec2 b = uv / vec2(0.92, 0.36); b.x += 0.5 * mod(floor(b.y), 2.0); vec2 f = abs(fract(b) - 0.5); float v = fract(sin(dot(floor(b), vec2(12.9, 78.2))) * 437.5); float fade = smoothstep(0.30, 0.08, px); c *= 1.0 + (v - 0.5) * 0.34 * fade; line = max(smoothstep(0.38, 0.47, f.y), smoothstep(0.44, 0.49, f.x)) * fade; c = mix(c, pal[0] * 0.80, line * 0.55 * smoothstep(0.32, 0.6, g.r)); }
-	else if (k == 0) { vec2 b = uv / vec2(1.9, 0.95); b.x += 0.5 * mod(floor(b.y), 2.0); vec2 f = abs(fract(b) - 0.5); line = max(smoothstep(0.45, 0.49, f.y), smoothstep(0.475, 0.495, f.x)) * smoothstep(0.35, 0.1, px); c *= 1.0 - 0.20 * line; }
+	else if (k == 0) { vec2 b = uv / vec2(1.9, 0.95); b.x += 0.5 * mod(floor(b.y), 2.0); vec2 f = abs(fract(b) - 0.5); line = max(smoothstep(0.45, 0.49, f.y), smoothstep(0.475, 0.495, f.x)) * smoothstep(0.35, 0.1, px); float v = fract(sin(dot(floor(b), vec2(23.9, 61.2))) * 517.3); c *= 1.0 - (floor_ ? 0.46 : 0.20) * line; if (floor_) { c *= 0.90 + 0.16 * v; c = mix(c, pal[13] * 0.8, smoothstep(0.60, 0.76, g.r) * 0.45 * step(0.5, n.y)); c = mix(c, c * 0.66, smoothstep(0.56, 0.72, g.g) * 0.6); } }
 	else if (k == 2) { vec2 b = uv / vec2(0.62, 0.46); b.x += 0.5 * mod(floor(b.y), 2.0); vec2 f = fract(b); float v = fract(sin(dot(floor(b), vec2(39.3, 11.1))) * 971.3); float fade = smoothstep(0.34, 0.1, px); c *= 1.0 + ((v - 0.5) * 0.36 - 0.26 * smoothstep(0.22, 0.0, f.y) + 0.10 * f.y) * fade; }
 	else if (k == 14) { vec2 b = uv / vec2(5.2, 0.62); b.x += 0.37 * floor(b.y); vec2 f = abs(fract(b) - 0.5); float v = fract(sin(dot(floor(b), vec2(7.9, 51.7))) * 311.7); float fade = smoothstep(0.30, 0.08, px); c *= 1.0 + (v - 0.5) * 0.26 * fade; line = max(smoothstep(0.42, 0.49, f.y), smoothstep(0.488, 0.497, f.x)) * fade; c *= 1.0 - 0.36 * line; }
 	else if (k == 8) { c *= 0.86 + 0.20 * g.b; }
@@ -40,10 +40,12 @@ void fragment() {
 	float chip = (tinted > 0.5 ? 0.0 : vc.r) * smoothstep(0.40, 0.58, g.b + 0.10) * near; c = mix(c, min(c * 1.75 + 0.10, vec3(1.0)), chip * WEAR[k] * 0.75); float soot = vc.g * smoothstep(0.25, 0.7, g2.r + 0.2); c = mix(c, c * mix(shade, vec3(1.0), 0.35) * 0.72, soot * 0.65);
 	if (k == 4 || k == 13) { c = mix(c, pal[k == 4 ? 3 : 6], smoothstep(0.55, 0.80, g.g) * (kit ? 0.40 : 0.22) * near); }      // rust, bright copper
 	if (hurt > 0.0) {      // what the fight does to him: porcelain cracks, velvet tears, gold goes dull
-		float w = abs(texture(grain, uv * 0.16 + 0.21).r - 0.5); float w2 = abs(texture(grain, uv.yx * 0.23 + 0.63).g - 0.5); float on = smoothstep(0.75 - 0.75 * hurt, 0.80 - 0.62 * hurt, texture(grain, uv * 0.05 + 0.4).r + 0.10);
-		if (k == 7) { c = mix(c, night * 0.8, max(smoothstep(0.012, 0.004, w), smoothstep(0.010, 0.003, w2)) * on); c = mix(c, pal[3] * 0.75, smoothstep(0.70, 0.735, g.g + 0.10 * hurt) * on); }
-		else if (k == 8) { float rip = smoothstep(0.60, 0.64, g2.g + 0.16 * hurt) * on; c = mix(c, mix(night, pal[3], 0.35), rip); c = mix(c, pal[12], smoothstep(0.045, 0.01, abs(g2.g + 0.16 * hurt - 0.60)) * on * 0.7); }
-		else if (k == 6) { c = mix(c, pal[13] * 0.55, smoothstep(0.45, 0.60, g.g) * on * 0.7); } }
+		float on = smoothstep(0.80 - 0.85 * hurt, 0.86 - 0.72 * hurt, texture(grain, uv * 0.035 + 0.4).r + 0.06); vec2 z = k == 8 ? uv * vec2(1.5, 0.55) + g.rg * 0.5 : uv * 1.05 + g.rg * 0.25; vec2 a0 = floor(z); float f1 = 9.0; float f2 = 9.0; float id = 0.0;
+		for (int i = -1; i < 2; i++) { for (int j = -1; j < 2; j++) { vec2 q0 = a0 + vec2(float(i), float(j)); vec2 r0 = fract(sin(vec2(dot(q0, vec2(127.1, 311.7)), dot(q0, vec2(269.5, 183.3)))) * 437.58); float e = length(q0 + r0 - z); if (e < f1) { f2 = f1; f1 = e; id = r0.x; } else if (e < f2) { f2 = e; } } }
+		float edge = f2 - f1; float gone = step(id, 0.34 * hurt) * on;
+		if (k == 7) { c = mix(c, night * 0.7, smoothstep(0.045 + 0.02 * hurt, 0.012, edge) * on); c = mix(c, pal[3] * (0.62 + 0.3 * g2.g), gone * smoothstep(0.05, 0.08, edge)); }      // a net of cracks, whole shards missing: wood under it
+		else if (k == 8) { float rip = smoothstep(0.02 + 0.10 * hurt, 0.02 + 0.07 * hurt, edge) * on * step(0.45, fract(id * 7.0)); c = mix(c, mix(night, pal[3], 0.25), rip); c = mix(c, pal[12], smoothstep(0.03, 0.0, abs(edge - 0.03 - 0.10 * hurt)) * on * step(0.45, fract(id * 7.0)) * step(0.4, fract((uv.x + uv.y) * 6.0))); }      // seams that burst, threads hanging at them
+		else if (k == 6) { c = mix(c, pal[13] * 0.62, smoothstep(0.42, 0.62, g.g) * on * 0.6); } }
 	// ---- light: the sun paints in light(), here is what is never lit by it: sky from above, warm floor from below, corners closed
 	float open = smoothstep(0.10, 0.85, vc.a); NORMAL = normalize(NORMAL + (vec3(g.r, g2.g, 0.5) - 0.5) * 0.55 * near * (1.0 - 0.65 * float(k == 7 || k == 6)));      // the edge of every shadow is a brush stroke
 	vec3 sky = mix(bounce, shade, smoothstep(-0.55, 0.45, n.y)) * mix(0.50, 1.06, open); vec3 dark = c * sky;
