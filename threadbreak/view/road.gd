@@ -5,7 +5,7 @@ const Boss := preload("res://sim/boss.gd")
 var place; var w; var j; var kit
 var gone_n := Node3D.new(); var next_n := Node3D.new()      # the land behind the train and the land before it
 var run := Node3D.new(); var far := Node3D.new(); var cars := []; var arms := []; var presses := []; var cogs := []; var fire_n: Node3D; var glow_l := OmniLight3D.new()
-var beast := Boss.new(); var fall := 0.0; var seen_t := -1.0; var works: MeshInstance3D; var smoke := 0.0
+var old := []; var beast := Boss.new(); var fall := 0.0; var seen_t := -1.0; var works: MeshInstance3D; var smoke := 0.0
 var iron: Material; var dark: Material; var red: StandardMaterial3D; var hot: StandardMaterial3D; var rust: Material
 
 func mine(s) -> bool: return s.kind == "car" or j.wheels.any(func(k): return s in k.plates)
@@ -24,7 +24,7 @@ func _posts() -> void:
 		var g: MeshInstance3D = place.glow(Color(1.0, 0.72, 0.42), 0.45, 0, Vector2(4.2, 4.2), Vector3.ZERO); g.reparent(n); g.position = Vector3(0, 2.44, 0.3); g.visible = false; posts.append([i, bulb, g])
 # ------------------------------------------------------------------ the roofs
 func _roofs() -> void:
-	var r: RandomNumberGenerator = place.rng; var wall := Kit.flat(Color("17191D"), 1.0); var wall2 := Kit.flat(Color("101318"), 1.0); var trim := Kit.flat(Color("2B2F35"), 1.0); var lit := Kit.lamp(Color("E88A42"), 0.62); var cold := Kit.lamp(Color("536875"), 0.45)
+	var r: RandomNumberGenerator = place.rng; var wall := Kit.flat(Color("17191D"), 1.0); var wall2 := Kit.flat(Color("101318"), 1.0); var trim := Kit.flat(Color("2B2F35"), 1.0); var lit := Kit.lamp(Color("E88A42"), 0.62); var cold := Kit.lamp(Color("536875"), 0.45); old = [wall, wall2, trim, lit, cold]
 	for q in [[-13.0, 8.0, 0.0, wall], [-23.0, 11.0, 2.5, wall2], [-34.0, 14.0, 6.0, wall2]]:      # three rows of houses, each further, higher and darker
 		var x := -690.0
 		while x < -215.0:

@@ -178,7 +178,7 @@ func skip() -> bool:
 	intro = 0.0; hud.word_t = 9.0; place.road.seen_t = -1.0; sfx.play("go", -4); return true
 func match_over() -> bool: return score.max() >= NEED or close_k
 func online() -> bool: return room != null and met
-const ARTS := ["IRON", "PAPER", "SHADOW", "COMIC", "PAINT", "CINEMATIC"]
+const ARTS := ["IRON", "PAPER", "SHADOW", "COMIC", "PAINT", "CINEMATIC", "PAINT+"]
 ## another drawing, at once: the same place is built again and he stands at the last lamp
 func relook() -> void:
 	prefs.art = (prefs.art + 1) % ARTS.size(); prefs.write(); if kind != "beast": return

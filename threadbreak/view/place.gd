@@ -34,7 +34,7 @@ var mood := 0
 var plate: ShaderMaterial; var plate_n: MeshInstance3D; var flare := 0.0
 ## the far picture: what tools/blender/hall.py built and lit, seen through two lights that the fight mixes (LIGHTS)
 const LIGHTS := [[Vector3(0.66, 0.78, 0.92), Vector3(0.36, 0.33, 0.31)], [Vector3(0.36, 0.38, 0.54), Vector3(0.50, 0.37, 0.30)], [Vector3(0.16, 0.12, 0.20), Vector3(0.52, 0.24, 0.16)], [Vector3(0.95, 1.10, 1.25), Vector3(0.08, 0.09, 0.12)], [Vector3(0.30, 0.42, 0.70), Vector3(0.13, 0.09, 0.07)]]      # the last one: the king's third part, moonlight. Red stays free for his marks
-var mirrors := []      # floors that show the far picture
+var skin := {}; var mirrors := []      # floors that show the far picture
 func _far(name: String, size: Vector2, at: Vector3) -> void:
 	plate = ShaderMaterial.new(); plate.shader = preload("res://shaders/plate.gdshader"); plate.set_shader_parameter("cold", load("res://models/%s_cold.webp" % name)); plate.set_shader_parameter("warm", load("res://models/%s_warm.webp" % name)); plate.set_shader_parameter("grain", grain); plate.set_shader_parameter("cold_k", LIGHTS[0][0]); plate.set_shader_parameter("warm_k", LIGHTS[0][1])
 	var q := QuadMesh.new(); q.size = size; plate_n = MeshInstance3D.new(); plate_n.mesh = q; plate_n.material_override = plate; plate_n.position = at; plate_n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(plate_n)
@@ -88,7 +88,7 @@ func _light() -> void:
 	var face := DirectionalLight3D.new(); face.rotation_degrees = Vector3(-14, -24, 0); face.light_color = Color(0.72, 0.86, 1.0); face.light_energy = 0.40; face.light_specular = 0.2; face.light_cull_mask = 2; add_child(face)
 func _way() -> void:
 	var floor_m := metal(Color("2A3137"), {"rusty": 0.2, "worn": 0.7, "chip": 0.5, "rough": 0.56, "wet": 0.8, "bare": Color("5E6A73")}); var arena_m := metal(Color("262C32"), {"rusty": 0.12, "worn": 0.7, "chip": 0.35, "rough": 0.52, "track": 1.0, "wet": 1.0, "bare": Color("59656E")}); var trim := metal(Color("1B262E"), {"rusty": 0.0, "worn": 0.9, "panel": 0.0}); var amber := Kit.lamp(Color("E88A42"), 1.3); var pipe := metal(Color("5A4634"), {"rusty": 0.7, "worn": 0.4, "panel": 0.0, "metal": 0.3})
-	mirrors.append(arena_m); mirrors.append(floor_m)
+	mirrors.append(arena_m); mirrors.append(floor_m); skin = {"pipe": pipe, "amber": amber}
 	for s in w.solids:
 		var r: Rect2 = s.r; if s.kind in ["door", "gate"]: _mover(s); continue
 		if r.size.x > 100 or w.j and (s.kind == "car" or s.kind == "thin" and w.j.wheels.any(func(k): return s in k.plates)): continue

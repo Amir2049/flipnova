@@ -13,19 +13,22 @@ const LOOKS := {
 		"shade": "6C78A8", "haze": "B9CFCB", "edge": "FFF0C8", "ink": "22303A", "veil": ["22303A", 0.45], "far": {"high": "6FA9C8", "mid": "BCD9D6", "low": "FBE3B6", "disc": "FFF4D2", "far": "B4CFCF", "near": "6F958F", "lamp": "FFE2A0"}, "halo": "FFF6DC"},
 	# CINEMATIC PAINTED ACTION: 60 % paint, 30 % shadow, 10 % comic. Its shaders are its own (OWN), what moves in it is view/cine.gd
 	"cinematic": {"id": 5, "floor": ["465A68", "B79A6C"], "steel1": "48616C", "steel2": "7D9699", "brass": "E0A545", "rust": "A9552E", "dark": "28333E", "bone": "F5E5CB", "red": "C42B22", "cloak": "2C6AF2", "scarf": "FF4426",
-		"shade": "545788", "haze": "84707F", "edge": "FFC27A", "ink": "17131F", "veil": ["2B3A4B", 0.45], "far": {"high": "2F5A78", "mid": "D08A68", "low": "FFBE78", "disc": "FFEDC4", "far": "A87E82", "near": "3E4058", "lamp": "FFD689"}, "halo": "FFF1D2", "outer": "14101C", "sun": "FFDFA8", "tilt": Vector3(-36, 40, 0)}}
-const OWN := [preload("res://shaders/cine.gdshader"), preload("res://shaders/cine_far.gdshader"), preload("res://shaders/cine_ink.gdshader")]; const Cine := preload("res://view/cine.gd"); var flat := FLAT; var cine = null
+		"shade": "545788", "haze": "84707F", "edge": "FFC27A", "ink": "17131F", "veil": ["2B3A4B", 0.45], "far": {"high": "2F5A78", "mid": "D08A68", "low": "FFBE78", "disc": "FFEDC4", "far": "A87E82", "near": "3E4058", "lamp": "FFD689"}, "halo": "FFF1D2", "outer": "14101C", "sun": "FFDFA8", "tilt": Vector3(-36, 40, 0)},
+	# PAINT+: the world itself is built anew for it (view/plus.gd)
+	"paint+": Plus.L}
+const OWN := [preload("res://shaders/cine.gdshader"), preload("res://shaders/cine_far.gdshader"), preload("res://shaders/cine_ink.gdshader")]; const Cine := preload("res://view/cine.gd"); const Plus := preload("res://view/plus.gd"); const PLUS := [Plus.PAINT, preload("res://shaders/plus_far.gdshader"), preload("res://shaders/cine_ink.gdshader")]; var flat := FLAT; var cine = null
 var L: Dictionary; var place; var cam: Camera3D; var world; var seen := {}; var done := {}; var sky := MeshInstance3D.new(); var sky_m := ShaderMaterial.new(); var sheet := MeshInstance3D.new(); var t := 0
 func setup(name_: String, p, c: Camera3D, w) -> void:
-	L = LOOKS[name_]; var own: bool = L.id == 5; if own: flat = OWN[0]
+	L = LOOKS[name_]; var own: bool = L.id >= 5; var set_: Array = PLUS if L.id == 6 else OWN; if own: flat = set_[0]
 	place = p; cam = c; world = w; process_priority = 100
-	var q := QuadMesh.new(); q.size = Vector2(230, 130); sky.mesh = q; sky_m.shader = OWN[1] if own else FAR; sky_m.set_shader_parameter("look", L.id); sky_m.set_shader_parameter("grain", p.grain); for k in L.far: sky_m.set_shader_parameter(k, Color(L.far[k]))
+	var q := QuadMesh.new(); q.size = Vector2(230, 130); sky.mesh = q; sky_m.shader = set_[1] if own else FAR; sky_m.set_shader_parameter("look", L.id); sky_m.set_shader_parameter("grain", p.grain); for k in L.far: sky_m.set_shader_parameter(k, Color(L.far[k]))
 	sky.material_override = sky_m; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sky)
-	var im := ShaderMaterial.new(); im.shader = OWN[2] if own else INK; im.render_priority = -30; im.set_shader_parameter("look", L.id); im.set_shader_parameter("ink", Color(L.ink)); im.set_shader_parameter("grain", p.grain); im.set_shader_parameter("wide", {1: 1.3, 2: 1.0, 3: 2.0, 4: 1.6, 5: 1.5}[L.id]); var s := QuadMesh.new(); s.size = Vector2.ONE; sheet.mesh = s; sheet.material_override = im; sheet.custom_aabb = Kit.EVERYWHERE; sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.visible = L.id != 2; add_child(sheet)
+	var im := ShaderMaterial.new(); im.shader = set_[2] if own else INK; im.render_priority = -30; im.set_shader_parameter("look", L.id); im.set_shader_parameter("ink", Color(L.ink)); im.set_shader_parameter("grain", p.grain); im.set_shader_parameter("wide", {1: 1.3, 2: 1.0, 3: 2.0, 4: 1.6, 5: 1.5, 6: 1.2}[L.id]); var s := QuadMesh.new(); s.size = Vector2.ONE; sheet.mesh = s; sheet.material_override = im; sheet.custom_aabb = Kit.EVERYWHERE; sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.visible = L.id != 2; add_child(sheet)
 	var e: Environment = p.env; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.tonemap_exposure = 1.0; e.fog_enabled = false; e.glow_intensity = 0.30 if L.id == 2 else 0.10; e.ssao_enabled = false
 	for l in p.find_children("*", "DirectionalLight3D", true, false): l.visible = l == p.key
-	p.key.light_cull_mask = 0xFFFFF; p.key.shadow_opacity = 1.0; p.key.shadow_blur = 0.6; p.key.rotation_degrees = L.get("tilt", Vector3(-48, 28, 0)); _sweep(get_parent())
-	if own: im.set_shader_parameter("mist", Color(L.far.low).lerp(Color.WHITE, 0.3)); cine = Cine.new(); add_child(cine); cine.setup(get_parent(), im, c, p.grain, Color(L.ink))
+	p.key.light_cull_mask = 0xFFFFF; p.key.shadow_opacity = 1.0; p.key.shadow_blur = 0.6; p.key.rotation_degrees = L.get("tilt", Vector3(-48, 28, 0)); if L.id == 6: Plus.clear_boxes(p)
+	_sweep(get_parent())
+	if own: im.set_shader_parameter("mist", Color(L.far.low).lerp(Color.WHITE, 0.3)); cine = Plus.new() if L.id == 6 else Cine.new(); add_child(cine); cine.setup(get_parent(), im, c, p.grain, Color(L.ink))
 func event(e: Dictionary) -> void: if cine: cine.event(e)
 ## what a colour of the iron world is in this one
 func _role(c: Color, floor_: bool) -> String:
@@ -49,6 +52,7 @@ func _flat(m: Material, actor: bool) -> Material:
 	else: return m
 	if r in ["cloak", "scarf"] and not o.next_pass and o.get_shader_parameter("ribbon") != 1.0: o.next_pass = _rim()
 	if cine_self(r): o.set_shader_parameter("own", 1.0)
+	if L.id == 6: Plus.dress(o, place.grain); o.set_shader_parameter("role", float(Plus.ROLE.get(r, 9))); o.set_shader_parameter("tinted", 1.0 if r in ["cloak", "scarf"] else 0.0); o.set_shader_parameter("base", Color(L[r][0] if L[r] is Array else L[r])); o.set_shader_parameter("actor", 1.0 if actor else 0.0); done[m] = o; done[o] = o; return o
 	var b = L[r]; o.set_shader_parameter("base", Color(b[0] if b is Array else b)); o.set_shader_parameter("top", Color(b[1]) if b is Array else Color(b).lerp(Color(L.floor[1]), 0.45)); for k in ["shade", "haze", "edge"]: o.set_shader_parameter(k, Color(L[k]))
 	o.set_shader_parameter("look", L.id); o.set_shader_parameter("actor", 1.0 if actor else 0.0); o.set_shader_parameter("grain", place.grain); done[m] = o; done[o] = o; return o
 ## he is the smallest thing in the picture: a light line round him says where he is

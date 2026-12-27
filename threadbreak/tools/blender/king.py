@@ -2,7 +2,7 @@
 Parts by name (view/king.gd): head, jaw, chest, upper, fore, palm, seg0, seg1, thumb. Axes of the game: x right, y up, z to the eye. All on their own origin (the joint)."""
 import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forge import *
-OUT = sys.argv[sys.argv.index('--') + 1]; reset()
+OUT = sys.argv[sys.argv.index('--') + 1]; PLUS = 'plus' in sys.argv; reset()      # plus = the richer body of PAINT+ (models/king_plus.glb): the same parts, joints and sizes, more on them
 def sup(a, e): c, s = math.cos(a), math.sin(a); return (math.copysign(abs(s) ** (2 / e), s), math.copysign(abs(c) ** (2 / e), c))      # (sideways, forward), e = 2 round, more = boxy
 def bump(x, y, cx, cy, wx, wy): return math.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2)
 def keys(tab, u):
@@ -94,6 +94,53 @@ def seg(name, L, r0, r1, tip):
     slab(P, pr, "bone", 2.5, 16); return P
 S0, S1, TH = seg("seg0", 1.35, .34, .31, False), seg("seg1", 1.28, .32, .27, True), seg("thumb", 1.55, .37, .29, True)
 S1.sheet([[(x, .24 + .02 * math.cos(z * 6), z) for z in (-.14, -.05, .05, .14)] for x in (.72, .92, 1.1)], .04, "plate", .01)      # a painted nail
+
+# ================================================================== PAINT+: what a tailor, a gilder and a clockmaker would add. No size of the game changes
+if PLUS:
+    def scroll(P, pts, r=.05, m="brass", seg=5): P.tube(curve(pts, 4), lambda u: r * (.45 + .75 * math.sin(math.pi * min(1, u * .9 + .1))), m, seg)
+    def curl(P, f, x, y, k, s=1, turns=1.35, m="brass", r=.05):      # a tendril that rolls up; f puts (x, y) onto the cloth
+        n = 16; Q = []
+        for i in range(n + 1): u = i / n; a = u * turns * math.tau; q = k * (1 - .82 * u); Q.append(f(x + s * (math.cos(a) * q - k), y + math.sin(a) * q))
+        P.tube(Q, lambda u: r * (1.1 - .6 * u), m, 5); P.lathe(Q[-1], (0, 0, 1), [(0, r * 1.9), (r * 1.2, r * 1.5), (r * 1.8, r * .4)], m, 7)
+    # the face: lids, rouge, a painted line of gold, a seam where the mask was joined
+    for s in (-1, 1):
+        blob(H, (s * .88, .50, 1.30), (.47, .15, .20), "bone", 14); blob(H, (s * .88, .06, 1.30), (.44, .10, .18), "bone", 14); H.tube(curve([(s * .40, .34, 1.50), (s * .66, .60, 1.57), (s * 1.08, .60, 1.52), (s * 1.38, .34, 1.32)]), .035, "dark", 5)
+        H.lathe((s * 1.28, -.38, 1.80), (s * .45, 0, 1), [(-.05, .30), (.03, .29), (.05, .22), (.055, .04)], "plate", 18); scroll(H, [(s * .5, 1.32, 1.98), (s * .85, 1.45, 1.93), (s * 1.3, 1.36, 1.80), (s * 1.62, 1.12, 1.56), (s * 1.70, .82, 1.44)], .035)
+        for i in range(5): u = i / 4; H.lathe((s * (.36 + 1.24 * u), 1.20 - .30 * u * u, 1.99 - .42 * u * u), (0, 0, 1), [(0, .055), (.05, .04), (.06, .01)], "brass", 7)
+        H.tube([(s * 1.86, -.45, .1), (s * 1.98, .5, .05), (s * 2.00, 1.45, .02)], .07, "brass", 6); H.lathe((s * 2.02, .25, .05), (s, 0, 0), [(0, .30), (.05, .30), (.07, .20), (.04, .18), (.04, .02)], "brass", 16)
+    H.tube(curve([(0, 1.62, 2.0), (0, 1.25, 1.98), (0, 1.0, 1.96)]), [.05] * 9, "brass", 5); H.lathe((0, 1.28, 1.95), (0, 0, 1), [(0, .20), (.06, .20), (.08, .13), (.13, .08), (.15, .02)], "vein", 8)
+    for i in range(20): a = i * math.tau / 20; H.lathe((math.sin(a) * 2.38, 2.22, math.cos(a) * 2.38 * .93), (math.sin(a), 0, math.cos(a)), [(0, .085), (.05, .07), (.08, .02)], "bone", 7)      # pearls on the band
+    J.lathe((0, -1.52, 1.22), (0, -.2, 1), [(0, .16), (.05, .15), (.08, .05)], "plate", 12); [J.tube([(s * 1.42, -.62, 1.02), (s * 1.18, -1.30, 1.10)], .04, "brass", 5) for s in (-1, 1)]
+    # the coat: gold thread sewn in tendrils, epaulettes with a boss, medals, a sash, a clock where the heart is
+    zf = lambda x, y, o=.12: fr(max(-4.4, min(4.4, x)), y, o)
+    for s in (-1, 1):
+        f = lambda x, y, s=s: zf(s * x, y, .20)
+        for y, k in ((-2.3, .50), (-3.9, .46), (-5.6, .38), (-7.0, .28)): curl(C, f, 3.72 if y > -5 else 2.75, y, k, 1, 1.3); curl(C, f, 3.60 if y > -5 else 2.66, y - .62, k * .8, 1, -1.3)
+        scroll(C, [f(3.9, -1.2), f(4.25, -2.4), f(3.95, -3.6), f(3.7, -4.8), f(3.05, -6.2), f(2.75, -7.6)], .055)
+        for i in range(9): u = i / 8; p = f(lerp(4.05, 2.9, u), -1.7 - 5.6 * u); C.lathe(p, (0, 0, 1), [(0, .075), (.05, .05), (.06, .01)], "bone", 6)      # small pearls along it
+        c = (s * 5.7, -1.0, 0); C.lathe((c[0], c[1] + .95, 0), (s * .25, 1, 0), [(0, .62), (.10, .62), (.16, .45), (.30, .40), (.42, .12)], "brass", 18); C.lathe((c[0], c[1] + 1.12, 0), (s * .25, 1, 0), [(0, .24), (.22, .16), (.28, .03)], "vein", 10)
+        for i in range(10): b = i * math.tau / 10; q = (c[0] + s * (1.25 * math.cos(b) * 1.15 - .2), c[1] + 1.04, 1.25 * math.sin(b) * 1.05); C.lathe(q, (0, 1, 0), [(0, .14), (.10, .10), (.14, .02)], "brass", 8)
+        C.lathe((s * 6.55, -1.75, 0), (s, 0, 0), [(0, .78), (.12, .82), (.2, .70), (.2, .35), (.34, .30), (.38, .05)], "brass", 20); [C.rivet((s * 6.74, -1.75 + math.cos(i * math.tau / 8) * .55, math.sin(i * math.tau / 8) * .55), (s, 0, 0), "dark", .06) for i in range(8)]      # the ball of the shoulder sits in a bolted cup
+    p = zf(-1.95, -4.35, .28); C.lathe(p, (0, 0, 1), [(0, .74), (.14, .74), (.20, .60), (.10, .56), (.10, .02)], "brass", 26); C.lathe((p[0], p[1], p[2] + .11), (0, 0, 1), [(0, .52), (.02, .52)], "bone", 20); C.box((p[0] + .10, p[1] + .12, p[2] + .17), (.07, .40, .05), "dark", (0, 0, 35), 0); C.box((p[0] - .10, p[1] - .02, p[2] + .17), (.07, .30, .05), "dark", (0, 0, -100), 0)
+    for i, (x, y) in enumerate(((1.75, -3.7), (2.35, -3.9), (2.95, -3.75))): p = zf(x, y, .26); C.box((p[0], p[1] + .32, p[2] - .02), (.34, .52, .07), ["dark", "bone", "vein"][i], (0, 0, 0), .02); C.lathe((p[0], p[1] - .16, p[2]), (0, 0, 1), [(0, .24), (.06, .24), (.10, .12)], "brass", [5, 8, 6][i])
+    for i in range(9): u = i / 8; C.lathe((lerp(-3.5, 3.5, u), -8.45, (1 - abs(lerp(-1, 1, u)) ** 2.6) ** (1 / 2.6) * 2.52 + .16 if abs(lerp(-1, 1, u)) < 1 else .2), (0, 0, 1), [(0, .17), (.06, .15), (.09, .03)], "brass", 8) if i != 4 else None
+    for x in (-1, 1): scroll(C, [(x * 1.0, -8.0, 2.95), (x * 1.4, -8.35, 2.95), (x * 1.0, -8.7, 2.95)], .06)
+    # sleeves: a puffed shoulder in gores, spirals of braid, and joints one can see work
+    n = 8 * 5; U.sheet([[(x, math.sin(j * math.tau / n) * (r + w * abs(math.sin(j * math.tau / 10 ))), math.cos(j * math.tau / n) * (r + w * abs(math.sin(j * math.tau / 10)))) for j in range(n)] for x, r, w in [(.55, .92, 0), (.9, 1.28, .10), (1.7, 1.46, .16), (2.6, 1.34, .14), (3.15, 1.24, .02)]], .06, "plate", 0, closed=True); U.lathe((3.15, 0, 0), (1, 0, 0), [(-.12, 1.22), (-.08, 1.34), (.08, 1.34), (.12, 1.22)], "brass", 22)
+    for ph in (0, math.pi): U.tube([(3.5 + 4.9 * k / 26, math.sin(ph + k * .36) * (1.235 - .32 * (k / 26) ** 1.4), math.cos(ph + k * .36) * (1.235 - .32 * (k / 26) ** 1.4)) for k in range(27)], .06, "brass", 5)
+    for ph in (0, math.pi): F.tube([(1.2 + 5.0 * k / 26, math.sin(ph + k * .36) * (.985 + .10 * k / 26), math.cos(ph + k * .36) * (.985 + .10 * k / 26)) for k in range(27)], .055, "brass", 5)
+    for z in (-1, 1):      # a fork that holds the elbow, a pin through it
+        U.sheet([[(x, y, z * (.72 + .02 * i)) for y in (-w, 0, w)] for i, (x, w) in enumerate(((8.7, .55), (9.3, .52), (9.9, .50), (10.35, .34)))][::z], .16, "brass", .02); U.lathe((10.0, 0, z * .74), (0, 0, z), [(0, .34), (.12, .34), (.16, .24), (.30, .20), (.32, .03)], "dark", 14)
+    F.lathe((0, 0, -.62), (0, 0, 1), [(0, .3), (0, .72), (.18, .80), (1.06, .80), (1.24, .72), (1.24, .3)], "brass", 24); [F.rivet((math.cos(a) * .55, math.sin(a) * .55, .64), (0, 0, 1), "dark", .07) for a in [i * math.tau / 7 for i in range(7)]]
+    for k in range(10): a = k * math.tau / 10; F.lathe((7.6, math.sin(a) * 1.56, math.cos(a) * 1.56), (0, math.sin(a), math.cos(a)), [(0, .19), (.07, .17), (.11, .05)], "brass", 9)      # buttons round the cuff
+    [F.tube([(6.95, math.sin(a) * 1.5, math.cos(a) * 1.5), (7.35, math.sin(a + .16) * 1.6, math.cos(a + .16) * 1.6), (8.2, math.sin(a) * 1.68, math.cos(a) * 1.68)], .05, "brass", 5) for a in [k * math.tau / 10 + .31 for k in range(10)]]
+    # the hand: a carved back, wires in guides, a hinge with cheeks at every knuckle
+    for z in (-1.14, -.38, .38, 1.14):
+        A.lathe((.50, .02, z - .36), (0, 0, 1), [(0, .20), (.72, .20)], "dark", 12); [A.lathe((.50, .02, z + q * .33), (0, 0, q), [(0, .30), (.05, .30), (.09, .18), (.12, .04)], "brass", 14) for q in (-1, 1)]; A.lathe((-1.0, .70, z * .84), (1, 0, 0), [(0, .13), (.22, .13)], "brass", 8)
+    A.tube(curve([(-1.9, .62, -.8), (-1.2, .74, -.35), (-1.75, .72, 0), (-1.2, .74, .35), (-1.9, .62, .8)]), .05, "brass", 5); [A.tube(curve([(-2.3, -.1, s * 1.08), (-1.6, .1, s * 1.36), (-.8, -.05, s * 1.52), (.1, .08, s * 1.62)]), .055, "brass", 5) for s in (-1, 1)]; A.lathe((-.1, .76, 0), (0, 1, 0), [(0, .30), (.10, .22), (.16, .05)], "vein", 10)
+    for P, r in ((S0, .34), (S1, .32), (TH, .37)):      # each joint: a pin between two cheeks, a ring of gold behind it, the grain of the wood where the lacquer ends
+        [P.lathe((0, 0, q * r * .86), (0, 0, q), [(0, r * .72), (.05, r * .72), (.08, r * .45), (.12, r * .1)], "brass", 12) for q in (-1, 1)]; P.lathe((.30, 0, 0), (1, 0, 0), [(-.05, r * .99), (-.03, r * 1.10), (.05, r * 1.10), (.07, r * .99)], "brass", 14)
+    S0.tube([(.34, .33, 0), (.8, .36, 0), (1.22, .30, 0)], .035, "brass", 5); S1.tube([(.34, .31, 0), (.62, .33, 0)], .035, "brass", 5)
 
 parts = [H, J, C, U, F, A, S0, S1, TH]; objs = [p.make() for p in parts]
 shade([objs[0]], (), 28, 1.6); shade([objs[1]], (), 24, 1.0); shade([objs[2]], (), 28, 2.4)

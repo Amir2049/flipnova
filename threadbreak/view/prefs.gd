@@ -17,7 +17,7 @@ func read() -> void:
 	tap = bool(c.get_value("s", "tap", false)); stick = clampi(_n(c, "stick", 1), 0, 2); look = clampi(_n(c, "look", 0), 0, 4); far = clampi(_n(c, "far", 0), 0, 21); if _n(c, "map", 1) < 2 and far >= 14: far += 6      # 3.3: six places more before the king
 	far = mini(far, 21); for q in ["best", "best_b"]: var v = c.get_value("s", q, 0.0); if v is float or v is int: set(q, maxf(0.0, float(v)))
 	ease = clampi(_n(c, "ease", -1), -1, 2); crowns = clampi(_n(c, "crowns", 0), 0, 3); grade = clampi(_n(c, "grade", 0), 0, mini(2, crowns))
-	art = clampi(_n(c, "art", 1), 0, 5)
+	art = clampi(_n(c, "art", 1), 0, 6)
 	for k in ["holds", "zooms", "streaks", "drag"]: set(k, bool(c.get_value("s", k, get(k))))
 	var sp = c.get_value("s", "spots", {}); if sp is Dictionary: for k in sp: if sp[k] is Vector2 and k is String: spots[k] = sp[k]
 	for k in ["known", "wins", "times", "knots"]: var d = c.get_value("s", k, {}); if d is Dictionary: set(k, d)

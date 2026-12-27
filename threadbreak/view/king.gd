@@ -7,7 +7,7 @@ var hands := []      # what is drawn, following the rules softly: [turn (y), til
 var up := 0.0; var up_v := 0.0; var gape := 0.0; var nod := Vector3.ZERO; var kick := Vector2.ZERO; var shake := 0.0; var power := 0.0; var deep_k := 0.0; var fall_a := 0.0; var hum := [0.0, 0.0, 0.0]; var swing := [0.0, 0.0]; var swing_v := [0.0, 0.0]; var lean := 0.0; var cracks := 0.0
 var deep := 0.0; var size := 1.0; var torn := 0; var armour := []; var wheels := []; var heat := 0.0; var own := {}      # what the rest of the picture asks of any boss
 func _take(src: Node, what: String, into: Node3D) -> MeshInstance3D:
-	var o: MeshInstance3D = src.find_child(what, true, false); var n := MeshInstance3D.new(); n.mesh = o.mesh; n.layers = 2; into.add_child(n)
+	var o: MeshInstance3D = src.find_child(what, true, false); var n := MeshInstance3D.new(); n.mesh = o.mesh; n.layers = 2; n.set_meta("part", what); into.add_child(n)
 	for i in o.mesh.get_surface_count(): n.set_surface_override_material(i, mats[o.mesh.surface_get_material(i).resource_name.get_slice(".", 0)])
 	return n
 func _many(src: Node, what: String, count: int) -> MultiMesh:      # all fingers are one draw a material
