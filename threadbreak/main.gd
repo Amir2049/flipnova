@@ -109,7 +109,7 @@ func attract() -> void:
 	if RACE: stage_race(Tracks.KIND[randi() % Tracks.KIND.size()], "hard", false); demo = Runner.new(); demo.setup(w, pl, 9, 0.05, 0.0, 0.8); race.t = 0.0
 	else:
 		if kind != "beast": stage_beast()
-		_place_him(w.hall()); if court: boss.pose(0.0); pl.p.x = 197.2; pl.prev = pl.p; pl.face = -1.0; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
+		_place_him(w.hall()); if court: boss.pose(0.0); pl.p.x = boss.mid + 2.2; pl.prev = pl.p; pl.face = -1.0; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
 		if court: return
 		boss.x = 207.4; boss.px = boss.x; pl.p.x = 202.9; pl.prev = pl.p; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()      # the picture on the box: he, and what waits for him
 	if menu.screen == "": menu.open("title", false)
@@ -136,7 +136,7 @@ func begin_beast() -> void:
 ## the first seconds: he stands on a roof, the beast goes over the far bridge, and one knows what this is about. Any press ends it
 const INTRO := 5.2
 func _open() -> Vector3:
-	var u := 1.0 - intro / INTRO; var a := Vector3(pl.p.x + 0.9, pl.p.y + 0.9, 8.5); var b := Vector3(pl.p.x + 5.0, pl.p.y + 4.6, 25.0); return a.lerp(b, smoothstep(0.16, 0.50, u))
+	var u := 1.0 - intro / INTRO; var a := Vector3(pl.p.x + 0.9, pl.p.y + 0.9, 8.5); var b := Vector3(pl.p.x + 5.0, pl.p.y + 5.6, 30.0); return a.lerp(b, smoothstep(0.16, 0.50, u))
 func _intro(real: float) -> void:
 	var was := intro; intro = maxf(0.0, intro - real); var at := func(s: float) -> bool: return was > INTRO - s and intro <= INTRO - s
 	if at.call(1.35): sfx.play("roar", -5, 0.85); shake(0.45); sfx.play("chain" if court else "charge", -14, 0.7)
@@ -678,14 +678,15 @@ func _calm(p: Vector2) -> float:
 	else: rest = clampf(rest, p.y - 2.9, p.y + 0.4)
 	return rest
 func _want() -> Vector3:
-	if mode == "title" and court: var pk := get_viewport().get_visible_rect().size.aspect(); return Vector3(186.2 + sin(started * 0.13) * 0.4 - maxf(0, pk - 1.78) * 4.0, 12.5 + sin(started * 0.17) * 0.15, 29.5)
+	if mode == "title" and court: var pk := get_viewport().get_visible_rect().size.aspect(); return Vector3(boss.mid - 9.5 + sin(started * 0.13) * 0.4 - maxf(0, pk - 1.78) * 4.5, 13.4 + sin(started * 0.17) * 0.15, 33.5)
 	if mode == "title" and kind == "beast": var pa := get_viewport().get_visible_rect().size.aspect(); return Vector3(203.0 + sin(started * 0.13) * 0.35 - maxf(0, pa - 1.78) * 1.6, 7.7 + sin(started * 0.17) * 0.12, 15.6)
-	if mode == "win" and court: var hk := 27.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.limbs[2].p.x, w.ARENA.position.x + hk - 4, w.ARENA.end.x - hk + 4), w.ARENA.position.y + 7.6, 27.0)
+	if mode == "win" and court: var hk := 32.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.limbs[2].p.x, w.ARENA.position.x + hk - 4, w.ARENA.end.x - hk + 4), w.ARENA.position.y + 9.0, 32.0)
 	if mode == "win" and kind == "beast": var half := 18.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.x, w.ARENA.position.x + half - 5, w.ARENA.end.x - half + 5), w.ARENA.position.y + 3.3, 18.0)
 	var p := pl.p; var x := p.x + lead; var fl: float = _calm(p) if boss else p.y; var y := fl + 2.3 + (clampf(pl.v.y * 0.05, -1.6, 0.8) if pl.a or absf(fl - p.y) > 2.8 or fl == p.y or fl > p.y else 0.0); var z := 18.6 + clampf(pl.speed() - 10, 0, 16) * 0.16; if pl.a and not pl.a.foe: x = lerpf(x, pl.a.p.x, 0.3); y = lerpf(y, pl.a.p.y - 4.0, 0.35); z += 1.4
 	elif pl.aim and pl.aim.zip: y = lerpf(y, pl.aim.p.y - 5.0, 0.5); z += 1.5
-	if w.j and p.x < 104 and p.x > -298: var on_train: bool = w.j.riding(); var far := 1.0 if on_train else 0.55; z = maxf(z, 19.5 + 6.5 * far); if on_train: var hu: Array = w.j.hunter(); var close := smoothstep(26.0, 15.0, p.x - hu[1]) if hu[0] else 0.0; z += 1.5 + 2.5 * close - (5.0 if hud.touch else 0.0); x = p.x + lerpf(3.4 if hu[0] else 4.4, -1.0, close); y = maxf(fl + 1.6, w.j.TOP + 2.6)
-	if hud.touch and mode == "play": y -= 1.3      # the thumbs cover the lower right corner: what matters stays above it
+	if w.j and p.x < 104 and p.x > -298: var on_train: bool = w.j.riding(); var far := 1.0 if on_train else 0.55; z = maxf(z, 19.5 + 6.5 * far); if on_train: var hu: Array = w.j.hunter(); var close := smoothstep(26.0, 15.0, p.x - hu[1]) if hu[0] else 0.0; z += 1.5 + 2.5 * close - (3.0 if hud.touch else 0.0); x = p.x + lerpf(3.4 if hu[0] else 4.4, -1.0, close); y = maxf(fl + 1.6, w.j.TOP + 2.6)
+	if w.j and p.x < w.ARENA.position.x and not boss.on: var back := (5.5 if not w.j.riding() else 2.5) * smoothstep(0.0, 8.0, w.ARENA.position.x - p.x); z += back; y += back * 0.17      # 3.1: he said the eye is far too near
+	if hud.touch and mode == "play": y -= 0.9 if w.j else 1.3      # the thumbs cover the lower right corner: what matters stays above it
 	if w.j and p.x < 176 and mode == "play" and (pl.a or pl.aim):      # what he hangs on, or can take next, belongs in the picture
 		var q: Vector2 = (pl.a if pl.a else pl.aim).p; var need := q.y + 1.3 - z * tan(deg_to_rad(18)); if need > y: var up := minf(need, maxf(y, p.y + z * 0.10)); z += clampf((need - up) / tan(deg_to_rad(18)), 0, 4.5); y = up
 	if kind == "race":
@@ -705,7 +706,7 @@ func _want() -> Vector3:
 ## the king's hall: the floor always, he always, and as much of the king as fits
 func _king_eye(c: Vector3, p: Vector2) -> Vector3:
 	if hud.touch and mode == "play": c.y -= 0.9; c.z += 1.0
-	c.z /= mag; var tn := tan(deg_to_rad(18)); var low: float = w.ARENA.position.y - (2.4 if hud.touch else 1.2); var top := p.y + 4.4 + clampf(pl.v.y - 8.0, 0, 16) * 0.2; if top - low > 2 * c.z * tn: low = maxf(low, top - 2 * 33.0 * tn); c.z = maxf(c.z, (top - low) / 2.0 / tn)
+	c.z /= mag; var tn := tan(deg_to_rad(18)); var low: float = w.ARENA.position.y - (3.2 if hud.touch else 1.6); var top := p.y + 5.0 + clampf(pl.v.y - 8.0, 0, 16) * 0.2; if top - low > 2 * c.z * tn: low = maxf(low, top - 2 * 39.0 * tn); c.z = maxf(c.z, (top - low) / 2.0 / tn)
 	c.y = clampf(c.y, top - c.z * tn, low + c.z * tn) if top - c.z * tn < low + c.z * tn else top - c.z * tn; return c
 ## how near the eye goes: the numbers of the owner's guide
 func _mag(real: float) -> void:
@@ -727,7 +728,7 @@ func _stay(c: Vector3) -> Vector3:
 func _see(c: Vector3) -> Vector3:
 	var a = pl.a if pl.a else (pl.aim if pl.aim and (pl.aim.zip or not pl.ground) else null); if a == null or a.foe or mode == "title": return c
 	var low := 4.2 if hud.touch else 2.4; var span: float = a.p.y - pl.p.y + 1.6 + low; var k := 1.0 if pl.a else 0.6
-	var z := maxf(c.z, minf(span / 2.0 / tan(deg_to_rad(18)), 29.0)); var h := z * tan(deg_to_rad(18)); var y := maxf(c.y, a.p.y + 1.6 - h); y = minf(y, pl.p.y - low + h)
+	var z := maxf(c.z, minf(span / 2.0 / tan(deg_to_rad(18)), 34.0 if w.j else 29.0)); var h := z * tan(deg_to_rad(18)); var y := maxf(c.y, a.p.y + 1.6 - h); y = minf(y, pl.p.y - low + h)
 	return Vector3(c.x, lerpf(c.y, y, k), lerpf(c.z, z, k))
 func _thread_of(y, body, who, at: Vector2, dt: float, tone: Color, aim) -> float:
 	var held = who.a.p if who.a else null; var slack := 0.0; var ten := 0.0

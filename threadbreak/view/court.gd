@@ -101,14 +101,14 @@ func event(e: Dictionary) -> bool:
 	return true
 ## where the eye wants to be in this fight: [x, y, z, how near the numbers of the guide may pull it]
 func eye(p: Vector2, hw_of: Callable) -> Vector3:
-	var b = m.boss; var ar: Rect2 = m.w.ARENA; var l = b.cur; var gap := absf(p.x - l.p.x); var on_it: bool = m.pl.ground and m.pl.ground_s and b.limbs.any(func(q): return q.top == m.pl.ground_s); var z := clampf(18.5 + gap * 0.30, 20.5, 26.5); if on_it or b.open() and gap < 6: z = 19.0
-	if b.st in ["roar", "phase", "head"]: z = 29.0
-	if b.phase >= 2 and b.st in ["tell_swing", "swing"]: z = 28.0
-	var above: bool = b.st in ["tell_slam", "tell_chomp"] or b.phase == 1 and not on_it; if above: z = maxf(z, 23.0)      # the hand that will fall, the mouth that will spit
-	if b.st == "tell_sweep" and not on_it: z = 27.0      # where it comes from has to be in the picture before it comes
-	var spit: bool = b.phase < 2 and (b.st in ["tell_spit", "spit"] or b.bolts.any(func(q): return not q.mine and q.t < 0.5)); if spit: z = maxf(z, 27.5)      # so has his mouth
+	var b = m.boss; var ar: Rect2 = m.w.ARENA; var l = b.cur; var gap := absf(p.x - l.p.x); var on_it: bool = m.pl.ground and m.pl.ground_s and b.limbs.any(func(q): return q.top == m.pl.ground_s); var z := clampf(26.0 + gap * 0.30, 29.0, 33.0); if on_it or b.open() and gap < 6: z = 27.0      # 3.1: he said it is far too near. It was 20.5 to 26.5, 19 on the hand
+	if b.st in ["roar", "phase", "head"]: z = 36.0
+	if b.phase >= 2 and b.st in ["tell_swing", "swing"]: z = 34.0
+	var above: bool = b.st in ["tell_slam", "tell_chomp"] or b.phase == 1 and not on_it; if above: z = maxf(z, 30.0)      # the hand that will fall, the mouth that will spit
+	if b.st == "tell_sweep" and not on_it: z = 34.0      # where it comes from has to be in the picture before it comes
+	var spit: bool = b.phase < 2 and (b.st in ["tell_spit", "spit"] or b.bolts.any(func(q): return not q.mine and q.t < 0.5)); if spit: z = maxf(z, 34.0)      # so has his mouth
 	var hw: float = hw_of.call(z); var x := lerpf(p.x, l.p.x, 0.40) if b.hp > 0 else p.x; if b.st == "roar": x = lerpf(p.x, b.cx, 0.7)
-	if b.st == "tell_sweep": x = lerpf(p.x, ar.position.x + 1.6 if b.side > 0 else ar.end.x - 1.6, 0.45)
+	if b.st == "tell_sweep": x = lerpf(p.x, b.run.x, 0.45)
 	if spit: x = lerpf(p.x, b.face_at().x, 0.4)
 	x = clampf(x, ar.position.x + hw - 3, ar.end.x - hw + 3) if hw * 2 < ar.size.x + 6 else ar.get_center().x
-	return Vector3(x, ar.position.y + 6.8 + (p.y - ar.position.y) * 0.30 + (1.6 if b.st == "roar" else 1.8 if spit else 0.7 if above else 0.0), z)
+	return Vector3(x, ar.position.y + 8.0 + (p.y - ar.position.y) * 0.30 + (1.6 if b.st == "roar" else 1.8 if spit else 0.7 if above else 0.0), z)

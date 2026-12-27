@@ -6,7 +6,7 @@ var fails := 0; var n := 0; var seen := []
 func ok(c: bool, s: String) -> void: n += 1; fails += int(not c); print(("ok   " if c else "FAIL ") + s)
 func press(o := {}) -> Dictionary: var i := {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}; i.merge(o, true); return i
 var w; var p; var b
-func make(x := 195.0) -> void:
+func make(x := 208.0) -> void:
 	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(Vector2(x, w.ARENA.position.y)); seen = []; b.wake(); run(b.n("roar") + 0.05)
 func run(s: float, o := {}, stop := "") -> bool:
 	var u := 0.0
@@ -44,7 +44,7 @@ func _init() -> void:
 	make(); b.tell("sweep", b.limbs[0]); run(b.n("tell_sweep")); while b.st == "sweep" and b.limbs[0].p.x + b.limbs[0].half.x < p.p.x - 1.9: run(T.DT)
 	run(0.3, {"hit_p": true}); ok(got("guard") == 1 and hurts("sweep") == 0 and b.st == "stuck", "PARRY: the hand falls flat at once")
 	# --- clap
-	make(); p.p.y = fy + 8; p.a = null; b.tell("clap", b.limbs[0]); var u := 0.0; while u < b.n("tell_clap") + 0.6: p.p = Vector2(195, fy + 8); p.v = Vector2.ZERO; run(T.DT); u += T.DT
+	make(); p.p.y = fy + 8; p.a = null; b.tell("clap", b.limbs[0]); var u := 0.0; while u < b.n("tell_clap") + 0.6: p.p = Vector2(b.mid, fy + 8); p.v = Vector2.ZERO; run(T.DT); u += T.DT
 	ok(hurts("clap") == 1, "who stays between the two hands is clapped")
 	ok(absf(b.limbs[0].p.x - b.limbs[1].p.x) < 3.0 and absf(b.limbs[0].p.y - b.limbs[1].p.y) < 0.1, "both hands hang there together (%s, %s, %s)" % [b.st, b.limbs[0].p, b.limbs[1].p])
 	# --- a rope is cut
@@ -54,7 +54,7 @@ func _init() -> void:
 	b.limbs[1].p = Vector2(200, fy + 0.8); b.damage(b.limbs[1], 9999.0, "lash", Vector2(200, fy + 4), false, Vector2.UP, {}); run(4.2)
 	ok(b.phase == 2 and got("head") == 1 and b.limbs[2].out, "the second rope: the head comes down")
 	# --- the head
-	p.p = Vector2(195, fy + T.HY); p.v = Vector2.ZERO; p.safe = 0; p.hearts = 4; b.tell("swing", b.limbs[2]); run(b.n("tell_swing") + 2.2); ok(hurts("swing") == 1, "the head swings through who stands in the middle")
+	p.p = Vector2(b.mid, fy + T.HY); p.v = Vector2.ZERO; p.safe = 0; p.hearts = 4; b.tell("swing", b.limbs[2]); run(b.n("tell_swing") + 2.2); ok(hurts("swing") == 1, "the head swings through who stands in the middle")
 	ok(b.limbs[2].p.y - b.limbs[2].half.y > fy - 0.1, "never through the floor")
 	var top: float = -INF; for q in 400: run(T.DT); top = maxf(top, absf(b.limbs[2].p.x - w.ARENA.get_center().x))
 	ok(top < w.ARENA.size.x / 2 - 1.0, "never through the walls")
@@ -71,8 +71,15 @@ func _init() -> void:
 	make(); b.tell("slam", b.limbs[1]); p.safe = 9; run(b.n("tell_slam") + 0.5); l = b.limbs[1]; var free := 0.0; while b.st == "stuck" or b.st == "lift": run(T.DT); free += T.DT
 	make(); b.tell("slam", b.limbs[1]); p.safe = 9; run(b.n("tell_slam") + 0.5); l = b.limbs[1]; w.ties.take(w.ties.peg(l.p.x + 5, fy + 0.1)); w.ties.tie(l.ring); var tied := 0.0; while (b.st == "stuck" or b.st == "lift") and tied < 12: run(T.DT); tied += T.DT
 	ok(tied > free + 0.8, "tied to the floor it stays down longer (%.1f s, not %.1f)" % [tied, free])
+	# --- the hall is wide, and he comes along (3.1)
+	make(); ok(w.ARENA.size.x >= 70.0, "the hall is 70 m wide or more"); p.safe = 99; p.p = Vector2(w.ARENA.end.x - 6, fy + T.HY); var cx0: float = b.cx; b.go("think", 1); var u2 := 0.0; while u2 < 6.0: p.safe = 99; p.p.x = w.ARENA.end.x - 6; run(T.DT); u2 += T.DT
+	ok(b.cx > cx0 + 8.0 and b.cx <= b.mid + w.ARENA.size.x / 2 - b.N.side + 0.1, "he follows along his rails and stays off the wall (%.1f m)" % (b.cx - cx0))
+	for at in [w.ARENA.position.x + 5.0, w.ARENA.end.x - 5.0]:
+		make(at); b.cx = clampf(at, b.mid - 15, b.mid + 15); for l3 in b.limbs: l3.p.x = b.cx + l3.side * 12.5
+		b.tell("sweep", b.limbs[0] if at > b.mid else b.limbs[1]); run(b.n("tell_sweep") + 1.6); ok(hurts("sweep") == 1, "a sweep reaches who stands near the wall at %d" % int(at))
+		make(at); p.safe = 0; b.tell("slam", b.hands()[0]); run(b.n("tell_slam") + 0.6); ok(hurts("slam") == 1, "and so does a hand from above")
 	# --- a string over the floor
-	make(); b.limbs[0].p = Vector2(b.cx - 14, fy + 3); b.tell("sweep", b.limbs[0]); p.p = Vector2(b.cx + 12, fy + 9); p.safe = 9; w.trap = {"x": b.cx + 2.0, "y": fy, "t": 9.0}; run(b.n("tell_sweep") + 1.45); ok(got("trip") == 1 and b.st == "stuck" and w.trap.is_empty(), "the sweeping hand is caught by the string over the floor"); ok(absf(b.limbs[0].p.x - b.cx - 2.0) < 4.0 and b.stg >= 30, "it lies where the string was, and that shakes him")
+	make(); var c3: float = b.cx; b.limbs[0].p = Vector2(b.cx - 14, fy + 3); b.tell("sweep", b.limbs[0]); p.p = Vector2(b.cx + 12, fy + 9); p.safe = 9; w.trap = {"x": b.cx + 2.0, "y": fy, "t": 9.0}; run(b.n("tell_sweep") + 1.45); ok(got("trip") == 1 and b.st == "stuck" and w.trap.is_empty(), "the sweeping hand is caught by the string over the floor"); ok(absf(b.limbs[0].p.x - c3 - 2.0) < 4.0 and b.stg >= 30, "it lies where the string was, and that shakes him")
 	# --- he comes back angrier
 	make(); var a0: float = b.n("tell_slam"); b.grade = 1; ok(b.n("tell_slam") < a0 * 0.95 and b.n("stuck") > 1.8, "II: quicker, but the hand still lies there long enough"); b.tell("slam", b.limbs[1]); p.safe = 99; run(b.n("tell_slam") + 0.4); ok(b.waves.size() == 2, "II: the floor shakes from the first rope on"); run(2.4); ok(seen.filter(func(e): return e.type == "tell" and e.k == "slam").size() >= 1, "II: it can fall twice")
 	make(); b.grade = 2; b.last = "sweep"; b.limbs[0].p = Vector2(b.cx - 14, fy + 3); p.p = Vector2(b.cx, fy + 9); p.safe = 99; b.tell("sweep", b.limbs[0]); run(b.n("tell_sweep") + 3.2); ok(seen.filter(func(e): return e.type == "tell" and e.k == "sweep" and e.i == 1).size() == 1, "III: after one hand the other one sweeps back")

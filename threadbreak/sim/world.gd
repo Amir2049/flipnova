@@ -57,13 +57,14 @@ func _lesson() -> void:
 	checks = [Vector2(-6, 0), Vector2(23, 0), Vector2(51.5, 0), Vector2(91.5, 2), Vector2(106, 13), Vector2(174.5, 4)]; arena = false; finish = 196.0
 	hints = [[-13.0, 6.0, "move"], [6.0, 21.0, "jump"], [26.0, 50.0, "thread"], [55.0, 90.0, "again"], [91.0, 104.5, "zip"], [107.0, 121.0, "break"]]
 ## the hall of the king: 30 m high. Rings in two rows: the lower one is reached from the floor, the upper one from the lower one or from a hand that throws him
-const HIGH := [[180.0, 10.2], [187.5, 11.6], [195.0, 12.4], [202.5, 11.6], [210.0, 10.2], [183.5, 20.4], [191.5, 21.6], [198.5, 21.6], [206.5, 20.4]]
+const HIGH := [[180.0, 10.2], [188.0, 11.6], [196.0, 12.4], [204.0, 11.6], [212.0, 11.6], [220.0, 12.4], [228.0, 11.6], [236.0, 10.2], [184.0, 20.4], [193.5, 21.6], [203.0, 22.0], [213.0, 22.0], [222.5, 21.6], [232.0, 20.4]]
+const BROAD := 72.0      # 3.1: it was 46 like the hall of the bull, and he filled it from wall to wall
 func _court() -> void:
-	ARENA.size.y = 30.0; var a := ARENA; box(a.position.x - 3, a.end.x + 3, -8, a.position.y); box(a.end.x, a.end.x + 3, a.position.y, a.end.y + 6); box(a.position.x - 3, a.end.x + 3, a.end.y, a.end.y + 6)
+	ARENA.size = Vector2(BROAD, 30.0); x_end = ARENA.end.x + 18.0; var a := ARENA; box(a.position.x - 3, a.end.x + 3, -8, a.position.y); box(a.end.x, a.end.x + 3, a.position.y, a.end.y + 6); box(a.position.x - 3, a.end.x + 3, a.end.y, a.end.y + 6)
 	var d := box(a.position.x - 3, a.position.x, a.position.y, a.end.y); d.kind = "door"; d.on = false
-	for s in [[173.5, 177.5], [212.5, 216.5]]: box(s[0], s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")
+	for s in [[173.5, 177.5], [194.0, 198.0], [218.0, 222.0], [238.5, 242.5]]: box(s[0], s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")
 	for q in HIGH: anchor(q[0], a.position.y + q[1])
-	for x in [184.0, 206.0]: ties.thing(x, a.position.y + 10.2, "weight", a.position.y + 18.0)
+	for x in [184.0, 208.0, 232.0]: ties.thing(x, a.position.y + 10.2, "weight", a.position.y + 18.0)
 	if j: ties.thing(147.0, 8.0, "weight", 21.0)
 func _arena() -> void:
 	if king: _court(); return

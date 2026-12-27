@@ -137,7 +137,7 @@ func _floor(r: Rect2, trim: Material, amber: Material, pipe: Material) -> void:
 		x = r.position.x + 0.6
 		while x < r.end.x: kit.bar(Vector3(x, r.end.y, Z0 + 0.3), Vector3(x, r.end.y + 1.05, Z0 + 0.3), 0.04, trim, 5); x += 2.75
 		for h in [1.05, 0.55]: kit.bar(Vector3(r.position.x + 0.4, r.end.y + h, Z0 + 0.3), Vector3(r.end.x - 0.4, r.end.y + h, Z0 + 0.3), 0.045 if h > 1 else 0.028, trim, 5)
-		var wet := [r.position.x + r.size.x * (0.3 + rng.randf() * 0.4)] if r.size.x < 40 else [186.5, 203.5]
+		var wet := [r.position.x + r.size.x * (0.3 + rng.randf() * 0.4)] if r.size.x < 40 else [r.position.x + r.size.x * 0.33, r.position.x + r.size.x * 0.67]
 		for q in wet: if rng.randf() < 0.6 or r.size.x > 40: _pool(Vector3(q, r.end.y, -2.0 - rng.randf()), trim)
 ## the front of a floor sinks into the dark: the eye stays where he is
 func _veil(r: Rect2) -> void:
@@ -224,11 +224,11 @@ func follow(cam: Vector3) -> void:
 	var m := floor_mats; for f in m: f.set_shader_parameter("far_at", town.position)
 var floor_mats := []
 func _hall(x0: float, x1: float, y: float) -> void:
-	_far("hall", Vector2(118, 52.9), Vector3((x0 + x1) / 2, y + 16.0, -38.0)); plate.set_shader_parameter("edge", 0.0)
-	for x in [x0 - 1.0, x1 + 1.5]: _tower(x, y, -8.0); _tower(x + (4.5 if x < 190 else -4.5), y, -12.5)
+	_far("hall", Vector2(118, 52.9) * (1.24 if w.king else 1.0), Vector3((x0 + x1) / 2, y + (19.0 if w.king else 16.0), -38.0)); plate.set_shader_parameter("edge", 0.0)
+	for x in [x0 - 1.0, x1 + 1.5]: _tower(x, y, -8.0); _tower(x + (4.5 if x < (x0 + x1) / 2 else -4.5), y, -12.5)
 	var hi := 12.0 if w.king else 0.0; _truss(Vector3(x0 - 2, y + 18.5 + hi, -8.0), x1 - x0 + 4.0); if hi > 0: for z in [-6.0, -3.6]: _truss(Vector3(x0 - 2, y + 30.6, z), x1 - x0 + 4.0)      # the rails his ropes run on
 	if hi <= 0: _pistons(Vector3(x0 + 5.0, y - 2.0, -10.0), 2); _gears(Vector3(x1 - 6.5, y + 1.2, -10.5), 2.4)      # behind the king there is nothing but he and the far wall
-	for x in ([176.5, 213.5] if w.king else [183.8, 206.4]): _hang(Vector3(x, y + 17.6 + hi * 0.4, -5.6), 4.6)
+	for x in ([x0 + 4.5, (x0 + x1) / 2 - 14, (x0 + x1) / 2 + 14, x1 - 4.5] if w.king else [183.8, 206.4]): _hang(Vector3(x, y + 17.6 + hi * 0.4, -5.6), 4.6)
 	for q in [[x0 + 1.2, 1.0, -5.0], [x1 - 1.5, 1.0, -5.0], [x0 + 12, 0.4, -4.8], [x1 - 12, 0.4, -4.8]]: vents.append(Vector3(q[0], y + q[1], q[2])); kit.bar(Vector3(q[0], y - 1, q[2]), Vector3(q[0], y + q[1], q[2]), 0.14, brass, 8); kit.add(kit.ring(0.10, 0.22, 14), Vector3(q[0], y + q[1], q[2]), brass)
 	for q in [[x0, 15.0, 3.0], [x1 - 17, 17.0, 3.4]]:      # two that bounce when the hall is struck
 		var n := Node3D.new(); n.position = Vector3(q[0], y + 16.5 + hi, -7.2); add_child(n); var k := Kit.new(); var last := Vector3.ZERO; for i in range(1, 15): var u := i / 14.0; var p := Vector3(q[1] * u, -sin(u * PI) * q[2], 0); k.bar(last, p, 0.05, dull, 4); last = p

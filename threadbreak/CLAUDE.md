@@ -10,6 +10,7 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 - Checks after every change of a number: `-s tests/king.gd`, `-s tests/train.gd`, `-s tests/court.gd -- STYLE FIGHTS LATE SEED GRADE` for air, ground, thread, mix, `KING=1 bash tests/blind.sh GODOT` (2, 3 = the harder ones), `bash tests/soak.sh GODOT 60` (everything pressed, no script error allowed), `tools/watch.sh` (is what threatens in the picture).
 - Start arguments: `--phase=1|2` = the first ropes are cut, `--grade=0..2`, `--crowns=N` (pictures), `--soak=SEED`. Pictures of a blow: `--when=tell_slam,tell_sweep,…`.
 - The packages leave `models/beast.glb` out (`exclude_filter`): there `--stampede` does nothing; from the project it works.
+- **3.1: the owner said it was too narrow and too near.** Hall `BROAD` in `sim/world.gd` (72 m), the king hangs along (`cx` moves, `mid` = the middle), eye 28 to 38 m away (`eye` in `view/court.gd`, `back` in `_want`). Never nearer again; after a change `tools/watch.sh`: nothing that threatens may be outside.
 - Prefs: `crowns`, `grade`, `times`, `knots`.
 
 ## Rules

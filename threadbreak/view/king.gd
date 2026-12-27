@@ -1,6 +1,6 @@
 extends Node3D
 # THE PUPPET KING, from outside: a string puppet as tall as a house, who hangs behind the floor and reaches over it. Everything he is about to do is seen in his hands and his face first. Sculpted by tools/blender/king.py
-const Kit := preload("res://view/kit.gd"); const MODEL := preload("res://models/king.glb"); const BACK := -11.0; const BIG := 1.33; const ARM := 10.0
+const Kit := preload("res://view/kit.gd"); const MODEL := preload("res://models/king.glb"); const BACK := -14.0; const BIG := 1.33; const ARM := 10.0
 const NAME := "THE PUPPET KING"
 var place; var mats := {}; var shots := preload("res://view/shots.gd").new(); var chest := Node3D.new(); var head := Node3D.new(); var chin := Node3D.new(); var eye_m: StandardMaterial3D; var vein: StandardMaterial3D; var arms := []; var palms := []; var mm := []; var ropes := []; var tops := [0.0, 0.0, 0.0]; var stumps := []; var signs_im := ImmediateMesh.new(); var signs_n := MeshInstance3D.new(); var lines_im := ImmediateMesh.new(); var lines_n := MeshInstance3D.new(); var shadows := []; var lamp := OmniLight3D.new(); var glare := []
 var hands := []      # what is drawn, following the rules softly: [turn (y), tilt (z), curl of the fingers, spread]
