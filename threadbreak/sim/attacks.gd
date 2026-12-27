@@ -19,9 +19,25 @@ const A := {
 	"grapple": {"f": [6, 5, 12], "stop": 4, "dmg": 18.0, "stg": 12.0, "reach": 3.0, "cone": -0.4, "keep": 1.0, "fam": "grapple"},
 	"sling": {"f": [4, 18, 16], "stop": 5, "dmg": 30.0, "stg": 30.0, "reach": 2.7, "cone": -0.2, "keep": 1.0, "fam": "sling", "heavy": true},
 	"counter": {"f": [3, 5, 10], "stop": 5, "dmg": 22.0, "stg": 25.0, "reach": 3.4, "cone": -0.2, "keep": 1.0, "fam": "counter", "heavy": true},
+	# 4.0, only where the king is (sim/weave.gd).  react: what it does to a light one: push, pop (up), trip, launch (away), spike (down), carry; go: m/s he steps in with
+	"drive": {"f": [4, 15, 11], "stop": 5, "dmg": 17.0, "stg": 14.0, "reach": 1.7, "cone": -0.2, "keep": 1.0, "fam": "kick", "react": "launch"},
+	"hammer": {"f": [10, 5, 17], "stop": 6, "dmg": 24.0, "stg": 18.0, "reach": 3.1, "cone": -0.1, "keep": 0.2, "fam": "hammer", "react": "pop", "heavy": true, "go": 6.0},
+	"trip": {"f": [5, 5, 11], "stop": 3, "dmg": 9.0, "stg": 6.0, "reach": 2.4, "cone": 0.0, "keep": 0.5, "fam": "trip", "react": "trip", "go": 7.0},
+	"heel": {"f": [4, 7, 8], "stop": 3, "dmg": 13.0, "stg": 7.0, "reach": 2.5, "cone": -1.0, "keep": 1.0, "fam": "heel", "react": "juggle"},
+	"axe": {"f": [7, 6, 12], "stop": 6, "dmg": 20.0, "stg": 14.0, "reach": 2.8, "cone": -0.3, "keep": 1.0, "fam": "axe", "react": "spike", "heavy": true},
+	"swingkick": {"f": [3, 24, 8], "stop": 5, "dmg": 20.0, "stg": 14.0, "reach": 1.9, "cone": -1.0, "keep": 1.0, "fam": "kick", "react": "carry"},
+	"yoyo": {"f": [6, 30, 7], "stop": 3, "dmg": 13.0, "stg": 9.0, "reach": 7.2, "cone": -1.0, "keep": 0.35, "fam": "yoyo", "react": "push"},
+	"world": {"f": [6, 26, 12], "stop": 3, "dmg": 12.0, "stg": 9.0, "reach": 3.6, "cone": -1.0, "keep": 0.35, "fam": "world", "react": "pop"},
+	"meteor": {"f": [7, 60, 16], "stop": 7, "dmg": 26.0, "stg": 24.0, "reach": 1.7, "cone": -1.0, "keep": 0.0, "fam": "meteor", "react": "spike", "heavy": true, "lock": true, "late": 6},
+	"draw": {"f": [6, 4, 14], "stop": 7, "dmg": 13.0, "stg": 12.0, "reach": 0.0, "cone": -1.0, "keep": 0.2, "fam": "draw", "react": "push", "heavy": true},
+	"slam": {"f": [13, 3, 13], "stop": 7, "dmg": 26.0, "stg": 14.0, "reach": 0.0, "cone": -1.0, "keep": 0.1, "fam": "slam", "react": "spike", "heavy": true, "lock": true, "late": 4},
+	"hurl": {"f": [3, 4, 12], "stop": 4, "dmg": 28.0, "stg": 14.0, "reach": 0.0, "cone": -1.0, "keep": 0.4, "fam": "hurl", "react": "carry"},
+	"knee": {"f": [3, 12, 9], "stop": 5, "dmg": 15.0, "stg": 9.0, "reach": 0.0, "cone": -1.0, "keep": 1.0, "fam": "knee", "react": "launch"},
 	"break": {"f": [6, 36, 14], "stop": 8, "dmg": 56.0, "stg": 45.0, "reach": 2.9, "cone": -0.4, "keep": 1.0, "fam": "break", "heavy": true},
 }
-const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "cyclone": "THREAD CYCLONE", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK"}
+const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "cyclone": "THREAD CYCLONE", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK", "drive": "FLYING KICK", "hammer": "SPOOL HAMMER", "trip": "LOW SWEEP", "heel": "WHIRL HEEL", "axe": "AXE KICK", "swingkick": "SWING KICK", "yoyo": "REEL OUT", "world": "ROUND THE WORLD", "meteor": "METEOR", "draw": "DRAWN TIGHT", "slam": "OVER THE SHOULDER", "hurl": "THROWN", "knee": "REELED IN", "flail": "WHIRLED", "mate": "YOUR PUPPET"}
+# the longer chains of 4.0, and how hard the first ones step in
+const WOUND := ["heavy", "yoyo", "world", "meteor"]; const NEXT := {"cross": "hammer", "air": "heel", "heel": "axe"}; const GO := {"lash": 7.0, "twin": 8.0, "cross": 9.0}; const REACT := {"cross": "launch", "heavy": "launch", "rise": "launch", "air": "juggle", "orbit": "push", "bounce": "push", "counter": "launch", "sling": "launch", "break": "launch"}
 # --- how strength adds up:  dmg * (1 + SPEED * speed towards it) * (1 + FLOW * flow) * weak point, never more than MOST
 const SPEED := 0.5
 const CYC := {"v": 13.0, "ahead": 3.0, "behind": 0.8, "wide": 2.0, "way": 0.35, "again": 1.6}      # so fast at least; m of the orbit in front of and behind him, m to both sides of it; how well the stick must agree; s until the same swing may do it again
@@ -31,7 +47,7 @@ const SIDE := 0.6            # flying past counts this much of the speed; flying
 const FLOW := 0.03
 const FLOW_MAX := 10         # a new kind of blow feeds it, the same one again does not
 const DULL := 0.17; const FREE := 2; const MEMORY := 5      # it gets used to a blow: every time one of the last MEMORY was of the same kind, beyond FREE, takes this much off life and balance both. One other blow in between does not wipe that out; a parry or a perfect dodge does
-const KIN := {"twin": "lash", "cross": "lash"}               # the chain of three is one thing: one button
+const KIN := {"twin": "lash", "cross": "lash", "hammer": "lash", "heel": "air", "axe": "air"}               # the chain of three is one thing: one button
 const FLOW_T := 3.2
 const WEAK := 1.2; const OPEN := 1.7
 const MOST := 2.4

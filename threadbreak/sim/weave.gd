@@ -1,0 +1,200 @@
+extends RefCounted
+# THE LIVING THREAD (4.0): what his thread does with somebody at the other end of it, and his reel. Render-free, only where the king is. Plan: docs/2026-12-27-living-thread.md
+#   SNARE   THREAD at somebody near: he hangs on it and is whirled round. Let go = thrown, HIT = over the shoulder, DASH = reeled in, JUMP = up with him, or, when he is weak: his string is yours
+#   STITCH  DASH through them sews them up, HIT draws the thread tight
+#   REEL    HIT held: out and back, round the world, or down with him on it. Where it is at this moment: spool()
+const T := preload("res://sim/tune.gd"); const K := preload("res://sim/attacks.gd")
+const W := {"near": 4.6, "far": 6.6, "tall": 3.4, "caught": 0.12, "r": 2.7, "spin": [9.0, 16.0], "full": 0.8, "most": 1.7, "whirl_dmg": 9.0, "again": 0.35, "hurl": [19.0, 29.0], "slow": 0.55, "float": -4.0,
+	"weak": 0.45, "mate": 12.0, "echo": 0.6, "echo_king": 0.4, "late": 0.07, "beside": 2.1, "arm": 2.7,
+	"stitch_t": 4.0, "ripe": 1.3, "stitches": 6, "pull": 0.12, "shock": 3.3, "slam_shock": 2.7, "drive": [2.3, 6.6], "drive_v": 21.0, "run": 4.0, "ahead": 7.5, "meteor_v": 34.0, "toss": 15.0}
+const CAN := ["wait", "tell", "hurt", "air", "down", "rest", "open", "lie", "lift", "hurl", "bash", "pulled"]      # who rushes at him with the blade cannot be taken: that one is met or left
+const AIRY := ["air", "hurl", "pulled"]
+var pl; var w
+var q = null                  # who hangs on the thread
+var t := 0.0; var ang := 0.0; var way := 1.0; var from := Vector2.ZERO; var hits := {}; var turns := 0.0
+var mate = null; var mate_t := 0.0; var echoes := []      # whose string is his; [blow, s until it, direction, did it land yet]
+var sewn := []; var sewn_t := 9.0      # {what, foe, p, t}: in the order he passed them
+var reeling := false; var back := false; var rounds := 0      # the knee: he comes flying; the reel is on its way home; how often it went round
+func on() -> bool: return w != null and w.king and w.has("weave")
+func clear() -> void: drop(); sewn.clear(); if mate: mate.st = "limp"; mate.t = 0.0; mate = null
+	
+## he loses whoever hangs there
+func drop() -> void:
+	if q: if q.st == "snared": q.st = "air"; q.t = 0.0; q.v = Vector2(0, 3); q.z = 0.0
+	q = null; reeling = false; hits.clear()
+func power() -> float: return clampf(t / W.full, 0.0, 1.0)
+
+# ------------------------------------------------------------------ who is meant
+func _foes() -> Array: return w.puppets.list
+func can(z) -> bool: return z.st in CAN and z.kind != "hang" and not (z.kind == "shield" and z.st in ["wait", "tell", "bash"] and (pl.p.x - z.p.x) * z.face > 0)
+## whom THREAD would take now. On the floor whoever stands near in front of him; UP always means a ring; in the air only who is in the air too, or when there is no ring
+func meant(st: Vector2):
+	if not on() or q or pl.a or pl.line or pl.stun > 0 or pl.lift_t > 0 or st.y > 0.55 or pl.point.length() > 0.4 or w.ties.carry or pl.aim and pl.aim.wrist: return null
+	var best = null; var bl := INF
+	for z in _foes():
+		if not can(z): continue
+		var d: Vector2 = z.p - pl.p; var l := d.length(); var flies: bool = z.st in AIRY or z.struck_t < 0.8; if l > (W.far if flies else W.near) or absf(d.y) > W.tall + (1.6 if flies else 0.0): continue
+		if not pl.ground and not flies and pl.aim: continue
+		var s: float = signf(st.x) if absf(st.x) > 0.3 else pl.face; if d.x * s < -0.8 and not (flies and l < 3.0): continue
+		if w.blocked(pl.p, z.p): continue
+		l -= 1.5 * float(flies); if l < bl: bl = l; best = z
+	return best
+func snare(st: Vector2) -> bool:
+	var z = meant(st); if z == null: return false
+	q = z; w.director.done(z); from = z.p; z.st = "snared"; z.t = 0.0; z.hurls = 0; t = 0.0; turns = 0.0; hits.clear(); reeling = false; way = signf(z.p.x - pl.p.x) if absf(z.p.x - pl.p.x) > 0.1 else pl.face; ang = 0.0; pl.face = way
+	w.emit("snare", {"p": z.p, "q": z}); return true
+
+# ------------------------------------------------------------------ every step
+func tick(i: Dictionary, st: Vector2, dt: float) -> void:
+	sewn_t += dt; for z in sewn: z.t += dt
+	sewn = sewn.filter(func(z): return z.t < W.stitch_t and (not z.foe or z.what.up() and not z.what.done)); _mate(dt)
+	if pl.dash_t > 0 and on(): _sew()
+	if q == null: return
+	if q.st != "snared": q = null; reeling = false; return
+	t += dt
+	if pl.id == "slam": _over(dt); return
+	if reeling: _reel(dt); return
+	_whirl(dt)
+	if i.jump_p: _up_with(); return
+	if i.dash_p: reeling = true; from = q.p; pl.dbuf = 0.0; w.emit("reel_in", {"p": q.p}); return
+	if i.hit_p: from = q.p; pl.hit_buf = 0.0; pl._begin("slam", Vector2(way_to(st), 0)); return
+	if not i.thread or t > W.most: _hurl(st)
+func way_to(st: Vector2) -> float: return signf(st.x) if absf(st.x) > 0.3 else pl.face
+func at(a: float) -> Vector2: return pl.p + Vector2(cos(a) * W.r * way, 0.75 + 0.30 * sin(a))
+func _whirl(dt: float) -> void:
+	var u := clampf(t / W.caught, 0, 1); ang += lerpf(W.spin[0], W.spin[1], power()) * dt * u; var to := at(ang); q.p = from.lerp(to, u) if u < 1.0 else to; q.z = sin(ang) * W.r; q.v = Vector2(-sin(ang) * way, 0) * 20.0; q.face = -way
+	turns = ang / TAU; if absf(q.z) > 1.5 or u < 1.0: return
+	var d := Vector2(signf(q.p.x - pl.p.x), 0.25)
+	for z in pl._all():
+		var key = z.what if not z.what is String else "beast"; if z.has("foe") and z.what == q or t - hits.get(key, -9.0) < W.again or not z.r.grow(0.75).has_point(q.p): continue
+		hits[key] = t; var o := blow("flail", W.whirl_dmg * (1.0 + 0.5 * power()), 6.0, "launch"); q.hp = maxf(1.0, q.hp - 3.0); w.emit("whirl_hit", {"p": q.p, "d": d})
+		if z.get("part", "body") == "rope": continue
+		if z.has("foe"): w.puppets.struck(z.what, o, d, z.r.get_center(), "body")
+		else: pl.strike.call(z.what, o, d, pl._near(z.r))
+	
+func blow(id: String, dmg: float, stg: float, react: String, heavy := false, stop := 0.05) -> Dictionary: return {"id": id, "dmg": dmg * (1.0 + K.FLOW * pl.flow), "stg": stg, "most": dmg * K.MOST, "heavy": heavy, "power": 0.0, "dive": 0.0, "fresh": false, "fast": false, "stop": stop, "react": react}
+func _hurl(st: Vector2) -> void:
+	var z = q; var k := power(); q = null; z.z = 0.0; var d := st.normalized() if st.length() > 0.35 else _toward(z); if pl.ground and d.y < 0.0: d = Vector2(signf(d.x) if absf(d.x) > 0.2 else pl.face, 0.0)
+	pl.hit_buf = 0.0; pl._begin("hurl", d); z.p = pl.p + Vector2(d.x * 1.3, 0.6 + d.y); z.thrown = K.A.hurl.dmg * (0.75 + 0.5 * k); w.puppets.throw_(z, d * lerpf(W.hurl[0], W.hurl[1], k) + Vector2(0, 3.0), "hurl"); pl._feed("hurl"); w.emit("hurl", {"p": z.p, "d": d, "power": k})
+## nobody points anywhere: at the nearest of them in front of him, or the king
+func _toward(z) -> Vector2:
+	var best := INF; var d := Vector2(pl.face, 0.1)
+	for g in pl._all():
+		if g.has("foe") and g.what == z or not (g.has("foe") or g.what is String): continue
+		var to: Vector2 = g.r.get_center() - pl.p; var l := to.length() + (6.0 if to.x * pl.face < 0 else 0.0); if l < best and l < 16.0: best = l; d = to.normalized()
+	return d
+func _over(_dt: float) -> void:      # from where he is, over the head, into the floor on the other side of it
+	var up: float = pl._up(); var u := clampf(pl.hit_t / up, 0, 1); var d: float = pl.hit_dir.x; var a0: Vector2 = from - pl.p; var b0 := Vector2(d * 2.3, 0.25); var top := Vector2(-d * 0.2, 3.1)
+	q.z = lerpf(q.z, 0.0, 0.2); q.p = pl.p + (a0.lerp(top, minf(1.0, u * 1.7)) if u < 0.59 else top.lerp(b0, (u - 0.59) / 0.41)); if u < 1.0: return
+	var z = q; q = null; z.z = 0.0; z.st = "air"; z.t = 0.0; var fl: float = w.floor_under(z.p.x, z.p.y); var low: bool = absf(z.p.y - w.puppets.HALF.y - fl) < 1.6 and pl.ground
+	pl.hit_done = true; pl.dash_ok = true; pl._feed("slam"); z.jug = 0
+	if low: z.p.y = fl + w.puppets.HALF.y; z.y = fl if fl > -90 else z.y; w.emit("slam", {"p": Vector2(z.p.x, fl)}); w.puppets.struck(z, blow("slam", K.A.slam.dmg, K.A.slam.stg, "pop", true, K.A.slam.stop * K.F), Vector2(d, -1), z.p, "body"); shock(Vector2(z.p.x, fl + 0.7), W.slam_shock, blow("slam", K.A.slam.dmg * 0.55, K.A.slam.stg, "pop"), z)
+	else: pl.v.y = maxf(pl.v.y, 8.0); w.puppets.struck(z, blow("slam", K.A.slam.dmg * 0.6, 8.0, "spike", true, K.A.slam.stop * K.F), Vector2(d * 0.4, -1), z.p, "body")
+func _reel(dt: float) -> void:
+	var to: Vector2 = pl.p + Vector2(way * 0.8, 0.3); q.z = move_toward(q.z, 0, 20 * dt); q.p = q.p.move_toward(to, 34.0 * dt); if pl.id != "knee" and q.p.distance_to(to) < 3.2: pl._begin("knee", Vector2(way, 0.6).normalized())
+	if q.p.distance_to(to) > 0.7 and t < W.most + 0.6: return
+	var z = q; q = null; reeling = false; z.z = 0.0; z.st = "air"; z.t = 0.0; z.v = Vector2.ZERO; if pl.id != "knee": pl._begin("knee", Vector2(way, 0.6).normalized())
+	pl.hit_t = maxf(pl.hit_t, pl._up()); pl.hit_done = true; pl.dash_ok = true; pl.dash_cd = 0.0; pl.rise_ok = true; pl.lifts = 0; pl._feed("knee"); if pl.a == null: pl.v = Vector2(way * 4.0, 12.5); pl.ground = false; pl.jumping = false
+	w.puppets.struck(z, blow("knee", K.A.knee.dmg, 9.0, "up", false, K.A.knee.stop * K.F), Vector2(way * 0.5, 1), z.p, "body")
+func _up_with() -> void:
+	var z = q; q = null; z.z = 0.0; pl.jbuf = 0.0
+	if z.hp <= float(w.puppets.life(z.kind)) * W.weak and z.kind in ["sword", "drop"] and mate == null:
+		w.puppets._fell(z, "taken", z.p); z.st = "mate"; z.t = 0.0; mate = z; mate_t = W.mate; echoes.clear(); pl._feed("mate"); pl.feat("mate"); w.emit("taken", {"p": z.p, "q": z}); return
+	z.st = "air"; z.t = 0.0; z.jug = 0; z.p = pl.p + Vector2(way * 1.5, 0.6); z.v = Vector2(way * 0.6, W.toss); if pl.a == null: pl.v.y = W.toss; pl.ground = false; pl.jumping = false; pl.coyote = 0.0
+	pl.rise_ok = true; pl.dash_ok = true; w.emit("tossed", {"p": z.p})
+## everybody round a place on the floor feels it
+func shock(c: Vector2, r: float, o: Dictionary, but = null) -> int:
+	var n := 0
+	for z in pl._all():
+		if z.has("foe") and (z.what == but or z.part != "body") or not (z.has("foe") or z.what is String): continue
+		var e: Vector2 = Vector2(clampf(c.x, z.r.position.x, z.r.end.x), clampf(c.y, z.r.position.y, z.r.end.y)); if e.distance_to(c) > r: continue
+		n += 1; var d := Vector2(signf(e.x - c.x + 0.001) * 0.6, 1.0).normalized()
+		if z.has("foe"): w.puppets.struck(z.what, o, d, e, "body")
+		else: pl.strike.call(z.what, o, d, e)
+	return n
+
+# ------------------------------------------------------------------ the needle
+func _sew() -> void:
+	var r: Rect2 = pl.body().grow(0.35).merge(Rect2(pl.prev - Vector2(T.HX, T.HY), Vector2(T.HX, T.HY) * 2))
+	for z in pl._all():
+		if sewn.size() >= W.stitches: return
+		var foe: bool = z.has("foe"); if not foe and not z.what is String or foe and z.part != "body" or not z.r.intersects(r): continue
+		var key = z.what if foe else "beast"; if sewn.any(func(s): return typeof(s.key) == typeof(key) and s.key == key): continue
+		sewn.append({"what": z.what, "key": key, "foe": foe, "p": pl._near(z.r), "t": 0.0}); sewn_t = 0.0; pl.free_dash = true; w.emit("stitch", {"p": pl._near(z.r), "n": sewn.size()})
+func ripe() -> bool: return on() and not sewn.is_empty() and sewn_t < W.ripe
+func side() -> float: return signf(sewn.reduce(func(x, s): return x + where(s).x, 0.0) / sewn.size() - pl.p.x + 0.001)
+## where a stitch is now
+func where(s: Dictionary) -> Vector2:
+	if s.foe: return s.what.p
+	for z in pl._all(): if z.what is String and z.what == s.what: return pl._near(z.r)
+	return s.p
+func pull() -> void:
+	var all := sewn.duplicate(); sewn.clear(); sewn_t = 9.0; var d := Vector2(pl.hit_dir.x, 0); var k: float = 1.0 + 0.25 * (all.size() - 1); var i := 0; w.emit("draw", {"p": pl.p, "n": all.size(), "at": all.map(func(s): return where(s))})
+	for s in all:
+		var o := blow("draw", K.A.draw.dmg * k, K.A.draw.stg * k, "push", true, K.A.draw.stop * K.F)
+		if not s.foe: pl.strike.call(s.what, o, d, where(s)); continue
+		var z = s.what; if not z.up(): continue
+		if z.kind == "shield" and z.st in ["wait", "tell", "bash"]: z.st = "open"; z.t = 0.0      # the thread went round it
+		w.puppets.struck(z, o, -d, z.p, "body"); if not z.up() or z.kind == "hang": continue
+		z.st = "pulled"; z.t = 0.0; z.pull_a = z.p; z.pull_b = Vector2(pl.p.x + d.x * (1.6 + 0.4 * i), z.p.y); i += 1
+	if all.size() > 1: pl.feat("draw")
+	pl.hit_done = true; pl._feed("draw")
+
+# ------------------------------------------------------------------ the reel
+## where it is: out and back, or round him. Seen and felt in the same place
+func spool() -> Vector2:
+	var u: float = clampf((pl.hit_t - pl._up()) / (K.A[pl.id].f[1] * K.F), 0, 1)
+	if pl.id == "world": var a: float = PI * 0.5 - pl.face * (u * TAU * 2.0 + 0.4); return pl.p + Vector2(cos(a), sin(a)) * 2.7 * smoothstep(0.0, 0.12, u)
+	var far: float = sin(PI * pow(u, 0.8)) * (K.A.yoyo.reach - 0.8); return pl.p + pl.hit_dir * far
+## the second hit: on its way back, on its second round
+func again() -> void:
+	var u: float = (pl.hit_t - pl._up()) / (K.A[pl.id].f[1] * K.F); if back or u < 0.42 or u > 1.0: return
+	back = true; pl.struck.clear(); w.emit("reel_back", {"p": spool()})
+func began(k: String) -> void:
+	back = false
+	if mate and K.A.has(k) and k not in ["break", "grapple", "sling"]: echoes.append([k, (K.A[k].f[0] + 1.0) * K.F + W.late, pl.hit_dir])
+## he comes down on it
+func falls() -> bool: return pl.id == "meteor" and pl.hit_t > pl._up() and pl.hit_t < pl._up() + K.A.meteor.f[1] * K.F
+func landed() -> void:
+	var o := blow("meteor", K.A.meteor.dmg * lerpf(0.8, 1.2, clampf((pl.high - pl.p.y) / 8.0, 0, 1)), K.A.meteor.stg, "pop", true, K.A.meteor.stop * K.F); var at_: Vector2 = pl.p - Vector2(0, T.HY); w.emit("meteor", {"p": at_, "n": 0}); var n := shock(at_ + Vector2(0, 0.6), W.shock, o)
+	pl.hit_t = pl._up() + K.A.meteor.f[1] * K.F + 0.001; pl.hit_done = n > 0; if n > 0: pl._feed("meteor"); pl.dash_ok = true
+
+# ------------------------------------------------------------------ which blow
+func gap(far: float, d: float) -> float:      # m to the nearest in front of him on his height, INF = nobody
+	var best := INF
+	for z in pl._all():
+		if not (z.has("foe") or z.what is String) or z.get("part", "") == "rope": continue
+		var e: Vector2 = pl._near(z.r); var x: float = (e.x - pl.p.x) * d; if x > -0.2 and x < far and absf(e.y - pl.p.y) < 1.3 and x < best and not w.blocked(pl.p, e): best = x
+	return best
+func kick_at(st: Vector2) -> bool:
+	if not on() or absf(pl.v.x) < W.run or st.x * pl.v.x <= 0.0: return false
+	var g := gap(W.drive[1], signf(pl.v.x)); return g > W.drive[0] and g < W.drive[1]
+## on the thread: will he meet somebody small?
+func ahead() -> bool:
+	if not on() or pl.a == null or pl.a.boss or (pl.v - pl.a.v).length() < 7.0: return false
+	for z in _foes():
+		if not z.up() or z.st in ["come", "snared"]: continue
+		var d: Vector2 = z.p - pl.p; if d.length() < 2.2 or d.length() < W.ahead and d.normalized().dot(pl.v.normalized()) > 0.55: return true
+	return false
+
+# ------------------------------------------------------------------ whose string is his
+func _mate(dt: float) -> void:
+	if mate == null: return
+	if mate.st != "mate" or mate.done: mate = null; return
+	mate_t -= dt; if mate_t <= 0 or not on(): mate.st = "limp"; mate.t = 0.0; mate.v = Vector2.ZERO; w.emit("mate_gone", {"p": mate.p, "why": "time"}); mate = null; return
+	var to := Vector2(pl.p.x - pl.face * W.beside, pl.p.y + w.puppets.HALF.y - T.HY); if not echoes.is_empty(): to.x = pl.p.x + echoes[0][2].x * 1.9
+	var d: Vector2 = to - mate.p; mate.v = d * 9.0; mate.p += d * (1.0 - exp(-9.0 * dt)); mate.face = pl.face; mate.t += dt; mate.act_t += dt
+	for e in echoes: e[1] -= dt
+	while not echoes.is_empty() and echoes[0][1] <= 0: var e: Array = echoes.pop_front(); _echo(e[0], e[2])
+func _echo(k: String, d: Vector2) -> void:
+	var a: Dictionary = K.A[k]; mate.act = k; mate.act_t = 0.0; w.emit("mate_swing", {"p": mate.p, "d": d, "id": k}); var n := 0
+	for z in pl._all():
+		if not (z.has("foe") or z.what is String) or z.get("part", "") == "rope" and z.has("foe") or n >= 3: continue
+		var e := Vector2(clampf(mate.p.x, z.r.position.x, z.r.end.x), clampf(mate.p.y, z.r.position.y, z.r.end.y)); if e.distance_to(mate.p) > W.arm: continue
+		n += 1; var o := blow("mate", a.dmg * (W.echo if z.has("foe") else W.echo_king), a.stg * W.echo_king, a.get("react", K.REACT.get(k, "push")), false, 0.02); o.mate = true
+		if z.has("foe"): w.puppets.struck(z.what, o, d, e, "body")
+		else: pl.strike.call(z.what, o, d, e)
+## the blow that was meant for him
+func save() -> bool:
+	if mate == null: return false
+	var z = mate; mate = null; echoes.clear(); z.p = pl.p + Vector2(0, 0.2); z.st = "limp"; z.t = 0.0; z.v = Vector2(-pl.face * 5.0, 9.0); pl.safe = maxf(pl.safe, 0.8); w.emit("mate_gone", {"p": z.p, "why": "saved"}); return true

@@ -45,6 +45,49 @@ func _run(i: Dictionary) -> void:
 		i.thread = true; var n: Vector2 = p - pl.a.p; if pl.v.length() < 1.5: slackt += T.DT; if slackt > (0.4 if pl.a.p.x > 60 else 0.8): slackt = 0; i.dash = true      # hangs against a wall: slingshot up
 		if n.x > 0 and atan2(n.x, -n.y) > 0.72 and pl.v.x > 2: i.thread = false
 	elif not pl.ground and pl.aim and pl.aim.p.x > p.x - 1.0 and pl.v.y < 6 and (w.floor_under(p.x + 3.0, p.y) < p.y - 7 or p.y < pl.stood - 0.5): i.thread = true
+## 4.0: what he does with them, one after the other: thrown, over the shoulder, reeled in, up with him or his string taken, sewn up, the reel, low, and the plain chain in between
+const TRICKS := ["hurl", "chain", "slam", "yoyo", "up", "sew", "chain", "reel_in", "trip", "world", "hurl", "meteor"]; var trick := ""; var trick_n := 0; var trick_t := 0.0; var used_t := 0.0
+func _trick(i: Dictionary, q) -> bool:
+	var p: Vector2 = pl.p; var wv = pl.wv; trick_t += T.DT; used_t += T.DT
+	if wv.q:
+		i.thread = true; var far := signf(wv.q.p.x - p.x); var to = _other(wv.q); var aim_ := far if to == null else signf(to.x - p.x); i.x = aim_
+		match trick:
+			"slam": if wv.t > 0.35 and not last.get("hit", false): i.hit = true
+			"reel_in": if wv.t > 0.35 and not last.get("dash", false): i.dash = true
+			"up": if wv.t > (0.3 if wv.q.hp <= float(w.puppets.life(wv.q.kind)) * wv.W.weak else 0.6) and not last.get("jump", false): i.jump = true
+			_: i.thread = wv.t < 0.85; if to and absf(to.y - p.y) > 1.5: i.y = clampf((to.y - p.y) / 6.0, -1, 1)
+		return true
+	if trick == "" or trick_t > 2.6: trick = TRICKS[trick_n % TRICKS.size()]; trick_n += 1; trick_t = 0.0; winding = 0.0
+	if w.puppets.list.any(func(z): return z.st in ["cut", "fall"] or z.st == "tell" and z.t > react) and winding <= 0: return false      # first what comes
+	var d: float = q.p.x - p.x; if absf(q.p.y - p.y) > 2.6 or q.kind in ["hang", "shield"] and trick != "sew": return false
+	match trick:
+		"hurl", "slam", "reel_in", "up":
+			if pl.prey and pl.tbuf <= 0 and not last.get("thread", false): i.thread = true
+			i.x = signf(d) if absf(d) > 2.6 else 0.0; return true
+		"yoyo", "world":
+			if absf(d) > 5.5 and winding <= 0: i.x = signf(d); return true
+			winding += T.DT; i.hit = winding < K.HOLD + (K.FULL + 0.05 if trick == "yoyo" else 0.2); i.x = signf(d) * 0.4 if pl.ground else 0.0; i.y = 1.0 if trick == "world" else 0.0; if not i.hit: _done()
+			return true
+		"meteor":
+			if pl.ground and cd <= 0 and winding <= 0: hop = 0.34; cd = 0.6; return true
+			if winding > 0 or not pl.ground: winding += T.DT; i.hit = winding < K.HOLD + 0.12; i.y = -1.0; i.x = signf(d) if absf(d) > 0.8 else 0.0; if not i.hit: _done()
+			return true
+		"trip":
+			if absf(d) > 2.4: i.x = signf(d); return true
+			if pl.hit_t < 0: i.y = -1.0; i.x = signf(d) * 0.4; i.hit = not last.get("hit", false); if i.hit: _done()
+			return true
+		"sew":
+			if not wv.sewn.is_empty(): i.hit = wv.ripe() and pl.dash_t <= 0 and not last.get("hit", false); return true
+			if absf(d) > 4.2: i.x = signf(d)
+			else: i.x = signf(d); i.dash = pl.dash_ok and pl.dash_cd <= 0 and not last.get("dash", false)
+			return true
+	return false
+func _done() -> void: trick = ""; winding = 0.0
+## whom he throws him at: the king when he is there, else another one
+func _other(z):
+	if b and b.on and b.hp > 0: return b.cur.p + Vector2(0, 1.0)
+	var best = null; for o in w.puppets.alive(): if o != z and o.st != "come" and absf(o.p.x - pl.p.x) < 14.0 and (best == null or absf(o.p.x - pl.p.x) < absf(best.x - pl.p.x)): best = o.p
+	return best
 ## one of the king's small puppets is near: out of what comes, then at it. react late like for everything else
 var pup_t := 0.0; var pup_st := ""
 func _meet(i: Dictionary, far: float) -> bool:
@@ -53,6 +96,7 @@ func _meet(i: Dictionary, far: float) -> bool:
 	if pl.a:
 		if b and b.on and absf(q.p.x - p.x) < 7.0 and not w.puppets.busy(): i.x = signf(q.p.x - p.x); return true      # down to them
 		return false
+	if pl.wv.on() and style != "ground" and _trick(i, q): return true
 	for z in w.puppets.list: if z.st in ["tell", "cut", "fall"]: q = z
 	var key := "%d%s" % [q.id, q.st]; pup_t = pup_t + T.DT if key == pup_st else 0.0; pup_st = key; var d: float = q.p.x - p.x; var seen_: bool = pup_t > react; i.x = 0.0
 	if q.kind == "drop" and q.st in ["tell", "fall"] and seen_:
