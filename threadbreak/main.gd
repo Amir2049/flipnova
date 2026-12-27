@@ -50,7 +50,7 @@ func _ready() -> void:
 	cam.fov = 36; cam.far = 160; cam.near = 0.5; add_child(cam); cam.make_current(); sfx = Sfx.new(); add_child(sfx); var layer := CanvasLayer.new(); add_child(layer); hud = Hud.new(); hud.m = self; layer.add_child(hud); menu = Menu.new(); menu.m = self; layer.add_child(menu)
 	if args.has("--touch"): hud.touch = true
 	if args.has("--debug"): dbg = Look.new(); dbg.m = self; layer.add_child(dbg)
-	perf = int(_arg("--perf=", "0")); if args.has("--watch"): watch = load("res://tests/watch.gd").new(); watch.m = self
+	state_at = float(_arg("--state=", "0")); perf = int(_arg("--perf=", "0")); if args.has("--watch"): watch = load("res://tests/watch.gd").new(); watch.m = self
 	settle(); dress(); Engine.max_fps = 0; var web := ""
 	if OS.has_feature("web"): web = str(JavaScriptBridge.eval("(new URLSearchParams(location.search).get('room')||'')+','+(new URLSearchParams(location.search).get('net')||'')", true)); if only_net == "": only_net = web.get_slice(",", 1)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('bot')||''", true)) != "": test_bot = true
@@ -137,7 +137,7 @@ func restart() -> void:
 	if kind == "beast": beast_now(from)
 	else: solo(prefs.level if not close_k else "easy", close_k)
 ## PRACTICE: he can be hit but not lost. Such a fight leaves no best time, and the end says so
-var eased := false
+var eased := false; var state_at := 0.0      # --state=20 : says where everybody is at that second of the fight and goes (tests/fps.sh)
 func practice(on: bool) -> void: pl.numb = on; if on: eased = true; pl.hearts = T.HEARTS
 func leave() -> void:
 	if kind == "beast" and mode == "play": keep_tally()
@@ -275,6 +275,7 @@ func _process(real: float) -> void:
 	else: curtain = maxf(0, curtain - real * 4.0)
 	if room: _online(net_dt)
 	if place == null: return
+	if state_at > 0 and clock >= state_at: print("state at %.2f s of the clock: he %.2f %.2f  beast %.2f life %.1f balance %.1f  hearts %d  flow %d" % [clock, pl.p.x, pl.p.y, boss.x, boss.hp, boss.stg, pl.hearts, pl.flow]); get_tree().quit(); set_process(false); return
 	var dt := real
 	if paused: dt = 0.0
 	elif stop > 0: stop -= real; dt = 0.0
