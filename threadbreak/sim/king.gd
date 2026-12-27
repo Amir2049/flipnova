@@ -65,6 +65,8 @@ func n(k: String) -> float:
 	var q = N.get(k, 1.0); var f := float(q[phase]) if q is Array else float(q); return f * float(ANGRY[k.get_slice("_", 0)][grade]) if grade > 0 and ANGRY.has(k.get_slice("_", 0)) else f
 ## HE COMES BACK: whoever has cut him down meets him again, quicker, and with one more idea each time.  II: every hand can fall twice and the floor shakes from the first rope on.  III: after one hand the other one sweeps back
 const ANGRY := {"tell": [1.0, 0.87, 0.78], "think": [1.0, 0.8, 0.6], "stuck": [1.0, 0.92, 0.85], "bolt": [1.0, 1.1, 1.2]}
+## a rope that hangs free gives way to the blade, a rope that is taut (his hand lies there) does not. This is what makes waiting for his mistake better than hammering: with 1.2 loops of buttons with closed eyes cut him down in 17 of 28 fights (docs/2026-12-27-king.md)
+const HANGS := [0.6, 0.35, 0.25]; const TAUT := 2.0
 var grade := 0; var back_ := false      # back_: this sweep is the answer to the other one
 func pairs() -> bool: return phase == 1 or grade > 0 and phase == 0
 func body() -> Rect2: return cur.rect()
@@ -95,7 +97,7 @@ func struck(what, o: Dictionary, dir: Vector2, at: Vector2) -> void:
 		if o.fresh: _send_back(what)
 		else: bolts.erase(what); w.emit("fizz", {"p": what.p})
 		return
-	var l: Limb = limbs[int(what.right(1))]; var rope: bool = what.begins_with("rope"); var d: float = o.dmg * (K.OPEN if open() else K.WEAK) if rope else o.dmg * N.body
+	var l: Limb = limbs[int(what.right(1))]; var rope: bool = what.begins_with("rope"); var d: float = o.dmg * (TAUT if open() else float(HANGS[grade])) if rope else o.dmg * N.body
 	if not rope: w.emit("clank", {"p": at, "d": dir, "dmg": d}); hitby["body"] = hitby.get("body", 0.0) + d; l.hp = maxf(1.0, l.hp - d); _sum(); shove(o.stg); return      # the hand itself: it shakes him, the rope hardly feels it
 	damage(l, minf(d, o.most), o.id, at, o.heavy or open(), dir, o); if hp > 0 and on: shove(o.stg * 0.45)
 func damage(l: Limb, d: float, why: String, at: Vector2, heavy: bool, dir: Vector2, o: Dictionary) -> void:

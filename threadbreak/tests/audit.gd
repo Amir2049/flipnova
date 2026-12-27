@@ -2,6 +2,7 @@ extends SceneTree
 # THE CRITIC: tries to break the fight instead of proving that it works.   godot --headless --path . -s tests/audit.gd -- PART ...
 #   one N        players who know how to move but use ONE blow only                          loops SECONDS SEED   blind loops of buttons, bred for damage: does a trick win?
 #   depth N LATE what the time of a fight is made of, for each way to fight                   hands   presses: how soon, how many are lost, how many blows in the air
+# KING=1 (2, 3) in front of it: against the puppet king
 #   without N    the same player with one thing taken away: is it missed?
 const T := preload("res://sim/tune.gd"); const K := preload("res://sim/attacks.gd")
 const World := preload("res://sim/world.gd"); const Player := preload("res://sim/player.gd"); const Boss := preload("res://sim/boss.gd"); const Pilot := preload("res://sim/pilot.gd")
@@ -15,7 +16,8 @@ func _init() -> void:
 	quit()
 func none() -> Dictionary: return {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash": false, "dash_p": false, "hit": false, "hit_p": false}
 func fight(seed_: int) -> Array:
-	var w := World.new(); w.build(); var p := Player.new(); p.w = w; var b := Boss.new(); b.setup(w, p, seed_); p.spawn(Vector2(177, 4)); for z in OS.get_environment("OFF").split(",", false): w.off[z] = true
+	var w := World.new(); w.king = OS.has_environment("KING"); w.build(); var p := Player.new(); p.w = w; var b = preload("res://sim/king.gd").new() if w.king else Boss.new(); b.setup(w, p, seed_); if w.king: w.again(w.hall()); b.grade = int(OS.get_environment("KING")) - 1
+	p.spawn(Vector2(177, 4)); for z in OS.get_environment("OFF").split(",", false): w.off[z] = true
 	return [w, p, b]
 func edges(i: Dictionary, last: Dictionary) -> Dictionary:
 	for k in ["jump", "thread", "dash", "hit"]: i[k + "_p"] = i[k] and not last.get(k, false)
