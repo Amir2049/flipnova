@@ -178,7 +178,7 @@ func skip() -> bool:
 	intro = 0.0; hud.word_t = 9.0; place.road.seen_t = -1.0; sfx.play("go", -4); return true
 func match_over() -> bool: return score.max() >= NEED or close_k
 func online() -> bool: return room != null and met
-const ARTS := ["IRON", "PAPER", "SHADOW", "COMIC", "PAINT"]
+const ARTS := ["IRON", "PAPER", "SHADOW", "COMIC", "PAINT", "CINEMATIC"]
 ## another drawing, at once: the same place is built again and he stands at the last lamp
 func relook() -> void:
 	prefs.art = (prefs.art + 1) % ARTS.size(); prefs.write(); if kind != "beast": return
@@ -548,6 +548,7 @@ func _event(e: Dictionary) -> void:
 	if mode == "play" and kind == "beast": tally.take(e)
 	var p: Vector2 = e.get("p", pl.p); var feet := pl.p - Vector2(0, T.HY); var tone := Yarn.tone(pl.flow)
 	if shot_dir != "": for q in [e.type, e.type + "_" + str(e.get("k", ""))]: if q in whens: print("when ", q, " %.2f" % (frames / 60.0)); whens[q] -= 1; shots[frames / 60.0 + float(_arg("--lag=", "0.12"))] = true; if whens[q] <= 0: whens.erase(q)
+	if art: art.event(e)
 	if court and court.event(e): return
 	match e.type:
 		"jump": _learn("jump"); sfx.play("jump", -10); weaver.squash = -0.22; bits.dust(feet, 4, 2.0, 0.5)
@@ -877,7 +878,7 @@ func _show(real: float, dt: float, f: float) -> void:
 var _out := []
 func _all_out() -> void:
 	var at := cam.position
-	for r in [beast, pups, wrists, signs, back_, ghosts, weaver, cords, thread, marks, bits, works]:
+	for r in [beast, pups, wrists, signs, back_, ghosts, weaver, cords, thread, marks, bits, works, art.cine if art else null]:
 		if r == null: continue
 		var all: Array = r.find_children("*", "MeshInstance3D", true, false); if r is MeshInstance3D: all.append(r)
 		for n in all:      # signs, blade, threads: nothing is in them yet, one small corner far behind
