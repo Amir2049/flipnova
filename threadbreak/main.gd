@@ -15,7 +15,7 @@ const HINT := {      # what, keys (%s: his own), thumbs, pad. A hint goes when h
 	"again": ["CATCH THE NEXT ONE IN THE AIR", "hold, let go, hold", "hold, let go, hold", "hold, let go, hold"], "zip": ["THREAD, THEN DASH: SLINGSHOT", "hold %thread, press %dash", "hold the big one, press the double arrow", "hold R2, press B / circle"], "break": ["SPEED BREAKS THINGS", "%dash: dash", "the double arrow", "B / circle: dash"],
 	"p_hit": ["A PUPPET: HIT IT", "%hit or left mouse", "the blade", "X / square"], "p_star": ["HIT ON THE GOLD STAR, OR JUMP", "%hit or %jump", "the blade, or the arrow", "X / square, or A / cross"], "p_red": ["OUT OF THE RED", "run, or %dash", "run, or the double arrow", "run, or B / circle"], "p_string": ["FROM ABOVE: CUT ITS STRING", "%jump, then %hit", "the arrow, then the blade", "A / cross, then X / square"], "p_king": ["KNOCK THEM INTO HIM", "%hit until it flies", "the blade until it flies", "X / square until it flies"], "easier": ["TOO HARD? CHOOSE CALM", "ESC, then HOW HARD", "the two lines on top, then HOW HARD", "START, then HOW HARD"],
 	"signal": ["JUMP ON THE TRAIN", "%jump", "the arrow", "A / cross"], "press": ["IT HITS, IT RISES: THEN GO", "wait for the red line to go out", "wait for the red line to go out", "wait for the red line to go out"], "wheel": ["RIDE THE WHEEL UP, JUMP TO THE NEXT", "%jump", "the arrow", "A / cross"],
-	"cart": ["TAKE THE OPEN GLOVE: IT CARRIES YOU", "hold %thread, let go where you point", "hold the big button, let go where you point", "hold R2, let go where you point"], "relay": ["HIT ONE THAT HANGS: IT GIVES THE DASH BACK", "%hit in the air, or %thread on its ring", "the blade in the air, or the big button", "X / square in the air, or R2"], "wrist": ["HIS HAND SWEEPS: TAKE HIS WRIST", "%thread when it opens, or stay low", "the big button when it opens, or stay low", "R2 when it opens, or stay low"],
+	"cart": ["TAKE THE OPEN GLOVE: IT CARRIES YOU", "hold %thread, let go where you point", "hold the big button, let go where you point", "hold R2, let go where you point"], "relay": ["HIT IT: YOUR DASH COMES BACK", "%hit in the air, or %thread on its ring", "the blade in the air, or the big button", "X / square in the air, or R2"], "wrist": ["HIS HAND SWEEPS: TAKE HIS WRIST", "%thread when it opens, or stay low", "the big button when it opens, or stay low", "R2 when it opens, or stay low"],
 	"rail": ["LAND ON THE ROPE: IT CARRIES YOU", "%jump from the top step", "the arrow from the top step", "A / cross from the top step"], "shield": ["NOT FROM THE FRONT: GET BEHIND IT", "%jump over it, then %hit", "the arrow over it, then the blade", "A / cross over it, then X / square"], "drum": ["HIT THE WINCH: THE LIFT IS YOURS", "%hit, then stand on it", "the blade, then stand on it", "X / square, then stand on it"],
 	"grab": ["THREAD ON YOUR RIVAL: FLY PAST", "%thread", "the big button", "R2"],
 	"boss": ["GET BEHIND IT OR ABOVE IT, AND HIT", "%hit or left mouse", "the blade", "X / square"], "wall": ["IT CRASHED: NOW!", "%hit or left mouse", "the blade", "X / square"], "burn": ["THE FLOOR BURNS: STAY ON THE THREAD", "", "", ""],
@@ -107,7 +107,7 @@ func stage_beast() -> void:
 	pilot.w = w; pilot.pl = pl; pilot.b = boss; pilot.rings = not args.has("--low"); pilot.style = _arg("--style=", "mix"); pilot.react = float(_arg("--late=", str(pilot.react))); place = Place.new(); add_child(place); place.build(w); beast = Beast.new() if STAMPEDE else KingView.new(); add_child(beast); beast.setup(place); signs = Signs.new(); add_child(signs); signs.build(beast.Kit.new(), beast.mats.brass); cords = Cords.new(); add_child(cords); cords.beast = beast; cords.build(w, place, beast.Kit.new()); works = Works.new(); add_child(works); works.build(w, place, beast.Kit.new()); _marks(); _soft(); rival.visible = false; yarn2.visible = false
 	if court: pups = Pups.new(); add_child(pups); pups.setup(place, beast.mats); pups.warm()
 	back_ = Backstage.new(); add_child(back_); back_.build(w, place); wrists = WristV.new(); add_child(wrists)
-	_ease_on(); warm_n = 5; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
+	_ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
 func stage_race(track: int, lv: String, far: bool) -> void:
 	_clear(); kind = "race"; race = Race.new(); race.setup(track, lv, far); w = race.lanes[0].w; pl = race.lanes[0].pl; place = Place.new(); add_child(place); place.build(w, absi(track) % 4 if track >= 0 else 0); _marks(); _soft(); rival.visible = true; yarn2.visible = true; beep = 9; told = false; next_t = 0
 	friend = Friend.new() if far else null
@@ -325,7 +325,7 @@ func _process(real: float) -> void:
 	frames += 1
 	if after.is_valid():
 		curtain = minf(1, curtain + real * 7.0); if curtain >= 1: var c := after; after = Callable(); c.call(); real = 0.0
-	elif warm_n > 0: warm_n -= 1
+	elif warm_n > 0: warm_n -= 1; _all_back()
 	else: curtain = maxf(0, curtain - real * 4.0)
 	if room: _online(net_dt)
 	if place == null: return
@@ -856,11 +856,30 @@ func _show(real: float, dt: float, f: float) -> void:
 	cp.x = lerpf(cp.x, to.x, k); cp.y = lerpf(cp.y, to.y, 1 - exp(-real * 5.0) if not paused else 0.0); cp.z = lerpf(cp.z, to.z, 1 - exp(-real * 2.6)); trauma = maxf(0, trauma - real * 1.9); push = push.lerp(Vector2.ZERO, 1 - exp(-13 * real)); var amp: float = prefs.shake / 8.0 * (0.3 if mode == "title" else 1.0); var s := trauma * trauma * 0.5 * amp; var tt := started * 31
 	cam.position = cp + Vector3(sin(tt * 1.1) * s + push.x * amp, cos(tt * 1.37) * s + push.y * amp, 0); cam.rotation = Vector3(-0.035, 0, sin(tt * 0.9) * s * 0.018)
 	if warm_n > 0:      # everything is drawn once behind the curtain, so that nothing stands still later
-		var n := 5 - warm_n; var hx: float = w.ARENA.position.x + 24; var c := Vector2(hx, 10) if kind == "beast" else pl.p; if kind == "beast": cam.position = Vector3([hx, -560, hx + 18, 60, -150][clampi(n, 0, 4)], [12, -34, 12, -48, -56][clampi(n, 0, 4)], 34)
+		var n := 8 - warm_n; var hx: float = w.ARENA.position.x + 24; var c := Vector2(hx, 10) if kind == "beast" else pl.p; if kind == "beast": cam.position = Vector3([hx, -560, hx + 18, 60, -150, 165, 262, 395][clampi(n, 0, 7)], [12, -34, 12, -48, -56, 10, 11, 14][clampi(n, 0, 7)], 34)
+		if kind == "beast": c = Vector2(cam.position.x, cam.position.y - 2.0)      # and lit once by a blow: a lamp that goes on needs its own programs for all that stands around it
 		bits.sparks(c, Vector2.UP, 3, 4); bits.dust(c, 2, 2, 1); bits.bits(c, 2, 3); bits.ring(c, 2); bits.flash(c, 2); marks.light(c, Color.WHITE, 0.5); marks.debris(c, 1, 3)
 		if kind == "beast" and warm_n == 1: marks.clear()
+		if kind == "beast": _all_out()
 	if zoom > 0: cam.position = Vector3(boss.x, boss.y + 2.4, zoom) if look == "beast" else Vector3(at.x, at.y + 0.2, zoom)
 
+## behind the curtain everybody comes out once: a body that is drawn for the first time while he plays stops the picture (the king 0.8 s, a puppet 0.5 s on this processor)
+var _out := []
+func _all_out() -> void:
+	var at := cam.position
+	for r in [beast, pups, wrists, signs, back_, ghosts, weaver, cords, thread, marks, bits, works]:
+		if r == null: continue
+		var all: Array = r.find_children("*", "MeshInstance3D", true, false); if r is MeshInstance3D: all.append(r)
+		for n in all:      # signs, blade, threads: nothing is in them yet, one small corner far behind
+			if n.mesh is ImmediateMesh and n.mesh.get_surface_count() == 0: n.mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES); for q in [Vector3(0, 0, -20), Vector3(0.1, 0, -20), Vector3(0, 0.1, -20)]: n.mesh.surface_set_color(Color(0, 0, 0, 0.01)); n.mesh.surface_set_uv(Vector2.ZERO); n.mesh.surface_add_vertex(Vector3(at.x, at.y, 0) - n.global_position + q)
+			if n.mesh is ImmediateMesh and n.mesh.get_surface_count() == 0: n.mesh.surface_end()
+		for n in r.find_children("*", "Node3D", true, false): if not n.visible: _out.append(n); n.visible = true
+	if court and beast.chest: beast.position = Vector3(at.x - beast.chest.position.x, at.y - 3.0 - beast.chest.position.y, 0)
+	if pups: pups.position = Vector3(at.x + 646.0, at.y + 26.0, 3)
+func _all_back() -> void:
+	for n in _out: if is_instance_valid(n): n.visible = false
+	_out.clear(); if beast and court: beast.position = Vector3.ZERO
+	if pups: pups.position = Vector3.ZERO
 ## what the picture costs, from all to little: [points, soft light, smoothing of edges, shadow map (0 = none)]
 const COST := [[1.0, true, Viewport.MSAA_4X, 4096], [1.0, true, Viewport.MSAA_2X, 2048], [0.8, true, Viewport.MSAA_2X, 2048], [0.75, false, Viewport.MSAA_DISABLED, 1024], [0.6, false, Viewport.MSAA_DISABLED, 1024], [0.55, false, Viewport.MSAA_DISABLED, 0]]
 func dress() -> void: level = [2 if hud_big() else 1, 5, 3, 1, 0][prefs.look]; slow_t = 0; _paint()

@@ -43,7 +43,10 @@ func setup(world, player, seed_ := 7) -> void:
 	cur = limbs[1]; horn = cur.ring; top = cur.top; pl.targets = Callable(self, "targets"); pl.strike = Callable(self, "struck"); pl.on_guard = Callable(self, "guarded"); pl.on_steal = Callable(self, "robbed"); w.ties.b = self; parts.b = self; parts.w = w; reset()
 ## ph 0: everything whole. Otherwise he goes on with the ropes he has already cut
 func reset(ph := 0) -> void:
-	st = "sleep"; t = 0; on = false; waves.clear(); bolts.clear(); needles.clear(); fight_t = 0; hitby = {}; stg = 0; stg_t = 9; tough = 0; falls = 0; guards = 0; high_t = 0; hold = 0; again = 0; last = ""; w.trap = {}; w.ties.reset(); w.fires.clear(); w.door(false); w.puppets.clear(); called = 1.0; dry = 0; phase = ph; cx = mid
+	w.trap = {}; w.ties.reset(); w.fires.clear(); w.door(false); w.puppets.clear(); _fresh(ph)
+## only what is his own: on the way (give_back) his small ones and the threads of the player go on
+func _fresh(ph: int) -> void:
+	st = "sleep"; t = 0; on = false; waves.clear(); bolts.clear(); needles.clear(); fight_t = 0; hitby = {}; stg = 0; stg_t = 9; tough = 0; falls = 0; guards = 0; high_t = 0; hold = 0; again = 0; last = ""; called = 1.0; dry = 0; phase = ph; cx = mid
 	for q in strings: q.on = false
 	for l in limbs:
 		if ph == 0: l.cut = false
@@ -77,7 +80,7 @@ func sink(d: float) -> void:
 	if st in ["stuck", "stagger"]: for q in limbs: if q.down or q == cur: q.p.y += d
 func give_back() -> void:
 	if not guest: return
-	guest = false; room = w.ARENA; fy = room.position.y; mid = room.get_center().x; reset(phase)
+	guest = false; room = w.ARENA; fy = room.position.y; mid = room.get_center().x; w.director.done(self); _fresh(phase)
 func alive() -> Array: return limbs.filter(func(l): return not l.cut and (l.i < 2 or phase >= 2))
 func hands() -> Array: return limbs.filter(func(l): return not l.cut and l.i < 2)
 func _sum() -> void: hp = limbs.reduce(func(s, l): return s + l.hp, 0.0)

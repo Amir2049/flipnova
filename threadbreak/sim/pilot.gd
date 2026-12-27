@@ -86,7 +86,7 @@ func _step_up(i: Dictionary, p: Vector2, to: float) -> void:
 		i.x = signf(to - p.x); if pl.ground and cd <= 0 and (w.solid_at(Vector2(p.x + 0.9 * i.x, p.y - 0.3)) or pl.ground_s and pl.ground_s.kind == "thin" and p.x > pl.ground_s.r.end.x - 0.8): hop = 0.34; cd = 0.55
 		return
 	var d: float = best.r.get_center().x - p.x; i.x = signf(d) if absf(d) > 0.4 else 0.0; if pl.ground and absf(d) < best.r.size.x / 2 + 0.6 and cd <= 0: hop = 0.34; cd = 0.55
-func _ride_on(i: Dictionary, on: bool, out: Vector2) -> void: i.thread = on; i.x = 0.0 if on else out.x; i.y = 0.0 if on else out.y
+func _ride_on(i: Dictionary, on: bool, out: Vector2) -> void: i.thread = on; i.x = out.x; i.y = out.y      # he points while he is carried, as a player does: the way out is drawn
 func _behind(i: Dictionary, p: Vector2, u: float) -> bool:
 	var g = w.stage; var feet := p.y - T.HY; var k = w.foe; var a = pl.a
 	if a and a.wrist or a and pl.riding:      # carried: he lets go when the end comes near

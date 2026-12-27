@@ -16,6 +16,18 @@ One idea: a thread. HOLD it to swing, let go on the way up, DASH while holding =
 - Checks: `-s tests/puppets.gd`, `XDG_DATA_HOME=$(mktemp -d) … --fixed-fps 60 -s tests/start.gd -- --steps` (somebody opens it for the first time), `tests/court.gd` takes EASE as last number and says how long there is something to hit.
 - More weapons, a horde, a rage meter were begun and withdrawn by the owner: `docs/aside/2026-12-27-action.patch`. Do not bring them back unasked.
 
+## 3.3: THE ART OF MOTION
+The owner's brief of 2026-12-27. Plan, rulings, results, what is where: `docs/action-progress.md`; read it first.
+- **Everything of the king moved by `Stage.SHIFT` = 310 m**: hall x 482 to 554, silence 432. In between BACKSTAGE (`sim/stage.gd`: `X0` 122, six blocks, `u` = x - 122). Never write a number of the hall: `w.ARENA`, `w.hall()`. With closed eyes 0 % was measured once because a test still stood at x 177.
+- Places: 0..13 as before, 14..19 backstage, 20 silence, 21 hall. `prefs.map` 2 moves old `far`. `HALL` in `main.gd` = "to the king".
+- The open wrist: `W_*` in `sim/tune.gd`, `way_out` in `sim/player.gd`, the same for his hand and for carts (`Anchor.run` = which sweep: what it gives is given once). Two dashes back at most until he stands (`_refund`).
+- **Whoever hurts asks `w.director`** (`sim/director.gd`, two tokens) and gives it back; `w.may()` for the zone. A new blow without it breaks the promise that there is always a place to be.
+- On the way the king is a guest (`lend`, `reach`, `give_back`); `_fresh()` = only his own things, `reset()` = the whole hall. In the hall he pulls the scenery (`w.stage.pull()`): it never hurts.
+- Pictures: `view/stage.gd` (backstage, winches), `view/wrist.gd` (open brackets, closed ring, dotted way out, chevrons of CYCLONE), `view/ghosts.gd` (two silhouettes).
+- SETTINGS, HITS, ZOOM, BUTTONS: `prefs.holds zooms streaks drag spots`; short stops only through `stop` (`_brief` in `main.gd` keeps them from adding up).
+- `_all_out()` in `main.gd` shows every body once behind the curtain, or its first look stops the game (king 0.8 s). A new body in the hall belongs in its list. Measure stutter with `MESA_SHADER_CACHE_DISABLE=true`, otherwise a second run hides it.
+- Checks: `-s tests/motion.gd [-- wrist|director|stage|replay|leaves|…]`, `XDG_DATA_HOME=$(mktemp -d) … --fixed-fps 60 -s tests/thumbs.gd`, `[STUCK=60] -s tests/walk.gd -- LATE RUNS rings|wheels FROM SEED` (rings = high way, wheels = low). `--low` = the pilot takes the low way. `--debug` writes beside each ring why it would win.
+
 ## Rules
 - **The owner's law: always use many fitting skills** (`.claude/skills/` at the root). At the least, by kind of work:
   - moving, jumping, the way: `platformer`, `level-design`, `camera-systems`, `game-feel`

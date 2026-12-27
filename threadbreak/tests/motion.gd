@@ -26,7 +26,7 @@ func carry(q, v: Vector2, s: float, o := {}) -> void:
 func hall(x := 208.0) -> void:
 	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(Vector2(x + w.ARENA.position.x - 172.0, w.ARENA.position.y)); seen = []; b.wake(); run(b.n("roar") + 0.05)
 func _init() -> void:
-	var only := OS.get_cmdline_user_args(); for k in ["wrist", "lost", "king_wrist", "branch", "chain", "relay", "shield", "cyclone", "lift", "director", "stage", "replay"]: if only.is_empty() or k in only: print("-- ", k); call(k)
+	var only := OS.get_cmdline_user_args(); for k in ["wrist", "lost", "king_wrist", "branch", "chain", "relay", "shield", "cyclone", "lift", "director", "stage", "replay", "leaves"]: if only.is_empty() or k in only: print("-- ", k); call(k)
 	print("motion: %d of %d passed" % [n - fails, n]); quit(1 if fails else 0)
 
 func wrist() -> void:
@@ -167,3 +167,7 @@ func replay() -> void:
 				w.events.clear()
 		out.append([str(line), p.p])
 	ok(out.all(func(q): return q[0] == out[0][0] and q[1] == out[0][1]), "thirty seconds of the way: %d things happened, he stands at %.3f, %.3f however often it is drawn" % [out[0][0].split(",").size(), out[0][1].x, out[0][1].y])
+## when the king draws his hand back out of the way, everything that is not his stays: his small ones, the threads the player tied
+func leaves() -> void:
+	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(19); p.spawn(w.checks[19]); p.numb = true; run(4.0, {"x": 1.0}); ok(b.guest, "he reaches in")
+	var z = w.puppets.put("sword", p.p.x + 6.0, w.stage.fall.s.r.end.y, p.p.x - 9, p.p.x + 9); w.trap = {"x": p.p.x - 5.0, "y": 1.0, "t": 60.0}; var n0: int = w.ties.things.size(); b.dismiss(); run(2.0); ok(not b.guest, "he is gone"); ok(z in w.puppets.list, "his puppet is still there"); ok(not w.trap.is_empty(), "the string the player laid is still there"); ok(b.st == "sleep" and b.limbs.all(func(l): return not l.limp) and w.ties.things.size() == n0 and w.director.used() <= 1, "he himself is as before the hall")

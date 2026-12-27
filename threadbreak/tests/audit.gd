@@ -17,7 +17,7 @@ func _init() -> void:
 func none() -> Dictionary: return {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash": false, "dash_p": false, "hit": false, "hit_p": false}
 func fight(seed_: int) -> Array:
 	var w := World.new(); w.king = OS.has_environment("KING"); w.build(); var p := Player.new(); p.w = w; var b = preload("res://sim/king.gd").new() if w.king else Boss.new(); b.setup(w, p, seed_); if w.king: w.again(w.hall()); b.grade = int(OS.get_environment("KING")) - 1
-	p.spawn(Vector2(177, 4)); for z in OS.get_environment("OFF").split(",", false): w.off[z] = true
+	p.spawn(Vector2(w.ARENA.position.x + 5.0, w.ARENA.position.y)); for z in OS.get_environment("OFF").split(",", false): w.off[z] = true
 	return [w, p, b]
 func edges(i: Dictionary, last: Dictionary) -> Dictionary:
 	for k in ["jump", "thread", "dash", "hit"]: i[k + "_p"] = i[k] and not last.get(k, false)

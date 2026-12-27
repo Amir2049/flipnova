@@ -14,7 +14,7 @@ const LIFE := {"sword": 24.0, "drop": 24.0, "hang": 20.0, "shield": 40.0, "hand"
 const TELL := [1.35, 1.0, 0.80]; const REST := [1.5, 1.0, 0.75]      # CALM, FAIR, FIERCE
 ## where they wait on the way: [x from, x to, floor, who]. Each place asks for one thing more than the one before. The fourth of a place comes only when it is FIERCE, the last one stays away when it is CALM
 const WAY := [[-540.0, -522.6, -36.0, [["sword", -527.0]]], [-463.4, -446.6, -36.0, [["drop", -452.0]]], [-401.4, -382.6, -38.6, [["sword", -391.0], ["sword", -386.0]]],
-	[-297.0, -241.0, -44.0, [["sword", -270.0], ["sword", -262.0], ["drop", -256.0], ["sword", -248.0]]], [-43.0, 6.0, -60.0, [["sword", -22.0], ["sword", -14.0], ["drop", -10.0]]]]
+	[-330.0, -298.5, -39.5, [["hang", -312.5, 4.6]]], [-297.0, -241.0, -44.0, [["sword", -270.0], ["sword", -262.0], ["drop", -256.0], ["sword", -248.0]]], [-43.0, 6.0, -60.0, [["sword", -22.0], ["sword", -14.0], ["drop", -10.0]]]]
 ## and behind the stage (from the iron gate on, sim/stage.gd): each of the new ones alone first
 const BEHIND := [[44.0, 65.4, 4.0, [["sword", 58.0]]], [66.0, 86.0, 0.0, [["hang", 76.0, 8.6]]], [234.0, 257.0, 4.0, [["shield", 246.0]]], [258.0, 263.0, 4.0, [["hand", 259.4]]]]
 const FIRST := [134.0, 160.0, 4.0, [["sword", 145.0], ["drop", 153.0]]]      # only for who goes straight to the king and has never met one
