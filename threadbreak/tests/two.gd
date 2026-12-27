@@ -144,9 +144,9 @@ func bow() -> void:
 	ok(Ties.stage(0.2) == 0 and Ties.stage(0.5) == 1 and Ties.stage(0.8) == 2 and Ties.stage(0.95) == 3, "four stages: 0 to 40, 70, 90 % and over")
 
 func chain() -> void:
-	var g := hall(-10); go(g, press()); var t = g[0].ties; for k in 4: t.link("test", Vector2.ZERO)
+	var g := hall(-10); go(g, press()); var t = g[0].ties; for k in ["a", "b", "c", "d"]: t.link(k, Vector2.ZERO)
 	ok(heard(g, "link").map(func(e): return e.n) == [1, 2, 3, 4], "links are counted"); go(g, press(), int(Ties.LINK * 120) + 3); t.link("test", Vector2.ZERO); ok(heard(g, "link")[-1].n == 1, "after %.1f s a new chain begins" % Ties.LINK)
-	g = hall(-10); go(g, press()); for k in 4: g[0].ties.link("test", Vector2.ZERO)
+	g = hall(-10); go(g, press()); for k in ["a", "b", "c", "d"]: g[0].ties.link(k, Vector2.ZERO)
 	ok(g[1].bank == 20, "from the third on it fills the bank (%.0f)" % g[1].bank)
 
 func small() -> void:

@@ -103,7 +103,9 @@ func finishers() -> void:
 	var h2: float = g[2].hp; land(g, 2.7, 1.0, blow("heavy", 24, {"power": 1.0})); ok(h2 - g[2].hp < plain[1] - 30 and heard(g, "finish").size() == 1, "one for each fall")
 	g = fallen(); g[2].parts.wear("wheel_b", Parts.ALL.wheel_b.hp * 0.6, false); land(g, 2.0, 3.0, blow("grapple", 18)); ok(g[2].parts.off("wheel_b") and heard(g, "finish")[0].k == "extract", "EXTRACTION: tears off what is worn most, loose or not")
 	g = fallen(); land(g, 2.0, 3.0, blow("grapple", 18)); ok(heard(g, "part_off").size() == 1, "and something even if nothing is worn")
-	g = hall(0.0); g[2]._shove(200.0); g[1].p = Vector2(195, 9.4); g[1].ground = false; g[1].v = Vector2(0, -4); go(g, press({"y": -1.0, "hit_p": true})); var top := 0.0; for k in 60: go(g, press({"y": -1.0})); top = maxf(top, g[1].v.y)
+	g = hall(0.0); g[2]._shove(200.0); g[1].p = Vector2(195, 9.4); g[1].ground = false; g[1].v = Vector2(0, 0); go(g, press()); for k in 40: go(g, press({"y": -1.0, "hit_p": k == 0})); if heard(g, "boss_hit").size(): break
+	ok(heard(g, "boss_hit").size() == 1 and heard(g, "finish").is_empty() and not g[2].fin, "an ordinary bounce from near is not a last blow: nothing is chosen for him")
+	g = hall(0.0); g[2]._shove(200.0); g[1].p = Vector2(195, 9.4); g[1].high = 15.0; g[1].ground = false; g[1].v = Vector2(0, -4); go(g, press({"y": -1.0, "hit_p": true})); var top := 0.0; for k in 60: go(g, press({"y": -1.0})); top = maxf(top, g[1].v.y)
 	ok(top > 19 and g[1].bank > 40 and heard(g, "finish").size() == 1 and heard(g, "finish")[0].k == "momentum", "MOMENTUM: from above, thrown up at %.0f m/s with %.0f saved" % [top, g[1].bank])
 	g = fallen(); for k in 3: land(g, -2.7, 1.0)
 	ok(heard(g, "finish").is_empty() and g[2].st == "stagger", "ordinary blows stay ordinary, nothing is asked")
@@ -164,8 +166,9 @@ func _free(p) -> void: for k in ["guard", "sling", "steal", "chain", "part"]: p.
 
 func chains() -> void:
 	var g := hall(-10); go(g, press()); var t = g[0].ties; for k in ["tie", "drop", "iron", "fall"]: t.link(k, Vector2(190, 5))
-	var l: Array = t.log; ok(l.size() == 4 and l[0].parent == 0 and l[1].parent == l[0].id and l[3].parent == l[2].id and l.all(func(e): return e.chain == l[0].chain), "every step knows what led to it"); go(g, press(), int(Ties.LINK * 120) + 3); var done := heard(g, "chain_done"); ok(done.size() == 1 and done[0].steps == ["tie", "drop", "iron", "fall"], "at the end it is told once, from first to last")
-	t.link("tie", Vector2.ZERO); ok(t.log[-1].chain != l[0].chain and t.log[-1].parent == 0, "a new one is a new one"); for k in 500: t.link("x", Vector2.ZERO)
+	var l: Array = t.log; t.link("fall", Vector2(190, 5)); ok(t.log.size() == 4 and t.chain == 4, "the same thing twice in a row is not a longer chain")
+	ok(l.size() == 4 and l[0].parent == 0 and l[1].parent == l[0].id and l[3].parent == l[2].id and l.all(func(e): return e.chain == l[0].chain), "every step knows what led to it"); go(g, press(), int(Ties.LINK * 120) + 3); var done := heard(g, "chain_done"); ok(done.size() == 1 and done[0].steps == ["tie", "drop", "iron", "fall"], "at the end it is told once, from first to last")
+	t.link("tie", Vector2.ZERO); ok(t.log[-1].chain != l[0].chain and t.log[-1].parent == 0, "a new one is a new one"); for k in 500: t.link("x" if k % 2 else "y", Vector2.ZERO)
 	ok(t.log.size() <= Ties.MEMORY, "the memory is bounded (%d)" % t.log.size())
 
 func switches() -> void:

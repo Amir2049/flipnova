@@ -125,7 +125,9 @@ func _last_blow(i: Dictionary, k: int) -> void:
 		1: i.thread = pl.a != null or pl.aim != null and pl.aim.boss; i.hit = pl.a != null and pl.a.boss and not last.get("hit", false) and pl.id != "grapple"; if pl.ground and pl.aim == null and gap < 6: i.x = -signf(d)
 		2:
 			if pl.ground: hop = 0.3
-			i.jump = hop > 0; i.x = signf(d) if absf(d) > 0.5 else 0.0; if not pl.ground and absf(d) < b.HW + 0.3 and p.y > b.y + b.H + 0.4: i.y = -1.0; i.hit = not last.get("hit", false)
+			i.jump = hop > 0; i.x = signf(d) if absf(d) > 0.5 else 0.0; if not pl.ground and pl.a == null and pl.fling <= 0 and pl.high < b.y + 8.5 and pl.v.y < 9 and pl.aim and not pl.aim.boss: i.thread = true; i.y = 1.0      # thread and DASH: straight up past the ring
+			elif pl.a: i.thread = true; i.y = 1.0; i.dash = not last.get("dash", false)
+			elif not pl.ground and pl.high - p.y > 1.2 and p.y > b.y + b.H + 0.2: i.y = -1.0; i.hit = pl.high - p.y > K.DIVE - 0.8 and absf(d) < b.HW + 0.4 and p.y < b.y + b.H + 4.0 and not last.get("hit", false)      # and down on it
 ## s until something the blade can meet arrives, as he reckons it from what he saw a moment ago; INF = nothing does
 func _coming(see: Array) -> float:
 	var p: Vector2 = pl.p; var d: float = p.x - b.x; var dist := absf(d)
@@ -156,6 +158,7 @@ func _away(i: Dictionary, see: Array, d: float) -> void:
 func _ground(i: Dictionary, see: Array) -> void:
 	var p: Vector2 = pl.p; var d: float = b.x - p.x; var k: String = see[0]; var gap: float = absf(d) - b.HW; var easy: bool = k in ["crash", "stagger", "reel"]
 	i.x = signf(d) if gap > 1.4 else 0.0
+	if k == "tell_over" and pl.ground and pl.trap_cd <= 0 and w.trap.is_empty() and see[2] > 0.2 and gap > 1.8 and b.in_front(p): i.thread = pl.face == signf(d) and not last.get("thread", false); i.y = -1.0 if i.thread else 0.0; i.x = signf(d) if not i.thread else 0.0; return      # a thread over its way: it trips
 	if k in ["tell_charge", "tell_over"] and gap < 7: i.x = -signf(d) if absf(p.x - w.ARENA.get_center().x) < 14 else 0.0
 	if not w.fires.is_empty(): for f in w.fires: if p.x > f.x0 - 0.8 and p.x < f.x1 + 0.8 and pl.ground: hop = 0.3
 	i.jump = hop > 0

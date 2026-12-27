@@ -8,7 +8,7 @@ const T := preload("res://sim/tune.gd")
 const World := preload("res://sim/world.gd")
 const Player := preload("res://sim/player.gd")
 const K := preload("res://sim/attacks.gd"); const Parts := preload("res://sim/parts.gd")
-const HP := 1700.0
+const HP := 1750.0
 const HW := 2.7
 const H := 3.7
 const N := {
@@ -16,7 +16,7 @@ const N := {
 	"charge": [17.0, 19.0, 21.0], "acc": 46.0, "crash": [1.2, 1.1, 1.0], "wave": [11.0, 12.5, 13.5], "wave_h": 1.0, "bolt": 9.5, "back": 27.0, "bolt_dmg": 22.0, "wall": 30.0, "fire": 2.6, "buck": 0.9, "walk": 3.4,
 	"rage": [9.0, 9.0, 8.0], "calm": 1.1, "blow": 0.6, "crowd": 1.1, "home": [3.2, 2.6, 2.1], "high": 2.2, "lead": 0.45, "bolts": [2, 3, 4], "again_t": 9.0, "tell_shake": [1.15, 1.0, 0.9], "shake_r": 3.9,
 	"tell_gore": [0.72, 0.62, 0.55], "gore": 0.14, "gore_w": 2.3, "gore_h": 4.0, "lunge": 9.0, "tell_tail": [0.70, 0.60, 0.54], "tail": 0.16, "tail_w": 3.3, "tail_h": 1.7, "again": 0.40, "near": 5.4,
-	"full": 100.0, "down": 1.9, "tough": 7.0, "tough_k": 0.35, "steady": 2.5, "calms": 7.0, "reel": 0.85, "crash_stg": 25.0, "guard_stg": 25.0, "bolt_stg": 10.0, "trap_stg": 35.0, "trap_dmg": 8.0, "plate": 0.35,
+	"full": 100.0, "wait": 0.5, "down": 1.9, "tough": 7.0, "tough_k": 0.35, "steady": 2.5, "calms": 7.0, "reel": 0.85, "crash_stg": 25.0, "guard_stg": 25.0, "bolt_stg": 10.0, "trap_stg": 35.0, "trap_dmg": 8.0, "plate": 0.35,
 	# the overdrive charge, from the second phase on: what it takes to be said, how fast, what it costs it to miss, how much its engine can take while it winds up, how often
 	"tell_over": [1.5, 1.45, 1.35], "over": 24.0, "over_acc": 70.0, "over_crash": 1.9, "over_wall": 1.6, "over_stg": 25.0, "choke": 40.0, "over_every": 17.0, "over_first": 5.0,
 	# what it can no longer do without a part
@@ -76,6 +76,8 @@ func wake() -> void: on = true; horn.on = true; w.door(true); _go("roar"); w.emi
 func _go(s: String) -> void: st = s; t = 0.0
 func body() -> Rect2: return Rect2(x - HW, y, HW * 2, H)
 func core() -> Rect2: return Rect2(x - face * 1.3 - 0.9, y + H - 0.3, 1.8, 0.9)
+## how long it lies there. While the last blow has not come it takes a little longer: from the floor up over the ring and down on it needs about 2 s
+func down_for() -> float: return N.down + (N.wait if not fin and w.has("finish") else 0.0)
 func open() -> bool: return st in ["crash", "stagger"]
 func soft() -> bool: return open() or st == "reel"      # nothing protects its front now
 ## in front of the plates and below its brow?
@@ -121,9 +123,9 @@ func struck(what, o: Dictionary, dir: Vector2, at: Vector2) -> void:
 	if o.heavy and st == "tell_bolt": pl.feat("stop"); parts.wear("gun", 45.0, true); _reel("stop"); return      # a heavy blow while it aims: nothing comes out
 	_shove(s)
 	if rage >= temper() and st not in ["tell_shake", "roar", "stagger", "crash", "charge", "reel"]: _tired_of_him()
-## which last blow this is: a heavy one wound up to the end or the slingshot = POWER, THREAD on the horn + HIT = EXTRACTION, DOWN + HIT from above = MOMENTUM. Anything else is an ordinary blow
+## which last blow this is: a heavy one wound up to the end or the slingshot = POWER, THREAD on the horn + HIT = EXTRACTION, DOWN + HIT after a long fall onto it = MOMENTUM. Anything else is an ordinary blow
 func _finish(o: Dictionary) -> String:
-	var k := "power" if o.id == "sling" or o.id in ["heavy", "break"] and o.power > 0.9 else "extract" if o.id == "grapple" and parts.worst() != "" else "momentum" if o.id == "bounce" else ""
+	var k := "power" if o.id == "sling" or o.id in ["heavy", "break"] and o.power > 0.9 else "extract" if o.id == "grapple" and parts.worst() != "" else "momentum" if o.id == "bounce" and o.get("dive", 0.0) >= K.DIVE else ""
 	if k != "": fin = true
 	if k == "momentum": pl.boost = N.boost; pl.save_up(N.boost_bank, "finish")
 	return k
@@ -209,7 +211,7 @@ func tick(dt: float) -> void:
 		"crash": if t > (N.over_crash if over else n("crash")): over = false; face = -face; _go("think")
 		"stagger":
 			vx = move_toward(vx, 0, 30 * dt)
-			if t > N.down: tough = N.tough; _go("tell_shake" if absf(pl.p.x - x) < 5.0 else "think"); w.emit("up", {"p": Vector2(x, y + 2)}); if st == "tell_shake": w.emit("tell", {"k": "shake", "p": Vector2(x, y + H), "face": face, "for": n("tell_shake")})
+			if t > down_for(): tough = N.tough; _go("tell_shake" if absf(pl.p.x - x) < 5.0 else "think"); w.emit("up", {"p": Vector2(x, y + 2)}); if st == "tell_shake": w.emit("tell", {"k": "shake", "p": Vector2(x, y + H), "face": face, "for": n("tell_shake")})
 		"reel": vx = move_toward(vx, 0, 26 * dt); if t > N.reel: _go("think")
 		"tell_gore": vx = move_toward(vx, -face * 0.8, 10 * dt); if t > n("tell_gore"): _go("gore"); vx = face * N.lunge; w.emit("gore", {"p": Vector2(x + face * HW, y + 2), "d": Vector2(face, 0.5)})
 		"gore":

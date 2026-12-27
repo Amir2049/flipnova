@@ -98,6 +98,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	if ground and id != "bounce" or a or line: rise_ok = true; lifts = 0; bounces = 0; free_dash = true
 	if i.thread_p: wish = true      # the button stays held: he catches as soon as there is something to catch
 	if not i.thread: tbuf = 0.0; wish = false
+	high = p.y if ground and id != "bounce" or a != null or line != null else maxf(high, p.y)      # from how high he falls
 	if ground: stood = p.y; stood_on = ground_s if ground_s != null and (ground_s.kind in ["solid", "car"] or w.j and ground_s in w.j.nests) else stood_on
 	var st := Vector2(i.x, i.y); if st.length() > 1.0: st = st.normalized()
 	if stun > 0.0: st = Vector2.ZERO
@@ -431,11 +432,11 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	k *= 1.0 + K.FLOW * flow; var dmg: float = o.dmg * k * lerpf(1.0, K.FULL_DMG, power); var stg: float = o.stg * lerpf(1.0, K.FULL_STG, power) * worn
 	var more := 1.0; if main and (o.has("heavy") or id == "grapple") and bank >= 20: var u := minf(bank, K.SPEND); spend(u); more += K.SPENT * u / K.SPEND      # what he saved goes into it
 	if id == "break": power = 1.0; more = 1.0 + K.BREAK_BANK * bank / 100.0; if bank > 0: spend(bank)
-	strike.call(t.what, {"id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": o.has("heavy"), "power": power, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
+	strike.call(t.what, {"id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": o.has("heavy"), "power": power, "dive": high - p.y, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}, hit_dir, q)
 	if not main: if fresh: _feed("bolt"); feat("bolt")
 	if not main: return
 	if hit_t < 0: return
-	hit_done = true; dash_ok = true; free_dash = true; _feed(o.fam)
+	hit_done = true; dash_ok = true; free_dash = true; high = p.y; _feed(o.fam)
 	match id:
 		"bounce": v.y = T.POGO * maxf(0.6, 1.0 - 0.12 * bounces); v.x *= 0.9; bounces += 1; if boost > 0: v.y = boost; boost = 0; bounces = 0
 		"sling": v = Vector2(-signf(v.x) * 5.0, 14.0); dash_t = 0; if pull > 0.6: feat("sling")
@@ -472,7 +473,7 @@ func _trap() -> bool:
 func _smash(g: World.Solid) -> void: g.on = false; w.emit("smash", {"s": g, "p": p, "v": v})
 
 # ------------------------------------------------------------------ hurt
-var numb := false      # PRACTICE: everything hits him as before, but no knot opens
+var high := 0.0; var numb := false      # PRACTICE: everything hits him as before, but no knot opens
 func hurt(from: Vector2, why: String) -> bool:
 	if safe > 0 or dead: return false
 	if dash_t > 0:

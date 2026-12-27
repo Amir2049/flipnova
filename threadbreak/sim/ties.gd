@@ -93,6 +93,7 @@ func torn(l: Line) -> void:
 	untie(l, "torn"); for e in [l.a, l.b]: if e.thing and e.thing.hang: drop(e.thing)
 ## one thing led to another: tied, torn, fallen, struck ... From the third on it is worth something
 func link(what: String, at: Vector2) -> void:
+	if chain_t > 0 and not log.is_empty() and log[-1].what == what: chain_t = LINK; log[-1].t = w.time; return      # the same thing again keeps it alive, it does not make it longer
 	chain = chain + 1 if chain_t > 0 else 1; chain_t = LINK; best = maxi(best, chain); steps += 1; if chain == 1: chains += 1
 	log.append({"id": steps, "parent": log[-1].id if chain > 1 and not log.is_empty() else 0, "chain": chains, "what": what, "t": w.time, "p": at}); if log.size() > MEMORY: log.pop_front()
 	w.emit("link", {"n": chain, "what": what, "p": at})

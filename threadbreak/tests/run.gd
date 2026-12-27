@@ -136,7 +136,7 @@ func blows() -> void:
 	g = ring(-14); go(g, press({"y": -1.0, "thread": true, "thread_p": true})); ok(not g[0].trap.is_empty() and g[1].a == null, "down + THREAD strings a trap"); g[1].p = Vector2(177, 9); g[2].st = "charge"; g[2].vx = -15; for q in 80: g[2].tick(T.DT); if g[2].st == "reel": break
 	ok(g[2].st == "reel" and g[2].stg > 30, "the beast falls over it (balance %.0f)" % g[2].stg)
 	# balance
-	g = ring(-9); g[2]._shove(99); g[2]._shove(5); ok(g[2].st == "stagger", "at 100 it falls"); go(g, press(), int(g[2].N.down * 120) + 4); g[2].st = "still"; g[2]._shove(50); ok(absf(g[2].stg - 17.5) < 0.1, "when it is up again it is steadier (%.1f of 50)" % g[2].stg)
+	g = ring(-9); g[2]._shove(99); g[2]._shove(5); ok(g[2].st == "stagger", "at 100 it falls"); go(g, press(), int(g[2].down_for() * 120) + 4); g[2].st = "still"; g[2]._shove(50); ok(absf(g[2].stg - 17.5) < 0.1, "when it is up again it is steadier (%.1f of 50)" % g[2].stg)
 	# strength
 	var most := 0.0; for z in KK.A: most = maxf(most, KK.A[z].dmg * KK.FULL_DMG * KK.MOST)
 	g = ring(4.0); g[1].v = Vector2(24, 0); g[1].face = -1.0; h = g[2].hp; g[1]._begin("lash", Vector2.LEFT); g[1]._land({"what": "body", "v": Vector2.ZERO}, Vector2(197.7, 5), KK.A.lash, true); ok(absf(h - g[2].hp - 10.0) < 0.1, "flying away from it makes no blow stronger (%.1f)" % (h - g[2].hp))

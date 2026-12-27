@@ -62,6 +62,7 @@ const DASH_COST := 35.0; const PULL_COST := 25.0
 # --- stealing the charge: THREAD on the horn while it runs
 const STEAL := 9.5; const STEAL_V := 20.0; const STEAL_BANK := 20.0
 # --- UNBOUND: so many different feats (sim/player.gd feat) and for a while two threads are his. Being hurt costs the last feat, or ends it
+const DIVE := 3.4      # m he must have fallen onto it for LAUNCH: an ordinary bounce goes up two, so nobody gets it by accident
 const FEATS := 5; const FREE_T := 8.0; const FREE_REST := 10.0; const FREE_REACH := 3.0; const FREE_ARM := 3.2
 const BREAK_FAR := 15.0; const BREAK_V := 26.0; const BREAK_BANK := 0.6; const BREAK_MOST := 190.0
 const LIFT := [7.5, 6.5, 4.0, 0.0]      # what a blow in the air holds him up by, less every time until he touches the floor or a thread

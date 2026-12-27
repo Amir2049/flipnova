@@ -92,7 +92,7 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 		var w := minf(520 * u, s.x * 0.44); var x := (s.x - w) / 2; var y := 52 * u; var skew := 7 * u; var strip := func(a: float, b: float, c: Color) -> void: if b > a: draw_colored_polygon(PackedVector2Array([Vector2(x + w * a + skew, y), Vector2(x + w * b + skew, y), Vector2(x + w * b, y + 13 * u), Vector2(x + w * a, y + 13 * u)]), c)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 6 * u + skew * 1.4, y - 5 * u), Vector2(x + w + 8 * u + skew, y - 5 * u), Vector2(x + w + 6 * u - skew * 0.4, y + 18 * u), Vector2(x - 8 * u, y + 18 * u)]), Color(0.02, 0.04, 0.06, 0.82))
 		strip.call(k, bar2, Color("FFD29A")); strip.call(0.0, k, Color("FF5049")); for q in [0.33, 0.66]: draw_line(Vector2(x + w * q + skew, y), Vector2(x + w * q, y + 13 * u), Color(0.02, 0.04, 0.06), 3 * u)
-		var bal: float = m.boss.stg / m.boss.N.full; var down: bool = m.boss.st == "stagger"; if down: bal = 1.0 - m.boss.t / m.boss.N.down      # its balance: when this is full it falls
+		var bal: float = m.boss.stg / m.boss.N.full; var down: bool = m.boss.st == "stagger"; if down: bal = clampf(1.0 - m.boss.t / m.boss.down_for(), 0, 1)      # its balance: when this is full it falls
 		var y2 := y + 24 * u; var w2 := w * 0.72; var x2 := (s.x - w2) / 2; draw_line(Vector2(x2, y2), Vector2(x2 + w2, y2), Color(0.02, 0.04, 0.06, 0.8), 9 * u); if bal > 0.01: var full: bool = down or bal > 0.8 and fmod(Time.get_ticks_msec() * 0.001, 0.2) < 0.1; draw_line(Vector2(s.x / 2 - w2 / 2 * bal, y2), Vector2(s.x / 2 + w2 / 2 * bal, y2), Color.WHITE if full else Color("FFD35C") if m.boss.tough <= 0 else Color("8C8468"), 5 * u)
 		_text(raj, Vector2(s.x / 2, y - 14 * u), "THE STAMPEDE", 20 * u, Color("F2EBDD"))
 	_bar(s, u)
@@ -119,7 +119,7 @@ func _knots(u: float) -> void:
 		draw_colored_polygon(d.call(r + 3 * u), Color(0.02, 0.04, 0.06, 0.8)); draw_colored_polygon(d.call(r), (Color("64F5FF") if free else Color("FFD35C")) if on else Color(1, 1, 1, 0.14))
 	if free: _text(raj, a + Vector2((need - 1) * 30 * u + 20 * u, 8 * u), "UNBOUND", 20 * u, Color("64F5FF"), false)
 ## it lies there: three ways to end it, said once for each fall
-const LAST := [["POWER", "fin_power", ["hold %hit", "hold the blade", "hold X"], "a heavy blow"], ["TEAR", "fin_extract", ["%thread, then %hit", "big button, then blade", "R2, then X"], "takes a part off"], ["LAUNCH", "fin_momentum", ["down and %hit", "down and blade", "down and X"], "throws you high"]]
+const LAST := [["POWER", "fin_power", ["hold %hit", "hold the blade", "hold X"], "a heavy blow"], ["TEAR", "fin_extract", ["%thread, then %hit", "big button, then blade", "R2, then X"], "takes a part off"], ["LAUNCH", "fin_momentum", ["from high: down, %hit", "from high: down, blade", "from high: down, X"], "throws you up"]]
 var last_k := 0.0
 func _last(s: Vector2, u: float) -> void:
 	last_k = move_toward(last_k, 1.0 if m.hint == "last" else 0.0, 0.10); if last_k <= 0.01 or m.menu.screen != "": return
