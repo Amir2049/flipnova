@@ -136,7 +136,7 @@ func begin_beast() -> void:
 ## the first seconds: he stands on a roof, the beast goes over the far bridge, and one knows what this is about. Any press ends it
 const INTRO := 5.2
 func _open() -> Vector3:
-	var u := 1.0 - intro / INTRO; var a := Vector3(pl.p.x + 0.9, pl.p.y + 0.9, 8.5); var b := Vector3(pl.p.x + 5.0, pl.p.y + 5.6, 30.0); return a.lerp(b, smoothstep(0.16, 0.50, u))
+	var u := 1.0 - intro / INTRO; var a := Vector3(pl.p.x + 2.6, pl.p.y + 2.6, 17.0); var b := Vector3(pl.p.x + 5.0, pl.p.y + 5.6, 30.0); return a.lerp(b, smoothstep(0.16, 0.50, u))
 func _intro(real: float) -> void:
 	var was := intro; intro = maxf(0.0, intro - real); var at := func(s: float) -> bool: return was > INTRO - s and intro <= INTRO - s
 	if at.call(1.35): sfx.play("roar", -5, 0.85); shake(0.45); sfx.play("chain" if court else "charge", -14, 0.7)
