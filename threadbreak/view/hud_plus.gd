@@ -38,6 +38,12 @@ func board(r: Rect2, u: float, k := 1.0) -> void:
 func _cut(r: Rect2, c: float, by: Vector2) -> PackedVector2Array:
 	var o := PackedVector2Array(); for q in [[r.position, 0.0], [Vector2(r.end.x, r.position.y), PI / 2], [r.end, PI], [Vector2(r.position.x, r.end.y), PI * 1.5]]: for i in 4: var a: float = q[1] + PI / 2 - i / 3.0 * PI / 2; o.append(q[0] + by + Vector2(cos(a), sin(a)) * c)
 	return o
+## a board of the menu: velvet for what most people want, wood for the rest, a lit edge where the finger or the arrow is
+func plate(on_: CanvasItem, hs: Vector2, u: float, a: float, hero: bool, on: bool) -> void:
+	to = on_; var r := Rect2(-hs, hs * 2); piece(_cut(r, 11 * u, Vector2(0, 5 * u)), Color(0.05, 0.03, 0.05, 0.5 * a)); var c := RED if hero else Color("4A2E3C"); piece(_cut(r, 11 * u, Vector2.ZERO), Color(c.lightened(0.10) if on else c, a))
+	for q in [[1.0, 10.0, 2.6, 1.0], [6.0, 9.0, 1.1, 0.45]]: var o := _cut(r.grow(-q[0] * u), q[1] * u, Vector2.ZERO); o.append(o[0]); to.draw_polyline(o, Color(CYAN if on and q[0] < 2 else GOLD, q[3] * a), q[2] * u, true)
+	if hs.x > 60 * u: for sx in [-1.0, 1.0]: var p := Vector2(sx * (hs.x - 17 * u), 0); to.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -7) * u, p + Vector2(5, 0) * u, p + Vector2(0, 7) * u, p + Vector2(-5, 0) * u]), Color(GOLD, a))
+	to = h
 ## words on paper need no edge, only ink
 func ink(f: Font, at: Vector2, t: String, s: float, c: Color, center := true) -> void: var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; to.draw_string(f, at - Vector2(w / 2 if center else 0.0, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
 func wide(f: Font, t: String, s: float) -> float: return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x
@@ -49,7 +55,7 @@ func spool(c: Vector2, u: float, on: bool, k := 1.0) -> void:
 	for s in [-1.0, 1.0]: to.draw_rect(Rect2(c.x - w * 1.05, c.y + s * t * 0.82 - 2.6 * u, w * 2.1, 5.2 * u), GOLD if on else Color("7A5F48")); to.draw_line(Vector2(c.x - w, c.y + s * t * 0.82 - 1.6 * u), Vector2(c.x + w, c.y + s * t * 0.82 - 1.6 * u), PALE if on else Color("957A60"), 1.2 * u)
 ## his own corner: lives, what he saved, the chain
 func mine(u: float) -> void:
-	var m = h.m; var pl = m.pl; var low: bool = pl.hearts == 1 and pl.most > 1; put(_mine, [u], [h.inset, pl.most, pl.hearts, m.boss.on, roundi((1.0 - clampf(pl.trap_cd / m.K.TRAP_REST, 0, 1)) * 24) if m.boss.on else 0, Time.get_ticks_msec() / 40 if h.hurt > 0 or low else 0]); var n: int = pl.flow; if n > 0: put(ticket, [u, h.inset.x], [n, snappedf(h.air_k, 0.12), h.named if h.named_t < 1.6 else "", pl.dull >= 2, pl.feats.is_empty() and pl.free_t <= 0])
+	var m = h.m; var pl = m.pl; var low: bool = pl.hearts == 1 and pl.most > 1; put(_mine, [u], [h.inset, pl.most, pl.hearts, m.boss.on, roundi((1.0 - clampf(pl.trap_cd / m.K.TRAP_REST, 0, 1)) * 24) if m.boss.on else 0, Time.get_ticks_msec() / (40 if h.hurt > 0 else 110) if h.hurt > 0 or low else 0]); var n: int = pl.flow; if n > 0: put(ticket, [u, h.inset.x], [n, snappedf(h.air_k, 0.12), h.named if h.named_t < 1.6 else "", pl.dull >= 2, pl.feats.is_empty() and pl.free_t <= 0])
 func saved(u: float, k: float, hot: float) -> void: put(_saved, [u, snappedf(k, 0.02), snappedf(hot, 0.2)])
 func ropes(s: Vector2, u: float) -> void:
 	var b = h.m.boss; if not (b.on or b.st == "die" and b.t < 1.5): h.rope_was = [1.0, 1.0, 1.0]; return

@@ -31,6 +31,13 @@ The owner's brief of 2026-12-27. Plan, rulings, results, what is where: `docs/ac
 ## 3.4: DRAWN LOOKS (not chosen yet)
 `view/art.gd` over the finished world: IRON (as 3.3), PAPER (at first), SHADOW, COMIC, PAINT; `prefs.art`, DRAWN AS in SETTINGS and pause, `--art=` for pictures. A new material or far thing must be looked at in all of them. What, costs, weak points: `docs/2026-12-27-looks.md`. Check: `XDG_DATA_HOME=$(mktemp -d) … --fixed-fps 60 -s tests/looks.gd`.
 
+## 3.5: CINEMATIC and PAINT+ (not chosen yet)
+Two more looks of their own, `docs/2026-12-27-paint-plus.md`. Order in `ARTS` (`main.gd`): IRON PAPER SHADOW COMIC PAINT CINEMATIC PAINT+; `L.id` 5 and 6 = `own`.
+- PAINT+: kit `tools/blender/world.py` -> `models/world.glb`, king `king.py -- OUT.glb plus` -> `models/king_plus.glb` (without `plus` the old king comes out unchanged), then `tools/import.sh`. `view/plus.gd` puts it into the world (extends `cine.gd`), `plus_fx.gd` = what flies, scarf, thread; `hud_plus.gd` = screen and menu boards.
+- A new box in `view/road.gd` or `backstage` that PAINT+ should not show belongs in `road.old`. A thing behind z = -10 gets `TOWN`, nearer ones `PAINT`.
+- What `hud_plus.gd` draws through `put()` is drawn again only when its arguments or its `sig` change: a new value that is shown must be in `sig`.
+- What PAINT+ puts on (fonts, scarf, king, eye, `mesh_lod_threshold`) it takes off in `_exit_tree`; `tests/looks.gd` checks it.
+
 ## Rules
 - **The owner's law: always use many fitting skills** (`.claude/skills/` at the root). At the least, by kind of work:
   - moving, jumping, the way: `platformer`, `level-design`, `camera-systems`, `game-feel`
@@ -70,7 +77,7 @@ The owner's brief of 2026-12-27. Plan, rulings, results, what is where: `docs/ac
 - `node tools/webrace.cjs FILE.html OUTDIR PORT|real SECONDS [bots]`: two web pages, real clicks. Start arguments of the game are read in `main.gd` `_ready` (`--track=N --level= --boss --menu=SCREEN --known --touch --bot`).
 - Web: `GODOT --headless --path . --export-release Web out/web/index.html`, then `python3 tools/one_file.py out/web out/THREADBREAK.html` (one double-click file), check with `node tools/webcheck.cjs FILE.html OUTDIR [phone]`.
 - Android: `bash tools/build_apk.sh GODOT KEYSTORE USER PASSWORD OUT.apk`. The keystore never goes in the repo.
-- **Size (to send)**: `one_file.py` packs with brotli (17.3 to 13.5 MB; opens about 1 s later here; `tools/vendor/unbrotli.js` unpacks it where the browser cannot). `PRESET="Android small"` before `build_apk.sh`, then `bash tools/squeeze_apk.sh IN.apk OUT.apk BUILDTOOLS KEYSTORE USER PASSWORD`: 64-bit phones only, 54.7 to 28.5 MB. The rest is the engine itself.
+- **Size (to send)**: `one_file.py` packs with brotli (17.3 to 13.5 MB in 3.0, 19.0 in 3.5; opens about 1 s later here; `tools/vendor/unbrotli.js` unpacks it where the browser cannot). `PRESET="Android small"` before `build_apk.sh`, then `bash tools/squeeze_apk.sh IN.apk OUT.apk BUILDTOOLS KEYSTORE USER PASSWORD`: 64-bit phones only, 54.7 to 28.5 MB in 3.0, 33.1 in 3.5. The rest is the engine itself.
 
 - `bash tools/loud.sh GODOT OUTDIR SECONDS [--way --from=8 | --boss]`: how loud the game is, from a recording (aim about -18 LUFS, peak under -1 dBFS). **Run it after every new sound: nobody here can hear.** `--notch=0.06` = as if the phone had a notch (`inset` in `view/hud.gd`).
 - `bash tools/perf.sh GODOT [LOOK 1 low..4 ultra] [FRAMES] [args]`: time of a frame (processor graphics: only for comparing). `--look=N`, `--perf=FRAMES`, `--agx` are read in `main.gd` / `place.gd`.

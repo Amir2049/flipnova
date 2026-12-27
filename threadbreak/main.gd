@@ -885,6 +885,7 @@ func _all_out() -> void:
 			if n.mesh is ImmediateMesh and n.mesh.get_surface_count() == 0: n.mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES); for q in [Vector3(0, 0, -20), Vector3(0.1, 0, -20), Vector3(0, 0.1, -20)]: n.mesh.surface_set_color(Color(0, 0, 0, 0.01)); n.mesh.surface_set_uv(Vector2.ZERO); n.mesh.surface_add_vertex(Vector3(at.x, at.y, 0) - n.global_position + q)
 			if n.mesh is ImmediateMesh and n.mesh.get_surface_count() == 0: n.mesh.surface_end()
 		for n in r.find_children("*", "Node3D", true, false): if not n.visible: _out.append(n); n.visible = true
+	if art and art.cine and art.cine.has_method("first"): art.cine.first(Vector3(at.x, at.y, -20))
 	if court and beast.chest: beast.position = Vector3(at.x - beast.chest.position.x, at.y - 3.0 - beast.chest.position.y, 0)
 	if pups: pups.position = Vector3(at.x + 646.0, at.y + 26.0, 3)
 func _all_back() -> void:

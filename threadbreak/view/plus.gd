@@ -25,6 +25,8 @@ func tier(n: int) -> void:
 	get_viewport().mesh_lod_threshold = [1.5, 2.5, 3.5, 5.0, 5.0, 6.0][clampi(n, 0, 5)]; if fx: fx.most = [1.0, 1.0, 0.8, 0.6, 0.5, 0.4][clampi(n, 0, 5)]
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == air: q.visible = n < 5; q.multimesh.visible_instance_count = -1 if n < 2 else int(q.multimesh.instance_count * (0.7 if n < 4 else 0.4))
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == beam: q.visible = n < 4
+## behind the curtain one of everything that will ever fly, so that the first blow does not stop the picture
+func first(at: Vector3) -> void: if fx: fx.first(at)
 func event(e: Dictionary) -> void:
 	super(e); if fx: fx.event(e)
 	if e.type in MOMENT and m.prefs.zooms: punch = maxf(punch, MOMENT[e.type])

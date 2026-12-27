@@ -242,13 +242,12 @@ func fit(f: Font, s: String, sz: float, w: float) -> float: var l := f.get_strin
 func _process(dt: float) -> void:
 	if screen == "": if visible: visible = false; return
 	visible = true; t += dt; quiet = maxf(0, quiet - dt); note_t = maxf(0, note_t - dt); _lay(); queue_redraw()
-func tag(r: Rect2, o: Dictionary, on: bool, down: bool, delay: float) -> void:
-	var a := clampf((t - delay) * 6.0, 0, 1); var e := 1.0 - pow(1.0 - a, 3.0); if a <= 0: return
-	var drop := (1.0 - e) * -60 * u + (3 * u if down else 0.0) - (3 * u if on and not down else 0.0); var c := r.get_center() + Vector2(0, drop); var hang: float = 0.0 if o.kind in ["key", "slide"] else 1.0; var sw: float = sin(t * 1.3 + r.position.x * 0.01 + r.position.y * 0.02) * 0.006 * hang
-	draw_set_transform(c, sw, Vector2.ONE * (0.97 if down else 1.0)); var h := r.size / 2; var k := minf(14 * u, h.y * 0.35)
-	if hang > 0: for sx in [-1.0, 1.0]: var x: float = sx * (h.x - 26 * u) if h.x > 60 * u else sx * h.x * 0.5; var th := CY if on else AM * Color(1, 1, 1, 0.35); if on: draw_line(Vector2(x, -h.y), Vector2(x, -h.y - o.rope * u), Color(CY.r, CY.g, CY.b, 0.18 * a), 8 * u); draw_line(Vector2(x, -h.y + 8 * u), Vector2(x, -h.y - o.rope * u), Color(th.r, th.g, th.b, th.a * a), (2.4 if on else 1.4) * u, true)
-	var pts := PackedVector2Array([Vector2(-h.x + k, -h.y), Vector2(h.x - k, -h.y), Vector2(h.x, -h.y + k), Vector2(h.x, h.y - k), Vector2(h.x - k, h.y), Vector2(-h.x + k, h.y), Vector2(-h.x, h.y - k), Vector2(-h.x, -h.y + k)])
-	var sh := PackedVector2Array(); for p in pts: sh.append(p + Vector2(0, 6 * u)); 
+## in PAINT+ the boards are of wood and gold (view/hud_plus.gd), otherwise of steel
+var skin = null; var plain := []
+func dress(q) -> void:
+	if plain.is_empty(): plain = [bebas, raj]
+	skin = q; bebas = q.big if q else plain[0]; raj = q.small if q else plain[1]
+func _steel(r: Rect2, o: Dictionary, on: bool, a: float, h: Vector2, pts: PackedVector2Array, sh: PackedVector2Array) -> void:
 	draw_colored_polygon(sh, Color(0, 0, 0, 0.45 * a))
 	var hi := Color(1.0, 0.56, 0.24) if o.hero else Color(0.42, 0.50, 0.56); var lo := Color(0.62, 0.20, 0.08) if o.hero else Color(0.17, 0.21, 0.25); if on: hi = hi.lightened(0.16); lo = lo.lightened(0.08)
 	var cs := PackedColorArray(); var uv := PackedVector2Array(); for p in pts: var q := (p.y + h.y) / (2 * h.y); var cc := hi.lerp(lo, q); cc.a = a; cs.append(cc); uv.append(Vector2(p.x + r.position.x * 0.37, p.y + r.position.y * 0.61) / (330 * u) + Vector2(0.5, 0.5))
@@ -256,6 +255,15 @@ func tag(r: Rect2, o: Dictionary, on: bool, down: bool, delay: float) -> void:
 	draw_polyline(PackedVector2Array([pts[7], pts[0], pts[1], pts[2]]), Color(1, 0.95, 0.88, 0.55 * a), 2 * u, true); draw_polyline(PackedVector2Array([pts[3], pts[4], pts[5], pts[6]]), Color(0, 0, 0, 0.6 * a), 2 * u, true)
 	if on: draw_polyline(pts + PackedVector2Array([pts[0]]), Color(CY.r, CY.g, CY.b, 0.9 * a), 2.5 * u, true)
 	if o.kind != "key" and h.x > 60 * u: for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]: var p: Vector2 = q * (h - Vector2(17, 15) * u); draw_circle(p + Vector2(0, 1.5) * u, 5 * u, Color(0, 0, 0, 0.55 * a)); draw_circle(p, 4.2 * u, Color(0.80, 0.80, 0.78, a)); draw_circle(p - Vector2(1.2, 1.4) * u, 1.6 * u, Color(1, 1, 1, a))
+func tag(r: Rect2, o: Dictionary, on: bool, down: bool, delay: float) -> void:
+	var a := clampf((t - delay) * 6.0, 0, 1); var e := 1.0 - pow(1.0 - a, 3.0); if a <= 0: return
+	var drop := (1.0 - e) * -60 * u + (3 * u if down else 0.0) - (3 * u if on and not down else 0.0); var c := r.get_center() + Vector2(0, drop); var hang: float = 0.0 if o.kind in ["key", "slide"] else 1.0; var sw: float = sin(t * 1.3 + r.position.x * 0.01 + r.position.y * 0.02) * 0.006 * hang
+	draw_set_transform(c, sw, Vector2.ONE * (0.97 if down else 1.0)); var h := r.size / 2; var k := minf(14 * u, h.y * 0.35)
+	if hang > 0: for sx in [-1.0, 1.0]: var x: float = sx * (h.x - 26 * u) if h.x > 60 * u else sx * h.x * 0.5; var th := CY if on else AM * Color(1, 1, 1, 0.35); if on: draw_line(Vector2(x, -h.y), Vector2(x, -h.y - o.rope * u), Color(CY.r, CY.g, CY.b, 0.18 * a), 8 * u); draw_line(Vector2(x, -h.y + 8 * u), Vector2(x, -h.y - o.rope * u), Color(th.r, th.g, th.b, th.a * a), (2.4 if on else 1.4) * u, true)
+	var pts := PackedVector2Array([Vector2(-h.x + k, -h.y), Vector2(h.x - k, -h.y), Vector2(h.x, -h.y + k), Vector2(h.x, h.y - k), Vector2(h.x - k, h.y), Vector2(-h.x + k, h.y), Vector2(-h.x, h.y - k), Vector2(-h.x, -h.y + k)])
+	var sh := PackedVector2Array(); for p in pts: sh.append(p + Vector2(0, 6 * u)); 
+	if skin: skin.plate(self, h, u, a, o.hero, on)
+	else: _steel(r, o, on, a, h, pts, sh)
 	var ink := Color(1, 0.97, 0.92, a)
 	match o.kind:
 		"gear":

@@ -105,3 +105,6 @@ Called for it: `superpowers:writing-plans`, `superpowers:executing-plans`, `code
 
 ## THREADBREAK 3.4 (2026-12-27): no new skill copied
 Called: `design:design-critique`. `stylized-npr` and `game-art-director` were found by searching, adding their repositories was refused, neither was read. What the others decided: `threadbreak/docs/2026-12-27-looks.md`.
+
+## THREADBREAK 3.5 (2026-12-27): no new skill copied, none newly called
+What those here decided for CINEMATIC and PAINT+: `threadbreak/docs/2026-12-27-paint-plus.md`.

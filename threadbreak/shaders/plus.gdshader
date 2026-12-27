@@ -19,7 +19,7 @@ void fragment() {
 	bool kit = role < -0.5; int k = kit ? int(UV.x * 16.0) : int(role); bool floor_ = k > 15; if (floor_) { k = wp.x > 121.0 ? 14 : 0; }
 	bool own_ = kit || local || actor > 0.5; vec3 q = own_ ? lp + seed * 17.0 : wp; vec3 h = own_ ? m : n; vec2 uv = abs(h.y) > 0.62 ? q.xz : abs(h.x) > 0.62 ? q.zy : q.xy;
 	vec4 vc = COLOR; if (vc.r + vc.g > 1.9) { vc = vec4(0.0, 0.0, 0.0, 1.0); }      // what was built without colours
-	float d = actor > 0.5 ? 0.0 : clamp((-5.0 - wp.z) / 52.0, 0.0, 1.0); d = d > 0.0 ? 0.10 + 0.86 * pow(d, 0.62) : 0.0; float near = 1.0 - d;
+	float d = actor > 0.5 ? 0.0 : clamp((-5.0 - wp.z) / 52.0, 0.0, 1.0); d = d > 0.0 ? 0.05 + 0.90 * pow(d, 0.74) : 0.0; float near = 1.0 - d;
 	vec3 g = texture(grain, uv * 0.055 * fine).rgb; vec3 g2 = texture(grain, vec2(uv.x * 0.13, uv.y * 0.62) * fine + 0.37).rgb; if (k == 3 || k == 14) { g2 = texture(grain, (own_ && abs(m.y) < 0.62 && k == 3 ? uv.yx : uv) * vec2(0.09, 0.85) * fine).rgb; }
 	vec3 c = pal[k]; if (tinted > 0.5) { c = base; } float t = kit ? UV.y : 0.5;
 	c *= 1.0 + (t - 0.5) * (k == 10 ? 0.0 : 0.22) + (seed - 0.5) * 0.16 * float(kit); c = mix(c, c.gbr, 0.05 * (t - 0.5));
@@ -45,7 +45,7 @@ void fragment() {
 		float edge = f2 - f1; float gone = step(id, 0.34 * hurt) * on;
 		if (k == 7) { c = mix(c, night * 0.7, smoothstep(0.045 + 0.02 * hurt, 0.012, edge) * on); c = mix(c, pal[3] * (0.62 + 0.3 * g2.g), gone * smoothstep(0.05, 0.08, edge)); }      // a net of cracks, whole shards missing: wood under it
 		else if (k == 8) { float rip = smoothstep(0.02 + 0.10 * hurt, 0.02 + 0.07 * hurt, edge) * on * step(0.45, fract(id * 7.0)); c = mix(c, mix(night, pal[3], 0.25), rip); c = mix(c, pal[12], smoothstep(0.03, 0.0, abs(edge - 0.03 - 0.10 * hurt)) * on * step(0.45, fract(id * 7.0)) * step(0.4, fract((uv.x + uv.y) * 6.0))); }      // seams that burst, threads hanging at them
-		else if (k == 6) { c = mix(c, pal[13] * 0.62, smoothstep(0.42, 0.62, g.g) * on * 0.6); } }
+		else if (k == 6) { c = mix(c, pal[3] * 0.62, smoothstep(0.42, 0.66, g.g) * on * 0.55); } }
 	// ---- light: the sun paints in light(), here is what is never lit by it: sky from above, warm floor from below, corners closed
 	float open = smoothstep(0.10, 0.85, vc.a); NORMAL = normalize(NORMAL + (vec3(g.r, g2.g, 0.5) - 0.5) * 0.55 * near * (1.0 - 0.65 * float(k == 7 || k == 6)));      // the edge of every shadow is a brush stroke
 	vec3 sky = mix(bounce, shade, smoothstep(-0.55, 0.45, n.y)) * mix(0.50, 1.06, open); vec3 dark = c * sky;

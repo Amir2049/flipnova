@@ -6,7 +6,7 @@ varying vec2 uv; varying vec3 up; varying vec3 key; varying vec4 air; varying fl
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); seed = INSTANCE_CUSTOM.x; k = int(UV.x * 16.0); vec3 q = VERTEX + seed * 17.0; vec3 h = abs(NORMAL); uv = h.y > 0.62 ? q.xz : h.x > 0.62 ? q.zy : q.xy; vec4 vc = COLOR; if (vc.r + vc.g > 1.9) { vc = vec4(0.0, 0.0, 0.0, 1.0); }
 	open = smoothstep(0.10, 0.85, vc.a); up = mix(bounce, shade, smoothstep(-0.55, 0.45, n.y)) * mix(0.50, 1.06, open); key = sunny * smoothstep(0.02, 0.34, dot(n, toward)) * mix(0.62, 1.0, open) * (vec3(0.92) - shade * 0.80) * 0.94; COLOR = vec4(vc.r, vc.g, UV.y, 1.0);
-	float d = clamp((-5.0 - wp.z) / 52.0, 0.0, 1.0); d = 0.10 + 0.86 * pow(d, 0.62); vec2 c = wp.xy - CAMERA_POSITION_WORLD.xy; float mist = d * smoothstep(4.0, -22.0, c.y); air.rgb = mix(haze, low, clamp(mist * 1.1 + 0.35 * exp(-length(c - vec2(9.0, 4.0)) * 0.06), 0.0, 1.0)); air.a = clamp(d * 0.92 + mist * 0.40, 0.0, 0.97);
+	float d = clamp((-5.0 - wp.z) / 52.0, 0.0, 1.0); d = 0.05 + 0.90 * pow(d, 0.74); vec2 c = wp.xy - CAMERA_POSITION_WORLD.xy; float mist = d * smoothstep(4.0, -22.0, c.y); air.rgb = mix(haze, low, clamp(mist * 1.1 + 0.35 * exp(-length(c - vec2(9.0, 4.0)) * 0.06), 0.0, 1.0)); air.a = clamp(d * 0.92 + mist * 0.40, 0.0, 0.97);
 }
 void fragment() {
 	vec3 g = texture(grain, uv * vec2(0.07, 0.11)).rgb; vec3 c = pal[k] * (1.0 + (COLOR.b - 0.5) * 0.22 + (seed - 0.5) * 0.16);

@@ -22,6 +22,10 @@ func _bit(k: String) -> ArrayMesh:
 	for s in [1.0, -1.0]: for i in range(1, n - 1): st.set_normal(Vector3(0, 0, s)); for v in ([P[0], P[i], P[i + 1]] if s < 0 else [P[0], P[i + 1], P[i]]): st.add_vertex(Vector3(v.x, v.y, d * s))
 	for i in n: var a: Vector2 = P[i]; var b: Vector2 = P[(i + 1) % n]; var o := Vector2(b.y - a.y, a.x - b.x).normalized(); st.set_normal(Vector3(o.x, o.y, 0)); for v in [[a, d], [b, d], [b, -d], [a, d], [b, -d], [a, -d]]: st.add_vertex(Vector3(v[0].x, v[0].y, v[1]))
 	return st.commit()
+func first(at: Vector3) -> void:
+	for k in air: air[k].mm.visible_instance_count = 1; air[k].mm.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.05), at))
+	for i in beads.instance_count: beads.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.05), at)); beads.set_instance_color(i, Color(0, 0, 0))
+	for q in waves: q.n.position = at; q.n.scale = Vector3.ONE * 0.05; q.t = 0.0; q.life = 0.2
 func throw(k: String, p: Vector2, n: int, speed: float, d := Vector2.ZERO) -> void:
 	var a: Array = air[k].all
 	for i in int(ceil(n * most)):

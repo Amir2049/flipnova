@@ -7,6 +7,7 @@ var skin = null; var plain := []
 func dress(q) -> void:
 	if plain.is_empty(): plain = [bebas, raj]
 	if skin: skin.gone()
+	if m and m.menu: m.menu.dress(q)
 	skin = q; bebas = q.big if q else plain[0]; raj = q.small if q else plain[1]
 var touch := false
 var pads := {}                   # finger -> what it holds
