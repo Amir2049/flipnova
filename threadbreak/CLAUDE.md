@@ -38,6 +38,15 @@ Two more looks of their own, `docs/2026-12-27-paint-plus.md`. Order in `ARTS` (`
 - What `hud_plus.gd` draws through `put()` is drawn again only when its arguments or its `sig` change: a new value that is shown must be in `sig`.
 - What PAINT+ puts on (fonts, scarf, king, eye, `mesh_lod_threshold`) it takes off in `_exit_tree`; `tests/looks.gd` checks it.
 
+## 4.0: THE LIVING THREAD
+The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
+- `sim/weave.gd` = somebody on the thread (snare, whirl, throw, slam, reel in, own puppet, stitch and draw); only where `wv.on()` (the king's game). Race and bull keep their blows.
+- The hero is one skinned body: `tools/blender/hero.py` -> `models/hero.glb`, played by `view/hero.gd` from poses in `view/moves.gd`; the blow's clock `hit_t` drives the pose. A new blow needs a pose (acting, before and after), a line in `CUT` (`main.gd`), a name, a sound: `tests/words.gd` asks for all.
+- Way back: `--off=weave`, `--body=old`.
+- Checks: `-s tests/weave.gd`, `-s tests/tricks.gd -- 25 0` (each new trick alone: is it used, does it fell somebody, does it loop), `tests/court.gd` (also says what goes on in the long gaps). Look: `--tricks=hurl,slam,reel_in,up,sew,yoyo,world,meteor,trip,chain` = which ones the script does, many pictures 0.05 s apart beside each other, `tools/poses.gd`.
+- What was thrown cannot be caught before it lands (`can()`): without it one juggles for ever.
+- A lamp behind the curtain must be lit in the frame that is drawn, with what stands around it (`warm_n` in `main.gd`): otherwise the first hit freezes.
+
 ## Rules
 - **The owner's law: always use many fitting skills** (`.claude/skills/` at the root). At the least, by kind of work:
   - moving, jumping, the way: `platformer`, `level-design`, `camera-systems`, `game-feel`

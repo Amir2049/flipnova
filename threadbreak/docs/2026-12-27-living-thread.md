@@ -27,4 +27,27 @@ Way back: commit `b6be19a` is 3.5 whole; `--off=weave` switches the new rules of
 - No fifth button: with somebody on the thread the four buttons change their words.
 - Thrown is not dead: it costs him a lot. Weak first, then thrown, is the good order; the king is hurt by it either way.
 - The body: a real skeleton and one skinned mesh in place of seventeen hung parts.
-- Clips are written as poses in `view/moves.gd` and played by our own player (`view/actor.gd`), not by an AnimationTree: the blow's own clock (`hit_t`) drives the picture, so what is seen strikes when it strikes, at every speed, and nothing has to be kept equal by hand.
+- Clips are written as poses in `view/moves.gd` and played by our own player (in `view/hero.gd`), not by an AnimationTree: the blow's own clock (`hit_t`) drives the picture, so what is seen strikes when it strikes, at every speed, and nothing has to be kept equal by hand.
+- Who was thrown cannot be caught again before he lands, and one can be caught twice at most until the thrower stands: without it one puppet was juggled for ever (40 catches, nobody down).
+- METEOR stops on the king's hand only. A puppet on the way down is driven down with it.
+- From far away the puppets run (8.5 m/s), near they walk (3.6): counting showed that somebody was nearly always there in the long gaps of the king's fight, only far away.
+
+## Where it is
+`sim/weave.gd` (snare, whirl, throw, slam, reel, own puppet, stitches, draw; `W` = numbers), blows in `sim/attacks.gd`, what a puppet takes in `sim/puppets.gd`. `view/hero.gd` + `view/moves.gd` (body and poses), `view/living.gd` (thread to the one who hangs on it, rings, stitches), `view/puppets.gd` (loose limbs), sounds and stops in `view/court.gd`. Model: `tools/blender/hero.py`.
+The way back: `--off=weave` (the old blows), `--body=old` (the old body); before all of it: commit `b6be19a`.
+
+## Measured (scripts at the buttons, no people; processor graphics)
+| | 3.5 | 4.0 |
+|---|---|---|
+| king I, five fights each, late by up to 0.12 s: ground / air / mix / thread | 5, 4, 5, 5 of 5; 45, 64, 48, 52 s | 5, 5, 5, 5 of 5; 34, 55, 44, 52 s |
+| mindless: masher, camper, waiter, hopper | not run again | 0 of 3 each on FAIR; **on CALM jumping and hitting wins, 3 of 3** |
+| CALM, FIERCE (king I); king II, king III (mix) | | 5, 3, 4, 3 of 5 |
+| 28 bred loops with closed eyes, 84 fights | 74 % | 69 % |
+| share of the fight in gaps over 4 s without a blow that lands | 46 to 62 % | 46 to 68 %: **no better**. A puppet stands near more often, the script dodges the king instead of striking it |
+| the whole way, high, two runs | 173, 202 s | 212, 192 s |
+| a frame, PAINT+, roofs / king | 47 / 64 ms | 45 to 49 / 64 ms |
+| the first good hit, no shader cache | stands 617 ms | 238 ms. Five smaller ones (130 to 230 ms) are as before |
+| loudness, way / king | | -21.7 / -19.2 LUFS, peak -4.7 dBFS |
+| picture on a phone, 921 steps | | he outside 0 %, puppets that strike outside 0 of 54 |
+
+Not known: a real phone, how it sounds, whether it is fun for a person. The low way at the wheels still stops the walking script for up to a minute, in 3.5 as well.

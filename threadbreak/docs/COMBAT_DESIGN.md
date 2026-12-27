@@ -1,4 +1,5 @@
 # How the fight works
+4.0: the kicks, the reel, and what he does with a puppet on the thread: `2026-12-27-living-thread.md`, rules `sim/weave.gd`. The table below still holds; new ones are in its table of verbs.
 3.0: his blows are the same; the boss is new (`2026-12-27-king.md`, numbers `N` in `sim/king.gd`): what counts is the rope, taut takes double, free very little.
 
 All numbers: `sim/attacks.gd` (his), `N` in `sim/boss.gd` (the beast's). Nothing about a blow stands anywhere else.

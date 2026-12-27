@@ -108,3 +108,7 @@ Called: `design:design-critique`. `stylized-npr` and `game-art-director` were fo
 
 ## THREADBREAK 3.5 (2026-12-27): no new skill copied, none newly called
 What those here decided for CINEMATIC and PAINT+: `threadbreak/docs/2026-12-27-paint-plus.md`.
+
+## THREADBREAK 4.0 (2026-12-27): two copied
+- `godot-animation`, `input-systems` from gamedev-skills/awesome-gamedev-agent-skills @ 47ad654 (Apache-2.0), read in full, markdown only, scripts and assets left out. The first: one owner of the pose, blends that keep the speed of the body, the blow's own clock. The second: hold and tap apart, a press remembered for a moment, words of the buttons by what they do now.
+- What the others decided: `threadbreak/docs/2026-12-27-living-thread.md` and its commit messages.
