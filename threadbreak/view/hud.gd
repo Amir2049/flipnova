@@ -21,8 +21,15 @@ func _cut() -> void:
 func layout() -> void:
 	var s := size; var u := s.y / 720.0; _cut(); var safe := 26.0 * u + maxf(0, inset.y - 44 * u)
 	btn = {"thread": {"c": Vector2(s.x - 132 * u - safe, s.y - 140 * u), "r": 84 * u}, "jump": {"c": Vector2(s.x - 300 * u - safe, s.y - 88 * u), "r": 60 * u}, "hit": {"c": Vector2(s.x - 278 * u - safe, s.y - 238 * u), "r": 60 * u}, "dash": {"c": Vector2(s.x - 108 * u - safe, s.y - 312 * u), "r": 56 * u}}
+	if m and m.prefs: for k in btn: btn[k].c = held_in(btn[k].c + m.prefs.spots.get(k, Vector2.ZERO) * u, btn[k].r)      # where he put them himself
+## a button stays on the right half and in the picture
+func held_in(c: Vector2, r: float) -> Vector2: var u := size.y / 720.0; return Vector2(clampf(c.x, size.x * 0.5 + r, size.x - r - 8 * u - inset.y), clampf(c.y, 110 * u + r, size.y - r - 8 * u))
+## AIM BY DRAGGING (a choice): finger on the big button and pull: the ring that would be taken lights up; let go = throw, pull down = no
+var pull := Vector2.ZERO; var pull_f := -1; var pull_at := Vector2.ZERO; var pull_no := false; var pull_t := 0.0
+func aiming() -> bool: return pull.length() > 0.4 and (pull_f >= 0 or pull_t > 0)
+func _pull(at: Vector2) -> void: var d := (at - pull_at) / (70.0 * size.y / 720.0); pull_no = d.y > 0.5 and d.y > absf(d.x); pull = Vector2.ZERO if pull_no else Vector2(d.x, -d.y).limit_length(1.0)
 func fresh() -> void: hint_k = 0; hurt = 0; word_t = 9; pops.clear(); named_t = 9; link_t = 9.0; knot_n = 0; bar = 1; bar2 = 1; place_k = 0; let_go()
-func let_go() -> void: pads.clear(); down.clear(); stick_f = -1; stick = Vector2.ZERO
+func let_go() -> void: pads.clear(); down.clear(); stick_f = -1; stick = Vector2.ZERO; pull_f = -1; pull = Vector2.ZERO; pull_t = 0.0; pull_no = false
 func blow(k: String) -> void: named = k; named_t = 0.0
 func say(t: String, c := Color.WHITE) -> void: word = t; word_t = 0; word_c = c
 const PAIN := Color("FFE3DA")
@@ -46,11 +53,14 @@ func finger(id: int, at: Vector2, on: bool, moved: bool) -> void:
 		for k in btn:
 			if k == "hit" and m.kind == "race": continue
 			var d: float = at.distance_to(btn[k].c) / btn[k].r; if d < bd: bd = d; best = k
-		if at.x > size.x * 0.45 and bd < 1.75: pads[id] = best; down[best] = true; m.press(best); flash[best] = 1.0
+		if best == "thread" and at.x > size.x * 0.45 and bd < 1.75 and m.prefs.drag and m.pl and m.pl.a == null and not m.latch.on: pull_f = id; pull_at = at; pull = Vector2.ZERO; pull_no = false; flash[best] = 1.0
+		elif at.x > size.x * 0.45 and bd < 1.75: pads[id] = best; down[best] = true; m.press(best); flash[best] = 1.0
 		elif at.x < size.x * 0.5 and stick_f < 0: stick_f = id; stick_at = at; stick = Vector2.ZERO
 	elif not on:
+		if id == pull_f: pull_f = -1; pull_t = 0.35; if not pull_no: m.press("thread")
 		if pads.has(id): down[pads[id]] = false; pads.erase(id)
 		if id == stick_f: stick_f = -1; stick = Vector2.ZERO
+	elif id == pull_f: _pull(at)
 	elif id == stick_f:
 		var r := 78.0 * size.y / 720.0; var d := at - stick_at; if d.length() > r: stick_at = at - d.normalized() * r; d = d.normalized() * r
 		stick = even(d / r)
@@ -62,7 +72,7 @@ static func even(q: Vector2) -> Vector2:
 func _text(f: Font, at: Vector2, t: String, s: float, c: Color, center := true) -> void:
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; var p := at - Vector2(w / 2 if center else 0.0, 0); draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), int(s * 0.22), Color(0.01, 0.02, 0.03, 0.65 * c.a)); draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
 func _process(dt: float) -> void:
-	hurt = maxf(0, hurt - dt * 2.2); word_t += dt; for k in flash: flash[k] = maxf(0, flash[k] - dt * 5)
+	pull_t = maxf(0, pull_t - dt); hurt = maxf(0, hurt - dt * 2.2); word_t += dt; for k in flash: flash[k] = maxf(0, flash[k] - dt * 5)
 	for i in range(pops.size() - 1, -1, -1): pops[i].k += dt; if pops[i].k > 0.8: pops.remove_at(i)
 	queue_redraw()
 static func clock(t: float) -> String: return "%d:%05.2f" % [int(t) / 60, fmod(t, 60.0)]
@@ -268,12 +278,16 @@ func _thumbs(u: float) -> void:
 		if k == "hit" and m.pl.counter_t > 0: c = Color(1.0, 0.83, 0.36); want = "hit"
 		var a := (0.85 if on else 0.5) if ready else 0.2; var pulse := 1.0 + (0.07 * sin(Time.get_ticks_msec() * 0.009) if k == want else 0.0); var r: float = b.r * pulse * (0.94 if on else 1.0)
 		draw_circle(b.c, r, Color(0.02, 0.05, 0.08, 0.38 + 0.3 * float(on))); draw_arc(b.c, r, 0, TAU, 40, Color(c.r, c.g, c.b, a if k != want else 0.95), 4 * u, true); _icon(k, b.c, r * 0.5, Color(1, 1, 1, a + 0.1), u); if k == "hit" and m.pl.wind >= 0: draw_arc(b.c, r + 9 * u, -PI / 2, -PI / 2 + TAU * clampf(m.pl.wind / m.K.FULL, 0, 1), 40, Color("FFD35C"), 7 * u, true)
+	if pull_f >= 0:      # which way he pulls, or that nothing will be thrown
+		var c := Color(1.0, 0.45, 0.35) if pull_no else Color(0.62, 0.92, 1.0); var at: Vector2 = btn.thread.c; if pull_no: _text(raj, at - Vector2(0, btn.thread.r + 16 * u), "NO THROW", 24 * u, c)
+		elif pull.length() > 0.4: var d := Vector2(pull.x, -pull.y).normalized(); draw_line(at + d * btn.thread.r, at + d * (btn.thread.r + 60 * u), c, 7 * u, true)
 	if stick_f >= 0: draw_arc(stick_at, 78 * u, 0, TAU, 40, Color(1, 1, 1, 0.22), 3 * u, true); draw_circle(stick_at + Vector2(stick.x, -stick.y) * 78 * u, 32 * u, Color(0.7, 0.93, 1.0, 0.5))
 	else: draw_arc(Vector2(160 * u + inset.x, size.y - 150 * u), 60 * u, 0, TAU, 40, Color(1, 1, 1, 0.12), 3 * u, true); _text(raj, Vector2(160 * u + inset.x, size.y - 143 * u), "MOVE", 20 * u, Color(1, 1, 1, 0.3))
-func _icon(k: String, c: Vector2, r: float, col: Color, u: float) -> void:
+func _icon(k: String, c: Vector2, r: float, col: Color, u: float) -> void: _icon_on(self, k, c, r, col, u)
+static func _icon_on(on: CanvasItem, k: String, c: Vector2, r: float, col: Color, u: float) -> void:
 	var w := 5.5 * u
 	match k:
-		"thread": draw_arc(c + Vector2(r * 0.5, -r * 0.62), r * 0.32, 0, TAU, 20, col, w, true); draw_polyline(PackedVector2Array([c + Vector2(r * 0.28, -r * 0.36), c + Vector2(-r * 0.1, r * 0.25), c + Vector2(-r * 0.7, r * 0.75)]), col, w, true)
-		"jump": draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.1), c + Vector2(0, -r * 0.65), c + Vector2(r * 0.7, r * 0.1)]), col, w, true); draw_line(c + Vector2(0, -r * 0.55), c + Vector2(0, r * 0.75), col, w, true)
-		"dash": for i in 2: var o := Vector2((i - 0.65) * r * 0.75, 0); draw_polyline(PackedVector2Array([c + o + Vector2(-r * 0.25, -r * 0.6), c + o + Vector2(r * 0.4, 0), c + o + Vector2(-r * 0.25, r * 0.6)]), col, w, true)
-		"hit": draw_arc(c + Vector2(-r * 0.5, r * 0.35), r * 1.05, -1.45, 0.35, 20, col, w * 1.5, true); draw_line(c + Vector2(-r * 0.55, r * 0.5), c + Vector2(r * 0.15, -r * 0.2), col, w, true)
+		"thread": on.draw_arc(c + Vector2(r * 0.5, -r * 0.62), r * 0.32, 0, TAU, 20, col, w, true); on.draw_polyline(PackedVector2Array([c + Vector2(r * 0.28, -r * 0.36), c + Vector2(-r * 0.1, r * 0.25), c + Vector2(-r * 0.7, r * 0.75)]), col, w, true)
+		"jump": on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.1), c + Vector2(0, -r * 0.65), c + Vector2(r * 0.7, r * 0.1)]), col, w, true); on.draw_line(c + Vector2(0, -r * 0.55), c + Vector2(0, r * 0.75), col, w, true)
+		"dash": for i in 2: var o := Vector2((i - 0.65) * r * 0.75, 0); on.draw_polyline(PackedVector2Array([c + o + Vector2(-r * 0.25, -r * 0.6), c + o + Vector2(r * 0.4, 0), c + o + Vector2(-r * 0.25, r * 0.6)]), col, w, true)
+		"hit": on.draw_arc(c + Vector2(-r * 0.5, r * 0.35), r * 1.05, -1.45, 0.35, 20, col, w * 1.5, true); on.draw_line(c + Vector2(-r * 0.55, r * 0.5), c + Vector2(r * 0.15, -r * 0.2), col, w, true)

@@ -28,6 +28,7 @@ const DASH_T := 0.15
 const DASH_REST := 0.35
 # --- thread
 const REACH := 12.5
+const AHEAD := 0.10             # a ring that moves is judged where it will be when the thread is there
 const SAVE := 18.5           # reach while falling below the last floor
 const TBUF := 0.16           # THREAD pressed a little early still catches
 const SWING_G := 34.0

@@ -68,6 +68,7 @@ func _court() -> void:
 	ARENA.size = Vector2(BROAD, 30.0); x_end = ARENA.end.x + 18.0; var a := ARENA; box(a.position.x - 3, a.end.x + 3, -8, a.position.y); box(a.end.x, a.end.x + 3, a.position.y, a.end.y + 6); box(a.position.x - 3, a.end.x + 3, a.end.y, a.end.y + 6)
 	var d := box(a.position.x - 3, a.position.x, a.position.y, a.end.y); d.kind = "door"; d.on = false
 	var o := a.position.x - 172.0; for s in [[173.5, 177.5], [194.0, 198.0], [218.0, 222.0], [238.5, 242.5]]: box(o + s[0], o + s[1], a.position.y + 6.4, a.position.y + 6.8, "thin")
+	if stage: stage.in_hall(o, a.position.y)
 	for q in HIGH: anchor(o + q[0], a.position.y + q[1])
 	for x in [184.0, 208.0, 232.0]: ties.thing(o + x, a.position.y + 10.2, "weight", a.position.y + 18.0)
 	if j: ties.thing(o + 147.0, 8.0, "weight", 21.0)

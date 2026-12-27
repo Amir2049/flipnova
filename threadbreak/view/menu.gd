@@ -75,7 +75,12 @@ func _lay() -> void:
 			y += 74 * u; _put("look", "PICTURE  " + m.LOOKS[P.look], Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("tap", "THREAD  " + ("TAP" if P.tap else "HOLD"), Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0}); y += 80 * u
 			if not m.hud.touch: _put("keys", "KEYS", Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("learn", "LEARN AGAIN", Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
 			else: _put("buzz", "VIBRATION  " + ("ON" if P.buzz else "OFF"), Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("learn", "LEARN AGAIN", Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
+			y += 74 * u; _put("feel", "HITS, ZOOM, BUTTONS", Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"size": 34.0}); _back()
+		"feel":      # what can be too much for an eye or a thumb, each by itself
+			var l := [["holds", "SHORT STOP ON A HIT  " + _on(P.holds)], ["zooms", "ZOOM AND SLOW MOTION  " + _on(P.zooms)], ["streaks", "STREAKS BEHIND HIM  " + _on(P.streaks)]]; if m.hud.touch: l += [["drag", "AIM THE THREAD BY DRAGGING  " + _on(P.drag)], ["arrange", "MOVE THE BUTTONS"]]
+			for i in l.size(): _put(l[i][0], l[i][1], Rect2(cx - 330 * u, s.y * 0.24 + i * 82 * u, 660 * u, 68 * u), {"size": 34.0})
 			_back()
+		"arrange": _put("spots", "AS BEFORE", Rect2(cx - 300 * u, s.y * 0.20, 250 * u, 66 * u), {"size": 32.0}); _back()
 		"keys":
 			_col([["b_jump", "JUMP"], ["b_thread", "THREAD"], ["b_dash", "DASH"], ["b_hit", "HIT"], ["b_reset", "AS BEFORE", {"size": 30.0}], ["stick", "PAD STICK  " + P.STICKS[P.stick], {"size": 30.0}]], s.y * 0.24, 520, 66, 12)
 			for k in 4: items[k].sub = "PRESS A KEY" if ask == items[k].id else P.name_of(items[k].id.trim_prefix("b_"))
@@ -99,6 +104,7 @@ func _lay() -> void:
 		"moves", "report": _back()
 		"gone": _put("leave", "OK", Rect2(cx - 130 * u, s.y * 0.60, 260 * u, 76 * u), {"hero": true})
 	focus = clampi(focus, 0, maxi(0, items.size() - 1))
+func _on(q: bool) -> String: return "ON" if q else "OFF"
 func _back() -> void: _put("back", "", Rect2(30 * u + m.hud.inset.x, 26 * u, 76 * u, 66 * u), {"kind": "back"})
 
 # ------------------------------------------------------------------ hands
@@ -139,12 +145,19 @@ func input(e: InputEvent) -> void:
 		var was: bool = nudge.get(e.axis, false); nudge[e.axis] = absf(e.axis_value) > 0.6; if nudge[e.axis] and not was: _move(Vector2(signf(e.axis_value), 0) if e.axis == JOY_AXIS_LEFT_X else Vector2(0, signf(e.axis_value)))
 func _point(p: Vector2, on: bool) -> void:
 	if quiet > 0: return
-	var i := _at(p)
+	var i := _at(p); if screen == "arrange" and not on: moving = ""
 	if on:
+		if screen == "arrange" and i < 0: for k in m.hud.btn: if p.distance_to(m.hud.btn[k].c) < m.hud.btn[k].r: moving = k; grab_at = p - m.hud.btn[k].c
 		held = i; if i >= 0: focus = i
 		_slide(p); return
 	var was := held; held = -1; if i >= 0 and i == was and items[i].kind != "slide": act(items[i].id)
+## he moves a button: it follows his finger, and where it would lie on another one it stays where it was
+var moving := ""; var grab_at := Vector2.ZERO
+func _carry(p: Vector2) -> void:
+	var H = m.hud; var c: Vector2 = H.held_in(p - grab_at, H.btn[moving].r); for k in H.btn: if k != moving and c.distance_to(H.btn[k].c) < H.btn[k].r + H.btn[moving].r + 6 * u: return
+	var was: Vector2 = m.prefs.spots.get(moving, Vector2.ZERO); m.prefs.spots[moving] = was + (c - H.btn[moving].c) / u; m.prefs.write(); H.layout()
 func _slide(p: Vector2) -> void:
+	if screen == "arrange" and moving != "": _carry(p); return
 	if held < 0 or held >= items.size() or items[held].kind != "slide": return
 	var r: Rect2 = items[held].r; _choose(items[held].id, clampi(int(round((p.x - r.position.x - 300 * u) / (320 * u) * 10)), 0, 10))
 func _choose(k: String, v: int) -> void:
@@ -175,7 +188,7 @@ func act(id: String) -> void:
 		"on": m.beast_now(P.far)
 		"hall":
 			if m.court and P.crowns > 0: open("kings")
-			else: m.beast_now(15)
+			else: m.beast_now(m.HALL)
 		"ease":
 			if screen == "pause": m.ease_to((clampi(P.ease, 0, 2) + 1) % 3); tell(HOW[P.ease])
 			else: wants = ""; open("ease")
@@ -185,7 +198,7 @@ func act(id: String) -> void:
 			else:
 				if not trail.is_empty(): screen = trail.pop_back()      # BACK never leads to the question again
 				act(go)
-		"king0", "king1", "king2": P.grade = int(id.right(1)); P.write(); m.beast_now(15)
+		"king0", "king1", "king2": P.grade = int(id.right(1)); P.write(); m.beast_now(m.HALL)
 		"harder": P.grade = mini(2, m.boss.grade + 1); P.write(); m.beast_now(m.from)
 		"shut": m.sfx.play("clank", -10)
 		"look": P.look = (P.look + 1) % 5; P.write(); m.dress()
@@ -195,6 +208,10 @@ func act(id: String) -> void:
 		"del": typed = typed.left(-1)
 		"buzz": P.buzz = not P.buzz; P.write(); if P.buzz: Input.vibrate_handheld(40)
 		"flash": P.flash = not P.flash; P.write()
+		"feel": open("feel")
+		"arrange": m.hud.layout(); open("arrange")
+		"spots": P.spots = {}; P.write(); m.hud.layout()
+		"holds", "zooms", "streaks", "drag": P.set(id, not P.get(id)); P.write(); m._let_all_go()
 		"tap": P.tap = not P.tap; P.write(); m._let_all_go()
 		"stick": P.stick = (P.stick + 1) % 3; P.write()
 		"full": P.full = not P.full; m.settle(); P.write()
@@ -271,6 +288,8 @@ func _draw() -> void:
 		"kings": head("WHICH KING?", 0.16)
 		"friend": head("TWO PLAYERS, ONE THREAD")
 		"settings": head("SETTINGS", 0.15)
+		"feel": head("HITS, ZOOM, BUTTONS", 0.15)
+		"arrange": head("PULL THEM WHERE YOU LIKE", 0.13); for k in m.hud.btn: var b = m.hud.btn[k]; draw_circle(b.c, b.r, Color(0.02, 0.05, 0.08, 0.7)); draw_arc(b.c, b.r, 0, TAU, 40, CY if moving == k else Color(1, 1, 1, 0.8), 4 * u, true); m.hud._icon_on(self, k, b.c, b.r * 0.5, W, u)
 		"keys": head("KEYS", 0.15)
 		"moves": _moves(s)
 		"report": _report(s)

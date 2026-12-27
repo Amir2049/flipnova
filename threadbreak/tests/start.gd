@@ -21,5 +21,6 @@ func _initialize() -> void:
 	m.auto = false; var Q = P.get_script().new(); Q.read(); ok(Q.ease == 0 and Q.known.get("move", 0) > 0, "kept for next time")
 	m.leave(); await wait(1.5); ok(m.menu.screen == "title" and has("ease"), "now HOW HARD hangs under PLAY")
 	P.ease = -1; P.crowns = 1; m.menu.act("hall"); ok(m.menu.screen == "ease", "an old player is asked too"); m.menu.act("ease1"); ok(m.menu.screen == "kings", "and goes on to where he wanted"); m.menu.go_back(); ok(m.menu.screen == "title", "back is the title")
-	P.crowns = 0; P.lesson = false; m.menu.act("hall"); await wait(2.0); ok(m.mode == "play" and m.pl.check == 14, "a first-timer who goes straight to the king meets two puppets first")
+	P.crowns = 0; P.lesson = false; m.menu.act("hall"); await wait(2.0); ok(m.mode == "play" and m.pl.check == m.w.hall() - 1, "a first-timer who goes straight to the king meets two puppets first")
+	m.leave(); await wait(1.5); P.lesson = true; m.menu.act("hall"); await wait(2.0); ok(m.pl.check == m.w.hall(), "who knows them stands before him at once")
 	print("start: %d of %d passed" % [all - bad, all]); quit(1 if bad else 0)

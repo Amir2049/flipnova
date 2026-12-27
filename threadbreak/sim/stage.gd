@@ -8,6 +8,7 @@ const X0 := 122.0; const SHIFT := 310.0
 const CART := {"wait": 0.7, "tell": 0.55, "v": 15.0, "acc": 34.0, "stop": 60.0, "rest": 1.3, "near": 13.0, "half": Vector2(1.15, 0.85), "ring": 3.4}
 const LIFT := {"up": 5.2, "down": 4.0, "rest": 1.4, "turn": 1.8}
 const DOWN := {"v": 1.15, "wait": 0.5}
+const PULL := {"tell": 0.8, "v": 4.2, "by": 4.4, "stay": 9.0}      # HE PULLS THE SCENERY: s of warning, m/s, m, s up there
 const PLAY := [[0.8, "clap"], [4.6, "chomp"], [8.3, "clap"]]      # the descent: when he reaches in, and with what
 const GUEST := [3.0, 7.4]      # and when he lets one of his down on it (the second only when it is not CALM)
 class Cart:
@@ -16,6 +17,7 @@ class Cart:
 class Lift:
 	var s; var y0 := 0.0; var y1 := 0.0; var st := "low"; var t := 0.0; var v := 0.0; var drum := Rect2(); var hand = null; var ours := false; var hurt_t := 0.0; var turn := 0.0      # ours: the drum was struck or its stagehand is gone, it goes when he stands on it
 var w; var carts: Array = []; var boards: Array = []; var lifts: Array = []; var fall := {}; var rails := []; var on := false
+var plates := []; var hall = null      # his hall: four plates; the middle two are pulled up by him, the winch at the side lets them down
 var hand_ := {"asked": false, "done": false}; var wall = null
 
 func _x(u: float) -> float: return X0 + u
@@ -48,6 +50,19 @@ func _blocks() -> void:
 	for a in fall.rings: a.kind = "end"
 	w.checks.insert(14, Vector2(_x(3), y)); for q in [[50.0, y], [89.5, 9.0], [152.0, 9.0], [234.0, y], [275.0, 18.0]]: w.checks.insert(w.checks.size() - 2, Vector2(_x(q[0]), q[1]))
 	w.hints.append_array([[_x(2), _x(40), "cart"], [_x(60), _x(84), "relay"], [_x(104), _x(148), "wrist"], [_x(152), _x(162), "rail"], [_x(236), _x(258), "shield"], [_x(258), _x(271), "drum"]])
+func in_hall(o: float, y: float) -> void:
+	plates = w.solids.filter(func(s): return s.kind == "thin" and s.r.position.x > o + 172.0); var l := Lift.new(); l.y0 = y + 6.8; l.y1 = l.y0 + PULL.by; l.s = plates[1]; l.drum = Rect2(o + 177.6, y, 1.4, 1.7); hall = l
+## it takes nothing from him that he needs: the floor and the outer plates stay. Whoever stands on a middle plate is carried up to the rings
+func pull() -> void: if hall and hall.st == "low": hall.st = "tell"; hall.t = 0.0; hall.v = 0.0; w.emit("pull", {"p": hall.s.r.get_center(), "for": PULL.tell})
+func _hall(dt: float) -> void:
+	var l: Lift = hall; l.t += dt; l.hurt_t = maxf(0, l.hurt_t - dt); var y: float = l.s.r.end.y
+	match l.st:
+		"low": l.v = 0.0
+		"tell": if l.t > PULL.tell: l.st = "up"; l.t = 0.0; w.emit("pulled", {"p": l.s.r.get_center()})
+		"up": l.v = move_toward(l.v, PULL.v, 12 * dt); if y >= l.y1: l.st = "high"; l.t = 0.0; l.v = 0.0; w.emit("lift_stop", {"p": l.s.r.get_center()})
+		"high": if l.t > PULL.stay: l.st = "down"; l.t = 0.0
+		"down": l.v = move_toward(l.v, -PULL.v, 12 * dt); if y <= l.y0: l.st = "low"; l.t = 0.0; l.v = 0.0
+	var to: float = clampf(y + l.v * dt, l.y0, l.y1); l.turn += l.v * dt; for s in [plates[1], plates[2]]: s.d = Vector2(0, to - y); s.r.position.y = to - 0.4
 ## a rope that is always there: tight, and it is not one of his two
 func rail(a: Vector2, b: Vector2) -> void: rails.append([w.ties.peg(a.x, a.y), w.ties.peg(b.x, b.y)]); _rope(rails[-1])
 func _rope(q: Array) -> void: var l = w.ties.line(q[0], q[1]); l.keep = true; w.ties.lines.append(l)
@@ -56,6 +71,7 @@ func again(_k: int, x: float) -> void:
 	for c in carts: c.st = "wait"; c.t = 0.0; c.v = 0.0; c.to = 1.0; c.p.x = c.x0; c.pp = c.p; _ring(c)
 	for b in boards: b.t = b.at; _slide(b, 0.0)
 	for l in lifts: l.st = "low"; l.t = 0.0; l.v = 0.0; l.ours = false; l.s.r.position.y = l.y0 - 0.4; l.s.d = Vector2.ZERO
+	if hall: hall.st = "low"; hall.t = 0.0; hall.v = 0.0; for s in [plates[1], plates[2]]: s.r.position.y = hall.y0 - 0.4; s.d = Vector2.ZERO
 	hand_ = {"asked": false, "done": x > _x(118)}; if not on: return
 	for q in rails: if not w.ties.lines.any(func(l): return l.a == q[0]): _rope(q)
 	fall.st = "up"; fall.t = 0.0; fall.play = 0; fall.come = 0; fall.s.r.position.y = fall.y0 - 0.4; fall.s.d = Vector2.ZERO; if x > _x(290): fall.st = "low"; fall.s.r.position.y = fall.y1 - 0.4; fall.play = PLAY.size()
@@ -68,6 +84,7 @@ func tick(dt: float, pl) -> void:
 	for c in carts: _cart(c, dt, pl)
 	for b in boards: _slide(b, dt)
 	for l in lifts: _lift(l, dt, pl)
+	if hall: _hall(dt)
 	if on: _reach(pl); _fall(dt, pl)
 ## it waits where he comes from; it warns before it runs, and never hurts
 func _cart(c: Cart, dt: float, pl) -> void:
@@ -94,9 +111,11 @@ func _go(l: Lift, k: String, pl) -> void: l.st = k; l.t = 0.0; l.v = 0.0; if abs
 func _stop(l: Lift, k: String, _y: float, pl) -> void: l.st = k; l.t = 0.0; l.v = 0.0; if absf(pl.p.x - l.s.r.get_center().x) < 24: w.emit("lift_stop", {"p": l.s.r.get_center()})
 func _ours(l: Lift, why: String) -> void: if not l.ours: l.ours = true; w.emit("ours", {"p": l.drum.get_center(), "why": why})
 ## what a blade can turn: the drum of a lift
-func targets() -> Array: return lifts.map(func(l): return {"r": l.drum, "what": l, "foe": true, "part": "drum", "v": Vector2.ZERO})
+func targets() -> Array: return (lifts + ([hall] if hall and hall.st in ["tell", "up", "high"] else [])).map(func(l): return {"r": l.drum, "what": l, "foe": true, "part": "drum", "v": Vector2.ZERO})
 func struck(l: Lift, _o: Dictionary, dir: Vector2, at: Vector2, _part: String) -> void:
-	l.hurt_t = 0.25; w.emit("drum", {"p": at, "d": dir}); _ours(l, "drum"); if l.st in ["high", "down"]: _go(l, "down", w.me)
+	l.hurt_t = 0.25; w.emit("drum", {"p": at, "d": dir})
+	if l == hall: l.st = "low" if l.st == "tell" else "down"; l.t = 0.0; w.emit("ours", {"p": l.drum.get_center(), "why": "hall"}); return
+	_ours(l, "drum"); if l.st in ["high", "down"]: _go(l, "down", w.me)
 	elif l.st == "low": l.t = 0.0
 ## his hand sweeps along the boards, once, from behind: caught, it is the way up to the balcony
 func _reach(pl) -> void:

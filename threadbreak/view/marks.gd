@@ -113,10 +113,11 @@ func _air(i: int, on: bool, p: Vector3, size: Vector2, k: float, tile: Vector2) 
 	var n: MeshInstance3D = haze[i][0]; n.visible = on; if not on: return
 	n.position = p; n.scale = Vector3(size.x, size.y, 1); haze[i][1].set_shader_parameter("power", k); haze[i][1].set_shader_parameter("tile", tile)
 ## RIBBON TRAIL: a band behind him that is as long as he is fast
+var streaks := true
 func _trail(dt: float, pl, at: Vector2, tone: Color) -> void:
 	if dt > 0: path.push_front([at, 0.0]); for q in path: q[1] += dt
 	while path.size() > 1 and (path[-1][1] > 0.26 or path[-1][0].distance_to(at) > 14): path.pop_back()
-	rib_k = lerpf(rib_k, 0.0 if pl.dead else clampf((pl.speed() - 11.0) / 9.0, 0, 1), 1 - exp(-12 * dt)); rib.clear_surfaces(); if path.size() < 4 or rib_k < 0.03: return
+	rib_k = lerpf(rib_k, 0.0 if pl.dead or not streaks else clampf((pl.speed() - 11.0) / 9.0, 0, 1), 1 - exp(-12 * dt)); rib.clear_surfaces(); if path.size() < 4 or rib_k < 0.03: return
 	var V := PackedVector3Array(); var K := PackedColorArray(); var n := path.size(); var I := PackedInt32Array()
 	for i in n:
 		var u := i / float(n - 1); var d: Vector2 = path[maxi(i - 1, 0)][0] - path[mini(i + 1, n - 1)][0]; var s := Vector2(-d.y, d.x).normalized(); var h := 0.40 * (1 - u) * smoothstep(0.0, 0.12, u) * rib_k + 0.01; var p: Vector2 = path[i][0]; var c := tone; c.a = 0.30 * (1 - u) * (1 - u) * rib_k; var z := c; z.a = 0

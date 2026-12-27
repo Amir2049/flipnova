@@ -215,14 +215,18 @@ func _meant(st: Vector2) -> Vector2:
 	return dir
 ## how well an anchor fits what he means: 1.5 = right there where he points, under -0.75 = not at all
 func score(q: World.Anchor, dir: Vector2) -> float:
-	if not q.on or q.cool > 0 or q == a: return -INF
-	var end = w.ties.carry; if q == end or q.tie and end == null: return -INF
+	return parts_of(q, dir).sum
+## the same, with every reason by itself: --debug writes them beside the rings
+func parts_of(q: World.Anchor, dir: Vector2) -> Dictionary:
+	var no := {"sum": -INF}; if not q.on or q.cool > 0 or q == a: return no
+	var end = w.ties.carry; if q == end or q.tie and end == null: return no
 	var far := T.SAVE if not ground and v.y < -4.0 and p.y < stood - 0.6 else T.REACH + (K.FREE_REACH if free_t > 0 else 0.0)      # falling below the last floor: the thread reaches further and saves him
 	var d := q.p - p; var l := d.length()
-	if l > far or l < 1.2 or (d.y < 1.0 and not q.boss and not q.foe and not q.tie): return -INF
-	var s := d.normalized().dot(dir) * 1.5 - l / T.REACH * 0.55 + (0.14 if q == aim else 0.0) - (0.2 if q.foe else 0.0)
-	if end: return s + (0.2 if q.tie or q.boss else 0.0) - (0.6 if w.ties.why_not(q) != "" else 0.0)      # with an end in his hand: what it can be tied to
-	return s + (T.W_WANT if q.wrist else -0.25 if q.boss else 0.0)      # what is open now is meant before what always hangs there
+	if l > far or l < 1.2 or (d.y < 1.0 and not q.boss and not q.foe and not q.tie): return no
+	var o := {"way": (d + q.v * T.AHEAD).normalized().dot(dir) * 1.5, "far": -l / T.REACH * 0.55, "kept": 0.14 if q == aim else 0.0, "kind": -0.2 if q.foe else 0.0}
+	if end: o.kind += (0.2 if q.tie or q.boss else 0.0) - (0.6 if w.ties.why_not(q) != "" else 0.0)      # with an end in his hand: what it can be tied to
+	else: o.kind += T.W_WANT if q.wrist else -0.25 if q.boss else 0.0
+	o.sum = o.way + o.far + o.kept + o.kind; return o      # what is open now is meant before what always hangs there
 func _catch(q: World.Anchor) -> void:
 	if w.ties.carry and w.ties.carry != q: w.ties.tie(q); if q.tie: tbuf = 0; wish = false; return      # weights, plates, winches: tied, and he goes on
 	line = null; ripe_t = 9.0; ripe_best = 0.0; stole = false

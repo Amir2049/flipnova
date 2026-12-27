@@ -43,10 +43,15 @@ func _shape(b, i: int, time: float) -> Vector2:
 		"slam", "stuck": return Vector2(0.03, 0.16)
 	if b.st in ["tell_spit", "tell_needle"]: return Vector2(0.6 + 0.5 * sin(time * 12.0 + i * 2.0), 0.1)      # he pulls the strings
 	return Vector2(0.28, 0.05)
+var drag := [[0.0, 0.0], [0.0, 0.0]]
 func _hand(b, i: int, at: Vector2, time: float, dt: float) -> Transform3D:
 	var l = b.limbs[i]; var h: Array = hands[i]; var turn := 0.0 if i == 0 else PI; if l.pose == "side": turn = 0.0 if b.side > 0 else PI
 	var tilt := PI / 2 if l.pose == "edge" else 0.0; var s := _shape(b, i, time); var e := 1 - exp(-16 * dt); h[0] = lerpf(h[0], turn, 1 - exp(-11 * dt)); h[1] = lerpf(h[1], tilt, e); h[2] = lerpf(h[2], s.x, e); h[3] = lerpf(h[3], s.y, e)
 	var sway := 0.0; if not l.cut and not l.limp and (b.on or b.guest): sway = clampf(-l.v.x * 0.012, -0.25, 0.25) + 0.05 * sin(time * 1.9 + i * 2.0); if b.st == "tell_slam" and b.cur == l: sway += 0.22 * clampf(b.t / b.n("tell_slam") * 1.4, 0, 1) * (1.0 if i == 0 else -1.0)
+	# somebody hangs from his wrist: the hand is dragged down by it, turns after him, the fingers spring open, and his own rope sings
+	var got: bool = b.pl and b.pl.a and b.pl.a == l.ring; if got and drag[i][0] < 0.02: drag[i][1] = 9.0; hum[i] = 1.0
+	if dt > 0: drag[i][1] += ((1.0 if got else 0.0) - drag[i][0]) * 260.0 * minf(dt, 0.03) - drag[i][1] * 14.0 * minf(dt, 0.03); drag[i][0] += drag[i][1] * minf(dt, 0.03)
+	var dg: float = drag[i][0]; at.y -= 0.32 * dg; sway += 0.20 * dg * (clampf((b.pl.p.x - l.p.x) * 0.4, -1, 1) if got else 0.0); h[2] -= 0.10 * dg
 	var bas := Basis(Vector3.UP, h[0]) * Basis(Vector3(0, 0, 1), h[1] + (sway if h[0] < 1.6 else -sway)); var off := bas * Vector3(0.9 if l.pose == "side" else 0.0, 0, 0); return Transform3D(bas, Vector3(at.x, at.y, 0.0) + off + Vector3(kick.x, kick.y, 0) * (1.0 if b.cur == l else 0.0))
 func _fingers(i: int, t: Transform3D, time: float) -> void:
 	var h: Array = hands[i]; var zs := [-1.14, -0.38, 0.38, 1.14]

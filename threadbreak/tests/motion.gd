@@ -26,7 +26,7 @@ func carry(q, v: Vector2, s: float, o := {}) -> void:
 func hall(x := 208.0) -> void:
 	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(Vector2(x + w.ARENA.position.x - 172.0, w.ARENA.position.y)); seen = []; b.wake(); run(b.n("roar") + 0.05)
 func _init() -> void:
-	var only := OS.get_cmdline_user_args(); for k in ["wrist", "lost", "king_wrist", "branch", "chain", "relay", "shield", "cyclone", "lift"]: if only.is_empty() or k in only: print("-- ", k); call(k)
+	var only := OS.get_cmdline_user_args(); for k in ["wrist", "lost", "king_wrist", "branch", "chain", "relay", "shield", "cyclone", "lift", "director", "stage", "replay"]: if only.is_empty() or k in only: print("-- ", k); call(k)
 	print("motion: %d of %d passed" % [n - fails, n]); quit(1 if fails else 0)
 
 func wrist() -> void:
@@ -121,3 +121,49 @@ func lift() -> void:
 	ok(went.size() == 4, "it turns it all the time: up and down (%s)" % str(went.keys())); ok(not l.ours, "it is not his yet"); for q in w.puppets.list: if q.kind != "hand": q.hp = 0.1; w.puppets.struck(q, {"id": "x", "dmg": 9.0, "heavy": true, "stop": 0.0}, Vector2.RIGHT, q.p, "body")
 	p.p = Vector2(l.drum.get_center().x - 1.6, 4.73); p.ground = true; p.face = 1.0; swing_at(null, Vector2.RIGHT, {"id": "lash"}); ok(l.ours, "struck, it is his"); w.puppets.clear(); run(5.0); ok(l.st == "low", "it waits at the bottom"); p.p = Vector2(l.s.r.get_center().x, 4.73); p.v = Vector2.ZERO; var top := 0.0; for i in 50: run(0.1); top = maxf(top, p.p.y)
 	ok(top > 18.5, "he steps on it, it takes him up (%.1f)" % top)
+## one list for everybody who hurts
+func director() -> void:
+	bare(); w.puppets.on = true; w.me = p; var d = w.director; var a := RefCounted.new(); var c := RefCounted.new(); var e := RefCounted.new()
+	ok(not d.ask(a, "cut", Rect2(3, 0, 2, 2)) and d.used() == 0, "whoever asks waits for the answer"); d.tick(T.DT); ok(d.ask(a, "cut") and d.used() == 1, "a light blow takes one token")
+	d.ask(c, "slam", Rect2(-9, 0, 3, 3)); d.tick(T.DT); ok(not d.has(c), "a great one does not begin while a light one is on its way"); d.ask(e, "bash", Rect2(6, 0, 2, 2)); d.tick(T.DT); ok(d.has(e) and d.used() == 2, "a second light one may")
+	d.done(a); d.done(e); d.ask(c, "slam"); d.tick(T.DT); ok(d.has(c) and d.used() == 2, "given back: the great one goes"); d.ask(a, "cut"); d.tick(T.DT); ok(d.used() <= 2 and not d.has(a), "never more than two"); d.clear(); ok(d.used() == 0, "a new start gives everything back")
+	for z in 200: d.ask(a, "cut", Rect2(-20, 0, 1, 1)); d.tick(T.DT); if d.has(a): d.done(a)
+	var got_ := false; d.log.clear(); for z in 480:      # one who asks again and again, and one who waits
+		d.ask(a, "cut", Rect2(-20, 0, 1, 1)); d.ask(c, "slam", Rect2(-20, 0, 1, 1)); d.tick(T.DT); if d.has(a) and z % 20 == 0: d.done(a)
+		got_ = got_ or d.has(c)
+	ok(got_, "nobody waits for ever"); d.clear()
+	var all := Rect2(-9, -1, 18, 9); d.ask(a, "slam", all); d.tick(T.DT); ok(not d.has(a), "what would leave no place to be is not given"); d.ask(a, "slam", Rect2(-1.5, 0, 3, 3)); d.tick(T.DT); ok(d.has(a), "beside it there is room: it may")
+	d.clear(); ok(not d.seen(Vector2(40, 1)) and d.seen(Vector2(8, 1)), "whoever is not in the picture does not begin")
+	var q = foe("sword", 4.0); for z in 900: p.numb = true; run(T.DT); if d.has(q): break
+	var h: bool = d.has(q); q.hp = 1.0; swing_at(q, Vector2(1, 0), {"id": "heavy"}); q.st = "fly"; run(0.3); ok(h and not d.has(q), "one who is thrown while he warns gives his token back")
+	# a whole fight with his small ones: never over two, nothing left behind
+	hall(); w.puppets.on = true; w.ease = 2; var most := 0; var left := 0; var Pi = load("res://sim/pilot_king.gd").new(); Pi.w = w; Pi.pl = p; Pi.b = b; Pi.style = "mix"; for z in int(40 / T.DT):
+		p.tick(Pi.input(T.DT), T.DT); b.tick(T.DT); w.tick(T.DT); w.events.clear(); most = maxi(most, w.director.used()); if p.dead: b.reset(b.phase); w.again(w.hall()); p.spawn(Vector2(w.ARENA.position.x + 30, w.ARENA.position.y)); left = maxi(left, w.director.used())
+	ok(most <= 2 and left == 0, "forty seconds against him and them: at most %d at once, %d left after a new start" % [most, left])
+## backstage: every place can be begun again, and the king is given back
+func stage() -> void:
+	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); var bad := []
+	for k in range(14, w.checks.size()): w.again(k); p.spawn(w.checks[k]); run(0.5); if p.dead or not p.ground or w.director.used() > 0 and k < 19: bad.append(k)
+	ok(bad.is_empty(), "every lamp behind the stage is a place to stand %s" % str(bad))
+	w.again(19); p.spawn(w.checks[19]); p.numb = true; run(6.0, {"x": 1.0}); ok(b.guest and w.stage.fall.st == "down", "on the trapdoor: it goes down and he reaches in"); w.again(19); p.spawn(w.checks[19]); ok(not b.guest and w.stage.fall.st == "up" and w.director.used() == 0 and absf(w.stage.fall.s.r.end.y - 18.0) < 0.01, "begun again while it falls: up there, he is gone, no token is lost")
+	var one := ""; for r in 12:      # again and again: always the same
+		w.again(19); p.spawn(w.checks[19]); p.numb = true; run(3.0 + 0.4 * r, {"x": 1.0 if r % 2 else 0.4}); w.again(16); p.spawn(w.checks[16]); w.puppets.beat = 0.0; run(0.2); var s := "%d %d %d %d %.2f" % [w.solids.size(), w.anchors.size(), w.ties.lines.size(), w.puppets.list.size(), p.p.y]; if one == "": one = s
+		if s != one: one = "changed: " + s
+	ok(not one.begins_with("changed"), "twelve new starts leave the same place behind (%s)" % one)
+	w.again(18); p.spawn(w.checks[18]); p.numb = true; var hi := 0.0; for z in 14: run(1.0); hi = maxf(hi, w.stage.lifts[0].s.r.end.y)
+	ok(hi > 17.9 and not w.stage.lifts[0].ours, "the lift goes by itself: nobody has to find the winch"); hall(); w.stage.hall.t = 0.0
+	# in his hall he pulls the scenery
+	var P: Array = w.stage.plates; var y0: float = P[1].r.end.y; w.stage.pull(); ok(got("pull") == 0 and w.stage.hall.st == "tell", "he takes the rope: a warning first"); run(0.3); ok(absf(P[1].r.end.y - y0) < 0.01, "nothing moves yet"); run(3.0); var y1: float = P[1].r.end.y; ok(y1 > y0 + 3.5 and absf(P[0].r.end.y - y0) < 0.01, "the two in the middle go up (%.1f m), the others stay" % (y1 - y0)); w.stage.struck(w.stage.hall, {}, Vector2.RIGHT, Vector2.ZERO, "drum"); run(3.0); ok(absf(P[1].r.end.y - y0) < 0.01, "the winch is struck: they come back")
+	w.stage.pull(); w.stage.struck(w.stage.hall, {}, Vector2.RIGHT, Vector2.ZERO, "drum"); run(2.0); ok(absf(P[1].r.end.y - y0) < 0.01, "struck in time: nothing goes up"); w.stage.pull(); run(2.0); w.again(w.hall()); ok(absf(P[1].r.end.y - y0) < 0.01 and w.stage.hall.st == "low", "a new start puts them back")
+## the same buttons, drawn 30, 60, 120 or unevenly often: the rules run at 120 steps a second, so everything has to be the same to the last digit
+func replay() -> void:
+	var out := []; for how in ["30", "60", "120", "uneven"]:
+		w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(14); p.spawn(w.checks[14]); var Pi = load("res://sim/pilot.gd").new(); Pi.w = w; Pi.pl = p; Pi.rings = true
+		var rng := RandomNumberGenerator.new(); rng.seed = 3; var acc := 0.0; var line := []; var steps := 0
+		while steps < 3600:
+			acc += {"30": 1 / 30.0, "60": 1 / 60.0, "120": 1 / 120.0}.get(how, rng.randf_range(0.004, 0.05))
+			while acc >= T.DT - 1e-9 and steps < 3600:
+				acc -= T.DT; steps += 1; p.tick(Pi.input(T.DT), T.DT); b.tick(T.DT); w.tick(T.DT); for e in w.events: if e.type in ["wrist", "pup_hit", "refund", "hurt", "let_go"]: line.append(e.type)
+				w.events.clear()
+		out.append([str(line), p.p])
+	ok(out.all(func(q): return q[0] == out[0][0] and q[1] == out[0][1]), "thirty seconds of the way: %d things happened, he stands at %.3f, %.3f however often it is drawn" % [out[0][0].split(",").size(), out[0][1].x, out[0][1].y])

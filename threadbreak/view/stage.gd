@@ -5,6 +5,7 @@ var g; var place; var carts := []; var drums := []; var iron: Material; var bras
 func build(w, p) -> void:
 	place = p; g = w.stage; iron = p.metal(Color("3A454D"), {"rusty": 0.35, "worn": 0.9, "panel": 1.0, "local": true}); brass = p.metal(Color("9A6A2E"), {"rusty": 0.15, "worn": 0.8, "panel": 0.0, "metal": 0.7, "local": true}); dark = p.metal(Color("151C22"), {"rusty": 0.3, "worn": 0.6, "panel": 0.0}); wood = p.metal(Color("3E3226"), {"rusty": 0.1, "worn": 0.5, "panel": 0.55, "metal": 0.0, "rough": 0.85}); cloth = Kit.flat(Color("2A1018"), 0.95)
 	for c in g.carts: carts.append(_cart(c))
+	if g.hall: drums.append(_winch(g.hall)); for i in [1, 2]: _pull(g.plates[i])
 	if not g.on: return
 	for i in g.boards.size(): _scene(g.boards[i], i)
 	for l in g.lifts: drums.append(_winch(l))
@@ -45,9 +46,16 @@ func _winch(l) -> Dictionary:
 	k.add(k.rod(0.72, 1.1, 20), Vector3.ZERO, wood, turn); for z in [-0.58, 0.58]: k.add(k.ring(0.62, 0.86, 22, 5), Vector3(0, 0, z), brass, turn)
 	for i in 4: var a := i * PI / 2; k.bar(Vector3.ZERO + Vector3(0, 0, 0.75), Vector3(cos(a), sin(a), 0) * 1.05 + Vector3(0, 0, 0.75), 0.06, iron, 6); k.add(k.ball(0.11, 8), Vector3(cos(a) * 1.05, sin(a) * 1.05, 0.78), brass)
 	k.done(n); var lamp := Kit.lamp(Kit.LIGHT, 1.2); var z := Kit.new(); var top: float = l.y1 + 6.0; var x: float = l.s.r.get_center().x
-	for sz in [-1.0, 0.2]: z.beam(Vector3(c.x - 0.8, l.y0, sz - 0.9), Vector3(c.x, c.y + 0.1, sz - 0.9), 0.16, dark); z.beam(Vector3(c.x + 0.8, l.y0, sz - 0.9), Vector3(c.x, c.y + 0.1, sz - 0.9), 0.16, dark)
+	for sz in [-1.0, 0.2]: z.beam(Vector3(c.x - 0.8, l.drum.position.y, sz - 0.9), Vector3(c.x, c.y + 0.1, sz - 0.9), 0.16, dark); z.beam(Vector3(c.x + 0.8, l.drum.position.y, sz - 0.9), Vector3(c.x, c.y + 0.1, sz - 0.9), 0.16, dark)
 	z.bar(Vector3(c.x, c.y + 0.7, -0.9), Vector3(c.x + 0.6, top, -2.0), 0.05, brass, 5); z.bar(Vector3(c.x + 0.6, top, -2.0), Vector3(x, top, -2.0), 0.05, brass, 5); for px in [c.x + 0.6, x]: z.add(z.ring(0.34, 0.52, 18, 5), Vector3(px, top - 0.2, -2.0), iron, turn)
 	z.add(z.box(0.5, 0.2, 0.12), Vector3(c.x, c.y + 1.35, -0.2), lamp); z.done(self, false); var w := MeshInstance3D.new(); w.mesh = k.rod(0.05, 1.0, 5); w.material_override = brass; add_child(w); return {"l": l, "n": n, "lamp": lamp, "rope": w, "top": top}
+## the scenery he pulls up in his own hall: a painted moon and a painted wave over the two middle plates, chevrons that light up before they move
+var warn: StandardMaterial3D
+func _pull(s) -> void:
+	if warn == null: warn = Kit.lamp(Kit.LIGHT, 0.0)
+	var n := _n(); var k := Kit.new(); for i in 3: for sx in [-1.0, 1.0]: k.add(k.box(0.75, 0.13, 0.08), Vector3(sx * 0.28, -0.75 - i * 0.42, 1.0), warn, Vector3(0, 0, -sx * 0.7))
+	for x in [-1.8, 1.8]: k.bar(Vector3(x, 0, -1.9), Vector3(x, 24, -1.9), 0.06, brass, 5)
+	k.done(n, false); falls[s] = n
 func _posts(q: Array) -> void:
 	var k := Kit.new(); for a in q: k.add(k.box(0.5, 0.5, 0.5, 0.08), Vector3(a.p.x, a.p.y, -0.2), brass); k.beam(Vector3(a.p.x, a.p.y, -0.8), Vector3(a.p.x, a.p.y + 16, -1.2), 0.18, dark)
 	k.done(self, false)
@@ -88,6 +96,8 @@ func tick(dt: float, time: float, pl) -> void:
 		for f in q.f: f.rotation.x = lerpf(0.85, -0.55, q.open)
 		q.lamp.emission = Kit.CYAN if c.an.wrist else Kit.LIGHT; q.lamp.emission_energy_multiplier = 0.4 + 1.6 * float(c.an.wrist) + 0.8 * u * sin(time * 40.0)
 	for s in falls: var r: Rect2 = s.r; falls[s].position = Vector3(r.get_center().x, r.end.y, 0); falls[s].visible = absf(r.get_center().x - pl.p.x) < 50
+	if warn: var u: float = 1.0 if g.hall.st in ["tell", "up"] else 0.0; warn.emission_energy_multiplier = u * (0.7 + 0.6 * sin(time * 16.0))
 	for q in drums:
-		var l = q.l; q.n.rotation.z = -l.turn * 0.9 + (0.25 * sin(time * 50.0) if l.hurt_t > 0 else 0.0); q.lamp.emission = Kit.CYAN if l.ours else Kit.LIGHT; q.lamp.emission_energy_multiplier = 1.8 if l.ours else 1.0
+		var l = q.l; if l == g.hall: q.lamp.emission = Kit.CYAN; q.lamp.emission_energy_multiplier = 1.8 if l.st in ["tell", "up", "high"] else 0.2; q.n.rotation.z = -l.turn * 0.9; q.rope.visible = false; continue
+		q.n.rotation.z = -l.turn * 0.9 + (0.25 * sin(time * 50.0) if l.hurt_t > 0 else 0.0); q.lamp.emission = Kit.CYAN if l.ours else Kit.LIGHT; q.lamp.emission_energy_multiplier = 1.8 if l.ours else 1.0
 		var y: float = l.s.r.end.y; var h: float = q.top - y; q.rope.position = Vector3(l.s.r.get_center().x, y + h / 2, -2.0); q.rope.scale = Vector3(1, h, 1)

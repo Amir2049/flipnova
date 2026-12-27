@@ -188,6 +188,7 @@ func _call() -> void:
 		w.puppets.put(who[i], clampf(gx, a0, a1), fy, a0, a1, 15.0)
 	w.emit("called", {"p": Vector2(pl.p.x, fy)})
 func _next() -> void:
+	if phase > 0 and pulled > 24.0: pulled = 0.0; w.stage.pull()
 	if called > n("every") and w.puppets.alive().is_empty() and w.puppets.on: _call()      # it costs him no time: he pulls a string and goes on
 	var bag := []; var h := hands(); var up := high_t > N.high
 	if phase < 2:
@@ -226,7 +227,7 @@ func tick(dt: float) -> void:
 	elif not on:
 		if st == "sleep" and pl.p.x > w.ARENA.position.x + 4 and pl.ground and not pl.dead: wake()
 	else:
-		fight_t += dt; called += dt if w.puppets.alive().is_empty() else 0.0; stg_t += dt; tough = maxf(0, tough - dt); if stg_t > N.steady: stg = maxf(0, stg - N.calms * dt)
+		fight_t += dt; pulled += dt; called += dt if w.puppets.alive().is_empty() else 0.0; stg_t += dt; tough = maxf(0, tough - dt); if stg_t > N.steady: stg = maxf(0, stg - N.calms * dt)
 		high_t = high_t + dt if pl.p.y > fy + 7.5 else 0.0; _glide(dt); _act(dt)
 	for l in limbs: _body(l, dt)
 	_loose(dt); x = cur.p.x; y = cur.p.y - cur.half.y; HW = cur.half.x; H = cur.half.y * 2; vx = cur.v.x; face = -1.0 if pl.p.x < x else 1.0
@@ -239,7 +240,7 @@ func _act(dt: float) -> void:
 			if t > n("roar"): go("think")
 		"phase":
 			if t < n("phase"): return
-			if phase < 2: go("think"); return
+			w.stage.pull(); if phase < 2: go("think"); return
 			go("head", 2); limbs[2].out = true; w.emit("head", {"p": limbs[2].p})
 		"head": _fly(l, Vector2(cx, fy + 11.0), 9.0, dt); if t > n("head"): go("think")
 		"think": if t > n("think") and w.director.ask(self, "slam"): _next()
@@ -297,7 +298,7 @@ func _act(dt: float) -> void:
 func _glide(dt: float) -> void:
 	if st in ["roar", "phase", "head", "swing", "stagger", "stuck", "clap", "clapped"] or st == "tell_swing" and t > n("tell_swing") * N.lock: glide = 0.0; return
 	var far: float = room.size.x / 2 - N.side; var to := clampf(pl.p.x, mid - far, mid + far); var most: float = N.rush if st == "tell_swing" else N.glide; glide = move_toward(glide, clampf((to - cx) * 1.5, -most, most), most * 3.0 * dt); cx += glide * dt
-var glide := 0.0
+var glide := 0.0; var pulled := 0.0
 func _idle(l: Limb, dt: float) -> void:
 	if l.pose == "edge" or l.pose == "side": _pose(l, "flat")
 	var u := fight_t * 1.3 + l.i * 2.1; var to := Vector2(cx + l.side * 12.5, l.home.y) if l.i < 2 else Vector2(cx + 7.0 * sin(u * 0.5), fy + N.up + 1.4); if l.i < 2 and hands().size() == 1: to.x = clampf(pl.p.x + 6.0 * signf(l.p.x - pl.p.x), room.position.x + 5, room.end.x - 5)

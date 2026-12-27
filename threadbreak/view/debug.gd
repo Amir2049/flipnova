@@ -47,7 +47,8 @@ func _draw() -> void:
 	# the thread
 	for q in w.anchors:
 		if not q.on or q.p.distance_to(pl.p) > 16: continue
-		var d: Vector2 = q.p - pl.p; var sc: float = pl.score(q, pl._meant(Vector2.ZERO)); var shut: bool = w.blocked(pl.p, q.p); draw_arc(at(q.p), 10, 0, TAU, 16, cy if not shut else Color(0.5, 0.5, 0.5), 2.0); note(at(q.p) + Vector2(12, -6), "%.1f m  %s%s" % [d.length(), "%.2f" % sc if sc > -9 else "-", " shut" if shut else ""], Color(0.7, 0.9, 1)); if q == pl.aim: draw_circle(at(q.p), 6, cy)
+		var d: Vector2 = q.p - pl.p; var why: Dictionary = pl.parts_of(q, pl._meant(pl.stick)); var sc: float = why.sum; var shut: bool = w.blocked(pl.p, q.p); draw_arc(at(q.p), 10, 0, TAU, 16, cy if not shut else Color(0.5, 0.5, 0.5), 2.0); note(at(q.p) + Vector2(12, -6), "%.1f m  %s%s" % [d.length(), "%.2f" % sc if sc > -9 else "-", " shut" if shut else ""], Color(0.7, 0.9, 1)); if q == pl.aim: draw_circle(at(q.p), 6, cy)
+		if sc > -9: note(at(q.p) + Vector2(12, 10), "way %.2f  far %.2f  kept %.2f  kind %.2f" % [why.way, why.far, why.kept, why.kind], cy if q == pl.aim else Color(0.6, 0.7, 0.75), 13)
 	if pl.a:
 		var n: Vector2 = (pl.p - pl.a.p).normalized(); var tg := Vector2(-n.y, n.x); arrow(pl.p, tg * pl.v.dot(tg) * 0.12, cy); draw_line(at(pl.p), at(pl.a.p), cy if pl.taut else Color(0.4, 0.6, 0.7), 1.5); note(at(pl.p.lerp(pl.a.p, 0.5)) + Vector2(10, 0), "%.1f / %.1f m %s" % [pl.p.distance_to(pl.a.p), pl.length, "tight" if pl.taut else "slack"], cy)
 		var p: Vector2 = pl.p; var v: Vector2 = pl.v * T.GAIN[T.tier(pl.ripe())]; for i in 24: v.y -= T.GRAV * (T.FALL if v.y < 0 else 1.0) / 30.0; p += v / 30.0; draw_circle(at(p), 2.5, cy)
@@ -63,6 +64,7 @@ func _draw() -> void:
 	if b.st == "tell_over": l.append("OVERDRIVE %.2f of %.2f s  choke %.0f of %.0f" % [b.t, b.n("tell_over"), b.choke, b.N.choke]); box(b.path(), red, false)
 	var y0: Dictionary = m.tally.q; l.append("SO FAR blows %d kinds  chains best %d %s  release %s  open %.0f%%" % [y0.blows.size(), y0.chain_best, str(y0.chains), str(y0.release), 100.0 * y0.open / maxf(1, y0.time)])
 	for k in b.grips: if b.grips[k].on: box(Rect2(b.grips[k].p - Vector2(0.4, 0.4), Vector2(0.8, 0.8)), or_, false)
+	l.append("TOKENS %d of 2   warned: %d   last %s" % [w.director.used(), w.director.wants.size(), str(w.director.log[-1].kind) if w.director.log.size() else "-"])
 	if crawl: l.append("QUARTER SPEED: F9")
 	if frozen: l.append("STOPPED: F7 = one frame on")
 	for s in l: note(Vector2(28, y), s, Color(1, 1, 0.8), 17); y += 21
