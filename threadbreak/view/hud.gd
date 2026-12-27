@@ -70,7 +70,7 @@ static func even(q: Vector2) -> Vector2:
 	var o := Vector2(q.x, -q.y) / l * minf(1.0, l * 1.3); if absf(o.y) < absf(o.x) * 0.62: o = Vector2(signf(o.x) * o.length(), 0)
 	return o
 func _text(f: Font, at: Vector2, t: String, s: float, c: Color, center := true) -> void:
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; var p := at - Vector2(w / 2 if center else 0.0, 0); draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), int(s * 0.22), Color(0.01, 0.02, 0.03, 0.65 * c.a)); draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; var p := at - Vector2(w / 2 if center else 0.0, 0); draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), int(s * (0.34 if m.art else 0.22)), Color(0.05, 0.05, 0.12, 0.95 * c.a) if m.art else Color(0.01, 0.02, 0.03, 0.65 * c.a)); draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
 func _process(dt: float) -> void:
 	pull_t = maxf(0, pull_t - dt); hurt = maxf(0, hurt - dt * 2.2); word_t += dt; for k in flash: flash[k] = maxf(0, flash[k] - dt * 5)
 	for i in range(pops.size() - 1, -1, -1): pops[i].k += dt; if pops[i].k > 0.8: pops.remove_at(i)

@@ -28,6 +28,9 @@ The owner's brief of 2026-12-27. Plan, rulings, results, what is where: `docs/ac
 - `_all_out()` in `main.gd` shows every body once behind the curtain, or its first look stops the game (king 0.8 s). A new body in the hall belongs in its list. Measure stutter with `MESA_SHADER_CACHE_DISABLE=true`, otherwise a second run hides it.
 - Checks: `-s tests/motion.gd [-- wrist|director|stage|replay|leaves|…]`, `XDG_DATA_HOME=$(mktemp -d) … --fixed-fps 60 -s tests/thumbs.gd`, `[STUCK=60] -s tests/walk.gd -- LATE RUNS rings|wheels FROM SEED` (rings = high way, wheels = low). `--low` = the pilot takes the low way. `--debug` writes beside each ring why it would win.
 
+## 3.4: DRAWN LOOKS (not chosen yet)
+`view/art.gd` over the finished world: IRON (as 3.3), PAPER (at first), SHADOW, COMIC, PAINT; `prefs.art`, DRAWN AS in SETTINGS and pause, `--art=` for pictures. A new material or far thing must be looked at in all of them. What, costs, weak points: `docs/2026-12-27-looks.md`. Check: `XDG_DATA_HOME=$(mktemp -d) … --fixed-fps 60 -s tests/looks.gd`.
+
 ## Rules
 - **The owner's law: always use many fitting skills** (`.claude/skills/` at the root). At the least, by kind of work:
   - moving, jumping, the way: `platformer`, `level-design`, `camera-systems`, `game-feel`

@@ -100,7 +100,7 @@ func _clear() -> void:
 	if cords: cords.queue_free(); cords = null
 	if works: works.queue_free(); works = null
 	if marks: marks.queue_free(); marks = null
-	if art: art.queue_free(); art = null
+	if art: art.undo(); art.free(); art = null
 	place = null; boss = null; pilot = null; race = null; demo = null; stop = 0; slow = 1.0; acc = 0; trauma = 0; chain = 0; clock = 0; hint = ""; pressed.clear(); hud.fresh(); arena_k = 0; paused = false; bits.P.clear()
 func stage_beast() -> void:
 	_clear(); kind = "beast";  w = World.new(); w.king = not STAMPEDE; w.build(); pl = Player.new(); pl.w = w; for q in _arg("--off=", "").split(",", false): w.off[q] = true
@@ -109,7 +109,8 @@ func stage_beast() -> void:
 	pilot.w = w; pilot.pl = pl; pilot.b = boss; pilot.rings = not args.has("--low"); pilot.style = _arg("--style=", "mix"); pilot.react = float(_arg("--late=", str(pilot.react))); place = Place.new(); add_child(place); place.build(w); beast = Beast.new() if STAMPEDE else KingView.new(); add_child(beast); beast.setup(place); signs = Signs.new(); add_child(signs); signs.build(beast.Kit.new(), beast.mats.brass); cords = Cords.new(); add_child(cords); cords.beast = beast; cords.build(w, place, beast.Kit.new()); works = Works.new(); add_child(works); works.build(w, place, beast.Kit.new()); _marks(); _soft(); rival.visible = false; yarn2.visible = false
 	if court: pups = Pups.new(); add_child(pups); pups.setup(place, beast.mats); pups.warm()
 	back_ = Backstage.new(); add_child(back_); back_.build(w, place); wrists = WristV.new(); add_child(wrists)
-	if _arg("--art=", "") != "": art = Art.new(); add_child(art); art.setup(_arg("--art=", ""), place, cam, w)
+	var dress_: String = _arg("--art=", ARTS[0 if prefs.off else prefs.art].to_lower()); weaver.root.scale = Vector3.ONE * (1.12 if dress_ == "iron" else 1.36)
+	if dress_ != "iron": art = Art.new(); add_child(art); art.setup(dress_, place, cam, w)
 	_ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
 func stage_race(track: int, lv: String, far: bool) -> void:
 	_clear(); kind = "race"; race = Race.new(); race.setup(track, lv, far); w = race.lanes[0].w; pl = race.lanes[0].pl; place = Place.new(); add_child(place); place.build(w, absi(track) % 4 if track >= 0 else 0); _marks(); _soft(); rival.visible = true; yarn2.visible = true; beep = 9; told = false; next_t = 0
@@ -177,6 +178,12 @@ func skip() -> bool:
 	intro = 0.0; hud.word_t = 9.0; place.road.seen_t = -1.0; sfx.play("go", -4); return true
 func match_over() -> bool: return score.max() >= NEED or close_k
 func online() -> bool: return room != null and met
+const ARTS := ["IRON", "PAPER", "SHADOW", "COMIC", "PAINT"]
+## another drawing, at once: the same place is built again and he stands at the last lamp
+func relook() -> void:
+	prefs.art = (prefs.art + 1) % ARTS.size(); prefs.write(); if kind != "beast": return
+	if mode == "play": var at: int = pl.check; from = at; stage_beast(); _place_him(at); paused = true
+	else: stage_beast(); attract()
 func restart() -> void:
 	menu.close()
 	if kind == "beast": beast_now(from)

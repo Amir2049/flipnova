@@ -102,3 +102,6 @@ The owner asked for the strongest collection to be found and downloaded. Chosen:
 
 ## THREADBREAK 3.3 (2026-12-27): no new skill copied
 Called for it: `superpowers:writing-plans`, `superpowers:executing-plans`, `code-review` (found that the king wiped out the player's threads when he drew his hand back), `design:user-research` (playtest sheet). All others were held against the result again; the table with what each decided is in `threadbreak/docs/action-progress.md`.
+
+## THREADBREAK 3.4 (2026-12-27): no new skill copied
+Called: `design:design-critique`. `stylized-npr` and `game-art-director` were found by searching, adding their repositories was refused, neither was read. What the others decided: `threadbreak/docs/2026-12-27-looks.md`.
