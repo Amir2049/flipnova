@@ -3,10 +3,9 @@ shader_type spatial;
 // What tells them apart: the pattern (courses, slates, grain, threads), how light runs out on them, what they mirror (a painted evening, not the picture), how their edges wear. No texture but the noise of the game.
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 uniform vec3 pal[16] : source_color; uniform float role = -1.0; uniform vec3 base : source_color = vec3(0.5); uniform float tinted = 0.0;
-uniform vec3 shade : source_color; uniform vec3 bounce : source_color; uniform vec3 haze : source_color; uniform vec3 low : source_color; uniform vec3 sunny : source_color; uniform vec3 night : source_color;
+#include "res://shaders/paint.gdshaderinc"
 uniform float actor = 0.0; uniform float ribbon = 0.0; uniform bool local = false; uniform vec3 hot : source_color = vec3(0.0); uniform float blink = 0.0; uniform float panel = 0.0; uniform float hurt = 0.0; uniform float fine = 1.0;
-uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
-varying vec3 wp; varying vec3 wn; varying vec3 lp; varying vec3 ln; varying flat float seed;
+varying vec3 wp; varying vec3 wn; varying vec3 lp; varying vec3 ln; varying flat float seed; varying float sun; varying float hand;
 //                     stone brick slate wood iron teal gold porc velv cloth lit glass rope copp plank ink
 const float MIRROR[16] = float[](.00, .00, .06, .03, .26, .16, .85, .30, .00, .00, .22, .55, .00, .30, .05, .34);
 const float WEAR[16] =   float[](.30, .25, .20, .35, .80, .90, .55, .10, .00, .00, .00, .00, .00, .45, .40, .30);
@@ -20,7 +19,7 @@ void fragment() {
 	bool own_ = kit || local || actor > 0.5; vec3 q = own_ ? lp + seed * 17.0 : wp; vec3 h = own_ ? m : n; vec2 uv = abs(h.y) > 0.62 ? q.xz : abs(h.x) > 0.62 ? q.zy : q.xy;
 	vec4 vc = COLOR; if (vc.r + vc.g > 1.9) { vc = vec4(0.0, 0.0, 0.0, 1.0); }      // what was built without colours
 	float d = actor > 0.5 ? 0.0 : clamp((-5.0 - wp.z) / 52.0, 0.0, 1.0); d = d > 0.0 ? 0.05 + 0.90 * pow(d, 0.74) : 0.0; float near = 1.0 - d;
-	vec3 g = texture(grain, uv * 0.055 * fine).rgb; vec3 g2 = texture(grain, vec2(uv.x * 0.13, uv.y * 0.62) * fine + 0.37).rgb; if (k == 3 || k == 14) { g2 = texture(grain, (own_ && abs(m.y) < 0.62 && k == 3 ? uv.yx : uv) * vec2(0.09, 0.85) * fine).rgb; }
+	vec3 g = texture(grain, uv * 0.055 * fine).rgb; bool up_ = k == 3 && own_ && abs(m.y) < 0.62 || k == 8 || k == 2; vec3 st = texture(strokes, (up_ ? uv.yx : uv) * (actor > 0.5 ? 0.17 : k == 3 || k == 14 ? 0.105 : 0.088) * vec2(1.0, k == 3 || k == 14 ? 1.7 : 1.0) * fine + seed).rgb; vec3 g2 = vec3(st.g, st.b, st.r); hand = st.r;      // the strokes: how light each one is, its ridge, its own number
 	vec3 c = pal[k]; if (tinted > 0.5) { c = base; } float t = kit ? UV.y : 0.5;
 	c *= 1.0 + (t - 0.5) * (k == 10 ? 0.0 : 0.22) + (seed - 0.5) * 0.16 * float(kit); c = mix(c, c.gbr, 0.05 * (t - 0.5));
 	// ---- what it is made of
@@ -35,7 +34,7 @@ void fragment() {
 	if (panel > 0.0 && d < 0.1 && k != 14 && k != 0) { vec2 e = abs(fract(uv / panel) - 0.5); c *= 1.0 - 0.30 * smoothstep(0.5 - 0.055 / panel, 0.5 - 0.015 / panel, max(e.x, e.y)); }
 	if (ribbon > 0.5) { c *= 0.88 + 0.18 * step(0.0, sin(UV.x * 16.0)); c = mix(c, pal[6], step(0.93, UV.x) + step(0.84, UV.x) * step(UV.x, 0.87)); }
 	// ---- the hand of the painter: broad warm and cool patches, the hairs of the brush over them
-	float amt = (actor > 0.5 ? 0.55 : 1.0) * (0.35 + 0.65 * near) * (1.0 - 0.7 * float(k == 10 || tinted > 0.5)); c *= mix(vec3(1.0), mix(vec3(0.86, 0.93, 1.04), vec3(1.12, 1.04, 0.92), smoothstep(0.30, 0.70, g.r)), amt * 0.75); c *= 1.0 + (smoothstep(0.34, 0.66, g2.b) - 0.5) * 2.0 * STROKE[k] * amt;
+	float amt = (actor > 0.5 ? 0.60 : 1.0) * (0.45 + 0.55 * near) * (1.0 - 0.75 * float(k == 10 || tinted > 0.5)); c *= mix(vec3(1.0), mix(vec3(0.80, 0.92, 1.12), vec3(1.16, 1.03, 0.86), smoothstep(0.25, 0.75, g.r * 0.55 + st.b * 0.45)), amt * 0.80); c *= 1.0 + (st.r - 0.5) * 2.6 * STROKE[k] * amt; c *= 1.0 + (st.g - 0.5) * 0.24 * amt * (1.0 - 0.6 * float(k == 7 || k == 6));
 	// ---- wear on the edges, rain and soot in the corners
 	float chip = (tinted > 0.5 ? 0.0 : vc.r) * smoothstep(0.40, 0.58, g.b + 0.10) * near; c = mix(c, min(c * 1.75 + 0.10, vec3(1.0)), chip * WEAR[k] * 0.75); float soot = vc.g * smoothstep(0.25, 0.7, g2.r + 0.2); c = mix(c, c * mix(shade, vec3(1.0), 0.35) * 0.72, soot * 0.65);
 	if (k == 4 || k == 13) { c = mix(c, pal[k == 4 ? 3 : 6], smoothstep(0.55, 0.80, g.g) * (kit ? 0.40 : 0.22) * near); }      // rust, bright copper
@@ -46,15 +45,16 @@ void fragment() {
 		if (k == 7) { c = mix(c, night * 0.7, smoothstep(0.045 + 0.02 * hurt, 0.012, edge) * on); c = mix(c, pal[3] * (0.62 + 0.3 * g2.g), gone * smoothstep(0.05, 0.08, edge)); }      // a net of cracks, whole shards missing: wood under it
 		else if (k == 8) { float rip = smoothstep(0.02 + 0.10 * hurt, 0.02 + 0.07 * hurt, edge) * on * step(0.45, fract(id * 7.0)); c = mix(c, mix(night, pal[3], 0.25), rip); c = mix(c, pal[12], smoothstep(0.03, 0.0, abs(edge - 0.03 - 0.10 * hurt)) * on * step(0.45, fract(id * 7.0)) * step(0.4, fract((uv.x + uv.y) * 6.0))); }      // seams that burst, threads hanging at them
 		else if (k == 6) { c = mix(c, pal[3] * 0.62, smoothstep(0.42, 0.66, g.g) * on * 0.55); } }
+	sun = cook(wp, st.r); sun = mix(sun, 1.0, float(k == 10));
 	// ---- light: the sun paints in light(), here is what is never lit by it: sky from above, warm floor from below, corners closed
-	float open = smoothstep(0.10, 0.85, vc.a); NORMAL = normalize(NORMAL + (vec3(g.r, g2.g, 0.5) - 0.5) * 0.55 * near * (1.0 - 0.65 * float(k == 7 || k == 6)));      // the edge of every shadow is a brush stroke
+	float open = smoothstep(0.10, 0.85, vc.a); NORMAL = normalize(NORMAL + (vec3(st.b, st.r, 0.5) - 0.5) * vec3(0.62, 0.50, 0.0) * near * (1.0 - 0.60 * float(k == 7 || k == 6 || actor > 0.5)));      // the edge of every shadow is a brush stroke
 	vec3 sky = mix(bounce, shade, smoothstep(-0.55, 0.45, n.y)) * mix(0.50, 1.06, open); vec3 dark = c * sky;
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0); vec3 R = reflect(-normalize(CAMERA_POSITION_WORLD - wp), normalize(n + (vec3(g2.g, g.g, g.b) - 0.5) * (k == 6 ? 0.30 : 0.12))); float fr = pow(1.0 - nv, 3.0); float mir = MIRROR[k] * mix(0.55 + 0.45 * fr, 1.0, float(k == 6)) * mix(0.35, 1.0, open) * (1.0 - 0.8 * d);
 	vec3 e = evening(R); float s = dot(R, normalize(vec3(0.46, 0.50, 0.74))); float glint = smoothstep(0.86, 0.93, s) * mix(0.0, 1.0, smoothstep(0.0, 0.10, MIRROR[k])) * open;
-	vec3 lit = vec3(0.0); if (k == 6) { dark = c * mix(vec3(0.34, 0.30, 0.34), e * 1.55, 0.80) * mix(0.55, 1.0, open); lit = sunny * glint * 0.60; } else { dark = mix(dark, e * (k == 11 || k == 15 ? 0.85 : 1.0), mir); lit = sunny * glint * (k == 7 ? 0.26 : k == 11 ? 0.55 : 0.25); }
+	vec3 lit = vec3(0.0); if (k == 6) { dark = c * mix(vec3(0.34, 0.30, 0.34), e * 1.55, 0.80) * mix(0.55, 1.0, open); lit = sunny * glint * 0.60 * sun; } else { dark = mix(dark, e * (k == 11 || k == 15 ? 0.85 : 1.0), mir); lit = sunny * glint * (k == 7 ? 0.26 : k == 11 ? 0.55 : 0.25) * sun; }
 	if (k == 8 || k == 9 || (tinted > 0.5 && actor > 0.5)) { dark += c * (0.55 + 0.7 * c) * pow(1.0 - nv, 1.6) * (k == 8 ? 0.95 : 0.40) * open; }      // velvet is dark where you look into it and glows at its rim
 	if (floor_ && n.y > 0.6) {      // boards that were waxed once: the low sun lies on them in one long streak
-		vec3 r2 = reflect(normalize(wp - CAMERA_POSITION_WORLD), vec3(0.0, 1.0, 0.0)); vec2 at = wp.xy + r2.xy * ((-100.0 - wp.z) / min(r2.z, -0.05)) - CAMERA_POSITION_WORLD.xy; dark += sunny * exp(-abs(at.x - 14.0) * 0.045) * (0.03 + 0.17 * smoothstep(0.42, 0.66, g2.g)) * (k == 14 ? 1.0 : 0.55); c = min(c * 1.10, vec3(1.0)); }
+		vec3 r2 = reflect(normalize(wp - CAMERA_POSITION_WORLD), vec3(0.0, 1.0, 0.0)); vec2 at = wp.xy + r2.xy * ((-100.0 - wp.z) / min(r2.z, -0.05)) - CAMERA_POSITION_WORLD.xy; dark += sunny * sun * exp(-abs(at.x - 14.0) * 0.045) * (0.03 + 0.17 * smoothstep(0.42, 0.66, g2.g)) * (k == 14 ? 1.0 : 0.55); c = min(c * 1.10, vec3(1.0)); }
 	if (floor_ && n.y < 0.6) { c *= 0.62; dark *= 0.62; }
 	if (k == 10) { float on = step(0.30, fract(t * 7.3 + seed * 3.1)); dark = mix(pal[11] * 0.55, pal[10] * (0.92 + 0.30 * g.r), on); c = dark; }      // some lamps are out
 	if (actor > 0.5) { float side = smoothstep(-0.2, 0.7, dot(n, normalize(vec3(0.55, 0.62, -0.40)))); lit += sunny * pow(1.0 - nv, 2.4) * side * 0.55 * open; }
@@ -63,7 +63,9 @@ void fragment() {
 	EMISSION = mix(dark + lit, air, a) + hot * 0.8 + vec3(0.6, 0.15, 0.1) * blink + c * float(tinted > 0.5) * 0.12; ALBEDO = k == 10 ? vec3(0.0) : c * max(vec3(0.92) - shade * 0.80, vec3(0.0)) * (k == 7 ? 0.80 : floor_ ? 0.84 : 0.94) * (1.0 - a) * (k == 6 ? 0.75 : 1.0) * mix(0.62, 1.0, open); ROUGHNESS = 1.0; METALLIC = 0.0;
 }
 void light() {
-	float l = dot(NORMAL, LIGHT);
-	if (LIGHT_IS_DIRECTIONAL) { DIFFUSE_LIGHT += LIGHT_COLOR / PI * (smoothstep(0.02, 0.34, l) * 0.80 + 0.20 * max(l, 0.0)) * smoothstep(0.25, 0.75, ATTENUATION); }
-	else { DIFFUSE_LIGHT += LIGHT_COLOR * 0.30 * smoothstep(0.0, 0.5, l) * ATTENUATION; }
+	float l = dot(NORMAL, LIGHT); float b = hand - 0.5;
+	if (LIGHT_IS_DIRECTIONAL) {      // where light turns into shade the colour is fullest, and every edge is the edge of a stroke
+		float on = smoothstep(0.30, 0.62, ATTENUATION + b * 0.34) * sun; float half_ = smoothstep(-0.06, 0.16, l + b * 0.10); float full = smoothstep(0.10, 0.40, l + b * 0.16);
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * (vec3(0.52, 0.20, 0.12) * half_ + vec3(0.40, 0.72, 0.80) * full + 0.16 * max(l, 0.0)) * on; }
+	else { DIFFUSE_LIGHT += LIGHT_COLOR * 0.30 * smoothstep(0.0, 0.5, l + b * 0.2) * ATTENUATION; }
 }

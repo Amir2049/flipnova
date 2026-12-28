@@ -1,0 +1,49 @@
+extends RefCounted
+# THE LIGHT OF PAINT: one painted day from the first roof to the last rope. Morning over the town, noon on the train, the glow of the workshop, dusk behind the stage, and in the hall two lamps in the dark: one on the king, one on him. What the fight does to the king reddens the air; when he falls the morning comes in.
+# One set of values for everything (shader_globals in project.godot, shaders/paint.gdshaderinc), so nothing in the picture can be lit by another sun. Only looks. Few pigments, the same everywhere: indigo in the shade, gold in the light, vermilion for the king and the scarf, cyan for the thread alone.
+const DAY := {
+	"roofs": {"shade": "46599E", "bounce": "9A6250", "haze": "9DBDC4", "low": "FFC892", "sunny": "FFD594", "night": "261F3C", "tilt": Vector2(-30, 54), "power": 1.18, "air": Vector3(0.85, 0, 0), "high": "2C74A2", "mid": "8AC2C6", "sky": "FFCB92", "disc": "FFF0C4", "far": "93B2BA", "near": "6B8FA0", "lamp": "FFE2A0", "line": "1B1638", "beam": 0.30},
+	"train": {"shade": "4C66A8", "bounce": "96705C", "haze": "A9CBC8", "low": "FFD6A0", "sunny": "FFE0A6", "night": "261F3C", "tilt": Vector2(-38, 46), "power": 1.18, "air": Vector3(1.0, 0, 0), "high": "3183B0", "mid": "9FD2CC", "sky": "FFDDA6", "disc": "FFF5D2", "far": "A3C4C2", "near": "7C9DA8", "lamp": "FFE2A0", "line": "1B1638", "beam": 0.26},
+	"yard": {"shade": "4A4684", "bounce": "B45432", "haze": "AC8878", "low": "F2A55E", "sunny": "FFC070", "night": "241830", "tilt": Vector2(-34, 50), "power": 1.12, "air": Vector3(0.35, 0.40, 0), "high": "46618A", "mid": "C08C78", "sky": "FFB467", "disc": "FFE3A6", "far": "B48A78", "near": "7A6074", "lamp": "FFD388", "line": "1C1230", "beam": 0.34},
+	"fire": {"shade": "3E2F66", "bounce": "D84E22", "haze": "7A4450", "low": "E8702E", "sunny": "FF9C54", "night": "1C1024", "tilt": Vector2(-40, 40), "power": 0.86, "air": Vector3(0, 0.2, 0), "high": "2A2244", "mid": "7A3C44", "sky": "E8743A", "disc": "FFC070", "far": "7A4650", "near": "4A2E48", "lamp": "FFB860", "line": "160C22", "beam": 0.20},
+	"stage": {"shade": "2F4A80", "bounce": "6C4038", "haze": "3C6470", "low": "93926E", "sunny": "FFD28C", "night": "141430", "tilt": Vector2(-42, 40), "power": 1.34, "air": Vector3(0, 0.86, 0), "high": "152C48", "mid": "2F5E6C", "sky": "87957C", "disc": "FFE6A8", "far": "3F6470", "near": "294656", "lamp": "FFD388", "line": "FFE9BE", "beam": 0.42},
+	"still": {"shade": "283C74", "bounce": "5A3440", "haze": "33486A", "low": "5E5A70", "sunny": "FFCE8E", "night": "10102A", "tilt": Vector2(-50, 24), "power": 1.25, "air": Vector3(0, 0, 0.8), "high": "121C3C", "mid": "27406A", "sky": "4A5A78", "disc": "F6D492", "far": "2C4262", "near": "1C2C4C", "lamp": "FFC878", "line": "FFE9BE", "beam": 0.30},
+	"hall": {"shade": "34427E", "bounce": "8A4436", "haze": "33305E", "low": "6A3A5C", "sunny": "FFE0A0", "night": "120E28", "tilt": Vector2(-44, 26), "power": 1.50, "air": Vector3(0, 0, 0.92), "high": "14153A", "mid": "2C2A5C", "sky": "5C3A66", "disc": "E9B450", "far": "34315E", "near": "211E44", "lamp": "FFC878", "line": "FFE9BE", "beam": 0.42},
+	"hall2": {"shade": "3E3676", "bounce": "A8402C", "haze": "4A2850", "low": "96383E", "sunny": "FFCF88", "night": "160A20", "tilt": Vector2(-42, 30), "power": 1.50, "air": Vector3(0, 0, 0.88), "high": "1C1034", "mid": "4C2248", "sky": "94384A", "disc": "F08E3C", "far": "4E2A50", "near": "301838", "lamp": "FFB860", "line": "FFE9BE", "beam": 0.46},
+	"hall3": {"shade": "42306A", "bounce": "C83E22", "haze": "642838", "low": "C84A2C", "sunny": "FFB870", "night": "180818", "tilt": Vector2(-38, 34), "power": 1.52, "air": Vector3(0, 0, 0.84), "high": "240C28", "mid": "742636", "sky": "D8542E", "disc": "FFB04A", "far": "6A2A3A", "near": "40162A", "lamp": "FFA850", "line": "FFE9BE", "beam": 0.52},
+	"dawn": {"shade": "5A72B4", "bounce": "B0785E", "haze": "B8CCC8", "low": "FFD9A2", "sunny": "FFE6B0", "night": "2A2438", "tilt": Vector2(-34, 50), "power": 1.25, "air": Vector3(0, 0.45, 0), "high": "3C8EB8", "mid": "BCDCCE", "sky": "FFDCA0", "disc": "FFF6D6", "far": "B4C8C0", "near": "8CA4A8", "lamp": "FFE2A0", "line": "1B1638", "beam": 0.55}}
+const LIN := ["shade", "bounce", "haze", "low", "sunny", "night"]; const SKY := {"high": "high", "mid": "mid", "low_": "sky", "disc": "disc", "far": "far", "near": "near", "lamp": "lamp"}
+var now := {}; var said := {}; var place; var sky: ShaderMaterial; var w; var time := 0.0; var king := Vector4(0, 0, 14, 0); var me := Vector4(0, 0, 4, 0); var fall := 0.0; var beam := 0.3
+func setup(p, sky_m: ShaderMaterial) -> void: place = p; sky = sky_m; w = p.w
+## which light is where: from, name. Between two of them one goes over into the other
+func _way() -> Array:
+	var a: float = w.ARENA.position.x; if not w.j: return [[a, "hall"]]
+	var X: Array = [[-236.0, "roofs"], [-196.0, "train"], [-66.0, "train"], [-34.0, "yard"], [80.0, "yard"], [93.0, "fire"], [104.0, "fire"], [132.0, "stage"]]; if w.stage and w.stage.on: X += [[a - 74.0, "stage"], [a - 50.0, "still"], [a - 30.0, "still"], [a - 4.0, "hall"]]
+	else: X += [[a - 6.0, "hall"]]
+	return X
+static func mix(a: Dictionary, b: Dictionary, u: float) -> Dictionary:
+	if u <= 0.0: return a
+	var o := {}; for k in a: var x = a[k]; var y = b[k]; o[k] = _c(x).lerp(_c(y), u) if x is String or x is Color else lerp(x, y, u)
+	return o
+static func _c(v) -> Color: return Color(v) if v is String else v
+var way_ := []
+func at(x: float, cut: int, won: bool, dt: float) -> Dictionary:
+	if way_.is_empty(): way_ = _way()
+	var d: Dictionary = DAY[way_[0][1]]
+	for i in way_.size():
+		if x < way_[i][0]: if i > 0: d = mix(DAY[way_[i - 1][1]], DAY[way_[i][1]], smoothstep(way_[i - 1][0], way_[i][0], x))
+		if x < way_[i][0]: break
+		d = DAY[way_[i][1]]
+	fall = move_toward(fall, float(cut) if not won else 3.0, dt * 0.55) if dt < 0.5 else float(cut)
+	if x > w.ARENA.position.x - 8 and fall > 0.0: var names := ["hall", "hall2", "hall3", "dawn"]; var i := int(fall); d = DAY[names[i]] if i >= 3 else mix(DAY[names[i]], DAY[names[i + 1]], smoothstep(0, 1, fall - i))
+	return d
+func _say(k: String, v) -> void:
+	if said.get(k) != null and (v is Vector3 or v is Vector4) and (said[k] - v).length_squared() < 1e-9: return
+	said[k] = v; RenderingServer.global_shader_parameter_set(k, v)
+## once a frame. who = where he is, his king with the reach of his lamp (w = 0: no lamp)
+func tick(dt: float, x: float, cut: int, won: bool, on_king: Vector4, on_me: Vector4) -> void:
+	time += dt; now = at(x, cut, won, dt); beam = now.beam
+	for k in LIN: var c := _c(now[k]).srgb_to_linear(); _say("pl_" + k, Vector3(c.r, c.g, c.b))
+	for k in SKY: var c := _c(now[SKY[k]]); if said.get("s" + k) != c: said["s" + k] = c; sky.set_shader_parameter(k, c)
+	var u := 1.0 if dt >= 0.5 else 1.0 - exp(-dt * 5.0); king = king.lerp(on_king, u); me = me.lerp(on_me, 1.0 if dt >= 0.5 else 1.0 - exp(-dt * 9.0)); _say("pl_king", king); _say("pl_me", me); _say("pl_air", Vector4(now.air.x, now.air.y, now.air.z, fmod(time, 900.0)))
+	place.key.rotation_degrees = Vector3(now.tilt.x, now.tilt.y, 0); place.key.light_color = _c(now.sunny); place.key.light_energy = now.power; _say("pl_toward", place.key.global_basis.z)

@@ -23,3 +23,44 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
+[shader_globals]
+pl_shade={
+"type": "vec3",
+"value": Vector3(0.1, 0.16, 0.38)
+}
+pl_bounce={
+"type": "vec3",
+"value": Vector3(0.3, 0.16, 0.1)
+}
+pl_haze={
+"type": "vec3",
+"value": Vector3(0.4, 0.55, 0.5)
+}
+pl_low={
+"type": "vec3",
+"value": Vector3(1, 0.65, 0.35)
+}
+pl_sunny={
+"type": "vec3",
+"value": Vector3(1, 0.75, 0.38)
+}
+pl_night={
+"type": "vec3",
+"value": Vector3(0.02, 0.02, 0.05)
+}
+pl_toward={
+"type": "vec3",
+"value": Vector3(0.6, 0.5, 0.6)
+}
+pl_air={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+pl_king={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+pl_me={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}

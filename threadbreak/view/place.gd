@@ -88,7 +88,7 @@ func _light() -> void:
 	var face := DirectionalLight3D.new(); face.rotation_degrees = Vector3(-14, -24, 0); face.light_color = Color(0.72, 0.86, 1.0); face.light_energy = 0.40; face.light_specular = 0.2; face.light_cull_mask = 2; add_child(face)
 func _way() -> void:
 	var floor_m := metal(Color("2A3137"), {"rusty": 0.2, "worn": 0.7, "chip": 0.5, "rough": 0.56, "wet": 0.8, "bare": Color("5E6A73")}); var arena_m := metal(Color("262C32"), {"rusty": 0.12, "worn": 0.7, "chip": 0.35, "rough": 0.52, "track": 1.0, "wet": 1.0, "bare": Color("59656E")}); var trim := metal(Color("1B262E"), {"rusty": 0.0, "worn": 0.9, "panel": 0.0}); var amber := Kit.lamp(Color("E88A42"), 1.3); var pipe := metal(Color("5A4634"), {"rusty": 0.7, "worn": 0.4, "panel": 0.0, "metal": 0.3})
-	mirrors.append(arena_m); mirrors.append(floor_m); skin = {"pipe": pipe, "amber": amber}
+	mirrors.append(arena_m); mirrors.append(floor_m); skin = {"pipe": pipe, "amber": amber, "vent": metal(Color("222C33"), {"rusty": 0.3, "worn": 0.7, "panel": 0.0})}; old += [pipe, amber, skin.vent]
 	for s in w.solids:
 		var r: Rect2 = s.r; if s.kind in ["door", "gate"]: _mover(s); continue
 		if r.size.x > 100 or w.j and (s.kind == "car" or s.kind == "thin" and w.j.wheels.any(func(k): return s in k.plates)): continue
@@ -103,8 +103,10 @@ func _way() -> void:
 	if w.arena: _buffers()
 	kit.done(self)
 ## the ends of the hall: ribs, bands of brass, and iron buffers that have been hit before
+var old := []      # what the painted world has its own pieces for (view/plus.gd takes these away)
 func _buffers() -> void:
 	var a: Rect2 = w.ARENA; var rib := metal(Color("1F2A33"), {"rusty": 0.25, "worn": 0.9, "panel": 0.0}); var brass := metal(Color("8A5A2A"), {"rusty": 0.35, "worn": 0.8, "panel": 0.0, "metal": 0.8}); var dark := metal(Color("12181E"), {"rusty": 0.3, "worn": 0.6, "panel": 0.0})
+	old += [rib, brass, dark]
 	for q in [[a.end.x, 1.0, a.position.y], [a.position.x, -1.0, a.position.y + 5.2]]:
 		var x0: float = q[0]; var s: float = q[1]; var y0: float = q[2]
 		for i in 4: kit.add(kit.box(0.26, 26 - y0 + 4, 0.34, 0.04), Vector3(x0 + s * (0.16 + i * 0.86), (y0 + 30) / 2, Z1 + 0.14), rib)
@@ -114,6 +116,7 @@ func _buffers() -> void:
 			for i in 6: kit.add(kit.ball(0.075, 6), Vector3(x0 + s * (0.3 + i * 0.48), y0 + h, Z1 + 0.40), rib)
 			for i in 2: kit.bar(Vector3(x0 + s * 0.3, y0 + h + 0.7 + i * 0.0, Z1 + 0.1), Vector3(x0 + s * 2.8, y0 + h + 4.6, Z1 + 0.1), 0.10, dark, 5) if i == 0 else kit.bar(Vector3(x0 + s * 2.8, y0 + h + 0.7, Z1 + 0.08), Vector3(x0 + s * 0.3, y0 + h + 4.6, Z1 + 0.08), 0.10, dark, 5)
 	var stone := metal(Color("0D1115"), {"rusty": 0.12, "worn": 0.5, "panel": 3.0, "rough": 0.9, "metal": 0.0}); var h0 := Vector3(a.get_center().x, 0, -38.0); var hw := 59.0      # towers where the hall ends: nobody sees the edge of the picture
+	old.append(stone)
 	for s in [-1.0, 1.0]:
 		var x: float = h0.x + s * hw; kit.add(kit.box(7.0, 70, 3.0, 0.1), Vector3(x, 14, h0.z + 1.0), stone)
 		for d in [-2.9, 0.0, 2.9]: kit.add(kit.box(0.9, 70, 0.7, 0.1), Vector3(x + d, 14, h0.z + 2.8), dark)
@@ -124,15 +127,15 @@ func _buffers() -> void:
 func _floor(r: Rect2, trim: Material, amber: Material, pipe: Material) -> void:
 	var lip := metal(Color("4E5A62"), {"bare": Color("8D9AA2"), "chip": 0.5, "rusty": 0.12, "worn": 0.8, "panel": 0.0, "rough": 0.45}); kit.add(kit.box(r.size.x + 0.16, 0.17, 0.22), Vector3(r.get_center().x, r.end.y - 0.085, Z1 + 0.05), lip)
 	for x in [r.position.x, r.end.x]: kit.add(kit.box(0.2, 0.17, Z1 - Z0), Vector3(x, r.end.y - 0.085, (Z0 + Z1) / 2), lip)
-	var x := r.position.x + 1.0; var n := 0
+	var x := r.position.x + 1.0; var n := 0; var vent: Material = skin.vent
 	while x < r.end.x - 0.6:
 		if n % 3 == 0: kit.add(kit.box(0.7, 0.05, 0.05), Vector3(x, r.end.y - 0.34, Z1 + 0.03), amber)
-		if r.size.y > 3 and n % 5 == 2: kit.add(kit.box(1.5, 0.95, 0.10, 0.03), Vector3(x, r.end.y - 1.45, Z1 + 0.03), trim); for i in 4: kit.add(kit.box(1.2, 0.07, 0.08), Vector3(x, r.end.y - 1.75 + i * 0.2, Z1 + 0.10), pipe)      # a vent
+		if r.size.y > 3 and n % 5 == 2: kit.add(kit.box(1.5, 0.95, 0.10, 0.03), Vector3(x, r.end.y - 1.45, Z1 + 0.03), vent); for i in 4: kit.add(kit.box(1.2, 0.07, 0.08), Vector3(x, r.end.y - 1.75 + i * 0.2, Z1 + 0.10), vent)      # a vent
 		x += 2.4; n += 1
 	if r.size.y > 4:
 		for q in [[2.9, 0.18, 0.17], [3.42, 0.12, 0.09]]: kit.bar(Vector3(r.position.x, r.end.y - q[0], Z1 + q[1]), Vector3(r.end.x, r.end.y - q[0], Z1 + q[1]), q[2], pipe, 8)
 		x = r.position.x + 2.0
-		while x < r.end.x - 1: kit.add(kit.box(0.22, 1.0, 0.42), Vector3(x, r.end.y - 3.12, Z1 + 0.12), trim); x += 5.5
+		while x < r.end.x - 1: kit.add(kit.box(0.22, 1.0, 0.42), Vector3(x, r.end.y - 3.12, Z1 + 0.12), vent); x += 5.5
 	if r.size.x > 6 and r.end.y < 20:
 		x = r.position.x + 0.6
 		while x < r.end.x: kit.bar(Vector3(x, r.end.y, Z0 + 0.3), Vector3(x, r.end.y + 1.05, Z0 + 0.3), 0.04, trim, 5); x += 2.75

@@ -24,11 +24,11 @@ func setup(name_: String, p, c: Camera3D, w) -> void:
 	var q := QuadMesh.new(); q.size = Vector2(230, 130); sky.mesh = q; sky_m.shader = set_[1] if own else FAR; sky_m.set_shader_parameter("look", L.id); sky_m.set_shader_parameter("grain", p.grain); for k in L.far: sky_m.set_shader_parameter(k, Color(L.far[k]))
 	sky.material_override = sky_m; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sky)
 	var im := ShaderMaterial.new(); im.shader = set_[2] if own else INK; im.render_priority = -30; im.set_shader_parameter("look", L.id); im.set_shader_parameter("ink", Color(L.ink)); im.set_shader_parameter("grain", p.grain); im.set_shader_parameter("wide", {1: 1.3, 2: 1.0, 3: 2.0, 4: 1.6, 5: 1.5, 6: 1.2}[L.id]); var s := QuadMesh.new(); s.size = Vector2.ONE; sheet.mesh = s; sheet.material_override = im; sheet.custom_aabb = Kit.EVERYWHERE; sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.visible = L.id != 2; add_child(sheet)
-	var e: Environment = p.env; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.tonemap_exposure = 1.0; e.fog_enabled = false; e.glow_intensity = 0.30 if L.id == 2 else 0.10; e.ssao_enabled = false
+	var e: Environment = p.env; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.tonemap_exposure = 1.0; e.fog_enabled = false; e.glow_intensity = 0.30 if L.id == 2 else 0.16 if L.id == 6 else 0.10; e.ssao_enabled = false
 	for l in p.find_children("*", "DirectionalLight3D", true, false): l.visible = l == p.key
 	p.key.light_cull_mask = 0xFFFFF; p.key.shadow_opacity = 1.0; p.key.shadow_blur = 0.6; p.key.rotation_degrees = L.get("tilt", Vector3(-48, 28, 0)); if L.id == 6: Plus.clear_boxes(p)
 	_sweep(get_parent())
-	if own: im.set_shader_parameter("mist", Color(L.far.low).lerp(Color.WHITE, 0.3)); cine = Plus.new() if L.id == 6 else Cine.new(); add_child(cine); cine.setup(get_parent(), im, c, p.grain, Color(L.ink))
+	if own: im.set_shader_parameter("mist", Color(L.far.low).lerp(Color.WHITE, 0.3)); cine = Plus.new() if L.id == 6 else Cine.new(); add_child(cine); cine.setup(get_parent(), im, c, p.grain, Color(L.ink)); if L.id == 6: sky_m.set_shader_parameter("strokes", Plus.STROKES); cine.shine(sky_m)
 func event(e: Dictionary) -> void: if cine: cine.event(e)
 ## what a colour of the iron world is in this one
 func _role(c: Color, floor_: bool) -> String:
@@ -50,7 +50,7 @@ func _flat(m: Material, actor: bool) -> Material:
 		o.shader = flat      # the same object goes on, so what the game changes in it still arrives
 	elif m is StandardMaterial3D and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and not m.emission_enabled and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED: r = _role(m.albedo_color, false)
 	else: return m
-	if r in ["cloak", "scarf"] and not o.next_pass and o.get_shader_parameter("ribbon") != 1.0: o.next_pass = _rim()
+	if L.id != 6 and r in ["cloak", "scarf"] and not o.next_pass and o.get_shader_parameter("ribbon") != 1.0: o.next_pass = _rim()
 	if cine_self(r): o.set_shader_parameter("own", 1.0)
 	if L.id == 6: Plus.dress(o, place.grain); o.set_shader_parameter("role", float(Plus.ROLE.get(r, 9))); o.set_shader_parameter("tinted", 1.0 if r in ["cloak", "scarf"] else 0.0); o.set_shader_parameter("base", Color(L[r][0] if L[r] is Array else L[r])); o.set_shader_parameter("actor", 1.0 if actor else 0.0); done[m] = o; done[o] = o; return o
 	var b = L[r]; o.set_shader_parameter("base", Color(b[0] if b is Array else b)); o.set_shader_parameter("top", Color(b[1]) if b is Array else Color(b).lerp(Color(L.floor[1]), 0.45)); for k in ["shade", "haze", "edge"]: o.set_shader_parameter(k, Color(L[k]))
@@ -82,5 +82,6 @@ func _sweep(n: Node) -> void:
 	if n is MultiMeshInstance3D and not m and mesh is ArrayMesh: for i in mesh.get_surface_count(): var s: Material = mesh.surface_get_material(i); if s: mesh.surface_set_material(i, _flat(s, actor))      # only the fingers of the king: the meshes of the small ones are looked up by the name of their first material
 func _process(_dt: float) -> void:
 	t += 1; if t < 12 or t % 20 == 0: _sweep(get_parent())
-	place.key.light_energy = 1.0; place.key.light_color = Color(L.get("sun", "FFFFFF")); var p := cam.position; sky.position = Vector3(p.x, p.y, -100.0); sky_m.set_shader_parameter("eye", Vector2(p.x, p.y))
+	if L.id != 6: place.key.light_energy = 1.0; place.key.light_color = Color(L.get("sun", "FFFFFF"))
+	var p := cam.position; sky.position = Vector3(p.x, p.y, -100.0); sky_m.set_shader_parameter("eye", Vector2(p.x, p.y))
 	var hall: float = world.ARENA.position.x - 30.0; var k := 0 if p.x < 88.0 else 1 if p.x < hall and world.stage and world.stage.on else 2; for i in 3: sky_m.set_shader_parameter("place%d" % i, 1.0 if i == k else 0.0)

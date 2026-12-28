@@ -75,7 +75,7 @@ func _lay() -> void:
 			y += 74 * u; _put("look", "PICTURE  " + m.LOOKS[P.look], Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("tap", "THREAD  " + ("TAP" if P.tap else "HOLD"), Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0}); y += 80 * u
 			if not m.hud.touch: _put("keys", "KEYS", Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("learn", "LEARN AGAIN", Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
 			else: _put("buzz", "VIBRATION  " + ("ON" if P.buzz else "OFF"), Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 34.0}); _put("learn", "LEARN AGAIN", Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 34.0})
-			y += 74 * u; _put("feel", "HITS, ZOOM, BUTTONS", Rect2(cx - 330 * u, y, 321 * u, 62 * u), {"size": 28.0}); _put("art", "DRAWN AS  " + m.ARTS[P.art], Rect2(cx + 9 * u, y, 321 * u, 62 * u), {"size": 32.0, "hero": true}); _back()
+			y += 74 * u; _put("feel", "HITS, ZOOM, BUTTONS", Rect2(cx - 330 * u, y, 660 * u, 62 * u), {"size": 32.0, "hero": true}); _back()
 		"feel":      # what can be too much for an eye or a thumb, each by itself
 			var l := [["holds", "SHORT STOP ON A HIT  " + _on(P.holds)], ["zooms", "ZOOM AND SLOW MOTION  " + _on(P.zooms)], ["streaks", "STREAKS BEHIND HIM  " + _on(P.streaks)]]; if m.hud.touch: l += [["drag", "AIM THE THREAD BY DRAGGING  " + _on(P.drag)], ["arrange", "MOVE THE BUTTONS"]]
 			for i in l.size(): _put(l[i][0], l[i][1], Rect2(cx - 330 * u, s.y * 0.24 + i * 82 * u, 660 * u, 68 * u), {"size": 34.0})
@@ -91,7 +91,7 @@ func _lay() -> void:
 			var y1: float = s.y * (0.21 if m.court else 0.25); _col(l, y1); var y := y1 + l.size() * 92 * u
 			if pair:
 				for q in [["moves", "MOVES", 0, 0], ["report", "THIS FIGHT", 1, 0], ["numb", "PRACTICE  " + ("ON" if m.pl.numb else "OFF"), 0, 1], ["set", "SETTINGS", 1, 1]]: _put(q[0], q[1], Rect2(cx + (-250 + 255 * q[2]) * u, y + q[3] * 84 * u, 245 * u, 68 * u), {"size": 30.0, "rope": 14.0})
-				y += 168 * u; if m.court: _put("ease", m.EASE[clampi(P.ease, 0, 2)], Rect2(cx - 250 * u, y, 245 * u, 58 * u), {"size": 28.0, "rope": 14.0}); _put("art", "DRAWN AS  " + m.ARTS[P.art], Rect2(cx + 5 * u, y, 245 * u, 58 * u), {"size": 26.0, "rope": 14.0}); y += 74 * u
+				y += 168 * u; if m.court: _put("ease", m.EASE[clampi(P.ease, 0, 2)], Rect2(cx - 250 * u, y, 500 * u, 58 * u), {"size": 28.0, "rope": 14.0}); y += 74 * u
 			_put("leave", "LEAVE" if ask != "leave" else "SURE? LEAVE", Rect2(cx - 210 * u, y, 420 * u, 70 * u), {"hero": ask == "leave", "size": 36.0})
 		"result":
 			var l := []; var y := s.y * 0.74
@@ -203,7 +203,6 @@ func act(id: String) -> void:
 		"king0", "king1", "king2": P.grade = int(id.right(1)); P.write(); m.beast_now(m.HALL)
 		"harder": P.grade = mini(2, m.boss.grade + 1); P.write(); m.beast_now(m.from)
 		"shut": m.sfx.play("clank", -10)
-		"art": m.relook()
 		"look": P.look = (P.look + 1) % 5; P.write(); m.dress()
 		"open": m.open_room("")
 		"code": typed = ""; open("join")

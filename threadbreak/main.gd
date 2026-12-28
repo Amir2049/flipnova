@@ -110,7 +110,7 @@ func stage_beast() -> void:
 	pilot.react = float(_arg("--late=", str(pilot.react))); place = Place.new(); add_child(place); place.build(w); beast = Beast.new() if STAMPEDE else KingView.new(); add_child(beast); beast.setup(place); signs = Signs.new(); add_child(signs); signs.build(beast.Kit.new(), beast.mats.brass); cords = Cords.new(); add_child(cords); cords.beast = beast; cords.build(w, place, beast.Kit.new()); works = Works.new(); add_child(works); works.build(w, place, beast.Kit.new()); _marks(); _soft(); rival.visible = false; yarn2.visible = false
 	if court: pups = Pups.new(); add_child(pups); pups.setup(place, beast.mats); pups.warm()
 	back_ = Backstage.new(); add_child(back_); back_.build(w, place); wrists = WristV.new(); add_child(wrists)
-	var dress_: String = _arg("--art=", ARTS[0 if prefs.off else prefs.art].to_lower()); weaver.root.scale = Vector3.ONE * (1.12 if dress_ == "iron" else 1.36) if weaver is Weaver else Vector3.ONE * (1.34 if dress_ == "iron" else 1.48)
+	var dress_: String = _arg("--art=", "iron" if STAMPEDE else wear); weaver.root.scale = Vector3.ONE * (1.12 if dress_ == "iron" else 1.36) if weaver is Weaver else Vector3.ONE * (1.34 if dress_ == "iron" else 1.48)
 	if dress_ != "iron": art = Art.new(); add_child(art); art.setup(dress_, place, cam, w)
 	_ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
 func stage_race(track: int, lv: String, far: bool) -> void:
@@ -179,10 +179,10 @@ func skip() -> bool:
 	intro = 0.0; hud.word_t = 9.0; place.road.seen_t = -1.0; sfx.play("go", -4); return true
 func match_over() -> bool: return score.max() >= NEED or close_k
 func online() -> bool: return room != null and met
-const ARTS := ["IRON", "PAPER", "SHADOW", "COMIC", "PAINT", "CINEMATIC", "PAINT+"]
-## another drawing, at once: the same place is built again and he stands at the last lamp
-func relook() -> void:
-	prefs.art = (prefs.art + 1) % ARTS.size(); prefs.write(); if kind != "beast": return
+## since 5.0 the whole game is painted one way (paint+). The drawings of before are only for comparing: --art=iron|paper|shadow|comic|paint|cinematic
+const ARTS := ["IRON", "PAPER", "SHADOW", "COMIC", "PAINT", "CINEMATIC", "PAINT+"]; var wear := "paint+"
+func relook(name_: String) -> void:
+	wear = name_.to_lower(); if kind != "beast": return
 	if mode == "play": var at: int = pl.check; from = at; stage_beast(); _place_him(at); paused = true
 	else: stage_beast(); attract()
 func restart() -> void:
