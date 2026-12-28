@@ -1,7 +1,7 @@
 extends RefCounted
 # The place: solids (boxes), anchors, gates, checkpoints. Render-free. Everything that happens is put on `events`; the picture and the sounds only read it.
 const T := preload("res://sim/tune.gd")
-const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd"); const Stage := preload("res://sim/stage.gd"); const Director := preload("res://sim/director.gd"); const Stays := preload("res://sim/stays.gd")
+const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd"); const Stage := preload("res://sim/stage.gd"); const Director := preload("res://sim/director.gd"); const Stays := preload("res://sim/stays.gd"); const Stars := preload("res://sim/sky.gd")
 class Solid:
 	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO; var deck := false; var hid := false      # d: how far it moved in the last step; deck: the top of something that lies about
 class Anchor:
@@ -24,6 +24,7 @@ var ties := Ties.new()          # threads between two things, and the things (si
 var puppets := Puppets.new(); var foe = null; var ease := 1      # his small ones; the boss; how hard he wants it: 0 CALM, 1 FAIR, 2 FIERCE
 var stays := Stays.new()         # his ropes on the way (sim/stays.gd)
 var stage: Stage = null; var director := Director.new()      # what moves on the way (sim/stage.gd); who may strike now (sim/director.gd)
+var sky: Stars = null; var air := 0.0      # the stolen sky (sim/sky.gd); m/s of the air itself: over the back of the whale it goes with him
 var gear: Gear = null           # the great gear of the hall
 ## what is switched off, to compare one version with another (--off=parts,over ... or tests): parts finish over gear unbound bank ties rail adapt
 var off := {}
@@ -45,9 +46,12 @@ func build(lesson := false) -> void:
 	else: j = Journey.new(); j.w = self; j.build(); stage = Stage.new(); stage.w = self; stage.build(); if king: ARENA.position.x += Stage.SHIFT
 	_arena(); if j: j.again(0); stage.again(0, checks[0].x)
 	if j and king: stays.build(); puppets.build()
+## the other chapter: the way through the stars. No king, no journey, no arena
+func build_sky() -> void: sky = Stars.new(); sky.w = self; sky.build(); sky.again(0)
 func hall() -> int: return checks.size() - 1
 ## he starts again from place k
 func again(k: int) -> void:
+	if sky: director.clear(); sky.again(k); return
 	director.clear(); puppets.again(checks[k].x); if j: j.again(k); stage.again(k, checks[k].x)
 func low(x: float) -> float: return j.low(x) if j else kill_y
 func _lesson() -> void:
@@ -111,6 +115,7 @@ static func crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
 func tick(dt: float) -> void:
 	time += dt; if j and me: j.tick(dt, me); stage.tick(dt, me); stays.tick(dt, me)
 	if me: director.tick(dt)
+	if sky and me: sky.tick(dt, me)
 	if not trap.is_empty(): trap.t -= dt; if trap.t <= 0: emit("trap_gone", {"p": Vector2(trap.x, trap.y)}); trap = {}
 	puppets.tick(dt); ties.tick(dt); if gear: gear.tick(dt)
 	for a in anchors: a.cool = maxf(0.0, a.cool - dt)

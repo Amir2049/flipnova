@@ -148,7 +148,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	elif a: _swing(st, dt)
 	elif line: pass
 	else: _free(st, i.jump, dt)
-	if v.length() > T.CAP + 5: v = v.normalized() * (T.CAP + 5)
+	if v.length() > T.CAP + 5 and flung <= 0.0: v = v.normalized() * (T.CAP + 5)
 	if line and dash_t <= 0 and zip_t <= 0: _slide(st, dt)
 	else:
 		_move(v * dt)
@@ -180,16 +180,16 @@ func throw_to(to: Vector2, high: float) -> void:
 	_end(); zip_t = 0.0; dash_t = 0.0; fling = 0.0; jumping = false; coyote = 0.0; jbuf = 0.0; tbuf = 0.0; wish = false; ground = false; dash_ok = true; stun = 0.0; var top := maxf(p.y, to.y + T.HY) + high; var vy := sqrt(2.0 * T.GRAV * (top - p.y)); var u := vy / T.GRAV + _fall_t(top - to.y - T.HY)
 	v = Vector2(clampf((to.x - p.x) / u, -T.CAP, T.CAP), vy); flung = u + 0.3; safe = maxf(safe, u + 0.25); flung_d = signf(v.x); face = flung_d; last_t = 9.0
 static func _fall_t(h: float) -> float: var g := T.GRAV * T.FALL; var full := T.MAX_FALL * T.MAX_FALL / 2.0 / g; return sqrt(2.0 * h / g) if h < full else T.MAX_FALL / g + (h - full) / T.MAX_FALL
-var flung := 0.0; var flung_d := 1.0      # s left; which way
+var tossed := false; var flung := 0.0; var flung_d := 1.0      # s left; which way
 func _free(st: Vector2, held: bool, dt: float) -> void:
-	flung = maxf(0.0, flung - dt) if not ground and st.x * flung_d >= -0.3 and v.x * flung_d > 0.5 else 0.0; if flung > 0.0: v.y = maxf(v.y - T.GRAV * (T.FALL if v.y < 0 else 1.0) * dt, -T.MAX_FALL); return
-	var m := T.RUN * _slow() * (wv.W.slow if wv.q else 1.0); var x := v.x
+	flung = maxf(0.0, flung - dt) if not ground and (tossed or st.x * flung_d >= -0.3 and v.x * flung_d > 0.5) else 0.0; tossed = tossed and flung > 0.0; if flung > 0.0: v.y = maxf(v.y - T.GRAV * (T.FALL if v.y < 0 else 1.0) * dt, -T.MAX_FALL); return
+	var m := T.RUN * _slow() * (wv.W.slow if wv.q else 1.0); var wind_ := 0.0 if ground else w.air; var x := v.x - wind_      # on the back of the whale the air goes with it
 	if absf(st.x) > 0.15:
 		var goal := st.x * m if ground else signf(st.x) * m * maxf(absf(st.x), 0.6)
 		if x * signf(goal) > absf(goal): x = move_toward(x, goal, (0.0 if ground and land_t < T.GLIDE else T.OVER_GROUND if ground else T.OVER_AIR) * dt)      # faster than he can run: keep it
 		else: x = move_toward(x, goal, (T.ACC if ground else T.AIR_ACC) * dt)
 	elif stun <= 0: x = move_toward(x, 0, (T.BRAKE if ground else T.AIR_BRAKE) * dt)
-	v.x = x
+	v.x = x + wind_
 	if jumping and not held and v.y > 0: v.y *= T.CUT; jumping = false
 	if v.y <= 0: jumping = false
 	if ground and v.y <= 0: v.y = -1.0; return
@@ -199,7 +199,7 @@ func _spare() -> bool:
 	if free_t <= 0 or not free_dash: return false
 	free_dash = false; return true
 func _jump() -> void:
-	v.y = T.JUMP; if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: var with: Vector2 = ground_s.d / T.DT; v += Vector2(clampf(with.x, -6, 6), clampf(with.y, 0, 4))      # what he stood on gives him its speed
+	v.y = T.JUMP; if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: var with: Vector2 = ground_s.d / T.DT; v += Vector2(clampf(with.x, -6, 6) if w.sky == null else 0.0, clampf(with.y, 0, 4))      # what he stood on gives him its speed
 	jumping = true; ground = false; coyote = 0; jbuf = 0; w.emit("jump", {"p": p})
 func _dash(st: Vector2) -> bool:
 	if a:
@@ -210,7 +210,7 @@ func _dash(st: Vector2) -> bool:
 	line = null
 	var d := st if st.length() > 0.35 else Vector2(face, 0); d = d.normalized(); if absf(d.y) < 0.35: d = Vector2(signf(d.x), 0)
 	if ground and d.y < 0: d = Vector2(face, 0)
-	flung = 0.0; dash_v = d * maxf(T.DASH, minf(v.dot(d), T.CAP)); dash_t = T.DASH_T; dash_cd = T.DASH_REST + T.DASH_T; dash_ok = ground; ground = false; dash_n = 0.0; slipped = false; if hit_t >= 0: _end()
+	flung = 0.0; dash_v = d * maxf(T.DASH, minf(v.dot(d), T.CAP)) + Vector2(w.air if not ground else 0.0, 0); dash_t = T.DASH_T; dash_cd = T.DASH_REST + T.DASH_T; dash_ok = ground; ground = false; dash_n = 0.0; slipped = false; if hit_t >= 0: _end()
 	w.emit("dash", {"p": p, "d": d}); return true
 
 # ------------------------------------------------------------------ the thread
@@ -244,7 +244,7 @@ func parts_of(q: World.Anchor, dir: Vector2) -> Dictionary:
 	o.sum = o.way + o.far + o.kept + o.kind; return o      # what is open now is meant before what always hangs there
 func _catch(q: World.Anchor) -> void:
 	if w.ties.carry and w.ties.carry != q: w.ties.tie(q); if q.tie: tbuf = 0; wish = false; return      # weights, plates, winches: tied, and he goes on
-	flung = 0.0; line = null; ripe_t = 9.0; ripe_best = 0.0; stole = false
+	flung = 0.0; tossed = false; line = null; ripe_t = 9.0; ripe_best = 0.0; stole = false
 	if q.foe: a = q; tbuf = 0; wish = false; jumping = false; dash_ok = true; length = p.distance_to(q.p); zip_t = T.FOE_T; ground = false; w.emit("grab", {"p": p, "a": q}); return      # the other runner: no swing, straight past him
 	if q.boss or q.kind == "relay": _refund("r%d" % q.id)
 	else: dash_ok = true
@@ -475,7 +475,7 @@ func _refund(key: String) -> void:
 	if dash_ok or key in flown or refunds >= K.BACKS: return
 	flown.append(key); refunds += 1; dash_ok = true; w.emit("refund", {"p": p, "n": refunds})
 ## where he means: the stick, or what is near (a thumb on glass cannot aim)
-func _all() -> Array: return (targets.call() if targets.is_valid() else []) + w.puppets.targets() + (w.stage.targets() if w.stage else []) + w.stays.targets()
+func _all() -> Array: return (targets.call() if targets.is_valid() else []) + w.puppets.targets() + (w.stage.targets() if w.stage else []) + w.stays.targets() + (w.sky.targets() if w.sky else [])
 func _aim(st: Vector2, far: float) -> Vector2:
 	var d := Vector2(face, 0); if absf(st.y) > 0.6 and absf(st.y) > absf(st.x): return Vector2(0, signf(st.y)) if not ground or st.y > 0 else d
 	var bl := far
@@ -519,7 +519,8 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	if id == "break": power = 1.0; more = 1.0 + K.BREAK_BANK * bank / 100.0; if bank > 0: spend(bank)
 	var foe: bool = t.has("foe"); var hard: bool = o.has("heavy") or id in ["yoyo", "world"] and power >= 1.0; var o2 := {"react": o.get("react", K.REACT.get(id, "push")) if wv.on() else "", "id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": hard, "power": power, "dive": high - p.y, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}
 	if foe and t.part == "stay": hit_done = true; _feed(o.fam); w.stays.cut(t.what, q.y, id); return
-	if foe:
+	if foe and w.sky: w.sky.struck(t.what, o2, hit_dir, q, t.part)
+	elif foe:
 		(w.stage if t.part == "drum" else w.puppets).struck(t.what, o2, -hit_dir if id == "yoyo" and wv.back else hit_dir, q, t.part)
 		if w.puppets.blocked:      # its shield holds
 			w.puppets.blocked = false; if not id in ["yoyo", "world"]: v.x = -signf(hit_dir.x) * 6.0
