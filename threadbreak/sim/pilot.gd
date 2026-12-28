@@ -26,7 +26,8 @@ func _edge(i: Dictionary) -> Dictionary:
 	for k in ["jump", "thread", "dash", "hit"]: i[k + "_p"] = i[k] and not last.get(k, false)
 	last = i; return i
 func _run(i: Dictionary) -> void:
-	var p: Vector2 = pl.p; i.x = 1.0; if _meet(i, 9.0): i.jump = i.jump or hop > 0; return
+	var p: Vector2 = pl.p; var s = w.stays.next(p.x); if s and pl.lift_t <= 0 and s.x - p.x < 2.2 and s.x - p.x > -1.0 and p.y > s.y0 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)      # his rope: cut it
+	i.x = 1.0; if _meet(i, 9.0): i.jump = i.jump or hop > 0; return
 	if w.j and _way(i, p): return
 	if w.stage and w.stage.on and p.x > w.Stage.X0 and p.x < w.Stage.X0 + 308.0 and _behind(i, p, p.x - w.Stage.X0): i.jump = i.jump or hop > 0; return
 	if pl.ground:

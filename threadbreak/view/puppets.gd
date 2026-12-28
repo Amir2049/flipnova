@@ -120,13 +120,15 @@ func tick(dt: float, time: float, puppets, f: float) -> void:
 			if not str_: str_ = true; lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 			var c := Color("7E6844") if z.hurt_t <= 0 else Color("FFE9C0"); var top := at.y + 26.0; for q in [[Vector3(at.x, at.y + 1.45, 0.0), 0.035], [d.arms[0].global_position, 0.018], [d.arms[1].global_position, 0.018]]: _bar(lines, q[0], Vector3(at.x + (q[0].x - at.x) * 1.6, top, -0.3), q[1], c if q[1] > 0.03 else c * 0.6)
 		if z.st == "tell" or z.st == "fall":
-			if not red: red = true; im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 			var fy: float = z.y + 0.07; var lit := 0.45 + 0.55 * u if z.st == "tell" else 1.0
 			if tall:      # how far it will come
 				for i in (5 if z.kind == "sword" else 3):
 					var x: float = at.x + z.face * (1.3 + i * 1.25); if x < z.x0 - 0.8 or x > z.x1 + 0.8: continue
+					if not red: red = true; im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 					var on_ := clampf(u * 7.0 - i, 0, 1); for s in [-1.0, 1.0]: _bar(im, Vector3(x - z.face * 0.3, z.y + 0.75 + s * 0.38, 0.9), Vector3(x, z.y + 0.75, 0.9), 0.075, RED * on_ * lit)
-			else: var w := 0.75; var c := RED * (1.0 if z.lock or z.st == "fall" else 0.55 + 0.2 * sin(time * 18.0)); _bar(im, Vector3(at.x - w, fy, 1.0), Vector3(at.x + w, fy, 1.0), 0.09, c); for s in [-1.0, 1.0]: _bar(im, Vector3(at.x + s * w, fy, 1.0), Vector3(at.x + s * w, fy + 1.1, 1.0), 0.06, c)
+			else:
+				if not red: red = true; im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+				var w := 0.75; var c := RED * (1.0 if z.lock or z.st == "fall" else 0.55 + 0.2 * sin(time * 18.0)); _bar(im, Vector3(at.x - w, fy, 1.0), Vector3(at.x + w, fy, 1.0), 0.09, c); for s in [-1.0, 1.0]: _bar(im, Vector3(at.x + s * w, fy, 1.0), Vector3(at.x + s * w, fy + 1.1, 1.0), 0.06, c)
 	for q in puppets.left:      # the string of one who is gone, with its ring: still good for a moment
 		if not str_: str_ = true; lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		var o := Vector3(q[0].p.x, q[0].p.y + 0.5, -0.2); _bar(lines, o, o + Vector3(0, 24, -0.4), 0.05, Color("7E6844") * (1.0 if q[1] > 1.5 else 0.5 + 0.4 * sin(time * 20)))

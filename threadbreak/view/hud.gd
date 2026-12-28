@@ -211,18 +211,20 @@ func _bar(s: Vector2, u: float) -> void:
 	var me := on_screen(Vector3(m.pl.p.x, m.pl.p.y + 2.1, 0)); var d := 1.0 if k == "high" else -1.0; if k == "low": on = 0.28
 	if k == "now": me.y -= 6 * u
 	for i in 2: var c := me + Vector2(0, -d * i * 18 * u); draw_polyline(PackedVector2Array([c + Vector2(-17, -9 * d) * u, c + Vector2(0, 9 * d) * u, c + Vector2(17, -9 * d) * u]), Color(1.0, 0.83, 0.36, on), 6 * u, true)
-## the first steps: a knot for each, it closes when he has done it
-func _steps(s: Vector2, u: float) -> void:
-	var l: Array = m.steps(); if l.is_empty() or m.boss.on or m.intro > 0 or m.steps_t > 2.4 or m.menu.screen != "": return
-	var big := 1.2 if touch else 1.0; var k := clampf(2.4 - m.steps_t, 0, 1); var w := 118 * u * big; var x0 := s.x / 2 - w * (l.size() - 1) / 2.0; var y := 44 * u; var next := true
-	draw_rect(Rect2(x0 - w * 0.62, y - 26 * u * big, w * (l.size() + 0.24), 66 * u * big), Color(0.02, 0.04, 0.06, 0.5 * k)); draw_line(Vector2(x0, y), Vector2(x0 + w * (l.size() - 1), y), Color(0.6, 0.93, 1.0, 0.28 * k), 2.5 * u)
-	for i in l.size():
-		var id: String = l[i][0]; var c := Vector2(x0 + i * w, y); var done: bool = m.step_pop.has(id); var pop: float = clampf(1.0 - m.step_pop.get(id, 9.0) * 3.0, 0, 1); var r := (11 + 9 * pop) * u * big; draw_circle(c, r + 3 * u, Color(0.02, 0.04, 0.06, 0.9 * k))
-		if done: draw_circle(c, r, Color(1.0, 0.83, 0.36, k)); draw_polyline(PackedVector2Array([c + Vector2(-5, 0) * u * big, c + Vector2(-1.5, 4) * u * big, c + Vector2(5.5, -4.5) * u * big]), Color(0.05, 0.04, 0.02, k), 3 * u * big, true)
-		else: draw_arc(c, r, 0, TAU, 24, Color(0.64, 0.95, 1.0, k * (0.95 if next else 0.35)), 3 * u, true)
-		_text(raj, c + Vector2(0, 31 * u * big), l[i][1], 20 * u * big, Color(1.0, 0.86, 0.5, k) if done else Color(0.92, 0.95, 0.95, k * (1.0 if next else 0.55))); if not done: next = false
+## HIS TEN ROPES: seven on the way, three in his hall. The one goal of the game, always in the same place, and an arrow to the next one
+var rope_k := 0.0; var rope_i := -1; var sign_k := 0.0; var sign_was := {}
+func rope(i: int) -> void: rope_k = 1.0; rope_i = i
+const PADS := {"move": "L", "jump": "A", "thread": "R2", "dash": "B", "hit": "X"}
+func _goal(s: Vector2, u: float) -> void:
+	rope_k = maxf(0.0, rope_k - 0.02); var g = m.guide; if skin == null or m.mode != "play" or m.intro > 0 or m.menu.screen != "" or m.kind == "race" or m.w.stays.list.is_empty(): return
+	if not m.boss.on: skin.cords(s, u * (1.3 if touch else 1.0))
+	if not g.far.is_empty() and not m.pl.dead:
+		var q := on_screen(Vector3(g.far.at.x, g.far.at.y, 0)); if q.x > s.x - 24 * u or q.x < 24 * u: skin.arrow(s, u, 1.0 if q.x > s.x / 2 else -1.0, absf(g.far.m))
+	if not g.sign.is_empty(): sign_was = g.sign
+	sign_k = move_toward(sign_k, 1.0 if not g.sign.is_empty() else 0.0, 0.14); if sign_k <= 0.01 or sign_was.is_empty(): return
+	var at := on_screen(Vector3(sign_was.at.x, sign_was.at.y, 0)); skin.sign(s, u * (1.18 if touch else 1.0), at, sign_was.k, sign_was.say, sign_k, sign_was.get("go", false))
 func _say(s: Vector2, u: float, cy: Color) -> void:
-	_steps(s, u)
+	_goal(s, u)
 	if word_t < 1.5 and not (word == "IT IS DOWN" and m.hint in ["last", "fall"]): var a := minf(1, (1.5 - word_t) * 3); var z: float = ((66 if m.boss and m.boss.on else 84) + 60 * maxf(0, 0.12 - word_t) / 0.12) * u; _word(s, z, a, u)
 	hint_k = 0.0 if last_k > 0.01 else move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
 	if hint_k > 0.01 and hint != "last" and m.menu.screen == "" and (m.HINT.has(hint) or m.court and m.court.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
@@ -302,6 +304,7 @@ func now_does(k: String) -> String:
 func _thumbs(u: float) -> void:
 	var want: String = {"thread": "thread", "again": "thread", "grab": "thread", "zip": "dash", "jump": "jump", "now": "jump", "break": "dash", "boss": "hit", "wall": "hit", "clank": "hit", "counter": "hit", "fall": "hit", "stone": "hit", "horn": "hit", "down": "hit", "trap": "thread", "over": "hit", "part": "hit", "unbound": "hit", "last": "hit", "p_hit": "hit", "p_star": "hit", "p_king": "hit", "p_red": "dash"}.get(m.hint, "")
 	if want == "" and m.court: want = m.court.THUMB.get(m.hint, "")
+	if not m.guide.sign.is_empty(): want = m.guide.sign.k
 	for k in btn:
 		if k == "hit" and m.kind == "race": continue
 		var b = btn[k]; var on: bool = down.get(k, false); var ready := true; var c := Color(0.62, 0.92, 1.0)
@@ -312,16 +315,20 @@ func _thumbs(u: float) -> void:
 		if skin: skin.stud(b.c, r, u, a if k != want else 0.95, skin.GOLD if c.b > 0.9 and k != want else c, float(on))
 		else: draw_circle(b.c, r, Color(0.02, 0.05, 0.08, 0.38 + 0.3 * float(on))); draw_arc(b.c, r, 0, TAU, 40, Color(c.r, c.g, c.b, a if k != want else 0.95), 4 * u, true)
 		var says := now_does(k); if says != "": ready = true; c = Color("FFD35C") if says in ["TAKE IT", "PULL"] else c; a = 0.95; _text(raj, b.c + Vector2(0, r + 24 * u if k != "hit" else -r - 11 * u), says, 23 * u, c)
+		if k == want: var z := fmod(Time.get_ticks_msec() * 0.0011, 1.0); draw_arc(b.c, r + (6 + 34 * z) * u, 0, TAU, 44, Color(1.0, 0.83, 0.36, 0.9 * (1.0 - z)), 6 * u, true); draw_arc(b.c, r + 3 * u, 0, TAU, 44, Color(1.0, 0.83, 0.36), 6 * u, true)
 		_icon(k, b.c, r * 0.5, Color(1, 1, 1, a + 0.1), u); if k == "hit" and m.pl.wind >= 0: draw_arc(b.c, r + 9 * u, -PI / 2, -PI / 2 + TAU * clampf(m.pl.wind / m.K.FULL, 0, 1), 40, Color("FFD35C"), 7 * u, true)
 	if pull_f >= 0:      # which way he pulls, or that nothing will be thrown
 		var c := Color(1.0, 0.45, 0.35) if pull_no else Color(0.62, 0.92, 1.0); var at: Vector2 = btn.thread.c; if pull_no: _text(raj, at - Vector2(0, btn.thread.r + 16 * u), "NO THROW", 24 * u, c)
 		elif pull.length() > 0.4: var d := Vector2(pull.x, -pull.y).normalized(); draw_line(at + d * btn.thread.r, at + d * (btn.thread.r + 60 * u), c, 7 * u, true)
 	if stick_f >= 0: draw_arc(stick_at, 78 * u, 0, TAU, 40, Color(1, 1, 1, 0.22), 3 * u, true); draw_circle(stick_at + Vector2(stick.x, -stick.y) * 78 * u, 32 * u, Color(0.7, 0.93, 1.0, 0.5))
+	elif m.guide.sign.get("k", "") == "move":      # nobody has shown him yet where to put his left thumb
+		var c0 := Vector2(160 * u + inset.x, size.y - 150 * u); var z0 := fmod(Time.get_ticks_msec() * 0.0009, 1.0); draw_circle(c0, 60 * u, Color(0.10, 0.06, 0.12, 0.6)); draw_arc(c0, 60 * u, 0, TAU, 40, Color(1.0, 0.83, 0.36), 6 * u, true); draw_circle(c0 + Vector2(62 * u * smoothstep(0.1, 0.7, z0), 0), 30 * u, Color(1.0, 0.83, 0.36, 0.9 * (1.0 - smoothstep(0.8, 1.0, z0)))); _icon("move", c0 + Vector2(112 * u, 0), 24 * u, Color(1.0, 0.83, 0.36), u)
 	else: draw_arc(Vector2(160 * u + inset.x, size.y - 150 * u), 60 * u, 0, TAU, 40, Color(1, 1, 1, 0.12), 3 * u, true); _text(raj, Vector2(160 * u + inset.x, size.y - 143 * u), "MOVE", 20 * u, Color(1, 1, 1, 0.3))
 func _icon(k: String, c: Vector2, r: float, col: Color, u: float) -> void: _icon_on(self, k, c, r, col, u)
 static func _icon_on(on: CanvasItem, k: String, c: Vector2, r: float, col: Color, u: float) -> void:
 	var w := 5.5 * u
 	match k:
+		"move": on.draw_line(c + Vector2(-r * 0.75, 0), c + Vector2(r * 0.6, 0), col, w, true); on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.05, -r * 0.65), c + Vector2(r * 0.65, 0), c + Vector2(-r * 0.05, r * 0.65)]), col, w, true)
 		"thread": on.draw_arc(c + Vector2(r * 0.5, -r * 0.62), r * 0.32, 0, TAU, 20, col, w, true); on.draw_polyline(PackedVector2Array([c + Vector2(r * 0.28, -r * 0.36), c + Vector2(-r * 0.1, r * 0.25), c + Vector2(-r * 0.7, r * 0.75)]), col, w, true)
 		"jump": on.draw_polyline(PackedVector2Array([c + Vector2(-r * 0.7, r * 0.1), c + Vector2(0, -r * 0.65), c + Vector2(r * 0.7, r * 0.1)]), col, w, true); on.draw_line(c + Vector2(0, -r * 0.55), c + Vector2(0, r * 0.75), col, w, true)
 		"dash": for i in 2: var o := Vector2((i - 0.65) * r * 0.75, 0); on.draw_polyline(PackedVector2Array([c + o + Vector2(-r * 0.25, -r * 0.6), c + o + Vector2(r * 0.4, 0), c + o + Vector2(-r * 0.25, r * 0.6)]), col, w, true)

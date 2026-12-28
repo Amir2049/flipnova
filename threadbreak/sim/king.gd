@@ -13,7 +13,7 @@ const N := {
 	"tell_clap": [1.0, 0.9, 0.9], "clap": 44.0, "wide": 8.0, "clapped": 1.7, "clap_low": 5.0,
 	"tell_spit": [1.0, 0.9, 0.8], "spit": 0.5, "bolt": 11.0, "back": 28.0, "rivets": [2, 3, 3], "bolt_dmg": 26.0, "bolt_stg": 45.0,
 	"tell_needle": [1.0, 0.9, 0.8], "needle": 0.45, "needle_w": 0.55, "string_t": 6.0, "string_y": 12.6, "apart": 5.5,
-	"tell_swing": 1.15, "swing_g": 45.0, "swing_a": 0.74, "passes": 1, "swing_hit": 8.0, "crash": 2.6, "tell_chomp": 1.20, "chomp": 50.0,
+	"tell_swing": 1.0, "swing_g": 45.0, "swing_a": 0.74, "passes": 1, "swing_hit": 8.0, "crash": 2.6, "tell_chomp": 1.20, "chomp": 50.0,
 	"wave": [0.0, 12.0, 13.0], "wave_h": 1.0, "phase": 1.7, "head": 2.2, "toss": 17.0,
 	"full": 100.0, "stagger": 3.4, "tough": 6.0, "tough_k": 0.35, "steady": 2.5, "calms": 6.0, "body": 0.18, "guard_stg": 40.0, "yank": 30.0, "trip": 40.0, "wait": 0.0, "platform": 4.0, "high": 4.0,
 	"every": [3.0, 3.5, 3.5], "beside": 8.5, "who": [["sword", "sword"], ["sword", "drop", "sword"], ["sword", "sword", "sword"]],
@@ -59,7 +59,11 @@ func _fresh(ph: int) -> void:
 func skip(n: int) -> void:
 	for i in n: limbs[i].cut = true
 	reset(n)
-func wake() -> void: on = true; w.door(true); go("roar", cur.i); w.emit("roar", {"p": Vector2(cx, fy + 14)})
+func wake() -> void: on = true; weaken(); w.door(true); go("roar", cur.i); w.emit("roar", {"p": Vector2(cx, fy + 14)})
+## what was cut of him on the way (sim/stays.gd)
+func weaken() -> void:
+	HP = 0.0; for l in limbs: l.HP = ROPES[l.i] * w.stays.holds(); HP += l.HP; l.hp = 0.0 if l.cut else l.HP
+	_sum()
 func go(s: String, who := -1) -> void:
 	st = s; t = 0.0; lock = false; stolen = false; if s in ["think", "lift", "phase", "stagger", "die", "leave", "clapped", "stuck"]: w.director.done(self)
 	if who >= 0: _show_as(limbs[who])
@@ -199,7 +203,7 @@ func _next() -> void:
 		bag = ["slam", "slam", "slam", "sweep", "sweep"]; if h.size() == 2: bag += ["clap"]
 		if phase == 1: bag += ["spit", "spit", "needle", "needle"]
 		if up: bag = ["clap", "slam", "slam", "sweep"] if h.size() == 2 else ["spit", "needle", "slam", "slam"]; high_t = 0.0      # 3.1: the hall is wide, swinging is how one gets about: not every flight is answered with the hands
-	else: bag = ["swing", "swing", "swing", "chomp", "chomp", "spit", "needle"]; if up: bag = ["swing", "swing", "chomp", "needle", "spit"]; high_t = 0.0
+	else: bag = ["swing", "swing", "chomp", "chomp", "spit", "needle"]; if up: bag = ["swing", "chomp", "chomp", "needle", "spit"]; high_t = 0.0      # 5.1: he swung three times in seven, and there was nothing to do meanwhile but wait
 	if dry >= 1: bag = ["slam", "sweep"] if phase < 2 else ["chomp", "swing"]      # 3.2: never two in a row that leave nothing open: that was half of the fight spent waiting
 	bag = bag.filter(func(q): return q != last); var k: String = bag[rng.randi() % bag.size()]; last = k; again = 0; dry = dry + 1 if k in ["spit", "needle"] else 0
 	var l: Limb = limbs[2] if phase >= 2 else h[0]
@@ -214,7 +218,7 @@ func tell(k: String, l: Limb) -> void:
 		"sweep": _pose(l, "side"); side = 1.0 if l.p.x < pl.p.x else -1.0; var a0: float = room.position.x + 1.6; var a1: float = room.end.x - 1.6; run.x = clampf(pl.p.x - side * N.reach, a0, a1); run.y = clampf(run.x + side * N.far, a0, a1)
 		"clap": for q in hands(): _pose(q, "edge")
 		"needle": needles.clear(); for i in 3: needles.append({"x": clampf(pl.p.x + [0.0, -N.apart, N.apart][i], room.position.x + 1.5, room.end.x - 1.5), "t": 0.0})
-		"swing": side = -1.0 if pl.p.x > mid else 1.0; left = int(N.passes) + rng.randi() % 2
+		"swing": side = -1.0 if pl.p.x > mid else 1.0; left = int(N.passes)
 		"chomp": l.tx = l.p.x
 	w.emit("tell", {"k": k, "p": l.p, "face": face, "for": n("tell_" + k), "i": l.i})
 func tick(dt: float) -> void:

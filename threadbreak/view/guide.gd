@@ -1,0 +1,72 @@
+extends RefCounted
+# WHAT TO DO NOW. One goal (his ropes), one sign at a time, on the thing itself: the picture of the button and at most three short words. Nobody has to read at the bottom of the screen where his thumbs are.
+#   sign    {k: which button, say: the word, at: where in the world, down: the tail points down}
+#   far     the next rope, when it is outside the picture: an arrow at the edge with how far it is
+# Only reads. What he has done often enough is not said again (prefs.known). docs/2026-12-28-ropes.md
+const SAY := {"move": ["move", "RUN"], "jump": ["jump", "JUMP"], "signal": ["jump", "GET ON"], "wheel": ["jump", "JUMP ON"], "rail": ["jump", "LAND ON IT"], "zip": ["dash", "DASH"], "break": ["dash", "DASH"], "cart": ["thread", "HOLD"], "wrist": ["thread", "HOLD"], "relay": ["hit", "HIT"], "drum": ["hit", "HIT"], "shield": ["jump", "JUMP OVER"], "iron": ["hit", "HIT"],
+	"p_hit": ["hit", "HIT"], "p_star": ["hit", "HIT NOW"], "p_red": ["dash", "GET OUT"], "p_king": ["hit", "INTO HIM"], "v_take": ["thread", "HOLD"], "v_held": ["thread", "LET GO"], "v_weak": ["jump", "TAKE HIM"], "v_draw": ["hit", "PULL"],
+	"king": ["hit", "CUT"], "lies": ["hit", "CUT"], "stuck_": ["hit", "CUT"], "limp": ["hit", "CUT"], "face": ["thread", "UP HERE"], "strings": ["thread", "HOLD"], "mark": ["dash", "GET OUT"], "over": ["jump", "JUMP"], "arc": ["hit", "HIT THE STAR"], "bolt": ["hit", "HIT BACK"], "counter": ["hit", "HIT"], "free": ["hit", "HOLD"], "now": ["jump", "JUMP"]}
+const EDGES := [[-625.0, -34.7], [-600.0, -36.0], [-575.0, -36.0], [-555.0, -34.6]]      # the first things to jump over
+const NEAR := 11.0; const SWINGS := 4; const CUTS := 3
+var m; var sign := {}; var far := {}; var calm := 1.0; var held := 0.0      # calm: the first time a ring is there, and the first time to let go, time waits for him
+var warned := {}
+func setup(main) -> void: m = main
+func knows(k: String) -> int: return m.prefs.known.get(k, 0)
+## once a step, after m.hint has been chosen. Takes the hint away when it can be shown on the thing
+func look(dt: float) -> void:
+	sign = {}; far = {}; var pl = m.pl; var w = m.w; var fight: bool = m.boss.on; if m.intro > 0 and m.hint in SAY: m.hint = ""
+	if m.mode != "play" or pl.dead or m.intro > 0 or w.j == null or w.stays.list.is_empty(): calm = 1.0; return
+	var s = w.stays.next(pl.p.x) if not fight else null; if s: far = {"at": Vector2(s.x, maxf(s.y0 + 2.6, minf(pl.p.y, s.y0 + 12.0))), "m": s.x - pl.p.x, "s": s}
+	var first: String = m.hint; var danger: bool = first.begins_with("lost_") or first in ["low", "high", "hand", "press", "easier"]; var swing: Dictionary = {} if fight else _swing(dt)
+	if danger: return
+	if not swing.is_empty() and not (first in ["p_star", "p_red", "now"]): sign = swing
+	elif s and absf(s.x - pl.p.x) < NEAR and absf(pl.p.y - s.y0) < 14.0 and not (first in ["p_star", "p_red", "now"]): sign = {"k": "hit", "say": "CUT", "at": Vector2(s.x, clampf(pl.p.y + 2.3, s.y0 + 3.0, s.y0 + 20.0))}
+	elif SAY.has(first): var at = _where(first); if at != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": at}
+	if not sign.is_empty() or first in ["thread", "again", "jump", "move"]: m.hint = ""      # these are said at the thing or not at all: two places to read are one too many
+## the thread, until he can do it: HOLD on the ring, LET GO over his head when the moment is there. The very first time everything waits
+func _swing(dt: float) -> Dictionary:
+	var pl = m.pl; calm = move_toward(calm, 1.0, dt * 3.0); var n := knows("thread") + knows("again"); if n >= SWINGS and pl.a == null or pl.p.x > m.w.Stage.X0: return {}
+	if pl.a and pl.zip_t <= 0 and pl.lift_t <= 0 and n <= SWINGS:
+		held += dt; var good: bool = pl.v.x > 3.0 and pl.p.x > pl.a.p.x + 0.8 and pl.v.y > 0.5; if good and knows("let") < 2: calm = 0.30
+		return {"k": "thread", "say": "LET GO" if good else "HOLD", "at": pl.p + Vector2(0, 2.5), "go": good}
+	held = 0.0; if pl.lift_t > 0: return {}
+	var q = pl.aim; var over: bool = not pl.ground and (m.w.floor_under(pl.p.x + 1.0, pl.p.y) < pl.stood - 6.0 or pl.p.y < pl.stood - 0.6)
+	if q == null or q.kind != "ring": q = null; for z in m.w.anchors: if z.on and z.kind == "ring" and not z.tie and z.p.x > pl.p.x + 1.0 and z.p.x < pl.p.x + 14.0 and absf(z.p.y - pl.p.y) < 14.0 and (q == null or z.p.x < q.p.x): q = z
+	if q == null: return {}
+	if over and pl.aim and knows("thread") < 2 and pl.v.y < 3.0: calm = 0.22
+	if pl.ground and q.p.x - pl.p.x > 9.0: return {}
+	return {"k": "thread", "say": "HOLD", "at": q.p + Vector2(0, 1.7)}
+func _pup(kinds: Array):
+	var best = null; for q in m.w.puppets.alive(): if q.kind in kinds and (best == null or absf(q.p.x - m.pl.p.x) < absf(best.p.x - m.pl.p.x)): best = q
+	return best
+## where in the world this is to be done. null = it has no place, it is said at the bottom
+func _where(k: String):
+	var p: Vector2 = m.pl.p; var w = m.w; var b = m.boss
+	match k:
+		"move": return p + Vector2(0, 2.7)
+		"jump":
+			for q in EDGES: if q[0] > p.x - 0.3 and q[0] - p.x < 14.0: return Vector2(q[0], q[1] + 3.0)
+			return null
+		"signal": return Vector2(-190.5, w.j.TOP + 3.2)
+		"wheel":
+			var best = null; for z in w.j.wheels: for s in z.plates: var c: Vector2 = s.r.get_center(); if c.distance_to(p) < 9.0 and c.y > p.y - 2.5 and c.x > p.x - 1.0 and (best == null or c.distance_to(p) < best.distance_to(p)): best = c
+			return best + Vector2(0, 1.9) if best != null else null
+		"rail", "zip", "iron": return null if m.pl.aim == null or k != "zip" else m.pl.aim.p + Vector2(0, 1.7)
+		"break": return Vector2(121.5, 17.2)
+		"cart":
+			for c in w.stage.carts: if absf(c.p.x - p.x) < 16.0 and absf(c.p.y - p.y) < 12.0: return c.an.p + Vector2(0, 1.7)
+			return null
+		"wrist": return b.cur.ring.p + Vector2(0, 1.7) if b.guest else null
+		"drum":
+			for l in w.stage.lifts: if absf(l.drum.get_center().x - p.x) < 16.0: return l.drum.get_center() + Vector2(0, 2.3)
+			return null
+		"relay", "shield": var q = _pup(["hang"] if k == "relay" else ["shield"]); return q.p + Vector2(0, 2.6) if q and absf(q.p.x - p.x) < 16.0 else null
+		"p_hit", "p_star", "p_king", "v_take", "v_weak": var q = m.pl.prey if k == "v_take" and m.pl.prey else m.pl.wv.q if k == "v_weak" else _pup(["sword", "drop", "shield"]); return q.p + Vector2(0, 2.2) if q else null
+		"v_held", "p_red", "v_draw", "mark", "over", "arc", "counter", "free", "now": return p + Vector2(0, 2.6)
+		"bolt":
+			var best = null; for q in b.bolts: if best == null or q.p.distance_to(p) < best.p.distance_to(p): best = q
+			return best.p + Vector2(0, 1.4) if best != null else null
+		"king", "lies", "stuck_", "limp", "face": return Vector2(b.cur.p.x, minf(b.cur.high() + 2.4, p.y + 9.0)) if k != "face" else b.cur.p + Vector2(0, 4.6)
+		"strings":
+			for q in b.strings: if q.on: return q.p + Vector2(0, 1.6)
+	return null

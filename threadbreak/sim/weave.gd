@@ -70,7 +70,8 @@ func _whirl(dt: float) -> void:
 		var key = z.what if not z.what is String else "beast"; if z.has("foe") and z.what == q or t - hits.get(key, -9.0) < W.again or not z.r.grow(0.75).has_point(q.p): continue
 		hits[key] = t; var o := blow("flail", W.whirl_dmg * (1.0 + 0.5 * power()), 6.0, "launch"); q.hp = maxf(1.0, q.hp - 3.0); w.emit("whirl_hit", {"p": q.p, "d": d})
 		if z.get("part", "body") == "rope": continue
-		if z.has("foe"): _of(z).struck(z.what, o, d, z.r.get_center(), z.part)
+		if z.get("part", "") == "stay": w.stays.cut(z.what, q.p.y, "whirled", false)
+		elif z.has("foe"): _of(z).struck(z.what, o, d, z.r.get_center(), z.part)
 		else: pl.strike.call(z.what, o, d, pl._near(z.r))
 	
 func _of(z: Dictionary): return w.stage if z.part == "drum" else w.puppets      # a drum is a thing of the stage
@@ -91,7 +92,7 @@ func _at_one(z, d: Vector2) -> Vector2:
 func _toward(z) -> Vector2:
 	var best := INF; var d := Vector2(pl.face, 0.1)
 	for g in pl._all():
-		if g.has("foe") and g.what == z or not (g.has("foe") or g.what is String): continue
+		if g.has("foe") and g.what == z or not (g.has("foe") or g.what is String) or g.get("part", "") == "stay": continue
 		var to: Vector2 = g.r.get_center() - pl.p; var l := to.length() + (6.0 if to.x * pl.face < 0 else 0.0); if l < best and l < 16.0: best = l; d = to.normalized()
 	return d
 func _over(_dt: float) -> void:      # from where he is, over the head, into the floor on the other side of it
@@ -204,7 +205,8 @@ func _echo(k: String, d: Vector2) -> void:
 		if not (z.has("foe") or z.what is String) or z.get("part", "") == "rope" and z.has("foe") or n >= 3: continue
 		var e := Vector2(clampf(mate.p.x, z.r.position.x, z.r.end.x), clampf(mate.p.y, z.r.position.y, z.r.end.y)); if e.distance_to(mate.p) > W.arm: continue
 		n += 1; var o := blow("mate", a.dmg * (W.echo if z.has("foe") else W.echo_king), a.stg * W.echo_king, a.get("react", K.REACT.get(k, "push")), false, 0.02); o.mate = true
-		if z.has("foe"): _of(z).struck(z.what, o, d, e, z.part)
+		if z.get("part", "") == "stay": w.stays.cut(z.what, e.y, "mate", false)
+		elif z.has("foe"): _of(z).struck(z.what, o, d, e, z.part)
 		else: pl.strike.call(z.what, o, d, e)
 ## the blow that was meant for him
 func save() -> bool:

@@ -1,7 +1,7 @@
 extends RefCounted
 # The place: solids (boxes), anchors, gates, checkpoints. Render-free. Everything that happens is put on `events`; the picture and the sounds only read it.
 const T := preload("res://sim/tune.gd")
-const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd"); const Stage := preload("res://sim/stage.gd"); const Director := preload("res://sim/director.gd")
+const Journey := preload("res://sim/journey.gd"); const Ties := preload("res://sim/ties.gd"); const Gear := preload("res://sim/gear.gd"); const Puppets := preload("res://sim/puppets.gd"); const Stage := preload("res://sim/stage.gd"); const Director := preload("res://sim/director.gd"); const Stays := preload("res://sim/stays.gd")
 class Solid:
 	var r: Rect2; var kind := "solid"; var on := true; var v := Vector2.ZERO; var id := 0; var hp := 0; var shake := 0.0; var t := 0.0; var d := Vector2.ZERO; var deck := false; var hid := false      # d: how far it moved in the last step; deck: the top of something that lies about
 class Anchor:
@@ -22,12 +22,13 @@ var j: Journey = null; var me = null      # the journey to the beast, and who is
 var ARENA := Rect2(172, 4, 46, 17); var king := false      # king: the hall of THE PUPPET KING, higher, with two rows of rings (before build)
 var ties := Ties.new()          # threads between two things, and the things (sim/ties.gd)
 var puppets := Puppets.new(); var foe = null; var ease := 1      # his small ones; the boss; how hard he wants it: 0 CALM, 1 FAIR, 2 FIERCE
+var stays := Stays.new()         # his ropes on the way (sim/stays.gd)
 var stage: Stage = null; var director := Director.new()      # what moves on the way (sim/stage.gd); who may strike now (sim/director.gd)
 var gear: Gear = null           # the great gear of the hall
 ## what is switched off, to compare one version with another (--off=parts,over ... or tests): parts finish over gear unbound bank ties rail adapt
 var off := {}
 func has(what: String) -> bool: return not off.has(what)
-func _init() -> void: ties.w = self; puppets.w = self; director.w = self
+func _init() -> void: ties.w = self; puppets.w = self; director.w = self; stays.w = self
 func may(who, kind: String, zone := Rect2()) -> bool: return director.take(who, kind, zone)
 
 func emit(type: String, d := {}) -> void: d["type"] = type; d["t"] = time; events.append(d)
@@ -43,7 +44,7 @@ func build(lesson := false) -> void:
 	if lesson: _lesson()
 	else: j = Journey.new(); j.w = self; j.build(); stage = Stage.new(); stage.w = self; stage.build(); if king: ARENA.position.x += Stage.SHIFT
 	_arena(); if j: j.again(0); stage.again(0, checks[0].x)
-	if j and king: puppets.build()
+	if j and king: stays.build(); puppets.build()
 func hall() -> int: return checks.size() - 1
 ## he starts again from place k
 func again(k: int) -> void:
@@ -108,7 +109,7 @@ static func crosses(r: Rect2, a: Vector2, b: Vector2) -> bool:
 			if t0 > t1: return false
 	return true
 func tick(dt: float) -> void:
-	time += dt; if j and me: j.tick(dt, me); stage.tick(dt, me)
+	time += dt; if j and me: j.tick(dt, me); stage.tick(dt, me); stays.tick(dt, me)
 	if me: director.tick(dt)
 	if not trap.is_empty(): trap.t -= dt; if trap.t <= 0: emit("trap_gone", {"p": Vector2(trap.x, trap.y)}); trap = {}
 	puppets.tick(dt); ties.tick(dt); if gear: gear.tick(dt)

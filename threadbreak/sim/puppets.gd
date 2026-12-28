@@ -42,7 +42,10 @@ func _ring() -> Object:
 	var a = w.anchor(0, 0); a.kind = "relay"; a.on = false; return a
 ## he starts again from x: everybody who waits beyond it is there again
 func again(x: float) -> void:
-	clear(); for g in groups: if g.q[1] > x: g.awake = false; g.done = false
+	clear()
+	for g in groups:
+		if w.stays.fallen(g.q[0], g.q[1]): g.awake = true; g.done = true
+		elif g.q[1] > x: g.awake = false; g.done = false
 const STRIKES := ["tell", "cut", "fall", "bash"]
 func alive() -> Array: return list.filter(func(q): return q.up())
 func busy() -> bool: return list.any(func(q): return q.st in STRIKES)
@@ -176,8 +179,12 @@ func tick(dt: float) -> void:
 	var pl = w.me; beat = maxf(0, beat - dt); row_t = maxf(0, row_t - dt)
 	for g in groups:
 		if g.awake or g.done or pl.p.x < g.q[0] - 14.0 or pl.p.x > g.q[1] + 4 or absf(pl.p.y - g.q[2]) > 16: continue
-		g.awake = true; var who: Array = g.q[3]; var n: int = who.size(); if n > 1: n = mini(n, 4) + (int(n > 4) if w.ease == 2 else -1 if w.ease == 0 and n > 1 else 0)
-		for i in n: var z := put(who[i][0], who[i][1], g.q[2], g.q[0] + 0.7, g.q[1] - 0.7, who[i][2] if who[i].size() > 2 else 0.0); z.g = g; if z.kind == "hand" and w.stage: for l in w.stage.lifts: if absf(l.drum.get_center().x - z.p.x) < 4: l.hand = z
+		_wake(g)
+	_rest(dt, pl)
+func _wake(g: Dictionary) -> void:
+	g.awake = true; var who: Array = g.q[3]; var n: int = who.size(); if n > 1: n = mini(n, 4) + (int(n > 4) if w.ease == 2 else -1 if w.ease == 0 and n > 1 else 0)
+	for i in n: var z := put(who[i][0], who[i][1], g.q[2], g.q[0] + 0.7, g.q[1] - 0.7, who[i][2] if who[i].size() > 2 else 0.0); z.g = g; if z.kind == "hand" and w.stage: for l in w.stage.lifts: if absf(l.drum.get_center().x - z.p.x) < 4: l.hand = z
+func _rest(dt: float, pl) -> void:
 	for i in range(left.size() - 1, -1, -1):
 		left[i][1] -= dt; if left[i][1] <= 0 and pl.a != left[i][0]: left[i][0].on = false; w.emit("string_gone", {"p": left[i][0].p}); left.remove_at(i)
 	for q in list:
@@ -252,6 +259,11 @@ func _crushed(q: Puppet) -> bool:
 	var b = w.foe; if b == null or not b.on or not b.has_method("bowled") or q.st == "come" or b.st not in ["slam", "sweep", "chomp", "swing", "clap"]: return false
 	if b.cur.v.length() > 9.0 and b.cur.rect().intersects(q.rect()): _fell(q, "king", q.p); w.emit("pup_break", {"k": q.kind, "p": q.p, "v": b.cur.v * 0.6}); q.done = true; q.st = "gone"; return true
 	return false
+## one of his ropes on the way is cut: whoever stands there and hung on it falls, also who had not come yet
+func fell(x0: float, x1: float) -> void:
+	for g in groups: if g.q[0] < x1 and g.q[1] > x0 and not g.done: if not g.awake: _wake(g)
+	for q in alive(): if q.g and q.g.q[0] < x1 and q.g.q[1] > x0: _fell(q, "stay", q.p); q.st = "limp"; q.t = -0.12 * absf(q.p.x - x0) * 0.2; q.v = Vector2(1.5, 2.5)
+	for g in groups: if g.q[0] < x1 and g.q[1] > x0: g.awake = true; g.done = true
 ## the king loses a rope: everybody he holds falls
 func drop_all() -> void:
 	for q in alive():

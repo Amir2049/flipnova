@@ -46,6 +46,9 @@ The owner wants ONE look (2026-12-28): PAINT, richer, everywhere. Read `docs/202
 - **After any change of light or background run `--mask` + `python3 tools/pop.py DIR`**: he must stand off (dE above 40). The richer picture hid him once.
 - A line shader must skip its offset in the shadow pass (`IN_SHADOW_PASS`) or the whole place goes dark. The sheet that reads the depth is off on weak devices except in moments (`lean`).
 
+## 5.1: CUT HIS ROPES
+Read `docs/2026-12-28-ropes.md`. `sim/stays.gd` = seven ropes on the way (with his three in the hall ten), `view/stays.gd` their picture, `view/guide.gd` = the one sign on the thing itself, `cords/arrow/sign` in `view/hud_plus.gd`. A new hint belongs in `SAY` with a place in `_where`, not at the bottom. The background stays calm: nothing at the height of his head but what he needs. Checks: `-s tests/stays.gd`, `tests/start.gd -- --steps`; `CUT=1` in front of `tests/court.gd` = all seven cut.
+
 ## 4.0: THE LIVING THREAD
 The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
 - `sim/weave.gd` = somebody on the thread (snare, whirl, throw, slam, reel in, own puppet, stitch and draw); only where `wv.on()` (the king's game). Race and bull keep their blows.

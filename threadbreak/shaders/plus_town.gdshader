@@ -8,7 +8,8 @@ void vertex() {
 	if (crowd > 0.5) { float s = INSTANCE_CUSTOM.x; float h = min(VERTEX.y, 2.4); VERTEX.x += h * (0.05 * sin(TIME * (0.7 + s) + s * 40.0) + 0.16 * cheer * sin(TIME * (9.0 + s * 4.0) + s * 20.0)); VERTEX.y += cheer * 0.55 * abs(sin(TIME * (7.0 + s * 3.0) + s * 30.0)) * step(VERTEX.y, 8.0); }
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); seed = INSTANCE_CUSTOM.x; k = int(UV.x * 16.0); vec3 q = VERTEX + seed * 17.0; vec3 h = abs(NORMAL); uv = h.y > 0.62 ? q.xz : h.x > 0.62 ? q.zy : q.xy; vec4 vc = COLOR; if (vc.r + vc.g > 1.9) { vc = vec4(0.0, 0.0, 0.0, 1.0); }
 	open = smoothstep(0.10, 0.85, vc.a); up = mix(bounce, shade, smoothstep(-0.55, 0.45, n.y)) * mix(0.50, 1.06, open); key = sunny * smoothstep(0.02, 0.34, dot(n, pl_toward)) * mix(0.62, 1.0, open) * (vec3(0.92) - shade * 0.80) * 0.94; COLOR = vec4(vc.r, vc.g, UV.y, 1.0);
-	at = wp; float d = clamp((-5.0 - wp.z) / 52.0, 0.0, 1.0); d = 0.05 + 0.90 * pow(d, 0.74); vec2 c = wp.xy - CAMERA_POSITION_WORLD.xy; float mist = d * smoothstep(4.0, -22.0, c.y); air.rgb = mix(haze, low, clamp(mist * 1.1 + 0.35 * exp(-length(c - vec2(9.0, 4.0)) * 0.06), 0.0, 1.0)); air.a = clamp(d * 0.92 + mist * 0.40, 0.0, 0.97);
+	at = wp; float d = clamp((-5.0 - wp.z) / 52.0, 0.0, 1.0); d = 0.34 + 0.60 * pow(d, 0.60);      // 5.1: air lies on everything behind him, one quiet value
+	 vec2 c = wp.xy - CAMERA_POSITION_WORLD.xy; float mist = d * smoothstep(4.0, -22.0, c.y); air.rgb = mix(haze, low, clamp(mist * 1.1 + 0.35 * exp(-length(c - vec2(9.0, 4.0)) * 0.06), 0.0, 1.0)); air.a = clamp(d * 0.92 + mist * 0.40, 0.0, 0.97);
 }
 void fragment() {
 	vec3 st = texture(strokes, (k == 2 ? uv.yx : uv) * 0.066 + seed).rgb; vec3 g = vec3(st.b, st.g, st.r); vec3 c = pal[k] * (1.0 + (COLOR.b - 0.5) * 0.22 + (seed - 0.5) * 0.16);

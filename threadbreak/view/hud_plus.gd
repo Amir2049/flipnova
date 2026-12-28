@@ -134,3 +134,33 @@ func _time(s: Vector2, u: float) -> void:
 	var r := Rect2(s.x - 208 * u - h.inset.y, 28 * u, 122 * u, 38 * u); board(r, u)
 func _stud(c: Vector2, r: float, u: float, a := 1.0, col := GOLD, lit := 0.0) -> void:
 	to.draw_circle(c + Vector2(0, 3) * u, r, Color(0.05, 0.03, 0.06, 0.35 * a)); to.draw_circle(c, r, Color(PLUM.lerp(col, 0.35 * lit), 0.42 + 0.30 * a + 0.25 * lit)); to.draw_arc(c, r, 0, TAU, 48, Color(col, a), 4.5 * u, true); to.draw_arc(c, r - 7 * u, 0, TAU, 44, Color(col, 0.45 * a), 1.4 * u, true); to.draw_arc(c, r, PI * 1.1, PI * 1.6, 16, Color(PALE, a), 2 * u, true)
+## his ten ropes on a small board: whole ones hang, cut ones are two ends. Behind the seventh hangs his crown, the last three are up there
+func cords(s: Vector2, u: float) -> void:
+	var L: Array = h.m.w.stays.list; put(_cords, [s, u], [L.map(func(q): return q.cut), h.m.boss.limbs.map(func(l): return l.cut), roundi(h.rope_k * 12), h.m.clock < 9.0, h.m.guide.far.get("s", null) != null and h.m.guide.far.s.i, Time.get_ticks_msec() / 160])
+func _strand(x: float, y: float, l: float, u: float, cut: bool, c: Color, pop: float) -> void:
+	if cut:
+		for d in [-1.0, 1.0]: var y0: float = y if d > 0 else y + l; var y1: float = y0 + d * l * 0.24; to.draw_line(Vector2(x, y0), Vector2(x, y1), Color("8A6A42"), 4 * u); for f in 3: to.draw_line(Vector2(x, y1), Vector2(x + (f - 1) * 4 * u, y1 + d * 5 * u), Color("8A6A42"), 1.5 * u, true)
+		if pop > 0: to.draw_arc(Vector2(x, y + l / 2), (8 + 22 * (1 - pop)) * u, 0, TAU, 24, Color(1, 0.93, 0.7, pop), 4 * u, true)
+		return
+	to.draw_line(Vector2(x, y), Vector2(x, y + l), Color("2A1420"), 9 * u); to.draw_line(Vector2(x, y), Vector2(x, y + l), c, 6 * u); for i in 4: var yy := y + (i + 0.35) * l / 4; to.draw_line(Vector2(x - 3 * u, yy + 3 * u), Vector2(x + 3 * u, yy - 3 * u), Color("7A4A14"), 1.7 * u, true)
+func _cords(s: Vector2, u: float) -> void:
+	var L: Array = h.m.w.stays.list; var step := 25 * u; var gap := 44 * u; var w := step * 8 + gap; var x := s.x / 2 - w / 2; var y := 24 * u; var l := 32 * u; var next = h.m.guide.far.get("s", null); board(Rect2(x - 20 * u, 12 * u, w + 40 * u, 56 * u), u)
+	for i in 7: var on: bool = next != null and next.i == i; var lift := (2.0 * sin(Time.get_ticks_msec() * 0.008) if on else 0.0) * u; _strand(x + i * step, y + lift, l, u * (1.25 if on else 1.0), L[i].cut, PALE if on else GOLD, h.rope_k if h.rope_i == i else 0.0)
+	var ic := Vector2(x + step * 6 + gap * 0.5, y + l * 0.5); piece(PackedVector2Array([ic + Vector2(-10, 8) * u, ic + Vector2(-12, -7) * u, ic + Vector2(-5, 0) * u, ic + Vector2(0, -11) * u, ic + Vector2(5, 0) * u, ic + Vector2(12, -7) * u, ic + Vector2(10, 8) * u]), Color("E0333A"), GOLD, 1.5 * u)
+	for i in 3: _strand(x + step * 6 + gap + i * step, y, l, u, h.m.boss.limbs[i].cut, Color("B98A4C"), 0.0)
+	if h.m.clock < 9.0: ink(small, Vector2(s.x / 2, 94 * u) + Vector2(1.5, 2) * u, "CUT HIS ROPES", 28 * u, Color("1C141C")); ink(small, Vector2(s.x / 2, 94 * u), "CUT HIS ROPES", 28 * u, PALE)
+## where the next one is
+func arrow(s: Vector2, u: float, side: float, far: float) -> void:
+	var c := Vector2(s.x - (62 * u + h.inset.y) if side > 0 else 62 * u + h.inset.x, s.y * 0.36); var n := sin(Time.get_ticks_msec() * 0.006) * 5 * u * side; var r := Rect2(c - Vector2(46, 26) * u, Vector2(92, 52) * u)
+	var P := PackedVector2Array([Vector2(-44, -24), Vector2(22, -24), Vector2(50, 0), Vector2(22, 24), Vector2(-44, 24)]); for i in P.size(): P[i] = c + Vector2(P[i].x * side * u + n, P[i].y * u)
+	h.draw_colored_polygon(P, PLUM); P.append(P[0]); h.draw_polyline(P, GOLD, 4 * u, true); var x := c.x - 26 * u * side + n; h.draw_line(Vector2(x, r.position.y + 10 * u), Vector2(x, r.end.y - 10 * u), GOLD, 7 * u); for i in 3: var yy := r.position.y + (16 + i * 9) * u; h.draw_line(Vector2(x - 3 * u, yy + 3 * u), Vector2(x + 3 * u, yy - 3 * u), Color("7A4A14"), 1.8 * u)
+	var t := "%d m" % maxi(1, int(far)); ink(small, Vector2(c.x + 8 * u * side + n, c.y + 9 * u), t, 25 * u, PALE)
+## one sign on the thing itself: the button as it looks under his thumb, and a word. The tail points at the thing
+func sign(s: Vector2, u: float, at: Vector2, k: String, say: String, a: float, go: bool) -> void:
+	var big_ := 1.22 if go else 1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.010); u *= big_ * (0.6 + 0.4 * a); var fs := 34 * u; var w := wide(small, say, fs); var r := 27 * u; var half := (w + r * 2 + 26 * u) / 2; var c := at - Vector2(0, 46 * u); var m = h.m
+	c.x = clampf(c.x, half + 14 * u, s.x - half - 14 * u); c.y = clampf(c.y, 128 * u, s.y - 150 * u); if h.touch and c.x + half > h.btn.hit.c.x - h.btn.hit.r - 20 * u and c.y > h.btn.dash.c.y - h.btn.dash.r - 50 * u: c.y = h.btn.dash.c.y - h.btn.dash.r - 50 * u      # never under his thumb
+	var col := GOLD if not go else Color("8DF58A"); var tail := (at - c).limit_length(60 * u); var body := _cut(Rect2(c - Vector2(half, 32 * u), Vector2(half * 2, 64 * u)), 12 * u, Vector2.ZERO)
+	h.draw_colored_polygon(PackedVector2Array([c + Vector2(-13 * u, 26 * u), c + Vector2(13 * u, 26 * u), c + Vector2(tail.x * 0.5, maxf(44 * u, tail.y))]), Color(col, a)); h.draw_colored_polygon(body, Color(PLUM, 0.96 * a)); body.append(body[0]); h.draw_polyline(body, Color(col, a), 4 * u, true)
+	var b := c + Vector2(-half + r + 9 * u, 0); h.draw_circle(b, r, Color(col, a)); h.draw_circle(b, r - 4 * u, Color(INK, a)); if h.touch: h._icon(k, b, r * 0.52, Color(1, 1, 1, a), u * 0.62)
+	if not h.touch: var t: String = h.PADS[k] if m.pad else "D" if k == "move" else m.prefs.name_of(k); var z := 30 * u; z *= minf(1.0, r * 1.6 / wide(small, t, z)); ink(small, b + Vector2(0, z * 0.34), t, z, Color(1, 1, 1, a))
+	ink(small, c + Vector2(r + 3 * u, fs * 0.34), say, fs, Color(PALE if not go else Color("D6FFD2"), a))
