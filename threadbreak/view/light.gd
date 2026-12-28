@@ -34,7 +34,7 @@ func at(x: float, cut: int, won: bool, dt: float) -> Dictionary:
 		if x < way_[i][0]: if i > 0: d = mix(DAY[way_[i - 1][1]], DAY[way_[i][1]], smoothstep(way_[i - 1][0], way_[i][0], x))
 		if x < way_[i][0]: break
 		d = DAY[way_[i][1]]
-	fall = move_toward(fall, float(cut) if not won else 3.0, dt * 0.55) if dt < 0.5 else float(cut)
+	var goal := float(cut) if not won else 3.0; fall = move_toward(fall, goal, dt * 0.55) if dt < 0.5 and goal >= fall else goal      # it only goes on by itself; back is another fight, and that begins in its own light
 	if x > w.ARENA.position.x - 8 and fall > 0.0: var names := ["hall", "hall2", "hall3", "dawn"]; var i := int(fall); d = DAY[names[i]] if i >= 3 else mix(DAY[names[i]], DAY[names[i + 1]], smoothstep(0, 1, fall - i))
 	return d
 func _say(k: String, v) -> void:

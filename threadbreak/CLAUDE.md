@@ -38,6 +38,14 @@ Two more looks of their own, `docs/2026-12-27-paint-plus.md`. Order in `ARTS` (`
 - What `hud_plus.gd` draws through `put()` is drawn again only when its arguments or its `sig` change: a new value that is shown must be in `sig`.
 - What PAINT+ puts on (fonts, scarf, king, eye, `mesh_lod_threshold`) it takes off in `_exit_tree`; `tests/looks.gd` checks it.
 
+## 5.0: PAINT IS THE GAME
+The owner wants ONE look (2026-12-28): PAINT, richer, everywhere. Read `docs/2026-12-28-paint-evolution.md`. What 3.4 and 3.5 say about choosing is over; `--art=paint|cinematic|…` is only for comparing, the hidden race and bull stay iron (`wear` in `main.gd`).
+- Light = `view/light.gd` (`DAY`, ten keys along the way) and nothing else: no colour of light in a shader or a material. Global values `pl_*` in `project.godot`, `shaders/paint.gdshaderinc`.
+- A new thing takes `paint()` / a piece of `models/world.glb` with a role; brush = `models/strokes.webp` (`tools/strokes.py`), boards = `models/brush_ui.webp`.
+- Comic only in `GREAT` (`view/plus.gd`): a rope, his end. Do not add everyday blows.
+- **After any change of light or background run `--mask` + `python3 tools/pop.py DIR`**: he must stand off (dE above 40). The richer picture hid him once.
+- A line shader must skip its offset in the shadow pass (`IN_SHADOW_PASS`) or the whole place goes dark. The sheet that reads the depth is off on weak devices except in moments (`lean`).
+
 ## 4.0: THE LIVING THREAD
 The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
 - `sim/weave.gd` = somebody on the thread (snare, whirl, throw, slam, reel in, own puppet, stitch and draw); only where `wv.on()` (the king's game). Race and bull keep their blows.

@@ -60,7 +60,7 @@ void fragment() {
 	if (actor > 0.5) { float side = smoothstep(-0.2, 0.7, dot(n, normalize(vec3(0.55, 0.62, -0.40)))); lit += sunny * pow(1.0 - nv, 2.4) * side * 0.55 * open; }
 	// ---- air: far things go over into the colour of the evening, low ones into the mist of the street
 	float mist = kit || wp.z < -5.0 ? d * smoothstep(4.0, -22.0, wp.y - CAMERA_POSITION_WORLD.y) : 0.0; vec3 air = mix(haze, low, clamp(mist * 1.1 + 0.35 * exp(-length((wp.xy - CAMERA_POSITION_WORLD.xy) - vec2(9.0, 4.0)) * 0.06), 0.0, 1.0)); float a = clamp(d * 0.92 + mist * 0.40, 0.0, 0.97);
-	EMISSION = mix(dark + lit, air, a) + hot * 0.8 + vec3(0.6, 0.15, 0.1) * blink + c * float(tinted > 0.5) * (0.12 + (actor > 0.5 ? 0.85 * clamp(max(pl_air.z, max(pl_air.y, 0.0) * 1.0), 0.0, 1.0) : 0.0)); ALBEDO = k == 10 ? vec3(0.0) : c * max(vec3(0.92) - shade * 0.80, vec3(0.0)) * (k == 7 ? 0.80 : floor_ ? 0.84 : 0.94) * (1.0 - a) * (k == 6 ? 0.75 : 1.0) * mix(0.62, 1.0, open); ROUGHNESS = 1.0; METALLIC = 0.0;
+	EMISSION = mix(dark + lit, air, a) + hot * 0.8 + vec3(0.6, 0.15, 0.1) * blink + c * float(k == 7 && actor > 0.5) * 0.34 * clamp(max(pl_air.z, pl_air.y), 0.0, 1.0) * open + c * float(tinted > 0.5) * (0.12 + (actor > 0.5 ? 0.85 * clamp(max(pl_air.z, max(pl_air.y, 0.0) * 1.0), 0.0, 1.0) : 0.0)); ALBEDO = k == 10 ? vec3(0.0) : c * max(vec3(0.92) - shade * 0.80, vec3(0.0)) * (k == 7 ? 0.80 : floor_ ? 0.84 : 0.94) * (1.0 - a) * (k == 6 ? 0.75 : 1.0) * mix(0.62, 1.0, open); ROUGHNESS = 1.0; METALLIC = 0.0;
 }
 void light() {
 	float l = dot(NORMAL, LIGHT); float b = hand - 0.5;

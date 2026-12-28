@@ -133,4 +133,4 @@ func number(p: Vector2, t: String, s: float, c: Color, k: float, hard: bool, u: 
 func _time(s: Vector2, u: float) -> void:
 	var r := Rect2(s.x - 208 * u - h.inset.y, 28 * u, 122 * u, 38 * u); board(r, u)
 func _stud(c: Vector2, r: float, u: float, a := 1.0, col := GOLD, lit := 0.0) -> void:
-	to.draw_circle(c + Vector2(0, 3) * u, r, Color(0.05, 0.03, 0.06, 0.35 * a)); to.draw_circle(c, r, Color(PLUM.lerp(col, 0.35 * lit), 0.55 * a + 0.3 * lit)); to.draw_arc(c, r, 0, TAU, 48, Color(col, a), 4.5 * u, true); to.draw_arc(c, r - 7 * u, 0, TAU, 44, Color(col, 0.45 * a), 1.4 * u, true); to.draw_arc(c, r, PI * 1.1, PI * 1.6, 16, Color(PALE, a), 2 * u, true)
+	to.draw_circle(c + Vector2(0, 3) * u, r, Color(0.05, 0.03, 0.06, 0.35 * a)); to.draw_circle(c, r, Color(PLUM.lerp(col, 0.35 * lit), 0.42 + 0.30 * a + 0.25 * lit)); to.draw_arc(c, r, 0, TAU, 48, Color(col, a), 4.5 * u, true); to.draw_arc(c, r - 7 * u, 0, TAU, 44, Color(col, 0.45 * a), 1.4 * u, true); to.draw_arc(c, r, PI * 1.1, PI * 1.6, 16, Color(PALE, a), 2 * u, true)

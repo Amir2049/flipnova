@@ -17,10 +17,11 @@ void fragment() {
 	vec2 turn = vec2(p.x * 0.985 + p.y * 0.17, p.y * 0.985 - p.x * 0.17); vec3 st = texture(strokes, turn * vec2(0.0135, 0.0190)).rgb; float br = st.r - 0.5; float ridge = st.g - 0.5;      // the marks of the brush stay on the canvas, the clouds go by under them
 	vec3 g = texture(grain, far_ * vec2(0.0021, 0.0062) + vec2(t * 0.24, 0.1)).rgb; vec3 g2 = texture(grain, far_ * vec2(0.0072, 0.0200) + vec2(t * 0.6, 0.4)).rgb;
 	float w_ = v + (g.r - 0.5) * 0.10 + br * 0.105; vec3 c = w_ < 0.52 ? mix(low_, mid, smoothstep(0.22, 0.52, w_)) : mix(mid, high, smoothstep(0.52, 0.90, w_)); c = mix(c, c.gbr, 0.05 * (st.b - 0.5)); float r = 0.0; float show = 0.0;
-	if (place2 < 0.5 || open_ > 0.5) {
-		vec2 s = place2 > 0.5 ? vec2(4.0, 14.0) : vec2(24.0, 9.0); float R = place2 > 0.5 ? 13.0 : 10.0; vec2 to = p - s; r = length(to); show = place0 > 0.5 || open_ > 0.5 ? 1.0 : 0.30;
+	bool sky_ = place2 < 0.5 || open_ > 0.02 + 0.96 * smoothstep(0.15, 0.85, st.r * 0.55 + st.b * 0.45);      // when he falls the morning is painted over his cloth, stroke by stroke
+	if (sky_) {
+		vec2 s = place2 > 0.5 ? vec2(4.0, 14.0) : vec2(24.0, 9.0); float R = place2 > 0.5 ? 13.0 : 10.0; vec2 to = p - s; r = length(to); show = place0 > 0.5 || open_ > 0.02 ? 1.0 : 0.30;
 		float dens = g.g * 0.72 + g2.r * 0.28; float up = texture(grain, (far_ + vec2(3.5, 5.0)) * vec2(0.0021, 0.0062) + vec2(t * 0.24, 0.1)).g * 0.72 + g2.r * 0.28;      // the same cloud a step towards the sun: where it is thinner, this side is lit
-		float cl = smoothstep(0.50, 0.565, dens + br * 0.085) * smoothstep(0.30, 0.52, v) * show; float lit = smoothstep(-0.05, 0.06, dens - up + br * 0.03); vec3 under = mix(mix(high, mid, 0.42), low_, 0.35 * exp(-r * 0.03)); c = mix(c, mix(under, mix(disc, vec3(1.0), 0.45), lit), cl * 0.80);
+		float cl = smoothstep(0.50, 0.565, dens + br * 0.085) * smoothstep(0.30, 0.52, v) * show; float lit = smoothstep(-0.05, 0.06, dens - up + br * 0.03); vec3 under = mix(mix(high, mid, 0.42), low_, 0.35 * exp(-r * 0.03)); c = mix(c, mix(under, mix(disc, vec3(1.0), 0.22), lit), cl * 0.66);
 		float an = atan(to.y, to.x); float ray = smoothstep(0.30, 0.95, 0.5 + 0.5 * sin(an * 11.0 + 0.7 + 0.25 * sin(TIME * 0.11) + br * 0.5)) * smoothstep(R, R + 12.0, r) * exp(-r * 0.028);
 		c = mix(c, disc, clamp(0.55 * exp(-max(0.0, r - R) * 0.060) + 0.22 * ray, 0.0, 0.78) * mix(0.5, 1.0, show)); c = mix(c, disc * 1.05, 0.90 * smoothstep(R + 0.9, R - 0.9, r + br * 1.8) * mix(0.35, 1.0, show)); }
 	else {      // the cloth behind the king: a sun of gold leaf on night blue, its rays painted by hand, his head in the middle of it

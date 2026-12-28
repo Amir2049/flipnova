@@ -96,7 +96,7 @@ func tick(dt: float, time: float, pl) -> void:
 		for f in q.f: f.rotation.x = lerpf(0.85, -0.55, q.open)
 		q.lamp.emission = Kit.CYAN if c.an.wrist else Kit.LIGHT; q.lamp.emission_energy_multiplier = 0.4 + 1.6 * float(c.an.wrist) + 0.8 * u * sin(time * 40.0)
 	for s in falls: var r: Rect2 = s.r; falls[s].position = Vector3(r.get_center().x, r.end.y, 0); falls[s].visible = absf(r.get_center().x - pl.p.x) < 50
-	if warn: var u: float = 1.0 if g.hall.st in ["tell", "up"] else 0.0; warn.emission_energy_multiplier = u * (0.7 + 0.6 * sin(time * 16.0))
+	if warn: var u: float = 1.0 if g.hall.st in ["tell", "up"] else 0.0; warn.emission_energy_multiplier = u * (0.7 + 0.6 * sin(time * 16.0)) + 0.16 * (1.0 - u)
 	for q in drums:
 		var l = q.l; if l == g.hall: q.lamp.emission = Kit.CYAN; q.lamp.emission_energy_multiplier = 1.8 if l.st in ["tell", "up", "high"] else 0.2; q.n.rotation.z = -l.turn * 0.9; q.rope.visible = false; continue
 		q.n.rotation.z = -l.turn * 0.9 + (0.25 * sin(time * 50.0) if l.hurt_t > 0 else 0.0); q.lamp.emission = Kit.CYAN if l.ours else Kit.LIGHT; q.lamp.emission_energy_multiplier = 1.8 if l.ours else 1.0

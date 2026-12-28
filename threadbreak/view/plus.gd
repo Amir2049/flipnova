@@ -27,12 +27,12 @@ static func closed(me: Mesh) -> Mesh:
 	if closed_.has(me): return closed_[me]
 	var sum := {}; var all := []
 	for i in me.get_surface_count(): var a := me.surface_get_arrays(i); all.append(a); for j in a[Mesh.ARRAY_VERTEX].size(): var k: Vector3i = Vector3i((a[Mesh.ARRAY_VERTEX][j] * 500.0).round()); sum[k] = sum.get(k, Vector3.ZERO) + a[Mesh.ARRAY_NORMAL][j]
-	var o := ArrayMesh.new()
+	var o := ImporterMesh.new()      # with its coarser steps again: the far and the weak draw fewer of them
 	for i in all.size():
 		var a: Array = all[i]; var t := PackedFloat32Array(); for j in a[Mesh.ARRAY_VERTEX].size(): var n: Vector3 = sum[Vector3i((a[Mesh.ARRAY_VERTEX][j] * 500.0).round())]; n = n.normalized() if n.length() > 0.05 else a[Mesh.ARRAY_NORMAL][j]; t.append_array([n.x, n.y, n.z, 1.0])
 		a[Mesh.ARRAY_TANGENT] = t; var f := 0; if a[Mesh.ARRAY_BONES] != null and a[Mesh.ARRAY_BONES].size() == a[Mesh.ARRAY_VERTEX].size() * 8: f = Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f); o.surface_set_material(i, me.surface_get_material(i))
-	closed_[me] = o; return o
+		o.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, me.surface_get_material(i), "", f)
+	o.generate_lods(60.0, 0.0, []); closed_[me] = o.get_mesh(); return closed_[me]
 var line: ShaderMaterial; var line2: ShaderMaterial; var bodies := []
 func _line(px: float) -> ShaderMaterial: var q := ShaderMaterial.new(); q.shader = LINE; q.set_shader_parameter("px", px); q.set_shader_parameter("ink", Color(L.outer)); return q
 ## he, his reel and his needle get closed meshes and the line; the small ones the same
@@ -50,17 +50,22 @@ func _lines() -> void:
 		for k in p.mesh: p.mesh[k] = closed(p.mesh[k])
 		for k in p.mats: if p.mats[k] is ShaderMaterial: p.mats[k].next_pass = line2
 ## the light of the place (view/light.gd). He has a lamp of his own only where it is dark; the king's lamp stands on his chest and goes where he goes
-var light = null; var sky: ShaderMaterial
+var opened := 0.0; var light = null; var sky: ShaderMaterial
 func shine(sky_m: ShaderMaterial) -> void: sky = sky_m; light = Light.new(); light.setup(place, sky_m); _light(9.0)
 func _light(dt: float) -> void:
 	var b = m.boss; var cut := 0; var won := false; var x: float = cam.position.x; var at := Vector4(w.ARENA.get_center().x, w.ARENA.position.y + 11.0, 11.5, 1.0)
 	if m.court and b: for l in b.limbs: cut += int(l.cut)
 	if m.court and b: at.x = m.beast.chest.position.x if b.st != "sleep" else b.cx; won = b.st in ["die", "dead"] or cut >= 3
-	var p: Vector2 = m.pl.p; light.tick(dt, x, mini(cut, 2), won, at, Vector4(p.x, p.y + 0.4, 4.4, 0.62)); sky.set_shader_parameter("open_", float(won))
+	var p: Vector2 = m.pl.p; light.tick(dt, x, mini(cut, 2), won, at, Vector4(p.x, p.y + 0.4, 4.4, 0.62)); opened = move_toward(opened, 1.0, dt / 1.3) if won else 0.0; sky.set_shader_parameter("open_", opened)
+	beam.set_shader_parameter("tint", Color(light.now.lamp) if light.now.lamp is String else light.now.lamp); beam.set_shader_parameter("power", light.beam * (0.75 + 1.0 * punch))
 ## what this device holds (COST in main.gd): the weaker, the coarser what is far, the less smoke, and in the end neither smoke nor shafts of light. What threatens or carries never changes
 var halo: MeshInstance3D; var lean := false      # small devices: the sheet that reads the depth of the whole picture is there only while something happens on it (streaks, a star, the bill). The drawn contours do its work the rest of the time
+## another try begins: the birds sit again, nothing of the last one is left in the picture
+func fresh() -> void:
+	plate = 0.0; plate_rest = 0.0; star = 0.0; punch = 0.0; cheer = 0.0; word_t = 9.0; word.visible = false; sheet.set_shader_parameter("plate", 0.0); sheet.set_shader_parameter("hit", 0.0)
+	for f in flocks: f[3] = -1.0; f[0].visible = true; f[1].set_shader_parameter("go", -1.0)
 func tier(n: int) -> void:
-	lean = n >= 3
+	lean = n >= 3; sheet.set_shader_parameter("calm", 0.0 if lean else 1.0)
 	get_viewport().mesh_lod_threshold = [1.5, 2.5, 3.5, 5.0, 5.0, 6.0][clampi(n, 0, 5)]; if fx: fx.most = [1.0, 1.0, 0.8, 0.6, 0.5, 0.4][clampi(n, 0, 5)]
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == air: q.visible = n < 5; q.multimesh.visible_instance_count = -1 if n < 2 else int(q.multimesh.instance_count * (0.7 if n < 4 else 0.4))
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == beam: q.visible = n < 4
@@ -86,25 +91,25 @@ static func dress_king(b) -> void:
 		var me: ArrayMesh = src.find_child(q[1], true, false).mesh.duplicate(); for i in me.get_surface_count(): me.surface_set_material(i, b.mats[me.surface_get_material(i).resource_name.get_slice(".", 0)])
 		b.mm[q[0]].mesh = me
 	src.free()
-const STRONG := {"boss_hit": false, "parry": true, "steal": true, "crash": true, "clap": true, "bowl": true}; const GREAT := {"cut_rope": "SNAP!", "boss_die": ""}
+const STRONG := {"boss_hit": false, "steal": true, "bowl": true}; const GREAT := {"cut_rope": "SNAP!", "boss_die": ""}
 ## the greatest moments (a rope of the king, his end): for a fifth of a second the picture is a bill of his show, in three colours, then the brush takes it away. FLASHES OFF: nothing of it. Never twice within two seconds
 var plate := 0.0; var plate_rest := 0.0; var word: Label3D; var word_t := 9.0
 func _great(e: Dictionary) -> void:
 	var p: Vector2 = e.get("p", m.pl.p); if m.prefs.flash and plate_rest <= 0.0: plate = 1.0; plate_rest = 2.0; where = p; sheet.set_shader_parameter("seed", rng.randf()); sheet.set_shader_parameter("blow", _seen(p))
-	if GREAT[e.type] != "" and e.get("i", 0) != 2: word_t = 0.0; word.text = GREAT[e.type]; word.position = Vector3(p.x + (3.4 if p.x < cam.position.x else -3.4), minf(p.y + 1.6, cam.position.y - 1.0), 2.0); word.rotation.z = 0.14 if p.x < cam.position.x else -0.14
+	if GREAT[e.type] != "" and e.get("i", 0) != 2: word_t = 0.0; word.text = GREAT[e.type]; var sd := 1.0 if m.pl.p.x < cam.position.x else -1.0; word.position = Vector3(m.pl.p.x + sd * 7.6, clampf(m.pl.p.y + 0.6, cam.position.y - 5.0, cam.position.y + 0.8), 2.0); word.rotation.z = 0.14 * sd      # beside him, never on him
 func _seen(p: Vector2) -> Vector2: var at := Vector3(p.x, p.y, 0); return Vector2(0.5, 0.5) if cam.is_position_behind(at) else cam.unproject_position(at) / get_viewport().get_visible_rect().size
 func _moment(dt: float) -> void:
 	var to_: Vector3 = m.weaver.position + Vector3(0, 0.1, -1.3); halo.position = to_; halo.visible = m.weaver.visible and not m.pl.dead
 	m.art.sheet.visible = not lean or plate > 0.0 or star > 0.0 or speed > 0.02
 	plate_rest = maxf(0.0, plate_rest - dt); if plate > 0.0: plate = maxf(0.0, plate - dt / (0.34 if plate < 0.92 else 1.6)); sheet.set_shader_parameter("plate", plate); sheet.set_shader_parameter("blow", _seen(where))
-	word_t += dt; word.visible = word_t < 1.0; if word.visible: var k := minf(1.0, word_t / 0.10); word.scale = Vector3.ONE * (1.0 + 0.9 * (1.0 - k) + 0.05 * sin(word_t * 40.0) * exp(-word_t * 7.0)); var a := smoothstep(1.0, 0.75, word_t); word.modulate.a = a; word.outline_modulate.a = a
+	word_t += dt; word.visible = word_t < 0.7; if word.visible: var k := minf(1.0, word_t / 0.10); word.scale = Vector3.ONE * (1.0 + 0.9 * (1.0 - k) + 0.05 * sin(word_t * 40.0) * exp(-word_t * 7.0)); var a := smoothstep(0.7, 0.5, word_t); word.modulate.a = a; word.outline_modulate.a = a
 const CHEER := {"cut_rope": 1.0, "boss_die": 1.6, "bowl": 0.7, "finish": 0.8, "steal": 0.5, "wrist": 0.4}
 const MOMENT := {"cut_rope": 1.0, "boss_die": 1.0, "bowl": 0.6, "finish": 0.8, "steal": 0.5}; var punch := 0.0; var roll := 0.0; var yaw := 0.0; var wide := 0.0; var broken := 0.0
 ## the eye: it leans a little into a swing, looks a little ahead, opens with speed, and for a moment comes closer when something great happened. Never turns off the way, never takes the hand off him; ZOOM OFF = nothing of it
 func _eye(dt: float) -> void:
-	if m.mode != "play" or not m.prefs.zooms: cam.fov = 36.0; return
+	if m.mode != "play" or not m.prefs.zooms: cam.fov = 36.0; punch = 0.0; return
 	var pl = m.pl; punch = maxf(0.0, punch - dt * 1.7); var e := 1.0 - exp(-3.0 * dt); roll = lerpf(roll, clampf(-pl.v.x * 0.0011, -0.018, 0.018) if pl.a else 0.0, e); yaw = lerpf(yaw, clampf(-pl.v.x * 0.0012, -0.022, 0.022), e); wide = lerpf(wide, smoothstep(12.0, 26.0, pl.speed()), e)
-	cam.rotation.z += roll; cam.rotation.y += yaw; cam.fov = 36.0 + 2.2 * wide - 2.6 * smoothstep(0.0, 0.55, punch); beam.set_shader_parameter("power", 0.22 + 0.30 * punch)
+	cam.rotation.z += roll; cam.rotation.y += yaw; cam.fov = 36.0 + 2.2 * wide - 2.6 * smoothstep(0.0, 0.55, punch)
 ## what the fight has done to him so far, on his face and in his coat
 func _hurt() -> void:
 	var b = m.boss; if not m.court or not b: return

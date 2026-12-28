@@ -40,6 +40,11 @@ func _init() -> void:
 	for i in 60: var had2: float = q.plate; q.event({"type": "cut_rope", "p": m.pl.p}); n_ += int(q.plate > had2); await process_frame
 	ok(n_ == 1, "a rope cut in every picture for a second: %d bill" % n_); for i in 130: await process_frame
 	ok(q.plate == 0.0 and not q.word.visible, "and it is gone"); m.prefs.flash = false; q.event({"type": "boss_die", "p": m.pl.p}); ok(q.plate == 0.0, "FLASHES OFF: no bill"); m.prefs.flash = true
+	q.plate_rest = 0.0; q.event({"type": "cut_rope", "p": m.pl.p}); n_ = 0; for i in 90: n_ += int(q.plate > 0.0); await process_frame
+	ok(n_ > 12 and n_ <= 34, "the bill lasts %d pictures of sixty a second" % n_)
+	# what the last fight did to the light is gone with it
+	q.light.at(m.w.ARENA.get_center().x, 2, true, 9.0); q.opened = 1.0; for f in q.flocks: f[3] = 8.0; f[0].visible = false
+	q._light(0.016); ok(q.light.fall == 0.0 and q.opened == 0.0, "another try: his hall is dark blue again at once"); q.fresh(); ok(q.flocks.size() > 0 and q.flocks.all(func(f): return f[0].visible and f[3] < 0.0), "and the birds sit again")
 	for i in 6: m._paint(); m.level = i; m._paint(); await process_frame
 	ok(true, "every step of the picture quality is taken"); m.dress()
 	m.pause(); m.relook("iron"); for i in 10: await process_frame

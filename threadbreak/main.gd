@@ -154,6 +154,7 @@ func _beast_again() -> void:
 	begin_beast()
 func _place_him(at: int) -> void:
 	clock = 0; pl.deaths = 0; pl.falls = 0; pl.sad = {}; intro = 0.0; lead = 0.0; pl.check = at; chain = 0; seen = {}; used = {}; hurts = 0; tally.clear(); eased = pl.numb; lost = ""; stop = 0; slow = 1.0; mag = 1.0; arena_k = 0; if court: boss.grade = clampi(int(_arg("--grade=", str(prefs.grade))), 0, 2); earned = 0; weaver.crown(prefs.crowns)
+	if art and art.cine and art.cine.has_method("fresh"): art.cine.fresh()
 	step_pop = {}; steps_t = 0.0; run_t = 0.0; for q in STEPS: if prefs.known.get(q[0], 0) > 0: step_pop[q[0]] = 9.0
 	if step_pop.size() == STEPS.size(): steps_t = 9.0
 	_ease_on(); if pups: pups.clear(); w.puppets.build(not prefs.lesson)

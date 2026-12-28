@@ -253,7 +253,7 @@ P.lathe((0, 0, 0), (0, 1, 0), [(0, .48), (8, .44)], "wood", 12); [P.lathe((0, y,
 P = Piece("catwalk")      # four metres of a board to stand on, y = 0 the top: planks, a gold lip, a fringe
 [P.b(-1.75 + i * .5, -.09, -.6, .47, .18, 3.3, "plank", bev=.02) for i in range(8)]; P.b(0, -.14, 1.12, 4.0, .30, .14, "gold", bev=.03); P.b(0, -.26, -.6, 4.0, .16, .3, "iron", bev=0)
 def fr(u, v): return (-2 + 4 * u, -.28 - v * (.34 + .30 * abs(math.sin(u * math.pi * 4))), 1.10 + .04 * math.sin(u * 60))
-P.sheet([[fr(k / 32, j / 2) for k in range(33)] for j in range(3)], .03, "velvet", 0); P.tube([fr(k / 32, 1) for k in range(33)], .035, "gold", 4)
+P.sheet([[fr(k / 32, j / 2) for k in range(33)] for j in range(3)], .03, "teal", 0); P.tube([fr(k / 32, 1) for k in range(33)], .035, "gold", 4)
 def bill(name):
     P = Piece(name); P.b(0, 0, -.02, 2.5, 3.5, .06, "wood", bev=0); P.fan([(-1.12, -1.6, .03), (1.10, -1.63, .03), (1.13, 1.6, .03), (-1.1, 1.62, .03)], "porcelain"); return P
 P = bill("bill0")      # THE KING, tonight: his face
