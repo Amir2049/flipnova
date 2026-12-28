@@ -936,5 +936,10 @@ func _shoot() -> void:      # --auto --shots=DIR --at=1.5,3 : the pilot plays, p
 	if th.size() == 2 and frames == int(float(th[1]) * 60): paused = true      # a screen over a running fight
 	var t := frames / 60.0; var near := false; for q in shots: near = near or absf(q - t) < 0.09
 	get_viewport().disable_3d = not near      # only the pictures cost anything
-	for q in shots.keys(): if t >= q: shots.erase(q); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/s_%06.2f.png" % [shot_dir, q]); print("shot %.2f %s x %.0f %s" % [q, mode, pl.p.x, "hp %d hearts %d %s" % [boss.hp, pl.hearts, boss.st] if boss else "t %.1f rival %.0f" % [race.t, race.lanes[1].pl.p.x]], " calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	for q in shots.keys(): if t >= q: shots.erase(q); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/s_%06.2f.png" % [shot_dir, q]); await _bare(q); print("shot %.2f %s x %.0f %s" % [q, mode, pl.p.x, "hp %d hearts %d %s" % [boss.hp, pl.hearts, boss.st] if boss else "t %.1f rival %.0f" % [race.t, race.lanes[1].pl.p.x]], " calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	if shots.is_empty(): get_tree().quit()
+## --mask: the same picture once more without him (tools/pop.py measures how well he stands off from what is behind him)
+func _bare(q: float) -> void:
+	if not args.has("--mask"): return
+	var on: Vector2 = hud.on_screen(Vector3(pl.p.x, pl.p.y, 0)); var at_ := "%06.2f_%d_%d" % [q, on.x, on.y]; get_tree().paused = true; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/a_%s.png" % [shot_dir, at_]); weaver.visible = false; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/b_%s.png" % [shot_dir, at_]); weaver.visible = true; get_tree().paused = false

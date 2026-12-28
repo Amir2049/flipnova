@@ -1,7 +1,7 @@
 extends "res://view/cine.gd"
 # PAINT+: the painted world built anew. A town that made puppets: mills, a theatre, a clock, reels as big as houses, marionettes that still hang there (the kit of tools/blender/world.py), smoke, steam, shafts of light, machines that turn far away.
 # Only looks: floors, edges, rings and everybody's size stay what the rules say. What it replaces (boxes of view/road.gd) is hidden, not taken away. What moves in a blow comes from cine.gd and view/plus_fx.gd.
-const STROKES := preload("res://models/strokes.webp"); const Light := preload("res://view/light.gd"); const BIRD := preload("res://shaders/plus_bird.gdshader"); const LINE := preload("res://shaders/plus_line.gdshader"); const PAINT := preload("res://shaders/plus.gdshader"); const TOWN := preload("res://shaders/plus_town.gdshader"); const AIR := preload("res://shaders/plus_air.gdshader"); const BEAM := preload("res://shaders/plus_beam.gdshader"); const MODEL := preload("res://models/world.glb"); const KING := preload("res://models/king_plus.glb"); const Fx := preload("res://view/plus_fx.gd"); const Stage_ := preload("res://view/hud_plus.gd")
+const STROKES := preload("res://models/strokes.webp"); const Light := preload("res://view/light.gd"); const BIRD := preload("res://shaders/plus_bird.gdshader"); const LINE := preload("res://shaders/plus_line.gdshader"); const HALO := preload("res://shaders/plus_halo.gdshader"); const PAINT := preload("res://shaders/plus.gdshader"); const TOWN := preload("res://shaders/plus_town.gdshader"); const AIR := preload("res://shaders/plus_air.gdshader"); const BEAM := preload("res://shaders/plus_beam.gdshader"); const MODEL := preload("res://models/world.glb"); const KING := preload("res://models/king_plus.glb"); const Fx := preload("res://view/plus_fx.gd"); const Stage_ := preload("res://view/hud_plus.gd")
 const L := {"id": 6, "floor": ["8A7B62", "D9C08C"], "steel1": "43575E", "steel2": "5C8A88", "brass": "E8A93A", "rust": "A9592F", "dark": "2B2A35", "bone": "F7EEDC", "red": "B3202A", "cloak": "2463E8", "scarf": "F23A22",
 	"shade": "6F86B4", "bounce": "8C6A58", "haze": "B9C4B2", "edge": "FFE2A6", "ink": "1E1A26", "night": "2A2438", "veil": ["22303A", 0.0], "far": {"high": "4E93B4", "mid": "B4D3C6", "low": "FFD9A0", "disc": "FFF3CF", "far": "C6C7B0", "near": "8B9892", "lamp": "FFE2A0"}, "halo": "FFF4D8", "outer": "16121E", "sun": "FFE3AE", "tilt": Vector3(-36, 52, 0)}
 const PAL := ["D9C9A6", "B8664A", "5F838C", "9C6A40", "46595F", "3F918C", "EBA934", "F7EEDC", "B3202A", "EBDDBE", "FFDD90", "55889E", "CDAA6E", "62A591", "C1935C", "2B2A35"]
@@ -19,6 +19,7 @@ func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -
 	_town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
 	_hall(); _doors(); _done(); _lines()
 	sheet.set_shader_parameter("strokes", STROKES); word = Label3D.new(); word.font = load("res://fonts/sancreek-latin-400-normal.woff2"); word.font_size = 150; word.pixel_size = 0.022; word.outline_size = 44; word.modulate = Color("FFE2A0"); word.outline_modulate = Color("7A1420"); word.no_depth_test = true; word.render_priority = 6; word.outline_render_priority = 5; word.visible = false; add_child(word)
+	halo = MeshInstance3D.new(); var hq := QuadMesh.new(); hq.size = Vector2(6.4, 6.4); halo.mesh = hq; var hm := ShaderMaterial.new(); hm.shader = HALO; hm.set_shader_parameter("strokes", STROKES); hm.render_priority = -20; halo.material_override = hm; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(halo)
 	fx = Fx.new(); add_child(fx); fx.setup(main, mat, grain, ink); tier(main.level); main.weaver.cloth.visible = false; if main.hud: var skin := Stage_.new(); skin.setup(main.hud); main.hud.dress(skin)
 ## a mesh whose tangents say where outwards is, the same for all faces that meet in a point: a line that is grown from it has no gaps
 static var closed_ := {}
@@ -57,7 +58,9 @@ func _light(dt: float) -> void:
 	if m.court and b: at.x = m.beast.chest.position.x if b.st != "sleep" else b.cx; won = b.st in ["die", "dead"] or cut >= 3
 	var p: Vector2 = m.pl.p; light.tick(dt, x, mini(cut, 2), won, at, Vector4(p.x, p.y + 0.4, 4.4, 0.62)); sky.set_shader_parameter("open_", float(won))
 ## what this device holds (COST in main.gd): the weaker, the coarser what is far, the less smoke, and in the end neither smoke nor shafts of light. What threatens or carries never changes
+var halo: MeshInstance3D; var lean := false      # small devices: the sheet that reads the depth of the whole picture is there only while something happens on it (streaks, a star, the bill). The drawn contours do its work the rest of the time
 func tier(n: int) -> void:
+	lean = n >= 3
 	get_viewport().mesh_lod_threshold = [1.5, 2.5, 3.5, 5.0, 5.0, 6.0][clampi(n, 0, 5)]; if fx: fx.most = [1.0, 1.0, 0.8, 0.6, 0.5, 0.4][clampi(n, 0, 5)]
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == air: q.visible = n < 5; q.multimesh.visible_instance_count = -1 if n < 2 else int(q.multimesh.instance_count * (0.7 if n < 4 else 0.4))
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == beam: q.visible = n < 4
@@ -91,6 +94,8 @@ func _great(e: Dictionary) -> void:
 	if GREAT[e.type] != "" and e.get("i", 0) != 2: word_t = 0.0; word.text = GREAT[e.type]; word.position = Vector3(p.x + (3.4 if p.x < cam.position.x else -3.4), minf(p.y + 1.6, cam.position.y - 1.0), 2.0); word.rotation.z = 0.14 if p.x < cam.position.x else -0.14
 func _seen(p: Vector2) -> Vector2: var at := Vector3(p.x, p.y, 0); return Vector2(0.5, 0.5) if cam.is_position_behind(at) else cam.unproject_position(at) / get_viewport().get_visible_rect().size
 func _moment(dt: float) -> void:
+	var to_: Vector3 = m.weaver.position + Vector3(0, 0.1, -1.3); halo.position = to_; halo.visible = m.weaver.visible and not m.pl.dead
+	m.art.sheet.visible = not lean or plate > 0.0 or star > 0.0 or speed > 0.02
 	plate_rest = maxf(0.0, plate_rest - dt); if plate > 0.0: plate = maxf(0.0, plate - dt / (0.34 if plate < 0.92 else 1.6)); sheet.set_shader_parameter("plate", plate); sheet.set_shader_parameter("blow", _seen(where))
 	word_t += dt; word.visible = word_t < 1.0; if word.visible: var k := minf(1.0, word_t / 0.10); word.scale = Vector3.ONE * (1.0 + 0.9 * (1.0 - k) + 0.05 * sin(word_t * 40.0) * exp(-word_t * 7.0)); var a := smoothstep(1.0, 0.75, word_t); word.modulate.a = a; word.outline_modulate.a = a
 const CHEER := {"cut_rope": 1.0, "boss_die": 1.6, "bowl": 0.7, "finish": 0.8, "steal": 0.5, "wrist": 0.4}
