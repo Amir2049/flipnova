@@ -140,7 +140,7 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 		if side != 0: var hot: bool = m.boss.st in ["tell_charge", "charge"]; var a2 := 0.55 + 0.45 * sin(Time.get_ticks_msec() * (0.03 if hot else 0.008)); var c2 := Vector2((s.x if side > 0 else 0.0) - side * 34 * u, clampf(q.y, 120 * u, s.y - 330 * u)); draw_colored_polygon(PackedVector2Array([c2 + Vector2(side * 24, 0) * u, c2 + Vector2(-side * 14, -26) * u, c2 + Vector2(-side * 14, 26) * u]), Color(1, 0.3, 0.12, a2 if hot else a2 * 0.6))
 	if skin: skin.time(s, u, clock(m.clock))
 	else: _text(raj, Vector2(s.x - 196 * u - inset.y, 57 * u), clock(m.clock), 26 * u, Color(0.95, 0.92, 0.87, 0.9), false)
-	if m.mode == "win": _win(s, u)
+	if m.mode == "win" and m.menu.screen in ["", "beastwin", "result"]: _win(s, u)      # another page on top: the words of this one go
 ## there is no life bar: there are three ropes, one over each hand and one over the crown. What is left of each is as long as it is thick
 var rope_was := [1.0, 1.0, 1.0]
 func _ropes(s: Vector2, u: float) -> void:
@@ -280,7 +280,7 @@ func _result(s: Vector2, u: float) -> void:
 	if m.online() and not over: _text(raj, Vector2(s.x / 2, s.y * 0.80), "NEXT RACE IN %d" % maxi(1, ceili(4 - m.next_t)), 30 * u, Color(0.6, 0.93, 1.0, k))
 	if m.online() and over and m.his and not m.asked: _text(raj, Vector2(s.x / 2, s.y * 0.72), "YOUR FRIEND WANTS ANOTHER ONE", 28 * u, HE)
 func _win(s: Vector2, u: float) -> void:
-	var k := clampf(m.win_t * 2, 0, 1); var d := Color(0.004, 0.008, 0.016, 0.9 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.58      # what lies there is the trophy: nothing is written over it
+	var k := clampf(m.win_t * 2, 0, 1); var d := Color(0.040, 0.022, 0.075, 0.82 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.58      # what lies there is the trophy: nothing is written over it
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); _text(bebas, Vector2(s.x / 2, s.y * (0.145 if m.court else 0.20)), "THREADBREAK" if m.court else "THE BEAST IS DOWN", 100 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2 - 40 * u, s.y * (0.255 if m.court else 0.325)), clock(m.clock), 74 * u, Color(1, 1, 1, k))
 	if m.court: _knotted(s, u, k)
 	else: _text(raj, Vector2(s.x / 2, s.y * 0.39), ("PRACTICE: NOT COUNTED" if m.eased else "NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     BEST FLOW  x%d     MOVES  %d OF %d" % [m.pl.deaths, m.chain, m.moves_used(), m.K.NAME.size()], 26 * u, Color(0.6, 0.93, 1.0, k))

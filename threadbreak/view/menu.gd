@@ -287,8 +287,8 @@ func thread_under(y: float, w: float, cx := size.x / 2) -> void:
 	draw_polyline(pts, Color(0.4, 0.9, 1.0, 0.25), 9 * u, true); draw_polyline(pts, Color(0.75, 0.97, 1.0), 3 * u, true)
 func _draw() -> void:
 	if screen == "" or size.y < 60 or m.frames < 6: return
-	var s := size; var dim := {"title": 0.26 if m.RACE else 0.0, "result": 0.0, "beastwin": 0.0}.get(screen, 0.60) as float; if dim > 0: draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.02, 0.03, dim * clampf(t * 6, 0, 1)))
-	if screen == "title" and not m.RACE: var k := clampf(t * 3, 0, 1); var c0 := Color(0.004, 0.008, 0.016, 0.86 * k); var c1 := Color(0.004, 0.008, 0.016, 0.0); var xe := s.x * 0.62; draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(xe, 0), Vector2(xe, s.y), Vector2(0, s.y)]), PackedColorArray([c0, c1, c1, c0]))
+	var s := size; var dim := {"title": 0.26 if m.RACE else 0.0, "result": 0.0, "beastwin": 0.0}.get(screen, 0.60) as float; if dim > 0: draw_rect(Rect2(Vector2.ZERO, s), Color(0.045, 0.026, 0.085, dim * clampf(t * 6, 0, 1)))
+	if screen == "title" and not m.RACE: var k := clampf(t * 3, 0, 1); var c0 := Color(0.035, 0.018, 0.070, 0.80 * k); var c1 := Color(0.035, 0.018, 0.070, 0.0); var xe := s.x * 0.62; draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(xe, 0), Vector2(xe, s.y), Vector2(0, s.y)]), PackedColorArray([c0, c1, c1, c0]))
 	_tags()      # what is written hangs in front of the threads
 	match screen:
 		"title":
@@ -327,12 +327,18 @@ const KINGS := {"heavy": "through a rope faster. A miss costs", "bounce": "from 
 const WEAVE := [["flail", "HOLD THREAD NEAR A PUPPET", "whirl it: it hits everybody round you"], ["hurl", "LET THE THREAD GO", "it flies where you point: at another, at the king"], ["slam", "HIT WHILE YOU WHIRL", "over your shoulder onto the rest"], ["knee", "DASH WHILE YOU WHIRL", "it comes to your knee and goes up"], ["mate", "JUMP WHILE YOU WHIRL A WEAK ONE", "its string is yours: it hits when you hit"], ["draw", "DASH THROUGH THEM, HIT", "sews them up, then pulls them together"], ["drive", "RUN AT IT, HIT", "a flying kick, it flies too"], ["hammer", "FOUR HITS", "the last one throws them all up"],
 	["trip", "DOWN + HIT", "takes the legs away, also under a shield"], ["heel", "HIT, HIT IN THE AIR", "keeps it up there with you"], ["axe", "A THIRD HIT IN THE AIR", "drives it into the floor"], ["swingkick", "HIT ON THE THREAD, ONE AHEAD", "you swing on"], ["yoyo", "HOLD HIT, LET GO", "the reel goes out and comes back: two hits"], ["world", "UP + HOLD HIT", "round the world: both sides at once"], ["meteor", "DOWN + HOLD HIT IN THE AIR", "down like a stone, all around feel it"], ["break", "FIVE KNOTS, THEN HOLD HIT", "UNBOUND: right through the rope"]]
 var page := 0
+func _row(r: Rect2, lit: bool) -> void:
+	if skin: skin.strip(self, r, u, lit); return
+	draw_rect(r, Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(r.position, Vector2(5 * u, r.size.y)), CY if lit else Color(0.35, 0.40, 0.44))
+func _sheet(r: Rect2, c: Color) -> void:
+	if skin: skin.panel(self, r, u); draw_line(r.position + Vector2(18, 54) * u, Vector2(r.end.x - 18 * u, r.position.y + 54 * u), Color(c, 0.8), 2.0 * u); return
+	draw_rect(r, Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(r.position, Vector2(r.size.x, 4 * u)), c)
 func _moves(s: Vector2) -> void:
 	var LIST_: Array = WEAVE if page == 1 and m.court else LIST
 	head("MOVES", 0.125); text(raj, Vector2(s.x / 2, s.y * 0.175), "CHANGE YOUR BLOWS. THE BAR UNDER YOUR KNOTS IS SAVED SPEED: IT MAKES A HEAVY ONE STRONGER", 23 * u, AM); var w := minf(s.x * 0.45, 600 * u)
 	for i in LIST_.size():
 		var q: Array = LIST_[i]; if m.court and page == 0: q = FORKING.get(q[0], q)
-		var x := s.x / 2 - w - 12 * u if i < 8 else s.x / 2 + 12 * u; var y := s.y * 0.205 + (i % 8) * 69 * u; var lit: bool = m.used.has(q[0]); draw_rect(Rect2(x, y, w, 63 * u), Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(x, y, 5 * u, 63 * u), CY if lit else Color(0.35, 0.40, 0.44))
+		var x := s.x / 2 - w - 12 * u if i < 8 else s.x / 2 + 12 * u; var y := s.y * 0.205 + (i % 8) * 69 * u; var lit: bool = m.used.has(q[0]); _row(Rect2(x, y, w, 63 * u), lit)
 		text(bebas, Vector2(x + 22 * u, y + 28 * u), m.K.NAME.get(q[0], "TAKE IT APART" if q[0] != "toss" else "THE LIFT"), 31 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + 53 * u), KINGS.get(q[0], q[2]) if m.court and page == 0 else q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
 ## what this fight was made of, counted from the rules. No mark, no advice: only what happened
 func _report(s: Vector2) -> void:
@@ -348,7 +354,7 @@ func _report(s: Vector2) -> void:
 	if rows[2].is_empty(): rows[2].append(["NOTHING HIT YOU", "", -1.0])
 	var c: Array = o.chain_ways.keys(); c.sort_custom(func(p, q): return p.count(">") > q.count(">")); var chains := []; for k in c.slice(0, 3): chains.append(" > ".join(PackedStringArray(Array(str(k).split(" > ")).slice(-5).map(func(z): return m.hud.STEP.get(z, z.to_upper())))))
 	for i in 3:
-		var x := x0 + i * (w + 14 * u); draw_rect(Rect2(x, top, w, 466 * u), Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(x, top, w, 4 * u), [CY, AM, Color(1.0, 0.36, 0.30)][i]); text(bebas, Vector2(x + 18 * u, top + 42 * u), ["YOUR BLOWS", "WHAT YOU DID", "WHAT HIT YOU"][i], 34 * u, W, false)
+		var x := x0 + i * (w + 14 * u); _sheet(Rect2(x, top, w, 466 * u), [CY, AM, Color(1.0, 0.36, 0.30)][i]); text(bebas, Vector2(x + 18 * u, top + 42 * u), ["YOUR BLOWS", "WHAT YOU DID", "WHAT HIT YOU"][i], 34 * u, W, false)
 		for j in mini(rows[i].size(), 10):
 			var q: Array = rows[i][j]; var y := top + (84 + j * 40) * u; if q[2] >= 0: draw_rect(Rect2(x + 18 * u, y + 7 * u, (w - 36 * u) * q[2], 5 * u), Color(CY.r, CY.g, CY.b, 0.8))
 			text(raj, Vector2(x + 18 * u, y), q[0], fit(raj, q[0], 23 * u, w - 110 * u), Color(0.92, 0.93, 0.93), false); var vw := raj.get_string_size(q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(23 * u)).x; text(raj, Vector2(x + w - 18 * u - vw, y), q[1], 23 * u, CY, false)

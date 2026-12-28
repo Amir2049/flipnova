@@ -33,6 +33,13 @@ func _init() -> void:
 	var z: float = m.cam.position.z; q.event({"type": "cut_rope", "p": m.pl.p}); await process_frame; ok(m.cam.fov > 33.0 and m.cam.fov < 36.0 and absf(m.cam.position.z - z) < 0.6, "a cut rope: the eye leans in (%.1f) and does not walk" % m.cam.fov)
 	for i in 90: await process_frame
 	ok(absf(m.cam.fov - 36.0) < 2.3 and absf(m.cam.rotation.z) < 0.05, "and it is over soon"); m.prefs.zooms = false; q.event({"type": "cut_rope", "p": m.pl.p}); await process_frame; ok(m.cam.fov == 36.0, "ZOOM OFF: it stays where it is"); m.prefs.zooms = true
+	# the bill of the show: only for a rope or his end, once in two seconds, never with FLASHES OFF
+	for i in 130: await process_frame
+	q.plate = 0.0; q.plate_rest = 0.0; for k in ["boss_hit", "pup_hit", "guard", "parry", "bowl", "clap", "crash", "steal"]: q.event({"type": k, "p": m.pl.p, "d": Vector2.RIGHT, "heavy": true, "last": true})
+	ok(q.plate == 0.0, "no blow of every day turns the picture into a bill"); n_ = 0
+	for i in 60: var had2: float = q.plate; q.event({"type": "cut_rope", "p": m.pl.p}); n_ += int(q.plate > had2); await process_frame
+	ok(n_ == 1, "a rope cut in every picture for a second: %d bill" % n_); for i in 130: await process_frame
+	ok(q.plate == 0.0 and not q.word.visible, "and it is gone"); m.prefs.flash = false; q.event({"type": "boss_die", "p": m.pl.p}); ok(q.plate == 0.0, "FLASHES OFF: no bill"); m.prefs.flash = true
 	for i in 6: m._paint(); m.level = i; m._paint(); await process_frame
 	ok(true, "every step of the picture quality is taken"); m.dress()
 	m.pause(); m.relook("iron"); for i in 10: await process_frame

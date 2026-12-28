@@ -16,7 +16,7 @@ const LOOKS := {
 		"shade": "545788", "haze": "84707F", "edge": "FFC27A", "ink": "17131F", "veil": ["2B3A4B", 0.45], "far": {"high": "2F5A78", "mid": "D08A68", "low": "FFBE78", "disc": "FFEDC4", "far": "A87E82", "near": "3E4058", "lamp": "FFD689"}, "halo": "FFF1D2", "outer": "14101C", "sun": "FFDFA8", "tilt": Vector3(-36, 40, 0)},
 	# PAINT+: the world itself is built anew for it (view/plus.gd)
 	"paint+": Plus.L}
-const OWN := [preload("res://shaders/cine.gdshader"), preload("res://shaders/cine_far.gdshader"), preload("res://shaders/cine_ink.gdshader")]; const Cine := preload("res://view/cine.gd"); const Plus := preload("res://view/plus.gd"); const PLUS := [Plus.PAINT, preload("res://shaders/plus_far.gdshader"), preload("res://shaders/cine_ink.gdshader")]; var flat := FLAT; var cine = null
+const OWN := [preload("res://shaders/cine.gdshader"), preload("res://shaders/cine_far.gdshader"), preload("res://shaders/cine_ink.gdshader")]; const Cine := preload("res://view/cine.gd"); const Plus := preload("res://view/plus.gd"); const PLUS := [Plus.PAINT, preload("res://shaders/plus_far.gdshader"), preload("res://shaders/plus_ink.gdshader")]; var flat := FLAT; var cine = null
 var L: Dictionary; var place; var cam: Camera3D; var world; var seen := {}; var done := {}; var sky := MeshInstance3D.new(); var sky_m := ShaderMaterial.new(); var sheet := MeshInstance3D.new(); var t := 0
 func setup(name_: String, p, c: Camera3D, w) -> void:
 	L = LOOKS[name_]; var own: bool = L.id >= 5; var set_: Array = PLUS if L.id == 6 else OWN; if own: flat = set_[0]

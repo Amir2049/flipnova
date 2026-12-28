@@ -2,7 +2,7 @@ extends RefCounted
 # PAINT+: what is written over the picture, as a small theatre would do it. His lives are spools of thread, his chain is a paper ticket, the king's ropes hang under a velvet pelmet, what to do stands on a paper band.
 # Same places, same moments, same meanings as view/hud.gd; only how it is drawn. Never colour alone: a lost spool is empty, a cut rope hangs in two ends.
 const GOLD := Color("EBB04A"); const PALE := Color("FFE3A0"); const RED := Color("B3202A"); const DEEP := Color("6E1420"); const PAPER := Color("FFE9BE"); const INK := Color("2A1C26"); const PLUM := Color("33202E"); const TEAL := Color("0E5559"); const WOOD := Color("8A5B38"); const CYAN := Color("64F5FF")
-var h; var to: CanvasItem; var big: Font; var small: Font; var tex: ImageTexture
+var h; var to: CanvasItem; var big: Font; var small: Font; var tex: Texture2D
 # Drawn again only when something on it changed: everything that stands still for a while (boards, ropes, paper, buttons) is one picture of its own. A hundred and fifty drawings a frame were a seventh of the frame on a small device.
 class Sheet extends Control:
 	var skin
@@ -23,14 +23,12 @@ func finish() -> void:
 func gone() -> void: room.queue_free(); show.queue_free()
 func setup(hud) -> void:
 	h = hud; to = hud; sheet.skin = self; room.transparent_bg = true; room.disable_3d = true; room.gui_disable_input = true; room.render_target_update_mode = SubViewport.UPDATE_DISABLED; room.add_child(sheet); hud.add_child(room); show.texture = room.get_texture(); show.show_behind_parent = true; show.mouse_filter = Control.MOUSE_FILTER_IGNORE; show.stretch_mode = TextureRect.STRETCH_SCALE; show.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; var pm := CanvasItemMaterial.new(); pm.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA; show.material = pm; hud.add_child(show)
-	big = load("res://fonts/sancreek-latin-400-normal.woff2"); small = load("res://fonts/londrina-solid-latin-400-normal.woff2"); var a := FastNoiseLite.new(); a.seed = 5; a.frequency = 0.03; a.fractal_octaves = 4; var b := FastNoiseLite.new(); b.seed = 9; b.frequency = 0.012; var im := Image.create(128, 64, false, Image.FORMAT_RGB8)
-	for y in 64: for x in 128: var v := 0.985 + 0.07 * a.get_noise_2d(x * 0.8, y * 3.0) + 0.09 * b.get_noise_2d(x * 2.0, y * 2.0) + 0.05 * (0.5 - y / 64.0); im.set_pixel(x, y, Color(v, v, v * 0.99))
-	tex = ImageTexture.create_from_image(im)
+	big = load("res://fonts/sancreek-latin-400-normal.woff2"); small = load("res://fonts/londrina-solid-latin-400-normal.woff2"); tex = load("res://models/brush_ui.webp")
 ## a flat piece of something painted: paper, cloth or wood
 func piece(P: PackedVector2Array, c: Color, edge := Color(0, 0, 0, 0), w := 1.5) -> void:
 	var lo := P[0]; var hi := P[0]; for p in P: lo = lo.min(p); hi = hi.max(p)
-	var d := (hi - lo).max(Vector2.ONE); var U := PackedVector2Array(); for p in P: U.append((p - lo) / d)
-	to.draw_polygon(P, PackedColorArray([c]), U, tex); var Q := P.duplicate(); Q.append(P[0]); if edge.a > 0: to.draw_polyline(Q, edge, w, true)
+	var U := PackedVector2Array(); var off := Vector2(fposmod(lo.y * 0.0031, 0.5), fposmod(lo.x * 0.0047, 0.5)); for p in P: U.append((off + (p - lo) / Vector2(900, 330)).clamp(Vector2.ZERO, Vector2.ONE))      # the same brush as in the world, laid on once: the strokes do not stretch with the board
+	to.draw_polygon(P, PackedColorArray([Color(c.r * 1.22, c.g * 1.22, c.b * 1.22, c.a)]), U, tex); var Q := P.duplicate(); Q.append(P[0]); if edge.a > 0: to.draw_polyline(Q, edge, w, true)
 ## wood with a gold line, its corners cut in
 func board(r: Rect2, u: float, k := 1.0) -> void:
 	for q in [[0.0, Color(0.05, 0.03, 0.05, 0.55 * k), Vector2(0, 3 * u)], [0.0, Color(PLUM, 0.94 * k), Vector2.ZERO]]: piece(_cut(r, 9 * u, q[2]), q[1])
@@ -44,6 +42,10 @@ func plate(on_: CanvasItem, hs: Vector2, u: float, a: float, hero: bool, on: boo
 	for q in [[1.0, 10.0, 2.6, 1.0], [6.0, 9.0, 1.1, 0.45]]: var o := _cut(r.grow(-q[0] * u), q[1] * u, Vector2.ZERO); o.append(o[0]); to.draw_polyline(o, Color(CYAN if on and q[0] < 2 else GOLD, q[3] * a), q[2] * u, true)
 	if hs.x > 60 * u: for sx in [-1.0, 1.0]: var p := Vector2(sx * (hs.x - 17 * u), 0); to.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -7) * u, p + Vector2(5, 0) * u, p + Vector2(0, 7) * u, p + Vector2(-5, 0) * u]), Color(GOLD, a))
 	to = h
+## a sheet of painted wood behind a list; a small one for a line of it
+func panel(on_: CanvasItem, r: Rect2, u: float) -> void: to = on_; board(r, u, 0.97); to = h
+func strip(on_: CanvasItem, r: Rect2, u: float, on: bool) -> void:
+	to = on_; piece(_cut(r, 7 * u, Vector2.ZERO), Color("4A2E3C") if on else Color("33202E")); var o := _cut(r.grow(-1 * u), 7 * u, Vector2.ZERO); o.append(o[0]); to.draw_polyline(o, Color(CYAN, 0.9) if on else Color(GOLD, 0.45), 1.3 * u, true); to = h
 ## words on paper need no edge, only ink
 func ink(f: Font, at: Vector2, t: String, s: float, c: Color, center := true) -> void: var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; to.draw_string(f, at - Vector2(w / 2 if center else 0.0, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
 func wide(f: Font, t: String, s: float) -> float: return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x
@@ -61,7 +63,7 @@ func ropes(s: Vector2, u: float) -> void:
 	var b = h.m.boss; if not (b.on or b.st == "die" and b.t < 1.5): h.rope_was = [1.0, 1.0, 1.0]; return
 	var sig := []; var any := false; for i in 3:
 		var l = b.limbs[i]; var k: float = l.hp / l.HP; h.rope_was[i] = move_toward(h.rope_was[i], k, 0.008) if h.rope_was[i] > k else k; var hot: bool = b.on and b.open() and not l.cut and (b.cur == l or l.limp); any = any or hot; sig.append([roundi(k * 120), roundi(h.rope_was[i] * 120), l.cut, hot])
-	put(_ropes, [s, u], [sig, b.phase, Time.get_ticks_msec() / 80 if any or b.st == "stagger" or b.stg > b.N.full * 0.8 else 0, roundi(b.stg / b.N.full * 60), b.st == "stagger", b.tough <= 0, snappedf(clampf((6.0 - b.fight_t) * 2, 0, 1), 0.1)])
+	put(_ropes, [s, u], [sig, b.phase, Time.get_ticks_msec() / 80 if any or b.st == "stagger" or b.stg > b.N.full * 0.8 else 0, roundi(b.stg / b.N.full * 60), b.st == "stagger", b.tough <= 0])
 func hint(s: Vector2, y: float, bigger: float, u: float, k: float, a: String, b: String) -> void: put(_hint, [s, y, bigger, u, snappedf(k, 0.06), a, b])
 func stud(c: Vector2, r: float, u: float, a := 1.0, col := GOLD, lit := 0.0) -> void: put(_stud, [c, roundf(r), u, snappedf(a, 0.05), col, lit])
 func time(s: Vector2, u: float, t: String) -> void: put(_time, [s, u], [h.inset]); h.draw_string(small, Vector2(s.x - 193 * u - h.inset.y, 56 * u), t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(25 * u), PALE)
@@ -107,7 +109,6 @@ func _ropes(s: Vector2, u: float) -> void:
 	var bal: float = b.stg / b.N.full; var down: bool = b.st == "stagger"; if down: bal = clampf(1.0 - b.t / b.down_for(), 0, 1)
 	var y2 := y + 50 * u; var w2 := w * 1.5; to.draw_line(Vector2(s.x / 2 - w2 / 2 - 3 * u, y2), Vector2(s.x / 2 + w2 / 2 + 3 * u, y2), Color(PLUM, 0.9), 9 * u); for sx in [-1.0, 1.0]: to.draw_circle(Vector2(s.x / 2 + sx * (w2 / 2 + 4 * u), y2), 5 * u, GOLD)
 	if bal > 0.01: var full: bool = down or bal > 0.8 and tick % 200 < 100; to.draw_line(Vector2(s.x / 2 - w2 / 2 * bal, y2), Vector2(s.x / 2 + w2 / 2 * bal, y2), Color.WHITE if full else GOLD if b.tough <= 0 else Color("8C8468"), 5 * u)
-	if b.fight_t < 6: var t: String = m.court.NAMES[b.grade]; var a := minf(1, (6 - b.fight_t) * 2); band(Vector2(s.x / 2, y2 + 34 * u), wide(big, t, 30 * u) / 2 + 26 * u, 40 * u, u, a, RED); ink(big, Vector2(s.x / 2, y2 + 44 * u), t, 30 * u, Color(PALE, a))
 ## a paper band with folded ends; k = how far it is unrolled
 func band(c: Vector2, half: float, hh: float, u: float, k: float, col := PAPER) -> void:
 	var e := 1.0 - pow(1.0 - clampf(k, 0, 1), 3.0); var w := half * (0.35 + 0.65 * e); var t := 24 * u; var y0 := c.y - hh / 2; var y1 := c.y + hh / 2; var bow := 5 * u

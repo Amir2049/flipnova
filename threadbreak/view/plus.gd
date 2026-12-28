@@ -18,6 +18,7 @@ func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -
 	src.free(); if not w.j: return
 	_town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
 	_hall(); _doors(); _done(); _lines()
+	sheet.set_shader_parameter("strokes", STROKES); word = Label3D.new(); word.font = load("res://fonts/sancreek-latin-400-normal.woff2"); word.font_size = 150; word.pixel_size = 0.022; word.outline_size = 44; word.modulate = Color("FFE2A0"); word.outline_modulate = Color("7A1420"); word.no_depth_test = true; word.render_priority = 6; word.outline_render_priority = 5; word.visible = false; add_child(word)
 	fx = Fx.new(); add_child(fx); fx.setup(main, mat, grain, ink); tier(main.level); main.weaver.cloth.visible = false; if main.hud: var skin := Stage_.new(); skin.setup(main.hud); main.hud.dress(skin)
 ## a mesh whose tangents say where outwards is, the same for all faces that meet in a point: a line that is grown from it has no gaps
 static var closed_ := {}
@@ -61,9 +62,11 @@ func tier(n: int) -> void:
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == air: q.visible = n < 5; q.multimesh.visible_instance_count = -1 if n < 2 else int(q.multimesh.instance_count * (0.7 if n < 4 else 0.4))
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == beam: q.visible = n < 4
 ## behind the curtain one of everything that will ever fly, so that the first blow does not stop the picture
-func first(at: Vector3) -> void: if fx: fx.first(at)
+func first(at: Vector3) -> void: word_t = 0.2; word.text = "SNAP!"; word.position = at; if fx: fx.first(at)
 func event(e: Dictionary) -> void:
-	super(e); if fx: fx.event(e)
+	if e.type == "swing" or GREAT.has(e.type) or STRONG.has(e.type) and (STRONG[e.type] or e.get("heavy", false) and e.get("last", false)): super(e)      # drawn stars only for what is strong; the picture itself changes only for the greatest
+	if fx: fx.event(e)
+	if GREAT.has(e.type) and m.mode != "title": _great(e)
 	if e.type in CHEER: cheer = maxf(cheer, CHEER[e.type])
 	if e.type in MOMENT and m.prefs.zooms: punch = maxf(punch, MOMENT[e.type])
 ## a second one of the same colour (duplicate() also writes down what was never set, and that is how a floor is known)
@@ -80,6 +83,16 @@ static func dress_king(b) -> void:
 		var me: ArrayMesh = src.find_child(q[1], true, false).mesh.duplicate(); for i in me.get_surface_count(): me.surface_set_material(i, b.mats[me.surface_get_material(i).resource_name.get_slice(".", 0)])
 		b.mm[q[0]].mesh = me
 	src.free()
+const STRONG := {"boss_hit": false, "parry": true, "steal": true, "crash": true, "clap": true, "bowl": true}; const GREAT := {"cut_rope": "SNAP!", "boss_die": ""}
+## the greatest moments (a rope of the king, his end): for a fifth of a second the picture is a bill of his show, in three colours, then the brush takes it away. FLASHES OFF: nothing of it. Never twice within two seconds
+var plate := 0.0; var plate_rest := 0.0; var word: Label3D; var word_t := 9.0
+func _great(e: Dictionary) -> void:
+	var p: Vector2 = e.get("p", m.pl.p); if m.prefs.flash and plate_rest <= 0.0: plate = 1.0; plate_rest = 2.0; where = p; sheet.set_shader_parameter("seed", rng.randf()); sheet.set_shader_parameter("blow", _seen(p))
+	if GREAT[e.type] != "" and e.get("i", 0) != 2: word_t = 0.0; word.text = GREAT[e.type]; word.position = Vector3(p.x + (3.4 if p.x < cam.position.x else -3.4), minf(p.y + 1.6, cam.position.y - 1.0), 2.0); word.rotation.z = 0.14 if p.x < cam.position.x else -0.14
+func _seen(p: Vector2) -> Vector2: var at := Vector3(p.x, p.y, 0); return Vector2(0.5, 0.5) if cam.is_position_behind(at) else cam.unproject_position(at) / get_viewport().get_visible_rect().size
+func _moment(dt: float) -> void:
+	plate_rest = maxf(0.0, plate_rest - dt); if plate > 0.0: plate = maxf(0.0, plate - dt / (0.34 if plate < 0.92 else 1.6)); sheet.set_shader_parameter("plate", plate); sheet.set_shader_parameter("blow", _seen(where))
+	word_t += dt; word.visible = word_t < 1.0; if word.visible: var k := minf(1.0, word_t / 0.10); word.scale = Vector3.ONE * (1.0 + 0.9 * (1.0 - k) + 0.05 * sin(word_t * 40.0) * exp(-word_t * 7.0)); var a := smoothstep(1.0, 0.75, word_t); word.modulate.a = a; word.outline_modulate.a = a
 const CHEER := {"cut_rope": 1.0, "boss_die": 1.6, "bowl": 0.7, "finish": 0.8, "steal": 0.5, "wrist": 0.4}
 const MOMENT := {"cut_rope": 1.0, "boss_die": 1.0, "bowl": 0.6, "finish": 0.8, "steal": 0.5}; var punch := 0.0; var roll := 0.0; var yaw := 0.0; var wide := 0.0; var broken := 0.0
 ## the eye: it leans a little into a swing, looks a little ahead, opens with speed, and for a moment comes closer when something great happened. Never turns off the way, never takes the hand off him; ZOOM OFF = nothing of it
@@ -195,6 +208,9 @@ func _yard() -> void:
 	var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(18, 62, 1); b.mesh = bm; b.position = Vector3(96, -8, -5.4); var fm := paint(place.grain); var pal := PAL.duplicate(); pal[1] = "7A4238"; fm.set_shader_parameter("pal", PackedColorArray(pal.map(func(q): return Color(q)))); fm.set_shader_parameter("role", 1.0); b.material_override = fm; add_child(b)      # the chimney he climbs: old brick, the fire below paints it
 	for k in 3: turning("gear2", Vector3(96, -20 + k * 13.0, -4.6), 3.4, 0.10 if k % 2 else -0.08)
 	var g: float = w.j.TOP; for k in 2: put("face%d" % (k * 2), Vector3(-10.5, g + 26.6 + k * 18.0, -1.34), Vector3(1.25, 1, 1))      # the gate house
+	for q in place.road.cogs: for n in q[1]:      # the steps of the wheels: planks with a fringe, like every other step of this theatre. The lit edge stays
+		for c in n.get_children(): if c is MeshInstance3D and c.material_override == place.iron: _off(c)
+		put("catwalk", Vector3(0, 0.2, -0.28), Vector3(w.j.PLATE / 2.0, 1, 1), 0, 0, n)
 	for i2 in 13: put("beam", Vector3(-8 + i2 * 8.0, g + 31.0, -7.0)); if i2 % 2 == 0: for k in 4: put("mast", Vector3(-4 + i2 * 8.0, g + k * 8.0 - 1.0, -7.8), Vector3(1.1, 1, 1.1))
 	bill("bill0", Vector3(3.0, g, -5.0), 1.3); put("statue", Vector3(30.0, -60.0, -9.0), 1.7); birds(Vector3(26, g, -2.4), 8)
 	put("column", Vector3(-10.5, g, -8.0), Vector3(1.2, 0.34, 1.2)); put("gear", Vector3(-10.5, g + 14.0, -0.7), 1.7); put("edge", Vector3(-10.5, g + 9.2, -1.3), Vector3(1.4, 1.5, 1))
@@ -253,7 +269,7 @@ func _doors() -> void:
 		else: var k := maxi(1, int(round(r.size.y / 6.0))); for i in k: put("gate", Vector3(0, -r.size.y / 2 + i * r.size.y / k, 1.32), Vector3(r.size.x / 4.0, r.size.y / k / 6.0, 1), 0, 0, n)
 func _process(dt: float) -> void:
 	super(dt); if m.paused: return
-	_eye(dt); _hurt(); if light: _light(dt)
+	_eye(dt); _hurt(); _moment(dt); if light: _light(dt)
 	var x := cam.position.x; for q in spin: if absf(q[0].position.x - x) < 70: q[0].rotation.z += q[1] * dt
 	for q in vanes: if absf(q[0].position.x - x) < 60: q[0].rotation.y = 0.5 + 0.7 * sin(clock * 0.23 + q[1]) + 0.18 * sin(clock * 1.7 + q[1])
 	for q in seas: if absf(q[1] - x) < 80: q[0].position.x = q[1] + q[2] * sin(clock * q[3] + q[4]); if q[5] > 0.0: q[0].position.y = q[6] + q[5] * sin(clock * q[3] * 2.0 + q[4])
