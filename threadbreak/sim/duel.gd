@@ -12,7 +12,7 @@ const M := {"far": 26.0, "v": 66.0, "gold_v": 90.0, "rest": 0.09, "gold": [0.10,
 const PLACES := [
 	{"name": "SEVER", "x0": -4.0, "x1": 92.0, "floor": [[-4, 12, 0], [18, 31, 3.0], [37, 51, 0.5], [57, 69, 4.5], [75, 92, 1.0]], "rings": [[15, 10.5], [24, 13.0], [34, 11.0], [44, 13.2], [54, 12.0], [63, 14.8], [72, 12.0], [83, 12.6]], "start": [2.0, 0.0], "him": [17.0, 6.0], "hp": 72.0, "does": ["one", "one", "rush", "cross", "chase", "rush", "floor", "fan", "rush", "comb", "chase"]},
 	{"name": "THE FALL", "x0": 200.0, "x1": 266.0, "floor": [[201, 210, 0], [213.5, 220, 3.6], [223, 233, -0.6], [236.5, 243, 4.6], [246, 255, 0.8], [258, 265, 5.0]], "rings": [[211.5, 11.0], [221, 14.2], [234, 12.0], [244.5, 14.6], [256, 12.6]], "start": [205.0, 0.0], "him": [226.0, 8.0], "hp": 66.0, "does": ["cross", "rush", "chase", "fan", "rush", "comb", "cross", "rush", "floor"]},
-	{"name": "TWO WORLDS", "x0": 400.0, "x1": 460.0, "floor": [[396, 464, 0]], "rings": [[406, 10.5], [415, 12.0], [424, 10.8], [433, 12.4], [442, 11.0], [451, 12.0]], "start": [410.0, 0.0], "him": [446.0, 5.0], "hp": 99.0, "does": ["fan", "rush", "chase", "cross", "rush", "comb", "floor", "rush"]},
+	{"name": "TWO WORLDS", "x0": 400.0, "x1": 460.0, "floor": [[396, 464, 0]], "rings": [[406, 10.5], [415, 12.0], [424, 10.8], [433, 12.4], [442, 11.0], [451, 12.0]], "start": [414.0, 0.0], "him": [440.0, 5.0], "hp": 99.0, "does": ["fan", "rush", "chase", "cross", "rush", "comb", "floor", "rush"]},
 	{"name": "THE LAST CUT", "x0": 600.0, "x1": 640.0, "floor": [[596, 644, 0]], "rings": [], "start": [608.0, 0.0], "him": [632.0, 5.0], "hp": 1.0, "does": []}]
 const POSE := ["drive", "heel", "axe", "cross", "drive", "hammer"]; const DMG := {"strike": 1.0, "gold": 2.0, "clash": 5.0, "knot": 9.0}; const FILL := {"strike": 5.0, "gold": 9.0, "threaded": 22.0, "beat": 6.0}
 class Sever:
@@ -199,9 +199,13 @@ func _beat() -> void:      # the next one: when, and where in the air
 	clash_last = clash_next if clash_i > 0 else 0.0; clash_next = clash_last + M.beat[mini(clash_i, 4)] * M.slow[hard()] + (0.16 if clash_i == 0 else 0.0); clash_at = clash_to if clash_i > 0 else clash_mid; var o := place()
 	clash_to = Vector2(clampf(clash_mid.x + rng.randf_range(3.5, 6.5) * (1.0 if clash_i % 2 else -1.0), o.x0 + 5.0, o.x1 - 5.0), clampf(clash_mid.y + 1.0 + rng.randf_range(0.5, 4.5), 3.5 if at == 2 else 7.6, 14.0))      # above every roof: in front of walls one sees nothing of it
 func _clash(pl, dt: float) -> void:
-	clash_t += dt; pl.safe = maxf(pl.safe, 0.2); var u := clampf((clash_t - clash_last) / (clash_next - clash_last), 0, 1); clash_mid = clash_at.lerp(clash_to, smoothstep(0.0, 0.85, u)); var gap := 0.75 + 3.4 * pow(sin(u * PI), 0.8); var was: Vector2 = pl.p
+	clash_t += dt; pl.safe = maxf(pl.safe, 0.2); var u := clampf((clash_t - clash_last) / (clash_next - clash_last), 0, 1); clash_mid = clash_at.lerp(clash_to, smoothstep(0.0, 0.85, u)); clash_mid.y = lerpf(clash_mid.y, maxf(clash_mid.y, _over(clash_mid.x)), minf(1.0, clash_t * 6.0)); var gap := 0.75 + 3.4 * pow(sin(u * PI), 0.8); var was: Vector2 = pl.p
 	pl.p = clash_mid - Vector2(clash_side * gap, 0.15); him.p = clash_mid + Vector2(clash_side * gap, 0.15); pl.v = ((pl.p - was) / dt).limit_length(30.0); pl.face = clash_side; him.face = -clash_side; pl.hit_dir = Vector2(clash_side, 0); pl.hit_t = lerpf(0.02, pl._up(), u)
 	if clash_t > clash_next + M.win[hard()]: _next(pl, false)
+## never lower than the roofs near it: behind a wall one sees nothing of it
+func _over(x: float) -> float:
+	var y := -9.0; for q in place().floor: y = maxf(y, q[2] + 2.0 - 2.0 * maxf(0.0, maxf(q[0] - 4.0 - x, x - q[1] - 4.0)))
+	return y
 func _answer(pl, good: bool) -> void: _next(pl, good and absf(ring()) <= M.win[hard()])
 func _next(pl, met: bool) -> void:
 	if not met: clash_miss += 1

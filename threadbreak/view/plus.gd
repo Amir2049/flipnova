@@ -104,7 +104,8 @@ func _great(e: Dictionary) -> void:
 	if GREAT[e.type] != "" and e.get("i", 0) != 2: word_t = 0.0; word.text = GREAT[e.type]; var sd := 1.0 if m.pl.p.x < cam.position.x else -1.0; word.position = Vector3(m.pl.p.x + sd * 7.6, clampf(m.pl.p.y + 0.6, cam.position.y - 5.0, cam.position.y + 0.8), 2.0); word.rotation.z = 0.14 * sd      # beside him, never on him
 func _seen(p: Vector2) -> Vector2: var at := Vector3(p.x, p.y, 0); return Vector2(0.5, 0.5) if cam.is_position_behind(at) else cam.unproject_position(at) / get_viewport().get_visible_rect().size
 func _moment(dt: float) -> void:
-	var to_: Vector3 = m.weaver.position + Vector3(0, 0.1, -1.3); halo.position = to_; halo.visible = m.weaver.visible and not m.pl.dead
+	var to_: Vector3 = m.weaver.position + Vector3(0, 0.1, -1.3); halo.position = to_; if m.w.sky and m.w.sky.duel: halo.material_override.set_shader_parameter("amount", 0.35 if m.w.sky.at >= 2 and not m.w.sky.over else 0.6)
+	halo.visible = m.weaver.visible and not m.pl.dead
 	m.art.sheet.visible = not lean or plate > 0.0 or star > 0.0 or speed > 0.02
 	plate_rest = maxf(0.0, plate_rest - dt); if plate > 0.0: plate = maxf(0.0, plate - dt / (0.34 if plate < 0.92 else 1.6)); sheet.set_shader_parameter("plate", plate); sheet.set_shader_parameter("blow", _seen(where))
 	word_t += dt; word.visible = word_t < 0.7; if word.visible: var k := minf(1.0, word_t / 0.10); word.scale = Vector3.ONE * (1.0 + 0.9 * (1.0 - k) + 0.05 * sin(word_t * 40.0) * exp(-word_t * 7.0)); var a := smoothstep(0.7, 0.5, word_t); word.modulate.a = a; word.outline_modulate.a = a

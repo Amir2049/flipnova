@@ -1,0 +1,28 @@
+extends SceneTree
+# XDG_DATA_HOME=$(mktemp -d) GODOT --headless --fixed-fps 60 --path . -s tests/duel_game.gd : THE DUEL through the real game: title, how hard, the film, the four places by the pilot, the scenes in between, the end, what is kept, the older chapters
+var bad := 0; var all := 0; var m
+func ok(c: bool, t: String) -> void: all += 1; bad += int(not c); print(("ok   " if c else "FAIL ") + t)
+func wait(s: float) -> void: for i in int(s * 60): await process_frame
+func has(id: String) -> bool: return m.menu.items.any(func(q): return q.id == id)
+func _initialize() -> void:
+	m = load("res://main.tscn").instantiate(); root.add_child(m); await wait(1.0); var P = m.prefs
+	ok(m.kind == "duel" and m.mode == "title" and has("duel") and has("fleet_") and has("skies") and has("road") and not has("duel_on"), "the title shows the duel, its button and the three chapters of before")
+	ok(m.w.sky.quiet and m.w.sky.lines.is_empty(), "on the title nobody cuts")
+	m.menu.act("duel"); ok(m.menu.screen == "ease", "asked once how hard"); m.menu.act("ease1"); await wait(1.5); ok(m.mode == "play" and m.intro > 0 and m.heaven.filming(), "one press later the film runs"); await wait(4.6); ok(m.place.moon_cut > 0.9, "in the film he cuts the moon"); ok(m.w.sky.him.hp == m.w.sky.him.HP and m.pl.hearts == m.pl.most, "nobody is hurt in it")
+	m.skip(); await wait(0.3); ok(m.intro <= 0 and m.clock < 1.0 and not m.w.sky.quiet, "a press skips it, the clock starts then")
+	m.pause(); ok(m.menu.screen == "pause" and m.paused, "it can be stopped"); m.menu.act("resume"); await wait(0.2); ok(not m.paused and m.menu.screen == "", "and go on")
+	m.auto = true; var n := 0; var low := 99.0; var out := 0; var c0 := 0; var shots := 0; var was := false; var film := 0; var far := 0.0; var apart := 0; var places := {}
+	while m.mode == "play" and n < 200 * 60:
+		await process_frame; n += 1; var s = m.w.sky; var at: Vector2 = m.pl.p; var on: bool = m.heaven.filming(); if on and not was: shots += 1
+		was = on; if on: film += 1; continue
+		places[s.at] = true; if m.pl.dead or m.heaven.blend > 0.0 or m.heaven.near_k > 0.0: continue
+		var hh: float = m.cam.position.z * tan(deg_to_rad(18)); c0 += 1; out += int(absf(at.y - m.cam.position.y) > hh or absf(at.x - m.cam.position.x) > hh * 1.78); apart += int(absf(s.him.p.y - m.cam.position.y) > hh or absf(s.him.p.x - m.cam.position.x) > hh * 1.78); low = minf(low, m.cam.position.z); far = maxf(far, m.cam.position.z)
+	var k = m.w.sky; ok(m.mode == "win", "the pilot gets through after %.1f s: chain %d, %d clashes, %d lost" % [m.clock, k.best_chain, k.clashes, m.pl.deaths]); ok(places.size() == 4, "all four places were played in"); ok(shots >= 3, "%d scenes on the way, %.1f s of film in %.1f s" % [shots, film / 60.0, n / 60.0]); ok(film / float(n) < 0.35, "most of it is his to play")
+	ok(low > 20.0, "the eye is never nearer than 20 m outside a clash: %.1f to %.1f" % [low, far]); ok(out == 0, "he never leaves the picture: %d of %d" % [out, c0]); ok(apart < c0 * 0.06, "and neither does the other one, but for moments: %d of %d" % [apart, c0])
+	m.auto = false; await wait(9.5); ok(m.menu.screen == "skywin" and has("duel") and has("road") and has("leave"), "the end has its own page"); var Q = P.get_script().new(); Q.read(); ok(Q.duel == 2 and Q.duel_chain > 5 and Q.far_duel == 0, "kept: won, chain %d" % Q.duel_chain); ok(Q.times.keys().any(func(q): return str(q).begins_with("duel") and Q.times[q] > 20.0), "and his time")
+	m.menu.act("duel"); await wait(2.0); ok(m.mode == "play" and m.w.sky.at == 0 and not m.w.sky.over and m.w.sky.him.hp > 0, "AGAIN: he stands there again"); m.skip(); await wait(0.2)
+	m.leave(); await wait(1.5); P.far_duel = 2; m.menu.open("title", false); ok(has("duel_on"), "GO ON when he was on the way"); m.menu.act("duel_on"); await wait(2.0); ok(m.w.sky.at == 2 and m.mode == "play" and m.intro <= 0, "it goes on in the two worlds")
+	m.leave(); await wait(1.5); P.far_fleet = 0; m.menu.act("fleet_"); await wait(2.0); ok(m.kind == "fleet" and m.mode == "play", "the fleet still opens"); m.leave(); await wait(1.5); ok(m.kind == "duel" and m.mode == "title", "and leads back to the duel")
+	P.far_fleet = 3; m.menu.act("fleet_"); ok(m.menu.screen == "ships" and has("fleet") and has("fleet_on"), "its page when he has been there"); m.menu.go_back(); m.menu.act("skies"); await wait(2.0); ok(m.kind == "sky" and m.mode == "play", "the sky still opens"); m.leave(); await wait(1.5)
+	m.menu.act("road"); m.menu.act("play"); await wait(2.0); ok(m.kind == "beast" and m.mode == "play" and m.heaven == null, "the king's way still opens"); m.leave(); await wait(1.5); ok(m.kind == "duel" and m.mode == "title", "and leads back")
+	print("duel_game: %d of %d passed" % [all - bad, all]); quit(1 if bad else 0)

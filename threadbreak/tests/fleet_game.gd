@@ -6,8 +6,8 @@ func wait(s: float) -> void: for i in int(s * 60): await process_frame
 func has(id: String) -> bool: return m.menu.items.any(func(q): return q.id == id)
 func _initialize() -> void:
 	m = load("res://main.tscn").instantiate(); root.add_child(m); await wait(1.0); var P = m.prefs
-	ok(m.kind == "fleet" and m.mode == "title" and has("fleet") and has("skies") and has("road") and not has("fleet_on"), "the title shows the fleet, its button, the sky's and the king's")
-	m.menu.act("fleet"); ok(m.menu.screen == "ease", "asked once how hard"); m.menu.act("ease1"); await wait(1.5); ok(m.mode == "play" and m.intro > 0 and m.pl.p.x < 0 and m.heaven.filming(), "one press later the film runs"); ok(m.w.sky.sunk == 0, "all five sail")
+	ok(m.kind == "duel" and m.mode == "title" and has("fleet_") and has("skies") and has("road"), "since 8.0 the title shows the duel, the fleet waits under it")
+	m.menu.act("fleet_"); ok(m.menu.screen == "ease", "asked once how hard"); m.menu.act("ease1"); await wait(1.5); ok(m.mode == "play" and m.intro > 0 and m.pl.p.x < 0 and m.heaven.filming(), "one press later the film runs"); ok(m.w.sky.sunk == 0, "all five sail")
 	m.skip(); await wait(0.3); ok(m.intro <= 0 and m.clock < 1.0, "a press skips it, the clock starts then")
 	m.pause(); ok(m.menu.screen == "pause" and m.paused, "it can be stopped"); m.menu.act("resume"); await wait(0.2); ok(not m.paused and m.menu.screen == "", "and go on")
 	m.auto = true; var n := 0; var low := 99.0; var out := 0; var c0 := 0; var shots := 0; var was := false; var film := 0; var far := 0.0
@@ -20,7 +20,7 @@ func _initialize() -> void:
 	ok(low > 20.0, "the eye never nearer than 20 m while he plays: %.1f to %.1f" % [low, far]); ok(out == 0, "he never leaves the picture above or below: %d of %d" % [out, c0])
 	m.auto = false; await wait(9.0); ok(m.menu.screen == "skywin" and has("fleet") and has("road") and has("leave"), "the end has its own page"); var Q = P.get_script().new(); Q.read(); ok(Q.fleet == 2 and Q.fleet_chain > 10 and Q.far_fleet == 0, "kept: burnt, chain %d" % Q.fleet_chain); ok(Q.times.keys().any(func(k): return str(k).begins_with("fleet") and Q.times[k] > 20.0), "and his time")
 	m.menu.act("fleet"); await wait(2.0); ok(m.mode == "play" and m.w.sky.sunk == 0 and not m.w.sky.over, "AGAIN: the fleet is back"); m.skip(); await wait(0.2)
-	m.leave(); await wait(1.5); P.far_fleet = 3; m.menu.open("title", false); ok(has("fleet_on"), "GO ON when he was on the way"); m.menu.act("fleet_on"); await wait(2.0); ok(m.pl.p.x > 280 and m.mode == "play" and m.intro <= 0 and m.w.sky.ships[1].gone, "it goes on from the burning one")
+	m.leave(); await wait(1.5); P.far_fleet = 3; m.menu.act("fleet_"); ok(has("fleet_on"), "GO ON when he was on the way"); m.menu.act("fleet_on"); await wait(2.0); ok(m.pl.p.x > 280 and m.mode == "play" and m.intro <= 0 and m.w.sky.ships[1].gone, "it goes on from the burning one")
 	m.leave(); await wait(1.5); m.menu.act("skies"); await wait(2.0); ok(m.kind == "sky" and m.mode == "play", "the sky still opens"); m.leave(); await wait(1.5)
-	m.menu.act("road"); m.menu.act("play"); await wait(2.0); ok(m.kind == "beast" and m.mode == "play" and m.heaven == null, "the king's way still opens"); m.leave(); await wait(1.5); ok(m.kind == "fleet" and m.mode == "title", "and leads back to the fleet")
+	m.menu.act("road"); m.menu.act("play"); await wait(2.0); ok(m.kind == "beast" and m.mode == "play" and m.heaven == null, "the king's way still opens"); m.leave(); await wait(1.5); ok(m.kind == "duel" and m.mode == "title", "and leads back to the title")
 	print("fleet_game: %d of %d passed" % [all - bad, all]); quit(1 if bad else 0)

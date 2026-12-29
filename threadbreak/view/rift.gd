@@ -15,7 +15,7 @@ func fresh() -> void: end_t = -1.0; free_ = false; shot = {}; blend = 0.0; chain
 func done() -> void: m.place.show_ = {}; shot = {}; blend = 0.7; from_ = m.cam.transform; s.quiet = false; s.him.until = s.him.t + 1.1; m.place.moon_cut = 1.0
 ## the title: the two of them on the last roof, the cut moon between them
 func poster() -> void:
-	var pl = m.pl; pl.numb = false; pl.p = Vector2(6.0, 1.0); pl.prev = pl.p; pl.v = Vector2.ZERO; pl.ground = true; pl.face = 1.0; s.time += T.DT; s.quiet = true; s.him.p = Vector2(21.0, 7.6 + 0.25 * sin(s.time * 1.1)); s.him.face = -1.0; s.him.st = "drift"; s.him.hit_t = 9.0; m.place.moon_cut = 1.0; m.place.poster_ = true
+	var pl = m.pl; pl.numb = false; pl.p = Vector2(9.6, 1.0); pl.prev = pl.p; pl.v = Vector2.ZERO; pl.ground = true; pl.face = 1.0; s.time += T.DT; s.quiet = true; s.him.p = Vector2(14.3, 5.0 + 0.25 * sin(s.time * 1.1)); s.him.face = -1.0; s.him.st = "drift"; s.him.hit_t = 9.0; m.place.moon_cut = 1.0; m.place.poster_ = true
 
 # ------------------------------------------------------------------ the eye while he plays: both of them, always
 func eye(tn: float, asp: float) -> Vector3:
@@ -35,10 +35,10 @@ func open_eye() -> Vector3: return Vector3(5.0, 4.4, 24.0)
 func filming() -> bool: return not shot.is_empty() or m.intro > 0 or not s.act.is_empty()
 func film(cam: Camera3D, real: float) -> void:
 	m.place.blasts.thin = 0.4 if m.level >= 3 else 1.0; chain_pop += real; last_gold += real; pop_t += real; if m.paused: return
-	_sheet(cam, real); if m.warm_n > 0: return
+	_sheet(cam, real); if m.warm_n > 0: sheet.imp = 0.05 if m.warm_n > 3 else 0.0; return
 	var pl = m.pl; var p := Vector3(pl.p.x, pl.p.y, 0); var play := cam.transform; var h := Vector3(s.him.p.x, s.him.p.y, 0)
 	if m.intro > 0: _film_open(cam, INTRO - m.intro); from_ = cam.transform; blend = 0.7; return
-	if m.mode == "title": _look(cam, Vector3(1.6 + 0.4 * sin(m.started * 0.23), 1.2 + 0.15 * sin(m.started * 0.31), 11.5), Vector3(15.6, 6.4, -4.0)); return
+	if m.mode == "title": _look(cam, Vector3(2.0 + 0.4 * sin(m.started * 0.23), 1.5 + 0.15 * sin(m.started * 0.31), 14.0), Vector3(7.6, 4.1, -4.0)); return
 	if not s.act.is_empty() and m.prefs.zooms: _scene(cam, p, h); from_ = cam.transform; blend = 0.6; return
 	if not shot.is_empty() and m.prefs.zooms:
 		shot.t += real; var t: float = shot.t; match shot.k:
@@ -51,7 +51,7 @@ func film(cam: Camera3D, real: float) -> void:
 	shot = {}
 	# blade on needle: near, and leaning from beat to beat
 	var on: bool = s.clash_t >= 0.0 and m.prefs.zooms; near_k = move_toward(near_k, 1.0 if on else 0.0, real * (5.0 if on else 2.6)); lean_ = lerpf(lean_, (1.0 if s.clash_i % 2 else -1.0) if on else 0.0, 1.0 - exp(-real * 6.0))
-	if near_k > 0.0: var c := Vector3(s.clash_mid.x, s.clash_mid.y, 0); var k := smoothstep(0.0, 1.0, near_k); var o := cam.transform; _look(cam, c + Vector3(5.0 * lean_, -1.2, 14.5), c + Vector3(0, 0.4, 0), 0.10 * lean_); cam.transform = o.interpolate_with(cam.transform, k); from_ = cam.transform; return
+	if near_k > 0.0: var c := Vector3(s.clash_mid.x, s.clash_mid.y, 0); var k := smoothstep(0.0, 1.0, near_k); var o := cam.transform; _look(cam, c + Vector3(5.0 * lean_, 1.0, 15.0), c + Vector3(0, 0.1, 0), 0.10 * lean_); cam.transform = o.interpolate_with(cam.transform, k); from_ = cam.transform; return
 	if blend > 0.0: blend = maxf(0.0, blend - real); var u := smoothstep(0.0, 1.0, blend / 0.6); cam.transform = play.interpolate_with(from_, u)
 func _sheet(cam: Camera3D, real: float) -> void:
 	var S_ = sheet; var goal: float = 0.0; if s.at == 3 and s.act.is_empty() and not s.over: goal = 0.060
@@ -87,7 +87,7 @@ func _scene(cam: Camera3D, p: Vector3, h: Vector3) -> void:
 			else: var u := clampf((t - 2.85) / 1.75, 0, 1); _look(cam, p + Vector3(-7.0 + 9.0 * u, 7.0 - 5.0 * u, 13.0 + 10.0 * u), p + Vector3(5.0, -4.0 + 4.0 * u, -4.0), 0.25 * (1.0 - u))
 		"room":
 			if not s.act.moved: var u := t / 2.7; _look(cam, h + Vector3(-4.0 + 1.6 * u, -1.6, 7.6 - 2.2 * u), h + Vector3(0.2, 0.5, 0.0), 0.10 - 0.1 * u)
-			else: var u := clampf((t - 2.73) / 1.67, 0, 1); _look(cam, Vector3(401.0 + 14.0 * u, 2.2 + 3.6 * u, 14.0 + 13.0 * u), Vector3(428.0 - 4.0 * u, 8.0 - 2.0 * u, -10.0 + 8.0 * u), -0.08 * (1.0 - u))
+			else: var u := clampf((t - 2.73) / 1.67, 0, 1); _look(cam, Vector3(424.0 + 3.0 * u, 2.0 + 3.8 * u, 22.0 + 6.0 * u), Vector3(427.0, 7.0 - 1.2 * u, -4.0), -0.08 * (1.0 - u))
 		"last":
 			if not s.act.moved: var u := t / 2.6; _look(cam, h + Vector3(-9.0 + 2.0 * u, -0.8, 13.0 - 4.0 * u), h + Vector3(-1.0, 0.8, 0.0), -0.08)
 			else: var u := clampf((t - 2.6) / 1.6, 0, 1); _look(cam, Vector3(613.0 + 7.0 * u, 3.0 + 3.2 * u, 20.0 + 10.0 * u), Vector3(620.0, 5.0 + 1.2 * u, 0.0))
@@ -146,7 +146,7 @@ func event(e: Dictionary) -> bool:
 		"no": S_.play("clang", -2, 0.8); m.stop = maxf(m.stop, 0.08); B.sparks(p, Vector2.ZERO, 10, 14, RED); m.hud.pop(Vector3(p.x, p.y + 1.8, 1), "HE GUARDS", RED, 38)
 		"away": S_.play("dash", -10, 1.5); X.glint(e.to, 1.6, 1, 0.22)
 		"open": S_.play("glint", -10, 1.4)
-		"begin": S_.play("snip", -9, 1.1); X.glint(p + Vector2(0, 0.6), 1.8, 1, 0.35); if e.k == "comb" and s.at < 2: sheet.say("HUNDRED CUTS", RED, 0.85, 0.24)
+		"begin": S_.play("snip", -9, 1.1); X.glint(p + Vector2(0, 0.6), 1.8, 1, 0.35); if e.k == "comb" and s.at < 2: sheet.say("HUNDRED CUTS", RED, 0.85, 0.36)
 		"cut_tell": S_.play("cut_tell", -9, 0.95 + randf() * 0.2)
 		"cut":
 			var near := smoothstep(9.0, 1.0, e.near); S_.play("cut", -7 + 4 * near, 0.92 + randf() * 0.16); P.slash(e.p, e.d); P.him.cut(); sheet.cut(m.cam, e.p, e.d, 0.016 + 0.022 * near); m.shake(0.16 + 0.24 * near)
@@ -160,15 +160,15 @@ func event(e: Dictionary) -> bool:
 			P.pulse = 1.0; P.hit_at = Vector3(p.x, p.y, 0); if e.met: learn("d_clash"); S_.play("steel", -3, 0.95 + 0.09 * e.n); m.stop = maxf(m.stop, 0.075); m.shake(0.45); X.glint(p, 2.2, 0, 0.16); B.sparks(p, Vector2.ZERO, 20, 19, GOLD); B.ring(p, 4.0, PALE, 0.25, 0.10); m.buzz(18)
 			else: S_.play("clang", -5, 0.6); m.shake(0.3); m.hud.pop(Vector3(p.x, p.y + 2.2, 1), "ON THE RING", RED, 36)
 		"clash_won":
-			S_.play("strike", 0, 0.7); S_.play("blast", -4, 0.8); m.stop = maxf(m.stop, 0.12); m.slow = minf(m.slow, 0.35); m.shake(1.0); sheet.impact(0.08); X.glint(p, 3.4, 0, 0.25); P.streak(e.p, e.to, true); B.sparks(p, e.d, 40, 26, GOLD); B.ring(p, 6.0, GOLD, 0.4, 0.14); m.buzz(60); m.fling_t = 0.6
-			for i in 5: var q: Vector2 = e.p.lerp(e.to, i / 4.0); X.put(1, Vector3(q.x, q.y, -2.5), 2.6, 1.0, 0.05 * i); K.debris(q, 3, 10, Color("D8D4F4"), 0.4, e.d, 0.3)
+			S_.play("strike", 0, 0.7); S_.play("blast", -4, 0.8); m.stop = maxf(m.stop, 0.12); m.slow = minf(m.slow, 0.35); m.shake(1.0); sheet.impact(0.08); X.glint(p, 2.0, 0, 0.18); P.streak(e.p, e.to, true); B.sparks(p, e.d, 40, 26, GOLD); B.ring(p, 6.0, GOLD, 0.4, 0.14); m.buzz(60); m.fling_t = 0.6
+			for i in 5: var q: Vector2 = e.p.lerp(e.to, i / 4.0); X.put(1, Vector3(q.x, q.y, -2.5), 1.5, 0.8, 0.05 * i, 1.0); K.debris(q, 3, 10, Color("D8D4F4"), 0.4, e.d, 0.3)
 		"clash_lost": S_.play("heavy", -2, 0.7); m.shake(0.9); sheet.cut(m.cam, p, Vector2(0.3, 1).normalized(), 0.05, 0.4); P.slash(p, Vector2(0.3, 1).normalized())
 		"knot_full": S_.play("unbound", -4, 1.2); B.ring(p, 3.4, CYAN, 0.4, 0.10); m.hud.pop(Vector3(p.x, p.y + 2.6, 1), "HOLD THREAD", CYAN, 44)
-		"knot": sheet.say("THE KNOT", CYAN, 0.95, 0.22); S_.play("whirl", -2, 0.7); S_.play("unbound", -3, 0.6); m.shake(0.4); m.slow = minf(m.slow, 0.8)
+		"knot": sheet.say("THE KNOT", CYAN, 0.95, 0.36); S_.play("whirl", -2, 0.7); S_.play("unbound", -3, 0.6); m.shake(0.4); m.slow = minf(m.slow, 0.8)
 		"knot_go": S_.play("sling", 0, 0.6); m.shake(0.5); P.streak(e.p, e.to, false); m.stop = maxf(m.stop, 0.05)
 		"knot_hit":
-			S_.play("blast", 0, 0.55); S_.play("tear", -2, 0.7); m.stop = maxf(m.stop, 0.16); m.slow = minf(m.slow, 0.3); m.shake(1.0); sheet.impact(0.10, Color(0.0, 0.02, 0.10), Color(0.75, 1.0, 1.0)); m.buzz(70); P.hit_at = Vector3(p.x, p.y, 0); P.pulse = 1.0; for i in 3: B.ring(p, 4.0 + 4.0 * i, [PALE, CYAN, CYAN][i], 0.4 + 0.15 * i, 0.12)
-			B.sparks(p, Vector2.ZERO, 44, 26, CYAN); for i in 6: X.put(1, Vector3(p.x + randf() * 8 - 4, p.y + randf() * 6 - 3, -2.0), 3.0, 1.2, 0.04 * i)
+			S_.play("blast", 0, 0.55); S_.play("tear", -2, 0.7); m.stop = maxf(m.stop, 0.16); m.slow = minf(m.slow, 0.3); m.shake(1.0); sheet.impact(0.10, Color(0.0, 0.02, 0.10), Color(0.75, 1.0, 1.0)); m.buzz(70); P.hit_at = Vector3(p.x, p.y, 0); P.pulse = 1.0; B.ring(p, 9.0, CYAN, 0.55, 0.10)
+			B.sparks(p, Vector2.ZERO, 44, 26, CYAN); for i in 4: X.put(1, Vector3(p.x + randf() * 8 - 4, p.y + randf() * 6 - 3, -2.6), 2.0, 1.0, 0.04 * i, 1.0)
 			for i in 6: K.debris(p, 3, 14, [Color("D8D4F4"), Color("2B62C8"), Color("E8B84A")][i % 3], 0.6, e.d.rotated(i - 3.0), 0.34)
 		"chain_end": if e.n >= 8: m.hud.pop(Vector3(p.x, p.y + 2.0, 1), "%d BLOWS" % e.n, PALE, 34)
 		"split": P.split(e); S_.play("creak", -4, 0.8); S_.play("boom", -7, 0.8); m.shake(0.4); for i in 3: B.dust(p + Vector2(i * 2 - 2, 0), 3, 4.0, 0.7, Color(0.8, 0.8, 1.0, 0.4))
@@ -195,7 +195,7 @@ func won() -> void:
 	m.prefs.write()
 func win_words() -> Array: return ["NOTHING IS CUT", "%d IN A ROW   %d CLASHES" % [s.best_chain, s.clashes]]
 func behind(n: int) -> Vector2:
-	var c := Vector2([44, 232, 428, 620, 18, 84, 440, 6][clampi(n, 0, 7)], 8.0); s.at = [0, 1, 2, 3, 0, 0, 2, 0][clampi(n, 0, 7)]; s.mine = n in [2, 6]; m.place.weave = 1.0; m.cam.position = Vector3(c.x, c.y, 32); m.place.show_all(c, n); sheet.rect.visible = true
+	var c := Vector2([44, 232, 428, 620, 18, 84, 440, 6][clampi(n, 0, 7)], 8.0); s.at = [0, 1, 2, 3, 0, 0, 2, 0][clampi(n, 0, 7)]; s.mine = n in [2, 6]; m.place.weave = 1.0; m.cam.position = Vector3(c.x, c.y, 32); m.place.show_all(c, n); if sheet.cuts.is_empty(): sheet.cuts.push_front([Vector2(0, 1), 0.0, 0.03, 0.05, 9.0]); sheet.say("THE LAST CUT", RED, 9.0)
 	if n == 7: s.at = clampi(m.from, 0, 3); s.mine = false; m.place.fresh(); sheet.clear()
 	return c
 func breathe(dt: float) -> void:

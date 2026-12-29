@@ -108,7 +108,7 @@ func border() -> float:
 
 # ------------------------------------------------------------------ lines
 func _lines_() -> void:
-	ring = _torus(0.98, 1.12, CYAN); beat = _torus(0.955, 1.045, GOLD); beat_m = beat.material_override; no_ring = Node3D.new(); add_child(no_ring); var a := _torus(0.94, 1.16, RED); a.reparent(no_ring, false); a.visible = true
+	ring = _torus(0.98, 1.12, CYAN); beat = _torus(0.968, 1.032, GOLD); beat_m = beat.material_override; no_ring = Node3D.new(); add_child(no_ring); var a := _torus(0.94, 1.16, RED); a.reparent(no_ring, false); a.visible = true
 	var b := MeshInstance3D.new(); var q := BoxMesh.new(); q.size = Vector3(2.0, 0.20, 0.12); b.mesh = q; b.rotation.z = 0.78; b.material_override = a.material_override; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; no_ring.add_child(b)
 	for l in [im, cut_im]: var n := MeshInstance3D.new(); n.mesh = l; n.custom_aabb = Kit.EVERYWHERE; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	aim_m = line_(2, 1.2); glow_m = line_(0, 1.6); aim_m.render_priority = 15; glow_m.render_priority = 16
@@ -186,6 +186,10 @@ func fresh_place() -> void:
 	slashes.clear(); scars.clear(); streaks_.clear(); felled = 0.0; moon_cut = 1.0; if blasts: blasts.clear()
 	him.reset(Vector3(s.him.p.x, s.him.p.y, 0))
 ## behind the curtain: each thing once
-func show_all(c: Vector2, n: int) -> void: slash(c, Vector2(0.7, 0.7)); streak(c, c + Vector2(6, 0), true); blasts.boom(c, 3.0, 1.0); blasts.glint(c); beat.visible = true; no_ring.visible = true; ring.visible = true; ball.visible = true; ball.position = Vector3(c.x, c.y, 0); show_him = true; if n == 0: cut_city(c, Vector2(0.9, 0.3).normalized(), 6)
+func show_all(c: Vector2, n: int) -> void:
+	for k in 3: ribbon(cut_im, [c + Vector2(-5, k), c + Vector2(0, k), c + Vector2(5, k)], func(_k): return 0.4, RED, line_m[k], 0.9)      # drawn now: what waits for the next frame is behind the next curtain
+	ribbon(im, [c + Vector2(-5, 4), c + Vector2(0, 4), c + Vector2(5, 4)], func(_k): return 0.6, CYAN, glow_m, -0.2); ribbon(im, [c + Vector2(-5, 5), c + Vector2(0, 5), c + Vector2(5, 5)], func(_k): return 0.6, CYAN, aim_m, 0.0)
+	him.ghosts.leave(RED, 0.42, 0.0); him.ghosts.tick(0.01); for q in [ring, beat, no_ring, ball]: q.position = Vector3(c.x, c.y, 1.0); q.scale = Vector3.ONE * 2.0
+	slash(c, Vector2(0.7, 0.7)); streak(c, c + Vector2(6, 0), true); blasts.boom(c, 3.0, 1.0); blasts.glint(c); beat.visible = true; no_ring.visible = true; ring.visible = true; ball.visible = true; ball.position = Vector3(c.x, c.y, 0); show_him = true; if n in [4, 5]: cut_city(c, Vector2(0.9, 0.3).normalized(), 6)
 func splash(_x: float) -> void: pass
 func bloom(_p: Vector2, _to: float) -> void: pass

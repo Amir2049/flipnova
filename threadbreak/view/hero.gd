@@ -225,12 +225,12 @@ func _string(a: Vector3, m: Vector3, e: Vector3, began: bool, k: float) -> bool:
 	for i in range(1, 9): var u := i / 8.0; var q := a.lerp(m, u).lerp(m.lerp(e, u), u); var s := Vector3(was.y - q.y, q.x - was.x, 0).normalized() * 0.035; _tri(was + s, c, was - s, c, q - s, c); _tri(was + s, c, q - s, c, q + s, c); was = q
 	return true
 func _ribbon(l: Array, w: float, began: bool) -> bool:
-	_open(began)
 	for i in l.size() - 1:
 		var a: Vector3 = l[i]; var z: Vector3 = l[i + 1]; var d := a - z; if d.length() < 0.01 or d.length() > 5.0: continue
+		_open(began); began = true      # only when there is something: a list that stands still leaves nothing to close
 		var s := Vector3(-d.y, d.x, 0).normalized(); var ka := 1.0 - i / float(l.size() - 1); var kz := 1.0 - (i + 1) / float(l.size() - 1); var ca := Color(0.85, 1.0, 1.0).lerp(tone, minf(1.0, i * 0.35)) * 0.8 * ka; var cz := Color(0.85, 1.0, 1.0).lerp(tone, minf(1.0, (i + 1) * 0.35)) * 0.8 * kz
 		_tri(a + s * w * ka, ca, a - s * w * ka, ca, z - s * w * kz, cz); _tri(a + s * w * ka, ca, z - s * w * kz, cz, z + s * w * kz, cz)
-	return true
+	return began
 func _scarf(dt: float, time: float, at: Vector3, v: Vector2) -> void:
 	scarf[0] = at; var seg := 0.17; var n := scarf.size()
 	for i in range(1, n):
