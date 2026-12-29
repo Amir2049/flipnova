@@ -369,7 +369,7 @@ func _last(pl) -> void: over = true; f = false; end_t = 0.0; him.hp = 0.0; him.h
 
 # ------------------------------------------------------------------ he falls: his own thread throws him up again
 func _ground(x: float) -> Vector2:
-	var best := Vector2(place().start[0], place().start[1]); var bd := INF; for q in (floors[at] if not way.shade else [way.roofs[11]]): if q.on: var c := Vector2(clampf(x, q.r.position.x + 1.5, q.r.end.x - 1.5), q.r.end.y); if absf(c.x - x) < bd: bd = absf(c.x - x); best = c
+	var best := Vector2(place().start[0], place().start[1]); var bd := INF; for q in (floors[at] if not way.shade else [way.hall]): if q.on: var c := Vector2(clampf(x, q.r.position.x + 1.5, q.r.end.x - 1.5), q.r.end.y); if absf(c.x - x) < bd: bd = absf(c.x - x); best = c
 	return best
 func _fall(pl) -> void:
 	if deep.on or way.on: return
