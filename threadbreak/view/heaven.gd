@@ -13,6 +13,9 @@ func setup(main) -> void: m = main; w = m.w; s = w.sky; pilot = PilotS.new(); pi
 func stand_in(pl, _dt: float): return pl      # who is played instead of him: the duel turns him into the depth
 func new_place(): return Place_.new()
 func far() -> int: return m.prefs.far_sky
+## where a run begins, and which of two places is further
+func first() -> int: return 0
+func rank(k: int) -> int: return k
 func reach(k: int) -> void: m.prefs.far_sky = maxi(m.prefs.far_sky, k)
 func can_reach(k: int) -> bool: return m.pl.p.x > w.checks[k].x and (m.pl.ground or k == 5) and (k != 5 or s.whale.dived)
 func film(_cam: Camera3D, _real: float) -> void: pass

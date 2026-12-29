@@ -9,7 +9,7 @@ class Sheet extends Control:
 	func _draw() -> void: skin.paint(self)
 var room := SubViewport.new(); var sheet := Sheet.new(); var show := TextureRect.new(); var jobs := []; var key := []; var last := -1; var wet := 0
 func put(what: Callable, args: Array, sig := []) -> void: jobs.append([what, args]); key.append([what.get_method(), args, sig])
-var kept := []
+var kept := []; var edge := 0.34
 func paint(on: CanvasItem) -> void:
 	to = on; for q in kept: q[0].callv(q[1])
 	to = h

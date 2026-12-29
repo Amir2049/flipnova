@@ -15,13 +15,14 @@ func _ready() -> void:
 	add_child(root); root.add_child(torso); var src: Node3D = _model().instantiate(); skel = src.find_children("*", "Skeleton3D", true, false)[0]; body = src.find_child("hero", true, false); if not body is MeshInstance3D: body = skel.find_children("*", "MeshInstance3D", true, false)[0]
 	var leather := _cloth(Color("3A2E34"), Color("0B0A10"), 0.3, 0.55); var cloak := _cloth(Color("16337A"), Color("050A20")); var pale := _cloth(Color("D6C8B2"), Color("5A4E48"), 0.25); var brass := _cloth(Color("D08A34"), Color("4A2A10"), 0.15, 0.32, 0.7)
 	skin = {"cloth": cloak, "cloth2": _cloth(Color("1F4596"), Color("081230"), 0.65), "trim": _cloth(Color("C08A44"), Color("4A2A12"), 0.15, 0.45, 0.45), "leather": leather, "brass": brass, "glow": Kit.lamp(Color(0.40, 0.92, 1.0), 1.25), "pale": pale, "linen": _cloth(Color("7A8299"), Color("1E2230"), 0.35), "steel": _cloth(Color("DCE6EE"), Color("5C6C7C"), 0.5, 0.22, 0.6), "void": Kit.flat(Color(0.006, 0.009, 0.02), 1.0)}
+	for k in skin: skin[k].set_meta("name_", k)
 	_skin(); mats = [cloak, leather, pale, skin.linen, skin.cloth2]; _dress(body); var rig := skel.get_parent(); src.remove_child(rig); rig.owner = null; torso.add_child(rig); body.extra_cull_margin = 3.0
 	needle = _loose(src.find_child("needle", true, false)); wheel = _loose(src.find_child(_wheel(), true, false)); wheel.visible = false; src.free()
 	for i in skel.get_bone_count(): b[skel.get_bone_name(i)] = i
 	if not b.has("reel"): for k in b.keys(): if k.begins_with("reel"): b["reel"] = b[k]
 	var at := BoneAttachment3D.new(); at.bone_name = "head"; skel.add_child(at); at.add_child(head); head.position = Vector3(0.022, 0.12, 0); head.scale = Vector3.ONE * 0.64; spool = Node3D.new(); add_child(spool)
 	var eye := Kit.lamp(Kit.CREAM, 1.9); for z in [-0.088, 0.088]: var e := SphereMesh.new(); e.radius = 0.052; e.height = 0.165; e.radial_segments = 12; e.rings = 6; eyes.append(_m(e, eye, Vector3(0.150, 0.02, z), head))
-	var wrap := TorusMesh.new(); wrap.inner_radius = 0.085; wrap.outer_radius = 0.185; wrap.rings = 18; wrap.ring_segments = 8; var c2 := BoneAttachment3D.new(); c2.bone_name = "chest"; skel.add_child(c2); _m(wrap, _cloth(Color(0.86, 0.14, 0.08), Color(0.30, 0.02, 0.03), 0.3), Vector3(-0.012, 0.262, 0), c2, Vector3(0, 0, -0.06), Vector3(1, 0.9, 1))
+	var wrap := TorusMesh.new(); wrap.inner_radius = 0.085; wrap.outer_radius = 0.185; wrap.rings = 18; wrap.ring_segments = 8; var c2 := BoneAttachment3D.new(); c2.bone_name = "chest"; skel.add_child(c2); plain.append(_m(wrap, _cloth(Color(0.86, 0.14, 0.08), Color(0.30, 0.02, 0.03), 0.3), Vector3(-0.012, 0.262, 0), c2, Vector3(0, 0, -0.06), Vector3(1, 0.9, 1)))
 	root.scale = Vector3.ONE * 1.30; off.resize(M.SIZE); off.fill(0.0)
 	cloth = MeshInstance3D.new(); cloth.layers = 2; cloth.mesh = cloth_im; var sc := Color(0.86, 0.13, 0.08); var cm := _cloth(sc, sc * Color(0.30, 0.18, 0.25), 0.2); cm.set_shader_parameter("ribbon", 1.0); cloth.material_override = cm; cloth.custom_aabb = Kit.EVERYWHERE; cloth.top_level = true; add_child(cloth)
 	var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; bm.cull_mode = BaseMaterial3D.CULL_DISABLED; bm.vertex_color_use_as_albedo = true; bm.disable_fog = true; blade.mesh = blade_im; blade.material_override = bm; blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; blade.top_level = true; blade.custom_aabb = Kit.EVERYWHERE; add_child(blade)
@@ -31,6 +32,13 @@ func _ready() -> void:
 func _model() -> PackedScene: return MODEL
 func _skin() -> void: pass
 func _wheel() -> String: return "spool"
+## in the real world (view/real.gd) he has a real body; in the older chapters the old one. Same bones, same poses
+var body_ := []; var is_real := false; var plain := []
+func real_(on: bool) -> void:
+	if on == is_real or not _wheel() == "spool": return
+	is_real = on; if body_.is_empty(): var src: Node = load("res://models/him.glb").instantiate(); var sk: Skeleton3D = src.find_children("*", "Skeleton3D", true, false)[0]; var n: MeshInstance3D = sk.find_children("*", "MeshInstance3D", true, false)[0]; body_ = [n.mesh, n.skin, src.find_child("spool", true, false).mesh, src.find_child("needle", true, false).mesh, body.mesh, body.skin, wheel.mesh, needle.mesh]; src.free()
+	var k := 0 if on else 4; body.mesh = body_[k]; body.skin = body_[k + 1]; wheel.mesh = body_[k + 2]; needle.mesh = body_[k + 3]; for q in [body, wheel, needle]: _dress(q)
+	for q in eyes + plain: q.visible = not on
 func _dress(n: MeshInstance3D) -> void: n.layers = 2; for i in n.mesh.get_surface_count(): n.set_surface_override_material(i, skin[n.mesh.surface_get_material(i).resource_name.get_slice(".", 0)])
 func _loose(o: MeshInstance3D) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = o.mesh; n.top_level = true; add_child(n); _dress(n); return n
 ## the king's crown in his size: a prize that stays on his head. One stone more for every king

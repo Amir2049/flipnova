@@ -1,13 +1,17 @@
 extends "res://view/war_place.gd"
 # The picture of THE DUEL (sim/duel.gd): a city whose towers he cuts in two (hollow models, shaders/rift_cloth.gdshader), pieces of it that fall, two worlds with a border between them, the lines, the clash, the knot, and SEVER himself (view/sever.gd). Models: tools/blender/rift.py, sever.py. Only reads.
-const RIFT := preload("res://models/rift.glb"); const CLOTH2 := preload("res://shaders/rift_cloth.gdshader"); const LINE2 := preload("res://shaders/rift_line.gdshader"); const FLOOR := preload("res://shaders/rift_floor.gdshader"); const Sever := preload("res://view/sever.gd"); const WHITE := Color(1.0, 0.95, 0.93)
+const RIFT := preload("res://models/rift.glb"); const CLOTH2 := preload("res://shaders/rift_cloth.gdshader"); const LINE2 := preload("res://shaders/rift_line.gdshader"); const FLOOR := preload("res://shaders/rift_floor.gdshader"); const Sever := preload("res://view/sever.gd"); const Real := preload("res://view/real.gd"); const WHITE := Color(1.0, 0.95, 0.93)
 var him; var tower := {}; var tall := []; var roof_ := []; var chunk_ := []; var shard := []; var hang_: MultiMesh; var post_: MultiMesh; var beam_: MultiMesh; var hang_at := []; var post_at := []; var ground: MeshInstance3D; var floor_m: ShaderMaterial; var cloth_m := {}; var two_m := []
-var slashes := []; var scars := []; var cut_im := ImmediateMesh.new(); var line_m := []; var beat: MeshInstance3D; var beat_m: StandardMaterial3D; var rush_ := 0.0; var pulse := 0.0; var moon_cut := 0.0; var sewn_ := 0.0; var hit_at := Vector3(0, 0, 99); var orbit := 0.0; var knot_k := 0.0; var loom_w := 0.0; var felled := 0.0; var last_at := -1; var show_him := true; var ball: MeshInstance3D; var poster_ := false; var scar_a := []; var far_a := []; var clash_k := 0.0; var weave := 0.0; const DeepPlace := preload("res://view/deep_place.gd"); var deep
+var slashes := []; var scars := []; var cut_im := ImmediateMesh.new(); var line_m := []; var beat: MeshInstance3D; var beat_m: StandardMaterial3D; var rush_ := 0.0; var pulse := 0.0; var moon_cut := 0.0; var sewn_ := 0.0; var hit_at := Vector3(0, 0, 99); var orbit := 0.0; var knot_k := 0.0; var loom_w := 0.0; var felled := 0.0; var last_at := -1; var show_him := true; var ball: MeshInstance3D; var poster_ := false; var scar_a := []; var far_a := []; var clash_k := 0.0; var weave := 0.0; const DeepPlace := preload("res://view/deep_place.gd"); var deep; const WayPlace := preload("res://view/way_place.gd"); var way_
 func build(world: World, _mood := 0) -> void:
 	w = world; s = w.sky; rng.seed = 31; grain = _grain(); _light(); road = null; foot = blob(Vector2(1.7, 1.2), 0.42); var src: Node = RIFT.instantiate(); for n in src.find_children("*", "MeshInstance3D", true, false): kitm[String(n.name)] = n.mesh
+	for k in 6: kitm["tower%d" % k] = Real.tower(k)
 	src.free(); for i in 6: scar_a.append(Vector4.ZERO); far_a.append(Vector4.ZERO)
-	_city_(); _roofs(); _worlds_(); _lines_(); _red_(); him = Sever.new(); him.grain_ = grain; him.arm = s.arm; add_child(him); deep = DeepPlace.new(); add_child(deep); deep.build(self)
-func rcloth(o := {}) -> ShaderMaterial: var m := cloth(o); m.shader = CLOTH2; two_m.append(m); return m
+	_city_(); _roofs(); _worlds_(); _lines_(); _red_(); him = Sever.new(); him.grain_ = grain; him.arm = s.arm; add_child(him); deep = DeepPlace.new(); add_child(deep); deep.build(self); way_ = WayPlace.new(); add_child(way_); way_.build(self); for k in 6: _more(k)
+## the towers he stands on came after the crowd was counted
+func _more(k: int) -> void: var mm: MultiMesh = tower[k]; mm.instance_count = 0; mm.instance_count = 2 * tall.size(); mm.visible_instance_count = 0
+func weather() -> Vector3: return way_.mood()
+func rcloth(o := {}) -> ShaderMaterial: var m := cloth(o); m.shader = Real.REAL; Real.skin(m, grain); two_m.append(m); return m
 func _mm(name_: String, n: int, m: Material, shadow := false) -> MultiMesh:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = kitm[name_]; mm.instance_count = n; mm.visible_instance_count = 0; for i in n: mm.set_instance_custom_data(i, Color(0, 0, 0, 0)); mm.set_instance_color(i, Color.WHITE)
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = m; o.custom_aabb = Kit.EVERYWHERE.grow(100.0); if not shadow: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -15,19 +19,19 @@ func _mm(name_: String, n: int, m: Material, shadow := false) -> MultiMesh:
 
 # ------------------------------------------------------------------ the city: three rows behind the roofs. A tower is drawn twice, one half each, once it is cut
 func _city_() -> void:
-	var m := rcloth({"lit": 0.8, "mist": 0.62}); cloth_m["tower"] = m; var H := [70.0, 56.0, 65.0, 46.0, 76.0, 37.0]
-	for r in [[-15.0, 21.0, 8.5, 0.62], [-29.0, 15.0, 15.0, 0.85], [-50.0, 17.0, 27.0, 1.25]]:
-		var x: float = -48.0 + r[1] * rng.randf(); while x < 142.0:
-			var k := rng.randi() % 6; var sc: float = r[3] * (0.9 + 0.25 * rng.randf()); var top: float = r[2] * (0.55 + 0.75 * rng.randf()); tall.append({"k": k, "p": Vector3(x, top - H[k] * sc, r[0] - rng.randf() * 6.0), "s": sc, "h": H[k] * sc, "cut": false}); x += r[1] * (0.75 + 0.6 * rng.randf())
+	var m := rcloth({"lit": 0.8, "mist": 0.62, "crowd": 1.0}); cloth_m["tower"] = m; var H := [66.0, 53.0, 62.0, 44.0, 73.0, 32.0]
+	for r in [[-27.0, 27.0, -13.0, 0.0, 0.9], [-52.0, 27.0, -9.0, 9.0, 1.0], [-98.0, 31.0, -4.0, 25.0, 1.3], [-172.0, 42.0, 6.0, 54.0, 1.8]]:      # four rows; between them one sees the sky
+		var x: float = -820.0 + r[1] * rng.randf(); while x < 210.0:
+			var k := rng.randi() % 6; var sc: float = r[4] * (0.9 + 0.25 * rng.randf()); var top := rng.randf_range(r[2], r[3]); tall.append({"k": k, "p": Vector3(x, top - H[k] * sc, r[0] - rng.randf() * 6.0), "s": sc, "h": H[k] * sc, "cut": false}); x += r[1] * (0.75 + 0.6 * rng.randf())
 	for i in 16: var k := rng.randi() % 6; tall.append({"k": k, "p": Vector3(188.0 + i * 6.4, rng.randf() * 170.0, -24.0 - rng.randf() * 34.0), "s": 0.8 + 0.5 * rng.randf(), "h": H[k], "cut": false, "fall": true, "a": rng.randf_range(-0.7, 0.7), "va": rng.randf_range(-0.12, 0.12)})      # in THE FALL they pass by
-	for q in tall: q["n"] = Vector2.UP; q["off"] = 0.0; q["t"] = -1.0; q["w"] = 0.0
+	for q in tall: q["c"] = Color(rng.randf_range(0.2, 0.75), pow(rng.randf(), 1.6) * 0.8, rng.randf(), rng.randf()); q["n"] = Vector2.UP; q["off"] = 0.0; q["t"] = -1.0; q["w"] = 0.0
 	for k in 6: tower[k] = _mm("tower%d" % k, 2 * tall.size(), m)
 	for i in 3: shard.append(_mm("shard%d" % i, 26, m))
 ## a line through his plane, as it is seen from here, goes through the city too. n towers at most; all = the whole skyline
 func cut_city(p: Vector2, d: Vector2, most: int, all := false) -> int:
 	var L := []; var nrm := Vector2(-d.y, d.x); if nrm.y < 0.0: nrm = -nrm
 	for q in tall:
-		if q.cut or q.has("fall") or absf(q.p.x - eye.x) > 90.0: continue
+		if q.cut or q.has("fall") or q.has("keep") or absf(q.p.x - eye.x) > 70.0 - q.p.z * 0.9: continue
 		var k: float = (eye.z - q.p.z) / maxf(1.0, eye.z); var a := Vector2(eye.x, eye.y) + (p - Vector2(eye.x, eye.y)) * k; var lp: Vector2 = (a - Vector2(q.p.x, q.p.y)) / q.s; var off := nrm.dot(lp); var y_: float = off / nrm.y if absf(nrm.y) > 0.05 else -1.0; var full: float = q.h / q.s
 		if all: if y_ < full * 0.2 or y_ > full * 0.97: off = nrm.dot(Vector2(0, full * (0.62 + 0.2 * rng.randf()))); y_ = 1.0
 		if not all and absf(nrm.y) > 0.3 and (y_ < full * 0.35 or y_ > full * 0.96): continue
@@ -52,8 +56,9 @@ func _towers(dt: float) -> void:
 		if q.has("fall") != fall: continue
 		var P: Vector3 = q.p + Vector3(dx, 0, 0); var b := Basis.IDENTITY
 		if fall: P.y = fposmod(q.p.y + rush_ * (0.42 + 0.2 * sin(q.p.x)), 190.0) - 130.0 + eye.y; b = Basis(Vector3.BACK, q.a + q.va * clock_sea)
-		elif absf(P.x - eye.x) > 95.0: continue
-		var k: int = q.k; var mm: MultiMesh = tower[k]; b = b.scaled(Vector3.ONE * q.s)
+		elif absf(P.x - eye.x) > 40.0 + (eye.z - q.p.z) * 0.80: continue
+		var k: int = q.k; var mm: MultiMesh = tower[k]; mm.set_instance_color(n[k], q.c); if q.cut: mm.set_instance_color(n[k] + 1, q.c)
+		b = b.scaled(Vector3.ONE * q.s)
 		if q.cut: q.t += dt if dx == 0.0 else -dt * 1.15
 		var t: float = q.t - q.w; if dx != 0.0: t = maxf(t, 0.0) if t > -1.8 else -9.0
 		if not q.cut or t < 0.0: mm.set_instance_transform(n[k], Transform3D(b, P)); mm.set_instance_custom_data(n[k], Color(0, 0, 0, 0)); n[k] += 1; continue
@@ -68,9 +73,9 @@ func _towers(dt: float) -> void:
 # ------------------------------------------------------------------ what one stands on
 func _roofs() -> void:
 	var m := rcloth({"lit": 0.8, "scars": 1.0}); cloth_m["roof"] = m
-	for i in s.floors[0].size(): var r: Rect2 = s.floors[0][i].r; var n := body("roof%d" % i, m); n.position = Vector3(r.get_center().x, r.end.y, 0); roof_.append(n)
+	for i in s.floors[0].size(): var r: Rect2 = s.floors[0][i].r; kitm["roof%d" % i] = Real.roof(r.size.x, i + 3); var n := body("roof%d" % i, m); n.position = Vector3(r.get_center().x, r.end.y, 0); roof_.append(n)
 	for i in s.pieces.size():
-		var r: Rect2 = s.pieces[i].r; var L := []; for j in 2: var cm := rcloth({"lit": 0.8, "scars": 1.0}); var n := body("chunk%d" % i, cm); n.position = Vector3(r.get_center().x, r.end.y, 0); L.append([n, cm])
+		var r: Rect2 = s.pieces[i].r; kitm["chunk%d" % i] = Real.piece(r.size.x, i); var L := []; for j in 2: var cm := rcloth({"lit": 0.8, "scars": 1.0}); var n := body("chunk%d" % i, cm); n.position = Vector3(r.get_center().x, r.end.y, 0); L.append([n, cm])
 		chunk_.append({"c": L, "p": Vector2(r.get_center().x, r.end.y), "t": -1.0, "n": Vector2.UP, "off": 0.0, "back": 9.0})
 func split(e: Dictionary) -> void: var q = chunk_[e.i]; var d: Vector2 = e.d; q.n = Vector2(-d.y, d.x); q.off = q.n.dot(e.at - q.p); q.t = 0.0
 func piece_back(i: int) -> void: chunk_[i].t = -1.0; chunk_[i].back = 0.0
@@ -197,7 +202,7 @@ var me_ := Vector2.ZERO
 func fresh() -> void:
 	free_t = -1.0; wave = 999.0; streaks_.clear(); thrown.clear(); slashes.clear(); scars.clear(); if blasts: blasts.clear()
 	pulse = 0.0; weave = 0.0; felled = 0.0; sewn_ = 0.0; hit_at = Vector3(0, 0, 99); moon_cut = 1.0 if s.at >= 1 else 0.0; show_him = true; poster_ = false; deep.fresh(); if him: him.stand = false; him.reset(Vector3(s.him.p.x, s.him.p.y, 0))
-	for q in tall: q.cut = false; q.t = -1.0
+	way_.fresh(); for q in tall: q.cut = false; q.t = -1.0
 	cloth_m.tower.set_shader_parameter("mend", 0.0); var r4: Rect2 = s.floors[0][4].r; roof_[4].position = Vector3(r4.get_center().x, r4.end.y, 0)
 	for q in chunk_: q.t = -1.0; q.back = 9.0
 func tick(dt: float, t: float, aim, held, me: Vector2) -> void:
@@ -209,8 +214,8 @@ func tick(dt: float, t: float, aim, held, me: Vector2) -> void:
 		var v := Vector4.ZERO; var f_ := Vector4.ZERO; if i < scars.size(): var q = scars[i]; var k := maxf(0.0, 1.0 - q[2] / 2.6); if k > 0.0: v = Vector4(q[0].x, q[0].y, q[0].dot(q[1]), k * k); var z := (eye.z + 100.0) / maxf(1.0, eye.z); f_ = Vector4(q[0].x, q[0].y, q[0].dot(q[1] - Vector2(eye.x, eye.y)) * z, k)
 		scar_a[i] = v; far_a[i] = f_
 	cloth_m.roof.set_shader_parameter("scar", scar_a); floor_m.set_shader_parameter("scar", scar_a); for q in chunk_: for c in q.c: c[1].set_shader_parameter("scar", scar_a)
-	deep.tick(dt, eye_now); _towers(dt); _stand(dt); _two(dt); _lines(dt, me, aim, held); if blasts: blasts.much = 0.5 if s.deep.on else 1.0; blasts.tick(dt)
-	var u := clampf((s.clash_t - s.clash_last) / maxf(0.01, s.clash_next - s.clash_last), 0, 1) if s.clash_t >= 0.0 else 0.0; deep.turn_him(him); var there: bool = show_him and s.deep.k != "run"; him.visible = there; if there: him.show_(dt, t, s.him, u, s.whole_)
+	deep.tick(dt, eye_now); _towers(dt); _stand(dt); _two(dt); _lines(dt, me, aim, held); way_.tick(dt); if blasts: blasts.much = 0.5 if s.deep.on else 1.0; blasts.tick(dt)
+	var u := clampf((s.clash_t - s.clash_last) / maxf(0.01, s.clash_next - s.clash_last), 0, 1) if s.clash_t >= 0.0 else 0.0; deep.turn_him(him); var there: bool = show_him and s.deep.k != "run"; him.visible = there; if there: him.show_(dt, t, way_.him(s.him), u, s.whole_)
 	else: him.needle.visible = false; him.two.visible = false; him.wheel.visible = false
 	var fy: float = w.floor_under(me.x, me.y) if s.deep.k != "run" else s.deep.O.y; var up := me.y - fy; foot.visible = fy > -50 and up < 9.0; if foot.visible: foot.position = Vector3(me.x, fy + 0.04, 0.1); var q := clampf((up - 0.6) / 8.0, 0, 1); foot.scale = Vector3.ONE * (1.0 + q * 0.9); foot.material_override.set_shader_parameter("power", 0.5 * (1.0 - q * 0.7))
 	if free_t >= 0.0:
