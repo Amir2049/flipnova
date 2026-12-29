@@ -49,6 +49,13 @@ The owner wants ONE look (2026-12-28): PAINT, richer, everywhere. Read `docs/202
 ## 5.1: CUT HIS ROPES
 Read `docs/2026-12-28-ropes.md`. `sim/stays.gd` = seven ropes on the way (with his three in the hall ten), `view/stays.gd` their picture, `view/guide.gd` = the one sign on the thing itself, `cords/arrow/sign` in `view/hud_plus.gd`. A new hint belongs in `SAY` with a place in `_where`, not at the bottom. The background stays calm: nothing at the height of his head but what he needs. Checks: `-s tests/stays.gd`, `tests/start.gd -- --steps`; `CUT=1` in front of `tests/court.gd` = all seven cut.
 
+## 6.0: THE STOLEN SKY
+The owner (2026-12-28): too much brown, more action, amaze the eye, something other than the boss, a story. Read `docs/2026-12-28-stolen-sky.md`. A chapter of its own and the first thing on the title: `sim/sky.gd`, `view/heaven.gd`, `view/sky_place.gd`; `heaven` in `main.gd` is null on the king's way, `w.sky` null in his world.
+- **No brown anywhere, also not on the old way**: palette in `view/plus.gd` and `view/light.gd`. A new thing takes a role from it. After a change of colour: pictures of both worlds and `tools/pop.py`.
+- The storm is always behind him: nothing may make him wait longer than about 3 s.
+- `Kit.EVERYWHERE` must hold the end of the sky; `tests/seen.gd` checks both worlds.
+- Checks: `-s tests/sky.gd`, `tests/sky_game.gd`, `tests/seen.gd`, `tests/soak.sh`.
+
 ## 4.0: THE LIVING THREAD
 The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
 - `sim/weave.gd` = somebody on the thread (snare, whirl, throw, slam, reel in, own puppet, stitch and draw); only where `wv.on()` (the king's game). Race and bull keep their blows.

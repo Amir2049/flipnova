@@ -29,3 +29,23 @@ Rules of kindness: falling never kills, the whale's tail throws him up again (it
 
 ## Colour
 Night above (indigo), a bright band where he flies (violet, rose, peach), a turquoise sea. Gold = star, cyan = thread, red = danger, black = the storm. No brown anywhere.
+
+## Built (6.0)
+What differs from the plan above: the first six places are longer, gaffs (the king's hooks) hang over the whale too, the cords of the heart are red (danger, readable against the storm), and in the end the whale leaps past the moon.
+
+| what | where |
+|---|---|
+| rules, all numbers | `sim/sky.gd` (`N`, `STARS`, `ISLES`, `HOOKS`, `KNOTS`), hooks in `world.gd`, `player.gd`, `attacks.gd`; the player made of rules `sim/pilot_sky.gd` |
+| the chapter in the game: eye, story, words, sounds, end, title picture | `view/heaven.gd` |
+| the picture | `view/sky_place.gd`; model `tools/blender/sky.py` -> `models/sky.glb`; `shaders/sky_*.gdshader` (cloth = all solid things, far = sky, aurora, storm, the king's shadow; puff = cushions of cloud; sea; line) |
+| light | `SKY_DAY`, `SKY_WAY` in `view/light.gd` |
+| title | the box shows the whale. PLAY = the sky, THE PUPPET KING = the way to him as before (`road` in `view/menu.gd`) |
+| kept | `prefs.far_sky`, `sky`, `sky_lit`, times `sky0`(`c`, `f`) |
+
+**No more brown.** The palette of the old way changed too (`PAL`, `L` in `view/plus.gd`, `DAY` in `view/light.gd`): plum brick, lilac stone, rose wood. Share of brown pixels (hue 8 to 48, not pale, not bright) in ten pictures of the old way and the hall: 8 to 39 % before, 0.3 to 5 % after (what is left is gold in the shade). He still stands off everywhere: dE 46 to 60 on the old way, 44 to 65 in the sky (more than 40 is asked).
+
+**Measured by the pilot, not by people:** clean run 71 to 73 s; unsteady hands (0.15 s late, one press in ten forgotten) home 6 of 6, 87 s on average, 12 to 18 of 28 stars; closed eyes never. Longest time without anything to do 3 s. A frame costs about what it costs on the roofs (34 ms against 40 on this processor, lowest level). Loudness -19.6 LUFS, peak -4.3 dBFS. Not measured: a real phone, the ear, whether it is fun.
+
+**Found on the way:** `Kit.EVERYWHERE` ended at x = 900, the sky goes to 1090: no thread, sparks or tails were drawn over the last 190 m. `tests/seen.gd` now walks the sky as well. The storm's two sheets stood at infinity in the first frames (division by an eye that is not placed yet).
+
+Checks: `-s tests/sky.gd` (54 rules) `[-- fly RUNS LATE SLOPPY EASE | -- blind EASE]`, `XDG_DATA_HOME=$(mktemp -d) … --fixed-fps 60 -s tests/sky_game.gd` (the whole chapter through the real game, menus included), `tests/soak.sh` (three runs in the sky). Pictures: `--sky --from=0..7 [--intro --idle] [--when=star,whole,comet,whale,leap,bolt_hit,knot_cut,free]`; title: `AUTO= bash tools/shots.sh …`.

@@ -927,7 +927,7 @@ func _show(real: float, dt: float, f: float) -> void:
 		if menu.screen == "" and win_t > 1.0 and not after.is_valid():
 			if mode == "win": menu.open("skywin" if heaven else "beastwin", false)
 			elif not online() or match_over(): menu.open("result", false)
-	var loud := 0.0 if paused else 0.4 if mode == "title" else 1.0; sfx.far = -14.0 if mode == "title" else 0.0
+	var loud := 0.0 if paused else 0.4 if mode == "title" else 1.0; sfx.far = -14.0 if mode == "title" else 2.8 if heaven else 0.0
 	sfx.level("gale", maxf(clampf((pl.speed() - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + pl.speed() * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else clampf(absf(pl.line_v) / 22.0, 0.1, 1) * 0.30 * loud if pl.line else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6) + 0.35 * smoothstep(0.5, 0.85, pl.ripe())); sfx.level("place", 0.20, real)
 	# the camera: soft, a little ahead of him, never shaking so much that he cannot be read
 	if mode != "title" and not paused: lead = lerpf(lead, clampf(pl.v.x * 0.24, -5.5, 5.5) + pl.face * 1.3, 1 - exp(-real * 3.2))      # looking ahead goes softer than following: a short step back does not swing the whole town

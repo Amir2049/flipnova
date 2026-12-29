@@ -112,3 +112,6 @@ What those here decided for CINEMATIC and PAINT+: `threadbreak/docs/2026-12-27-p
 ## THREADBREAK 4.0 (2026-12-27): two copied
 - `godot-animation`, `input-systems` from gamedev-skills/awesome-gamedev-agent-skills @ 47ad654 (Apache-2.0), read in full, markdown only, scripts and assets left out. The first: one owner of the pose, blends that keep the speed of the body, the blow's own clock. The second: hold and tap apart, a press remembered for a moment, words of the buttons by what they do now.
 - What the others decided: `threadbreak/docs/2026-12-27-living-thread.md` and its commit messages.
+
+## THREADBREAK 6.0 (2026-12-29): looked for new ones, no skill copied
+Searched for skills on spectacle, story and visual effects for games; what was found was either already covered by the ones here or its repository was not allowed, so none was read or copied. Called: `game-trend-skills:brainstorming-game-ideas` (three ideas weighed, one chosen), `game-ui-ux`, `audio-design`. What they and the others decided: `threadbreak/docs/2026-12-28-stolen-sky.md`.

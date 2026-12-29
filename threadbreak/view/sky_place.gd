@@ -69,7 +69,7 @@ func _air() -> void:
 	for i in 2:
 		var m := ShaderMaterial.new(); m.shader = SEA_; m.set_shader_parameter("grain", grain); m.set_shader_parameter("strokes", STROKES); m.set_shader_parameter("cloud", float(i)); m.render_priority = -60; var n := MeshInstance3D.new(); n.mesh = pm; n.material_override = m; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.extra_cull_margin = 40.0; add_child(n)
 		if i == 0: sea = n; sea_m = m
-		else: top_sea = n; top_m = m
+		else: top_sea = n; top_m = m; m.set_shader_parameter("cool", 0.8)
 	puff_m = ShaderMaterial.new(); puff_m.shader = PUFF; puff_m.set_shader_parameter("grain", grain); puff_m.set_shader_parameter("strokes", STROKES); puff_m.render_priority = -50; mats.append(puff_m)
 	var L := {}; var x := -90.0
 	while x < 1120.0:
