@@ -3,7 +3,7 @@ shader_type spatial;
 // wake_a, wake_b, wave: how awake it is. Every constellation he gives back sends a ring of colour over the whole of it. theft: the king's threads pull the stars out, one after the other
 render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
 #include "res://shaders/paint.gdshaderinc"
-uniform vec2 eye = vec2(0.0); uniform float look = 0.0; uniform float clock = 0.0; uniform float wake_a = 0.5; uniform float wake_b = 0.5; uniform float wave = 999.0; uniform vec2 wave_at = vec2(0.0); uniform float theft = 0.0; uniform float free_ = 0.0; uniform float horizon = -16.0; uniform vec2 moon = vec2(46.0, 20.0); uniform float aurora = 1.0; uniform float cheap = 0.0; uniform float chase = 0.0; uniform float edge = -90.0; uniform float flash = 0.0;
+uniform vec2 eye = vec2(0.0); uniform float look = 0.0; uniform float clock = 0.0; uniform float wake_a = 0.5; uniform float wake_b = 0.5; uniform float wave = 999.0; uniform vec2 wave_at = vec2(0.0); uniform float theft = 0.0; uniform float free_ = 0.0; uniform float horizon = -16.0; uniform vec2 moon = vec2(46.0, 20.0); uniform float aurora = 1.0; uniform float cheap = 0.0; uniform float chase = 0.0; uniform float edge = -90.0; uniform float flash = 0.0; uniform float war = 0.0;
 uniform vec3 high : source_color; uniform vec3 mid : source_color; uniform vec3 low_ : source_color; uniform vec3 near : source_color; uniform vec3 far : source_color; uniform vec3 disc : source_color; uniform vec3 lamp : source_color;
 varying vec2 p;
 void vertex() { p = VERTEX.xy; }
@@ -33,6 +33,10 @@ void fragment() {
 		vec3 top = mix(mix(disc, low_, 0.35 + 0.2 * i), vec3(1.0), 0.10); vec3 deep = mix(mix(mid, far, 0.20 + 0.28 * i), near, 0.18 * i); float u = h / (9.0 - i) + br * 0.30 + (g.b - 0.5) * 0.35; vec3 l = mix(top, deep, smoothstep(0.0, 0.95, u)); l = mix(l, low_, smoothstep(6.0, 17.0, h) * 0.55); l += disc * 0.28 * exp(-r * 0.045) * exp(-h * 0.3);
 		float hem = smoothstep(0.42, 0.20, abs(h - 1.0)) * step(0.35, fract((x + h) * 0.42)); l = mix(l, lamp, hem * 0.75); c = mix(c, l, smoothstep(-0.35, 0.35, h)); }
 	c = mix(c, mix(low_, disc, 0.35), 0.60 * exp(-abs(y) * 0.16));
+	// 7.0: a battle behind the horizon. A band of fire that breathes, smoke above it, guns that flash in the clouds
+	if (war > 0.0) { float b = texture(grain, vec2(p.x * 0.006 + eye.x * 0.0005, clock * 0.018)).g; float glow = exp(-max(y - 1.0, 0.0) * 0.105) * (0.35 + 0.95 * smoothstep(0.35, 0.70, b)) * (0.85 + 0.15 * sin(clock * 3.0 + p.x * 0.1)); c += vec3(1.05, 0.30, 0.14) * glow * 0.85 * war;
+		vec3 sm = texture(grain, vec2(p.x * 0.0046 + eye.x * 0.0008 - clock * 0.004, y * 0.017 - clock * 0.010)).rgb; float k = smoothstep(0.50, 0.68, sm.r * 0.6 + sm.b * 0.4 + br * 0.06) * smoothstep(2.0, 12.0, y) * smoothstep(50.0, 22.0, y); c = mix(c, mix(high * 0.8, near * 0.7, st.r) + vec3(0.50, 0.12, 0.10) * smoothstep(16.0, 2.0, y) * 0.6, k * 0.62 * war);
+		for (int i = 0; i < 3; i++) { float n = float(i); float t = clock * (0.55 + 0.17 * n) + n * 0.37; float id = floor(t); vec2 at = vec2(h2(vec2(id, n)) * 150.0 - 75.0, horizon + 3.0 + 20.0 * h2(vec2(n, id + 4.0))); float f = fract(t); c += vec3(1.0, 0.55, 0.32) * exp(-length((p - at) * vec2(0.8, 1.2)) * 0.13) * exp(-f * 9.0) * (0.5 + 0.7 * st.g) * war; } }
 	// awake or not: where the ring has not been yet the night is only ink
 	float w = length(p - wave_at) + br * 9.0; float in_ = smoothstep(wave + 2.0, wave - 9.0, w); float wake = mix(wake_a, wake_b, in_); float lum = dot(c, vec3(0.25, 0.60, 0.15)); vec3 ink = mix(vec3(0.020, 0.025, 0.16), vec3(0.34, 0.38, 1.0), clamp(lum * 0.80, 0.0, 1.0)); c = mix(ink, c, wake); float ring = smoothstep(9.0, 0.0, abs(w - wave)) * step(wave, 260.0); c += mix(disc, lamp, 0.6) * ring * 0.38 * (0.7 + 0.6 * st.g);
 	// what hunts him stands over the whole left of the sky: black cloth that boils, torn to threads at its edge, with fire in it

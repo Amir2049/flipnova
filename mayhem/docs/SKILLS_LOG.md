@@ -115,3 +115,9 @@ What those here decided for CINEMATIC and PAINT+: `threadbreak/docs/2026-12-27-p
 
 ## THREADBREAK 6.0 (2026-12-29): looked for new ones, no skill copied
 Searched for skills on spectacle, story and visual effects for games; what was found was either already covered by the ones here or its repository was not allowed, so none was read or copied. Called: `game-trend-skills:brainstorming-game-ideas` (three ideas weighed, one chosen), `game-ui-ux`, `audio-design`. What they and the others decided: `threadbreak/docs/2026-12-28-stolen-sky.md`.
+
+## THREADBREAK 7.0 (2026-12-29): one copied, one only read
+- `vfx-craft` = `references/craft.md` of HoangLong256/spritefx @ e5867cc (MIT), one markdown file, read in full; the tool itself was not copied and never run. What it decided: a blast is a dark moment, a white one, bubbles hottest in the middle, fire that goes fast and smoke that stays; the first shock ring was too thick and too bright (its anti-pattern "a rim as light as the core").
+- edemaistre/godot-expert-skills @ 3f3d5be was read and **not copied** (no licence): effects as separate layers, few copies of one sound at a time, film shots as cuts on a timeline.
+- `performance-optimization` (first-use hitch) found that every ring of light drawn by a blow was built new and stopped the picture for about 0.1 s without a shader cache; so it had been since the first version. `design:accessibility-review`: red never means "wait" by colour alone (thorns out, a word), no more than three white flashes a second, FLASHES OFF takes the white away.
+- What the others decided: `threadbreak/docs/2026-12-29-burn-his-fleet.md`.

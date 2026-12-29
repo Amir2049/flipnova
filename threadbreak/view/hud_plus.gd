@@ -159,6 +159,32 @@ func _stars(s: Vector2, u: float) -> void:
 		for i in Q.size() - 1: to.draw_line(Q[i], Q[i + 1], Color("FFC64A") if L[i].lit and L[i + 1].lit else Color(0.62, 0.66, 1.0, 0.22), (3.0 if full else 1.8) * u, true)
 		for i in Q.size(): var on: bool = L[i].lit; to.draw_circle(Q[i], (6.0 if on else 3.6) * u, Color("FFF3D0") if on else Color(0.62, 0.68, 1.0, 0.65)); if on: to.draw_arc(Q[i], 7.0 * u, 0, TAU, 14, Color("FFB030"), 2 * u, true)
 	if h.m.clock < 8.0: ink(small, Vector2(s.x / 2, 100 * u) + Vector2(1.5, 2) * u, "LIGHT THE STARS", 28 * u, Color("14124A")); ink(small, Vector2(s.x / 2, 100 * u), "LIGHT THE STARS", 28 * u, PALE)
+func goal(s: Vector2, u: float) -> void:
+	if h.m.heaven.KEY == "fleet": fleet(s, u)
+	else: stars(s, u)
+## BURN HIS FLEET: his five ships; the one he is on shines and shows how many guns it has left, what has sunk is broken in two. Beside it how many blows without a break, and how long it still counts
+func fleet(s: Vector2, u: float) -> void:
+	var k = h.m.w.sky; var at := -1; var o = k.here(h.m.pl.p.x); if o: at = o.i
+	var guns: int = k.guns_left(o) if o else 0; put(_fleet, [s, u], [k.ships.map(func(q): return q.gone), at, guns, o != null and o.open, h.m.clock < 8.0, Time.get_ticks_msec() / 90 if o and o.open else 0]); if k.chain > 1: _chain(s, u, k)
+func _hull(c: Vector2, u: float, a := 0.0, part := 0) -> PackedVector2Array:
+	var P := PackedVector2Array(); var L := [Vector2(-27, -3), Vector2(27, -5), Vector2(20, 9), Vector2(-17, 9)] if part == 0 else [Vector2(-27, -3), Vector2(-3, -3), Vector2(-7, 9), Vector2(-17, 9)] if part == 1 else [Vector2(2, -4), Vector2(27, -5), Vector2(20, 9), Vector2(-3, 9)]
+	for q in L: P.append(c + (q as Vector2).rotated(a) * u)
+	return P
+func _fleet(s: Vector2, u: float) -> void:
+	var k = h.m.w.sky; var step := 76 * u; var x0 := s.x / 2 - step * 2.0; var y := 44 * u; var r := Rect2(x0 - 48 * u, 10 * u, step * 4 + 96 * u, 64 * u); to.draw_colored_polygon(_cut(r, 14 * u, Vector2(0, 4) * u), Color(0.02, 0.02, 0.12, 0.4)); var B := _cut(r, 14 * u, Vector2.ZERO); to.draw_colored_polygon(B, Color("1B1A6A", 0.90)); B.append(B[0]); to.draw_polyline(B, Color("FFC64A"), 3 * u, true)
+	var o = k.here(h.m.pl.p.x)
+	for i in 5:
+		var q = k.ships[i]; var c := Vector2(x0 + i * step, y); var on: bool = o == q
+		if q.gone: to.draw_colored_polygon(_hull(c + Vector2(-2, 5) * u, u, 0.45, 1), Color("FF8A34")); to.draw_colored_polygon(_hull(c + Vector2(3, 5) * u, u, -0.45, 2), Color("FF8A34")); continue
+		var col := Color("FFF3D0") if on else Color(0.62, 0.66, 1.0, 0.62); to.draw_colored_polygon(_hull(c, u), col); to.draw_line(c + Vector2(0, -4) * u, c + Vector2(0, -24) * u, col, 2.5 * u); for z in [-1, 1]: to.draw_colored_polygon(PackedVector2Array([c + Vector2(3 * z, -23) * u, c + Vector2(17 * z, -9) * u, c + Vector2(3 * z, -7) * u]), col)
+	if o and not o.gone and o.i != 2 and h.m.clock >= 8.0:
+		var c := Vector2(x0 + o.i * step, 92 * u); if o.open: var b := 1.0 + 0.2 * sin(Time.get_ticks_msec() * 0.012); to.draw_circle(c + Vector2(-5, -2) * u * b, 7 * u * b, Color("FF4A5E")); to.draw_circle(c + Vector2(5, -2) * u * b, 7 * u * b, Color("FF4A5E")); to.draw_colored_polygon(PackedVector2Array([c + Vector2(-12, 1) * u * b, c + Vector2(12, 1) * u * b, c + Vector2(0, 15) * u * b]), Color("FF4A5E"))
+		else: var n: int = o.guns.size(); for i in n: var q := c + Vector2((i - (n - 1) / 2.0) * 21, 0) * u; to.draw_circle(q, 7.5 * u, Color("14124A")); to.draw_circle(q, 5.5 * u, Color("FFC64A") if o.guns[i].on else Color(0.62, 0.66, 1.0, 0.25))
+	if h.m.clock < 8.0: ink(small, Vector2(s.x / 2, 100 * u) + Vector2(1.5, 2) * u, "SINK HIS 5 SHIPS", 28 * u, Color("14124A")); ink(small, Vector2(s.x / 2, 100 * u), "SINK HIS 5 SHIPS", 28 * u, PALE)
+func _chain(s: Vector2, u: float, k) -> void:      # written anew every frame: it is one word and one line
+	var W = h.m.heaven; var pop := exp(-W.chain_pop * 11.0); var gold: bool = W.last_gold < 0.7; var c := Vector2(s.x - 128 * u - h.inset.y, 156 * u); var z := (62.0 + 26.0 * pop + minf(k.chain, 40) * 0.5) * u; var col := GOLD if gold else PALE; var t := "x%d" % k.chain
+	ink(h.bebas, c + Vector2(3, 4) * u, t, z, Color("14124A")); ink(h.bebas, c, t, z, col); var left := clampf(1.0 - k.chain_t / k.M.chain, 0, 1); h.draw_line(c + Vector2(-52, 20) * u, c + Vector2(52, 20) * u, Color("14124A", 0.7), 9 * u); h.draw_line(c + Vector2(-50, 20) * u, c + Vector2(-50 + 100 * left, 20) * u, Color("FF4A5E") if left < 0.3 else col, 5 * u)
+	if gold: var a: float = 1.0 - W.last_gold / 0.7; ink(small, c + Vector2(1.5, 52) * u, "GOLD", 30 * u, Color("14124A", a)); ink(small, c + Vector2(0, 50) * u, "GOLD", 30 * u, Color(GOLD, a))
 ## where the next one is
 func arrow(s: Vector2, u: float, side: float, far: float) -> void:
 	var c := Vector2(s.x - (62 * u + h.inset.y) if side > 0 else 62 * u + h.inset.x, s.y * 0.36); var n := sin(Time.get_ticks_msec() * 0.006) * 5 * u * side; var r := Rect2(c - Vector2(46, 26) * u, Vector2(92, 52) * u)
@@ -171,6 +197,7 @@ func sign(s: Vector2, u: float, at: Vector2, k: String, say: String, a: float, g
 	c.x = clampf(c.x, half + 14 * u, s.x - half - 14 * u); c.y = clampf(c.y, (150 if m.heaven and m.clock < 8.0 else 128) * u, s.y - 150 * u); if h.touch and c.x + half > h.btn.hit.c.x - h.btn.hit.r - 20 * u and c.y > h.btn.dash.c.y - h.btn.dash.r - 50 * u: c.y = h.btn.dash.c.y - h.btn.dash.r - 50 * u      # never under his thumb
 	var col := GOLD if not go else Color("8DF58A"); var tail := (at - c).limit_length(60 * u); var body := _cut(Rect2(c - Vector2(half, 32 * u), Vector2(half * 2, 64 * u)), 12 * u, Vector2.ZERO)
 	h.draw_colored_polygon(PackedVector2Array([c + Vector2(-13 * u, 26 * u), c + Vector2(13 * u, 26 * u), c + Vector2(tail.x * 0.5, maxf(44 * u, tail.y))]), Color(col, a)); h.draw_colored_polygon(body, Color(PLUM, 0.96 * a)); body.append(body[0]); h.draw_polyline(body, Color(col, a), 4 * u, true)
+	if k == "": ink(small, c + Vector2(0, fs * 0.34), say, fs, Color(PALE, a)); return      # nothing to press: only the word
 	var b := c + Vector2(-half + r + 9 * u, 0); h.draw_circle(b, r, Color(col, a)); h.draw_circle(b, r - 4 * u, Color(INK, a)); if h.touch: h._icon(k, b, r * 0.52, Color(1, 1, 1, a), u * 0.62)
 	if not h.touch: var t: String = h.PADS[k] if m.pad else "D" if k == "move" else m.prefs.name_of(k); var z := 30 * u; z *= minf(1.0, r * 1.6 / wide(small, t, z)); ink(small, b + Vector2(0, z * 0.34), t, z, Color(1, 1, 1, a))
 	ink(small, c + Vector2(r + 3 * u, fs * 0.34), say, fs, Color(PALE if not go else Color("D6FFD2"), a))

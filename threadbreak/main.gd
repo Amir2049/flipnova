@@ -34,7 +34,7 @@ const Art := preload("res://view/art.gd"); var art = null      # a drawn look, t
 var RACE := false
 ## THE STAMPEDE, the boss until 2.1, is set aside at the owner's wish (2026-12-27): --stampede, ?stampede=1. Code and tests stay
 var STAMPEDE := false; var court = null
-const Heaven := preload("res://view/heaven.gd"); var heaven = null      # 6.0: THE STOLEN SKY, a chapter of its own (sim/sky.gd, view/heaven.gd)
+const Heaven := preload("res://view/heaven.gd"); const War := preload("res://view/war.gd"); var heaven = null      # 6.0: THE STOLEN SKY, a chapter of its own (sim/sky.gd, view/heaven.gd)
 const LOOKS := ["AUTO", "LOW", "MEDIUM", "HIGH", "ULTRA"]      # what the picture costs; AUTO follows the device
 var bar_was := ""; var walk_j := false; var intro := 0.0; var lead := 0.0; var back_t := 0.0; var clack_t := 0.0; var watch; var lost := ""; var from := 0; var mag := 1.0; var final_t := 0.0; var fling_t := 0.0; var drip_t := 0.0; var steam_t := 0.0; var skid := 0.0; var frame_ms := []; var perf_ev := []; var perf := 0; var perf_at := 0
 const Ghosts := preload("res://view/ghosts.gd"); const Hero := preload("res://view/hero.gd"); const Living := preload("res://view/living.gd")
@@ -74,7 +74,8 @@ func _ready() -> void:
 	if OS.has_feature("web"): web = str(JavaScriptBridge.eval("(new URLSearchParams(location.search).get('room')||'')+','+(new URLSearchParams(location.search).get('net')||'')", true)); if only_net == "": only_net = web.get_slice(",", 1)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('bot')||''", true)) != "": test_bot = true
 	if _arg("--soak=", "") != "": soak_ = RandomNumberGenerator.new(); soak_.seed = int(_arg("--soak=", "1"))
-	if auto and args.has("--sky"): stage_sky(); from = int(_arg("--from=", "0")); begin_sky()
+	if auto and args.has("--fleet"): chapter = "fleet"; stage_sky("fleet"); from = int(_arg("--from=", "0")); begin_sky()
+	elif auto and args.has("--sky"): stage_sky(); from = int(_arg("--from=", "0")); begin_sky()
 	elif auto and args.has("--boss"): stage_beast(); from = int(_arg("--from=", str(w.hall()))); begin_beast()
 	elif auto and args.has("--way"): stage_beast(); from = int(_arg("--from=", "0")); begin_beast()
 	elif auto: stage_race(int(_arg("--track=", "-1")), _arg("--level=", "normal"), false); mode = "play"
@@ -116,15 +117,18 @@ func stage_beast() -> void:
 	var dress_: String = _arg("--art=", "iron" if STAMPEDE else wear); weaver.root.scale = Vector3.ONE * (1.12 if dress_ == "iron" else 1.36) if weaver is Weaver else Vector3.ONE * (1.34 if dress_ == "iron" else 1.48)
 	if dress_ != "iron": art = Art.new(); add_child(art); art.setup(dress_, place, cam, w)
 	_ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
-func stage_sky() -> void:
-	_clear(); kind = "sky"; court = null; w = World.new(); w.build_sky(); pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = Heaven.new()
-	place = Heaven.Place_.new(); add_child(place); place.build(w); _marks(); place.marks = marks; _soft(); rival.visible = false; yarn2.visible = false; weaver.root.scale = Vector3.ONE * (1.36 if weaver is Weaver else 1.48); weaver.crown(0)
+func stage_sky(what := "sky") -> void:
+	_clear(); kind = what; court = null; w = World.new(); if what == "fleet": w.build_fleet()
+	else: w.build_sky()
+	pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = War.new() if what == "fleet" else Heaven.new(); sfx.base = -3.0 if what == "fleet" else 0.0
+	place = heaven.new_place(); add_child(place); place.build(w); _marks(); place.marks = marks; _soft(); rival.visible = false; yarn2.visible = false; weaver.root.scale = Vector3.ONE * (1.36 if weaver is Weaver else 1.48); weaver.crown(0)
 	art = Art.new(); add_child(art); art.setup("paint+", place, cam, w); heaven.setup(self); _ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
-func sky_now(at := 0) -> void: from = at; leave_room(); menu.close(); fade(_sky_again)
+var chapter := "sky"      # which of the two is wanted: sky (6.0) or fleet (7.0)
+func sky_now(at := 0, what := "") -> void: from = at; chapter = what if what != "" else kind if heaven else "sky"; leave_room(); menu.close(); fade(_sky_again)
 func _sky_again() -> void:
-	if kind != "sky": stage_sky()
+	if kind != chapter: stage_sky(chapter)
 	begin_sky()
-func begin_sky() -> void: mode = "play"; _place_sky(from); sfx.start(); intro = Heaven.INTRO if from == 0 and (not auto or args.has("--intro")) else 0.0; if intro > 0: cp = _open()
+func begin_sky() -> void: mode = "play"; _place_sky(from); sfx.start(); intro = heaven.INTRO if from == 0 and (not auto or args.has("--intro")) else 0.0; if intro > 0: cp = _open()
 func _place_sky(at: int) -> void:
 	clock = 0; pl.deaths = 0; pl.falls = 0; pl.sad = {}; intro = 0.0; lead = 0.0; pl.check = at; chain = 0; seen = {}; used = {}; hurts = 0; tally.clear(); eased = pl.numb; lost = ""; stop = 0; slow = 1.0; mag = 1.0; arena_k = 0; step_pop = {}; steps_t = 0.0; run_t = 0.0; guide.calm = 1.0; _ease_on(); marks.clear()
 	if art and art.cine: art.cine.fresh()
@@ -146,7 +150,8 @@ func attract() -> void:
 	if RACE: stage_race(Tracks.KIND[randi() % Tracks.KIND.size()], "hard", false); demo = Runner.new(); demo.setup(w, pl, 9, 0.05, 0.0, 0.8); race.t = 0.0
 	else:
 		if not STAMPEDE and wear != "iron" and not args.has("--off=sky"):      # since 6.0 the box shows the sky: he rides the whale
-			if kind != "sky": stage_sky()
+			var top := "sky" if args.has("--off=fleet") else "fleet"      # since 7.0 the box shows the fleet
+			if kind != top: stage_sky(top)
 			_place_sky(0); heaven.poster(); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
 			return
 		if kind != "beast": stage_beast()
@@ -160,7 +165,7 @@ func pick() -> int:
 	if bag.is_empty(): bag = (Tracks.KIND if round_ == 0 else Tracks.ALL).duplicate(); bag.shuffle()
 	return bag.pop_back()
 func _round(track: int, lv: String) -> void: stage_race(track, lv, false); mode = "play"; sfx.start()
-func _race_of() -> String: return race_of("sky", 0, soft) if heaven else race_of("long" if from == 0 else "hall", boss.grade, soft)
+func _race_of() -> String: return race_of(kind, 0, soft) if heaven else race_of("long" if from == 0 else "hall", boss.grade, soft)
 static func race_of(place_: String, grade: int, ease_: int) -> String: return place_ + str(grade) + ["c", "", "f"][ease_]      # each of the three has its own times
 func _ease_on() -> void: var own: bool = court != null or heaven != null; w.ease = clampi(prefs.ease, 0, 2) if own else 1; soft = w.ease; pl.most = MOST[w.ease] if own else T.HEARTS
 ## changed in the middle of it: from now on; the time counts for the gentler one
@@ -418,7 +423,7 @@ func _step_sky() -> void:
 	pl.tick(_buttons() if mode == "play" else _nothing(), T.DT); w.tick(T.DT); var ev := w.events; w.events = []; for e in ev: _event(e)
 	if mode != "play": return
 	if not pl.dead and intro <= 0: clock += T.DT
-	for k in w.checks.size(): if k > pl.check and pl.p.x > w.checks[k].x and (pl.ground or k == 5) and (k != 5 or w.sky.whale.dived): pl.check = k; prefs.far_sky = maxi(prefs.far_sky, k); prefs.write(); lost = ""
+	for k in w.checks.size(): if k > pl.check and heaven.can_reach(k): pl.check = k; heaven.reach(k); prefs.write(); lost = ""
 	if pl.dead and pl.dead_t > T.RETRY: _again()
 	_first_steps(); hint = heaven.hint() if intro <= 0 else ""; guide.look(T.DT)
 const NEW := ["cart", "relay", "wrist", "rail", "shield", "drum"]      # what came with 3.3: said to those who have beaten him before, too
@@ -942,13 +947,14 @@ func _show(real: float, dt: float, f: float) -> void:
 		var n := 8 - warm_n; var hx: float = w.ARENA.position.x + 24; var c := Vector2(hx, 10) if kind == "beast" else pl.p; if kind == "beast": cam.position = Vector3([hx, -560, hx + 18, 60, -150, 165, 262, 395][clampi(n, 0, 7)], [12, -34, 12, -48, -56, 10, 11, 14][clampi(n, 0, 7)], 34)
 		if kind == "beast": c = Vector2(cam.position.x, cam.position.y - 2.0)      # and lit once by a blow: a lamp that goes on needs its own programs for all that stands around it
 		bits.sparks(c, Vector2.UP, 3, 4); bits.dust(c, 2, 2, 1); bits.bits(c, 2, 3); bits.ring(c, 2); bits.flash(c, 2); marks.blink_t = 0.0; marks.light(c, Color.WHITE, 0.5); marks.blink.visible = true; marks.blink.light_energy = 0.5; marks.blink.omni_range = 90.0; marks.debris(c, 1, 3)
-		if heaven: c = heaven.behind(n)
+		if heaven: c = heaven.behind(n); bits.arc(c, Vector2.RIGHT, 2.0, Color.WHITE); bits.ring(c, 2); marks.blink.position = Vector3(c.x, c.y, 2.0); marks.blink.visible = n % 3 != 1; marks.blink.light_energy = 0.5      # with the lamp and without it: two programs
 		if kind != "race" and warm_n == 1: marks.clear()
 		if kind != "race": _all_out()
 	if zoom > 0: cam.position = Vector3(boss.x, boss.y + 2.4, zoom) if look == "beast" else Vector3(at.x, at.y + 0.2, zoom)
+	if heaven: heaven.film(cam, real)
 
 ## behind the curtain everybody comes out once: a body that is drawn for the first time while he plays stops the picture (the king 0.8 s, a puppet 0.5 s on this processor)
-var _out := []
+var _out := []; var _one := []
 func _all_out() -> void:
 	var at := cam.position
 	for r in [place if heaven else null, beast, pups, wrists, signs, back_, ghosts, weaver, living, cords, thread, marks, bits, works, art.cine if art else null]:
@@ -959,7 +965,11 @@ func _all_out() -> void:
 			if n.mesh is ImmediateMesh and n.mesh.get_surface_count() == 0: n.mesh.surface_end()
 		for n in r.find_children("*", "Node3D", true, false): if not n.visible: _out.append(n); n.visible = true
 	if art and art.cine and art.cine.has_method("first"): art.cine.first(Vector3(at.x, at.y, -20))
-	if heaven: weaver.position = Vector3(at.x + 2.0, at.y - 3.0, 0); return
+	if heaven:
+		weaver.position = Vector3(at.x + 2.0, at.y - 3.0, 0)
+		for n in find_children("*", "MultiMeshInstance3D", true, false):      # a crowd of which nobody is there yet is not drawn: one of each comes out
+			var mm: MultiMesh = n.multimesh; if mm.visible_instance_count == 0 and mm.instance_count > 0: mm.set_instance_transform(0, Transform3D(Basis.IDENTITY, Vector3(at.x + 1.0, at.y, -6) - n.global_position)); mm.visible_instance_count = 1; _one.append(mm)
+		return
 	if court and beast.chest: beast.position = Vector3(at.x - beast.chest.position.x, at.y - 3.0 - beast.chest.position.y, 0)
 	weaver.position = Vector3(at.x + 2.0, at.y - 3.0, 0)
 	if art and art.cine and art.cine.get("ropes"): art.cine.ropes.position = Vector3(at.x - 4.0 - w.stays.list[0].x, at.y - 6.0 - w.stays.list[0].y0, 0)
@@ -967,7 +977,8 @@ func _all_out() -> void:
 func _all_back() -> void:
 	if art and art.cine and art.cine.get("ropes"): art.cine.ropes.position = Vector3.ZERO
 	for n in _out: if is_instance_valid(n): n.visible = false
-	marks.blink.omni_range = 11.0; _out.clear(); if beast and court: beast.position = Vector3.ZERO
+	for mm in _one: mm.visible_instance_count = 0
+	_one.clear(); marks.blink.omni_range = 11.0; _out.clear(); if beast and court: beast.position = Vector3.ZERO
 	if pups: pups.position = Vector3.ZERO
 ## what the picture costs, from all to little: [points, soft light, smoothing of edges, shadow map (0 = none)]
 const COST := [[1.0, true, Viewport.MSAA_4X, 4096], [1.0, true, Viewport.MSAA_2X, 2048], [0.8, true, Viewport.MSAA_2X, 2048], [0.75, false, Viewport.MSAA_DISABLED, 1024], [0.6, false, Viewport.MSAA_DISABLED, 1024], [0.55, false, Viewport.MSAA_DISABLED, 0]]

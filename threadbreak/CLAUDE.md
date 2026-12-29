@@ -56,6 +56,14 @@ The owner (2026-12-28): too much brown, more action, amaze the eye, something ot
 - `Kit.EVERYWHERE` must hold the end of the sky; `tests/seen.gd` checks both worlds.
 - Checks: `-s tests/sky.gd`, `tests/sky_game.gd`, `tests/seen.gd`, `tests/soak.sh`.
 
+## 7.0: BURN HIS FLEET
+The owner (2026-12-29): 6.0 was no action, nothing to be proud of; action from another world, sound, feel, film shots, another level. Read `docs/2026-12-29-burn-his-fleet.md`. Now the first thing on the title, THE STOLEN SKY and THE KING under it.
+- Rules `sim/fleet.gd` (extends `sky.gd`; `M` = numbers, FLASH STRIKE = HIT with somebody in reach), its scripted player `sim/pilot_fleet.gd`; picture `view/war.gd` (extends `heaven.gd`: film shots, words, eye), `view/war_place.gd` (extends `sky_place.gd`), `view/blasts.gd` + `shaders/blast.gdshader` (every explosion, two draw calls), crowd `shaders/doll.gdshader`, models `tools/blender/fleet.py`.
+- A blast is drawn behind and under him, never on him. In a film shot `heaven.filming()` is true: bars, no buttons' words; at most about a third of the time.
+- **Nothing that a blow draws may be built new** (mesh, material): keep it and use it again (`spare`, `arc_m` in `view/bits.gd`). Measure with `MESA_SHADER_CACHE_DISABLE=true` and `--perf`: "slow frames" must not follow the strikes.
+- Sounds of the chapter are 3 dB lower as a whole (`sfx.base`), three of a kind at most: run `tools/loud.sh` after a new one.
+- Checks: `-s tests/fleet.gd` (58), `-- fly RUNS LATE SLOPPY EASE`, `-- blind EASE` (no blind loop may get home), `tests/fleet_game.gd` (the whole game), `tests/seen.gd`, `tests/soak.sh`. Pictures: `--fleet [--intro] [--from=1..5] [--when=thru,sunk,great,hold,free]`.
+
 ## 4.0: THE LIVING THREAD
 The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
 - `sim/weave.gd` = somebody on the thread (snare, whirl, throw, slam, reel in, own puppet, stitch and draw); only where `wv.on()` (the king's game). Race and bull keep their blows.

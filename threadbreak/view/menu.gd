@@ -27,6 +27,7 @@ func tell(s: String) -> void: note = s; note_t = 3.5
 # ------------------------------------------------------------------ what hangs where
 const HOW := ["6 KNOTS. HE TAKES HIS TIME", "4 KNOTS. AS IT IS MEANT", "3 KNOTS. TWO AT ONCE"]
 const SKY := ["THE LAST ROOF", "THE FIRST ISLE", "THE SECOND ISLE", "THE THIRD ISLE", "BEFORE THE WHALE", "ON THE WHALE", "THE HIGH ISLE", "THE HEART"]      # places in the sky, sim/sky.gd checks
+const SHIPS := ["THE WHALE", "THE NEEDLE", "THE SCISSORS", "THE BURNING ONE", "THE TOWER", "THE CROWN"]      # places among his ships, sim/fleet.gd checks
 const WHERE := ["THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE LEDGE", "THE TRAIN", "THE TRAIN", "THE YARD", "THE WHEELS", "THE FURNACE", "THE GATE", "BACKSTAGE", "THE PUPPETS", "THE PAINTED SEA", "THE ROPES", "THE WINCH", "THE TRAPDOOR", "THE SILENCE", "THE KING"]
 func _put(id: String, label: String, r: Rect2, o := {}) -> void: var d := {"id": id, "label": label, "r": r, "sub": "", "hero": false, "kind": "tag", "size": 40.0, "rope": 22.0}; d.merge(o, true); items.append(d)
 func _col(l: Array, y: float, w := 420.0, h := 74.0, gap := 18.0) -> void:
@@ -41,6 +42,11 @@ func _lay() -> void:
 				var first: bool = not P.lesson
 				_put("solo" if first else "friend", "RACE" if first else "RACE A FRIEND", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 62.0, "rope": 760.0}); y += 122 * u
 				_put("friend" if first else "solo", "WITH A FRIEND" if first else "RACE A BOT", Rect2(cx - 250 * u, y, 240 * u, 70 * u), {"size": 34.0}); _put("beast", "THE BEAST", Rect2(cx + 10 * u, y, 240 * u, 70 * u), {"size": 34.0})
+			elif m.heaven and m.heaven.KEY == "fleet":      # one button: the newest. Under it the two chapters of before
+				cx = _mid(); var on: bool = P.far_fleet >= 1; _put("fleet_on" if on else "fleet", "GO ON" if on else "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0 if not on else 54.0, "rope": 760.0, "sub": SHIPS[P.far_fleet] if on else "BEST CHAIN x%d" % P.fleet_chain if P.fleet_chain else ""}); y += 118 * u
+				if on: _put("fleet", "FROM THE START", Rect2(cx - 215 * u, y, 430 * u, 58 * u), {"size": 28.0}); y += 74 * u
+				_put("skies", "THE STOLEN SKY", Rect2(cx - 215 * u, y, 210 * u, 66 * u), {"size": 26.0}); _put("road", "THE KING", Rect2(cx + 5 * u, y, 210 * u, 66 * u), {"size": 28.0})
+				if P.ease >= 0: _put("ease", "HOW HARD", Rect2(cx - 150 * u, y + 82 * u, 300 * u, 52 * u), {"size": 25.0, "sub": m.EASE[P.ease]})
 			elif m.heaven:      # one button: the sky. The king waits under it
 				cx = _mid(); var on: bool = P.far_sky >= 1; _put("sky_on" if on else "sky", "GO ON" if on else "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0 if not on else 54.0, "rope": 760.0, "sub": SKY[P.far_sky] if on else "%d STARS" % P.sky_lit if P.sky_lit else ""}); y += 122 * u
 				if on: _put("sky", "FROM THE START", Rect2(cx - 215 * u, y, 210 * u, 66 * u), {"size": 28.0}); _put("road", "THE KING", Rect2(cx + 5 * u, y, 210 * u, 66 * u), {"size": 28.0})
@@ -52,6 +58,8 @@ func _lay() -> void:
 				else: _put("hall", "STRAIGHT TO THE BEAST" if m.STAMPEDE else "STRAIGHT TO THE KING", Rect2(cx - 190 * u, y, 380 * u, 66 * u), {"size": 32.0})
 				if m.court and P.ease >= 0: _put("ease", "HOW HARD", Rect2(cx - 150 * u, y + 86 * u, 300 * u, 52 * u), {"size": 25.0, "sub": m.EASE[P.ease]})
 			_put("set", "", Rect2(s.x - 100 * u - m.hud.inset.y, 26 * u, 66 * u, 66 * u), {"kind": "gear"})
+		"skies":      # the chapter of 6.0
+			var y := s.y * 0.34; _put("sky_on", "GO ON", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 54.0, "rope": 760.0, "sub": SKY[P.far_sky]}); _put("sky", "FROM THE START", Rect2(cx - 190 * u, y + 122 * u, 380 * u, 66 * u), {"size": 32.0, "sub": "%d STARS" % P.sky_lit if P.sky_lit else ""}); _back()
 		"road":      # the way to the king, as before 6.0
 			var y := s.y * 0.30; var on: bool = P.far >= 3; _put("on" if on else "play", "GO ON" if on else "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0 if not on else 54.0, "rope": 760.0, "sub": WHERE[P.far] if on else ""}); y += 122 * u
 			if on: _put("play", "FROM THE START", Rect2(cx - 215 * u, y, 210 * u, 66 * u), {"size": 28.0}); _put("hall", "THE BEAST" if m.STAMPEDE else "THE KING", Rect2(cx + 5 * u, y, 210 * u, 66 * u), {"size": 28.0})
@@ -109,7 +117,7 @@ func _lay() -> void:
 			if m.match_over(): _put("next", "RACE AGAIN" if not m.asked else "WAITING", Rect2(cx - 270 * u, y, 330 * u, 80 * u), {"hero": not m.asked, "size": 44.0}); _put("leave", "LEAVE", Rect2(cx + 80 * u, y, 190 * u, 80 * u), {"size": 36.0})
 			else: _put("next", "NEXT RACE", Rect2(cx - 190 * u, y, 380 * u, 76 * u), {"hero": true, "size": 44.0})
 			if m.online() and not m.match_over(): items.clear()      # it starts by itself for both
-		"skywin": _put("sky", "AGAIN", Rect2(cx - 375 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("road", "THE KING", Rect2(cx - 120 * u, s.y * 0.855, 240 * u, 76 * u), {"size": 34.0}); _put("leave", "LEAVE", Rect2(cx + 135 * u, s.y * 0.855, 240 * u, 76 * u))
+		"skywin": _put(m.kind if m.heaven else "sky", "AGAIN", Rect2(cx - 375 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("road", "NOW HIM" if m.heaven and m.heaven.KEY == "fleet" else "THE KING", Rect2(cx - 120 * u, s.y * 0.855, 240 * u, 76 * u), {"size": 34.0}); _put("leave", "LEAVE", Rect2(cx + 135 * u, s.y * 0.855, 240 * u, 76 * u))
 		"beastwin" when m.court and m.boss.grade < 2 and not m.eased:
 			var y := s.y * 0.855; var x := cx - 470 * u; for q in [["harder", ["KING II", "KING III"][m.boss.grade], 270, true], ["beast", "AGAIN", 200, false], ["report", "THIS FIGHT", 230, false], ["leave", "LEAVE", 200, false]]: _put(q[0], q[1], Rect2(x, y, q[2] * u, 76 * u), {"hero": q[3], "size": 40.0 if q[3] else 32.0}); x += (q[2] + 13) * u
 		"beastwin": _put("beast", "AGAIN", Rect2(cx - 375 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("report", "THIS FIGHT", Rect2(cx - 120 * u, s.y * 0.855, 240 * u, 76 * u), {"size": 34.0}); _put("leave", "LEAVE", Rect2(cx + 135 * u, s.y * 0.855, 240 * u, 76 * u))
@@ -189,7 +197,7 @@ func _move(d: Vector2) -> void:
 func act(id: String) -> void:
 	m.sfx.start(); m.sfx.play("ui", -8); var P = m.prefs
 	if id != "leave" and ask == "leave": ask = ""
-	if (m.court or m.heaven) and P.ease < 0 and id in ["play", "on", "hall", "learn", "sky", "sky_on"]: wants = id; open("ease"); return      # once, before the first run
+	if (m.court or m.heaven) and P.ease < 0 and id in ["play", "on", "hall", "learn", "sky", "sky_on", "skies", "fleet", "fleet_on"]: wants = id; open("ease"); return      # once, before the first run
 	match id:
 		"back": go_back()
 		"set": open("settings")
@@ -199,8 +207,13 @@ func act(id: String) -> void:
 		"friend": open("friend")
 		"beast": m.beast_now(m.from)
 		"play": m.beast_now(0)
-		"sky": m.sky_now(0)
-		"sky_on": m.sky_now(P.far_sky)
+		"fleet": m.sky_now(0, "fleet")
+		"fleet_on": m.sky_now(P.far_fleet, "fleet")
+		"skies":
+			if P.far_sky >= 1: open("skies")
+			else: m.sky_now(0, "sky")
+		"sky": m.sky_now(0, "sky")
+		"sky_on": m.sky_now(P.far_sky, "sky")
 		"road": open("road")
 		"on": m.beast_now(P.far)
 		"hall":
@@ -310,8 +323,9 @@ func _draw() -> void:
 			var y := s.y * 0.33; var cx := s.x / 2 if m.RACE else _mid(); var big := 158 * u; var wide: float = bebas.get_string_size("THREADBREAK", HORIZONTAL_ALIGNMENT_LEFT, -1, int(big)).x; var room: float = 2.0 * (minf(cx, s.x - cx) - 30 * u - m.hud.inset.x)
 			if wide > room: big *= room / wide; wide = room      # the carved letters are wider than the iron ones: all of the name in the picture
 			text(bebas, Vector2(cx, y), "THREADBREAK", big, W); thread_under(y + 26 * u, wide, cx)
-			text(raj, Vector2(cx, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD" if m.RACE else "THE KING STOLE THE STARS. TAKE THEM BACK." if m.heaven else "SWING IN. BRING IT DOWN." if m.STAMPEDE else "THREE ROPES HOLD HIM. CUT THEM.", 27 * u, AM)
+			text(raj, Vector2(cx, y + 92 * u), "FIRST ONE THERE BREAKS THE THREAD" if m.RACE else "HE SENT HIS FLEET. BURN IT DOWN." if m.heaven and m.heaven.KEY == "fleet" else "THE KING STOLE THE STARS. TAKE THEM BACK." if m.heaven else "SWING IN. BRING IT DOWN." if m.STAMPEDE else "THREE ROPES HOLD HIM. CUT THEM.", 27 * u, AM)
 		"road": head("THE PUPPET KING", 0.16)
+		"skies": head("THE STOLEN SKY", 0.16)
 		"ease": head("HOW HARD?", 0.16)
 		"levels": head("WHO DO YOU RACE?")
 		"kings": head("WHICH KING?", 0.16)

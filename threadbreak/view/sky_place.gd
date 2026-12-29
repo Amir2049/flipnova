@@ -72,8 +72,8 @@ func _air() -> void:
 		else: top_sea = n; top_m = m; m.set_shader_parameter("cool", 0.8)
 	puff_m = ShaderMaterial.new(); puff_m.shader = PUFF; puff_m.set_shader_parameter("grain", grain); puff_m.set_shader_parameter("strokes", STROKES); puff_m.render_priority = -50; mats.append(puff_m)
 	var L := {}; var x := -90.0
-	while x < 1120.0:
-		x += 3.4 + rng.randf() * 3.4; var z := -9.0 - pow(rng.randf(), 0.8) * 62.0; var base: float = s.sea(x) if x > 924.0 else s.SEA; var size := 7.0 + rng.randf() * 9.0 + absf(z) * 0.16; var up := rng.randf(); var y := base - 0.5 + rng.randf() * 3.4 if up < 0.90 else base + 27.0 + rng.randf() * 10.0 + absf(z) * 0.20
+	while x < (760.0 if s.war else 1120.0):
+		x += 3.4 + rng.randf() * 3.4; var z := -9.0 - pow(rng.randf(), 0.8) * 62.0; var base: float = s.sea(x); var size := 7.0 + rng.randf() * 9.0 + absf(z) * 0.16; var up := rng.randf(); var y := base - 0.5 + rng.randf() * 3.4 if up < 0.90 else base + 27.0 + rng.randf() * 10.0 + absf(z) * 0.20
 		if x > 990.0 and x < 1062.0 and up >= 0.90: y = base + 40.0
 		if x < 60.0 and up >= 0.90: continue
 		var k := int(floor(x / 60.0)); if not L.has(k): L[k] = []
@@ -100,11 +100,11 @@ func tick(dt: float, t: float, aim, held, me: Vector2) -> void:
 	var fy: float = w.floor_under(me.x, me.y); var up := me.y - fy; foot.visible = fy > -50 and up < 9.0 and fy > s.sea(me.x) - 1.0; if foot.visible: foot.position = Vector3(me.x, fy + 0.04, 0.1); var q := clampf((up - 0.6) / 8.0, 0, 1); foot.scale = Vector3.ONE * (1.0 + q * 0.9); foot.material_override.set_shader_parameter("power", 0.5 * (1.0 - q * 0.7))
 	_wall(dt)
 func _wall(_dt: float) -> void:
-	var high := smoothstep(26.0, 50.0, eye.y); sea.position = Vector3(eye.x, s.SEA - 0.7, -52.0); sea.visible = high < 0.99; top_sea.position = Vector3(eye.x, 50.2, -52.0); top_sea.visible = eye.y > 49.0 and eye.x > 930.0
+	var high := smoothstep(26.0, 50.0, eye.y); sea.position = Vector3(eye.x, s.sea(eye.x) - 0.7, -52.0) if s.war else Vector3(eye.x, s.SEA - 0.7, -52.0); sea.visible = high < 0.99 or s.war; top_sea.position = Vector3(eye.x, 50.2, -52.0); top_sea.visible = eye.y > 49.0 and eye.x > 930.0
 	moon.position = Vector3(eye.x + 33.0 - clampf(eye.x * 0.012, 0, 12), eye.y + 15.5 + 0.4 * sin(clock_sea * 0.4), -72.0)
 	if wall == null: return
-	var hor: float = lerpf(s.SEA, 50.2, float(top_sea.visible)) - eye.y; var k := (eye.z + 100.0) / (eye.z + 95.0); wall.set_shader_parameter("horizon", clampf(hor * k * 0.62 - 4.0, -30.0, -2.0)); wall.set_shader_parameter("clock", fmod(clock_sea, 600.0)); wall.set_shader_parameter("wake_a", wake_a); wall.set_shader_parameter("wake_b", wake_b); wall.set_shader_parameter("wave", wave); wall.set_shader_parameter("wave_at", far_of(wave_p)); wall.set_shader_parameter("theft", theft); wall.set_shader_parameter("free_", 0.62 * clampf(free_t / 1.5, 0, 1) if free_t >= 0 else 0.0)
-	var g: float = eye.x - s.storm.x if s.storm.on else 99.0; chase = move_toward(chase, 1.0 if s.storm.on and free_t < 0 else 0.0, _dt * 0.45); wall.set_shader_parameter("chase", chase); wall.set_shader_parameter("edge", lerpf(-30.0, -72.0, clampf((g - 14.0) / 34.0, 0, 1))); wall.set_shader_parameter("flash", flash)
+	var hor: float = lerpf(s.SEA if not s.war else s.sea(eye.x), 50.2, float(top_sea.visible)) - eye.y; var k := (eye.z + 100.0) / (eye.z + 95.0); wall.set_shader_parameter("horizon", clampf(hor * k * 0.62 - 4.0, -30.0, -2.0)); wall.set_shader_parameter("clock", fmod(clock_sea, 600.0)); wall.set_shader_parameter("wake_a", wake_a); wall.set_shader_parameter("wake_b", wake_b); wall.set_shader_parameter("wave", wave); wall.set_shader_parameter("wave_at", far_of(wave_p)); wall.set_shader_parameter("theft", theft); wall.set_shader_parameter("free_", 0.62 * clampf(free_t / 1.5, 0, 1) if free_t >= 0 else 0.0)
+	var g: float = eye.x - s.storm.x if s.storm.on else 99.0; chase = move_toward(chase, 1.0 if s.storm.on and not s.war and free_t < 0 else 0.0, _dt * 0.45); wall.set_shader_parameter("chase", chase); wall.set_shader_parameter("edge", lerpf(-30.0, -72.0, clampf((g - 14.0) / 34.0, 0, 1))); wall.set_shader_parameter("flash", flash)
 	var mp := Vector2(moon.position.x - eye.x, moon.position.y - eye.y) * (eye.z + 100.0) / (eye.z + 72.0); wall.set_shader_parameter("moon", mp)
 	var wk := lerpf(wake_a, wake_b, clampf(wave / 90.0, 0, 1)); alive = wk
 	for m in [sea_m, top_m, puff_m]: m.set_shader_parameter("clock", fmod(clock_sea, 600.0)); m.set_shader_parameter("wake", wk); for c in ["low_", "disc", "mid", "far"]: var v = wall.get_shader_parameter(c); if v != null: m.set_shader_parameter(c, v)

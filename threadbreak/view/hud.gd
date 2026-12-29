@@ -98,7 +98,7 @@ func _body() -> void:
 	layout(); var s := size; var u := s.y / 720.0; var cy := Color(0.55, 0.93, 1.0)
 	if hurt > 0 and m.prefs.flash: for i in 5: draw_rect(Rect2(Vector2.ONE * i * 14 * u, s - Vector2.ONE * i * 28 * u), Color(1, 0.12, 0.05, hurt * 0.16 * (1 - i / 5.0)), false, 15 * u)
 	if m.mode == "title": return
-	if m.intro > 0: _film(s, u); return
+	if m.intro > 0 or m.heaven and m.heaven.filming() and not (m.mode == "win" and m.win_t > 0): _film(s, u); return
 	for q in pops: if not m.cam.is_position_behind(q.p): var p: Vector2 = m.cam.unproject_position(q.p) * s / Vector2(m.get_viewport().get_visible_rect().size); var a := 1.0 - maxf(0, q.k - 0.45) / 0.35; p.y = maxf(p.y, 252 * u) if m.hint != "" and absf(p.x - s.x / 2) < 330 * u and m.boss and m.boss.on else p.y; var at := p - Vector2(0, 34 * u * sqrt(q.k)); var z: float = q.s * u * (1.0 + 0.35 * maxf(0, 1 - q.k * 9)); _pop(at, q, z, a, u)
 	if m.kind == "race": _race(s, u)
 	else: _fight(s, u, cy)
@@ -212,6 +212,7 @@ func _film(s: Vector2, u: float) -> void:
 	var h := 62 * u; for y in [0.0, s.y - h]: draw_rect(Rect2(0, y, s.x, h), Color(0.01, 0.02, 0.03))
 	if m.heaven: _tale(s, u)
 	elif word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.30), word, 78 * u, Color(word_c.r, word_c.g, word_c.b, a))
+	if m.intro <= 0: return
 	_text(raj, Vector2(s.x - 150 * u - inset.y, s.y - 22 * u), "TAP TO SKIP" if touch else "ANY KEY: SKIP", 20 * u, Color(1, 1, 1, 0.45))
 ## a bar comes from the right: where it will sweep, before it is in the picture
 func _bar(s: Vector2, u: float) -> void:
@@ -231,7 +232,7 @@ func rope(i: int) -> void: rope_k = 1.0; rope_i = i
 const PADS := {"move": "L", "jump": "A", "thread": "R2", "dash": "B", "hit": "X"}
 func _goal(s: Vector2, u: float) -> void:
 	rope_k = maxf(0.0, rope_k - 0.02); var g = m.guide; if skin == null or m.mode != "play" or m.intro > 0 or m.menu.screen != "" or m.kind == "race" or m.w.stays.list.is_empty() and not m.heaven: return
-	if m.heaven: skin.stars(s, u * (1.2 if touch else 1.0)); _storm(s, u)
+	if m.heaven: skin.goal(s, u * (1.2 if touch else 1.0)); _storm(s, u)
 	elif not m.boss.on: skin.cords(s, u * (1.3 if touch else 1.0))
 	if not g.far.is_empty() and not m.pl.dead:
 		var q := on_screen(Vector3(g.far.at.x, g.far.at.y, 0)); if q.x > s.x - 24 * u or q.x < 24 * u: skin.arrow(s, u, 1.0 if q.x > s.x / 2 else -1.0, absf(g.far.m))
@@ -305,8 +306,8 @@ func _win(s: Vector2, u: float) -> void:
 	_text(bebas, Vector2(s.x / 2 + 190 * u, s.y * (0.255 if m.court else 0.325)), m.rank(), 92 * u, Color(1, 0.83, 0.36, k))
 func _sky_win(s: Vector2, u: float) -> void:
 	var k := clampf(m.win_t * 1.4, 0, 1); if k <= 0: return
-	var d := Color(0.05, 0.03, 0.22, 0.66 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.60; draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); var lit: int = m.w.sky.lit(); var all: int = m.w.sky.stars.size()
-	_text(bebas, Vector2(s.x / 2, s.y * 0.20), "THE SKY IS FREE", 112 * u, Color(1, 0.86, 0.46, k)); _text(bebas, Vector2(s.x / 2, s.y * 0.315), "%d OF %d STARS" % [int(lit * clampf(m.win_t - 0.4, 0, 1)), all] if lit < all else "ALL THE STARS SHINE", 62 * u, Color(1, 1, 1, k))
+	var d := Color(0.05, 0.03, 0.22, 0.66 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.60; draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); var L: Array = m.heaven.win_words()
+	_text(bebas, Vector2(s.x / 2, s.y * 0.20), L[0], 112 * u, Color(1, 0.86, 0.46, k)); _text(bebas, Vector2(s.x / 2, s.y * 0.315), L[1], 62 * u, Color(1, 1, 1, k))
 	var b: float = m.best(); _text(raj, Vector2(s.x / 2, s.y * 0.385), clock(m.clock) + ("     NEW BEST" if m.new_best else "     BEST  " + clock(b) if b > 0 else "") + ("     FALLS  %d" % m.pl.deaths if m.pl.deaths else ""), 32 * u, Color(0.70, 0.95, 1.0, k))
 ## three knots to earn in one fight: what is there shines, what is not says what it wants
 func _knotted(s: Vector2, u: float, k: float) -> void:

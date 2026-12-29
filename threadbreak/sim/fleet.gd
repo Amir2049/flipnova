@@ -8,7 +8,7 @@ extends "res://sim/sky.gd"
 # A SHIP: no gun left -> its heart is open -> HIT: right through it, and it breaks in two. The third one burns behind him (storm = the fire). The last has three waves and THE GREAT GUN: only THREAD turns its ball round
 const M := {"far": 15.0, "v": 62.0, "gold_v": 86.0, "rest": 0.09, "gold": [0.10, 0.38], "chain": 2.3, "up": 12.5, "on": 7.0, "send": 28.0, "send_t": 0.95, "boom_r": 4.0, "barrel_r": 4.2, "gun_r": 4.0, "kite_r": 2.8, "gold_r": 3.4,
 	"tell": [0.78, 0.56, 0.42], "lunge_v": 15.0, "lunge": 0.24, "tire": [1.5, 0.95, 0.65], "many": [1, 2, 3], "aim": [1.15, 0.9, 0.7], "small_v": 17.0, "boom_v": 7.4, "boom_tell": [0.85, 0.62, 0.5], "thorn_in": 1.3, "thorn_out": 1.1,
-	"slam_tell": [1.15, 0.92, 0.75], "slam_rest": 1.5, "wave_v": 13.0, "volley": [3.0, 2.1, 1.5], "gun_tell": [1.05, 0.85, 0.7], "ball_v": 16.0, "rain": [1.5, 1.05, 0.75], "rain_tell": [1.15, 0.92, 0.78], "rain_r": 2.3, "great_tell": 1.5, "great_v": 13.0, "spin": 0.75, "thru": 0.95}
+	"slam_tell": [1.15, 0.92, 0.75], "slam_rest": 1.5, "wave_v": 13.0, "volley": [3.0, 2.1, 1.5], "gun_tell": [1.05, 0.85, 0.7], "ball_v": 16.0, "rain": [1.5, 1.05, 0.75], "rain_tell": [1.15, 0.92, 0.78], "rain_r": 2.3, "great_tell": 1.5, "great_v": 13.0, "spin": 0.75, "thru": 0.95, "fire_far": 17.0}
 const LIFE := {"tailor": 6.0}; const TALL := {"rag": 0.95, "still": 0.95, "gunner": 0.95, "boom": 0.95, "thorn": 0.95, "tailor": 1.75}
 ## x0, x1, y; decks [x0, x1, y]; ledges (thin); guns [x, y over the main deck]; the heart; who stands there [kind, x]; powder [x]
 const FLEET := [
@@ -333,7 +333,7 @@ func _through(pl, dt: float) -> void:
 func _fire(dt: float, pl) -> void:
 	if not storm.on: return
 	var g := gap(pl); var goal: float = (17.0 if g > 34.0 else 10.4 if g > 15.0 else 8.6 if g > 8.0 else 6.6) * N.slow[hard()]; if pl.dead: goal = 0.0
-	storm.v = move_toward(storm.v, goal, 16.0 * dt); storm.x += storm.v * dt
+	storm.v = move_toward(storm.v, goal, 16.0 * dt); storm.x = maxf(storm.x + storm.v * dt, pl.p.x - M.fire_far) if not pl.dead else storm.x      # however fast he is: it stays in the picture
 	for q in sections:
 		if q.on and q.t <= 0.0 and storm.x > q.r.position.x - 1.5: q.t = 0.45; q.shake = 0.45; w.emit("crack", {"p": Vector2(q.r.get_center().x, q.r.end.y)})
 		if q.on and q.t > 0.0: q.t -= dt; if q.t <= 0.0: q.on = false; q.t = 0.0; w.emit("break", {"p": Vector2(q.r.get_center().x, q.r.end.y), "i": sections.find(q)}); blast(Vector2(q.r.get_center().x, q.r.end.y), 5.0, 9.0, "ship")

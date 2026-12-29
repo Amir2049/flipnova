@@ -21,6 +21,15 @@ const SKY_DAY := {
 	"heart": {"shade": "6A6ADA", "bounce": "D078A0", "haze": "FFB8A8", "low": "FFC08A", "sunny": "FFE6B4", "night": "241E64", "tilt": Vector2(-36, 40), "power": 1.25, "air": Vector3(0, 0, 0), "high": "2430A0", "mid": "C86CC8", "sky": "FFB47C", "disc": "FFF6D0", "far": "6E58D0", "near": "9A66CC", "lamp": "FFE2A0", "line": "1A1450", "beam": 0.3},
 	"free": {"shade": "6A86E8", "bounce": "F0A0B0", "haze": "FFD8C0", "low": "FFDCA0", "sunny": "FFF0C8", "night": "2C2C74", "tilt": Vector2(-36, 40), "power": 1.35, "air": Vector3(0, 0, 0), "high": "3C5CE0", "mid": "F08CC8", "sky": "FFD08C", "disc": "FFFBE4", "far": "7C8CF0", "near": "C08CE0", "lamp": "FFF0B8", "line": "1E1860", "beam": 0.4}}
 const SKY_WAY := [[20.0, "dusk"], [90.0, "stars"], [178.0, "stars"], [250.0, "deep"], [372.0, "deep"], [396.0, "storm"], [440.0, "storm"], [462.0, "deep"], [585.0, "deep"], [612.0, "storm"], [668.0, "storm"], [700.0, "deep"], [800.0, "stars"], [905.0, "dusk"], [1000.0, "heart"]]
+## BURN HIS FLEET (7.0): fire is orange, so the night round it is blue, violet and turquoise, never another orange. At the end the morning of the sky
+const WAR_DAY := {
+	"dusk": {"shade": "4A56C8", "bounce": "9A3C90", "haze": "7C74DC", "low": "FF7E9A", "sunny": "FFD8B8", "night": "161450", "tilt": Vector2(-34, 44), "power": 1.20, "air": Vector3(0, 0, 0), "high": "0E0F4A", "mid": "5A3AB4", "sky": "FF7C8C", "disc": "FFF0D0", "far": "3430A0", "near": "4A38A8", "lamp": "FFD08A", "line": "100C3C", "beam": 0.3},
+	"teal": {"shade": "3A5CC8", "bounce": "6A3CA0", "haze": "4E8CD8", "low": "6CD8DC", "sunny": "FFE8D0", "night": "0E1650", "tilt": Vector2(-38, 46), "power": 1.20, "air": Vector3(0, 0, 0), "high": "0A1048", "mid": "2A58BC", "sky": "5CC8D8", "disc": "F4FFF0", "far": "2040A0", "near": "2C54B0", "lamp": "FFD69A", "line": "0A0E3C", "beam": 0.3},
+	"fire": {"shade": "4E3CB4", "bounce": "E0486C", "haze": "8C48C0", "low": "FF6C7C", "sunny": "FFC8A0", "night": "160C44", "tilt": Vector2(-30, 52), "power": 1.22, "air": Vector3(0, 0, 0), "high": "120A42", "mid": "6C2CA4", "sky": "FF5C84", "disc": "FFDCB0", "far": "3A2090", "near": "562898", "lamp": "FFB870", "line": "100830", "beam": 0.3},
+	"high": {"shade": "3E50C4", "bounce": "7C3CA0", "haze": "5C6CD8", "low": "8CA0FF", "sunny": "F0E8FF", "night": "0C1048", "tilt": Vector2(-40, 40), "power": 1.18, "air": Vector3(0, 0, 0), "high": "080A3C", "mid": "2E38A8", "sky": "8C7CE8", "disc": "FFFFFF", "far": "202490", "near": "3038A0", "lamp": "FFD69A", "line": "080A34", "beam": 0.3},
+	"crown": {"shade": "4C44C0", "bounce": "B83C84", "haze": "8858CC", "low": "FF78A8", "sunny": "FFDCB4", "night": "140E4C", "tilt": Vector2(-34, 46), "power": 1.24, "air": Vector3(0, 0, 0), "high": "100C48", "mid": "5C30B0", "sky": "FF709C", "disc": "FFE8B8", "far": "34249C", "near": "5030A8", "lamp": "FFC878", "line": "100A38", "beam": 0.3},
+	"free": SKY_DAY.free}
+const WAR_WAY := [[60.0, "dusk"], [130.0, "dusk"], [180.0, "teal"], [262.0, "teal"], [292.0, "fire"], [404.0, "fire"], [436.0, "high"], [480.0, "high"], [518.0, "crown"]]
 const LIN := ["shade", "bounce", "haze", "low", "sunny", "night"]; const SKY := {"high": "high", "mid": "mid", "low_": "sky", "disc": "disc", "far": "far", "near": "near", "lamp": "lamp"}
 var now := {}; var said := {}; var place; var sky: ShaderMaterial; var w; var time := 0.0; var king := Vector4(0, 0, 14, 0); var me := Vector4(0, 0, 4, 0); var fall := 0.0; var beam := 0.3
 func setup(p, sky_m: ShaderMaterial) -> void: place = p; sky = sky_m; w = p.w
@@ -37,8 +46,8 @@ static func mix(a: Dictionary, b: Dictionary, u: float) -> Dictionary:
 static func _c(v) -> Color: return Color(v) if v is String else v
 var way_ := []
 func at(x: float, cut: int, won: bool, dt: float) -> Dictionary:
-	if way_.is_empty(): way_ = SKY_WAY if w.sky else _way()
-	var D: Dictionary = SKY_DAY if w.sky else DAY; var d: Dictionary = D[way_[0][1]]
+	if way_.is_empty(): way_ = (WAR_WAY if w.sky.war else SKY_WAY) if w.sky else _way()
+	var D: Dictionary = (WAR_DAY if w.sky.war else SKY_DAY) if w.sky else DAY; var d: Dictionary = D[way_[0][1]]
 	for i in way_.size():
 		if x < way_[i][0]: if i > 0: d = mix(D[way_[i - 1][1]], D[way_[i][1]], smoothstep(way_[i - 1][0], way_[i][0], x))
 		if x < way_[i][0]: break

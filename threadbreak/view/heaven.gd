@@ -6,10 +6,17 @@ class Nobody:
 	var on := false; var st := "sleep"; var t := 9.0; var x := -9999.0; var px := -9999.0; var y := 0.0; var H := 1.0; var hp := 1.0; var HP := 1.0; var stg := 0.0; const N := {"full": 1.0}; var phase := 0; var face := 1; var vx := 0.0; var guest := false; var limbs := []; var bolts := []; var waves := []; var fight_t := 0.0; var falls := 0; var fin := false; var grade := 0; var cx := 0.0; var strings := []
 	func body() -> Rect2: return Rect2(-9999, 0, 0, 0)
 	func down_for() -> float: return 1.0
-const WHY := {"storm": "THE STORM", "crow": "PECKED", "bolt": "LIGHTNING", "sea": "HOLD ON TO SOMETHING", "hook": "HOOKED"}
-const INTRO := 9.6
+var KEY := "sky"; var WHY := {"storm": "THE STORM", "crow": "PECKED", "bolt": "LIGHTNING", "sea": "HOLD ON TO SOMETHING", "hook": "HOOKED"}
+var INTRO := 9.6
 var m; var w; var s; var pilot; var said := {}; var end_t := -1.0; var last := 0; var eye_k := 0.0; var free_ := false; var chase := 0.0
 func setup(main) -> void: m = main; w = m.w; s = w.sky; pilot = PilotS.new(); pilot.w = w; pilot.pl = m.pl; pilot.react = float(m._arg("--late=", "0.05")); pilot.sloppy = int(m._arg("--sloppy=", "0"))
+func new_place(): return Place_.new()
+func far() -> int: return m.prefs.far_sky
+func reach(k: int) -> void: m.prefs.far_sky = maxi(m.prefs.far_sky, k)
+func can_reach(k: int) -> bool: return m.pl.p.x > w.checks[k].x and (m.pl.ground or k == 5) and (k != 5 or s.whale.dived)
+func film(_cam: Camera3D, _real: float) -> void: pass
+func win_words() -> Array: var lit: int = s.lit(); var all: int = s.stars.size(); return ["THE SKY IS FREE", "%d OF %d STARS" % [int(lit * clampf(m.win_t - 0.4, 0, 1)), all] if lit < all else "ALL THE STARS SHINE"]
+func filming() -> bool: return m.intro > 0
 func buttons() -> Dictionary: return pilot.input(T.DT)
 func fresh() -> void: end_t = -1.0; free_ = false; chase = 0.0; m.place.free_t = -1.0; m.place.wave = 999.0; m.place.wake_a = _wake(); m.place.wake_b = _wake(); m.place.heart.position.y = s.HEART.y + 1.0
 func _wake() -> float: return minf(1.0, 0.66 + 0.07 * s.whole.count(true) + 0.003 * s.lit())
@@ -64,7 +71,7 @@ func look() -> Dictionary:      # the one sign on the thing itself
 func hint() -> String:
 	var p: Vector2 = m.pl.p; if p.x < 3.0 and m.prefs.known.get("s_star", 0) < 2: return "s_run"
 	return ""
-const HINT := {"s_run": ["RUN AND JUMP OFF THE ROOF", "A D and %jump. Then HOLD %thread at a star", "then hold THREAD at a star", "A / cross, then hold R2 at a star"]}
+var HINT := {"s_run": ["RUN AND JUMP OFF THE ROOF", "A D and %jump. Then HOLD %thread at a star", "then hold THREAD at a star", "A / cross, then hold R2 at a star"]}
 func learn(k: String) -> void: m._learn(k)
 func say(t: String, c := PALE) -> void: m.hud.say(t, c)
 

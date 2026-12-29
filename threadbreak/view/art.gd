@@ -84,5 +84,6 @@ func _sweep(n: Node) -> void:
 func _process(_dt: float) -> void:
 	t += 1; if t < 12 or t % 20 == 0: _sweep(get_parent())
 	if L.id != 6: place.key.light_energy = 1.0; place.key.light_color = Color(L.get("sun", "FFFFFF"))
-	var p := cam.position; sky.position = Vector3(p.x, p.y, -100.0); sky_m.set_shader_parameter("eye", Vector2(p.x, p.y))
+	var p := cam.position; var yaw := cam.rotation.y if absf(cam.rotation.y) > 0.03 else 0.0; sky.rotation.y = yaw; sky.position = p - Vector3(sin(yaw), 0, cos(yaw)) * (100.0 + p.z) if yaw != 0.0 else Vector3(p.x, p.y, -100.0); p.x -= sin(yaw) * 240.0      # in a film shot the eye turns, and the wall with it
+	sky_m.set_shader_parameter("eye", Vector2(p.x, p.y))
 	var hall: float = world.ARENA.position.x - 30.0; var k := 0 if p.x < 88.0 else 1 if p.x < hall and world.stage and world.stage.on else 2; for i in 3: sky_m.set_shader_parameter("place%d" % i, 1.0 if i == k else 0.0)

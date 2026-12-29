@@ -31,12 +31,21 @@ func steam(p: Vector3, n := 1, s := 0.9, up := 3.2, side := 0.0) -> void:
 	for i in n: put("dust", Vector2(p.x + (randf() - 0.5) * 0.25, p.y), Vector2(side + (randf() - 0.5) * 0.9, up * (0.6 + randf() * 0.7)), 0.8 + randf() * 0.8, s * (0.7 + randf() * 0.8), Color(0.60, 0.68, 0.72, 0.20), -0.6, 1.3, p.z)
 ## a drop from above; it knows where the floor is
 func drip(p: Vector3, h: float) -> void: put("drop", Vector2(p.x + (randf() - 0.5) * 0.5, p.y + h), Vector2(0, -4), 2.0, 0.045, Color(0.55, 0.75, 0.82), 26, 0, p.z); P[-1]["low"] = p.y; P[-1].v.z = 0.0
+## rings are kept and used again: one that is made new for a blow costs a tenth of a second here, at every blow (found in 7.0, was so since 0.1)
+var spare := []; var toruses := {}
 func ring(p: Vector2, r: float, c := Color(0.6, 0.9, 1.0), life := 0.3, thick := 0.16) -> void:
-	var n := MeshInstance3D.new(); var t := TorusMesh.new(); t.inner_radius = 1.0 - thick; t.outer_radius = 1.0; t.rings = 32; t.ring_segments = 4; n.mesh = t; n.rotation.x = PI / 2; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = c; m.disable_fog = true; n.material_override = m; n.position = Vector3(p.x, p.y, 0.5); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); rings.append({"n": n, "m": m, "c": c, "t": 0.0, "life": life, "r": r})
+	if not toruses.has(thick): var t := TorusMesh.new(); t.inner_radius = 1.0 - thick; t.outer_radius = 1.0; t.rings = 32; t.ring_segments = 4; toruses[thick] = t
+	var n: MeshInstance3D
+	if spare.is_empty(): n = MeshInstance3D.new(); n.rotation.x = PI / 2; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.disable_fog = true; n.material_override = m; add_child(n)
+	else: n = spare.pop_back()
+	n.mesh = toruses[thick]; n.material_override.albedo_color = c; n.position = Vector3(p.x, p.y, 0.5); n.scale = Vector3.ONE * 0.1; n.visible = true; rings.append({"n": n, "m": n.material_override, "c": c, "t": 0.0, "life": life, "r": r})
 ## the cut: a crescent that opens along the way of the blade. o: span (radians), thick, flip (the other way round), wait (s until it is live), life, still (does not travel with him)
+## one material for all of them: a material that is made for one arc takes its program with it when it goes, and the next arc stops the picture again (0.1 s here, at every blow, until 7.0)
+var arc_m := _arc_mat()
+static func _arc_mat() -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; m.disable_fog = true; return m
 func arc(p: Vector2, dir: Vector2, r: float, c: Color, o := {}) -> void:
 	var span: float = o.get("span", 2.5); var side := -1.0 if dir.x < -0.01 else 1.0; if o.get("flip", false): side = -side
-	var n := MeshInstance3D.new(); n.mesh = ImmediateMesh.new(); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; m.disable_fog = true; n.material_override = m; n.position = Vector3(p.x, p.y, 0.9); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-6, -6, -1), Vector3(12, 12, 2)); add_child(n)
+	var n := MeshInstance3D.new(); n.mesh = ImmediateMesh.new(); n.material_override = arc_m; n.position = Vector3(p.x, p.y, 0.9); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.custom_aabb = AABB(Vector3(-6, -6, -1), Vector3(12, 12, 2)); add_child(n)
 	arcs.append({"n": n, "c": c, "t": -float(o.get("wait", 0.0)), "life": o.get("life", 0.16), "a": dir.angle(), "span": span, "side": side, "r": r, "thick": o.get("thick", 0.34), "still": o.get("still", false)})
 func _crescent(q: Dictionary, u: float) -> void:
 	var im: ImmediateMesh = q.n.mesh; im.clear_surfaces(); var head := minf(1, u * 2.4); var back := smoothstep(0.25, 1.0, u) * 0.96; if head - back < 0.03: return
@@ -63,7 +72,7 @@ func tick(dt: float, me: Vector3) -> void:
 			bit_m.set_instance_transform(nb, Transform3D(Basis.from_euler(Vector3(q.spin + q.t * 9, q.t * 7, q.spin)) * Basis.from_scale(Vector3(1, 0.6, 0.8) * q.s * minf(1, (1 - u) * 4)), q.p)); bit_m.set_instance_color(nb, q.c); nb += 1
 	add_m.visible_instance_count = na; dust_m.visible_instance_count = nd; bit_m.visible_instance_count = nb
 	for i in range(rings.size() - 1, -1, -1):
-		var q = rings[i]; q.t += dt; var u: float = q.t / q.life; if u >= 1: q.n.queue_free(); rings.remove_at(i); continue
+		var q = rings[i]; q.t += dt; var u: float = q.t / q.life; if u >= 1: q.n.visible = false; spare.append(q.n); rings.remove_at(i); continue
 		q.n.scale = Vector3.ONE * q.r * (1 - pow(1 - u, 3)); q.m.albedo_color = Color(q.c.r, q.c.g, q.c.b, 1) * (1 - u); q.m.albedo_color.a = 1 - u
 	for i in range(arcs.size() - 1, -1, -1):
 		var q = arcs[i]; q.t += dt; if q.t < 0: q.n.visible = false; continue

@@ -33,3 +33,26 @@ The owner, 2026-12-29: "that is no action and nothing to be proud of". An action
 
 Falling kills nobody (the whale throws him up again), it costs the chain.
 Story: stars (6.0) -> his fleet (7.0) -> the king himself (3.0): three chapters, one after the other.
+
+## What it became
+Five ships: THE NEEDLE, THE SCISSORS, THE BURNING ONE (eleven pieces that go off behind him), THE TOWER (upwards, deck by deck), THE CROWN (waves, then the great gun). The end is his fleet burning and the whale rising; the button under it says NOW HIM.
+
+**Film shots, all with the real figures of the game:** the first look (four cuts, 9 s, a tap skips it), through the belly of each ship and out while it breaks in two, the end (three cuts). ZOOM OFF in the settings takes the shots in between away.
+
+## Measured (rules at the buttons, not people)
+| | |
+|---|---|
+| clean pilot, FAIR | home in 46 s, 81 felled, longest chain 67, nothing lost; 61.7 s with the film, 11.5 s of it film |
+| pilot up to 0.22 s late, forgetting presses, FAIR | 4 of 4 home, 62 s on average (48 to 75) |
+| blind loops (mash, beat, mash and jump, all) in 150 s | none home |
+| he against what is behind him (dE, wanted above 40) | 32 to 51; the wall of the tower was the worst (32), made lighter: 36 to 51 |
+| loud | -16.5 and -17.3 LUFS, peak -4.7 dBFS (first try: -13.5) |
+| a frame, lowest picture, processor graphics | 38 ms against 36 in THE STOLEN SKY |
+| the same, highest picture | 189 ms against 116: the highest picture costs clearly more, AUTO steps down |
+| frames over 75 ms without a shader cache, first 300 | 23 before, 9 after the rings of light were kept |
+
+## Skills, what each found
+`vfx-craft` (new): phases of a blast, the ring that was too bright. `combat-design`: red = not now, each foe asks something else, the ball that can be given back. `game-feel`: longer stop for GOLD, shake by size. `camera-systems`: the shot takes the eye after everything else and hands it back softly; the great gun must be in the picture before it fires. `game-visuals`, `godot-3d-essentials`, `godot-shaders`: crowd in one call each, the sky at war. `stylized-character`: five foes told apart by outline. `audio-design`: three of a kind, 3 dB lower. `game-ui-ux`, `design:ux-copy`: five little ships, two words at the thing. `level-design`: rise and rest between the ships. `design:design-critique`: nothing in front of him. `performance-optimization`: the ring built new at every blow. `design:accessibility-review`: flashes, no colour alone. `superpowers:test-driven-development`, `godot-gdscript-headless-testing`: 58 + 21 checks. `game-asset-pipeline`: sounds layered from recordings with a checked licence.
+
+## Not known
+Played by no person yet, on no phone; graphics here are drawn by the processor; nobody here can hear. FIERCE was only flown by the late pilot.
