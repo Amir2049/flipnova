@@ -152,7 +152,7 @@ func struck(what, o: Dictionary, d: Vector2, q: Vector2, part: String) -> void:
 	if arm.guards_(d) and tier < 3: arm.guarded(pl, tier > 0); weigh(o.stg * 0.35); return
 	var swing: bool = him.st == "swing"; if him.st not in ["drift", "tell", "swing", "open"]: return
 	chain += 1; chain_t = 0.0; best_chain = maxi(best_chain, chain); him.hit_t = 0.0; him.hit_d = d; w.emit("blow", {"p": q, "d": d, "gold": false, "n": chain, "tier": tier, "stop": STOP[tier], "id": o.id, "dmg": o.dmg, "armour": swing})
-	fill("strike"); weigh(o.stg * (0.2 if swing else 0.8)); wound(o.dmg * (0.3 if swing else 1.0))
+	fill("strike"); weigh(o.stg * (0.0 if swing else 0.8)); wound(o.dmg * (0.15 if swing else 1.0))
 	if hard_ and swing and him.t < arm.at_(0) and him.k != "riposte": arm.i = 9; _go("open"); him.left = 0.9; him.combo = 0; him.v = Vector2(signf(d.x) * 6.0, 0.0); w.emit("stopped", {"p": him.p, "d": d}); weigh(10.0); return
 	if him.st == "tell" and hard_: open(0.9); w.emit("stopped", {"p": him.p, "d": d}); return
 	if him.st != "open": return

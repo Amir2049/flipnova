@@ -81,6 +81,14 @@ The owner (2026-12-29): more action shots, another background, take them suddenl
 - What is timed while drawing in `view/hud.gd` counts with `step_`, never with 1/60.
 - Checks: `-s tests/deep.gd` (61), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
 
+## 11.0: BLADE TO BLADE (and 10.0: LOUD)
+The owner played it (2026-12-29): the fight is awful, only spam, the blow has no feeling, he is no boss. Read `docs/2026-12-29-blade-to-blade.md`; the sounds and shots of 10.0: `docs/2026-12-29-loud.md`.
+- `sim/blade.gd` (`w.sky.arm`): his body fight in the first two places. Every move is a row in `ATT`, all numbers in `N`. HIT is a blow with reach (`sim/attacks.gd`), it flies to him only when his balance is broken or after going through his line (`gift`). Balance = `s.pos`.
+- **Spam must not pay.** After every change of the fight: `-s tests/blade.gd -- EASE` (one button), `-s tests/masher.gd -- EASE` (two buttons, no eyes, six rhythms), `-s tests/mash.gd -- EASE SECONDS`; and the reader must still win: `-s tests/duel.gd -- fight RUNS LATE SLOPPY EASE [both|meet|dash]`. A test that presses must also let go of the button (`hit()`): for three versions it did not, and "hammering loses" was false.
+- Two signs: a ring that closes = HIT on it; a red floor = leave. One word on the picture at a time.
+- Sounds: `sfx.big`, `quiet`, `soon`; built by `tools/make_impact.py`; `LIVE` in `view/rift.gd` = shots in which he plays on.
+- Checks: blade 67, duel 60, deep 62, `tests/duel_game.gd` 36 (window 1280x720). Pictures: `--duel --from=0..4 --when=tell_great,stroke_great,tell_drop,half,broken`.
+
 ## 4.0: THE LIVING THREAD
 The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
 - `sim/weave.gd` = somebody on the thread (snare, whirl, throw, slam, reel in, own puppet, stitch and draw); only where `wv.on()` (the king's game). Race and bull keep their blows.

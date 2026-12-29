@@ -130,3 +130,15 @@ Opened for it (fourteen, from the session's log): `superpowers:brainstorming`, `
 - Opened for it (seventeen, from the session's log): `superpowers:brainstorming`, `vfx-craft`, `game-feel`, `superpowers:writing-plans`, `combat-design`, `level-design`, `design:design-critique`, `superpowers:systematic-debugging`, `audio-design`, `design:accessibility-review`, `design:ux-copy`, `code-review`, `camera-systems`, `performance-optimization`, `review-game-trailer`, `webapp-testing`, `superpowers:verification-before-completion`. Of `game-detail-bar` only the two guides `3d-scenes` and `action-combat` were read.
 - Not opened again, their rules from earlier versions were followed: `godot-shaders`, `godot-3d-essentials`, `game-visuals`, `kinetic-typography`, `godot-gdscript-headless-testing`, `superpowers:test-driven-development`.
 - What each found: `threadbreak/docs/2026-12-29-third-side.md`, Results.
+
+## THREADBREAK 10.0 (2026-12-29): no skill copied
+Opened for it: `audio-design`, `game-asset-pipeline`, `superpowers:test-driven-development`, `review-game-trailer`, `design:design-critique`.
+
+## THREADBREAK 11.0 (2026-12-29): four copied, for bosses and hand-to-hand fighting
+All read in full before copying, markdown only, nothing executed, licence copied alongside.
+- `gamedev-boss-encounter` = sekaikx/forgeskills @ cefbba0 (Apache-2.0): attacks as a table, hurt only while live, never three times the same.
+- `action-combat-design` = cjdum/claude-gamedev-skills @ fcf1449 (MIT): Stand-Still-and-Mash, One-Gear and Lazy Player tests. They showed that the old check "hammering loses" was false and found a second hole (HIT and DASH blindly).
+- `act-combat-design` = koisama0411/act-combat-design @ 167f804 (MIT): balance as a second bar, reward right after risk.
+- `sakurai` = kociden/sakurai-skill @ bc98900 (CC-BY-4.0): stop by weight, the struck one shakes.
+- MengTo/Skills and jammyfu/open-game-skills could not be added (not allowed), neither was read.
+- What each decided: `threadbreak/docs/2026-12-29-blade-to-blade.md`, Results.
