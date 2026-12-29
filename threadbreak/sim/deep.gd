@@ -5,7 +5,7 @@ extends RefCounted
 #   "run"  place 3: along the blade of a giant, JUMP, aside, DASH; at its end a leap at his eye, HIT as the ring closes. Three eyes
 const T := preload("res://sim/tune.gd")
 const M := {"speed": 62.0, "fly": 16.5, "hx": 9.2, "hy": 5.4, "dash": 32.0, "dash_t": 0.26, "dash_cd": 0.34, "go": 125.0, "bar": 2.7, "hoop": 2.4, "every": [1.15, 1.3, 1.5], "lead": 1.25, "pull": 30.0, "boost": 40.0,
-	"walk": 26.0, "side": 13.0, "wx": 5.0, "jump": 18.0, "g": 60.0, "leap": 1.30, "eye": [0.45, 0.34, 0.26], "late": 0.16, "back": 60.0, "hurl": 2.7, "tell": [1.25, 1.05, 0.88], "high": 8.5}
+	"walk": 26.0, "side": 13.0, "wx": 5.0, "jump": 18.0, "g": 60.0, "leap": 1.30, "eye": [0.45, 0.34, 0.26], "late": 0.16, "back": 60.0, "hurl": 2.1, "tell": [1.25, 1.05, 0.88], "high": 8.5}
 const AT := {2: Vector2(1000, 60), 3: Vector2(1400, 60)}; const LONG := [150.0, 175.0, 200.0]
 ## what stands on each blade: [where, what, x]. low = jump, v = a line where he is, post = go round, gap = between two
 const WAY := [[[34, "low", 0], [52, "v", 0], [70, "post", 0.0], [90, "low", 0], [106, "v", 0], [122, "post", -3.0], [134, "low", 0]],

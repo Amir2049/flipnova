@@ -113,6 +113,7 @@ func _lines_() -> void:
 	for l in [im, cut_im]: var n := MeshInstance3D.new(); n.mesh = l; n.custom_aabb = Kit.EVERYWHERE; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	aim_m = line_(2, 1.2); glow_m = line_(0, 1.6); aim_m.render_priority = 15; glow_m.render_priority = 16
 	for k in 3: var m := ShaderMaterial.new(); m.shader = LINE2; m.set_shader_parameter("kind", k); m.render_priority = 17 + k; mats.append(m); line_m.append(m)
+	for i in 2: var tn := MeshInstance3D.new(); tn.mesh = kitm.tower4; tn.material_override = rcloth({"lit": 1.0, "mist": 0.2}); tn.visible = false; tn.custom_aabb = Kit.EVERYWHERE.grow(100.0); add_child(tn); thrown_n.append(tn)
 	ball = MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 1.0; sp.height = 2.0; sp.radial_segments = 20; sp.rings = 10; ball.mesh = sp; ball.material_override = cloth({"tint": Color("2B62C8")}); ball.visible = false; add_child(ball)
 ## where he is seen: in the depth a point of his plane that covers him
 func seen(p: Vector2) -> Vector2: return p if not s.deep.on else deep.flat(p, -s.deep.hz - 1.2, eye_now)
@@ -126,15 +127,30 @@ func _lines(dt: float, me: Vector2, aim, held) -> void:
 	no_ring.visible = red; ring.visible = on and not red and (not q.is_empty() and not q.red or a != null and a.on); if red: no_ring.position = Vector3(q.p.x, q.p.y, 1.2); no_ring.scale = Vector3.ONE * 1.5
 	elif ring.visible: var p: Vector2 = seen(q.p) if held == null and not q.is_empty() and not q.red else a.p; ring.position = Vector3(p.x, p.y, 1.2); ring.scale = Vector3.ONE * (0.55 if s.deep.on else 1.0) * ((1.75 if a == null else 1.1) * (1.06 + 0.06 * sin(clock_sea * 9.0)))
 	# the ring that closes: HIT when it is on him
-	var g: float = s.ring(); beat.visible = clear and g < 1.2 and g > -0.12; if beat.visible: var leap: bool = s.deep.on and s.deep.st == "leap"; var bp: Vector2 = s.clash_mid if s.clash_t >= 0.0 else seen(s.him.p); var good: bool = g < (s.deep.M.eye if leap else s.M.win if s.clash_t >= 0.0 else s.M.met)[s.hard()]; beat.position = Vector3(bp.x, bp.y, 1.6); beat.scale = Vector3.ONE * (1.5 + 4.6 * maxf(0.0, g)) * (0.62 if s.deep.on else 1.0); beat_m.albedo_color = (WHITE if not deep.ink else Color("FF2440")) if good else GOLD
+	var g: float = s.ring(); beat.visible = clear and g < 1.2 and g > -0.12; if beat.visible: var leap: bool = s.deep.on and s.deep.st == "leap"; var bp: Vector2 = s.clash_mid if s.clash_t >= 0.0 else seen(s.him.p); var good: bool = g < (s.deep.M.eye if leap else s.M.rain_win if s.rain_t >= 0.0 else s.M.win if s.clash_t >= 0.0 else s.M.met)[s.hard()]; beat.position = Vector3(bp.x, bp.y, 1.6); beat.scale = Vector3.ONE * (1.5 + 4.6 * maxf(0.0, g)) * (0.62 if s.deep.on else 1.0); beat_m.albedo_color = (WHITE if not deep.ink else Color("FF2440")) if good else GOLD
 	if clear and not s.deep.on:
 		for c in s.lines:
-			if c.st == "tell": var u: float = clampf(c.t / c.for_, 0, 1); var L := _long(c.p, c.d); ribbon(cut_im, L, func(_k): return 0.13 + 0.20 * u, Color(1.0, 0.16, 0.27, 0.65 + 0.6 * u), line_m[0], 0.9); if u > 0.72: ribbon(cut_im, L, func(_k): return 0.9 * (u - 0.72), Color(1.0, 0.10, 0.20, 0.7), line_m[1], 0.8)
+			if c.st == "tell": var u: float = clampf(c.t / c.for_, 0, 1); var L := _long(c.p, c.d); if c.k == "bar": var nn: Vector2 = Vector2(-c.d.y, c.d.x) * c.wide; for z_ in [-1.0, 1.0]: ribbon(cut_im, L.map(func(v): return v + nn * z_), func(_k): return 0.20 + 0.24 * u, Color(1.0, 0.16, 0.27, 0.8 + 0.5 * u), line_m[0], 0.9)
+			if c.st == "tell" and c.k != "bar": var u: float = clampf(c.t / c.for_, 0, 1); var L := _long(c.p, c.d); ribbon(cut_im, L, func(_k): return 0.13 + 0.20 * u, Color(1.0, 0.16, 0.27, 0.65 + 0.6 * u), line_m[0], 0.9); if u > 0.72: ribbon(cut_im, L, func(_k): return 0.9 * (u - 0.72), Color(1.0, 0.10, 0.20, 0.7), line_m[1], 0.8)
 	for i in range(slashes.size() - 1, -1, -1):
 		var e = slashes[i]; e[2] += dt; var u: float = e[2] / (0.30 if not e[3] else 0.7); if u >= 1.0: slashes.remove_at(i); continue
 		var k: float = pow(1.0 - u, 1.7); if not s.deep.on: ribbon(cut_im, _long(e[0], e[1]), func(_k): return (0.95 if not e[3] else 2.2) * k + 0.03, Color(1.0, 0.20, 0.30, 0.5 + 0.8 * k), line_m[1], 1.0)
 	if s.clash_t >= 0.0: ribbon(cut_im, [me, s.clash_mid, s.him.p], func(k): return 0.10 + 0.24 * sin(k * PI), Color(1.0, 0.85, 0.7, 0.9), line_m[1], 0.6)
-	_knot_(dt, me); _streaks(dt)
+	_knot_(dt, me); _streaks(dt); _thrown(dt)
+## HE THROWS A TOWER: it comes out of the skyline, turning, top first, and goes down along its line
+var thrown := []; var thrown_n := []; const THROWN := 0.46
+func throw_tower(e: Dictionary) -> void: var d: Vector2 = e.d if e.d.y > 0.0 else -e.d; thrown.append({"p": e.p, "d": d, "for": e["for"], "t": 0.0, "hit": false}); if thrown.size() > 2: thrown.pop_front()
+func _thrown(dt: float) -> void:
+	for i in 2:
+		var n: MeshInstance3D = thrown_n[i]; n.visible = i < thrown.size() and s.at < 2; if not n.visible: continue
+		var q = thrown[i]; q.t += dt; var u: float = q.t / q["for"]; var d: Vector2 = q.d; var way: float; var z := 0.0; var turn := 0.0; if u < 1.0: var k := pow(u, 2.6); way = lerpf(-7.0, 1.5, k) + 5.0 * sin(u * PI); z = lerpf(-44.0, -1.0, smoothstep(0.10, 1.0, u)); turn = 1.5 * (1.0 - smoothstep(0.05, 0.85, u))
+		else: way = 1.5 - 95.0 * (q.t - q["for"])
+		if u >= 1.0 and not q.hit:
+			q.hit = true; var y := -4.0; for r in s.place().floor: if q.p.x > r[0] and q.p.x < r[1]: y = r[2]
+			m_hit.call(Vector2(q.p.x + d.x / maxf(0.2, d.y) * (y - q.p.y), y), d)
+		n.transform = Transform3D((Basis(Vector3.BACK, atan2(-d.x, d.y) + PI) * Basis(Vector3.RIGHT, turn)).scaled(Vector3.ONE * THROWN), Vector3(q.p.x + d.x * (way + 34.0), q.p.y + d.y * (way + 34.0), z))
+	thrown = thrown.filter(func(q): return q.t < q["for"] + 0.9)
+var m_hit := func(_p, _d): pass
 func _streaks(dt: float) -> void:
 	for i in range(streaks_.size() - 1, -1, -1):
 		var e = streaks_[i]; e[2] += dt; var u: float = e[2] / 0.24; if u >= 1.0: streaks_.remove_at(i); continue
@@ -155,7 +171,7 @@ func _knot_(dt: float, me: Vector2) -> void:
 # ------------------------------------------------------------------ every frame
 var me_ := Vector2.ZERO
 func fresh() -> void:
-	free_t = -1.0; wave = 999.0; streaks_.clear(); slashes.clear(); scars.clear(); if blasts: blasts.clear()
+	free_t = -1.0; wave = 999.0; streaks_.clear(); thrown.clear(); slashes.clear(); scars.clear(); if blasts: blasts.clear()
 	pulse = 0.0; weave = 0.0; felled = 0.0; sewn_ = 0.0; hit_at = Vector3(0, 0, 99); moon_cut = 1.0 if s.at >= 1 else 0.0; show_him = true; poster_ = false; deep.fresh(); if him: him.stand = false; him.reset(Vector3(s.him.p.x, s.him.p.y, 0))
 	for q in tall: q.cut = false; q.t = -1.0
 	cloth_m.tower.set_shader_parameter("mend", 0.0); var r4: Rect2 = s.floors[0][4].r; roof_[4].position = Vector3(r4.get_center().x, r4.end.y, 0)
@@ -184,13 +200,14 @@ func _wall(_dt: float) -> void:
 	if home: ground.visible = false; hang_.visible_instance_count = 0; post_.visible_instance_count = 0; beam_.visible_instance_count = 0
 ## another place: what lay about in the last one is gone
 func fresh_place() -> void:
-	slashes.clear(); scars.clear(); streaks_.clear(); felled = 0.0; moon_cut = 1.0; if blasts: blasts.clear()
+	slashes.clear(); scars.clear(); streaks_.clear(); thrown.clear(); felled = 0.0; moon_cut = 1.0; if blasts: blasts.clear()
 	him.reset(Vector3(s.him.p.x, s.him.p.y, 0)); deep.fresh()
 ## behind the curtain: each thing once
 func show_all(c: Vector2, n: int) -> void:
 	for k in 3: ribbon(cut_im, [c + Vector2(-5, k), c + Vector2(0, k), c + Vector2(5, k)], func(_k): return 0.4, RED, line_m[k], 0.9)      # drawn now: what waits for the next frame is behind the next curtain
 	ribbon(im, [c + Vector2(-5, 4), c + Vector2(0, 4), c + Vector2(5, 4)], func(_k): return 0.6, CYAN, glow_m, -0.2); ribbon(im, [c + Vector2(-5, 5), c + Vector2(0, 5), c + Vector2(5, 5)], func(_k): return 0.6, CYAN, aim_m, 0.0)
 	him.ghosts.leave(RED, 0.42, 0.0); him.ghosts.tick(0.01); for q in [ring, beat, no_ring, ball]: q.position = Vector3(c.x, c.y, 1.0); q.scale = Vector3.ONE * 2.0
+	for q in thrown_n: q.visible = true; q.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.2), Vector3(c.x, c.y - 4.0, -3.0))
 	slash(c, Vector2(0.7, 0.7)); streak(c, c + Vector2(6, 0), true); blasts.boom(c, 3.0, 1.0); blasts.glint(c); beat.visible = true; no_ring.visible = true; ring.visible = true; ball.visible = true; ball.position = Vector3(c.x, c.y, 0); show_him = true; if n in [4, 5]: cut_city(c, Vector2(0.9, 0.3).normalized(), 6)
 func splash(_x: float) -> void: pass
 func bloom(_p: Vector2, _to: float) -> void: pass

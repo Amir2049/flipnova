@@ -19,6 +19,11 @@ func hit(o := {}) -> Dictionary: var q := {"hit": true, "hit_p": true}; q.merge(
 func stand(x: float, y := 0.0) -> void: p.p = Vector2(x, y + T.HY); p.prev = p.p; p.v = Vector2.ZERO; p.ground = true; run(0.05)
 func him(x: float, y: float, st: String, t := 0.0) -> void: h.p = Vector2(x, y); h.st = st; h.t = t; h.left = 9.0
 
+## he has just been sent off by the last blow of a chain
+func _sent(k := 0) -> void:
+	fresh(k); if k == 0: stand(4.0)
+	h.st = "open"; h.left = 9.0; h.combo = s.M.many[1] - 1; run(0.9, hit(), "launch")
+
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var Pilot = load("res://sim/pilot_duel.gd")
 	if a.size() and a[0] == "fight": _fights(Pilot, int(a[1]), float(a[2]), int(a[3]), int(a[4]), a.size() > 5); return
@@ -63,6 +68,25 @@ func _initialize() -> void:
 	ok(got("clash_won") == 0 and got("clash_lost") == 1 and p.hearts == 3, "hammering loses the clash")
 	fresh(); stand(4.0); him(16.0, 3.0, "drift"); s.begin("rush"); while s.ring() > 0.08: step(press())
 	run(0.3, {"x": 1.0, "dash_p": true}); ok(p.hearts == 4 and h.st == "open", "or DASH past him: he is open")
+	# --- 10.0 NEEDLE RAIN: he flies off, HIT once more and you are all around him
+	_sent(); ok(h.st == "thrown" and h.sent and s.chase(), "he is sent off: now HIT once more"); hp = h.hp; var c0: int = s.chain; run(0.1); run(0.1, hit()); ok(got("rain_go") == 1 and s.rain_t >= 0.0, "HIT: needle rain")
+	var hurt0: int = p.hearts; s.cut(h.p, Vector2(0, 1), 0.05); run(1.0); ok(got("rain") >= 6 and s.chain - c0 >= 6, "at least six blows in one second: %d" % got("rain")); ok(p.hearts == hurt0, "nothing reaches him in it")
+	while s.ring() > 0.05: step(press())
+	run(0.1, hit()); ok(seen.any(func(e): return e.type == "rain_end" and e.good), "a ring closes at its end: HIT on it"); var strong: float = hp - h.hp; run(1.5); ok(h.st not in ["thrown", "rain", "open"], "and he comes back to answer: no chain without an end")
+	_sent(); hp = h.hp; run(0.1); run(0.1, hit()); run(2.2); ok(seen.any(func(e): return e.type == "rain_end" and not e.good) and hp - h.hp < strong - 1.0, "missed: it ends weaker"); run(0.8); ok(h.st not in ["thrown", "rain"], "and he gets away")
+	_sent(); run(0.1); run(0.1, hit()); while s.rain_t >= 0.0: run(0.06, hit())
+	ok(seen.any(func(e): return e.type == "rain_end" and not e.good), "hammering does not close it well")
+	_sent(); run(1.6); ok(got("rain_go") == 0 and h.st != "thrown", "no HIT, no rain: he comes back by himself")
+	_sent(2); run(0.1); run(0.1, hit()); run(1.0); ok(got("rain") >= 6 and s.deep.on and s.deep.box().has_point(p.p), "the same on the third side"); run(1.4); ok(p.hit_t < 0.0 or p.id != "", "and it leaves him whole")
+	_sent(); h.hp = 0.4; run(0.1); run(0.1, hit()); run(0.5); ok(got("turn") == 0, "his strength ends inside it: the picture does not break off"); run(2.6); ok(got("turn") == 1 and s.rain_t < 0.0, "after it the next place comes")
+	# --- 10.0 he throws a tower
+	fresh(); stand(4.0); him(16.0, 5.0, "drift"); s.begin("tower"); run(0.05); ok(got("tower") == 1 and s.lines.size() == 1 and s.lines[0].wide > 1.8 and s.lines[0].for_ > 1.2, "he throws a tower: a wide line, and time to leave"); run(s.lines[0].for_ + 0.1); ok(p.hearts == 3, "it hits who stands under it")
+	fresh(); stand(4.0); him(16.0, 5.0, "drift"); s.begin("tower"); run(0.05); while s.lines.size() and s.lines[0].st == "tell" and s.lines[0].for_ - s.lines[0].t > 0.05: step(press())
+	run(0.4, {"x": 1.0, "dash_p": true}); ok(p.hearts == 4 and got("threaded") == 1 and got("glass") == 1, "DASH goes through it")
+	ok("tower" in s.PLACES[0].does and "tower" in s.PLACES[1].does, "in the city and in the fall")
+	fresh(); stand(2.0); him(9.0, 3.0, "open"); h.hp = 1.0; run(0.6, hit(), "strike"); run(5.0); ok(got("trade") >= 3, "falling with the city they go on fighting: %d blows" % got("trade"))
+	var film_ := 0.0; for v in s.SCENE.values(): film_ += v
+	ok(film_ <= 20.5, "the four scenes together: %.1f s" % film_)
 	# --- the knot
 	fresh(); stand(4.0); him(16.0, 4.0, "drift"); s.knot = 100.0; run(0.1); run(1.4, {"thread": true, "thread_p": true}); run(0.8); ok(got("knot") == 1 and got("knot_hit") == 1 and h.hp < h.HP - 8.0 and s.knot < 10.0, "the knot is full: hold THREAD, let go")
 	fresh(); stand(4.0); him(16.0, 4.0, "drift"); s.knot = 100.0; run(0.5, {"thread": true, "thread_p": true}); run(0.8); ok(got("knot_hit") == 1 and h.hp > h.HP - 9.5, "let go early: smaller")
@@ -93,7 +117,8 @@ func fight(Pilot, late: float, sloppy: int, ease: int, sd: int, trace := false, 
 		for e in ev:
 			c[e.type] = c.get(e.type, 0) + 1
 			if e.type == "hurt": hurts[e.why] = hurts.get(e.why, 0) + 1
-			if e.type in ["strike", "clash", "cut", "knot_hit", "threaded", "stitch", "beat"]: idle = maxf(idle, act); act = 0.0
+			if e.type in ["strike", "clash", "cut", "knot_hit", "threaded", "stitch", "beat", "rain", "rain_end", "hoop", "eye", "leap", "tower"]: if trace and act > 2.4: print("   quiet %.1f s before %.1f s at place %d, then %s" % [act, t, s.at, e.type])
+			if e.type in ["strike", "clash", "cut", "knot_hit", "threaded", "stitch", "beat", "rain", "rain_end", "hoop", "eye", "leap", "tower"]: idle = maxf(idle, act); act = 0.0
 			if e.type == "turn": at.append(snappedf(t, 0.1))
 			if trace and e.type == "hurt" and s.at == 3: print("      blade %d at %.0f m, x %.1f" % [s.deep.n, s.deep.run, p.p.x - 1400.0])
 			if trace and e.type in ["turn", "clash", "clash_won", "clash_lost", "knot_hit", "hurt", "die", "toss", "loom", "torn", "whole_", "free", "threaded"]: print("   %6.1f s  x %6.1f y %5.1f  %s %s" % [t, p.p.x, p.p.y, e.type, e.get("why", e.get("k", ""))])
@@ -102,7 +127,7 @@ func fight(Pilot, late: float, sloppy: int, ease: int, sd: int, trace := false, 
 	return {"t": t, "won": s.over, "hurts": hurts, "deaths": deaths, "at": at, "film": film, "idle": idle, "strikes": c.get("strike", 0), "c": c, "stage": s.at}
 func _fights(Pilot, runs: int, late: float, sloppy: int, ease: int, trace: bool) -> void:
 	var won := 0; var t := 0.0; var d := 0
-	for i in runs: var r := fight(Pilot, late, sloppy, ease, 11 + i * 7, trace); won += int(r.won); t += r.t; d += r.deaths; print("won %s  %.0f s (film %.0f)  lives %d  places %s  strikes %d clash %d/%d threaded %d knots %d tosses %d  longest quiet %.1f  hurt %s" % [r.won, r.t, r.film, r.deaths, r.at, r.strikes, r.c.get("clash_won", 0), r.c.get("clash", 0), r.c.get("threaded", 0), r.c.get("knot_hit", 0), r.c.get("toss", 0), r.idle, r.hurts])
+	for i in runs: var r := fight(Pilot, late, sloppy, ease, 11 + i * 7, trace); won += int(r.won); t += r.t; d += r.deaths; print("won %s  %.0f s (film %.0f)  lives %d  places %s  strikes %d rains %d/%d clash %d/%d threaded %d knots %d tosses %d  longest quiet %.1f  hurt %s" % [r.won, r.t, r.film, r.deaths, r.at, r.strikes, r.c.get("rain_end", 0), r.c.get("launch", 0), r.c.get("clash_won", 0), r.c.get("clash", 0), r.c.get("threaded", 0), r.c.get("knot_hit", 0), r.c.get("toss", 0), r.idle, r.hurts])
 	print("EASE %d LATE %.2f: %d of %d, %.0f s, %.1f lives" % [ease, late, won, runs, t / runs, float(d) / runs]); quit(0)
 ## somebody who does not look: does that win? He may try as often as he likes for four minutes, but without a single life more it must not go
 func blind(k: String, ease: int) -> Dictionary:

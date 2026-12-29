@@ -9,18 +9,19 @@ func _think(dt: float) -> Dictionary:
 		if s.whole_: i.hit = fmod(w.time, 0.5) < 0.1; return i
 		i.thread = s.pull == "" or s.pull == "tell" and s.pull_t < s.M.pull[s.hard()] - react - 0.16; return i
 	if s.deep.st == "leap" and s.deep.on: i.hit = absf(s.ring() - react - 0.06) < 0.03; return i
-	if s.clash_t >= 0.0 or h.st == "rush": i.hit = absf(s.ring() - react) < 0.03; return i
+	if s.chase() and h.t > 0.12 + react: i.hit = fmod(w.time, 0.3) < 0.05; return i
+	if s.rain_t >= 0.0 or s.clash_t >= 0.0 or h.st == "rush": i.hit = absf(s.ring() - react) < 0.03; return i
 	if s.knot_t >= 0.0: i.thread = true; return i
 	if s.knot >= 100.0 and s.ball_t < 0.0 and h.st in ["drift", "tell", "open"]: i.thread = true; return i
 	if s.deep.on: return _deep(i, s, h, p)
 	i.jump = hop > 0.0; var worst = null
-	for c in s.lines: if c.st == "live" or c.for_ - c.t < 0.62 + react: if c.off(p + pl.v * 0.12) < 1.7 and (worst == null or c.for_ - c.t < worst.for_ - worst.t): worst = c
+	for c in s.lines: if c.st == "live" or c.for_ - c.t < 0.62 + react: if c.off(p + pl.v * 0.12) < 1.08 + c.wide and (worst == null or c.for_ - c.t < worst.for_ - worst.t): worst = c
 	if worst:
 		var c = worst; var left: float = c.for_ - c.t; if absf(c.d.x) > 0.9:
 			if pl.ground and left - react < 0.34 and hop <= 0.0: hop = 0.4; i.jump = true
 		else:
 			var at_x: float = c.p.x + c.d.x / c.d.y * (p.y - c.p.y); var go := signf(p.x - at_x) if absf(p.x - at_x) > 0.15 else side; var fl: float = w.floor_under(p.x + go * 2.6, p.y + 0.4); if pl.ground and fl < p.y - 7.0: go = -go
-			i.x = go; if left - react < 0.03 and left - react > -0.05 and (int(c.i) % 3 == 0 or c.off(p) < 0.7) and pl.dash_cd <= 0.0: i.dash = true; i.x = -go if absf(p.x - at_x) > 0.4 else go
+			i.x = go if int(c.i) % 3 != 0 or pl.dash_cd > 0.0 else 0.0; if left - react < 0.03 and left - react > -0.05 and (int(c.i) % 3 == 0 or c.off(p) < 0.7) and pl.dash_cd <= 0.0: i.dash = true; i.x = -go if absf(p.x - at_x) > 0.4 else go
 		return i
 	if h.open_() and cd <= 0.0 and pl.stun <= 0.0 and not s.f and (s.chain == 0 or s.since - 0.0 > 0.16 - react): i.hit = true; cd = 0.24; return i
 	var o: Dictionary = s.place(); var goal: float = h.p.x - signf(h.p.x - p.x) * 7.0
