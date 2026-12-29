@@ -548,7 +548,7 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 		"swingkick": if a: v *= 1.06
 		"meteor": if not foe and hit_t < up_live():      # nobody small stops a stone, his hand does
 			v = Vector2(v.x * 0.4, 13.0); _end()
-		"rise": if foe and t.part == "body" and t.what is Object and t.what.kind == "shield": v.y = maxf(v.y, K.HEAVY_UP)      # it is too heavy to go up: he does
+		"rise": if foe and t.part == "body" and t.what is Object and "kind" in t.what and t.what.kind == "shield": v.y = maxf(v.y, K.HEAVY_UP)      # it is too heavy to go up: he does
 		"air": if a == null: v.y = maxf(v.y, K.LIFT[mini(lifts, 3)]); lifts += 1
 	if id == "grapple": v = Vector2(v.x * 0.35, 13.5)
 	if v.y > 2.0: ground = false

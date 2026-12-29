@@ -51,8 +51,10 @@ func film(cam: Camera3D, real: float) -> void:
 	if m.warm_n > 0: return
 	m.art.sky.visible = not s.deep.on; _film(cam, real); m.place.eye_now = cam.global_position; m.place.deep.sky.position = cam.global_position      # the sky goes with the eye, not one picture behind it
 	var far_: float = 400.0 if s.deep.on else 520.0; if cam.far != far_: cam.far = far_; if not s.deep.on: cam.fov = 36.0
+var last_him := Vector2.ZERO
 func _film(cam: Camera3D, real: float) -> void:
-	var pl = m.pl; var p := Vector3(pl.p.x, pl.p.y, 0); var play := cam.transform; var h := Vector3(s.him.p.x, s.him.p.y, 0)
+	var pl = m.pl; var p := Vector3(pl.p.x, pl.p.y, 0); var play := cam.transform; if s.him.st != "far": last_him = s.him.p      # his shadow is gone the moment it falls: the shot still looks at where it fell
+	var h := Vector3(last_him.x, last_him.y, 0)
 	if m.intro > 0: road.film(cam, INTRO - m.intro); from_ = cam.transform; blend = 0.7; return
 	if m.mode == "title": _look(cam, Vector3(2.0 + 0.4 * sin(m.started * 0.23), 1.5 + 0.15 * sin(m.started * 0.31), 14.0), Vector3(7.6, 4.1, -4.0)); return
 	if not s.act.is_empty() and m.prefs.zooms: _scene(cam, p, h); from_ = cam.transform; blend = 0.6 if not s.deep.on else 0.0; de = cam.position; return

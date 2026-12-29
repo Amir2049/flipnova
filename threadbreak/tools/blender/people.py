@@ -113,26 +113,26 @@ drape(tr, lambda x, y, z: 1.0 if y > .92 or y < .145 else 0.0, .06); PADS = []
 for i, s in (): q = patch(tr, lambda x, y, z: ((y - .462) / .070) ** 2 + ((z - TO[f"shin{i}"][2]) / .058) ** 2 < 1 and x > TO[f"shin{i}"][0] + .005, .012, "knee"); PADS.append(finish(q, .012, 460))
 finish(tr, 0, 3800)
 # ---- jacket
-ja = cut_(lambda x, y, z, w: (y > .985 - .05 * (x < 0)) & (y < 1.385) & (w[:, ARM].sum(1) < .50) & (w[:, HEAD_] < .5) & ((x < .0) | (abs(z) > .022 + .10 * np.clip((y - 1.16) / .2, 0, 1))) if HE else ((y > hem) | (w[:, ARM].sum(1) > .5)) & (y < 1.40) & (w[:, HAND].sum(1) < .45) & (w[:, HEAD_] < .55), lambda x, y, z: .020 + .010 * smooth(1.25, 1.0, y) + .008 * smooth(.95, .82, y), "jacket", 9)
-drape(ja, lambda x, y, z: (1.0 if y > 1.30 or abs(z) > .13 else .75 if y < 1.02 or abs(z) < .06 else .15) if HE else 1.0 if y > 1.33 or (abs(z) > .15 and y < .765) else .65 if y < hem + .03 else 0.0, .075 if not LONG else .05)
+ja = cut_(lambda x, y, z, w: ((y > hem) | (w[:, ARM].sum(1) > .5)) & (y < 1.40) & (w[:, HAND].sum(1) < .45) & (w[:, HEAD_] < .55), lambda x, y, z: .020 + .010 * smooth(1.25, 1.0, y) + .008 * smooth(.95, .82, y), "jacket", 9)
+drape(ja, lambda x, y, z: 1.0 if y > 1.33 or (abs(z) > .15 and y < .765) else .65 if y < hem + .03 else 0.0, .075 if not LONG else .05)
 if 0: PADS.append(finish(patch(ja, lambda x, y, z: z > .10 and ((y - 1.255) / .085) ** 2 + ((x + .005) / .078) ** 2 < 1, .012, "pauldron"), .014, 520))
 finish(ja, .016 if HE else .012, 4200 if HE else 6800); TJ = tree(ja); TT = tree(tr)
 # ---- gloves, boots
-if HE:      # he is made of thread: arms, chest, neck and hands are wound, nothing is worn over them
-    o = cut_(lambda x, y, z, w: ((y > .93) | (w[:, ARM].sum(1) + w[:, HAND].sum(1) > .5)) & (w[:, HEAD_] < .5), .004, "wound", 1); finish(o, 0, 5600); wear(o, "yarn")
+if HE:      # bare hands and neck: a human being. The only light on him is the thread round his wrists
+    o = cut_(lambda x, y, z, w: (w[:, HAND].sum(1) > .30) | ((y > 1.30) & (w[:, HEAD_] < .5) & (w[:, ARM].sum(1) < .2)), .004, "bare", 1); finish(o, 0, 3600); wear(o, "flesh")
 else: o = cut_(lambda x, y, z, w: w[:, HAND].sum(1) > .30, .004, "gloves", 1); finish(o, 0, 2000); wear(o, "leather" if not LONG else "pale")
 for i, s in ((0, -1), (1, 1)):
     o = melt(cut_(lambda x, y, z, w: (y < .25) & (z * s > 0), lambda x, y, z: .012 + .004 * smooth(.10, .04, y), "boot", 1), .012, 6); top = lambda x: x
     f = Q[(Q[:, 1] < .06) & (Q[:, 2] * s > 0)]; cx, cz = (f[:, 0].min() + f[:, 0].max()) / 2, (f[:, 2].min() + f[:, 2].max()) / 2; lx, lz = f[:, 0].max() - f[:, 0].min() + .035, f[:, 2].max() - f[:, 2].min() + .030; low = f[:, 1].min()
     B.sheet([[(cx + math.cos(a) * lx / 2 * (1 - .08 * k), .024 - .024 * k, cz + math.sin(a) * lz / 2 * (1.0 if math.cos(a) > -.3 else .86)) for a in [q * T2 / 22 for q in range(22)]] for k in (0, 1)], .004, "void", 0, closed=True); put(lambda x, y, z, i=i: {f"foot{i}": 1})
-    for y in (.205, .150): strap(band(o, y, lambda x, z: True, .003, 18), .010, "glow" if HE and y > .2 else "trim", .004); put(lambda x, y, z, i=i: {f"shin{i}": 1})
-    finish(o, 0, 850); wear(o, "vest" if HE else "leather")
+    for y in (.205, .150): strap(band(o, y, lambda x, z: True, .003, 18), .010, "trim", .004); put(lambda x, y, z, i=i: {f"shin{i}": 1})
+    finish(o, 0, 850); wear(o, "pale" if HE else "leather")
     # pads on the knees and shoulders, straps round wrist and thigh
     if not LONG and not HE: pad(TT, (.03, .462, TO[f"shin{i}"][2]), (1, 0, 0), (0, 0, 1), .046, .064, .010); put(lambda x, y, z, i=i: {f"leg{i}": .45, f"shin{i}": .55})
     if not LONG and not HE: pad(TJ, (-.005, 1.245, s * .19), (0, .35, s), (1, 0, 0), .066, .078, .010); put(lambda x, y, z, i=i: {f"arm{i}": .8, "chest": .2})
     if not LONG and not HE: strap(band(tr, .60, lambda x, z: z * s > .02, .005, 22), .014, "trim"); put(lambda x, y, z, i=i: {f"leg{i}": 1})
     zs = lambda x, z: z * s > .13
-    if not HE: strap(band(ja, .785, zs, .005, 18), .012, "trim"); put(lambda x, y, z, i=i: {f"fore{i}": 1})
+    strap(band(ja, .785, zs, .005, 18), .014 if HE else .012, "glow" if HE else "trim"); put(lambda x, y, z, i=i: {f"fore{i}": 1})
 # ---- belt, harness
 TB = tr if HE else ja; strap(band(TB, .925, lambda x, z: abs(z) < .155, .007, 36), .019, "trim", .008); fx = band(TB, .925, lambda x, z: abs(z) < .155, .006, 36)[0][0]; B.box((fx + .004, .925, 0), (.018, .042, .056), "steel", bevel=.005); put(trunk)
 hx, hy = .035, 1.497; HEAD = lambda x, y, z: {"head": 1}
@@ -149,9 +149,12 @@ def hood():
         G_.append(row)
     for y, rx, rz, a0 in ((1.405, .085, .090, .50), (1.375, .092, .108, .46), (1.345, .112, .145, .44)): G_.append([(-.012 + math.cos(a) * rx + .004 * math.sin(a * 6), y + .010 * math.sin(a * 5 + 1) * (y < 1.38), math.sin(a) * rz) for a in [lerp(a0, T2 - a0, j / C_) for j in range(C_ + 1)]])
     B.sheet(G_, .009, "cloth2" if WHO == "hero" else "cloth", 0); put(lambda x, y, z: {"head": 1} if y > 1.44 else {"head": smooth(1.36, 1.44, y), "chest": 1 - smooth(1.36, 1.44, y)})
-if HE:      # a face of thread, two lit eyes
+if HE:      # his eyes and brows
     TF = tree(face)
-    for s in (-1, 1): B.tube(cling(TF, [(.16, 1.532, s * .014), (.16, 1.536, s * .032), (.13, 1.542, s * .052)], .003, 3), [.003, .008, .011, .011, .009, .006, .002], "glow", 6); put(HEAD)
+    for s in (-1, 1):
+        B.tube(cling(TF, [(.16, 1.531, s * .020), (.16, 1.533, s * .032), (.13, 1.532, s * .044)], .000, 3), [.001, .004, .006, .006, .006, .004, .001], "pale", 6); put(HEAD)
+        B.tube(cling(TF, [(.16, 1.532, s * .029), (.16, 1.532, s * .035)], .003, 3), [.002, .0045, .0045, .002], "void", 6); put(HEAD)
+        B.tube(cling(TF, [(.16, 1.548, s * .012), (.16, 1.553, s * .030), (.13, 1.547, s * .052)], .002, 3), [.002, .004, .005, .005, .004, .003, .001], "hair", 5); put(HEAD)
 if WHO != "hero":      # a white face laid over his own
     q = cut_(lambda x, y, z, w: (w[:, HEAD_] > .5) & (x > .045) & (y > 1.402) & (y < 1.60), .010, "mask", 14); m = q.modifiers.new("s", 'SUBSURF'); m.levels = m.render_levels = 1; bake(q); TM = tree(q); finish(q, .006, 1500)
     if WHO == "offcut": k_ = q.copy(); k_.data = q.data.copy(); k_.name = "mask_1"; bpy.context.collection.objects.link(k_)
@@ -160,15 +163,16 @@ if WHO != "hero":      # a white face laid over his own
     else:
         for s in (-1, 1): B.tube(cling(TM, [(.17, 1.528, s * .014), (.16, 1.532, s * .034), (.13, 1.541, s * .056)], .001, 3), [.001, .004, .006, .006, .005, .003, .001], "glow", 6); put(HEAD)
         B.tube(cling(TM, [(.2, 1.595 - .019 * k, .004 * math.sin(k * 2.2)) for k in range(11)], .0, 2), [.001] + [.0036] * 19 + [.001], "void", 5); put(HEAD)
-wear(face, "yarn" if HE else "void" if not LONG else "leather", lambda x, y, z: {"head": 1} if y > 1.42 else None)
-if HE:      # his hair: loose ends of the thread he is made of, thrown up and back
+wear(face, "flesh" if HE else "void" if not LONG else "leather", lambda x, y, z: {"head": 1} if y > 1.42 else None)
+if HE:      # his hair: short, dark, swept back
     import random; R_ = random.Random(11)
-    for i in range(84):      # rooted all over the skull, longest at the crown, swept back
-        u = (i + .5) / 84; p_ = .72 + 2.25 * u + R_.uniform(-.1, .1); lat = ((i * .618) % 1 * 2 - 1) * 1.22; d = (math.cos(p_) * math.cos(lat), math.sin(p_) * math.cos(lat), math.sin(lat))
-        q = skull(d, -.01); f = (.085 + .13 * math.exp(-((p_ - 1.35) / .55) ** 2)) * R_.uniform(.8, 1.25) * (1 - .3 * abs(lat)); w = Vector((-1.0, .55 - .75 * u, .25 * d[2])).normalized(); o_ = Vector(d); L = [q]
+    for i in range(150):      # rooted all over the skull, longest at the crown, swept back
+        u = (i + .5) / 150; p_ = .72 + 2.25 * u + R_.uniform(-.1, .1); lat = ((i * .618) % 1 * 2 - 1) * 1.22; d = (math.cos(p_) * math.cos(lat), math.sin(p_) * math.cos(lat), math.sin(lat))
+        q = skull(d, -.01); f = (.040 + .055 * math.exp(-((p_ - 1.35) / .55) ** 2)) * R_.uniform(.8, 1.25) * (1 - .3 * abs(lat)); w = Vector((-1.0, .55 - .75 * u, .25 * d[2])).normalized(); o_ = Vector(d); L = [q]
         for k in (1, 2, 3, 4): t = k / 4; L.append(tuple(Vector(q) + o_ * (.045 * math.sin(t * 2.2)) + (o_ * (1 - t) + w * t).normalized() * f * t + Vector((0, -.05 * t * t * u, 0))))
-        B.tube(L, [.013, .019, .016, .010, .001], "hair", 5); put(lambda x, y, z: {"head": 1} if x > -.12 else mix("hood1", "head", (x + .22) / .10))
-    for s in (-1, 1): B.tube(cling(TJ, [(.16, 1.0, s * .03), (.17, 1.10, s * .035), (.16, 1.18, s * .045), (.13, 1.27, s * .075), (.04, 1.37, s * .085)], .004), .006, "glow", 6); put(trunk)      # the edge of the open jacket
+        B.tube(L, [.012, .017, .014, .009, .001], "hair", 5); put(lambda x, y, z: {"head": 1} if x > -.12 else mix("hood1", "head", (x + .22) / .10))
+    B.tube(cling(TJ, [(.2, y, .0) for y in (.80, .90, 1.0, 1.10, 1.20, 1.28)], .003, 2), .005, "steel", 5); put(trunk)      # the zip
+    B.sheet([ring(1.330, .086, .104, -.012, 30, .42, T2 - .42), ring(1.385, .082, .090, -.010, 30, .50, T2 - .50), ring(1.425, .088, .094, -.010, 30, .62, T2 - .62)], .010, "vest", 0, "trim"); put(lambda x, y, z: {"chest": .8, "head": .2} if y > 1.38 else {"chest": 1})
 elif not LONG:
     for s in (-1, 1): B.tube(cling(TJ, [(.16, .955, s * .085), (.18, 1.10, s * .090), (.16, 1.25, s * .098), (.03, 1.42, s * .095), (-.16, 1.28, s * .085), (-.20, 1.12, s * .07), (-.18, .955, s * .06)], .005), .014, "trim", 6, squash=.45); put(trunk)
     c = cling(TJ, [(.2, 1.17, -.09), (.2, 1.17, 0), (.2, 1.17, .09)], .006); B.tube(c, .012, "trim", 6, squash=.45); B.box((c[4][0] + .004, 1.17, c[4][2]), (.014, .032, .042), "steel", bevel=.004); put(trunk); hood()
@@ -187,7 +191,7 @@ def coat(hf, hb_, a0, flare, pts, n=16, m=52):
         for k, a in t_.items(): q[k] = q.get(k, 0) + a * b_
         return q
     wear(o, "cloth", w)
-if HE: reel(B, (-.225, 1.13, 0), .8); put(lambda x, y, z: {"reel": 1})
+if HE: reel(B, (-.205, 1.13, 0), .62); put(lambda x, y, z: {"reel": 1})
 if WHO == "offcut":      # his mask once more, alone: it falls when he is gone
     M_ = Part("mask"); MK = [v for v in bpy.data.objects if v.name.startswith("mask_")][0]; M_.raw([tuple(v.co - Vector((.09, 0, 1.50))) for v in MK.data.vertices], [tuple(f.vertices) for f in MK.data.polygons], "pale"); bpy.data.objects.remove(MK); mk = M_.make(); shade([mk], (), 12, .3, sharp=50); mk.name = "mask"
     strap(band(ja, 1.14, lambda x, z: z > .15, .007, 18), .024, "brass"); put(lambda x, y, z: {"arm1": 1})

@@ -46,8 +46,8 @@ func real_(on: bool, grain: Texture2D = null) -> void:
 var thin := false; var cloth_mat: Material
 func _wound(grain: Texture2D) -> void:
 	var Real = load("res://view/real.gd")
-	for k in ["yarn", "vest", "legs", "hair"]: var m := ShaderMaterial.new(); m.set_meta("name_", k); Real._worn(m, k, grain); skin[k] = m
-	skin.yarn.set_shader_parameter("yarn", 1.0); skin.hair.set_shader_parameter("hot", Vector3(0.0, 0.16, 0.22))
+	for k in ["yarn", "flesh", "vest", "legs", "hair"]: var m := ShaderMaterial.new(); m.set_meta("name_", k); Real._worn(m, k, grain); skin[k] = m
+	skin.yarn.set_shader_parameter("yarn", 1.0); skin.flesh.set_shader_parameter("wet", 0.2)
 func _dress(n: MeshInstance3D) -> void: n.layers = 2; for i in n.mesh.get_surface_count(): n.set_surface_override_material(i, skin[n.mesh.surface_get_material(i).resource_name.get_slice(".", 0)])
 func _loose(o: MeshInstance3D) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = o.mesh; n.top_level = true; add_child(n); _dress(n); return n
 ## the king's crown in his size: a prize that stays on his head. One stone more for every king
