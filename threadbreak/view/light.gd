@@ -30,6 +30,13 @@ const WAR_DAY := {
 	"crown": {"shade": "4C44C0", "bounce": "B83C84", "haze": "8858CC", "low": "FF78A8", "sunny": "FFDCB4", "night": "140E4C", "tilt": Vector2(-34, 46), "power": 1.24, "air": Vector3(0, 0, 0), "high": "100C48", "mid": "5C30B0", "sky": "FF709C", "disc": "FFE8B8", "far": "34249C", "near": "5030A8", "lamp": "FFC878", "line": "100A38", "beam": 0.3},
 	"free": SKY_DAY.free}
 const WAR_WAY := [[60.0, "dusk"], [130.0, "dusk"], [180.0, "teal"], [262.0, "teal"], [292.0, "fire"], [404.0, "fire"], [436.0, "high"], [480.0, "high"], [518.0, "crown"]]
+## THE DUEL (8.0): moonlight, cold and clear, so that red and cyan are the only loud things. One falls through violet and salmon; two worlds have no sun, only the light of the border; the last word has the morning
+const DUEL_DAY := {
+	"moon": {"shade": "3C54B8", "bounce": "5C4CB4", "haze": "5C8CD8", "low": "8CC4F0", "sunny": "F0F0FF", "night": "0C1248", "tilt": Vector2(-34, -46), "power": 1.24, "air": Vector3(0, 0, 0), "high": "081040", "mid": "1E4C94", "sky": "4CA0C4", "disc": "F6F4FF", "far": "2A4C98", "near": "18286C", "lamp": "FFD890", "line": "080C34", "beam": 0.3},
+	"fall": {"shade": "5A48C0", "bounce": "D05C8C", "haze": "A878DC", "low": "FF9CA4", "sunny": "FFE4DC", "night": "180E4C", "tilt": Vector2(-28, -40), "power": 1.22, "air": Vector3(0, 0, 0), "high": "1C1660", "mid": "7038B0", "sky": "FF8C98", "disc": "FFF0EC", "far": "5A34A8", "near": "34207C", "lamp": "FFD890", "line": "120A3C", "beam": 0.3},
+	"two": {"shade": "3C48A8", "bounce": "5C3C98", "haze": "4860B0", "low": "9CB4F0", "sunny": "F4F0FF", "night": "0A0C38", "tilt": Vector2(-44, 20), "power": 1.26, "air": Vector3(0, 0, 0), "high": "06082C", "mid": "20307C", "sky": "5060A8", "disc": "FFFFFF", "far": "20287C", "near": "141850", "lamp": "FFD890", "line": "06082C", "beam": 0.3},
+	"free": SKY_DAY.free}
+const DUEL_WAY := [[110.0, "moon"], [190.0, "fall"], [290.0, "fall"], [390.0, "two"]]
 const LIN := ["shade", "bounce", "haze", "low", "sunny", "night"]; const SKY := {"high": "high", "mid": "mid", "low_": "sky", "disc": "disc", "far": "far", "near": "near", "lamp": "lamp"}
 var now := {}; var said := {}; var place; var sky: ShaderMaterial; var w; var time := 0.0; var king := Vector4(0, 0, 14, 0); var me := Vector4(0, 0, 4, 0); var fall := 0.0; var beam := 0.3
 func setup(p, sky_m: ShaderMaterial) -> void: place = p; sky = sky_m; w = p.w
@@ -46,8 +53,8 @@ static func mix(a: Dictionary, b: Dictionary, u: float) -> Dictionary:
 static func _c(v) -> Color: return Color(v) if v is String else v
 var way_ := []
 func at(x: float, cut: int, won: bool, dt: float) -> Dictionary:
-	if way_.is_empty(): way_ = (WAR_WAY if w.sky.war else SKY_WAY) if w.sky else _way()
-	var D: Dictionary = (WAR_DAY if w.sky.war else SKY_DAY) if w.sky else DAY; var d: Dictionary = D[way_[0][1]]
+	if way_.is_empty(): way_ = (DUEL_WAY if w.sky.duel else WAR_WAY if w.sky.war else SKY_WAY) if w.sky else _way()
+	var D: Dictionary = (DUEL_DAY if w.sky.duel else WAR_DAY if w.sky.war else SKY_DAY) if w.sky else DAY; var d: Dictionary = D[way_[0][1]]
 	for i in way_.size():
 		if x < way_[i][0]: if i > 0: d = mix(D[way_[i - 1][1]], D[way_[i][1]], smoothstep(way_[i - 1][0], way_[i][0], x))
 		if x < way_[i][0]: break

@@ -12,11 +12,11 @@ var needle: MeshInstance3D; var wheel: MeshInstance3D; var hand_n := Vector3.ZER
 func _cloth(c: Color, deep: Color, rim := 0.5, rough := 0.85, metal := 0.0) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = preload("res://shaders/cloth.gdshader"); m.set_shader_parameter("tint", c); m.set_shader_parameter("deep", deep); m.set_shader_parameter("rim", rim); m.set_shader_parameter("rough", rough); m.set_shader_parameter("metal", metal); m.set_shader_parameter("edge", c.lerp(Color(0.62, 0.84, 1.0), 0.5)); return m
 func _m(mesh: Mesh, mat: Material, at: Vector3, into: Node3D, rot := Vector3.ZERO, sc := Vector3.ONE) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = mesh; n.material_override = mat; n.position = at; n.rotation = rot; n.scale = sc; n.layers = 2; into.add_child(n); return n
 func _ready() -> void:
-	add_child(root); root.add_child(torso); var src: Node3D = MODEL.instantiate(); skel = src.find_children("*", "Skeleton3D", true, false)[0]; body = src.find_child("hero", true, false); if not body is MeshInstance3D: body = skel.find_children("*", "MeshInstance3D", true, false)[0]
+	add_child(root); root.add_child(torso); var src: Node3D = _model().instantiate(); skel = src.find_children("*", "Skeleton3D", true, false)[0]; body = src.find_child("hero", true, false); if not body is MeshInstance3D: body = skel.find_children("*", "MeshInstance3D", true, false)[0]
 	var leather := _cloth(Color("3A2E34"), Color("0B0A10"), 0.3, 0.55); var cloak := _cloth(Color("16337A"), Color("050A20")); var pale := _cloth(Color("D6C8B2"), Color("5A4E48"), 0.25); var brass := _cloth(Color("D08A34"), Color("4A2A10"), 0.15, 0.32, 0.7)
 	skin = {"cloth": cloak, "cloth2": _cloth(Color("1F4596"), Color("081230"), 0.65), "trim": _cloth(Color("C08A44"), Color("4A2A12"), 0.15, 0.45, 0.45), "leather": leather, "brass": brass, "glow": Kit.lamp(Color(0.40, 0.92, 1.0), 1.25), "pale": pale, "linen": _cloth(Color("7A8299"), Color("1E2230"), 0.35), "steel": _cloth(Color("DCE6EE"), Color("5C6C7C"), 0.5, 0.22, 0.6), "void": Kit.flat(Color(0.006, 0.009, 0.02), 1.0)}
-	mats = [cloak, leather, pale, skin.linen, skin.cloth2]; _dress(body); var rig := skel.get_parent(); src.remove_child(rig); rig.owner = null; torso.add_child(rig); body.extra_cull_margin = 3.0
-	needle = _loose(src.find_child("needle", true, false)); wheel = _loose(src.find_child("spool", true, false)); wheel.visible = false; src.free()
+	_skin(); mats = [cloak, leather, pale, skin.linen, skin.cloth2]; _dress(body); var rig := skel.get_parent(); src.remove_child(rig); rig.owner = null; torso.add_child(rig); body.extra_cull_margin = 3.0
+	needle = _loose(src.find_child("needle", true, false)); wheel = _loose(src.find_child(_wheel(), true, false)); wheel.visible = false; src.free()
 	for i in skel.get_bone_count(): b[skel.get_bone_name(i)] = i
 	if not b.has("reel"): for k in b.keys(): if k.begins_with("reel"): b["reel"] = b[k]
 	var at := BoneAttachment3D.new(); at.bone_name = "head"; skel.add_child(at); at.add_child(head); head.position = Vector3(0.022, 0.12, 0); head.scale = Vector3.ONE * 0.64; spool = Node3D.new(); add_child(spool)
@@ -27,6 +27,10 @@ func _ready() -> void:
 	var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; bm.cull_mode = BaseMaterial3D.CULL_DISABLED; bm.vertex_color_use_as_albedo = true; bm.disable_fog = true; blade.mesh = blade_im; blade.material_override = bm; blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; blade.top_level = true; blade.custom_aabb = Kit.EVERYWHERE; add_child(blade)
 	for i in 12: scarf.append(Vector3.ZERO); scarf_v.append(Vector3.ZERO)
 	for i in 8: cloth_d.append(Vector3.DOWN)
+## what another man with the same bones brings with him (view/sever.gd)
+func _model() -> PackedScene: return MODEL
+func _skin() -> void: pass
+func _wheel() -> String: return "spool"
 func _dress(n: MeshInstance3D) -> void: n.layers = 2; for i in n.mesh.get_surface_count(): n.set_surface_override_material(i, skin[n.mesh.surface_get_material(i).resource_name.get_slice(".", 0)])
 func _loose(o: MeshInstance3D) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = o.mesh; n.top_level = true; add_child(n); _dress(n); return n
 ## the king's crown in his size: a prize that stays on his head. One stone more for every king

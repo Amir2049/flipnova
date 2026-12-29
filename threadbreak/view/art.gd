@@ -22,7 +22,7 @@ func setup(name_: String, p, c: Camera3D, w) -> void:
 	L = LOOKS[name_]; var own: bool = L.id >= 5; var set_: Array = PLUS if L.id == 6 else OWN; if own: flat = set_[0]
 	place = p; cam = c; world = w; process_priority = 100
 	var q := QuadMesh.new(); q.size = Vector2(230, 130); sky.mesh = q; sky_m.shader = set_[1] if own else FAR; sky_m.set_shader_parameter("look", L.id); sky_m.set_shader_parameter("grain", p.grain); for k in L.far: sky_m.set_shader_parameter(k, Color(L.far[k]))
-	if w.sky: sky_m.shader = preload("res://shaders/sky_far.gdshader"); p.wall = sky_m
+	if w.sky: sky_m.shader = preload("res://shaders/rift_far.gdshader") if w.sky.duel else preload("res://shaders/sky_far.gdshader"); p.wall = sky_m
 	sky.material_override = sky_m; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sky)
 	var im := ShaderMaterial.new(); im.shader = set_[2] if own else INK; im.render_priority = -30; im.set_shader_parameter("look", L.id); im.set_shader_parameter("ink", Color(L.ink)); im.set_shader_parameter("grain", p.grain); im.set_shader_parameter("wide", {1: 1.3, 2: 1.0, 3: 2.0, 4: 1.6, 5: 1.5, 6: 1.2}[L.id]); var s := QuadMesh.new(); s.size = Vector2.ONE; sheet.mesh = s; sheet.material_override = im; sheet.custom_aabb = Kit.EVERYWHERE; sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sheet.visible = L.id != 2; add_child(sheet)
 	var e: Environment = p.env; e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.tonemap_exposure = 1.0; e.fog_enabled = false; e.glow_intensity = 0.30 if L.id == 2 else 0.16 if L.id == 6 else 0.10; e.ssao_enabled = false

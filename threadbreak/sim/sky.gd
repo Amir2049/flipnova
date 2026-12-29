@@ -48,7 +48,7 @@ class Whale:
 	func back(_u := 0.0) -> float: return y + 1.4 + 0.30 * sin(clock * 1.7)      # its back is flat where he runs: a step in it would let him fall through
 var w; var stars: Array = []; var isles: Array = []; var sheets: Array = []; var comets: Array = []; var crows: Array = []; var bolts: Array = []; var knots: Array = []; var hooks: Array = []; var clear := 0; var dry := 0; var whale := Whale.new()
 var storm := {"on": false, "x": -80.0, "v": 0.0, "end": INF}; var flocks := []; var rng := RandomNumberGenerator.new(); var bolt_t := 1.0; var crow_t := 0.0; var over := false; var end_t := 0.0; var whole := []
-var war := false; var gone := 0; var chain := 0; var tosses := 0; var fell := [0.0, 0]; var time := 0.0
+var war := false; var duel := false; var gone := 0; var chain := 0; var tosses := 0; var fell := [0.0, 0]; var time := 0.0
 
 func takes(_pl, _i: Dictionary, _dt: float) -> bool: return false      # sim/fleet.gd: he has him for this step
 func hard() -> int: return clampi(w.ease, 0, 2)

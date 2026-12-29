@@ -34,7 +34,7 @@ const Art := preload("res://view/art.gd"); var art = null      # a drawn look, t
 var RACE := false
 ## THE STAMPEDE, the boss until 2.1, is set aside at the owner's wish (2026-12-27): --stampede, ?stampede=1. Code and tests stay
 var STAMPEDE := false; var court = null
-const Heaven := preload("res://view/heaven.gd"); const War := preload("res://view/war.gd"); var heaven = null      # 6.0: THE STOLEN SKY, a chapter of its own (sim/sky.gd, view/heaven.gd)
+const Heaven := preload("res://view/heaven.gd"); const War := preload("res://view/war.gd"); const Rift := preload("res://view/rift.gd"); var heaven = null      # 6.0: THE STOLEN SKY, a chapter of its own (sim/sky.gd, view/heaven.gd)
 const LOOKS := ["AUTO", "LOW", "MEDIUM", "HIGH", "ULTRA"]      # what the picture costs; AUTO follows the device
 var bar_was := ""; var walk_j := false; var intro := 0.0; var lead := 0.0; var back_t := 0.0; var clack_t := 0.0; var watch; var lost := ""; var from := 0; var mag := 1.0; var final_t := 0.0; var fling_t := 0.0; var drip_t := 0.0; var steam_t := 0.0; var skid := 0.0; var frame_ms := []; var perf_ev := []; var perf := 0; var perf_at := 0
 const Ghosts := preload("res://view/ghosts.gd"); const Hero := preload("res://view/hero.gd"); const Living := preload("res://view/living.gd")
@@ -74,7 +74,8 @@ func _ready() -> void:
 	if OS.has_feature("web"): web = str(JavaScriptBridge.eval("(new URLSearchParams(location.search).get('room')||'')+','+(new URLSearchParams(location.search).get('net')||'')", true)); if only_net == "": only_net = web.get_slice(",", 1)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('bot')||''", true)) != "": test_bot = true
 	if _arg("--soak=", "") != "": soak_ = RandomNumberGenerator.new(); soak_.seed = int(_arg("--soak=", "1"))
-	if auto and args.has("--fleet"): chapter = "fleet"; stage_sky("fleet"); from = int(_arg("--from=", "0")); begin_sky()
+	if auto and args.has("--duel"): chapter = "duel"; stage_sky("duel"); from = int(_arg("--from=", "0")); begin_sky()
+	elif auto and args.has("--fleet"): chapter = "fleet"; stage_sky("fleet"); from = int(_arg("--from=", "0")); begin_sky()
 	elif auto and args.has("--sky"): stage_sky(); from = int(_arg("--from=", "0")); begin_sky()
 	elif auto and args.has("--boss"): stage_beast(); from = int(_arg("--from=", str(w.hall()))); begin_beast()
 	elif auto and args.has("--way"): stage_beast(); from = int(_arg("--from=", "0")); begin_beast()
@@ -119,8 +120,9 @@ func stage_beast() -> void:
 	_ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
 func stage_sky(what := "sky") -> void:
 	_clear(); kind = what; court = null; w = World.new(); if what == "fleet": w.build_fleet()
+	elif what == "duel": w.build_duel()
 	else: w.build_sky()
-	pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = War.new() if what == "fleet" else Heaven.new(); sfx.base = -3.0 if what == "fleet" else 0.0
+	pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = {"fleet": War, "duel": Rift}.get(what, Heaven).new(); sfx.base = -3.0 if what in ["fleet", "duel"] else 0.0
 	place = heaven.new_place(); add_child(place); place.build(w); _marks(); place.marks = marks; _soft(); rival.visible = false; yarn2.visible = false; weaver.root.scale = Vector3.ONE * (1.36 if weaver is Weaver else 1.48); weaver.crown(0)
 	art = Art.new(); add_child(art); art.setup("paint+", place, cam, w); heaven.setup(self); _ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
 var chapter := "sky"      # which of the two is wanted: sky (6.0) or fleet (7.0)
@@ -150,7 +152,7 @@ func attract() -> void:
 	if RACE: stage_race(Tracks.KIND[randi() % Tracks.KIND.size()], "hard", false); demo = Runner.new(); demo.setup(w, pl, 9, 0.05, 0.0, 0.8); race.t = 0.0
 	else:
 		if not STAMPEDE and wear != "iron" and not args.has("--off=sky"):      # since 6.0 the box shows the sky: he rides the whale
-			var top := "sky" if args.has("--off=fleet") else "fleet"      # since 7.0 the box shows the fleet
+			var top := "sky" if args.has("--off=fleet") else "fleet" if args.has("--off=duel") else "duel"      # the box shows the newest: 7.0 the fleet, 8.0 the duel
 			if kind != top: stage_sky(top)
 			_place_sky(0); heaven.poster(); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
 			return
