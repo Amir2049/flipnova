@@ -22,12 +22,11 @@ func eye(tn: float, asp: float) -> Vector3:
 	var pl = m.pl; var p: Vector2 = pl.p; if m.mode == "title": return Vector3(13.0, 6.0, 24.0)
 	var q: Vector2 = s.him.p; if s.clash_t >= 0.0: q = s.clash_mid; p = q
 	if s.ball_t >= 0.0 or s.knot_t >= 0.0: q = q.lerp(s.ball_p, 0.4)
-	var c := p.lerp(q, 0.46); var need_x := absf(p.x - q.x) * 0.5 + 6.5; var need_y := absf(p.y - q.y) * 0.5 + 4.6; var z := clampf(maxf(need_x / (tn * asp), need_y / tn), 23.0, 36.0)
-	var y := c.y + 0.6; if s.at == 0: y = maxf(y, 4.4)
+	var c := p.lerp(q, 0.46); var need_x := absf(p.x - q.x) * 0.5 + 6.5; var need_y := absf(p.y - q.y) * 0.5 + 5.6; var z := clampf(maxf(need_x / (tn * asp), need_y / tn), 24.0, 38.0)
+	var y := c.y + 0.9; if s.at == 0: y = maxf(y, 4.4)
 	if s.at == 2: z = maxf(z, 27.0); y = maxf(y, 5.6)
 	if s.at == 3: return Vector3(620.0, 6.2, 30.0) if not s.over else _home(tn, asp)
-	if m.hud.touch and m.mode == "play": y -= 1.0
-	var h := z * tn; y = clampf(y, p.y + 3.4 - h, p.y - (4.6 if m.hud.touch else 2.8) + h); return Vector3(clampf(c.x, p.x + 4.0 - h * asp, p.x - 4.0 + h * asp), y, z)
+	var h := z * tn; y = maxf(y, q.y + 3.4 - h); y = clampf(y, p.y + 3.4 - h, p.y - (4.6 if m.hud.touch else 2.8) + h); return Vector3(clampf(c.x, p.x + 4.0 - h * asp, p.x - 4.0 + h * asp), y, z)
 func _home(_tn: float, _asp: float) -> Vector3: var p: Vector2 = m.pl.p; return Vector3(p.x + 4.5, p.y + 3.2, 25.0)
 func open_eye() -> Vector3: return Vector3(5.0, 4.4, 24.0)
 
@@ -43,7 +42,7 @@ func film(cam: Camera3D, real: float) -> void:
 	if not shot.is_empty() and m.prefs.zooms:
 		shot.t += real; var t: float = shot.t; match shot.k:
 			"free":
-				if t < 1.5: var u := t / 1.5; _look(cam, h + Vector3(-5.0 + 2.0 * u, 0.4, 8.5), h + Vector3(0.6, 0.2, 0), 0.12 - 0.1 * u); m.slow = minf(m.slow, 0.30)
+				if t < 1.5: var u := t / 1.5; var mid := (h + p) * 0.5; _look(cam, mid + Vector3(-5.0 + 2.0 * u, 0.6, 11.5), mid + Vector3(0.6, 0.5, 0), 0.12 - 0.1 * u); m.slow = minf(m.slow, 0.30)
 				elif t < 3.0: var u := (t - 1.5) / 1.5; _look(cam, h + Vector3(-14.0, 3.0 + 2.0 * u, 26.0 + 5.0 * u), h + Vector3(-1.0, 1.0, 0)); m.slow = minf(m.slow, 0.6)
 				elif t < 11.0: var u := smoothstep(0.0, 1.0, (t - 3.0) / 6.0); _look(cam, p + Vector3(-5.5 - 5.0 * u, 0.6 + 2.6 * u, 9.0 + 16.0 * u), p + Vector3(10.0, 5.5, -9.0))
 				else: _cut_back(cam)
@@ -57,7 +56,7 @@ func _sheet(cam: Camera3D, real: float) -> void:
 	var S_ = sheet; var goal: float = 0.0; if s.at == 3 and s.act.is_empty() and not s.over: goal = 0.060
 	S_.gap = lerpf(S_.gap, goal * (1.0 if not s.whole_ else 0.0), 1.0 - exp(-real * 7.0)) if goal > 0.0 or s.at == 3 else 0.0; S_.sewn = lerpf(S_.sewn, s.sewn, 1.0 - exp(-real * 14.0)); S_.pull = lerpf(S_.pull, {"": 0.0, "tell": 0.5, "live": 1.0}[s.pull], 1.0 - exp(-real * 12.0)); S_.gap_n = Vector2(0.970, 0.243); S_.gap_o = 0.0
 	if S_.gap < 0.0015: S_.gap = 0.0
-	S_.tick(real); if cam == null: return
+	S_.names.at = lerpf(S_.names.at, 0.72 if cam and m.intro <= 0.0 and s.act.is_empty() and m.pl.p.y > cam.position.y - 1.5 else 0.32, 1.0 if S_.names.t < 0.02 else 0.0); S_.tick(real)      # a name never over him: he is above, it is below
 func _film_open(cam: Camera3D, t: float) -> void:
 	var P = m.place; var p := Vector3(m.pl.p.x, m.pl.p.y, 0); var h := Vector3(s.him.p.x, s.him.p.y, 0)
 	if t < 3.0: var u := t / 3.0; _look(cam, Vector3(60.0 - 24.0 * u, 20.0 - 5.0 * u, 30.0 - 4.0 * u), Vector3(38.0 - 14.0 * u, 11.0 - 2.0 * u, -20.0), 0.05 - 0.05 * u)
@@ -121,7 +120,7 @@ func look() -> Dictionary:
 	if s.at == 3: return {"k": "hit", "say": "NOW", "at": s.him.p + Vector2(0, 2.0), "go": true} if s.whole_ else {"k": "thread", "say": "LET GO" if s.pull != "" else "HOLD", "at": Vector2(620, 11.5), "go": s.pull != ""} if n.call("d_sew", 3) or s.pull != "" else {}
 	if s.at == 2 and not s.mine: return {"k": "thread", "say": "HOLD", "at": p + Vector2(0, 2.8), "go": true}
 	if s.clash_t >= 0.0: return {"k": "hit", "say": "HIT", "at": s.clash_mid + Vector2(0, 3.0), "go": s.ring() < s.M.win[s.hard()]} if n.call("d_clash", 6) else {}
-	if s.him.st == "rush": return {"k": "hit", "say": "HIT", "at": s.him.p + Vector2(0, 2.2), "go": s.ring() < s.M.met[s.hard()]} if n.call("d_rush", 5) else {}
+	if s.him.st == "rush": return {"k": "hit", "say": "HIT", "at": s.him.p + Vector2(0, -4.6), "go": s.ring() < s.M.met[s.hard()]} if n.call("d_rush", 5) else {}
 	if s.knot >= 100.0 and s.knot_t < 0.0 and s.ball_t < 0.0: return {"k": "thread", "say": "HOLD", "at": p + Vector2(0, 2.8), "go": true}
 	if s.him.open_() and n.call("d_open", 5): return {"k": "hit", "say": "HIT", "at": s.him.p + Vector2(0, 2.0), "go": true}
 	return {}
@@ -186,7 +185,7 @@ func event(e: Dictionary) -> bool:
 		"whole_": S_.play("weave", 0, 0.9); S_.play("gold", -3, 0.8); sheet.impact(0.07, Color(0.0, 0.03, 0.12), Color(0.72, 1.0, 1.0)); m.shake(0.6); B.ring(p, 6.0, CYAN, 0.6, 0.12); m.slow = minf(m.slow, 0.5)
 		"toss": S_.play("spring", -3, 0.7); B.ring(p, 3.0, CYAN, 0.3, 0.10); B.sparks(p, Vector2.UP, 16, 15, CYAN); m.shake(0.3)
 		"free":
-			S_.play("strike", 0, 0.6); S_.play("blast", -1, 0.5); S_.play("rip", 0, 0.6); S_.play("weave", -1, 0.7); S_.play("steel", 0, 0.6); m.stop = maxf(m.stop, 0.22); m.shake(1.0); sheet.impact(0.14); P.free_t = 0.0; P.pulse = 1.0; m.buzz(80); m.new_best = false; roll("free"); won(); B.sparks(p, e.get("d", Vector2.RIGHT), 60, 28, GOLD); X.glint(p, 3.6, 0, 0.4)
+			S_.play("strike", 0, 0.6); S_.play("blast", -1, 0.5); S_.play("rip", 0, 0.6); S_.play("weave", -1, 0.7); S_.play("steel", 0, 0.6); m.stop = maxf(m.stop, 0.22); m.shake(1.0); sheet.impact(0.14); P.free_t = 0.0; P.pulse = 1.0; m.buzz(80); m.new_best = false; roll("free"); won(); B.sparks(p, e.get("d", Vector2.RIGHT), 60, 28, GOLD); X.glint(p, 1.5, 0, 0.3)
 		_: return false
 	return true
 func _want_now() -> Vector3: return eye(tan(deg_to_rad(18)), m.get_viewport().get_visible_rect().size.aspect())

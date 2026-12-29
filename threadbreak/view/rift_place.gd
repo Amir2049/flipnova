@@ -75,6 +75,7 @@ func _roofs() -> void:
 func split(e: Dictionary) -> void: var q = chunk_[e.i]; var d: Vector2 = e.d; q.n = Vector2(-d.y, d.x); q.off = q.n.dot(e.at - q.p); q.t = 0.0
 func piece_back(i: int) -> void: chunk_[i].t = -1.0; chunk_[i].back = 0.0
 func _stand(dt: float) -> void:
+	for i in chunk_.size(): if chunk_[i].t >= 0.0 and s.pieces[i].on: piece_back(i)      # also when he begins there anew
 	for n in roof_: n.visible = (s.at == 0 or home() and n == roof_[4]) and absf(n.position.x - eye.x) < 60.0; if n.visible: n.rotation.z = 0.0
 	if felled > 0.0 and s.at == 0: for i in roof_.size(): roof_[i].rotation.z = 0.05 * felled * felled * (1.0 if i % 2 else -1.0)
 	for i in chunk_.size():

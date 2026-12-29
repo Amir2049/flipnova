@@ -6,7 +6,7 @@ class Names:
 	var t := 9.0; var s := ""; var c := Color.WHITE; var long := 1.2; var at := 0.30; var small := ""
 	func _draw() -> void:
 		if t > long or s == "": return
-		var z := size; var wide := 0.0; var fs := 100; wide = BIG.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; fs = int(minf(100.0 * z.x * 0.62 / wide, z.y * 0.30)); wide = BIG.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var z := size; var wide := 0.0; var fs := 100; wide = BIG.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; fs = int(minf(100.0 * z.x * 0.50 / wide, z.y * 0.24)); wide = BIG.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var inn := clampf(t / 0.16, 0, 1); var out := clampf((t - long + 0.16) / 0.16, 0, 1); var k := lerpf(2.3, 1.0, 1.0 - pow(1.0 - inn, 3.0)) * (1.0 + 0.03 * t); var a := inn * (1.0 - out); var y := z.y * at; draw_set_transform(Vector2(z.x * 0.5, y), -0.045, Vector2(k * (1.0 + 0.5 * out), k * (1.0 - 0.6 * out)))
 		var o := Vector2(-wide * 0.5, fs * 0.30); var h := fs * 0.40; var bar := PackedVector2Array([Vector2(-z.x, -h * 0.9), Vector2(z.x, -h * 1.15), Vector2(z.x, h * 1.05), Vector2(-z.x, h * 1.25)]); draw_colored_polygon(bar, Color(0.015, 0.0, 0.03, 0.62 * a))
 		draw_string(BIG, o + Vector2(fs, fs) * 0.045, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(c, a)); draw_string(BIG, o, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.98, 0.95, a)); draw_set_transform(Vector2.ZERO)

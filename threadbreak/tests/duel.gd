@@ -71,7 +71,7 @@ func _initialize() -> void:
 	hh = p.hearts; run(1.6, {"thread": true}); ok(p.hearts == hh - 1 and got("torn") >= 1, "he pulls and you hold on: it tears")
 	fresh(3); s.quiet = false; u2 = 0.0
 	while not s.whole_ and u2 < 40.0: step(press({"thread": s.pull == ""})); u2 += T.DT
-	ok(s.whole_ and p.hearts == 4, "let go when he pulls: sewn after %.1f s" % u2); run(0.4); run(1.0, hit(), "free"); ok(s.over and got("free") == 1, "one blow: over")
+	ok(s.whole_ and p.hearts == 4, "let go when he pulls: sewn after %.1f s" % u2); run(0.4); run(1.0, hit(), "free"); ok(s.over and got("free") == 1, "one blow: over"); var far_: float = p.p.x; run(0.3); ok(far_ > 620.0 and p.p.x > 620.0, "and he stays where he struck: %.1f, %.1f" % [far_, p.p.x])
 	# --- whole fights
 	if Pilot:
 		for e in 3: var r := fight(Pilot, 0.10, 14, e, 3 + e); ok(r.won, "somebody 0.10 s late, one press in 14 forgotten, %s: %.0f s, %d lives, hurt %s" % [["CALM", "FAIR", "FIERCE"][e], r.t, r.deaths, r.hurts])

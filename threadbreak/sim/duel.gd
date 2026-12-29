@@ -81,9 +81,10 @@ func takes(pl, i: Dictionary, dt: float) -> bool:
 		want_gold = chain > 0 and not early and since <= M.gold[1]
 	else: want = maxf(0.0, want - dt)
 	if clash_t >= 0.0: _clash(pl, dt); return true
-	if sew: if f: _flash(pl, i, dt)
-	if sew: if not f: _sew(pl, i, dt)
-	if sew: return true
+	if sew and not over:
+		if f: _flash(pl, i, dt)
+		else: _sew(pl, i, dt)
+		return true
 	if knot_t >= 0.0: _wind(pl, i, dt); return true
 	if f: _flash(pl, i, dt); return true
 	pl.held = 0.0
