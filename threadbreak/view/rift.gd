@@ -171,7 +171,7 @@ func look() -> Dictionary:
 func hint() -> String:
 	var k: Dictionary = m.prefs.known; if not s.act.is_empty() or s.over: return ""
 	if s.at == 4: return "d_sew" if k.get("d_sew", 0) < 6 and not s.whole_ else ""
-	if s.deep.k == "run": return "d_road" if s.deep.n == 0 and s.deep.st == "run" and k.get("d_road", 0) < 4 else ""
+	if s.deep.k == "run": return "d_road" if s.deep.n == 0 and s.deep.st == "run" and s.deep.run < 100.0 and k.get("d_road", 0) < 4 else ""
 	if s.deep.k == "fly" and not s.lines.is_empty() and k.get("d_fly", 0) < 4: return "d_fly"
 	if s.him.st == "rush" and k.get("d_rush", 0) < 3: return "d_rush"
 	if not s.lines.is_empty() and k.get("d_cut", 0) < 3: return "d_cut"
@@ -205,7 +205,8 @@ func event(e: Dictionary) -> bool:
 		"begin": S_.play("snip", -9, 1.1); X.glint(p + Vector2(0, 0.6), 1.8, 1, 0.35); if e.k == "comb" and s.at < 2: sheet.say("HUNDRED CUTS", RED, 0.85, 0.36)
 		"cut_tell": S_.play("cut_tell", -9, 0.95 + randf() * 0.2)
 		"cut":
-			var near := smoothstep(9.0, 1.0, e.near); S_.play("cut", -7 + 4 * near, 0.92 + randf() * 0.16); P.slash(e.p, e.d); P.him.cut(); if s.deep.on: P.deep.cut(2, e.d); m.shake(0.10 + 0.2 * near); if near > 0.55 or not s.deep.on: sheet.cut(m.cam, e.p, e.d, 0.016 + 0.022 * near); m.shake(0.16 + 0.24 * near)
+			var near := smoothstep(9.0, 1.0, e.near); S_.play("cut", -7 + 4 * near, 0.92 + randf() * 0.16); P.slash(e.p, e.d); P.him.cut(); if s.deep.on: P.deep.cut(2, e.d)
+			m.shake(0.10 + 0.2 * near); if near > 0.55 or not s.deep.on: sheet.cut(m.cam, e.p, e.d, 0.016 + 0.022 * near); m.shake(0.16 + 0.24 * near)
 			if s.at == 0: var n: int = P.cut_city(e.p, e.d, 2); if n > 0: S_.play("boom", -16, 0.7)
 			var q := m.pl.p.x as float; var fy: float = w.floor_under(q, m.pl.p.y) if not s.deep.on else -99.0; if absf(e.d.y) > 0.2 and fy > -50.0: var x: float = e.p.x + e.d.x / e.d.y * (fy - e.p.y); B.sparks(Vector2(x, fy + 0.1), Vector2.UP, 14, 15, Color("FF8090")); K.debris(Vector2(x, fy), 3, 8, Color("E8E4F8"), 0.2, Vector2.UP, 0.22)
 		"threaded": learn("d_cut" if not s.deep.on else "d_fly"); S_.play("catch", -3, 1.2); S_.play("snap", -6, 1.4); m.slow = minf(m.slow, 0.45); m.stop = maxf(m.stop, 0.05); B.ring(p, 3.0, CYAN, 0.3, 0.12); P.streak(e.p, e.to, false); m.hud.pop(Vector3(p.x, p.y + 2.0, 1), "THREADED", CYAN, 42); m.buzz(20)

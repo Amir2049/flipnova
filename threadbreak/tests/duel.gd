@@ -27,6 +27,7 @@ func _initialize() -> void:
 	fresh(); stand(2.0); him(10.0, 4.0, "open"); run(0.5, hit(), "strike"); ok(got("strike") == 1 and s.chain == 1, "he is open: HIT and you are there"); var hp: float = h.hp; ok(hp < h.HP, "the blow counts")
 	run(0.2); seen = []; run(0.5, hit(), "strike"); ok(seen.any(func(e): return e.type == "strike" and e.gold), "HIT again as you come off: gold"); ok(hp - h.hp > 1.5, "gold counts double")
 	fresh(); stand(2.0); him(10.0, 4.0, "drift"); run(0.5, hit()); ok(got("guarded") == 1 and h.hp == h.HP and p.hearts == 4, "he guards: HIT still flies to him, blade on blade, nobody is hurt")
+	fresh(); stand(2.0); him(14.0, 5.0, "drift"); s.cut(Vector2(7.0, 3.0), Vector2(0.0, 1.0), 0.05); run(0.9, hit()); var x0: float = p.p.x; ok(p.hearts == 3 and not s.f, "a line on the way to somebody who guards: it costs a heart, the strike is over"); p.safe = 9.0; run(0.6, {"x": -1.0}); ok(p.hit_t < 0.0 or p.id != "", "no blow without a name goes on"); ok(x0 - p.p.x > 1.5, "and he can walk again: %.1f m" % (x0 - p.p.x))
 	fresh(); stand(2.0); him(10.0, 4.0, "open"); run(0.5, hit(), "strike"); var ch: int = s.chain; h.st = "drift"; run(0.3); run(0.5, hit()); ok(s.chain == ch, "and no chain is lost by it")
 	fresh(0, 0, false); stand(2.0); him(8.0, 3.0, "drift"); for i in 3:
 		if got("broken"): break

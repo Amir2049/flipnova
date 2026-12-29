@@ -64,7 +64,7 @@ func _initialize() -> void:
 	fresh(3); D.bar(o, Vector2(0, 1), 0.6); run(0.8); ok(p.hearts == 3, "a post in the middle"); fresh(3); D.bar(o, Vector2(0, 1), 0.6); run(0.8, {"x": 1.0}); ok(p.hearts == 4, "go round it"); fresh(3); D.bar(o, Vector2(0, 1), 0.6); run(0.5); run(0.3, {"dash_p": true}); ok(p.hearts == 4, "or DASH")
 	# --- his eye
 	fresh(3); D.run = D.LONG[0] - 3.0; run(0.4); ok(D.st == "leap" and s.ring() < 2.0, "at the end of it he leaps, a ring closes on the eye"); while s.ring() > 0.1: step(press())
-	ok(run(0.6, hit(), "eye") and h.hp == 2.0, "HIT: one of three"); run(3.5); ok(D.n == 1 and D.st == "run" and D.run < 60.0 and p.hearts == 4, "thrown off, he lands on the other blade")
+	ok(run(0.6, hit(), "eye") and h.hp == 2.0, "HIT: one of three"); step(press()); ok(D.hz < 14.0, "his face does not jump away in the moment of the blow: %.0f m" % D.hz); run(3.5); ok(D.n == 1 and D.st == "run" and D.run < 60.0 and p.hearts == 4, "thrown off, he lands on the other blade")
 	fresh(3); D.run = D.LONG[0] - 3.0; run(2.6); ok(p.hearts == 3 and D.st == "run" and D.run < D.LONG[0] - 20.0 and D.run > 40.0, "not met: flicked back, not to the beginning")
 	fresh(3); D.run = D.LONG[0] - 3.0; run(0.4); for i in 6: run(0.05, hit())
 	ok(got("eye") == 0, "hammering before the ring is there does nothing")

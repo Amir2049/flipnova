@@ -78,7 +78,9 @@ static func even(q: Vector2) -> Vector2:
 	return o
 func _text(f: Font, at: Vector2, t: String, s: float, c: Color, center := true) -> void:
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; var p := at - Vector2(w / 2 if center else 0.0, 0); draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), int(s * (0.34 if m.art else 0.22)), Color(0.05, 0.05, 0.12, 0.95 * c.a) if m.art else Color(0.01, 0.02, 0.03, 0.65 * c.a)); draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
+var step_ := 0.0167      # how long the last picture stood: what is timed while drawing counts with it, not with a sixtieth
 func _process(dt: float) -> void:
+	step_ = dt; tale_t += dt
 	pull_t = maxf(0, pull_t - dt); hurt = maxf(0, hurt - dt * 2.2); word_t += dt; for k in flash: flash[k] = maxf(0, flash[k] - dt * 5)
 	for i in range(pops.size() - 1, -1, -1): pops[i].k += dt; if pops[i].k > 0.8: pops.remove_at(i)
 	queue_redraw()
@@ -119,14 +121,14 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 	else: _mine(u)
 	# the chain: under his knots, out of the way of the hand and the ring
 	var n: int = m.pl.flow; if n != air_was: air_k = 1.0 if n > air_was else 0.0; air_was = n
-	air_k = maxf(0, air_k - 0.06); named_t += 0.0167
+	air_k = maxf(0, air_k - 0.06); named_t += step_
 	_saved(u); _knots(u); _last(s, u); _linked(s, u)
 	if m.boss.on and not skin: var k: float = 1.0 - clampf(m.pl.trap_cd / m.K.TRAP_REST, 0, 1); var c := Vector2((60 + m.pl.most * 40) * u + inset.x, 46 * u); var cc := Color(0.39, 0.96, 1.0) if k >= 1 else Color(0.5, 0.6, 0.65); draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 13 * u, -PI / 2, -PI / 2 + TAU * k, 24, Color(cc.r, cc.g, cc.b, 0.9 if k >= 1 else 0.4), 2.5 * u, true); draw_line(c + Vector2(-8, 3) * u, c + Vector2(8, 3) * u, cc, 2.5 * u); for sx in [-8.0, 8.0]: draw_line(c + Vector2(sx, -4) * u, c + Vector2(sx, 6) * u, cc, 3 * u)      # the trap: there again?
 	if m.court and skin: skin.ropes(s, u)
 	elif m.court: _ropes(s, u)
 	elif m.boss.on or m.boss.st == "die" and m.boss.t < 1.5:
 		var k: float = m.boss.hp / m.boss.HP; if k < bar - 0.0005: bar_t = 0.35
-		bar = k; bar_t = maxf(0, bar_t - 0.0167); if bar2 < k: bar2 = k
+		bar = k; bar_t = maxf(0, bar_t - step_); if bar2 < k: bar2 = k
 		if bar_t <= 0: bar2 = move_toward(bar2, k, 0.006)
 		var w := minf(520 * u, s.x * 0.44); var x := (s.x - w) / 2; var y := 52 * u; var skew := 7 * u; var strip := func(a: float, b: float, c: Color) -> void: if b > a: draw_colored_polygon(PackedVector2Array([Vector2(x + w * a + skew, y), Vector2(x + w * b + skew, y), Vector2(x + w * b, y + 13 * u), Vector2(x + w * a, y + 13 * u)]), c)
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 6 * u + skew * 1.4, y - 5 * u), Vector2(x + w + 8 * u + skew, y - 5 * u), Vector2(x + w + 6 * u - skew * 0.4, y + 18 * u), Vector2(x - 8 * u, y + 18 * u)]), Color(0.02, 0.04, 0.06, 0.82))
@@ -192,13 +194,13 @@ const STEP := {"tie": "TIED", "snap": "SNAPPED", "trip": "TRIPPED", "drop": "IRO
 var link_t := 9.0; var link_s := ""
 func linked(n: int, steps: Array) -> void: if n >= 3: link_t = 0.0; link_s = "  >  ".join(PackedStringArray(steps.slice(-6).map(func(q): return STEP.get(q, str(q).to_upper()))))
 func _linked(s: Vector2, u: float) -> void:
-	link_t += 0.0167; if link_t > 2.6 or m.menu.screen != "": return
+	link_t += step_; if link_t > 2.6 or m.menu.screen != "": return
 	var a := minf(1, (2.6 - link_t) * 2.5); _text(raj, Vector2(s.x / 2, (232 if m.hint != "" else 124) * u), link_s, 24 * u, Color(1.0, 0.83, 0.36, a))
 ## THE STOLEN SKY tells its story in three lines (view/heaven.gd)
 var tale_s := ""; var tale_t := 99.0; var tale_n := 3.0
 func tale(t: String, n := 3.0) -> void: tale_s = t; tale_t = 0.0 if t != "" else 99.0; tale_n = n
 func _tale(s: Vector2, u: float) -> void:
-	tale_t += 0.0167; if tale_t > tale_n or tale_s == "": return
+	if tale_t > tale_n or tale_s == "": return
 	var a := minf(minf(1.0, tale_t * 3.0), (tale_n - tale_t) * 3.0); var z := 62.0 * u; var w := bebas.get_string_size(tale_s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z)).x; if w > s.x * 0.86: z *= s.x * 0.86 / w; w = s.x * 0.86
 	var y := s.y * 0.80; _text(bebas, Vector2(s.x / 2, y), tale_s, z, Color(1.0, 0.95, 0.82, a)); var k := smoothstep(0.0, 0.8, tale_t) * w * 0.5; draw_line(Vector2(s.x / 2 - k, y + 20 * u), Vector2(s.x / 2 + k, y + 20 * u), Color(1.0, 0.78, 0.29, a), 3 * u, true)
 ## the storm that eats the sky: how near it is

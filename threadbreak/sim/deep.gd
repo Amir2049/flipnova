@@ -113,7 +113,7 @@ func answer(pl, good: bool) -> void:
 	if not good or ring_() > M.eye[s.hard()]: return
 	eyes += 1; s.him.hp -= 1.0; s.chain += 1; s.chain_t = -1.5; s.best_chain = maxi(s.best_chain, s.chain); s._pose(pl, "break", Vector2(1, 0), pl_up(pl)); pl.p = face_(); w.emit("eye", {"p": face_(), "n": eyes, "d": Vector2(0.4, 1).normalized()}); pl.safe = 1.0
 	if s.him.hp <= 0.0: st = "done"; s._turn(pl); return
-	n += 1; st = "hurl"; t = 0.0; done = 0; run = LONG[n - 1]
+	n += 1; st = "hurl"; t = 0.0; done = 0; run = LONG[n]      # the end of the next one: his face stays where it was hit
 func pl_up(pl) -> float: pl.id = "break"; return pl._up()
 func _miss(pl) -> void:
 	st = "run"; t = 0.0; run = LONG[n] - M.back; while done > 0 and WAY[n][done - 1][0] - 4.0 > run: done -= 1

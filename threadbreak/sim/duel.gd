@@ -195,7 +195,7 @@ func _cuts(dt: float, pl) -> void:
 			c.st = "live"; c.t = 0.0; w.emit("cut", {"p": c.p, "d": c.d, "i": c.i, "near": c.off(pl.p)}); if at == 1: _split(c)
 		if not c.met and not pl.dead and c.off(pl.p) < c.wide + (2.8 if deep.on and pl.dash_t > 0.0 else 0.3) and (not f or f_red) and knot_t < 0.0:
 			if pl.dash_t > 0.0: _threaded(pl, c)
-			elif c.off(pl.p) < c.wide and pl.safe <= 0.0: c.met = pl.hurt(c.p + c.d * (pl.p - c.p).dot(c.d) - Vector2(pl.face * 0.1, 0), "cut")
+			elif c.off(pl.p) < c.wide and pl.safe <= 0.0: c.met = pl.hurt(c.p + c.d * (pl.p - c.p).dot(c.d) - Vector2(pl.face * 0.1, 0), "cut"); if c.met and f: f = false; f_red = false      # hurt on the way to him: the strike is over
 		if c.t > M.live: lines.erase(c)
 func _threaded(pl, c: Cut) -> void:
 	c.met = true; pl.safe = maxf(pl.safe, 0.25); pl.dash_ok = true; w.emit("threaded", {"p": pl.p, "d": c.d, "to": him.p, "k": c.k}); fill("threaded")
