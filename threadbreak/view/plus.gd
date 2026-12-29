@@ -104,7 +104,7 @@ func _great(e: Dictionary) -> void:
 	if GREAT[e.type] != "" and e.get("i", 0) != 2: word_t = 0.0; word.text = GREAT[e.type]; var sd := 1.0 if m.pl.p.x < cam.position.x else -1.0; word.position = Vector3(m.pl.p.x + sd * 7.6, clampf(m.pl.p.y + 0.6, cam.position.y - 5.0, cam.position.y + 0.8), 2.0); word.rotation.z = 0.14 * sd      # beside him, never on him
 func _seen(p: Vector2) -> Vector2: var at := Vector3(p.x, p.y, 0); return Vector2(0.5, 0.5) if cam.is_position_behind(at) else cam.unproject_position(at) / get_viewport().get_visible_rect().size
 func _moment(dt: float) -> void:
-	var to_: Vector3 = m.weaver.position + Vector3(0, 0.1, -1.3); halo.position = to_; if m.w.sky and m.w.sky.duel: halo.material_override.set_shader_parameter("amount", 0.35 if m.w.sky.at >= 2 and not m.w.sky.over else 0.6)
+	var to_: Vector3 = m.weaver.position + Vector3(0, 0.1, -1.3); halo.position = to_; if m.w.sky and m.w.sky.duel: halo.material_override.set_shader_parameter("amount", 0.0 if m.w.sky.deep.on else 0.35 if m.w.sky.at == 4 and not m.w.sky.over else 0.6)
 	halo.visible = m.weaver.visible and not m.pl.dead
 	m.art.sheet.visible = not lean or plate > 0.0 or star > 0.0 or speed > 0.02
 	plate_rest = maxf(0.0, plate_rest - dt); if plate > 0.0: plate = maxf(0.0, plate - dt / (0.34 if plate < 0.92 else 1.6)); sheet.set_shader_parameter("plate", plate); sheet.set_shader_parameter("blow", _seen(where))
@@ -113,6 +113,7 @@ const CHEER := {"cut_rope": 1.0, "boss_die": 1.6, "bowl": 0.7, "finish": 0.8, "s
 const MOMENT := {"cut_rope": 1.0, "boss_die": 1.0, "bowl": 0.6, "finish": 0.8, "steal": 0.5, "stay": 0.35}; var punch := 0.0; var roll := 0.0; var yaw := 0.0; var wide := 0.0; var broken := 0.0
 ## the eye: it leans a little into a swing, looks a little ahead, opens with speed, and for a moment comes closer when something great happened. Never turns off the way, never takes the hand off him; ZOOM OFF = nothing of it
 func _eye(dt: float) -> void:
+	if m.w.sky and m.w.sky.duel and m.w.sky.deep.on: return      # the third side has an eye of its own (view/rift.gd)
 	if m.mode != "play" or not m.prefs.zooms: cam.fov = 36.0; punch = 0.0; return
 	var pl = m.pl; punch = maxf(0.0, punch - dt * 1.7); var e := 1.0 - exp(-3.0 * dt); roll = lerpf(roll, clampf(-pl.v.x * 0.0011, -0.018, 0.018) if pl.a else 0.0, e); yaw = lerpf(yaw, clampf(-pl.v.x * 0.0012, -0.022, 0.022), e); wide = lerpf(wide, smoothstep(12.0, 26.0, pl.speed()), e)
 	cam.rotation.z += roll; cam.rotation.y += yaw; cam.fov = 36.0 + 2.2 * wide - 2.6 * smoothstep(0.0, 0.55, punch)

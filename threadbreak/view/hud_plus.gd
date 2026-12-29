@@ -166,20 +166,20 @@ func goal(s: Vector2, u: float) -> void:
 ## THE DUEL: his life is a red thread, and it gets shorter. Under it your knot, which gets fuller. In the two worlds the same line is the border, at the last it is what you have sewn. A name on both, so that not the colour alone says whose it is
 const NIGHT_ := Color("120F3E"); const HIS := Color("FF3A54"); const MINE := Color("5CF0FF"); var his_ := 1.0; var his_at := -1
 func duel(s: Vector2, u: float) -> void:
-	var k = h.m.w.sky; put(_duel, [s, u], [k.at, k.knot >= 100.0]); var w := 460.0 * u; var x0 := s.x / 2 - w / 2; var y := 40 * u; var t := Time.get_ticks_msec() * 0.001; var v: float = clampf(k.him.hp / maxf(1.0, k.him.HP), 0, 1)
-	if k.at == 2: v = 1.0 if not k.mine else 1.0 - clampf((k.bx - k._least()) / (k.PLACES[2].x1 - 7.0 - k._least()), 0, 1)
-	if k.at == 3: v = 1.0 - k.sewn / k.M.need
+	var k = h.m.w.sky; put(_duel, [s, u], [k.at, k.knot >= 100.0, k.deep.k]); var w := 460.0 * u; var x0 := s.x / 2 - w / 2; var y := 40 * u; var t := Time.get_ticks_msec() * 0.001; var v: float = clampf(k.him.hp / maxf(1.0, k.him.HP), 0, 1)
+	if k.at == 4: v = 1.0 - k.sewn / k.M.need
 	if his_at != k.at: his_at = k.at; his_ = v
 	his_ = maxf(v, move_toward(his_, v, 0.006)); var mid := x0 + w * (1.0 - v)
-	if k.at >= 2 and (k.at == 3 or k.mine): h.draw_line(Vector2(x0, y), Vector2(mid, y), MINE, 13 * u); for i in int((mid - x0) / (15 * u)): var x := x0 + (i + 0.5) * 15 * u; h.draw_line(Vector2(x - 4 * u, y + 6 * u), Vector2(x + 4 * u, y - 6 * u), NIGHT_, 2.4 * u)
+	if k.at == 4: h.draw_line(Vector2(x0, y), Vector2(mid, y), MINE, 13 * u); for i in int((mid - x0) / (15 * u)): var x := x0 + (i + 0.5) * 15 * u; h.draw_line(Vector2(x - 4 * u, y + 6 * u), Vector2(x + 4 * u, y - 6 * u), NIGHT_, 2.4 * u)
 	h.draw_line(Vector2(x0 + w * (1.0 - his_), y), Vector2(x0 + w, y), Color(1, 0.95, 0.92, 0.85), 13 * u); h.draw_line(Vector2(mid, y), Vector2(x0 + w, y), HIS, 13 * u); if v > 0.01: h.draw_colored_polygon(PackedVector2Array([Vector2(mid - 9 * u, y), Vector2(mid + 3 * u, y - 13 * u), Vector2(mid + 3 * u, y + 13 * u)]), Color.WHITE)
+	if k.at == 3: for i in [1, 2]: h.draw_line(Vector2(x0 + w * i / 3.0, y - 9 * u), Vector2(x0 + w * i / 3.0, y + 9 * u), NIGHT_, 5 * u)
 	if k.at < 3:      # the knot
 		var kx := s.x / 2 - 90 * u; var ky := 78 * u; var f: float = k.knot / 100.0; var full: bool = f >= 1.0; h.draw_line(Vector2(kx, ky), Vector2(kx + 180 * u, ky), Color(NIGHT_, 0.85), 10 * u); var P := PackedVector2Array(); for i in 1 + int(60 * f): P.append(Vector2(kx + 180 * u * i / 60.0, ky + 4.5 * u * sin(i * 0.95 + (t * 14.0 if full else 0.0)))); if P.size() > 1: h.draw_polyline(P, Color(MINE, 0.75 + 0.25 * sin(t * 12.0)) if full else MINE, 3.2 * u, true)
 	if k.chain > 1: _chain(s, u, k)
 func _duel(s: Vector2, u: float) -> void:
 	var k = h.m.w.sky; var r := Rect2(s.x / 2 - 250 * u, 14 * u, 500 * u, 52 * u); to.draw_colored_polygon(_cut(r, 14 * u, Vector2(0, 4) * u), Color(0.02, 0.02, 0.12, 0.4)); var B := _cut(r, 14 * u, Vector2.ZERO); to.draw_colored_polygon(B, Color(NIGHT_, 0.92)); B.append(B[0]); to.draw_polyline(B, Color("FFC64A"), 3 * u, true)
 	if k.at < 3: ink(small, Vector2(s.x / 2 - 116 * u, 86 * u), "KNOT", 24 * u, MINE)
-	var far_ := 298.0 if k.at < 2 else 322.0; var L: Array = ["", "SEVER"] if k.at < 2 else ["THE LOOM", "HIS ROOM"] if k.at == 2 else ["SEWN", "CUT"]; ink(small, Vector2(s.x / 2 + far_ * u, 49 * u) + Vector2(1.5, 2) * u, L[1], 28 * u, NIGHT_); ink(small, Vector2(s.x / 2 + far_ * u, 49 * u), L[1], 28 * u, Color("FF8494")); if L[0] != "": ink(small, Vector2(s.x / 2 - far_ * u, 49 * u) + Vector2(1.5, 2) * u, L[0], 28 * u, NIGHT_); ink(small, Vector2(s.x / 2 - far_ * u, 49 * u), L[0], 28 * u, MINE)
+	var far_ := 298.0 if k.at < 3 else 322.0; var L: Array = ["", "SEVER"] if k.at < 3 else ["", "HIS EYES"] if k.at == 3 else ["SEWN", "CUT"]; ink(small, Vector2(s.x / 2 + far_ * u, 49 * u) + Vector2(1.5, 2) * u, L[1], 28 * u, NIGHT_); ink(small, Vector2(s.x / 2 + far_ * u, 49 * u), L[1], 28 * u, Color("FF8494")); if L[0] != "": ink(small, Vector2(s.x / 2 - far_ * u, 49 * u) + Vector2(1.5, 2) * u, L[0], 28 * u, NIGHT_); ink(small, Vector2(s.x / 2 - far_ * u, 49 * u), L[0], 28 * u, MINE)
 ## BURN HIS FLEET: his five ships; the one he is on shines and shows how many guns it has left, what has sunk is broken in two. Beside it how many blows without a break, and how long it still counts
 func fleet(s: Vector2, u: float) -> void:
 	var k = h.m.w.sky; var at := -1; var o = k.here(h.m.pl.p.x); if o: at = o.i

@@ -911,7 +911,7 @@ func _show(real: float, dt: float, f: float) -> void:
 	var at := pl.prev.lerp(pl.p, f); if pl.a: _last_a = pl.a.p; _last_open = pl.a.run != 0
 	var tone := Yarn.tone(pl.flow); weaver.tone = Color("FFD35C") if pl.id in ["counter", "sling", "break"] or pl.id in K.WOUND and pl.power >= 1 else tone; weaver.front = (1.45 if pl.ground else 2.1) if boss and boss.hp > 0 and boss.on and boss.body().grow(0.5).has_point(at) else 0.0
 	if weaver is Hero: weaver.perch = mode == "title" and heaven == null; weaver.cheer = mode == "win" and win_t > 0.1
-	weaver.tick(maxf(dt, 0.0005), w.time, pl, at); ghosts.tick(real if not paused else 0.0)
+	weaver.tick(maxf(dt, 0.0005), w.time, heaven.stand_in(pl, dt) if heaven else pl, at); ghosts.tick(real if not paused else 0.0)
 	var ten := _thread_of(thread, weaver, pl, at, dt, tone, pl.aim.p if pl.aim and mode == "play" and not pl.dead and pl.a == null and w.ties.carry == null else null)
 	if cords: cords.px = cam.position.z * 2.0 * tan(deg_to_rad(18)) / 1080.0 * (1.25 if hud.touch else 1.0); cords.show_all(dt, w.time, w, pl, Vector2(weaver.hand.x, weaver.hand.y)); _taut(real)
 	living.px = cam.position.z * 2.0 * tan(deg_to_rad(18)) / 1080.0 * (1.25 if hud.touch else 1.0); living.tick(dt, w.time, pl, weaver)

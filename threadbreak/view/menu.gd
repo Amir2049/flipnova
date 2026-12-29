@@ -28,7 +28,7 @@ func tell(s: String) -> void: note = s; note_t = 3.5
 const HOW := ["6 KNOTS. HE TAKES HIS TIME", "4 KNOTS. AS IT IS MEANT", "3 KNOTS. TWO AT ONCE"]
 const SKY := ["THE LAST ROOF", "THE FIRST ISLE", "THE SECOND ISLE", "THE THIRD ISLE", "BEFORE THE WHALE", "ON THE WHALE", "THE HIGH ISLE", "THE HEART"]      # places in the sky, sim/sky.gd checks
 const SHIPS := ["THE WHALE", "THE NEEDLE", "THE SCISSORS", "THE BURNING ONE", "THE TOWER", "THE CROWN"]      # places among his ships, sim/fleet.gd checks
-const CUTS := ["THE CITY", "THE FALL", "TWO WORLDS", "THE LAST CUT"]      # places of the duel, sim/duel.gd PLACES
+const CUTS := ["THE CITY", "THE FALL", "THE THIRD SIDE", "THE GIANT", "THE LAST CUT"]      # places of the duel, sim/duel.gd PLACES
 const WHERE := ["THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE LEDGE", "THE TRAIN", "THE TRAIN", "THE YARD", "THE WHEELS", "THE FURNACE", "THE GATE", "BACKSTAGE", "THE PUPPETS", "THE PAINTED SEA", "THE ROPES", "THE WINCH", "THE TRAPDOOR", "THE SILENCE", "THE KING"]
 func _put(id: String, label: String, r: Rect2, o := {}) -> void: var d := {"id": id, "label": label, "r": r, "sub": "", "hero": false, "kind": "tag", "size": 40.0, "rope": 22.0}; d.merge(o, true); items.append(d)
 func _col(l: Array, y: float, w := 420.0, h := 74.0, gap := 18.0) -> void:

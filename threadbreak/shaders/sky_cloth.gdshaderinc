@@ -4,7 +4,7 @@ uniform float lit = 0.35; uniform float swing = 0.0; uniform float rate = 1.7; u
 const vec3 NIGHT[7] = vec3[](vec3(0.016, 0.022, 0.185), vec3(0.030, 0.075, 0.46), vec3(0.090, 0.028, 0.38), vec3(0.24, 0.030, 0.36), vec3(0.008, 0.20, 0.36), vec3(0.47, 0.035, 0.27), vec3(0.030, 0.045, 0.30));
 varying vec3 wp; varying vec3 wn; varying vec3 lp; varying float hand; varying float soft;
 #ifdef RIFT
-uniform vec4 cutu = vec4(0.0); uniform vec4 scar[6]; uniform float scars = 0.0; uniform float half_ = 0.0; uniform float mist = 0.0; uniform float mend = 0.0; uniform float border = 0.0; varying vec4 cut_;
+uniform vec4 cutu = vec4(0.0); uniform vec4 scar[6]; uniform float scars = 0.0; uniform float half_ = 0.0; uniform float mist = 0.0; uniform float mend = 0.0; uniform float border = 0.0; uniform float tube = 0.0; uniform float ink = 0.0; varying vec4 cut_;
 #endif
 #ifdef DOLL
 varying float hot_;
@@ -63,7 +63,7 @@ void fragment() {
 	if (k > 3.0) { vec3 R = reflect(-normalize(CAMERA_POSITION_WORLD - wp), n); dark += c * mix(night, sunny, smoothstep(-0.2, 0.8, R.y)) * 0.7 + sunny * smoothstep(0.90, 0.95, dot(R, normalize(vec3(0.46, 0.50, 0.74)))) * 0.5; }
 	float d = clamp((-6.0 - wp.z) / 80.0, 0.0, 0.8) * veil;
 #ifdef RIFT
-	d = max(d, mist * smoothstep(-8.0, -34.0, wp.z)); glow *= 1.0 - 0.55 * d;
+	d = max(d, mist * smoothstep(-8.0, -34.0, wp.z)); if (tube > 0.0) { d = pow(clamp((-wp.z - 6.0) / tube, 0.0, 1.0), 0.75); glow *= 1.0 - 0.6 * d; } glow *= 1.0 - 0.55 * d;
 #endif
 	 EMISSION = mix(dark, haze, d) + glow + c * HOT * 0.6; ALBEDO = c * max(vec3(0.95) - shade * 0.7, vec3(0.0)) * (1.0 - d) * mix(0.55, 1.0, open); ROUGHNESS = 1.0; METALLIC = 0.0;
 #ifdef DOLL
@@ -71,7 +71,9 @@ void fragment() {
 #endif
 	if (lamp_ > 0.0) { float l = dot(n, normalize(vec3(-0.55, 0.45, 0.70))) + (st.r - 0.5) * 0.35; vec3 a = mix(vec3(0.90, 0.50, 0.52), vec3(1.0, 0.82, 0.42), smoothstep(-0.25, 0.05, l)); a = mix(a, vec3(1.0, 0.95, 0.74), smoothstep(0.30, 0.55, l)); EMISSION = a * mix(1.0, 0.25, step(dot(COLOR.rgb, vec3(0.333)), 0.12)) * (0.94 + 0.12 * st.g); ALBEDO = vec3(0.0); }
 #ifdef RIFT
+	{ float w_ = clamp((c.r - c.g) * 4.0, 0.0, 1.0); EMISSION.g *= 1.0 - 0.35 * w_; EMISSION.b = max(EMISSION.b, EMISSION.r * 0.95 * w_); }      // red under a green light is brown: here it is plum
 	if (cut_.w > 0.0) { float far_ = 1.0 - d * 0.7; vec3 heat = mix(vec3(1.0, 0.16, 0.20), vec3(0.12, 0.75, 0.95), mend); if (!FRONT_FACING) { EMISSION = mix(vec3(0.05, 0.02, 0.12), heat, clamp(cut_.w, 0.0, 1.0) * far_ * (0.10 + 0.90 * exp(-off_ * 0.42))); ALBEDO = vec3(0.0); } EMISSION += heat * exp(-off_ * 1.1) * cut_.w * 0.9 * far_ + vec3(1.0, 0.85, 0.80) * smoothstep(0.35, 0.0, off_) * cut_.w * far_; }
+	if (ink > 0.5) { float bk = floor(clock * 6.0) * 0.13; vec3 s3 = texture(strokes, uv * 0.05 + bk).rgb; vec3 pp = vec3(0.985, 0.97, 0.94); vec3 bl = vec3(0.04, 0.035, 0.07); float lum = dot(COLOR.rgb, vec3(0.33)); float l_ = n.z * 0.7 + n.x * 0.5 + (s3.r - 0.5) * 0.9; vec3 q_ = mix(bl, pp, smoothstep(-0.05, 0.18, l_)); if (k > 1.8 && k < 2.4 || lum < 0.012) { q_ = bl; } if (k > 3.0) { q_ = mix(bl, vec3(0.75, 0.08, 0.14), 0.0); } EMISSION = mix(q_, pp, clamp(d * 1.15, 0.0, 1.0)); ALBEDO = vec3(0.0); }
 	if (scars > 0.0) { for (int i = 0; i < 6; i++) { if (scar[i].w > 0.0) { float q = abs(dot(wp.xy, scar[i].xy) - scar[i].z); EMISSION += (vec3(1.0, 0.9, 0.86) * smoothstep(0.07, 0.03, q) + vec3(1.0, 0.12, 0.18) * exp(-q * 3.5) * 0.8) * scar[i].w; } } }
 #endif
 }

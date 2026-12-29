@@ -10,6 +10,7 @@ var KEY := "sky"; var WHY := {"storm": "THE STORM", "crow": "PECKED", "bolt": "L
 var INTRO := 9.6
 var m; var w; var s; var pilot; var said := {}; var end_t := -1.0; var last := 0; var eye_k := 0.0; var free_ := false; var chase := 0.0
 func setup(main) -> void: m = main; w = m.w; s = w.sky; pilot = PilotS.new(); pilot.w = w; pilot.pl = m.pl; pilot.react = float(m._arg("--late=", "0.05")); pilot.sloppy = int(m._arg("--sloppy=", "0"))
+func stand_in(pl, _dt: float): return pl      # who is played instead of him: the duel turns him into the depth
 func new_place(): return Place_.new()
 func far() -> int: return m.prefs.far_sky
 func reach(k: int) -> void: m.prefs.far_sky = maxi(m.prefs.far_sky, k)

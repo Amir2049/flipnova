@@ -49,7 +49,8 @@ func cut() -> void: slash = 0.0; snap = 0.0
 func _weapon(pl, time: float, _v: Vector2) -> void:
 	blade_im.clear_surfaces(); blade.visible = false; var n := 1 if side > 0 else 0; var gt := skel.global_transform; var k := 0
 	for q in [[needle, n, hand_n], [two, 1 - n, hand]]:
-		var hq := (gt * skel.get_bone_global_pose(b["hand%d" % q[1]])).basis.orthonormalized(); var na := deg_to_rad(cur[M.AT.n]); var dir := (hq * Vector3(cos(na), sin(na), 0)).normalized(); dir.z *= 0.45; q[0].global_transform = Transform3D(_point(dir.normalized()) * Basis.from_scale(Vector3.ONE * 1.42), q[2]); q[0].visible = visible; k += 1
+		var hq := (gt * skel.get_bone_global_pose(b["hand%d" % q[1]])).basis.orthonormalized(); var na := deg_to_rad(cur[M.AT.n]); var dir := (hq * Vector3(cos(na), sin(na), 0)).normalized(); if deep == 0.0: dir.z *= 0.45
+		q[0].global_transform = Transform3D(_point(dir.normalized()) * Basis.from_scale(Vector3.ONE * 1.42 * size_), q[2]); q[0].visible = visible; k += 1
 	halo = lerpf(halo, 1.0 if st_ in ["tell", "rush", "clash"] else 0.0, 0.12); var c := gt * (skel.get_bone_global_pose(b.chest).origin + Vector3(-0.05, 0.14, 0)); var shut := exp(-snap * 9.0); var tilt := 0.10 * sin(time * 0.9) + 0.35 * shut
-	wheel.global_transform = Transform3D(Basis(Vector3.BACK, tilt * pl.face) * Basis(Vector3.UP, PI / 2 + 0.25 * pl.face) * Basis.from_scale(Vector3(1.0, 1.0 + 0.10 * halo, (1.0 + 0.16 * halo) * (1.0 - 0.45 * shut)) * 1.62), c + Vector3(-0.10 * pl.face, 0.12, -0.55)); wheel.visible = visible and st_ != "beaten"
+	var tw := Basis(Vector3.UP, rotation.y); wheel.global_transform = Transform3D(tw * Basis(Vector3.BACK, tilt * pl.face) * Basis(Vector3.UP, PI / 2 + 0.25 * pl.face) * Basis.from_scale(Vector3(1.0, 1.0 + 0.10 * halo, (1.0 + 0.16 * halo) * (1.0 - 0.45 * shut)) * 1.62 * size_), c + tw * Vector3(-0.10 * pl.face, 0.12, -0.55) * size_); wheel.visible = visible and st_ != "beaten"
 func _scarf(_dt: float, _time: float, _at: Vector3, _vv: Vector2) -> void: pass

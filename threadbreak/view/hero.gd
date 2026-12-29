@@ -4,7 +4,7 @@ extends Node3D
 const Kit := preload("res://view/kit.gd"); const T := preload("res://sim/tune.gd"); const Kx := preload("res://sim/attacks.gd"); const M := preload("res://view/moves.gd"); const MODEL := preload("res://models/hero.glb")
 var root := Node3D.new(); var torso := Node3D.new(); var head := Node3D.new(); var eyes := []; var mats := []; var skin := {}; var paint := 0
 var scarf := []; var scarf_v := []; var cloth: MeshInstance3D; var cloth_im := ImmediateMesh.new()
-var squash := 0.0; var blink := 2.0; var hurt := 0.0; var near := 0.0; var front := 0.0; var brace := 0.0; var low := -999.0; var tone := Color("64F5FF"); var hand := Vector3.ZERO; var spool: Node3D
+var squash := 0.0; var blink := 2.0; var hurt := 0.0; var near := 0.0; var front := 0.0; var base_z := 0.0; var deep := 0.0; var size_ := 1.0; var brace := 0.0; var low := -999.0; var tone := Color("64F5FF"); var hand := Vector3.ZERO; var spool: Node3D
 var skel: Skeleton3D; var body: MeshInstance3D; var b := {}; var side := 1.0; var yaw := -40.0; var turn := 0.0
 var cur := M.state("idle").duplicate(); var off := PackedFloat32Array(); var off_t := 9.0; var off_l := 0.1; var key := "idle"; var first := M.state("idle"); var serial := -1
 var phase := 0.0; var foot_y := 0.0; var grip := 0.0; var stretch_a := 1.0; var stretch_l := 1.0; var was_v := Vector2.ZERO; var push_x := 0.0; var had := false; var loose := 0.0; var flip := 0.0; var flip_l := 0.5; var land := 9.0; var cloth_d := []; var still := 0.0; var cheer := false; var perch := false
@@ -91,7 +91,7 @@ func _settled() -> PackedFloat32Array:
 # ------------------------------------------------------------------ every picture
 func tick(dt: float, time: float, pl, at: Vector2) -> void:
 	if crown_n and crown_t < 1.0: crown_t += maxf(dt, 0.008); var cu := clampf(crown_t / 0.55, 0, 1); crown_n.scale = Vector3.ONE * (1.0 + 1.6 * (1.0 - cu) * (1.0 - cu)); crown_n.position.y = 0.27 + 1.2 * (1.0 - cu) * (1.0 - cu)      # it falls on his head
-	near = lerpf(near, front, 1 - exp(-22 * dt)); position = Vector3(at.x, at.y, near); var v: Vector2 = pl.v; visible = not pl.dead; needle.visible = visible; var face: float = pl.face; low = at.y - T.HY if pl.ground else -999.0
+	near = lerpf(near, front, 1 - exp(-22 * dt)); position = Vector3(at.x, at.y, near + base_z); var v: Vector2 = pl.v; visible = not pl.dead; needle.visible = visible; var face: float = pl.face; low = at.y - T.HY if pl.ground else -999.0
 	if pl.a and absf(v.x) > 2.5: face = signf(v.x)
 	if pl.hit_t >= 0 and absf(pl.hit_dir.x) > 0.25: face = signf(pl.hit_dir.x)
 	squash = lerpf(squash, 0, 1 - exp(-13 * dt)); hurt = maxf(0, hurt - dt); loose = maxf(0, loose - dt); brace = maxf(0, brace - dt * 3.2); blink -= dt; if blink < -0.12: blink = 1.5 + randf() * 3.0
@@ -148,7 +148,8 @@ func _apply(pl, dt: float, time: float, v: Vector2) -> void:
 		var hold: Array = [f, n] if pl.wv.q and pl.hit_t < 0 else [f]
 		for i in hold: var inv := skel.global_transform.affine_inverse(); var id: int = b["arm%d" % i]; var sh := skel.get_bone_global_pose(id).origin; var d := (inv * to - sh).normalized(); var pb := skel.get_bone_global_pose(b.chest).basis.orthonormalized(); var q := Quaternion(pb.inverse() * _along(d)); var u := grip * (0.75 if pl.wv.q else 1.0); skel.set_bone_pose_rotation(id, skel.get_bone_pose_rotation(id).slerp(q, u)); id = b["fore%d" % i]; skel.set_bone_pose_rotation(id, skel.get_bone_pose_rotation(id).slerp(_q(Vector3.BACK, 6.0), u))
 	_hang_cloth(dt, time, v)
-	var gt := skel.global_transform; hand = gt * skel.get_bone_global_pose(b["hand%d" % f]).translated_local(Vector3(0, -0.10, 0)).origin; hand.z = near; hand_n = gt * skel.get_bone_global_pose(b["hand%d" % n]).translated_local(Vector3(0, -0.10, 0)).origin; foot_n = gt * skel.get_bone_global_pose(b["foot%d" % n]).translated_local(Vector3(0.10, -0.05, 0)).origin
+	var gt := skel.global_transform; hand = gt * skel.get_bone_global_pose(b["hand%d" % f]).translated_local(Vector3(0, -0.10, 0)).origin; if deep == 0.0: hand.z = near
+	hand_n = gt * skel.get_bone_global_pose(b["hand%d" % n]).translated_local(Vector3(0, -0.10, 0)).origin; foot_n = gt * skel.get_bone_global_pose(b["foot%d" % n]).translated_local(Vector3(0.10, -0.05, 0)).origin
 	var mad: bool = pl.hit_t >= 0 or pl.wind >= 0 or pl.wv.q != null; var wide: float = 0.10 if blink < 0 else 0.45 if hurt > 0 else 0.34 if cheer else 0.72 if mad else 1.0
 	for i in 2: var e: MeshInstance3D = eyes[i]; e.scale = Vector3(1, wide, 1.25 if hurt > 0 or cheer else 1.0); e.rotation.x = lerpf(e.rotation.x, (0.5 if mad else -0.3 if hurt > 0 else 0.0) * (1.0 if i == 0 else -1.0), 0.4)
 const FEET := ["drive", "trip", "heel", "axe", "swingkick", "knee", "grapple", "bounce"]
@@ -161,7 +162,7 @@ static func _along(d: Vector3) -> Basis:
 	var x := y.cross(z).normalized(); return Basis(x, y, x.cross(y))
 ## tails and the tip of the hood: each piece goes after where the world pulls it, a little later than the one before
 func _hang_cloth(dt: float, time: float, v: Vector2) -> void:
-	var gb := skel.global_basis.orthonormalized(); var fwd := gb.x; var wind := Vector3(v.x, v.y, 0) * 0.075; var hips := gb * skel.get_bone_global_pose(b.hips).basis.orthonormalized()
+	var gb := skel.global_basis.orthonormalized(); var fwd := gb.x; var wind := (Vector3(v.x, v.y, 0) if deep == 0.0 else Vector3(0, v.y, -deep)) * 0.075; var hips := gb * skel.get_bone_global_pose(b.hips).basis.orthonormalized()
 	for s in 2:
 		var pb := hips
 		for k in 3:
@@ -234,10 +235,11 @@ func _ribbon(l: Array, w: float, began: bool) -> bool:
 func _scarf(dt: float, time: float, at: Vector3, v: Vector2) -> void:
 	scarf[0] = at; var seg := 0.17; var n := scarf.size()
 	for i in range(1, n):
-		var o: Vector3 = scarf[i]; var w := Vector3(sin(time * 7.0 - i * 0.7) * 1.6 - turn_sign() * 2.2, cos(time * 5.3 - i * 0.9) * 1.8 - 4.5, sin(time * 6.1 - i * 0.6) * 1.2); scarf_v[i] = scarf_v[i] * maxf(0, 1 - 9 * dt) + w * dt * 9 * 0.35; scarf[i] = o + scarf_v[i] * dt
+		var o: Vector3 = scarf[i]; var w := Vector3(sin(time * 7.0 - i * 0.7) * 1.6 - turn_sign() * 2.2, cos(time * 5.3 - i * 0.9) * 1.8 - 4.5, sin(time * 6.1 - i * 0.6) * 1.2); if deep > 0.0: w = Vector3(sin(time * 7.0 - i * 0.7) * 2.6 - v.y * 0.0, 3.4 + cos(time * 5.3 - i * 0.9) * 2.4, 6.0)
+		scarf_v[i] = scarf_v[i] * maxf(0, 1 - 9 * dt) + w * dt * 9 * 0.35; scarf[i] = o + scarf_v[i] * dt
 		var d: Vector3 = scarf[i] - scarf[i - 1]; var l := d.length(); if l > seg: scarf[i] = scarf[i - 1] + d / l * seg; scarf_v[i] = (scarf[i] - o) / maxf(dt, 0.001) * 0.25 + scarf_v[i] * 0.75
 	cloth_im.clear_surfaces(); if not visible: return
 	cloth_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in n: var d: Vector3 = scarf[mini(i + 1, n - 1)] - scarf[maxi(i - 1, 0)]; var s := Vector3(-d.y, d.x, 0.4).normalized() * (0.135 * (1.0 - 0.35 * i / n) * (1.0 + 0.10 * sin(i * 1.3 - time * 6.0))); cloth_im.surface_set_normal(Vector3(0, 0.3, 1).normalized()); cloth_im.surface_set_uv(Vector2(float(i) / (n - 1), 0)); cloth_im.surface_add_vertex(scarf[i] + s); cloth_im.surface_set_normal(Vector3(0, 0.3, 1).normalized()); cloth_im.surface_set_uv(Vector2(float(i) / (n - 1), 1)); cloth_im.surface_add_vertex(scarf[i] - s)
+	for i in n: var d: Vector3 = scarf[mini(i + 1, n - 1)] - scarf[maxi(i - 1, 0)]; var s := (Vector3(-d.y, d.x, 0.4) if deep == 0.0 else d.cross(Vector3(0.25, 1.0, 0.0)) * -1.0).normalized() * (0.135 * (1.0 - 0.35 * i / n) * (1.0 + 0.10 * sin(i * 1.3 - time * 6.0))); cloth_im.surface_set_normal(Vector3(0, 0.3, 1).normalized()); cloth_im.surface_set_uv(Vector2(float(i) / (n - 1), 0)); cloth_im.surface_add_vertex(scarf[i] + s); cloth_im.surface_set_normal(Vector3(0, 0.3, 1).normalized()); cloth_im.surface_set_uv(Vector2(float(i) / (n - 1), 1)); cloth_im.surface_add_vertex(scarf[i] - s)
 	cloth_im.surface_end()
 func turn_sign() -> float: return side

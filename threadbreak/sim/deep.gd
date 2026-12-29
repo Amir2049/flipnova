@@ -35,7 +35,7 @@ func tick(dt: float, pl) -> void:
 	time += dt; boost *= exp(-1.3 * dt); if k == "fly": _fly(dt, pl)
 	else: _road(dt, pl)
 ## in a scene nobody can be hurt, but the way goes on
-func glide(dt: float) -> void: time += dt; if k == "fly": run += M.speed * dt
+func glide(dt: float) -> void: time += dt; if k == "fly": run += M.speed * dt * (1.0 if s.act.get("k", "") != "paper" else 1.0 + 1.2 * s.act.t); if s.act.get("k", "") == "paper": hz = minf(hz + 70.0 * dt, 150.0)
 func _fly(dt: float, pl) -> void:
 	speed = M.speed + boost + (120.0 if s.f else 0.0); run += speed * dt; var h = s.him; hz += hv * dt; hv *= exp(-5.0 * dt)
 	match h.st:
