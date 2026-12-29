@@ -121,3 +121,6 @@ Searched for skills on spectacle, story and visual effects for games; what was f
 - edemaistre/godot-expert-skills @ 3f3d5be was read and **not copied** (no licence): effects as separate layers, few copies of one sound at a time, film shots as cuts on a timeline.
 - `performance-optimization` (first-use hitch) found that every ring of light drawn by a blow was built new and stopped the picture for about 0.1 s without a shader cache; so it had been since the first version. `design:accessibility-review`: red never means "wait" by colour alone (thorns out, a word), no more than three white flashes a second, FLASHES OFF takes the white away.
 - What the others decided: `threadbreak/docs/2026-12-29-burn-his-fleet.md`.
+
+## THREADBREAK 8.0 (2026-12-29): no skill copied
+Called for it: `kinetic-typography`, `game-loop`, `combat-design`, `superpowers:executing-plans`, `design:ux-copy`, `code-review` (two real bugs), `review-game-trailer`, `webapp-testing`, `superpowers:verification-before-completion`. The others were held against the result. What each decided, and which were not used and why: end of `threadbreak/docs/2026-12-29-sever.md`.

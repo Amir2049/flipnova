@@ -375,7 +375,7 @@ func _process(real: float) -> void:
 	frames += 1
 	if after.is_valid():
 		curtain = minf(1, curtain + real * 7.0); if curtain >= 1: var c := after; after = Callable(); c.call(); real = 0.0
-	elif warm_n > 0: warm_n -= 1; _all_back()
+	elif warm_n > 0: warm_n -= 1; curtain = 1.0; _all_back()
 	else: curtain = maxf(0, curtain - real * 4.0)
 	if room: _online(net_dt)
 	if place == null: return
@@ -980,6 +980,7 @@ func _all_back() -> void:
 	if art and art.cine and art.cine.get("ropes"): art.cine.ropes.position = Vector3.ZERO
 	for n in _out: if is_instance_valid(n): n.visible = false
 	for mm in _one: mm.visible_instance_count = 0
+	if art and art.cine and art.cine.get("word"): art.cine.word_t = 9.0; art.cine.word.visible = false
 	_one.clear(); marks.blink.omni_range = 11.0; _out.clear(); if beast and court: beast.position = Vector3.ZERO
 	if pups: pups.position = Vector3.ZERO
 ## what the picture costs, from all to little: [points, soft light, smoothing of edges, shadow map (0 = none)]

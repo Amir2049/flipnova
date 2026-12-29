@@ -59,8 +59,8 @@ func _sheet(cam: Camera3D, real: float) -> void:
 	S_.names.at = lerpf(S_.names.at, 0.72 if cam and m.intro <= 0.0 and s.act.is_empty() and m.pl.p.y > cam.position.y - 1.5 else 0.32, 1.0 if S_.names.t < 0.02 else 0.0); S_.tick(real)      # a name never over him: he is above, it is below
 func _film_open(cam: Camera3D, t: float) -> void:
 	var P = m.place; var p := Vector3(m.pl.p.x, m.pl.p.y, 0); var h := Vector3(s.him.p.x, s.him.p.y, 0)
-	if t < 3.0: var u := t / 3.0; _look(cam, Vector3(60.0 - 24.0 * u, 20.0 - 5.0 * u, 30.0 - 4.0 * u), Vector3(38.0 - 14.0 * u, 11.0 - 2.0 * u, -20.0), 0.05 - 0.05 * u)
-	elif t < 5.1: var u := (t - 3.0) / 2.1; _look(cam, h + Vector3(-3.6 + 1.2 * u, -1.3 + 0.3 * u, 6.0 - 0.8 * u), h + Vector3(0.3, 0.55, 0.0), 0.07)
+	if t < 3.0: var u := t / 3.0; _look(cam, Vector3(44.0 - 14.0 * u, 18.0 - 7.0 * u, 30.0 - 6.0 * u), Vector3(30.0 - 9.0 * u, 10.0 - 2.0 * u, -14.0 + 10.0 * u), 0.05 - 0.05 * u)
+	elif t < 5.1: var u := (t - 3.0) / 2.1; _look(cam, h + Vector3(-3.6 + 1.2 * u, -1.3 + 0.3 * u, 6.0 - 0.8 * u), h + Vector3(0.3, 0.8, 0.0), 0.07)
 	elif t < 7.7: var u := (t - 5.1) / 2.6; _look(cam, Vector3(8.0 + 1.5 * u, 3.0, 25.0 + 3.0 * u), Vector3(17.0, 9.0, -10.0), -0.03)
 	elif t < 9.2: var u := (t - 7.7) / 1.5; _look(cam, p + Vector3(2.9 - 0.5 * u, 0.1, 4.6), p + Vector3(-0.2, 0.45, 0.0), -0.06)
 	else: var u := smoothstep(0.0, 1.0, (t - 9.2) / 1.2); _look(cam, (p + Vector3(-6.0, 1.0, 9.0)).lerp(Vector3(9.5, 4.4, 24.0), u), (p + Vector3(9.0, 4.0, 0)).lerp(Vector3(9.5, 4.4, 0.0), u)); P.show_["go"] = true
@@ -139,7 +139,7 @@ func event(e: Dictionary) -> bool:
 		"flash": S_.play("strike_go", -9, 1.25 if e.gold else 1.0); P.streak(e.p, e.to, e.gold); B.sparks(e.p, e.p - e.to, 6, 9, CYAN if not e.gold else GOLD)
 		"strike":
 			learn("d_open"); chain_pop = 0.0; var hard_: float = 1.0 if e.gold else 0.55; S_.play("strike", -4 if e.gold else -6, 0.94 + 0.02 * mini(e.n, 14)); m.stop = maxf(m.stop, 0.085 if e.gold else 0.05); m.shake(0.20 + 0.22 * hard_, e.d * (0.25 + 0.25 * hard_))
-			B.arc(e.p, e.d, 2.6 if e.gold else 2.0, Color(2.0, 1.5, 0.6) if e.gold else Color(1.4, 1.9, 2.0), {"span": 2.8, "life": 0.15, "still": true, "flip": e.n % 2 == 0, "thick": 0.42}); B.sparks(e.p, e.d, 9, 17, GOLD if e.gold else PALE); X.glint(e.p, 2.6 if e.gold else 1.5, 0 if e.gold else 2, 0.16); m.buzz(16 if e.gold else 9); P.pulse = maxf(P.pulse, 0.5)
+			B.arc(e.p, e.d, 2.6 if e.gold else 2.0, Color(2.0, 1.5, 0.6) if e.gold else Color(1.4, 1.9, 2.0), {"span": 2.8, "life": 0.15, "still": true, "flip": e.n % 2 == 0, "thick": 0.42}); B.sparks(e.p, e.d, 9, 17, GOLD if e.gold else PALE); X.glint(e.p, 1.5 if e.gold else 1.0, 0 if e.gold else 2, 0.13); m.buzz(16 if e.gold else 9); P.pulse = maxf(P.pulse, 0.5)
 			if e.gold: learn("f_gold"); last_gold = 0.0; S_.play("gold", -9, 0.9 + 0.03 * mini(e.n, 14))
 			if e.n in [10, 20, 30, 40]: m.hud.pop(Vector3(p.x, p.y + 2.4, 1), "%d IN A ROW" % e.n, GOLD, 44)
 		"no": S_.play("clang", -2, 0.8); m.stop = maxf(m.stop, 0.08); B.sparks(p, Vector2.ZERO, 10, 14, RED); m.hud.pop(Vector3(p.x, p.y + 1.8, 1), "HE GUARDS", RED, 38)

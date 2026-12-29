@@ -64,6 +64,14 @@ The owner (2026-12-29): 6.0 was no action, nothing to be proud of; action from a
 - Sounds of the chapter are 3 dB lower as a whole (`sfx.base`), three of a kind at most: run `tools/loud.sh` after a new one.
 - Checks: `-s tests/fleet.gd` (58), `-- fly RUNS LATE SLOPPY EASE`, `-- blind EASE` (no blind loop may get home), `tests/fleet_game.gd` (the whole game), `tests/seen.gd`, `tests/soak.sh`. Pictures: `--fleet [--intro] [--from=1..5] [--when=thru,sunk,great,hold,free]`.
 
+## 8.0: THE DUEL
+The owner (2026-12-29): a real level, a legendary fight like Gojo against Sukuna, all skills, and never claim more than was done. Read `docs/2026-12-29-sever.md`. The first thing on the title; HIS FLEET, THE SKY, THE KING under it. **The feeling is taken, never the persons, names or techniques of that show.**
+- Rules `sim/duel.gd` (extends `sky.gd`, `w.sky.duel`), scripted fighter `sim/pilot_duel.gd`; `view/rift.gd` (extends `war.gd`), `rift_place.gd`, `sever.gd` (extends `hero.gd`), `slice.gd` = the finished picture is cut; models `tools/blender/sever.py`, `rift.py`.
+- Whatever moves the two through the air goes over the roofs (`_over`), or the near camera stands in a house. After a change of the eye: pictures at 1280x592 with `--touch`, not only 16:9.
+- `behind(n)` counts 1 to 7, never 0. Everything of the place that is reset for a new try must also be reset when `w.again()` is called alone.
+- A MultiMesh with custom data needs `use_colors` and white instance colours, or it is black.
+- Checks: `-s tests/duel.gd` (51), `-- fight RUNS LATE SLOPPY EASE`, `-- blind EASE`, `tests/duel_game.gd` (the whole game), `seen.gd`, `soak.sh`. Pictures: `--duel [--intro] [--from=1..3] [--when=cut,clash,knot_hit,loom,free]`.
+
 ## 4.0: THE LIVING THREAD
 The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
 - `sim/weave.gd` = somebody on the thread (snare, whirl, throw, slam, reel in, own puppet, stitch and draw); only where `wv.on()` (the king's game). Race and bull keep their blows.

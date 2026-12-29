@@ -195,12 +195,12 @@ func _pieces(dt: float) -> void:
 
 # ------------------------------------------------------------------ the clash
 func _meet(pl) -> void:
-	clashes += 1; w.emit("clash", {"p": (pl.p + him.p) / 2.0}); _off(pl); _go("clash"); plan.clear(); lines.clear(); clash_t = 0.0; clash_i = 0; clash_miss = 0; clash_n = [3, 4, 5, 5][at] if clashes > 1 else 3; clash_mid = (pl.p + him.p) / 2.0; clash_at = clash_mid; clash_side = signf(him.p.x - pl.p.x) if absf(him.p.x - pl.p.x) > 0.05 else 1.0; clash_last = 0.0; _beat(); fill("beat"); _pose(pl, "cross", Vector2(clash_side, 0), 0.05)
+	clashes += 1; w.emit("clash", {"p": (pl.p + him.p) / 2.0}); _off(pl); _go("clash"); plan.clear(); lines.clear(); clash_t = 0.0; clash_i = 0; clash_miss = 0; clash_n = [3, 4, 5, 5][at] if clashes > 1 else 3; clash_mid = (pl.p + him.p) / 2.0; clash_mid.y = maxf(clash_mid.y, _over(clash_mid.x)); clash_at = clash_mid; clash_side = signf(him.p.x - pl.p.x) if absf(him.p.x - pl.p.x) > 0.05 else 1.0; clash_last = 0.0; _beat(); fill("beat"); _pose(pl, "cross", Vector2(clash_side, 0), 0.05)
 func _beat() -> void:      # the next one: when, and where in the air
 	clash_last = clash_next if clash_i > 0 else 0.0; clash_next = clash_last + M.beat[mini(clash_i, 4)] * M.slow[hard()] + (0.16 if clash_i == 0 else 0.0); clash_at = clash_to if clash_i > 0 else clash_mid; var o := place()
 	clash_to = Vector2(clampf(clash_mid.x + rng.randf_range(3.5, 6.5) * (1.0 if clash_i % 2 else -1.0), o.x0 + 5.0, o.x1 - 5.0), clampf(clash_mid.y + 1.0 + rng.randf_range(0.5, 4.5), 3.5 if at == 2 else 7.6, 14.0))      # above every roof: in front of walls one sees nothing of it
 func _clash(pl, dt: float) -> void:
-	clash_t += dt; pl.safe = maxf(pl.safe, 0.2); var u := clampf((clash_t - clash_last) / (clash_next - clash_last), 0, 1); clash_mid = clash_at.lerp(clash_to, smoothstep(0.0, 0.85, u)); clash_mid.y = lerpf(clash_mid.y, maxf(clash_mid.y, _over(clash_mid.x)), minf(1.0, clash_t * 6.0)); var gap := 0.75 + 3.4 * pow(sin(u * PI), 0.8); var was: Vector2 = pl.p
+	clash_t += dt; pl.safe = maxf(pl.safe, 0.2); var u := clampf((clash_t - clash_last) / (clash_next - clash_last), 0, 1); clash_mid = clash_at.lerp(clash_to, smoothstep(0.0, 0.85, u)); clash_mid.y = maxf(clash_mid.y, _over(clash_mid.x)); var gap := 0.75 + 3.4 * pow(sin(u * PI), 0.8); var was: Vector2 = pl.p
 	pl.p = clash_mid - Vector2(clash_side * gap, 0.15); him.p = clash_mid + Vector2(clash_side * gap, 0.15); pl.v = ((pl.p - was) / dt).limit_length(30.0); pl.face = clash_side; him.face = -clash_side; pl.hit_dir = Vector2(clash_side, 0); pl.hit_t = lerpf(0.02, pl._up(), u)
 	if clash_t > clash_next + M.win[hard()]: _next(pl, false)
 ## never lower than the roofs near it: behind a wall one sees nothing of it

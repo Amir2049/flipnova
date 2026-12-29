@@ -60,6 +60,8 @@ func _initialize() -> void:
 	fresh(); s.knot = 40.0; p.p = Vector2(13, 5); p.ground = false; run(0.2, {"thread": true, "thread_p": true}); ok(p.a != null, "not full: THREAD is the thread, he swings")
 	# --- places
 	fresh(); stand(2.0); him(9.0, 3.0, "open"); h.hp = 1.0; run(0.6, hit(), "strike"); run(0.1); ok(got("turn") == 1 and s.act.get("k", "") == "fall", "his strength for this place is gone: he cuts the city"); run(6.0); ok(s.at == 1 and p.p.x > 190.0 and s.act.is_empty() and p.p.y > -8.0, "and the fight goes on among the falling pieces")
+	fresh(); p.p = Vector2(15.0, 1.0); him(16.0, 1.2, "rush", 0.0); h.t = s.M.rush[1] - 0.05; s.quiet = false; var under := 0; for z in 40: step(press(hit()) if z == 3 else press()); under += int(s.clash_t >= 0.0 and s.clash_mid.y < s._over(s.clash_mid.x) - 0.01)
+	ok(got("clash") == 1 and under == 0, "blade on needle is never lower than the roofs beside it: %d" % under)
 	fresh(1); var q = s.pieces[2]; s.cut(q.r.get_center(), Vector2(0, 1), 0.2); run(0.4); ok(not q.on and got("split") == 1, "a piece that is cut falls away"); run(5.0); ok(q.on, "another one comes")
 	fresh(1); p.p = Vector2(220, -20); p.ground = false; run(0.2); ok(got("toss") == 1 and p.v.y > 5.0, "nobody dies of falling: thrown up again")
 	fresh(2); ok(not s.mine, "his world first"); run(2.0, {"thread": true, "thread_p": true}); ok(s.mine and got("loom") == 1, "hold THREAD: yours opens")
