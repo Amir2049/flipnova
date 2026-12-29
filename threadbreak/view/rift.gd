@@ -1,10 +1,10 @@
 extends "res://view/war.gd"
 # THE DUEL as main.gd plays it: stage, eye, film shots, the picture that is cut (view/slice.gd), names of techniques, sounds. Rules: sim/duel.gd, picture: view/rift_place.gd, design: docs/2026-12-29-sever.md, docs/2026-12-29-third-side.md
 const RiftPlace := preload("res://view/rift_place.gd"); const PilotD := preload("res://sim/pilot_duel.gd"); const Slice := preload("res://view/slice.gd")
-var sheet: CanvasLayer; var near_k := 0.0; var lean_ := 0.0; var pop_t := 9.0; var clash_pop := []; var hum_t := 0.0
+var sheet: CanvasLayer; var near_k := 0.0; var lean_ := 0.0; var pop_t := 9.0; var clash_pop := []; var punch := 0.0; var guards_t := 9.0; var up_n := 0; var hum_t := 0.0
 func _init() -> void:
-	KEY = "duel"; INTRO = 8.6; WHY = {"cut": "LEAVE THE RED LINE", "rush": "HIT WHEN THE RING CLOSES", "clash": "ONE HIT FOR EACH RING", "flick": "HIT AS THE RING CLOSES", "torn": "LET GO WHEN HE PULLS", "sea": "STAY ON THE ROOFS"}
-	HINT = {"d_open": ["THE RING IS BLUE: HIT", "%hit: you fly to him", "HIT: you fly to him", "X / square: you fly to him"], "d_cut": ["GET OFF THE RED LINE", "or DASH through it with %dash", "or DASH through it", "or dash through it: R1"], "d_rush": ["HIT WHEN THE RING CLOSES", "%hit once, just as it reaches him", "HIT once, just as it reaches him", "X / square once, just as it reaches him"], "d_fly": ["FLY OUT OF THE RED", "Stick to fly, %dash rolls through", "Stick to fly, DASH rolls through", "Stick to fly, R1 rolls through"], "d_road": ["JUMP THE LOW, GO ROUND THE TALL", "%jump over it, %dash goes through it", "JUMP over it, DASH goes through it", "Cross / A, and R1 goes through"], "d_rain": ["HE FLIES OFF: HIT AGAIN", "%hit now: NEEDLE RAIN", "HIT now: NEEDLE RAIN", "X / square now: NEEDLE RAIN"], "d_sew": ["HOLD THREAD TO SEW. LET GO WHEN HE PULLS", "Hold %thread", "Hold THREAD", "Hold R2"]}
+	KEY = "duel"; INTRO = 8.6; WHY = {"blade": "HIT AS THE RING CLOSES ON HIM", "wave": "JUMP OVER IT", "half": "HIT IT BACK AS THE RING CLOSES", "cut": "LEAVE THE RED LINE", "rush": "HIT WHEN THE RING CLOSES", "clash": "ONE HIT FOR EACH RING", "flick": "HIT AS THE RING CLOSES", "torn": "LET GO WHEN HE PULLS", "sea": "STAY ON THE ROOFS"}
+	HINT = {"d_open": ["HIS GUARD IS DOWN: HIT HIM", "%hit, %hit, %hit, then step back", "HIT, HIT, HIT, then step back", "X / square a few times, then step back"], "d_meet": ["HIT AS THE RING CLOSES", "%hit once, not before. Or %dash through him", "HIT once, not before. Or DASH through him", "X / square once, not before. Or R1 through him"], "d_red": ["RED FLOOR: GET OUT", "Run, or %dash", "Run, or DASH", "Run, or R1"], "d_wave": ["JUMP OVER IT", "%jump", "JUMP", "Cross / A"], "d_up": ["HIS GUARD IS UP", "Wait for his blow, meet it, then %hit", "Wait for his blow, meet it, then HIT", "Wait for his blow, meet it, then strike"], "d_gift": ["HIS LINE HANGS ON YOU: HIT", "%hit: you fly to him", "HIT: you fly to him", "X / square: you fly to him"], "d_cut": ["GET OFF THE RED LINE", "or DASH through it with %dash", "or DASH through it", "or dash through it: R1"], "d_rush": ["HIT WHEN THE RING CLOSES", "%hit once, just as it reaches him", "HIT once, just as it reaches him", "X / square once, just as it reaches him"], "d_fly": ["FLY OUT OF THE RED", "Stick to fly, %dash rolls through", "Stick to fly, DASH rolls through", "Stick to fly, R1 rolls through"], "d_road": ["JUMP THE LOW, GO ROUND THE TALL", "%jump over it, %dash goes through it", "JUMP over it, DASH goes through it", "Cross / A, and R1 goes through"], "d_rain": ["HE IS ON HIS KNEES: HIT", "%hit now: NEEDLE RAIN", "HIT now: NEEDLE RAIN", "X / square now: NEEDLE RAIN"], "d_sew": ["HOLD THREAD TO SEW. LET GO WHEN HE PULLS", "Hold %thread", "Hold THREAD", "Hold R2"]}
 func stand_in(pl, dt: float):
 	if s.deep.on: return m.place.deep.turn(m.weaver, pl, dt)
 	m.place.deep.leave(m.weaver); return pl
@@ -21,26 +21,26 @@ func _tower_down(p: Vector2, d: Vector2) -> void:
 func done() -> void: m.place.show_ = {}; shot = {}; blend = 0.7; from_ = m.cam.transform; s.quiet = false; s.him.until = s.him.t + 0.45; m.place.moon_cut = 1.0
 ## the title: the two of them on the last roof, the cut moon between them
 func poster() -> void:
-	var pl = m.pl; pl.numb = false; pl.p = Vector2(9.6, 1.0); pl.prev = pl.p; pl.v = Vector2.ZERO; pl.ground = true; pl.face = 1.0; s.time += T.DT; s.quiet = true; s.him.p = Vector2(14.3, 5.0 + 0.25 * sin(s.time * 1.1)); s.him.face = -1.0; s.him.st = "drift"; s.him.hit_t = 9.0; m.place.moon_cut = 1.0; m.place.poster_ = true
+	var pl = m.pl; pl.numb = false; pl.p = Vector2(9.6, 1.0); pl.prev = pl.p; pl.v = Vector2.ZERO; pl.ground = true; pl.face = 1.0; s.time += T.DT; s.quiet = true; s.him.p = Vector2(14.3, T.HY); s.arm.feet = true; s.him.v = Vector2.ZERO; s.him.face = -1.0; s.him.st = "drift"; s.him.hit_t = 9.0; m.place.moon_cut = 1.0; m.place.poster_ = true
 
 # ------------------------------------------------------------------ the eye while he plays: both of them, always
 func eye(tn: float, asp: float) -> Vector3:
 	var pl = m.pl; var p: Vector2 = pl.p; if m.mode == "title": return Vector3(13.0, 6.0, 24.0)
 	var q: Vector2 = s.him.p; if s.clash_t >= 0.0: q = s.clash_mid; p = q
 	if s.ball_t >= 0.0 or s.knot_t >= 0.0: q = q.lerp(s.ball_p, 0.4)
-	var c := p.lerp(q, 0.46); var need_x := absf(p.x - q.x) * 0.5 + 6.5; var need_y := absf(p.y - q.y) * 0.5 + 5.6; var z := clampf(maxf(need_x / (tn * asp), need_y / tn), 19.0 if s.chain > 1 or s.him.open_() else 23.0, 38.0)      # in a chain it comes nearer
-	var y := c.y + 0.9; if s.at == 0: y = maxf(y, 4.4)
+	var c := p.lerp(q, 0.46); var close: bool = s.arm.on(); var need_x := absf(p.x - q.x) * 0.5 + (4.6 if close else 6.5); var need_y := absf(p.y - q.y) * (0.36 if close else 0.5) + (4.3 if close else 5.6); var z := clampf(maxf(need_x / (tn * asp), need_y / tn), (15.5 if not m.hud.touch else 17.0) if close else 19.0 if s.chain > 1 or s.him.open_() else 23.0, 38.0)      # in a chain it comes nearer
+	var y := c.y + (2.0 if close else 0.9); if s.at == 0 and not close: y = maxf(y, 4.4)
 	if s.deep.on: return Vector3(s.deep.O.x, s.deep.O.y + 1.5, 10.5)
 	if s.at == 4: return Vector3(620.0, 6.2, 30.0) if not s.over else _home(tn, asp)
-	var h := z * tn; y = maxf(y, q.y + 3.4 - h); y = clampf(y, p.y + 3.4 - h, p.y - (4.6 if m.hud.touch else 2.8) + h); return Vector3(clampf(c.x, p.x + 4.0 - h * asp, p.x - 4.0 + h * asp), y, z)
+	var h := z * tn; y = maxf(y, q.y + 3.4 - h); y = clampf(y, p.y + 3.4 - h, p.y - (4.6 if m.hud.touch else 2.8) + h); return Vector3(clampf(c.x, p.x + 4.0 - h * asp, p.x - 4.0 + h * asp), y, z * (1.0 - 0.07 * punch))      # a heavy blow pulls the eye in for a moment
 func _home(_tn: float, _asp: float) -> Vector3: var p: Vector2 = m.pl.p; return Vector3(p.x + 4.5, p.y + 3.2, 25.0)
 func open_eye() -> Vector3: return Vector3(5.0, 4.4, 24.0)
 
 # ------------------------------------------------------------------ film
-const LIVE := ["launch", "rain", "drop", "dodge", "won", "burst"]      # shots in which he plays on: his buttons and signs stay
+const LIVE := ["rain", "drop", "dodge", "won", "burst"]      # shots in which he plays on: his buttons and signs stay
 func filming() -> bool: return not shot.is_empty() and not shot.k in LIVE or m.intro > 0 or not s.act.is_empty()
 func film(cam: Camera3D, real: float) -> void:
-	m.place.blasts.thin = 0.4 if m.level >= 3 else 1.0; chain_pop += real; last_gold += real; pop_t += real; if m.paused: return
+	m.place.blasts.thin = 0.4 if m.level >= 3 else 1.0; chain_pop += real; punch = maxf(0.0, punch - real * 4.5); guards_t += real; last_gold += real; pop_t += real; if m.paused: return
 	_sheet(cam, real); if m.warm_n > 0: sheet.imp = 0.05 if m.warm_n > 3 else 0.0; cam.far = 400.0
 	if m.warm_n > 0: return
 	m.art.sky.visible = not s.deep.on; _film(cam, real); m.place.eye_now = cam.global_position; m.place.deep.sky.position = cam.global_position      # the sky goes with the eye, not one picture behind it
@@ -72,8 +72,6 @@ func _film(cam: Camera3D, real: float) -> void:
 				var L: Vector2 = shot.d; var u := t / 0.7; _look(cam, p + Vector3(-L.x * (3.4 + 1.5 * u), 1.5, 5.6 + 5.0 * u), h + Vector3(0, 0.3, -1.0), -0.12 * L.x * (1.0 - u)); m.slow = minf(m.slow, 0.38 + 0.4 * u); if t > 0.7: shot = {}
 			"burst":      # the ball of all he has cut
 				var u := t / 0.8; var a_: float = (0.9 - 1.5 * u) * shot.f; _look(cam, Vector3(shot.p.x, shot.p.y, 0) + Vector3(sin(a_) * 14.0, -2.0 + 3.0 * u, cos(a_) * 14.0 + 3.0 * u), Vector3(shot.p.x, shot.p.y + 0.5, -1.0), 0.14 * shot.f * (1.0 - u)); m.slow = minf(m.slow, 0.35 + 0.4 * u); if t > 0.8: shot = {}
-			"launch":      # from below, he goes through the towers
-				var L: Vector2 = shot.d; var u := t / 0.85; var q := Vector3(shot.p.x, shot.p.y, 0) + Vector3(L.x, L.y, 0) * 9.0 * u; _look(cam, Vector3(shot.p.x - L.x * (5.5 - 2.0 * u), shot.p.y - 1.7 + 1.2 * u, 9.5 + 3.0 * u), q + Vector3(L.x * 4.0, -0.4, -3.0 * u), -0.16 * L.x * (1.0 - u)); m.slow = minf(m.slow, 0.42 + 0.4 * u); if t > 0.85: shot = {}
 			"eye":      # at the giant's face, then he is thrown back over the whole blade
 				if t < 1.0: var u := t / 1.0; var z_: float = shot.get("f", 1.0); var f := Vector3(s.deep.O.x, s.deep.O.y + 8.5, -9.0); _look(cam, f + Vector3(z_ * (19.0 - 9.0 * u), -3.0 + 3.0 * u, 22.0 - 1.0 * u), f + Vector3(z_, 0.5, 0.0), z_ * (0.2 - 0.2 * u)); cam.fov = 50.0; m.slow = minf(m.slow, 0.35)
 				else: shot = {}; de = Vector3(p.x, p.y + 2.0, 15.0); dfov = 66.0
@@ -90,7 +88,7 @@ var de := Vector3.ZERO; var dfov := 54.0; var droll := 0.0; var dto := Vector3.Z
 func _deep_eye(cam: Camera3D, real: float, p: Vector3, h: Vector3) -> void:
 	var D = s.deep; var O := Vector3(D.O.x, D.O.y, 0); var clash: bool = s.clash_t >= 0.0; var zoom_: bool = m.prefs.zooms; dt_ += real; var goal: Vector3; var to: Vector3; var fov := 46.0
 	if D.k == "fly":
-		goal = Vector3(lerpf(O.x, p.x, 0.80), O.y + (p.y - O.y) * 0.74 + 1.3, 8.4); to = Vector3(lerpf(p.x, h.x, 0.42), lerpf(p.y, h.y, 0.42) + 0.5, -26.0); fov += 0.28 * D.boost + (15.0 if s.f != null and s.f and zoom_ else 0.0)
+		goal = Vector3(lerpf(O.x, p.x, 0.80), minf(O.y + (p.y - O.y) * 0.74 + 1.3, p.y + 1.7), 8.4); to = Vector3(lerpf(p.x, h.x, 0.42), lerpf(p.y, h.y, 0.42) + 0.5, -26.0); fov += 0.28 * D.boost + (15.0 if s.f != null and s.f and zoom_ else 0.0)
 		if clash: var c := Vector3(s.clash_mid.x, s.clash_mid.y, 0); goal = c + Vector3(4.0 * lean_, 0.9, 10.6); to = c + Vector3(0, 0.2, -1.0); lean_ = lerpf(lean_, 1.0 if s.clash_i % 2 else -1.0, 1.0 - exp(-real * 6.0)) if zoom_ else 0.0
 	else:
 		goal = Vector3(O.x + (p.x - O.x) * 0.72, O.y + 3.3 + (p.y - O.y) * 0.45, 8.8); to = Vector3(O.x + (p.x - O.x) * 0.5, O.y + 1.4, -26.0); fov = 49.0 + 0.2 * D.boost
@@ -204,40 +202,87 @@ func look() -> Dictionary:
 	if s.at == 4: return {"k": "hit", "say": "NOW", "at": s.him.p + Vector2(0, 2.0), "go": true} if s.whole_ else {"k": "thread", "say": "LET GO" if s.pull != "" else "HOLD", "at": Vector2(620, 11.5), "go": s.pull != ""} if n.call("d_sew", 3) or s.pull != "" else {}
 	var D = s.deep; var h: Vector2 = m.place.seen(s.him.p); if D.k == "run": return {"k": "hit", "say": "HIT", "at": h + Vector2(0, 2.6), "go": D.ring_() < D.M.eye[s.hard()]} if D.st == "leap" else {}
 	if s.clash_t >= 0.0: return {"k": "hit", "say": "HIT", "at": s.clash_mid + Vector2(0, 3.0), "go": s.ring() < s.M.win[s.hard()]} if n.call("d_clash", 6) else {}
-	if s.chase() and n.call("d_rain", 6): return {"k": "hit", "say": "AGAIN", "at": h + Vector2(0, 2.4), "go": true}
+	if s.him.st == "broken" and n.call("d_rain", 8): return {"k": "hit", "say": "NOW", "at": h + Vector2(0, 2.4), "go": true}
 	if s.rain_t >= 0.0: return {"k": "hit", "say": "HIT", "at": h + Vector2(0, 3.0), "go": s.ring() < s.M.rain_win[s.hard()]} if n.call("d_rain", 8) and s.rain_i >= s.M.rains else {}
 	if s.him.st == "rush": return {"k": "hit", "say": "HIT", "at": h + Vector2(0, -4.6 if not D.on else 3.2), "go": s.ring() < s.M.met[s.hard()]} if n.call("d_rush", 5) else {}
 	if s.knot >= 100.0 and s.knot_t < 0.0 and s.ball_t < 0.0: return {"k": "thread", "say": "HOLD", "at": p + Vector2(0, 2.8), "go": true}
-	if s.him.open_() and n.call("d_open", 5): return {"k": "hit", "say": "HIT", "at": h + Vector2(0, 2.0), "go": true}
+	if s.gift > 0.0 and n.call("d_gift", 6): return {"k": "hit", "say": "HIT", "at": h + Vector2(0, 2.4), "go": true}
+	if s.arm.on() and s.him.st != "broken":
+		var A = s.arm; if A.wave_in(m.pl) < 0.6 and n.call("d_wave", 5): return {"k": "jump", "say": "JUMP", "at": p + Vector2(0, 2.6), "go": A.wave_in(m.pl) < 0.24}
+		if s.him.st == "swing" and A.o.has("red") and A.i < 1 and n.call("d_red", 5): return {"k": "dash", "say": "GET OUT", "at": h + Vector2(0, 2.6 if s.him.k == "great" else -1.0), "go": false}
+		var g: float = A.next(m.pl, true); if g < 0.7 and n.call("d_meet", 8): return {"k": "hit", "say": "HIT" if g < A.N.win[s.hard()] else "WAIT", "at": A.ring_at(m.pl) + Vector2(0, 3.0), "go": g < A.N.win[s.hard()]}
+	if s.him.st == "open" and n.call("d_open", 5) and (not s.arm.on() or absf(s.him.p.x - p.x) < 9.0): return {"k": "hit", "say": "HIT", "at": h + Vector2(0, 2.0), "go": true}
 	return {}
 func hint() -> String:
 	var k: Dictionary = m.prefs.known; if not s.act.is_empty() or s.over: return ""
 	if s.at == 4: return "d_sew" if k.get("d_sew", 0) < 6 and not s.whole_ else ""
 	if s.deep.k == "run": return "d_road" if s.deep.n == 0 and s.deep.st == "run" and s.deep.run < 100.0 and k.get("d_road", 0) < 4 else ""
 	if s.deep.k == "fly" and not s.lines.is_empty() and k.get("d_fly", 0) < 4: return "d_fly"
-	if s.chase() and k.get("d_rain", 0) < 4: return "d_rain"
+	if s.him.st == "broken" and k.get("d_rain", 0) < 6: return "d_rain"
+	if s.gift > 0.0 and k.get("d_gift", 0) < 3: return "d_gift"
+	if s.arm.on():
+		if s.arm.wave_in(m.pl) < 0.8 and k.get("d_wave", 0) < 3: return "d_wave"
+		if s.him.st == "swing" and s.arm.o.has("red") and s.arm.i < 1 and k.get("d_red", 0) < 3: return "d_red"
+		if s.him.st == "swing" and not s.arm.o.has("red") and k.get("d_meet", 0) < 5: return "d_meet"
+		if guards_t < 2.2 and up_n >= 2 and k.get("d_up", 0) < 3: return "d_up"
 	if s.him.st == "rush" and k.get("d_rush", 0) < 3: return "d_rush"
 	if not s.lines.is_empty() and k.get("d_cut", 0) < 3: return "d_cut"
-	return "d_open" if s.him.open_() and k.get("d_open", 0) < 3 else ""
+	return "d_open" if s.him.st == "open" and k.get("d_open", 0) < 3 else ""
 
 # ------------------------------------------------------------------ what happens
+func h_floor(p: Vector2) -> float: return s.arm._ground(p.x) if s.arm.on() else p.y - 0.8
 func event(e: Dictionary) -> bool:
 	var p: Vector2 = e.get("p", m.pl.p); var S_ = m.sfx; var B = m.bits; var K = m.marks; var P = m.place; var X = P.blasts
 	match e.type:
 		"flash":
-			S_.play("strike_go", -5, 1.2 if e.gold else 1.0); if s.him.combo >= s.M.many[s.hard()] - 1 or s.whole_: S_.quiet(0.16)      # the last one of a chain comes into silence
+			S_.play("strike_go", -5, 1.2 if e.gold else 1.0); if s.him.st == "broken" or s.whole_: S_.quiet(0.12)      # the last one of a chain comes into silence
 			if randf() < 0.4 and s.chain > 0: S_.play("kiai", -7, 1.0 + 0.012 * mini(s.chain, 14))
 			P.streak(e.p, e.to, e.gold); B.sparks(e.p, e.p - e.to, 6, 9, CYAN if not e.gold else GOLD)
-		"strike":
-			learn("d_open"); chain_pop = 0.0; var hard_: float = 1.0 if e.gold else 0.55; S_.play("crit" if e.gold else "strike", -4 if e.gold else -5, 0.90 + 0.026 * mini(e.n, 16)); m.stop = maxf(m.stop, 0.085 if e.gold else 0.05); m.shake(0.20 + 0.22 * hard_, e.d * (0.25 + 0.25 * hard_))
-			B.arc(e.p, e.d, 2.6 if e.gold else 2.0, Color(2.0, 1.5, 0.6) if e.gold else Color(1.4, 1.9, 2.0), {"span": 2.8, "life": 0.15, "still": true, "flip": e.n % 2 == 0, "thick": 0.42}); B.sparks(e.p, e.d, 9, 17, GOLD if e.gold else PALE); X.glint(e.p, 1.5 if e.gold else 1.0, 0 if e.gold else 2, 0.13); m.buzz(16 if e.gold else 9); P.pulse = maxf(P.pulse, 0.5)
+		"blow":      # how heavy it was one sees, hears and feels (11.0): the picture stands 3, 5, 8, 10 pictures, he shakes in it, the eye comes nearer
+			chain_pop = 0.0; var k: int = e.tier; var soft: bool = e.get("armour", false); P.him.hurt_(k if not soft else 0, e.d); m.stop = maxf(m.stop, e.stop if not soft else 0.04); m.shake([0.16, 0.30, 0.55, 0.85][k], e.d * [0.15, 0.3, 0.5, 0.7][k]); m.buzz([9, 16, 32, 50][k]); punch = maxf(punch, [0.0, 0.25, 0.8, 1.0][k]); P.pulse = maxf(P.pulse, 0.3 + 0.2 * k)
+			if soft: S_.play("steel", -8, 0.8); S_.play("hit", -8, 0.9); X.glint(p, 0.8, 2, 0.10); B.sparks(p, e.d, 5, 11, PALE)
+			else:
+				learn("d_open" if not e.get("flash", false) else "d_gift"); var pitch: float = 0.92 + 0.03 * mini(e.n, 12)
+				match k:
+					0: S_.play("strike", -5, pitch); S_.play("hit", -5, 0.95)
+					1: S_.play("crit", -4, pitch); S_.play("hit", -3, 0.85); S_.play("thud", -8, 1.1)
+					2: S_.play("crit", -1, 0.82); S_.big("heavy", -1, 0.9); S_.soon("sever", 0.12, -7.0, 1.1); S_.play("kiai", -6)
+					3: S_.big("mega", -1, 1.05, 0.3); S_.play("crit", -1, 0.7); S_.soon("sever", 0.12, -4.0, 0.95); S_.play("yell", -6)
+				X.glint(p, [0.8, 1.1, 1.5, 2.1][k], [2, 0, 0, 0][k], [0.12, 0.14, 0.17, 0.2][k]); B.sparks(p, e.d, [8, 14, 26, 40][k], [15, 18, 23, 27][k], PALE if k == 0 else GOLD); K.debris(p, [1, 2, 6, 9][k], 9.0 + 2.0 * k, Color("F6F4FF"), 0.2, e.d, 0.16 + 0.03 * k)      # rags of him
+				if k >= 1: B.ring(p, [0.0, 2.2, 3.8, 5.4][k], PALE if k == 1 else GOLD, 0.26 + 0.05 * k, 0.12)
+				if k >= 2: for i in 5: X.put(1, Vector3(p.x + e.d.x * i * 0.9, h_floor(p) + 0.3, -0.6), 0.9, 0.55, 0.03 * i, 0.4)
+				if k == 3: sheet.impact(0.07)
+			if e.get("flash", false): B.arc(e.p, e.d, 2.6 if e.gold else 2.2, Color(2.0, 1.5, 0.6) if e.gold else Color(1.4, 1.9, 2.0), {"span": 2.8, "life": 0.15, "still": true, "flip": e.n % 2 == 0, "thick": 0.42})
 			if e.gold: learn("f_gold"); last_gold = 0.0; S_.play("gold", -9, 0.9 + 0.04 * mini(e.n, 14))
 			if e.n in [10, 20, 30, 40, 50]: S_.play("unbound", -5, 0.9 + 0.012 * e.n); S_.play("yell", -9); B.ring(p, 6.0, GOLD, 0.4, 0.14); m.hud.pop(Vector3(p.x, p.y + 2.4, 1), "%d IN A ROW" % e.n, GOLD, 44)
-		"guarded": S_.play("steel", -3, 1.0 + 0.08 * e.n); m.stop = maxf(m.stop, 0.055); m.shake(0.30, e.d * 0.3); B.sparks(p, e.d, 14, 17, GOLD); X.glint(p, 1.3, 0, 0.13); m.buzz(12)
-		"broken": S_.big("smash", 0, 1.0); S_.play("steel", -3, 0.8); S_.soon("sever", 0.1, -5.0, 1.1); m.stop = maxf(m.stop, 0.12); m.slow = minf(m.slow, 0.5); m.shake(0.6); B.sparks(p, Vector2.ZERO, 26, 20, GOLD); m.hud.pop(Vector3(p.x, p.y + 2.2, 1), "WIDE OPEN", GOLD, 46); m.buzz(30)
-		"launch":
-			S_.big("mega", 0, 1.0, 0.5); S_.play("yell", -5); S_.soon("sever", 0.22, -6.0, 1.15); S_.soon("crumble", 0.30, -4.0); S_.soon("smash", 0.42, -6.0, 0.9); m.stop = maxf(m.stop, 0.10); m.shake(0.9, e.d); B.ring(p, 5.0, GOLD, 0.35, 0.14); B.sparks(p, e.d, 34, 26, GOLD); m.buzz(45); if not s.deep.on: roll("launch", {"p": e.p, "d": e.d}); P.streak(e.p, e.to, true); if s.at == 0: P.cut_city(e.p + e.d * 9.0, Vector2(e.d.x, 0.5).normalized(), 5)
-			for i in 6: var q: Vector2 = e.p.lerp(e.to, i / 6.0); X.put(1, Vector3(q.x, q.y, -2.4), 1.3 + 0.2 * i, 0.9, 0.05 * i, 1.0); if not s.deep.on: K.debris(q, 3, 11, Color("D8D4F4"), 0.4, e.d, 0.3)
+		"guarded":
+			up_n = up_n + 1 if guards_t < 3.0 else 1; guards_t = 0.0; if up_n >= 3: learn("d_up")
+			P.him.block(e.d); S_.play("clang", -5, 1.05 + 0.1 * e.n); S_.play("steel", -7, 0.9); m.stop = maxf(m.stop, 0.055); m.shake(0.26, -e.d * 0.35); B.sparks(p, -e.d, 12, 15, Color("FFE0B0")); X.glint(p, 1.0, 0, 0.12); m.buzz(12)
+		# --- his body (sim/blade.gd): what he is about to do has a pose, a colour and a sound of its own
+		"tell":
+			X.glint(p + Vector2(0.9 * s.him.face, 1.5), 0.9 if not e.red else 1.6, 1 if e.red else 0, 0.30); if e.red: S_.play("cut_tell", 0, 0.62); S_.play("growl", -7, 1.1); S_.soon("riser", 0.0, -9.0, 1.6 / maxf(0.5, e["for"]))
+			else: S_.play("glint", -3, 1.15 if e.n > 1 else 0.95); S_.play("snip", -8, 1.1); if randf() < 0.3: S_.play("sever", -9)
+		"stroke":
+			var K_: String = e.k; P.him.cut() if K_ in ["drop", "great"] else null; S_.play("cut", -4 if not e.last else -1, 0.95 + 0.1 * e.i); S_.play("swing", -5, 0.8)
+			match K_:
+				"snip", "riposte": B.arc(p, Vector2(e.d, 0.05), e.reach, Color(2.0, 0.45, 0.55), {"span": 2.6 if not e.last else 3.1, "life": 0.17, "flip": e.i % 2 == 1, "thick": 0.44 if not e.last else 0.62})
+				"rise": B.arc(p + Vector2(0, 1.0), Vector2(0.15 * e.d, 1), 2.6, Color(2.0, 0.45, 0.55), {"span": 2.6, "life": 0.22, "thick": 0.5})
+				"lunge": P.slash_(p, p + Vector2(e.d * 11.0, 0)); S_.play("dash", -2, 0.9); B.dust(p - Vector2(0, 0.6), 6, 6.0, 0.6, Color(0.85, 0.85, 1.0, 0.4))
+				"throw": S_.play("whirl", -1, 1.2)
+				"drop", "great": var gy := h_floor(p); var c := Vector2(p.x, gy); S_.big("smash", 0, 0.9, 0.3); S_.play("crumble", -6, 1.1); m.shake(0.8); m.buzz(40); X.boom(c + Vector2(0, 0.4), 2.0 if K_ == "drop" else 2.8, 0.7); B.ring(c + Vector2(0, 0.5), 4.0 if K_ == "drop" else 6.0, RED, 0.35, 0.16); K.debris(c, 12, 14, Color("D8D4F4"), 0.3, Vector2.UP, 0.34); B.dust(c, 10, 9.0, 0.9, Color(0.85, 0.85, 1.0, 0.45)); if K_ == "great": for z in [-1.0, 1.0]: B.arc(p, Vector2(z, 0.2), 5.2, Color(2.0, 0.40, 0.5), {"span": 3.0, "life": 0.24, "thick": 0.8, "flip": z < 0.0})
+		"met":      # blade on needle, and he is thrown out of his rhythm
+			learn("d_meet"); S_.play("parry", 0, 0.92 + 0.10 * mini(e.n, 5)); S_.play("steel", 0, 0.95 + 0.08 * e.n); if e.last: S_.big("steel", 1, 0.8, 0.2); S_.play("kiai", -4); S_.soon("sever", 0.1, -6.0, 1.15)
+			P.him.hurt_(1 if not e.last else 2, e.d); m.stop = maxf(m.stop, 0.10 if not e.last else 0.15); m.slow = minf(m.slow, 0.7 if not e.last else 0.45); m.shake(0.40 if not e.last else 0.65, -e.d * 0.3); X.glint(p, 1.3 if not e.last else 1.9, 0, 0.15); B.sparks(p, Vector2(0, 0.4), 24, 20, GOLD); B.ring(p, 3.0 if not e.last else 5.0, PALE, 0.28, 0.11); m.buzz(22 if not e.last else 38); punch = maxf(punch, 0.5); if e.last and m.prefs.known.get("d_meet", 0) >= 8: m.hud.pop(Vector3(p.x, p.y + 2.4, 1), "TURNED ASIDE", GOLD, 40)      # one word at a time: while he still learns, the button speaks
+		"stopped": S_.big("smash", 0, 1.05); S_.play("sever", -3, 1.2); m.stop = maxf(m.stop, 0.15); m.shake(0.7, e.d * 0.5); m.hud.pop(Vector3(p.x, p.y + 2.4, 1), "STOPPED HIM", GOLD, 46); m.buzz(40)
+		"broken":
+			S_.fresh(); S_.big("mega", 1, 0.9, 0.5); S_.play("break", -2, 0.8); S_.soon("sever", 0.16, -2.0, 0.85); S_.soon("riser", 0.25, -7.0, 1.3); P.him.hurt_(3, Vector2(-s.him.face, 0.2)); m.stop = maxf(m.stop, 0.23); m.slow = minf(m.slow, 0.35); m.shake(0.8); sheet.impact(0.08); punch = 1.0; X.glint(p, 2.2, 0, 0.2); B.sparks(p, Vector2.ZERO, 36, 22, GOLD); B.ring(p, 6.0, GOLD, 0.4, 0.14); m.buzz(55); if m.prefs.known.get("d_rain", 0) >= 8: m.hud.pop(Vector3(p.x, p.y + 2.6, 1), "ON HIS KNEES", GOLD, 52)
+		"half": S_.play("whirl", 0, 0.9)
+		"caught": S_.play("steel", -9, 1.2)
+		"sent_back":
+			learn("d_meet"); S_.play("parry", 1, 1.1); S_.play("steel", 0, 1.1); S_.soon("crit", 0.09, -1.0, 0.8); S_.soon("sever", 0.14, -4.0, 1.1); P.streak(e.p, e.to, true); P.him.hurt_(2, e.d); m.stop = maxf(m.stop, 0.12); m.slow = minf(m.slow, 0.5); m.shake(0.6); X.glint(p, 2.4, 0, 0.17); X.glint(e.to, 2.4, 0, 0.2); B.sparks(e.to, e.d, 26, 22, GOLD); m.hud.pop(Vector3(e.to.x, e.to.y + 2.4, 1), "SENT BACK", GOLD, 46); m.buzz(36)
+		"hop": S_.play("whirl", -11, 1.4); B.dust(p - Vector2(0, 0.7), 3, 4.0, 0.5, Color(0.85, 0.85, 1.0, 0.35))
+		"cut_you": S_.play("cut", 0, 0.8); S_.play("hurt", -3); sheet.cut(m.cam, p, Vector2(e.d.x, 0.5).normalized(), 0.03, 0.25); B.arc(p, Vector2(e.d.x, 0.2), 1.6, Color(2.0, 0.4, 0.5), {"span": 2.4, "life": 0.15, "still": true, "thick": 0.4})
+		"whiff": S_.play("swing", -5, 1.0)
 		"glass": S_.play("break", -1, 0.9); S_.play("smash", -6, 1.2); K.debris(p, 10, 15, Color("C8C0F0"), 0.6, Vector2.ZERO, 0.34); m.shake(0.5)
 		"hoop": learn("d_hoop"); P.deep.kick = 1.0; S_.play("catch", -4, 1.0 + 0.06 * mini(e.n, 10)); S_.play("pass", -6, 1.3); B.ring(p, 3.4, CYAN, 0.3, 0.12); m.buzz(10); if e.n in [5, 10, 15, 20]: m.hud.pop(Vector3(p.x, p.y + 2.0, 1), "%d RINGS" % e.n, CYAN, 42)
 		"roll": learn("d_roll"); S_.play("dash", -3, 1.1); S_.play("whirl", -8, 1.2); P.streak(e.p, e.p + e.d * 6.0, false)
@@ -261,7 +306,9 @@ func event(e: Dictionary) -> bool:
 		"threaded":
 			learn("d_cut" if not s.deep.on else "d_fly"); S_.play("snap", -3, 1.2); S_.play("slow_in", -3, 1.1); S_.soon("kiai", 0.08, -6.0); m.slow = minf(m.slow, 0.45); if not s.deep.on and dodge_t > 4.0 and shot.is_empty(): dodge_t = 0.0; roll("dodge", {"f": m.pl.face})
 			m.stop = maxf(m.stop, 0.05); B.ring(p, 3.0, CYAN, 0.3, 0.12); P.streak(e.p, e.to, false); m.hud.pop(Vector3(p.x, p.y + 2.0, 1), "THREADED", CYAN, 42); m.buzz(20)
-		"slip": S_.play("slow_in", -3, 1.2); S_.play("dash", -3); m.slow = minf(m.slow, 0.5); m.hud.pop(Vector3(p.x, p.y + 2.0, 1), "SLIPPED", CYAN, 40)
+		"slip":
+			if e.why == "blade": learn("d_meet")
+			S_.play("slow_in", -3, 1.2); S_.play("dash", -3); m.slow = minf(m.slow, 0.5); m.hud.pop(Vector3(p.x, p.y + 2.0, 1), "SLIPPED", CYAN, 40)
 		"rush": S_.play("charge", -1, 1.0 / maxf(0.5, e["for"])); S_.play("sever", -4); X.glint(p, 2.2, 1, 0.4)
 		"clash": learn("d_rush"); S_.big("steel", 1, 0.9, 0.3); S_.play("heavy", -4); S_.play("kiai", -4); m.stop = maxf(m.stop, 0.12); m.shake(0.7); sheet.impact(0.075); P.pulse = 1.0; P.hit_at = Vector3(p.x, p.y, 0); X.glint(p, 3.2, 0, 0.2); B.sparks(p, Vector2.ZERO, 26, 20, GOLD); m.buzz(35)
 		"beat":

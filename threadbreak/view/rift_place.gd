@@ -6,7 +6,7 @@ var slashes := []; var scars := []; var cut_im := ImmediateMesh.new(); var line_
 func build(world: World, _mood := 0) -> void:
 	w = world; s = w.sky; rng.seed = 31; grain = _grain(); _light(); road = null; foot = blob(Vector2(1.7, 1.2), 0.42); var src: Node = RIFT.instantiate(); for n in src.find_children("*", "MeshInstance3D", true, false): kitm[String(n.name)] = n.mesh
 	src.free(); for i in 6: scar_a.append(Vector4.ZERO); far_a.append(Vector4.ZERO)
-	_city_(); _roofs(); _worlds_(); _lines_(); him = Sever.new(); him.grain_ = grain; add_child(him); deep = DeepPlace.new(); add_child(deep); deep.build(self)
+	_city_(); _roofs(); _worlds_(); _lines_(); _red_(); him = Sever.new(); him.grain_ = grain; him.arm = s.arm; add_child(him); deep = DeepPlace.new(); add_child(deep); deep.build(self)
 func rcloth(o := {}) -> ShaderMaterial: var m := cloth(o); m.shader = CLOTH2; two_m.append(m); return m
 func _mm(name_: String, n: int, m: Material, shadow := false) -> MultiMesh:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = kitm[name_]; mm.instance_count = n; mm.visible_instance_count = 0; for i in n: mm.set_instance_custom_data(i, Color(0, 0, 0, 0)); mm.set_instance_color(i, Color.WHITE)
@@ -127,7 +127,9 @@ func _lines(dt: float, me: Vector2, aim, held) -> void:
 	no_ring.visible = red; ring.visible = on and not red and (not q.is_empty() and not q.red or a != null and a.on); if red: no_ring.position = Vector3(q.p.x, q.p.y, 1.2); no_ring.scale = Vector3.ONE * 1.5
 	elif ring.visible: var p: Vector2 = seen(q.p) if held == null and not q.is_empty() and not q.red else a.p; ring.position = Vector3(p.x, p.y, 1.2); ring.scale = Vector3.ONE * (0.55 if s.deep.on else 1.0) * ((1.75 if a == null else 1.1) * (1.06 + 0.06 * sin(clock_sea * 9.0)))
 	# the ring that closes: HIT when it is on him
-	var g: float = s.ring(); beat.visible = clear and g < 1.2 and g > -0.12; if beat.visible: var leap: bool = s.deep.on and s.deep.st == "leap"; var bp: Vector2 = s.clash_mid if s.clash_t >= 0.0 else seen(s.him.p); var good: bool = g < (s.deep.M.eye if leap else s.M.rain_win if s.rain_t >= 0.0 else s.M.win if s.clash_t >= 0.0 else s.M.met)[s.hard()]; beat.position = Vector3(bp.x, bp.y, 1.6); beat.scale = Vector3.ONE * (1.5 + 4.6 * maxf(0.0, g)) * (0.62 if s.deep.on else 1.0); beat_m.albedo_color = (WHITE if not deep.ink else Color("FF2440")) if good else GOLD
+	var g: float = s.ring(); beat.visible = clear and g < 1.2 and g > -0.12; if beat.visible: var leap: bool = s.deep.on and s.deep.st == "leap"; var arm_: bool = s.arm.on() and s.clash_t < 0.0 and s.rain_t < 0.0 and s.him.st != "rush"; var bp: Vector2 = s.clash_mid if s.clash_t >= 0.0 else s.arm.ring_at(m_pl()) if arm_ else seen(s.him.p); var good: bool = g < (s.arm.N.win if arm_ else s.deep.M.eye if leap else s.M.rain_win if s.rain_t >= 0.0 else s.M.win if s.clash_t >= 0.0 else s.M.met)[s.hard()]; beat.position = Vector3(bp.x, bp.y, 1.6); beat.scale = Vector3.ONE * (1.5 + 4.6 * maxf(0.0, g)) * (0.62 if s.deep.on else 1.0); beat_m.albedo_color = (WHITE if not deep.ink else Color("FF2440")) if good else GOLD
+	if clear and s.arm.on(): _blades(dt)
+	elif red_n[0].visible or s.at > 1: red_im.clear_surfaces(); for n in red_n: n.visible = false
 	if clear and not s.deep.on:
 		for c in s.lines:
 			if c.st == "tell": var u: float = clampf(c.t / c.for_, 0, 1); var L := _long(c.p, c.d); if c.k == "bar": var nn: Vector2 = Vector2(-c.d.y, c.d.x) * c.wide; for z_ in [-1.0, 1.0]: ribbon(cut_im, L.map(func(v): return v + nn * z_), func(_k): return 0.20 + 0.24 * u, Color(1.0, 0.16, 0.27, 0.8 + 0.5 * u), line_m[0], 0.9)
@@ -137,6 +139,28 @@ func _lines(dt: float, me: Vector2, aim, held) -> void:
 		var k: float = pow(1.0 - u, 1.7); if not s.deep.on: ribbon(cut_im, _long(e[0], e[1]), func(_k): return (0.95 if not e[3] else 2.2) * k + 0.03, Color(1.0, 0.20, 0.30, 0.5 + 0.8 * k), line_m[1], 1.0)
 	if s.clash_t >= 0.0: ribbon(cut_im, [me, s.clash_mid, s.him.p], func(k): return 0.10 + 0.24 * sin(k * PI), Color(1.0, 0.85, 0.7, 0.9), line_m[1], 0.6)
 	_knot_(dt, me); _streaks(dt); _thrown(dt)
+func m_pl(): return s.pl_
+## the way of his lunge
+func slash_(a: Vector2, b: Vector2) -> void: streaks_.append([a, b, 0.0, true])
+## what his body is about to do, on the floor (11.0). Red = do not be there. The frame says where, the filling how soon
+var foot_a := 0.0; var red_m: StandardMaterial3D; var red_n := []; var red_im := ImmediateMesh.new()
+func _red_() -> void:
+	red_m = StandardMaterial3D.new(); red_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; red_m.vertex_color_use_as_albedo = true; red_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; red_m.cull_mode = BaseMaterial3D.CULL_DISABLED; red_m.render_priority = 14
+	for a in [0.42, 0.95]: var n := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 0.05; c.radial_segments = 36; c.rings = 1; n.mesh = c; n.material_override = Kit.flat(Color(1.0, 0.10, 0.22), a); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.visible = false; add_child(n); red_n.append(n)
+	var o := MeshInstance3D.new(); o.mesh = red_im; o.custom_aabb = Kit.EVERYWHERE; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o)
+func _floor_red(x: float, r: float, y: float, u: float, dome: float) -> void:      # a red plate lies on the roof, and it fills from the middle: full = now
+	for i in 2: var n: MeshInstance3D = red_n[i]; n.visible = true; var q: float = r * (1.0 if i == 0 else maxf(0.05, u)); n.position = Vector3(x, y + 0.05 + 0.03 * i, 0.4); n.scale = Vector3(q, 1.0, minf(q, 2.6))
+	var a := 0.6 + 0.4 * u; for z in [-1.0, 1.0]: ribbon(red_im, [Vector2(x + z * r, y), Vector2(x + z * r, y + 0.9), Vector2(x + z * r, y + 1.8)], func(k): return 0.26 * (1.0 - 0.8 * k), Color(1.0, 0.12, 0.24, a), red_m, 1.0)
+	if dome > 0.0: var P := []; for i in 17: var t := PI * i / 16.0; P.append(Vector2(x + cos(t) * r, y + 0.1 + sin(t) * dome)); if i == 16: ribbon(red_im, P, func(_k): return 0.12 + 0.16 * u, Color(1.0, 0.14, 0.25, a), red_m, 0.9)
+func _blades(_dt: float) -> void:
+	red_im.clear_surfaces(); for n in red_n: n.visible = false
+	var A = s.arm; var h = s.him; if h.st == "swing" and A.o.has("red") and A.i < 1: var u: float = clampf(h.t / A.tell, 0, 1); var gy: float = A._ground(h.p.x); _floor_red(h.p.x, A.o.reach, gy, u, A.o.up if A.o.has("round") else 0.0)
+	if h.st == "swing" and h.k == "lunge" and A.i < 1: var u: float = clampf(h.t / A.tell, 0, 1); var y: float = h.p.y + 0.2; var L: float = A.o.go * h.face; ribbon(cut_im, [Vector2(h.p.x + h.face, y), Vector2(h.p.x + L * 0.5, y), Vector2(h.p.x + L, y)], func(k): return (0.05 + 0.13 * u) * (1.0 - 0.8 * k), Color(1.0, 0.82, 0.35, 0.35 + 0.5 * u), line_m[0], 0.6)      # gold: it can be met
+	for q in A.shards:
+		if q.k == "wave" and q.t > A.N.wave_t * 0.6: var P := [Vector2(q.p.x - q.d * 2.6, q.p.y + 0.10), Vector2(q.p.x - q.d * 1.3, q.p.y + 0.30), Vector2(q.p.x - q.d * 0.3, q.p.y + 0.85), Vector2(q.p.x + q.d * 0.35, q.p.y + 1.10), Vector2(q.p.x + q.d * 0.60, q.p.y + 0.80)]; ribbon(red_im, P, func(k): return 0.14 + 0.75 * k * (1.4 - k), Color(1.0, 0.12, 0.24, 1.0), red_m, 1.0); ribbon(red_im, P.map(func(v): return v + Vector2(q.d * 0.16, 0.12)), func(k): return 0.03 + 0.14 * k, Color(1.0, 0.92, 0.94, 1.0), red_m, 1.06)
+		if q.k == "half": for i in 2: _loop(q.p, 1.05 - 0.25 * i, clock_sea * -26.0 * q.d, 0.8, line_m[i], 0.16 + 0.10 * i, Color(1.0, 0.25, 0.34, 0.9), 0.6)
+	# where there is no floor under him he stands on a line of his own
+	var fy: float = w.floor_under(h.p.x, h.p.y + 0.5); foot_a = move_toward(foot_a, 1.0 if A.feet and h.p.y - fy > 2.4 and h.st in ["drift", "swing", "open", "broken", "tell"] else 0.0, 0.12); if foot_a > 0.0: var y: float = h.p.y - 0.80; ribbon(cut_im, [Vector2(h.p.x - 2.4 * foot_a, y), Vector2(h.p.x, y - 0.05), Vector2(h.p.x + 2.4 * foot_a, y)], func(k): return 0.05 + 0.13 * sin(k * PI), Color(1.0, 0.22, 0.32, foot_a), line_m[1], 0.2)
 ## HE THROWS A TOWER: it comes out of the skyline, turning, top first, and goes down along its line
 var thrown := []; var thrown_n := []; const THROWN := 0.46
 func throw_tower(e: Dictionary) -> void: var d: Vector2 = e.d if e.d.y > 0.0 else -e.d; thrown.append({"p": e.p, "d": d, "for": e["for"], "t": 0.0, "hit": false}); if thrown.size() > 2: thrown.pop_front()
@@ -208,6 +232,7 @@ func show_all(c: Vector2, n: int) -> void:
 	ribbon(im, [c + Vector2(-5, 4), c + Vector2(0, 4), c + Vector2(5, 4)], func(_k): return 0.6, CYAN, glow_m, -0.2); ribbon(im, [c + Vector2(-5, 5), c + Vector2(0, 5), c + Vector2(5, 5)], func(_k): return 0.6, CYAN, aim_m, 0.0)
 	him.ghosts.leave(RED, 0.42, 0.0); him.ghosts.tick(0.01); for q in [ring, beat, no_ring, ball]: q.position = Vector3(c.x, c.y, 1.0); q.scale = Vector3.ONE * 2.0
 	for q in thrown_n: q.visible = true; q.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.2), Vector3(c.x, c.y - 4.0, -3.0))
+	red_im.clear_surfaces(); ribbon(red_im, [c + Vector2(-5, 6), c + Vector2(0, 6), c + Vector2(5, 6)], func(_k): return 0.4, RED, red_m, 1.0); for q in red_n: q.visible = true; q.position = Vector3(c.x, c.y - 2.0, 0.5); q.scale = Vector3(2, 1, 2)
 	slash(c, Vector2(0.7, 0.7)); streak(c, c + Vector2(6, 0), true); blasts.boom(c, 3.0, 1.0); blasts.glint(c); beat.visible = true; no_ring.visible = true; ring.visible = true; ball.visible = true; ball.position = Vector3(c.x, c.y, 0); show_him = true; if n in [4, 5]: cut_city(c, Vector2(0.9, 0.3).normalized(), 6)
 func splash(_x: float) -> void: pass
 func bloom(_p: Vector2, _to: float) -> void: pass

@@ -116,10 +116,10 @@ func _swing(dt: float, pl) -> void:
 	if i < n and left > N.lock and k != "rise": h.face = signf(pl.p.x - h.p.x) if absf(pl.p.x - h.p.x) > 0.3 else h.face; spot = pl.p.x
 	elif i < n and left > N.lock: spot = clampf(pl.p.x, h.p.x - 9.0 * dt, h.p.x + 9.0 * dt); h.p.x = _in(spot); h.face = signf(pl.p.x - h.p.x) if absf(pl.p.x - h.p.x) > 0.3 else h.face
 	if k == "drop":
-		var up: float = tell - 0.17; var y := _ground(h.p.x) + T.HY; if h.t < up: var u := clampf(h.t / 0.34, 0, 1); h.p.y = lerpf(from.y, y + 7.6, 1.0 - (1.0 - u) * (1.0 - u)); if h.t > 0.12: h.p.x = _in(lerpf(h.p.x, spot, 1.0 - exp(-11.0 * dt)))
-		elif i < n: h.p.y = lerpf(y + 7.6, y, pow(clampf((h.t - up) / 0.17, 0, 1), 1.5)); h.v.y = -40.0
+		var up: float = tell - 0.17; var y := _ground(h.p.x) + T.HY; if h.t < up: var u := clampf(h.t / 0.34, 0, 1); h.p.y = lerpf(from.y, y + 5.6, 1.0 - (1.0 - u) * (1.0 - u)); if h.t > 0.12: h.p.x = _in(lerpf(h.p.x, spot, 1.0 - exp(-11.0 * dt)))
+		elif i < n: h.p.y = lerpf(y + 5.6, y, pow(clampf((h.t - up) / 0.17, 0, 1), 1.5)); h.v.y = -40.0
 	elif k != "rise" or left > 0.0: _stand(dt, 24.0)
-	if i < n and left <= 0.16 and left > 0.0 and o.step > 0.0: var gap := absf(pl.p.x - h.p.x); if gap > 1.6: h.v.x = h.face * o.step / 0.16; h.p.x = _in(h.p.x + minf(h.v.x * h.face * dt, gap - 1.5) * h.face)
+	if i < n and left <= 0.16 and left > 0.0 and o.step > 0.0: var gap := absf(pl.p.x - h.p.x); if gap > 2.1: h.v.x = h.face * o.step / 0.16; h.p.x = _in(h.p.x + minf(h.v.x * h.face * dt, gap - 2.0) * h.face)
 	if i >= n: _done(pl); return
 	if left > 0.0: return
 	if not struck and h.t - dt < due: from = h.p; w.emit("stroke", {"p": h.p, "k": k, "i": i, "d": h.face, "reach": o.reach, "last": i == n - 1}); if k == "throw": _half(pl); i += 1; return
