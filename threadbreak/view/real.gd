@@ -64,16 +64,16 @@ var env: Environment; var vault := ShaderMaterial.new(); var slit := 0.0; var gl
 func setup(_name: String, p, c: Camera3D, w) -> void:
 	L = LOOKS["paint+"]; place = p; cam = c; world = w; process_priority = 100; flat = null; var e: Environment = p.env; env = e; sky.mesh = null; add_child(sky)
 	vault.shader = SKY; vault.set_shader_parameter("pic", HEAVEN); e.sky.sky_material = vault; e.sky.radiance_size = Sky.RADIANCE_SIZE_128; e.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
-	e.background_mode = Environment.BG_SKY; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 1.0; e.ambient_light_sky_contribution = 1.0; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.12; e.tonemap_white = 6.0
-	e.glow_enabled = true; e.glow_intensity = 0.38; e.glow_bloom = 0.0; e.glow_hdr_threshold = 1.35; e.ssao_enabled = false; e.adjustment_enabled = true; e.adjustment_contrast = 1.14; e.adjustment_saturation = 1.12; e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_EXPONENTIAL; e.fog_density = 0.0075; e.fog_light_color = Color(0.20, 0.215, 0.29); e.fog_light_energy = 1.0; e.fog_sky_affect = 0.0; e.fog_aerial_perspective = 0.40; e.fog_height = -14.0; e.fog_height_density = 0.045; e.fog_sun_scatter = 0.0
+	e.background_mode = Environment.BG_SKY; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 0.72; e.ambient_light_sky_contribution = 1.0; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = 0.70; e.tonemap_white = 6.0
+	e.glow_enabled = true; e.glow_intensity = 0.38; e.glow_bloom = 0.0; e.glow_hdr_threshold = 1.35; e.ssao_enabled = false; e.adjustment_enabled = true; e.adjustment_contrast = 1.04; e.adjustment_saturation = 1.08; e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_EXPONENTIAL; e.fog_density = 0.0075; e.fog_light_color = Color(0.66, 0.79, 0.95); e.fog_light_energy = 1.0; e.fog_sky_affect = 0.0; e.fog_aerial_perspective = 0.40; e.fog_height = -20.0; e.fog_height_density = 0.060; e.fog_sun_scatter = 0.0
 	for l in p.find_children("*", "DirectionalLight3D", true, false): l.visible = l == p.key or l.light_cull_mask == 2; if l != p.key and l.visible: rims.append(l)
-	p.key.rotation_degrees = Vector3(-32, -34, 0); p.key.light_color = Color("CFDcff"); p.key.light_energy = 0.75; p.key.light_specular = 0.4; p.key.shadow_opacity = 0.9; p.key.shadow_blur = 1.4; p.key.light_cull_mask = 0xFFFFF
+	p.key.rotation_degrees = Vector3(-46, -38, 0); p.key.light_color = Color("FFF3E0"); p.key.light_energy = 1.9; p.key.light_specular = 0.4; p.key.shadow_opacity = 0.9; p.key.shadow_blur = 1.4; p.key.light_cull_mask = 0xFFFFF
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-13, 152, 0); sun.light_color = Color("FFE6D2"); sun.light_energy = 1.25; sun.light_specular = 0.45; sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(sun)
 	if rims.size() > 1: rims[0].rotation_degrees = Vector3(-18, 158, 0); rims[0].light_color = Color("FFE2CC"); rims[0].light_energy = 2.4; rims[1].light_color = Color("DCE8FF"); rims[1].light_energy = 0.55
 	for m in p.mats: if m is ShaderMaterial and m.shader in [REAL, WHOLE]: skin(m, p.grain)
 	_sweep(get_parent()); cine = Fx.new(); add_child(cine); var im := ShaderMaterial.new(); im.shader = PLUS[2]; cine.setup(get_parent(), im, c, p.grain, Color(L.ink)); air(1.0); get_parent().weaver.cloth.visible = true
 	if get_parent().hud: var q := HudReal.new(); q.setup(get_parent().hud); get_parent().hud.dress(q)
-## the way decides how it looks: the evening, then heavy clouds, and the slit he has cut grows
+## the way decides how it looks: a clear day, and the slit he has cut grows
 func air(k: float) -> void:
 	turn = lerpf(turn, 0.10 - 0.16 * gloom, k); vault.set_shader_parameter("yaw", turn); vault.set_shader_parameter("slit", slit); vault.set_shader_parameter("dark", gloom); vault.set_shader_parameter("white", white_)
 var said_ := Vector3(-1, 0, 0)
@@ -82,7 +82,7 @@ func _process(_dt: float) -> void:
 	if place.has_method("weather"): var m: Vector3 = place.weather(); if (m - said_).length() > 0.004: said_ = m; slit = m.x; gloom = m.y; white_ = m.z; air(1.0)
 ## bodies are dressed by shaders/real_body.gdshader; nothing else is touched
 const BODY := preload("res://shaders/real_body.gdshader")
-const CLOTH := {"cloth": [6, "1A2334", 0.0], "cloth2": [6, "242F47", 0.0], "trim": [7, "2C313E", 0.0], "leather": [7, "17191F", 0.0], "linen": [6, "22262F", 0.0], "steel": [3, "AEB8C8", 1.0], "brass": [3, "D8DCE6", 1.0], "pale": [7, "C8CCD8", 0.0], "scarf": [6, "86070E", 0.0]}
+const CLOTH := {"cloth": [6, "1A2334", 0.0], "cloth2": [6, "242F47", 0.0], "trim": [7, "2C313E", 0.0], "leather": [7, "17191F", 0.0], "linen": [6, "22262F", 0.0], "steel": [3, "AEB8C8", 1.0], "brass": [3, "D8DCE6", 1.0], "pale": [7, "C8CCD8", 0.0], "scarf": [6, "86070E", 0.0], "yarn": [6, "07304A", 0.0], "vest": [6, "FF9A00", 0.0], "legs": [6, "090E22", 0.0], "hair": [6, "35D4F0", 0.0]}
 static func _worn(o: ShaderMaterial, what: String, grain: Texture2D) -> void: var q: Array = CLOTH.get(what, CLOTH.cloth); o.shader = BODY; o.set_shader_parameter("ground_a", PIC.ground_a); o.set_shader_parameter("ground_d", PIC.ground_d); o.set_shader_parameter("grain", grain); o.set_shader_parameter("slice", float(q[0])); o.set_shader_parameter("tint", Color(q[1])); o.set_shader_parameter("metal_", float(q[2]))
 func _flat(m: Material, _actor: bool) -> Material:
 	if done.has(m): return done[m]

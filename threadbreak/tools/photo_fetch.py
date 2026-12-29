@@ -30,6 +30,6 @@ def t(j):
 A=[(amb,(x,"1K")) for x in "Facade002 Facade019A Facade019B Facade021B Facade023B Facade024B Facade025B Facade007 Facade009".split()]
 P=[(hav,(x,"1k")) for x in "concrete_wall_008 concrete_layers_02 brushed_concrete_03 worn_asphalt asphalt_04 corrugated_iron_02 metal_plate_02 concrete_floor_worn_001 blue_metal_plate concrete_panels anti_slip_concrete rubber_tiles gravel_concrete denim_fabric_06 fabric_leather_01".split()]
 M=[(mod,x) for x in "exterior_aircon_unit modular_airduct_rectangular_01 modular_airduct_circular_01 modular_fire_escape modular_industrial_pipes_01 utility_box_01 utility_box_02 modular_chainlink_fence security_light concrete_road_barrier flood_lights modular_pipes".split()]
-K=[(sky,("belfast_sunset_puresky","4k"))]
+K=[(sky,("kloofendal_48d_partly_cloudy_puresky","4k"))]
 with c.ThreadPoolExecutor(8) as p: 
     for r in p.map(t,A+P+M+K): print(r)

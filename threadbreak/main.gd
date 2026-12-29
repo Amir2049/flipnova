@@ -126,7 +126,7 @@ func stage_sky(what := "sky") -> void:
 	else: w.build_sky()
 	pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = {"fleet": War, "duel": Rift}.get(what, Heaven).new(); sfx.base = -3.0 if what in ["fleet", "duel"] else 0.0
 	place = heaven.new_place(); add_child(place); place.build(w); _marks(); place.marks = marks; _soft(); rival.visible = false; yarn2.visible = false; weaver.root.scale = Vector3.ONE * (1.36 if weaver is Weaver else 1.48); weaver.crown(0)
-	if weaver is Hero: weaver.real_(what == "duel")
+	if weaver is Hero: weaver.real_(what == "duel", place.grain)
 	sfx.real_(what == "duel")
 	if what == "duel": pups = Men.new(); add_child(pups); pups.setup(place, {}); pups.warm()
 	art = Real.new() if what == "duel" else Art.new(); add_child(art); art.setup("paint+", place, cam, w); heaven.setup(self); _ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()

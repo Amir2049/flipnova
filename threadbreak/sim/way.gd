@@ -18,7 +18,7 @@ const WHO := [[-202.0, -174.0, 2.0, [["sword", -186.0], ["sword", -181.0]]]]
 const UPSTAIRS := [["shield", -95.0], ["sword", -91.5]]; const WEIGHT := {"x0": -98.0, "x1": -90.5, "y": 34.5, "h": 2.2}
 const SHADE := {"name": "HIS SHADOW", "x0": -127.0, "x1": -89.0, "floor": [[-128, -88, 2]], "rings": [], "start": [-122.0, 2.0], "him": [-104.0, 2.72], "hp": 230.0, "does": []}
 const HP := [170.0, 230.0, 290.0]; const FAR := Vector2(-2000, -200)
-const FRONT := {"from": 23.0, "v": [2.2, 2.7, 3.1], "back": 13.0, "top": 47.0}
+const FRONT := {"from": 23.0, "v": [1.7, 2.3, 2.9], "back": 13.0, "top": 47.0}
 const RIDE := {"to": Vector2(-67.5, 2.6), "wait": 0.9, "t": 5.4}
 const LIFT_V := 12.0
 var s; var w; var jaws := Jaws.new(); var on := false; var shade := false; var still := false; var beaten := false; var road := {}; var order := []; var rings := []; var roofs := []; var blocks := []; var hall; var stop := 0; var time := 0.0; var cuts := {}; var falling := false; var front := -99.0; var caught := 0.0; var gap := 0; var gap_n := 0
@@ -80,6 +80,11 @@ func tick(dt: float, pl) -> void:
 func _once(k: String) -> bool:
 	if cuts.has(k): return false
 	cuts[k] = time; return true
+## how far he has come, 0 to 1: along, up, and down again
+func prog() -> float:
+	var p: Vector2 = s.pl_.p if s.pl_ else Vector2(-354, 0); var d := clampf(p.x + 354.0, 0.0, 226.0); if ride >= 0.0 and p.x > -100.0: d = 278.0 + clampf((p.x + 100.0) / 80.0, 0.0, 1.0) * 80.0
+	elif p.x > -128.0: d = 226.0 + clampf(p.y - 2.0, 0.0, 52.0)
+	return clampf(d / 358.0, 0.0, 1.0)
 # ------------------------------------------------------------------ what hangs on his ropes
 func _cut(e: Dictionary) -> void:
 	match e.what:

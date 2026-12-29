@@ -1,7 +1,7 @@
 # Packs the photographed sources (tools/photo_fetch.py) into the few pictures the game carries: python3 -I tools/photo_pack.py SRC models/photo
 #   face_a  8 house fronts, colour            face_d  the same: normal x, normal y, roughness (0 = metal and glass: smooth), alpha: lit windows (from .25 up)
 #   ground_a 8 surfaces, colour               ground_d the same: normal x, normal y, roughness, alpha: metal
-#   sky     the upper half of an evening sky, square root of light / 6
+#   sky     the upper half of a clear day with some clouds, square root of light / 6
 import sys, os, numpy as np
 from PIL import Image
 src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
@@ -38,5 +38,5 @@ def hdr(p):
                 if n > 128: o[y, x:x + n - 128, c] = raw[i]; i += 1; x += n - 128
                 else: o[y, x:x + n, c] = raw[i:i + n]; i += n; x += n
     return o[..., :3].astype(np.float32) * np.exp2(o[..., 3:].astype(np.float32) - 136)
-s = hdr(f"{src}/belfast_sunset_puresky_4k.hdr"); h = s.shape[0]; s = s[:h // 2 + h // 32]; print("sky mean", s.mean(), "99.9%", np.percentile(s, 99.9)); s = s / s.mean() * .32
-Image.fromarray((np.sqrt(np.clip(s / 6, 0, 1)) * 255 + .5).astype(np.uint8)).save(f"{out}/sky.webp", quality=90, method=6); print("sky", s.shape, os.path.getsize(f"{out}/sky.webp") // 1024, "KB")
+s = hdr(f"{src}/kloofendal_48d_partly_cloudy_puresky_4k.hdr"); h = s.shape[0]; s = s[:h // 2 + h // 32]; print("sky mean", s.mean(), "99.9%", np.percentile(s, 99.9)); s = s / s.mean() * .80
+Image.fromarray((np.sqrt(np.clip(s / 6, 0, 1)) * 255 + .5).astype(np.uint8)).save(f"{out}/sky.webp", quality=97, method=6); print("sky", s.shape, os.path.getsize(f"{out}/sky.webp") // 1024, "KB")

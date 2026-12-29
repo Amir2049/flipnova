@@ -142,3 +142,10 @@ All read in full before copying, markdown only, nothing executed, licence copied
 - `sakurai` = kociden/sakurai-skill @ bc98900 (CC-BY-4.0): stop by weight, the struck one shakes.
 - MengTo/Skills and jammyfu/open-game-skills could not be added (not allowed), neither was read.
 - What each decided: `threadbreak/docs/2026-12-29-blade-to-blade.md`, Results.
+
+## THREADBREAK 12.0 (2026-12-29): two copied, for levels
+Read in full before copying, markdown only, nothing executed, licence copied alongside.
+- `level-design-craft` = scouten2/leveldesignskill @ 7d6d24a (MIT): one idea, the peak first and then backwards, every beat a new thought, a stranger walks through it.
+- `combat-spaces` = mattstruble/skills @ c116eb7 (MIT): fights in which the place takes part (here: his shears kill his own men), the last heavy one ends the fight.
+- hackertron/hackertron-gdc-skill, jdconley/game-craft-skills and MistRain-1/game-design-skill could not be added (not allowed), none was read.
+- What each decided: `threadbreak/docs/2026-12-29-his-shears.md`.

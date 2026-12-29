@@ -2,7 +2,7 @@ extends "res://view/puppets.gd"
 # HIS MEN (12.0): the same rules as the king's small puppets (sim/puppets.gd) and the same acting (view/puppets.gd moves joints that nobody sees), but on them hangs a real body: hood, white face with one red seam. The seam burns when he strikes, and is cyan when he is yours.
 # Sculpted by tools/blender/people.py. Only reads.
 const Real := preload("res://view/real.gd"); const MAN := preload("res://models/offcut.glb"); const SEVER := preload("res://models/sever.glb")
-const TINT := {"cloth": "3A4152", "cloth2": "4A5266", "linen": "2A2E3A", "leather": "15171E", "trim": "59627A", "pale": "E6E9F2", "brass": "B4122A", "steel": "AEB9CC"}; const SIZE := 1.24; const FOOT := -0.95
+const TINT := {"cloth": "171922", "cloth2": "242733", "linen": "12141B", "leather": "0D0E13", "trim": "A81228", "pale": "E6E9F2", "brass": "B4122A", "steel": "AEB9CC"}; const SIZE := 1.24; const FOOT := -0.95
 var skin := {}; var blade_: Mesh; var board: Mesh; var mask: Mesh; var stone: Material; var scrap := QuadMesh.new(); var turn_ := Basis(Vector3.UP, -PI / 2)
 func setup(p, _from: Dictionary) -> void:
 	place = p; cord = Color("8494B4"); calm = Kit.lamp(Color(1.0, 0.10, 0.12), 0.9); hot = Kit.lamp(Color(1.0, 0.12, 0.06), 6.0); ours = Kit.lamp(Color(0.40, 0.95, 1.0), 4.0)

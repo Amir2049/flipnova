@@ -34,11 +34,20 @@ func _skin() -> void: pass
 func _wheel() -> String: return "spool"
 ## in the real world (view/real.gd) he has a real body; in the older chapters the old one. Same bones, same poses
 var body_ := []; var is_real := false; var plain := []
-func real_(on: bool) -> void:
+func real_(on: bool, grain: Texture2D = null) -> void:
 	if on == is_real or not _wheel() == "spool": return
-	is_real = on; if body_.is_empty(): var src: Node = load("res://models/him.glb").instantiate(); var sk: Skeleton3D = src.find_children("*", "Skeleton3D", true, false)[0]; var n: MeshInstance3D = sk.find_children("*", "MeshInstance3D", true, false)[0]; body_ = [n.mesh, n.skin, src.find_child("spool", true, false).mesh, src.find_child("needle", true, false).mesh, body.mesh, body.skin, wheel.mesh, needle.mesh]; src.free()
+	is_real = on; if not skin.has("yarn"): _wound(grain)
+	if body_.is_empty(): var src: Node = load("res://models/him.glb").instantiate(); var sk: Skeleton3D = src.find_children("*", "Skeleton3D", true, false)[0]; var n: MeshInstance3D = sk.find_children("*", "MeshInstance3D", true, false)[0]; body_ = [n.mesh, n.skin, src.find_child("spool", true, false).mesh, src.find_child("needle", true, false).mesh, body.mesh, body.skin, wheel.mesh, needle.mesh]; src.free()
 	var k := 0 if on else 4; body.mesh = body_[k]; body.skin = body_[k + 1]; wheel.mesh = body_[k + 2]; needle.mesh = body_[k + 3]; for q in [body, wheel, needle]: _dress(q)
 	for q in eyes + plain: q.visible = not on
+	thin = on; if cloth_mat == null: cloth_mat = cloth.material_override
+	cloth.material_override = Kit.lamp(Color(0.40, 0.95, 1.0), 2.2) if on else cloth_mat
+## what he is made of in the real world: thread, wound, with light running through it, and light clothes
+var thin := false; var cloth_mat: Material
+func _wound(grain: Texture2D) -> void:
+	var Real = load("res://view/real.gd")
+	for k in ["yarn", "vest", "legs", "hair"]: var m := ShaderMaterial.new(); m.set_meta("name_", k); Real._worn(m, k, grain); skin[k] = m
+	skin.yarn.set_shader_parameter("yarn", 1.0); skin.hair.set_shader_parameter("hot", Vector3(0.0, 0.16, 0.22))
 func _dress(n: MeshInstance3D) -> void: n.layers = 2; for i in n.mesh.get_surface_count(): n.set_surface_override_material(i, skin[n.mesh.surface_get_material(i).resource_name.get_slice(".", 0)])
 func _loose(o: MeshInstance3D) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = o.mesh; n.top_level = true; add_child(n); _dress(n); return n
 ## the king's crown in his size: a prize that stays on his head. One stone more for every king
@@ -248,6 +257,6 @@ func _scarf(dt: float, time: float, at: Vector3, v: Vector2) -> void:
 		var d: Vector3 = scarf[i] - scarf[i - 1]; var l := d.length(); if l > seg: scarf[i] = scarf[i - 1] + d / l * seg; scarf_v[i] = (scarf[i] - o) / maxf(dt, 0.001) * 0.25 + scarf_v[i] * 0.75
 	cloth_im.clear_surfaces(); if not visible: return
 	cloth_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in n: var d: Vector3 = scarf[mini(i + 1, n - 1)] - scarf[maxi(i - 1, 0)]; var s := (Vector3(-d.y, d.x, 0.4) if deep == 0.0 else d.cross(Vector3(0.25, 1.0, 0.0)) * -1.0).normalized() * (0.135 * (1.0 - 0.35 * i / n) * (1.0 + 0.10 * sin(i * 1.3 - time * 6.0))); cloth_im.surface_set_normal(Vector3(0, 0.3, 1).normalized()); cloth_im.surface_set_uv(Vector2(float(i) / (n - 1), 0)); cloth_im.surface_add_vertex(scarf[i] + s); cloth_im.surface_set_normal(Vector3(0, 0.3, 1).normalized()); cloth_im.surface_set_uv(Vector2(float(i) / (n - 1), 1)); cloth_im.surface_add_vertex(scarf[i] - s)
+	for i in n: var d: Vector3 = scarf[mini(i + 1, n - 1)] - scarf[maxi(i - 1, 0)]; var s := (Vector3(-d.y, d.x, 0.4) if deep == 0.0 else d.cross(Vector3(0.25, 1.0, 0.0)) * -1.0).normalized() * ((0.030 if thin else 0.135) * (1.0 - 0.35 * i / n) * (1.0 + 0.10 * sin(i * 1.3 - time * 6.0))); cloth_im.surface_set_normal(Vector3(0, 0.3, 1).normalized()); cloth_im.surface_set_uv(Vector2(float(i) / (n - 1), 0)); cloth_im.surface_add_vertex(scarf[i] + s); cloth_im.surface_set_normal(Vector3(0, 0.3, 1).normalized()); cloth_im.surface_set_uv(Vector2(float(i) / (n - 1), 1)); cloth_im.surface_add_vertex(scarf[i] - s)
 	cloth_im.surface_end()
 func turn_sign() -> float: return side
