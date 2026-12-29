@@ -15,7 +15,7 @@ var t := 0.0; var ang := 0.0; var way := 1.0; var from := Vector2.ZERO; var hits
 var mate = null; var mate_t := 0.0; var echoes := []      # whose string is his; [blow, s until it, direction, did it land yet]
 var sewn := []; var sewn_t := 9.0      # {what, foe, p, t}: in the order he passed them
 var reeling := false; var back := false; var rounds := 0      # the knee: he comes flying; the reel is on its way home; how often it went round
-func on() -> bool: return w != null and w.king and w.has("weave")
+func on() -> bool: return w != null and (w.king or w.sky != null and w.sky.duel and w.sky.way.on and not w.sky.way.shade) and w.has("weave")
 func clear() -> void: drop(); sewn.clear(); if mate: mate.st = "limp"; mate.t = 0.0; mate = null
 	
 ## he loses whoever hangs there

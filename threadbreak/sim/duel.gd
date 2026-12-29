@@ -31,7 +31,7 @@ class Cut:
 var him := Sever.new(); var lines: Array = []; var plan: Array = []; var at := 0; var quiet := false; var knot := 0.0; var knot_t := -1.0; var ball_t := -1.0; var ball_k := 0.0; var ball_p := Vector2.ZERO; var ball_a := Vector2.ZERO
 var f := false; var f_t := 0.0; var f_d := Vector2.RIGHT; var f_gold := false; var since := 9.0; var want := 0.0; var want_gold := false; var early := false; var pose := 0; var press_t := 9.0; var chain_t := 9.0; var best_chain := 0; var golds := 0; var marked := {}; var clashes := 0
 var clash_t := -1.0; var clash_i := 0; var clash_n := 3; var clash_miss := 0; var clash_next := 0.0; var clash_last := 0.0; var clash_at := Vector2.ZERO; var clash_to := Vector2.ZERO; var clash_mid := Vector2.ZERO; var clash_side := 1.0
-var deep = preload("res://sim/deep.gd").new(); var arm = preload("res://sim/blade.gd").new(); var pos := 0.0; var pos_t := 9.0; var par := 0.0; var gift := 0.0; var ended := false; var serial := -1; var f_red := false; var act := {}; var pieces: Array = []; var floors: Array = []; var rings_: Array = []; var ids := 0; var hearts_ := 0; var pl_ = null
+var deep = preload("res://sim/deep.gd").new(); var arm = preload("res://sim/blade.gd").new(); var way = preload("res://sim/way.gd").new(); var pos := 0.0; var pos_t := 9.0; var par := 0.0; var gift := 0.0; var ended := false; var serial := -1; var f_red := false; var act := {}; var pieces: Array = []; var floors: Array = []; var rings_: Array = []; var ids := 0; var hearts_ := 0; var pl_ = null
 var rain_t := -1.0; var rain_i := 0; var rain_at := Vector2.ZERO; var rain_to := Vector2.ZERO; var rain_side := 1.0; var rained := false; var sew := false; var sewn := 0.0; var pull := ""; var pull_t := 0.0; var pull_n := 1.6; var whole_ := false; var held := false; var torn_t := 9.0
 
 func build() -> void:
@@ -40,15 +40,18 @@ func build() -> void:
 		var o: Dictionary = PLACES[i]; var fl := []; for q in o.floor: var b = w.box(q[0], q[1], q[2] - 0.9, q[2], "thin"); fl.append(b); if i == 1: pieces.append(b)
 		floors.append(fl); var rs := []; for q in o.rings: rs.append(w.anchor(q[0], q[1]))
 		rings_.append(rs); w.checks.append(Vector2(o.start[0], o.start[1]))
-	rng.seed = 5; deep.setup(self); arm.setup(self)
-func place() -> Dictionary: return PLACES[at]
+	rng.seed = 5; deep.setup(self); arm.setup(self); way.setup(self)
+func place() -> Dictionary: return way.place() if way.shade else PLACES[at]
+## which of two checkpoints comes later: the way (5 to 11) lies before the five places
+func rank(k: int) -> int: return k - PLACES.size() if k >= PLACES.size() else k + way.CHECKS.size()
 func sea(_x: float) -> float: return -11.0
-func reached(k: int, _pl) -> bool: return at >= k and act.is_empty()
+func reached(k: int, pl) -> bool: return way.reached(k - PLACES.size(), pl) if k >= PLACES.size() else not way.on and at >= k and act.is_empty()
 func again(k: int) -> void:
 	var kept := 1.0; if k == at and pl_ != null and pl_.dead and him.HP > 0.0: kept = [him.hp / him.HP, 0.5 + 0.5 * him.hp / him.HP, 1.0][hard()]      # what he has lost he does not get back on CALM, half of it on FAIR
-	lines.clear(); plan.clear(); storm.on = false; storm.x = -900.0; over = false; end_t = 0.0; dry = 0; fell = [0.0, 0]; w.air = 0.0; chain = 0; act = {}; if k == 0: best_chain = 0; golds = 0; clashes = 0
-	var fell_: bool = k == at and pl_ != null and pl_.dead; knot = 0.0; if k == 0 and not fell_: arm.known.clear()
-	_enter(k, fell_); if k != 3: him.hp = maxf(1.0, him.HP * kept)
+	lines.clear(); plan.clear(); storm.on = false; storm.x = -900.0; over = false; end_t = 0.0; dry = 0; fell = [0.0, 0]; w.air = 0.0; chain = 0; act = {}; if k in [0, PLACES.size()]: best_chain = 0; golds = 0; clashes = 0
+	var fell_: bool = k == at and pl_ != null and pl_.dead; knot = 0.0; if k in [0, PLACES.size()] and not fell_: arm.known.clear()
+	if k >= PLACES.size(): _enter(0); way.enter(k - PLACES.size()); return
+	way.leave(); _enter(k, fell_); if k != 3: him.hp = maxf(1.0, him.HP * kept)
 func _enter(k: int, keep := false) -> void:
 	at = k; var o: Dictionary = PLACES[k]; him.p = Vector2(o.him[0], o.him[1]); him.v = Vector2.ZERO; him.HP = o.hp; him.hp = o.hp; him.n = 0; _go("drift"); him.until = 0.9; him.goal = him.p; f = false; clash_t = -1.0; rain_t = -1.0; rained = false; knot_t = -1.0; ball_t = -1.0; plan.clear(); lines.clear(); since = 9.0; want = 0.0; marked = {}; him.sent = false; deep.enter(k, keep); arm.fresh(); pos = 0.0; pos_t = 9.0; par = 0.0; gift = 0.0; ended = false
 	sew = k == 4; sewn = 0.0; pull = ""; pull_t = 0.0; pull_n = 2.2; whole_ = false; torn_t = 9.0
@@ -62,6 +65,10 @@ func tick(dt: float, pl) -> void:
 	pl_ = pl; time += dt; end_t += dt if over else 0.0; since += dt; chain_t += dt; pos_t += dt; gift = maxf(0.0, gift - dt); him.hit_t += dt; torn_t += dt; if chain > 0 and chain_t > M.chain and not f and clash_t < 0.0 and rain_t < 0.0 and act.is_empty(): w.emit("chain_end", {"n": chain, "p": pl.p}); chain = 0
 	if over: return
 	if not act.is_empty(): _act(dt, pl); return
+	if way.on:
+		if not way.shade: _cuts(dt, pl); marked = {}
+		way.tick(dt, pl); hearts_ = pl.hearts; if not way.shade: return
+	elif way.still: way.waits(pl)
 	if pos_t > M.sink_t and him.st != "broken": pos = maxf(0.0, pos - M.sink * dt)
 	if (pos >= 100.0 or him.hp <= 0.0 and not ended) and at < 3 and him.st in ["drift", "swing", "tell", "open"] and not f and clash_t < 0.0 and rain_t < 0.0 and knot_t < 0.0 and ball_t < 0.0: _break()
 	if arm.on(): _step_in(pl)
@@ -78,7 +85,7 @@ func mark(pl) -> Dictionary:
 	var yes: bool = him.st == "broken" and him.t > 0.22 or gift > 0.0 and him.st in ["open", "drift", "tell", "swing"] or deep.on and him.st == "open" and him.combo < M.string or sew and whole_
 	return {"what": him, "part": "sever", "p": him.p, "red": false, "r": 1.2} if yes and pl.p.distance_to(him.p) < 60.0 else {}
 ## s until the ring closes: his rush, or the next beat of a clash
-func ring() -> float: return M.rain - rain_t if rain_t >= 0.0 else deep.ring_() if deep.on and deep.st == "leap" else clash_next - clash_t if clash_t >= 0.0 else M.rush[hard()] - him.t if him.st == "rush" else arm.next(pl_, true) if arm.on() and pl_ != null else 9.0
+func ring() -> float: return way.ring()[0] if way.on and not way.shade else M.rain - rain_t if rain_t >= 0.0 else deep.ring_() if deep.on and deep.st == "leap" else clash_next - clash_t if clash_t >= 0.0 else M.rush[hard()] - him.t if him.st == "rush" else arm.next(pl_, true) if arm.on() and pl_ != null else 9.0
 
 # ------------------------------------------------------------------ what the buttons do here. true: player.gd does nothing else in this step
 func takes(pl, i: Dictionary, dt: float) -> bool:
@@ -147,6 +154,7 @@ func _up_again(pl) -> void:      # nobody came
 	else: _away(pl)
 ## a real blow has reached him (sim/player.gd _land)
 func struck(what, o: Dictionary, d: Vector2, q: Vector2, part: String) -> void:
+	if what is Object and what != him and "kind" in what and "ring" in what: w.puppets.struck(what, o, d, q, part); return
 	if part != "body" or what != him: super.struck(what, o, d, q, part); return
 	var pl = pl_; var tier: int = TIER.get(o.id, 0); var hard_: bool = tier >= 3
 	if arm.guards_(d) and tier < 3: arm.guarded(pl, tier > 0); weigh(o.stg * 0.35); return
@@ -263,7 +271,7 @@ func _cuts(dt: float, pl) -> void:
 func _threaded(pl, c: Cut) -> void:
 	c.met = true; pl.safe = maxf(pl.safe, 0.25); pl.dash_ok = true; w.emit("threaded", {"p": pl.p, "d": c.d, "to": him.p, "k": c.k}); fill("threaded")
 	if c.k == "bar": w.emit("glass", {"p": pl.p, "d": c.d})
-	if deep.k == "run": return
+	if deep.k == "run" or way.on and not way.shade: return
 	if him.st in ["tell", "open", "drift"]: him.v = (pl.p - him.p).limit_length(9.0) * (1.6 if deep.on else 0.0); weigh(WEIGH.threaded); open(M.open[hard()] + 0.5 if deep.on else M.gift + 0.2); if not deep.on: gift = M.gift
 func _split(c: Cut) -> void:
 	for q in pieces:
@@ -325,7 +333,9 @@ func _ball(dt: float, pl) -> void:
 # ------------------------------------------------------------------ from one place to the next: a scene, nobody can be hurt in it
 const SCENE := {"fall": 4.4, "third": 5.4, "paper": 6.2, "last": 4.4}; const HALF := {"fall": 0.52, "third": 0.42, "paper": 0.36, "last": 0.55}      # when the place changes, as a share of the scene
 func turn_at() -> float: return SCENE[act.k] * HALF[act.k]
-func _turn(pl) -> void: var k: String = ["fall", "third", "paper", "last"][at]; act = {"k": k, "t": 0.0, "for": SCENE[k], "a": pl.p, "moved": false}; lines.clear(); plan.clear(); _off(pl); _go("drift"); him.until = 9.0; pl.hearts = mini(pl.most, pl.hearts + 1); w.emit("turn", {"k": k, "p": him.p})
+func _turn(pl) -> void:
+	if way.on: way.fallen(); return
+	var k: String = ["fall", "third", "paper", "last"][at]; act = {"k": k, "t": 0.0, "for": SCENE[k], "a": pl.p, "moved": false}; lines.clear(); plan.clear(); _off(pl); _go("drift"); him.until = 9.0; pl.hearts = mini(pl.most, pl.hearts + 1); w.emit("turn", {"k": k, "p": him.p})
 func _act(dt: float, _pl) -> void: act.t += dt; him.t += dt; if deep.on: deep.glide(dt)
 func _scene(pl, dt: float) -> void:
 	var u: float = act.t / act["for"]; var half: float = HALF[act.k]; if not act.moved and u >= half: act.moved = true; var left: Dictionary = act; _enter(at + 1); act = left; him.until = 9.0; pl.p = deep.O + Vector2(-5.0, -4.0) if act.k == "third" else pl.p; w.emit("moved", {"p": w.checks[at]})
@@ -359,11 +369,11 @@ func _last(pl) -> void: over = true; f = false; end_t = 0.0; him.hp = 0.0; him.h
 
 # ------------------------------------------------------------------ he falls: his own thread throws him up again
 func _ground(x: float) -> Vector2:
-	var best := Vector2(place().start[0], place().start[1]); var bd := INF; for q in floors[at]: if q.on: var c := Vector2(clampf(x, q.r.position.x + 1.5, q.r.end.x - 1.5), q.r.end.y); if absf(c.x - x) < bd: bd = absf(c.x - x); best = c
+	var best := Vector2(place().start[0], place().start[1]); var bd := INF; for q in (floors[at] if not way.shade else [way.roofs[11]]): if q.on: var c := Vector2(clampf(x, q.r.position.x + 1.5, q.r.end.x - 1.5), q.r.end.y); if absf(c.x - x) < bd: bd = absf(c.x - x); best = c
 	return best
 func _fall(pl) -> void:
-	if deep.on: return
-	var o := place(); if pl.p.x < o.x0 - 4.0: pl.p.x = o.x0 - 4.0; pl.v.x = maxf(pl.v.x, 0.0)
+	if deep.on or way.on: return
+	var o := place(); var x0: float = -24.0 if at == 0 and pl.p.x < o.x0 and way.still else o.x0 - 4.0; if pl.p.x < x0: pl.p.x = x0; pl.v.x = maxf(pl.v.x, 0.0)
 	elif pl.p.x > o.x1 + 4.0: pl.p.x = o.x1 + 4.0; pl.v.x = minf(pl.v.x, 0.0)
 	if pl.dead or f or clash_t >= 0.0 or pl.p.y > sea(pl.p.x) or pl.flung > 0.0 and pl.v.y > 0.0: return
 	tosses += 1; dry += 1; pl.falls += 1; chain = 0; pl.a = null; pl.stun = 0.0; pl.p.y = sea(pl.p.x) + 0.1; pl.throw_to(_ground(pl.p.x), 5.0); pl.tossed = true; pl.rise_ok = true; w.emit("toss", {"p": pl.p, "n": dry})

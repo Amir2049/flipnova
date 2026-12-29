@@ -169,9 +169,9 @@ func _held_back() -> bool:
 	var over: bool = gap_n >= w.j.CARRY; if over: gap_n = 0
 	falls += 1; lift_to(to, over); return true
 func lift_to(to: Vector2, over: bool) -> void:
-	flung = 0.0; wv.drop(); wv.sewn.clear(); low_t = 0.0; safe = maxf(safe, 1.0); lift_t = w.j.LIFT_T; lift_a = p; lift_b = to + Vector2(0, T.HY + 0.02); _calm(); tbuf = 0; jbuf = 0; wish = false; dash_t = 0; zip_t = 0; line = null; a = World.Anchor.new(); a.id = -1; a.p = lift_b + Vector2(0, 6.5); taut = true; w.emit("held", {"p": p, "a": a, "over": over})
+	flung = 0.0; wv.drop(); wv.sewn.clear(); low_t = 0.0; safe = maxf(safe, 1.0); lift_t = World.Journey.LIFT_T; lift_a = p; lift_b = to + Vector2(0, T.HY + 0.02); _calm(); tbuf = 0; jbuf = 0; wish = false; dash_t = 0; zip_t = 0; line = null; a = World.Anchor.new(); a.id = -1; a.p = lift_b + Vector2(0, 6.5); taut = true; w.emit("held", {"p": p, "a": a, "over": over})
 func _lift(dt: float) -> void:
-	wv._mate(dt); lift_t -= dt; var u := smoothstep(0.0, 1.0, 1.0 - lift_t / w.j.LIFT_T); var top := maxf(lift_a.y, lift_b.y) + 3.4; var m := Vector2((lift_a.x + lift_b.x) / 2, top)
+	wv._mate(dt); lift_t -= dt; var u := smoothstep(0.0, 1.0, 1.0 - lift_t / World.Journey.LIFT_T); var top := maxf(lift_a.y, lift_b.y) + 3.4; var m := Vector2((lift_a.x + lift_b.x) / 2, top)
 	p = lift_a.lerp(m, u).lerp(m.lerp(lift_b, u), u); v = (p - prev) / dt; if absf(lift_b.x - lift_a.x) > 0.5: face = signf(lift_b.x - lift_a.x)
 	if lift_t <= 0: lift_t = 0; p = lift_b; v = Vector2.ZERO; a = null; taut = false; safe = 1.0; ground = true; dash_ok = true; face = 1.0; w.emit("land", {"p": p, "speed": 0.3})
 

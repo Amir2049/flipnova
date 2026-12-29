@@ -6,6 +6,8 @@ func input(dt: float) -> Dictionary: return super.input(dt).duplicate()      # t
 func _think(dt: float) -> Dictionary:
 	var i := {"x": 0.0, "y": 0.0, "jump": false, "thread": false, "dash": false, "hit": false}; hop = maxf(0.0, hop - dt); cd = maxf(0.0, cd - dt); if pl.dead: return i
 	var s = w.sky; var h = s.him; var p: Vector2 = pl.p; if not s.act.is_empty() or s.over: return i
+	if s.way.on and not s.way.shade: return _road(i, s, p, dt)
+	if s.way.still: i.x = 1.0; return i
 	if s.sew:
 		if s.whole_: i.hit = fmod(w.time, 0.5) < 0.1; return i
 		i.thread = s.pull == "" or s.pull == "tell" and s.pull_t < s.M.pull[s.hard()] - react - 0.16; return i
@@ -82,3 +84,34 @@ func _deep(i: Dictionary, s, h, p: Vector2) -> Dictionary:
 static func _near(l: Array, q: Vector2) -> float:
 	var m := 9.0; for c in l: m = minf(m, c.off(q) - c.wide - 0.35)
 	return m
+
+## the way to him (sim/way.gd): to the right, over the gaps, on the thread; red he leaves or goes through; whoever stands there is hit when it is his turn
+func _road(i: Dictionary, s, p: Vector2, dt: float) -> Dictionary:
+	i.x = 1.0; i.jump = hop > 0.0; var P = w.puppets; var near = null
+	for c in s.lines:
+		var at_x: float = c.p.x + (c.d.x / c.d.y * (p.y - c.p.y) if absf(c.d.y) > 0.05 else 0.0); var left: float = c.for_ - c.t if c.st == "tell" else 0.0
+		if left > react + 0.05 and at_x > p.x + 0.6 and at_x < p.x + 4.0 and pl.ground: i.x = 0.0; return i      # he waits in front of it
+		if absf(at_x - p.x) < 1.6 and left < 0.6 and pl.dash_cd <= 0.0 and left - react < 0.05: i.dash = true; return i
+	var c: Array = P.coming(pl); if c[0] < 0.10 + react and cd <= 0.0: i.hit = true; i.x = 0.0; cd = 0.24; return i
+	for q in P.alive():
+		if q.kind == "hang" or absf(q.p.x - p.x) > 13.0 or absf(q.y - p.y) > 7.0 or p.x < q.x0 - 1.0 or p.x > q.x1 + 1.0: continue
+		if q.kind == "drop" and q.st in ["tell", "fall"] and absf(q.p.x - p.x) < 1.8: i.x = 1.0 if p.x >= q.p.x else -1.0; i.dash = q.t > P.tell_of(q) * 0.62 and pl.dash_cd <= 0.0; return i
+		if near == null or absf(q.p.x - p.x) < absf(near.p.x - p.x): near = q
+	if near and pl.ground and not s.way.falling:
+		var x: float = near.p.x - p.x; var to := signf(x); if near.st in ["tell", "cut", "bash"] and near.kind != "drop": i.x = 0.0 if near.kind == "sword" else -to; return i      # he waits for its star
+		if near.kind == "drop" and near.p.y > p.y + 2.6: i.x = 0.0 if absf(x) < 1.0 else to * 0.6; return i
+		if near.kind == "shield" and to * near.face < 0.0 and absf(x) < 4.5 and near.st != "open":
+			hop = 0.35; i.jump = true; i.x = to; i.hit = absf(x) < 2.2 and cd <= 0.0
+			if i.hit: cd = 0.2
+		elif absf(x) < 2.5: i.x = 0.0; i.hit = cd <= 0.0 and pl.stun <= 0.0; cd = 0.18 if i.hit else cd; pl.stick = Vector2(to, 0)
+		else: i.x = to
+		if absf(x) < 2.5 and signf(pl.face) != to: i.x = to * 0.5
+		return i
+	if near and not pl.ground and absf(near.p.x - p.x) < 2.6 and near.kind != "drop" and cd <= 0.0: i.hit = true; cd = 0.2
+	if pl.a and not pl.a.foe: return _hang(i, dt)
+	hang = 0.0
+	if not pl.ground: i.thread = pl.aim != null and pl.aim.p.x > p.x - 1.0 and pl.v.y < 7.0
+	else:
+		if _edge() < 1.1 and w.floor_under(p.x + 1.6, p.y + 0.6) < p.y - 1.5: hop = 0.34; i.jump = true
+		for z in w.solids: if z.on and z.kind in ["solid", "thin"] and z.r.position.x > p.x and z.r.position.x < p.x + 1.9 and z.r.end.y > p.y - 0.5 and z.r.end.y < p.y + 4.0 and hop <= 0.0: hop = 0.34; i.jump = true
+	return i
