@@ -17,7 +17,7 @@ func run(t: float, o := {}, stop := "") -> bool:
 	return stop == ""
 func got(k: String) -> int: return seen.filter(func(e): return e.type == k).size()
 func hang(q: Vector2, v := Vector2.ZERO) -> void: p.p = q; p.prev = q; p.v = v; p.ground = false; p.ground_s = null
-func hit(o := {}) -> Dictionary: var q := {"hit": true, "hit_p": true}; q.merge(o); return q
+func hit(o := {}) -> Dictionary: var q := {"hit": true, "hit_p": true}; q.merge(o, true); return q
 
 func fly(late: float, sloppy: int, ease: int, sd: int, trace := false, most := 260.0) -> Dictionary:
 	fresh(0, ease); var b := Pilot.new(); b.w = w; b.pl = p; b.react = late; b.sloppy = sloppy; b.rng.seed = sd; s.rng.seed = sd; var t := 0.0; var hurts := {}; var at := []; var far := -99.0; var mark := 0.0; var slow := 0.0; var idle := 0.0; var act := 0.0; var blows := 0; var big := 0

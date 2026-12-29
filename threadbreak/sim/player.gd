@@ -386,6 +386,8 @@ func _hands(i: Dictionary, dt: float) -> void:
 	else: alone += dt; hit_buf = maxf(0, hit_buf - dt) if hit_t < 0 else hit_buf      # pressed while a blow still runs: it waits for the end of it, once
 	held = held + dt if i.get("hit", false) else 0.0
 	if i.get("heavy_p", false) and wv.q == null and _may("heavy") and stun <= 0: _begin("heavy", _aim(Vector2.ZERO, 4.0)); power = 0.0
+## the longer strings of 4.0: where the king is, and against SEVER
+func _strings() -> bool: return wv.on() or w.sky != null and w.sky.duel
 func _d() -> Dictionary: return K.A[id]
 func _up() -> float: return (_d().f[0] * (1.0 - 0.6 * power) if id in K.WOUND else float(_d().f[0])) * K.F
 func _whole() -> float: return _up() + (_d().f[1] + _d().f[2]) * K.F
@@ -431,9 +433,9 @@ func _hit(st: Vector2) -> void:
 	elif st.y > 0.6 and (ground or rise_ok): k = "rise"; d = Vector2(face * 0.45, 1.0).normalized()
 	elif ground and wv.on() and st.y < -0.6: k = "trip"; d = Vector2(d.x if absf(d.x) > 0.3 else face, 0).normalized()
 	elif ground:
-		k = "lash"; if ok and K.A.has(was): k = K.A[was].next if K.A[was].has("next") else K.NEXT.get(was, "lash") if wv.on() and was == "cross" else "lash"
+		k = "lash"; if ok and K.A.has(was): k = K.A[was].next if K.A[was].has("next") else K.NEXT.get(was, "lash") if _strings() and was == "cross" else "lash"
 		if k == "lash" and wv.kick_at(st): k = "drive"
-	elif ok and wv.on() and was in ["air", "heel"]: k = K.NEXT[was]
+	elif ok and _strings() and was in ["air", "heel"]: k = K.NEXT[was]
 	if k == "bounce" and wv.on() and held > 0.0 and _may(k): low_t = 0.001; if not _under(): hit_buf = 0; return      # DOWN + HIT with nobody under him: the stone or the bounce, that is known when the button is let go
 	if _may(k): hit_buf = 0; _begin(k, d)
 ## is there somebody a bounce would reach now?

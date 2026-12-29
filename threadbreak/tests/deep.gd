@@ -14,7 +14,7 @@ func run(t: float, o := {}, stop := "") -> bool:
 		if stop != "" and ev.any(func(e): return e.type == stop): return true
 	return stop == ""
 func got(k: String) -> int: return seen.filter(func(e): return e.type == k).size()
-func hit(o := {}) -> Dictionary: var q := {"hit": true, "hit_p": true}; q.merge(o); return q
+func hit(o := {}) -> Dictionary: var q := {"hit": true, "hit_p": true}; q.merge(o, true); return q
 func him(st: String, far := 30.0, at := Vector2(2, 1)) -> void: h.p = D.O + at; h.st = st; h.t = 0.0; h.left = 9.0; D.hz = far
 
 func _initialize() -> void:
@@ -31,9 +31,9 @@ func _initialize() -> void:
 	fresh(); D.bar(o + Vector2(3.6, 0), Vector2(0, 1), 0.4); run(0.6); ok(p.hearts == 4, "three and a half are")
 	fresh(); D.bar(o, Vector2(0, 1), 0.4); run(0.32); run(0.3, {"dash_p": true}); ok(p.hearts == 4 and got("glass") == 1, "DASH: in at one window, out at the other")
 	# --- striking into the depth
-	fresh(); him("open"); ok(run(0.7, hit(), "strike") and s.chain == 1 and h.hp < h.HP, "he is open 30 m ahead: HIT and you are there"); ok(D.hz < 12.0, "and he is near now: %.0f m" % D.hz); run(0.2); seen = []; run(0.5, hit(), "strike"); ok(seen.any(func(e): return e.type == "strike" and e.gold), "HIT again as you come off: gold")
-	fresh(); him("open"); for i in 14: run(0.2, hit()); h.left = 9.0
-	ok(got("launch") == 1, "the last blow of a chain sends him off"); run(1.6); ok(D.hz > 18.0, "far ahead again: %.0f m" % D.hz)
+	fresh(); him("open"); ok(run(0.7, hit(), "blow") and s.chain == 1 and h.hp < h.HP, "he is open 30 m ahead: HIT and you are there"); ok(D.hz < 12.0, "and he is near now: %.0f m" % D.hz); run(0.2); seen = []; run(0.5, hit(), "blow"); ok(seen.any(func(e): return e.type == "blow" and e.gold), "HIT again as you come off: gold")
+	fresh(); him("open"); for i in 14: run(0.2, hit())
+	ok(got("blow") == s.M.string and got("whiff") >= 1, "three blows, then he is gone: HIT into the empty costs half a second"); run(1.6); ok(D.hz > 18.0, "far ahead again: %.0f m" % D.hz)
 	# --- he comes himself
 	fresh(); him("drift"); s.begin("rush"); run(1.4); ok(p.hearts == 3 and got("clash") == 0, "he comes out of the depth: not met, a heart")
 	fresh(); him("drift"); s.begin("rush"); while s.ring() > 0.06: step(press())
@@ -48,13 +48,13 @@ func _initialize() -> void:
 	# --- rings of thread, the ball
 	fresh(); D.ring(o, 0.4); run(0.6); ok(got("hoop") == 1 and s.knot > 5.0, "through a ring: faster, and the knot fills")
 	fresh(); D.ring(o + Vector2(7, 3), 0.9); run(1.1); ok(got("hoop") == 0, "beside it: nothing, and nothing lost"); fresh(); D.ring(o + Vector2(7, 3), 0.9); run(1.1, {"thread": true, "thread_p": true}); ok(got("hoop") == 1, "THREAD held pulls him into it")
-	fresh(); him("drift"); s.knot = 100.0; run(1.4, {"thread": true, "thread_p": true}); run(0.8); ok(got("knot_hit") == 1 and h.hp < h.HP - 8.0, "the ball is thrown into the depth")
+	fresh(); him("drift"); s.knot = 100.0; run(1.4, {"thread": true, "thread_p": true}); run(0.8); ok(got("knot_hit") == 1 and h.hp < h.HP - 80.0, "the ball is thrown into the depth")
 	for k in s.PLACES[2].does:
 		if k == "rush": continue
 		fresh(2, 1, false); him("drift"); s.begin(k); var u := 0.0; while h.st == "tell" and u < 6.0: step(press()); u += T.DT
 		ok(got("cut_tell") >= 1 and h.st != "tell", "%s: %d told, he comes out of it (%.1f s)" % [k, got("cut_tell"), u])
 	# --- the way out, and beginning again
-	fresh(); him("open"); h.hp = 1.0; run(0.8, hit(), "strike"); run(0.1); ok(s.act.get("k", "") == "paper", "his strength is gone: behind the picture is paper"); run(8.0); ok(s.at == 3 and s.act.is_empty() and D.k == "run", "and there he stands, a giant")
+	fresh(); him("open"); h.hp = 1.0; run(0.8, hit(), "blow"); run(0.4); ok(h.st == "broken", "his strength is gone: he hangs there"); run(0.6, hit(), "rain_go"); run(3.5, {}, "turn"); run(0.1); ok(s.act.get("k", "") == "paper", "his strength is gone: behind the picture is paper"); run(8.0); ok(s.at == 3 and s.act.is_empty() and D.k == "run", "and there he stands, a giant")
 	fresh(2, 1, false); p.hearts = 1; s.cut(p.p, Vector2(0, 1), 0.2); run(0.5); ok(p.dead, "one can die here"); w.again(2); p.spawn(w.checks[2]); run(0.5); ok(not p.dead and D.on and absf(p.p.x - o.x) < 9.6 and s.lines.is_empty(), "and begin here again")
 	fresh(1, 1, false); s._turn(p); var c_ := 0.0; while not s.act.get("moved", true) and c_ < 5.0: step(press()); c_ += T.DT
 	ok(D.on and p.p.distance_to(D.O) < 12.0 and p.p.distance_to(D.O) > 1.0 and h.p.distance_to(D.O) < 60.0, "in the moment the picture turns he is there at once, not on the way from the city: %.0f m" % p.p.distance_to(D.O))

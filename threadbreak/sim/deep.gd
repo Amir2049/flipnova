@@ -42,7 +42,7 @@ func _fly(dt: float, pl) -> void:
 		"rush": hz = lerpf(from, 1.3, pow(clampf(h.t / s.M.rush[s.hard()], 0, 1), 3.0))
 		"clash": hz = 0.0
 		"away": hz = lerpf(from, 36.0, smoothstep(0.0, 1.0, clampf(h.t / 0.26, 0, 1)))
-		"drift", "tell", "open": if not s.f: hz = lerpf(hz, {"drift": 34.0, "tell": 30.0, "open": 17.0}[h.st], 1.0 - exp(-1.1 * dt))
+		"drift", "tell", "open", "broken": if not s.f: hz = lerpf(hz, {"drift": 34.0, "tell": 30.0, "broken": 11.0, "open": 17.0}[h.st], 1.0 - exp(-1.1 * dt))
 	if h.st not in ["rush", "away"]: from = hz
 	if not s.quiet and not pl.dead: hoop_t -= dt; if hoop_t <= 0.0: hoop_t = M.every[s.hard()]; ring(O + Vector2(6.0 * sin(time * 0.83 + 1.0), 0.4 + 3.2 * sin(time * 1.31)), M.lead)
 	for q in rings.duplicate():
@@ -57,8 +57,10 @@ func takes(pl, i: Dictionary, dt: float) -> bool:
 	if k == "run": return _run(pl, i, dt)
 	if s.knot_t >= 0.0: s._wind(pl, i, dt); pl.p = pl.p.clamp(box().position, box().end); return true
 	if s.f: _flash(pl, i, dt); return true
-	if s.knot >= 100.0 and i.thread_p and pl.stun <= 0.0 and s.ball_t < 0.0 and s.him.st not in ["rush", "thrown"]: s._knot(pl); return true
-	if s.want > 0.0 and s.since >= s.M.rest and pl.stun <= 0.0 and not s.mark(pl).is_empty(): s._start(pl); return true
+	if s.knot >= 100.0 and i.thread_p and pl.stun <= 0.0 and s.ball_t < 0.0 and s.him.st not in ["rush", "thrown", "broken"]: s._knot(pl); return true
+	if s.want > 0.0 and s.since >= 0.20 and pl.stun <= 0.0:
+		if not s.mark(pl).is_empty(): s._start(pl); return true
+		s.want = 0.0; s.since = -s.M.whiff; s._pose(pl, "lash", Vector2(pl.face, 0.2)); w.emit("whiff", {"p": pl.p, "d": Vector2(pl.face, 0.2)})      # into the empty: half a second
 	var dir := Vector2(i.x, i.y).limit_length(1.0); if i.jump: dir.y = maxf(dir.y, 0.9)
 	if pl.stun > 0.0: dir = Vector2.ZERO
 	var goal: Vector2 = dir * M.fly; if i.thread and s.knot < 100.0 and pl.stun <= 0.0: var q = next_hoop(); if q: goal = ((q.p - pl.p) * 5.0).limit_length(M.pull) + goal * 0.25
@@ -76,7 +78,8 @@ func _flash(pl, i: Dictionary, dt: float) -> void:
 	s.f_t += dt; if not s.f_red: pl.safe = maxf(pl.safe, 0.16)
 	pl.hit_t = minf(pl.hit_t + dt, maxf(0.0, pl._up() - 0.01)); var left := maxf(0.0, hz - 1.0); var go: float = M.go * dt; var h = s.him
 	if left > go and s.f_t < 0.9: hz -= go; var to: Vector2 = h.p - pl.p; pl.v = (to / maxf(0.02, left / M.go)).limit_length(60.0); pl.p += to * go / left; return
-	pl.p = h.p; hz = 1.0; s._land(pl, i); pl.v = Vector2((-1.0 if pl.p.x > O.x else 1.0) * 8.0, 5.0); if h.st == "open": h.v = Vector2(-pl.v.x * 0.6, 3.0); hv = 42.0
+	pl.p = h.p; hz = 1.0; s._land(pl, i); if s.rain_t >= 0.0: return
+	pl.v = Vector2((-1.0 if pl.p.x > O.x else 1.0) * 8.0, 5.0); if h.st == "open": h.v = Vector2(-pl.v.x * 0.6, 3.0); hv = 42.0
 
 # ------------------------------------------------------------------ the giant
 func _road(dt: float, pl) -> void:
