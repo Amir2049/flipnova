@@ -82,7 +82,7 @@ func _process(_dt: float) -> void:
 	if place.has_method("weather"): var m: Vector3 = place.weather(); if (m - said_).length() > 0.004: said_ = m; slit = m.x; gloom = m.y; white_ = m.z; air(1.0)
 ## bodies are dressed by shaders/real_body.gdshader; nothing else is touched
 const BODY := preload("res://shaders/real_body.gdshader")
-const CLOTH := {"cloth": [6, "1A2334", 0.0], "cloth2": [6, "242F47", 0.0], "trim": [7, "2C313E", 0.0], "leather": [7, "17191F", 0.0], "linen": [6, "22262F", 0.0], "steel": [3, "AEB8C8", 1.0], "brass": [3, "D8DCE6", 1.0], "pale": [7, "C8CCD8", 0.0], "scarf": [6, "A80C14", 0.0]}
+const CLOTH := {"cloth": [6, "1A2334", 0.0], "cloth2": [6, "242F47", 0.0], "trim": [7, "2C313E", 0.0], "leather": [7, "17191F", 0.0], "linen": [6, "22262F", 0.0], "steel": [3, "AEB8C8", 1.0], "brass": [3, "D8DCE6", 1.0], "pale": [7, "C8CCD8", 0.0], "scarf": [6, "86070E", 0.0]}
 static func _worn(o: ShaderMaterial, what: String, grain: Texture2D) -> void: var q: Array = CLOTH.get(what, CLOTH.cloth); o.shader = BODY; o.set_shader_parameter("ground_a", PIC.ground_a); o.set_shader_parameter("ground_d", PIC.ground_d); o.set_shader_parameter("grain", grain); o.set_shader_parameter("slice", float(q[0])); o.set_shader_parameter("tint", Color(q[1])); o.set_shader_parameter("metal_", float(q[2]))
 func _flat(m: Material, _actor: bool) -> Material:
 	if done.has(m): return done[m]

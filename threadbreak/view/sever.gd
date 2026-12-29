@@ -33,6 +33,14 @@ func _ready() -> void:
 	super(); for e in eyes: e.visible = false
 	cloth.visible = false; for n in skel.find_children("*", "MeshInstance3D", true, false): if n != body and n.get_parent() is BoneAttachment3D: n.visible = false
 	wheel.visible = true; two = MeshInstance3D.new(); two.mesh = needle.mesh; two.top_level = true; add_child(two); _dress(two); root.scale = Vector3(1.64, 1.80, 1.64); tone = RED; ghosts = Ghosts.new(); add_child(ghosts); ghosts.top_level = true; ghosts.setup(self); for k in POSES: made_[k] = M.pose(POSES[k])
+## on the way it is only his shadow that fights: black cloth, black face, and what burns in it is red
+var dark_ := false
+func dark(on: bool) -> void:
+	if on == dark_: return
+	dark_ = on
+	for m in painted:
+		if not m.has_meta("tint"): m.set_meta("tint", m.get_shader_parameter("tint"))
+		m.set_shader_parameter("tint", Color(0.020, 0.016, 0.028) if on else m.get_meta("tint"))
 ## h = sim/duel.gd Sever, u = where a clash stands between two beats
 func show_(dt: float, time: float, h, u: float, whole_: bool) -> void:
 	var q := pl_; q.v = h.v if h.st not in ["away", "rush"] else (h.p - q.p) / maxf(dt, 0.001) if dt > 0.0 else q.v; q.v = q.v.limit_length(30.0); q.p = h.p; q.face = h.face; q.hit_dir = Vector2(h.face, 0); q.ground = floor_(h); q.hit_t = -1.0; st_ = h.st; t_ = h.t; hit_ = h.hit_t; until_ = h.until; k_ = h.k; u_ = u; snap += dt; slash += dt

@@ -98,6 +98,7 @@ func settle() -> void:
 # ------------------------------------------------------------------ what is on the stage
 func _clear() -> void:
 	if weaver is Hero: weaver.real_(false)
+	sfx.real_(false)
 	if place: place.queue_free()
 	if beast: beast.queue_free(); beast = null
 	if pups: pups.queue_free(); pups = null
@@ -126,6 +127,7 @@ func stage_sky(what := "sky") -> void:
 	pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = {"fleet": War, "duel": Rift}.get(what, Heaven).new(); sfx.base = -3.0 if what in ["fleet", "duel"] else 0.0
 	place = heaven.new_place(); add_child(place); place.build(w); _marks(); place.marks = marks; _soft(); rival.visible = false; yarn2.visible = false; weaver.root.scale = Vector3.ONE * (1.36 if weaver is Weaver else 1.48); weaver.crown(0)
 	if weaver is Hero: weaver.real_(what == "duel")
+	sfx.real_(what == "duel")
 	if what == "duel": pups = Men.new(); add_child(pups); pups.setup(place, {}); pups.warm()
 	art = Real.new() if what == "duel" else Art.new(); add_child(art); art.setup("paint+", place, cam, w); heaven.setup(self); _ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
 var chapter := "sky"      # which of the two is wanted: sky (6.0) or fleet (7.0)
@@ -942,7 +944,7 @@ func _show(real: float, dt: float, f: float) -> void:
 			elif not online() or match_over(): menu.open("result", false)
 	var loud := 0.0 if paused else 0.4 if mode == "title" else 1.0; sfx.far = -14.0 if mode == "title" else 2.8 if heaven else 0.0
 	var gust: float = pl.speed() if not (w.sky and w.sky.duel and w.sky.deep.on) else maxf(pl.speed(), w.sky.deep.speed * (0.5 if w.sky.deep.k == "fly" else 0.8))
-	sfx.level("gale", maxf(clampf((gust - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + gust * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else clampf(absf(pl.line_v) / 22.0, 0.1, 1) * 0.30 * loud if pl.line else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6) + 0.35 * smoothstep(0.5, 0.85, pl.ripe())); sfx.level("place", 0.20, real)
+	sfx.level("gale", maxf(clampf((gust - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + gust * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else clampf(absf(pl.line_v) / 22.0, 0.1, 1) * 0.30 * loud if pl.line else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6) + 0.35 * smoothstep(0.5, 0.85, pl.ripe())); var lull: float = 1.0 - w.sky.way.loud() if w.sky and w.sky.duel and w.sky.way.on and mode != "title" else 0.0; sfx.calm = move_toward(sfx.calm, -4.5 * lull, real * 2.0); sfx.level("place", (0.55 + 0.35 * lull) * maxf(loud, 0.5) if sfx.real else 0.20, real, 1.0 if not sfx.real else 0.94 + 0.06 * lull)
 	# the camera: soft, a little ahead of him, never shaking so much that he cannot be read
 	if mode != "title" and not paused: lead = lerpf(lead, clampf(pl.v.x * 0.24, -5.5, 5.5) + pl.face * 1.3, 1 - exp(-real * 3.2))      # looking ahead goes softer than following: a short step back does not swing the whole town
 	sfx.tick(real); if intro > 0 and not paused and curtain <= 0: _intro(real)

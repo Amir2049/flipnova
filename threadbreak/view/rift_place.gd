@@ -113,7 +113,7 @@ func border() -> float:
 
 # ------------------------------------------------------------------ lines
 func _lines_() -> void:
-	ring = _torus(0.98, 1.12, CYAN); beat = _torus(0.968, 1.032, GOLD); beat_m = beat.material_override; no_ring = Node3D.new(); add_child(no_ring); var a := _torus(0.94, 1.16, RED); a.reparent(no_ring, false); a.visible = true
+	ring = _torus(1.0, 1.07, CYAN); beat = _torus(0.985, 1.015, Color(1.0, 0.95, 0.86)); beat_m = beat.material_override; no_ring = Node3D.new(); add_child(no_ring); var a := _torus(0.94, 1.16, RED); a.reparent(no_ring, false); a.visible = true
 	var b := MeshInstance3D.new(); var q := BoxMesh.new(); q.size = Vector3(2.0, 0.20, 0.12); b.mesh = q; b.rotation.z = 0.78; b.material_override = a.material_override; b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; no_ring.add_child(b)
 	for l in [im, cut_im]: var n := MeshInstance3D.new(); n.mesh = l; n.custom_aabb = Kit.EVERYWHERE; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	aim_m = line_(2, 1.2); glow_m = line_(0, 1.6); aim_m.render_priority = 15; glow_m.render_priority = 16
@@ -215,7 +215,7 @@ func tick(dt: float, t: float, aim, held, me: Vector2) -> void:
 		scar_a[i] = v; far_a[i] = f_
 	cloth_m.roof.set_shader_parameter("scar", scar_a); floor_m.set_shader_parameter("scar", scar_a); for q in chunk_: for c in q.c: c[1].set_shader_parameter("scar", scar_a)
 	deep.tick(dt, eye_now); _towers(dt); _stand(dt); _two(dt); _lines(dt, me, aim, held); way_.tick(dt); if blasts: blasts.much = 0.5 if s.deep.on else 1.0; blasts.tick(dt)
-	var u := clampf((s.clash_t - s.clash_last) / maxf(0.01, s.clash_next - s.clash_last), 0, 1) if s.clash_t >= 0.0 else 0.0; deep.turn_him(him); var there: bool = show_him and s.deep.k != "run"; him.visible = there; if there: him.show_(dt, t, way_.him(s.him), u, s.whole_)
+	var u := clampf((s.clash_t - s.clash_last) / maxf(0.01, s.clash_next - s.clash_last), 0, 1) if s.clash_t >= 0.0 else 0.0; deep.turn_him(him); var there: bool = show_him and s.deep.k != "run"; him.visible = there; if there: him.dark(s.way.on and s.way.shade); him.show_(dt, t, way_.him(s.him), u, s.whole_)
 	else: him.needle.visible = false; him.two.visible = false; him.wheel.visible = false
 	var fy: float = w.floor_under(me.x, me.y) if s.deep.k != "run" else s.deep.O.y; var up := me.y - fy; foot.visible = fy > -50 and up < 9.0; if foot.visible: foot.position = Vector3(me.x, fy + 0.04, 0.1); var q := clampf((up - 0.6) / 8.0, 0, 1); foot.scale = Vector3.ONE * (1.0 + q * 0.9); foot.material_override.set_shader_parameter("power", 0.5 * (1.0 - q * 0.7))
 	if free_t >= 0.0:
