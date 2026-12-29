@@ -35,8 +35,10 @@ void vertex() {
 float sewn(vec2 q, float r) { q = abs(q) / r; float a = 1.0 - (pow(q.x, 0.55) + pow(q.y, 0.55)); vec2 d = abs(vec2(q.x + q.y, q.x - q.y)) * 0.98; float b = 0.62 - (pow(d.x, 0.55) + pow(d.y, 0.55)); return max(a, b); }
 void fragment() {
 #ifdef RIFT
+#ifndef WHOLE
 	float off_ = dot(lp.xy, cut_.xy) - cut_.z; if (off_ < 0.0) { discard; }
 	if (half_ != 0.0) { vec3 e_ = CAMERA_POSITION_WORLD; float xs = e_.x + (wp.x - e_.x) * e_.z / max(1.0, e_.z - wp.z); if ((xs - border) * half_ < 0.0) { discard; } }
+#endif
 #endif
 	vec3 n = normalize(wn); if (!FRONT_FACING) { n = -n; NORMAL = -NORMAL; }
 	float k = UV2.x; vec2 uv = UV; vec3 st = texture(strokes, uv * 0.115).rgb; vec3 g = texture(grain, uv * 0.06).rgb; hand = st.r; vec3 c = COLOR.rgb * tint; float open = COLOR.a; vec3 glow = vec3(0.0); float gold = 0.0; soft = 1.0;
@@ -72,7 +74,9 @@ void fragment() {
 	if (lamp_ > 0.0) { float l = dot(n, normalize(vec3(-0.55, 0.45, 0.70))) + (st.r - 0.5) * 0.35; vec3 a = mix(vec3(0.90, 0.50, 0.52), vec3(1.0, 0.82, 0.42), smoothstep(-0.25, 0.05, l)); a = mix(a, vec3(1.0, 0.95, 0.74), smoothstep(0.30, 0.55, l)); EMISSION = a * mix(1.0, 0.25, step(dot(COLOR.rgb, vec3(0.333)), 0.12)) * (0.94 + 0.12 * st.g); ALBEDO = vec3(0.0); }
 #ifdef RIFT
 	{ float w_ = clamp((c.r - c.g) * 4.0, 0.0, 1.0); EMISSION.g *= 1.0 - 0.35 * w_; EMISSION.b = max(EMISSION.b, EMISSION.r * 0.95 * w_); }      // red under a green light is brown: here it is plum
+#ifndef WHOLE
 	if (cut_.w > 0.0) { float far_ = 1.0 - d * 0.7; vec3 heat = mix(vec3(1.0, 0.16, 0.20), vec3(0.12, 0.75, 0.95), mend); if (!FRONT_FACING) { EMISSION = mix(vec3(0.05, 0.02, 0.12), heat, clamp(cut_.w, 0.0, 1.0) * far_ * (0.10 + 0.90 * exp(-off_ * 0.42))); ALBEDO = vec3(0.0); } EMISSION += heat * exp(-off_ * 1.1) * cut_.w * 0.9 * far_ + vec3(1.0, 0.85, 0.80) * smoothstep(0.35, 0.0, off_) * cut_.w * far_; }
+#endif
 	if (ink > 0.5) { float bk = floor(clock * 6.0) * 0.13; vec3 s3 = texture(strokes, uv * 0.05 + bk).rgb; vec3 pp = vec3(0.985, 0.97, 0.94); vec3 bl = vec3(0.04, 0.035, 0.07); float lum = dot(COLOR.rgb, vec3(0.33)); float l_ = n.z * 0.7 + n.x * 0.5 + (s3.r - 0.5) * 0.9; vec3 q_ = mix(bl, pp, smoothstep(-0.05, 0.18, l_)); if (k > 1.8 && k < 2.4 || lum < 0.012) { q_ = bl; } if (k > 3.0) { q_ = mix(bl, vec3(0.75, 0.08, 0.14), 0.0); } EMISSION = mix(q_, pp, clamp(d * 1.15, 0.0, 1.0)); ALBEDO = vec3(0.0); }
 	if (scars > 0.0) { for (int i = 0; i < 6; i++) { if (scar[i].w > 0.0) { float q = abs(dot(wp.xy, scar[i].xy) - scar[i].z); EMISSION += (vec3(1.0, 0.9, 0.86) * smoothstep(0.07, 0.03, q) + vec3(1.0, 0.12, 0.18) * exp(-q * 3.5) * 0.8) * scar[i].w; } } }
 #endif

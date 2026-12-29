@@ -1,21 +1,24 @@
 extends Node3D
 # THE THIRD SIDE, seen (9.0): the fight of sim/deep.gd from behind him. His plane stays z 0, what is ahead lies at -z: a tube of towers that point inwards from all sides, one light at its end; or paper, a giant of ink and the blade one runs on. Only reads.
-const Kit := preload("res://view/kit.gd"); const SKY_ := preload("res://shaders/deep_sky.gdshader"); const LINE_ := preload("res://shaders/deep_line.gdshader"); const INK := preload("res://shaders/ink.gdshader"); const Giant := preload("res://view/giant.gd"); const T := preload("res://sim/tune.gd")
+const Kit := preload("res://view/kit.gd"); const SKY_ := preload("res://shaders/deep_sky.gdshader"); const LINE_ := preload("res://shaders/deep_line.gdshader"); const TUBE := preload("res://shaders/rift_tube.gdshader"); const INK := preload("res://shaders/ink.gdshader"); const Giant := preload("res://view/giant.gd"); const T := preload("res://sim/tune.gd")
 const LEN := 300.0; const ROWS := 25; const EACH := 7; const RED := Color("FF2440"); const CYAN := Color("22D8F0"); const HOOPS := 5; const BARS := 6; const DASHES := 70
 ## what view/hero.gd asks of somebody who is played, filled from the real one: forward is his x here
 class Stand:
 	var p := Vector2.ZERO; var v := Vector2.ZERO; var face := 1.0; var ground := false; var hit_t := -1.0; var id := ""; var serial := 0; var hit_dir := Vector2.RIGHT; var lift_t := 0.0; var stun := 0.0; var wv := {"q": null, "reeling": false, "W": {"slow": 1.0}}; var wind := -1.0; var parry_t := 0.0; var a = null; var zip_t := 0.0; var zip_d := Vector2.RIGHT; var dash_t := 0.0; var dash_v := Vector2.RIGHT; var line = null; var dead := false; var safe := 0.0; var hearts := 1; var most := 1; var up := 1.0
 	func _up() -> float: return up
-var P; var s; var D; var tall := []; var mm := {}; var cloth_: ShaderMaterial; var tube := Node3D.new(); var sky: MeshInstance3D; var sky_m := ShaderMaterial.new(); var bars := []; var bar_m := []; var hoops := []; var lines_ := []; var im := ImmediateMesh.new(); var dash := MultiMesh.new(); var dash_m := StandardMaterial3D.new(); var giant; var blade: MeshInstance3D; var blade_m: ShaderMaterial; var bits_ := MultiMesh.new(); var bits_m: ShaderMaterial; var bit_at := []; var dash_at := []
+var P; var s; var D; var tall := []; var mm := {}; var cloth_: ShaderMaterial; var whole := []; var tube := Node3D.new(); var sky: MeshInstance3D; var sky_m := ShaderMaterial.new(); var bars := []; var bar_m := []; var hoops := []; var lines_ := []; var im := ImmediateMesh.new(); var dash := MultiMesh.new(); var dash_m := StandardMaterial3D.new(); var giant; var blade: MeshInstance3D; var blade_m: ShaderMaterial; var bits_ := MultiMesh.new(); var bits_m: ShaderMaterial; var bit_at := []; var dash_at := []
 var stand := Stand.new(); var clock := 0.0; var on := false; var yaw := 0.0; var roll := 0.0; var kick := 0.0; var flash := 0.0; var hurt := 0.0; var struck_t := 9.0; var torn := 0.0; var bz := 0.0; var bank := 0.0; var ink := false; var run_ := 0.0; var him_z := 0.0
 func build(place) -> void:
 	P = place; s = P.s; D = s.deep; var rng := RandomNumberGenerator.new(); rng.seed = 77; add_child(tube)
 	cloth_ = P.rcloth({"lit": 0.9, "tube": LEN * 0.95})
-	for k in 6: mm[k] = P._mm("tower%d" % k, 90, cloth_); var o: Node = P.get_child(P.get_child_count() - 1); o.reparent(tube, false)
+	whole = [cloth_.duplicate(), cloth_.duplicate()]; for i in 2: whole[i].shader = TUBE; whole[i].render_priority = i + 1; P.two_m.append(whole[i])      # the near ones first, then the far: what is hidden is not painted
+	cloth_.render_priority = 3
+	for k in 18: mm[k] = P._mm("tower%d" % (k % 6), 90, [cloth_, whole[0], whole[1]][k / 6]); var o: Node = P.get_child(P.get_child_count() - 1); o.reparent(tube, false)
 	for r in ROWS:
 		var a0 := rng.randf() * TAU; for j in EACH:
 			var k: int = [0, 1, 4, 5, 4, 3, 0, 2][rng.randi() % 8]; var a := a0 + TAU * (j + rng.randf_range(-0.28, 0.28)) / EACH; tall.append({"k": k, "a": a, "z": (r + rng.randf_range(-0.4, 0.4)) * LEN / ROWS, "s": rng.randf_range(0.55, 0.95), "gap": rng.randf_range(0.0, 9.0), "tilt": rng.randf_range(-0.16, 0.16), "x": (1.0 if rng.randf() < 0.5 else -1.0) * (24.0 + 80.0 * rng.randf() * rng.randf()), "top": rng.randf_range(-30.0, 6.0), "t": -1.0, "n": Vector2.UP, "off": 0.0})
-	sky = MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 392.0; sp.height = 784.0; sp.radial_segments = 24; sp.rings = 12; sky.mesh = sp; sky_m.shader = SKY_; sky_m.set_shader_parameter("strokes", P.STROKES); sky_m.render_priority = -100; sky.material_override = sky_m; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; sky.custom_aabb = AABB(Vector3.ONE * -390, Vector3.ONE * 780); add_child(sky)
+	tall.sort_custom(func(a_, b_): return a_.z < b_.z)
+	sky = MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 392.0; sp.height = 784.0; sp.radial_segments = 24; sp.rings = 12; sky.mesh = sp; sky_m.shader = SKY_; sky_m.set_shader_parameter("strokes", P.STROKES); sky_m.render_priority = -100; sky.material_override = sky_m; sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sky)
 	for i in BARS: var m: ShaderMaterial = P.rcloth({"lit": 0.9, "tint": Color(1.0, 0.62, 0.70)}); bar_m.append(m); var n: MeshInstance3D = P.body("tower4", m, self, false); n.visible = false; bars.append(n)
 	for i in HOOPS:
 		var n := Node3D.new(); add_child(n); for q in [[0.86, 1.14, Color("0C1A5A"), 18], [0.92, 1.08, Color("6CF4FF"), 19]]: var g: MeshInstance3D = P._torus(q[0], q[1], q[2]); g.reparent(n, false); g.visible = true; g.material_override.render_priority = q[3]; g.material_override.no_depth_test = true
@@ -64,7 +67,8 @@ func tick(dt: float, eye: Vector3) -> void:
 	if not on: giant.show_big(0.0, clock, Vector3.ZERO, "hold", 0.0, 0.0, 0.0, false); return
 	ink = D.k == "run"; run_ = D.run; roll = (0.30 * sin(D.run * 0.0021) + 0.16 * sin(D.run * 0.0053)) if not ink else 0.0; tube.position = Vector3(D.O.x, D.O.y, 0); tube.rotation.z = roll
 	sky.position = eye; sky_m.set_shader_parameter("clock", fmod(D.run * 0.011 + clock * 0.10, 600.0) if not ink else fmod(clock, 600.0)); sky_m.set_shader_parameter("ink", 1.0 if ink else 0.0); sky_m.set_shader_parameter("roll", -roll); sky_m.set_shader_parameter("flash", flash); sky_m.set_shader_parameter("heat", maxf(hurt, 0.5 if s.him.st == "rush" else 0.0)); sky_m.set_shader_parameter("torn", torn)
-	cloth_.set_shader_parameter("ink", 1.0 if ink else 0.0); cloth_.set_shader_parameter("tube", (LEN * 0.8 if s.act.get("k", "") != "paper" else lerpf(LEN * 0.8, 14.0, smoothstep(1.3, 2.6, s.act.t))) if not ink else 190.0); for m in bar_m: m.set_shader_parameter("ink", 1.0 if ink else 0.0); m.set_shader_parameter("tube", 260.0)
+	var far_: float = (LEN * 0.8 if s.act.get("k", "") != "paper" else lerpf(LEN * 0.8, 14.0, smoothstep(1.3, 2.6, s.act.t))) if not ink else 190.0; for m in [cloth_] + whole: m.set_shader_parameter("ink", 1.0 if ink else 0.0); m.set_shader_parameter("tube", far_); m.set_shader_parameter("clock", fmod(clock, 100.0))
+	for m in bar_m: m.set_shader_parameter("ink", 1.0 if ink else 0.0); m.set_shader_parameter("tube", 260.0)
 	_towers(dt); _bars(); _hoops(); _dashes(eye); _giant(dt, eye); bits_m.set_shader_parameter("clock", fmod(clock, 100.0)); bits_.visible_instance_count = 40 if ink else 0
 	if ink: for i in 40: var q = bit_at[i]; var a: float = q[1] + clock * 0.7; bits_.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(a, a * 0.7, a * 1.3)).scaled(Vector3(q[2], q[2] * 1.2, 0.05)), Vector3(D.O.x + q[0].x, D.O.y + q[0].y + sin(a) * 1.5, 12.0 - fposmod(q[0].z - D.run * 1.0 - clock * 4.0, 260.0))))
 ## a line of his hits towers too: the nearest ahead fall apart. n at most
@@ -73,14 +77,15 @@ func cut(n: int, d: Vector2) -> void:
 	L.sort_custom(func(a, b): return a[0] < b[0]); for i in mini(n, L.size()): var q = L[i * 2 % L.size()][1]; q.t = -0.03 * i; q.n = Vector2.UP.rotated(clampf(d.angle_to(Vector2.RIGHT) * 0.3, -0.5, 0.5)); q.off = q.n.y * P.kitm["tower%d" % q.k].get_aabb().size.y * 0.72; if q.t >= 0.0: q.t = 0.001
 func _towers(dt: float) -> void:
 	var n := {}; for k in mm: n[k] = 0
-	for q in tall:
-		var z := 16.0 - fposmod(q.z - run_ * (1.0 if not ink else 1.6), LEN); var h: float = P.kitm["tower%d" % q.k].get_aabb().size.y * q.s; var b: Basis; var p: Vector3
+	var go := fposmod(run_ * (1.0 if not ink else 1.6), LEN); var first := 0; while first < tall.size() and tall[first].z < go: first += 1
+	for i_ in tall.size():
+		var q = tall[(first + i_) % tall.size()]; var z := 16.0 - fposmod(q.z - go, LEN); var h: float = P.kitm["tower%d" % q.k].get_aabb().size.y * q.s; var b: Basis; var p: Vector3
 		if ink: if absf(q.x) < 20.0 or z < -190.0: continue
 		if ink: b = Basis(Vector3.BACK, q.tilt * 0.6).scaled(Vector3.ONE * q.s * 1.25); p = Vector3(q.x, q.top - h * 1.25, z)
 		else: var c := Vector2(cos(q.a), sin(q.a)); var r: float = Vector2(c.x * (15.5 + q.gap), c.y * (11.5 + q.gap * 0.8)).length() + h; p = Vector3(c.x * r, c.y * r, z); b = Basis(Vector3.BACK, q.a + PI / 2 + q.tilt).scaled(Vector3.ONE * q.s)
-		var m: MultiMesh = mm[q.k]; if n[q.k] >= 88: continue
+		var w_: int = q.k if q.t > 0.0 else q.k + (6 if z > -70.0 else 12); var m: MultiMesh = mm[w_]; if n[w_] >= 88: continue
 		if q.t < 0.0 and q.t > -0.9: q.t = minf(q.t + dt, 0.001) if q.t + dt >= 0.0 else q.t + dt
-		if q.t <= 0.0: m.set_instance_transform(n[q.k], Transform3D(b, p)); m.set_instance_custom_data(n[q.k], Color(0, 0, 0, 0)); n[q.k] += 1; continue
+		if q.t <= 0.0: m.set_instance_transform(n[w_], Transform3D(b, p)); n[w_] += 1; continue
 		q.t += dt; if q.t > 3.2 or z > 14.0: q.t = -1.0
 		var hot := maxf(0.12, 1.6 * exp(-q.t * 0.8)); m.set_instance_transform(n[q.k], Transform3D(b, p)); m.set_instance_custom_data(n[q.k], Color(-q.n.x, -q.n.y, -q.off, hot)); n[q.k] += 1; var u: float = q.t; var in_: Vector3 = b.y.normalized(); m.set_instance_transform(n[q.k], Transform3D(Basis(Vector3.BACK, 0.5 * u * signf(q.tilt)) * b, p + in_ * (1.0 + 5.0 * u) + b.x.normalized() * 3.0 * u)); m.set_instance_custom_data(n[q.k], Color(q.n.x, q.n.y, q.off, hot)); n[q.k] += 1
 	for k in mm: mm[k].visible_instance_count = n[k]

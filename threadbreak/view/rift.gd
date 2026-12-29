@@ -49,6 +49,7 @@ func _film(cam: Camera3D, real: float) -> void:
 	if not shot.is_empty() and m.prefs.zooms:
 		shot.t += real; var t: float = shot.t; match shot.k:
 			"free":
+				if t - real <= 3.3 and t > 3.3: m.hud.tale("YOU DID NOT CUT HIM. YOU SEWED HIM", 2.8)
 				if t < 1.5: var u := t / 1.5; var mid := (h + p) * 0.5; _look(cam, mid + Vector3(-5.0 + 2.0 * u, 0.6, 11.5), mid + Vector3(0.6, 0.5, 0), 0.12 - 0.1 * u); m.slow = minf(m.slow, 0.30)
 				elif t < 3.0: var u := (t - 1.5) / 1.5; _look(cam, h + Vector3(-14.0, 3.0 + 2.0 * u, 26.0 + 5.0 * u), h + Vector3(-1.0, 1.0, 0)); m.slow = minf(m.slow, 0.6)
 				elif t < 11.0: var u := smoothstep(0.0, 1.0, (t - 3.0) / 6.0); _look(cam, p + Vector3(-5.5 - 5.0 * u, 0.6 + 2.6 * u, 9.0 + 16.0 * u), p + Vector3(10.0, 5.5, -9.0))
@@ -71,13 +72,13 @@ func _deep_eye(cam: Camera3D, real: float, p: Vector3, h: Vector3) -> void:
 	var D = s.deep; var O := Vector3(D.O.x, D.O.y, 0); var clash: bool = s.clash_t >= 0.0; var zoom_: bool = m.prefs.zooms; dt_ += real; var goal: Vector3; var to: Vector3; var fov := 46.0
 	if D.k == "fly":
 		goal = Vector3(lerpf(O.x, p.x, 0.80), O.y + (p.y - O.y) * 0.74 + 1.3, 8.4); to = Vector3(lerpf(p.x, h.x, 0.42), lerpf(p.y, h.y, 0.42) + 0.5, -26.0); fov += 0.28 * D.boost + (15.0 if s.f != null and s.f and zoom_ else 0.0)
-		if clash: var c := Vector3(s.clash_mid.x, s.clash_mid.y, 0); goal = c + Vector3(4.6 * lean_, 0.9, 8.6); to = c + Vector3(0, 0.2, -1.0); lean_ = lerpf(lean_, 1.0 if s.clash_i % 2 else -1.0, 1.0 - exp(-real * 6.0)) if zoom_ else 0.0
+		if clash: var c := Vector3(s.clash_mid.x, s.clash_mid.y, 0); goal = c + Vector3(4.0 * lean_, 0.9, 10.6); to = c + Vector3(0, 0.2, -1.0); lean_ = lerpf(lean_, 1.0 if s.clash_i % 2 else -1.0, 1.0 - exp(-real * 6.0)) if zoom_ else 0.0
 	else:
 		goal = Vector3(O.x + (p.x - O.x) * 0.72, O.y + 3.3 + (p.y - O.y) * 0.45, 8.8); to = Vector3(O.x + (p.x - O.x) * 0.5, O.y + 1.4, -26.0); fov = 49.0 + 0.2 * D.boost
 		if D.st == "leap": var u := clampf(D.t / D.M.leap, 0, 1); goal = p + Vector3(5.0 * u, -1.6 * u + 1.6, 9.4 - 1.5 * u); to = p.lerp(Vector3(O.x, O.y + 9.5, -11.0), 0.35 + 0.3 * u); fov += 12.0 * u
 		elif D.st == "hurl": goal = p + Vector3(0, 2.4, 11.0); to = Vector3(O.x, O.y + 6.0, -30.0); fov = 60.0
 	if de.distance_to(goal) > 60.0: de = goal; dto = to
-	var e := 1.0 - exp(-real * 7.5); de = de.lerp(goal, e); dto = dto.lerp(to, 1.0 - exp(-real * 9.0)); if not zoom_: fov = minf(fov, 58.0)
+	var e := 1.0 - exp(-real * (7.5 if not clash else 13.0)); de = de.lerp(goal, e); dto = dto.lerp(to, 1.0 - exp(-real * (9.0 if not clash else 16.0))); if not zoom_: fov = minf(fov, 58.0)
 	dfov = lerpf(dfov, fov, 1.0 - exp(-real * 7.0)); droll = lerpf(droll, clampf(-m.pl.v.x * 0.009, -0.16, 0.16) if zoom_ else 0.0, 1.0 - exp(-real * 6.0)); var k: float = m.trauma * m.trauma * m.prefs.shake / 8.0 * 0.45; var tt := dt_ * 31.0; _look(cam, de + Vector3(sin(tt * 1.1) * k, cos(tt * 1.37) * k, 0), dto, droll + sin(tt * 0.9) * k * 0.05); cam.fov = dfov
 func _sheet(cam: Camera3D, real: float) -> void:
 	var S_ = sheet; var goal: float = 0.0; if s.at == 4 and s.act.is_empty() and not s.over: goal = 0.060

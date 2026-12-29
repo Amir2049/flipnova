@@ -2,7 +2,7 @@ extends Node3D
 # Everything that bursts in BURN HIS FLEET, two calls for all of it: smoke behind, fire before it (shaders/blast.gdshader). One blast = a dark moment and a white one, bubbles of fire, a torn ring, smoke that stays, sparks, pieces, light.
 # Behind him, never on him: his plane is z 0, a blast stands at -0.7 and deeper. FLASHES OFF: no white. Only looks.
 const FIRE := 150; const SMOKE := 110; const Kit := preload("res://view/kit.gd"); const SHADER := preload("res://shaders/blast.gdshader")
-var fire := MultiMesh.new(); var smoke := MultiMesh.new(); var F := []; var S := []; var mat_ := []; var bits; var marks; var prefs; var n := 0.0; var last_flash := 9.0; var thin := 1.0
+var fire := MultiMesh.new(); var smoke := MultiMesh.new(); var F := []; var S := []; var mat_ := []; var bits; var marks; var prefs; var n := 0.0; var last_flash := 9.0; var thin := 1.0; var much := 1.0      # much: how big a star may be, less where the eye is near
 func _mm(mm: MultiMesh, count: int, pr: int) -> void:
 	var q := QuadMesh.new(); q.size = Vector2(2, 2); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = count; mm.visible_instance_count = 0; var m := ShaderMaterial.new(); m.shader = SHADER; m.set_shader_parameter("strokes", preload("res://models/strokes.webp")); m.render_priority = pr; mat_.append(m)
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.custom_aabb = Kit.EVERYWHERE.grow(120.0); add_child(o)
@@ -12,7 +12,7 @@ func clear() -> void: F.clear(); S.clear()
 func put(k: int, p: Vector3, r: float, life: float, wait := 0.0, heat := 0.0, v := Vector3.ZERO) -> void:
 	var L := S if k == 1 else F; if L.size() >= (SMOKE if k == 1 else FIRE): return
 	n += 1.0; L.append([p, r, life, -wait, fmod(n * 0.618, 1.0) * 40.0, k, heat, v])
-func glint(p: Vector2, r := 1.3, c := 0, life := 0.28, z := 1.0) -> void: put(4, Vector3(p.x, p.y, z), r, life, 0.0, c)
+func glint(p: Vector2, r := 1.3, c := 0, life := 0.28, z := 1.0) -> void: put(4, Vector3(p.x, p.y, z), r * much, life, 0.0, c)
 ## r = how far it reaches (the same number the rules use). power 0..1: how much stands round it
 func boom(p: Vector2, r: float, power := 0.6, z := -0.9) -> void:
 	var at := Vector3(p.x, p.y, z); var white: bool = prefs.flash and last_flash > 0.34; if white and power > 0.3: put(2, at + Vector3(0, 0, 0.3), r * 1.25, 0.11); last_flash = 0.0
