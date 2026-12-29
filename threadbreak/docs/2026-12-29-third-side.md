@@ -40,3 +40,23 @@ One move per shot; a person in every wide one for scale; one screen direction (h
 ## Plan
 1. rules + tests (`tests/deep.gd`, `tests/duel.gd`), pilot, blind loops. 2. models (`tools/blender/deep.py`), sky, hero turned into the depth, camera, giant. 3. side view: guard, launch, eye. 4. words, HUD, menu, sounds. 5. all checks, pictures at 16:9 and 1280x592, clip, builds, push.
 **Review focus:** dying in the depth and beginning there again; skipping a scene; ZOOM off (no swing of the camera, still playable); the thumbs over the red lines; a weak device (frame time).
+
+## Results (2026-12-29)
+**Where:** rules `sim/deep.gd`; picture `view/deep_place.gd` (tunnel, bars, rings, dashes, paper, blade), `view/giant.gd`, `shaders/deep_sky`, `deep_line`, `ink`, `rift_tube`; eye, shots, words, sounds `view/rift.gd`.
+**Measured with rules at the buttons, not people.** 0.14 s late, one press in ten forgotten: 3 of 3 on CALM, FAIR and FIERCE, 118 to 132 s, 0 to 1 lives. Seven blind loops on each: none wins. Whole game (`tests/duel_game.gd`): through in about 120 s, about 30 s of 132 s are film, in 12 shots; he and SEVER never out of the picture.
+**A frame** (processor graphics, 960x540, lowest picture, only to compare): city 32 ms, tunnel 63 -> 52 to 55, giant 56 -> 45 to 49. The towers were painted in any order and `discard` forbids the card to skip what is hidden: whole towers now have a shader without it (`rift_tube`) and are drawn near before far. No real phone was measured.
+**Loudness**: -18.7 LUFS in the depth, peak -4.7 dBFS.
+**Contrast of the hero** (`tools/pop.py`, wanted > 40): 44 to 71 in ten pictures.
+
+### What the checks and skills found, and was repaired
+- `audio-design` (measure, then ask what is heard): the wind and the steps follow his own speed, and on the third side his own x hardly moves: he flew at 62 m/s in silence. Wind, steps and passing towers now follow the way.
+- `code-review`: (1) a line that cut him on the way to a guarding SEVER left a strike without a name: script errors, and he stood still for the rest of the fight; (2) an inline `if` had swallowed the shake and the cut of the picture in the city; (3) the giant's face jumped 25 m away in the moment it was hit. 1 and 3 have tests that failed first.
+- `systematic-debugging`: the field of view of the depth was overwritten by `view/plus.gd`; the slow tunnel (above).
+- `review-game-trailer` (look at the recording second by second): a story line came back a scene later. `view/hud.gd` counted pictures as sixtieths of a second and only while the film ran; at 30 pictures a second everything written that way stood twice as long. Four clocks, since older versions.
+- `design-critique` on a phone's shape: stars and rings half a screen wide in the depth, SEVER's head cut off in his own close-up, an empty second in the turn: all three changed.
+- `ux-copy`: "SPACE, and L goes through" -> "SPACE over it, L goes through it"; the hint leaves after 100 m of the first blade.
+
+### Not done, known
+- No finger on a real phone, no ear, no person has played it here.
+- The first look at a line in the depth still stops about 0.25 s once without a shader cache.
+- No new sound was recorded: the 117 files there are used again at other pitches.

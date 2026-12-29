@@ -124,3 +124,9 @@ Searched for skills on spectacle, story and visual effects for games; what was f
 
 ## THREADBREAK 8.0 (2026-12-29): no skill copied
 Opened for it (fourteen, from the session's log): `superpowers:brainstorming`, `superpowers:executing-plans`, `kinetic-typography`, `game-loop`, `level-design`, `gameplay-design-review`, `camera-systems`, `combat-design`, `design:ux-copy`, `review-game-trailer`, `code-review`, `webapp-testing`, `game-detail-bar`, `superpowers:verification-before-completion`. `code-review` found two real bugs. The others were held against the result. What each decided, and which were not used and why: end of `threadbreak/docs/2026-12-29-sever.md`.
+
+## THREADBREAK 9.0 (2026-12-29): no skill copied, two only read
+- Searched again (shot direction, action, 3D). Two public MIT skills were read as pages and their rules put into own words, nothing copied, nothing run: `shot-director` (https://github.com/AustinZ21/cinematic-skills) and `camera-cinematography` (https://github.com/arjun988/blender-skills): one move per shot, a person in every wide one, one screen direction, silence before the blow.
+- Opened for it (seventeen, from the session's log): `superpowers:brainstorming`, `vfx-craft`, `game-feel`, `superpowers:writing-plans`, `combat-design`, `level-design`, `design:design-critique`, `superpowers:systematic-debugging`, `audio-design`, `design:accessibility-review`, `design:ux-copy`, `code-review`, `camera-systems`, `performance-optimization`, `review-game-trailer`, `webapp-testing`, `superpowers:verification-before-completion`. Of `game-detail-bar` only the two guides `3d-scenes` and `action-combat` were read.
+- Not opened again, their rules from earlier versions were followed: `godot-shaders`, `godot-3d-essentials`, `game-visuals`, `kinetic-typography`, `godot-gdscript-headless-testing`, `superpowers:test-driven-development`.
+- What each found: `threadbreak/docs/2026-12-29-third-side.md`, Results.

@@ -70,7 +70,16 @@ The owner (2026-12-29): a real level, a legendary fight like Gojo against Sukuna
 - Whatever moves the two through the air goes over the roofs (`_over`), or the near camera stands in a house. After a change of the eye: pictures at 1280x592 with `--touch`, not only 16:9.
 - `behind(n)` counts 1 to 7, never 0. Everything of the place that is reset for a new try must also be reset when `w.again()` is called alone.
 - A MultiMesh with custom data needs `use_colors` and white instance colours, or it is black.
-- Checks: `-s tests/duel.gd` (51), `-- fight RUNS LATE SLOPPY EASE`, `-- blind EASE`, `tests/duel_game.gd` (the whole game), `seen.gd`, `soak.sh`. Pictures: `--duel [--intro] [--from=1..3] [--when=cut,clash,knot_hit,loom,free]`.
+- Checks: `-s tests/duel.gd`, `-- fight RUNS LATE SLOPPY EASE`, `-- blind EASE`, `tests/duel_game.gd` (the whole game), `seen.gd`, `soak.sh`. Pictures: `--duel [--intro] [--from=1..3] [--when=cut,clash,knot_hit,loom,free]`.
+
+## 9.0: THE THIRD SIDE
+The owner (2026-12-29): more action shots, another background, take them suddenly into the third dimension, a story, drop annoying rules. Read `docs/2026-12-29-third-side.md`. THE DUEL has five places now: jade city under a black sun, THE FALL, THE THIRD SIDE (flight through a tunnel of towers, the eye behind him), THE GIANT (white paper, a run along his blade, three eyes), THE LAST CUT. TWO WORLDS and the punishment for hitting a guard are gone.
+- Rules `sim/deep.gd`: his plane stays x/y, the depth is one number per thing (`hz`, `depth(c)`, `run`). A new threat in the depth is a line or a bar in that plane, never a body with its own z.
+- Picture `view/deep_place.gd`, `view/giant.gd`; the eye `_deep_eye` in `view/rift.gd` owns position **and field of view** while `s.deep.on`: nothing else may write `cam.fov` there.
+- His own speed says nothing on the third side: whatever follows speed (wind, steps, dust) asks `w.sky.deep.speed`.
+- Towers that are whole take `rift_tube.gdshader` (no `discard`), near before far.
+- What is timed while drawing in `view/hud.gd` counts with `step_`, never with 1/60.
+- Checks: `-s tests/deep.gd` (60), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
 
 ## 4.0: THE LIVING THREAD
 The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
