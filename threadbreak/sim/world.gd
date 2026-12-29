@@ -48,6 +48,7 @@ func build(lesson := false) -> void:
 	if j and king: stays.build(); puppets.build()
 ## the other chapter: the way through the stars. No king, no journey, no arena
 func build_fleet() -> void: sky = load("res://sim/fleet.gd").new(); sky.w = self; sky.build(); sky.again(0)
+func build_duel() -> void: sky = load("res://sim/duel.gd").new(); sky.w = self; sky.build(); sky.again(0)
 func build_sky() -> void: sky = Stars.new(); sky.w = self; sky.build(); sky.again(0)
 func hall() -> int: return checks.size() - 1
 ## he starts again from place k
