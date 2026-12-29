@@ -68,7 +68,7 @@ The two-button run was found late: at first one rhythm of HIT and DASH went thro
 - "HIT" stood there while he was flying away; "TURNED ASIDE" lay on the hint, "ON HIS KNEES" under the button. One word at a time now.
 - A hero who dived low on the third side left the picture for up to 0.2 s: the eye goes down with him.
 - The whole-game check used a square window, which nobody has: 1280x720 now.
-- One run of the whole-game check crashed inside the engine while the picture was loading (three heavy programs at once). Five later runs did not. The cause is not known.
+- One run of the whole-game check crashed inside the engine while the picture was loading (three heavy programs at once). Four later runs did not. The cause is not known.
 
 ### Skills
 Four sets were fetched from GitHub, read, and copied without their scripts: `gamedev-boss-encounter` and `action-combat-design` (called), `act-combat-design` and `sakurai` (read as files). Two repositories could not be added (not allowed): carried on without.
