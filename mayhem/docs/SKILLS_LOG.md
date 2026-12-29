@@ -123,4 +123,4 @@ Searched for skills on spectacle, story and visual effects for games; what was f
 - What the others decided: `threadbreak/docs/2026-12-29-burn-his-fleet.md`.
 
 ## THREADBREAK 8.0 (2026-12-29): no skill copied
-Called for it: `kinetic-typography`, `game-loop`, `combat-design`, `superpowers:executing-plans`, `design:ux-copy`, `code-review` (two real bugs), `review-game-trailer`, `webapp-testing`, `superpowers:verification-before-completion`. The others were held against the result. What each decided, and which were not used and why: end of `threadbreak/docs/2026-12-29-sever.md`.
+Opened for it (fourteen, from the session's log): `superpowers:brainstorming`, `superpowers:executing-plans`, `kinetic-typography`, `game-loop`, `level-design`, `gameplay-design-review`, `camera-systems`, `combat-design`, `design:ux-copy`, `review-game-trailer`, `code-review`, `webapp-testing`, `game-detail-bar`, `superpowers:verification-before-completion`. `code-review` found two real bugs. The others were held against the result. What each decided, and which were not used and why: end of `threadbreak/docs/2026-12-29-sever.md`.
