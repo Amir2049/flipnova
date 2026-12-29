@@ -39,7 +39,7 @@ func film(cam: Camera3D, real: float) -> void:
 	m.place.blasts.thin = 0.4 if m.level >= 3 else 1.0; chain_pop += real; last_gold += real; pop_t += real; if m.paused: return
 	_sheet(cam, real); if m.warm_n > 0: sheet.imp = 0.05 if m.warm_n > 3 else 0.0; cam.far = 400.0
 	if m.warm_n > 0: return
-	m.art.sky.visible = not s.deep.on; _film(cam, real); m.place.eye_now = cam.global_position
+	m.art.sky.visible = not s.deep.on; _film(cam, real); m.place.eye_now = cam.global_position; m.place.deep.sky.position = cam.global_position      # the sky goes with the eye, not one picture behind it
 	var far_: float = 400.0 if s.deep.on else 160.0; if cam.far != far_: cam.far = far_; if not s.deep.on: cam.fov = 36.0
 func _film(cam: Camera3D, real: float) -> void:
 	var pl = m.pl; var p := Vector3(pl.p.x, pl.p.y, 0); var play := cam.transform; var h := Vector3(s.him.p.x, s.him.p.y, 0)

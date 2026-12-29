@@ -53,6 +53,7 @@ One move per shot; a person in every wide one for scale; one screen direction (h
 - `code-review`: (1) a line that cut him on the way to a guarding SEVER left a strike without a name: script errors, and he stood still for the rest of the fight; (2) an inline `if` had swallowed the shake and the cut of the picture in the city; (3) the giant's face jumped 25 m away in the moment it was hit. 1 and 3 have tests that failed first.
 - `systematic-debugging`: the field of view of the depth was overwritten by `view/plus.gd`; the slow tunnel (above).
 - `review-game-trailer` (look at the recording second by second): a story line came back a scene later. `view/hud.gd` counted pictures as sixtieths of a second and only while the film ran; at 30 pictures a second everything written that way stood twice as long. Four clocks, since older versions.
+- `review-game-trailer` again: a black ball in the middle of the turn. He came from the city to the tunnel on the way (764 m in half a second) and the sky followed one picture late. Now he is there at once (test failed first) and the sky goes with the eye.
 - `design-critique` on a phone's shape: stars and rings half a screen wide in the depth, SEVER's head cut off in his own close-up, an empty second in the turn: all three changed.
 - `ux-copy`: "SPACE, and L goes through" -> "SPACE over it, L goes through it"; the hint leaves after 100 m of the first blade.
 

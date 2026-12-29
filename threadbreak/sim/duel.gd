@@ -264,7 +264,7 @@ const SCENE := {"fall": 4.6, "third": 6.2, "paper": 7.4, "last": 5.0}
 func _turn(pl) -> void: var k: String = ["fall", "third", "paper", "last"][at]; act = {"k": k, "t": 0.0, "for": SCENE[k], "a": pl.p, "moved": false}; lines.clear(); plan.clear(); _off(pl); _go("drift"); him.until = 9.0; pl.hearts = mini(pl.most, pl.hearts + 1); w.emit("turn", {"k": k, "p": him.p})
 func _act(dt: float, _pl) -> void: act.t += dt; him.t += dt; if deep.on: deep.glide(dt)
 func _scene(pl, dt: float) -> void:
-	var u: float = act.t / act["for"]; var half: float = {"third": 0.42, "paper": 0.36, "last": 0.55}.get(act.k, 0.62); if not act.moved and u >= half: act.moved = true; var left: Dictionary = act; _enter(at + 1); act = left; him.until = 9.0; w.emit("moved", {"p": w.checks[at]})
+	var u: float = act.t / act["for"]; var half: float = {"third": 0.42, "paper": 0.36, "last": 0.55}.get(act.k, 0.62); if not act.moved and u >= half: act.moved = true; var left: Dictionary = act; _enter(at + 1); act = left; him.until = 9.0; pl.p = deep.O + Vector2(-5.0, -4.0) if act.k == "third" else pl.p; w.emit("moved", {"p": w.checks[at]})
 	var was: Vector2 = pl.p; if not act.moved: pl.p = act.a.lerp(act.a + Vector2(0, 2.5), smoothstep(0.0, 0.4, u)); him.p = him.p.lerp(act.a + (Vector2(14.0, 9.0) if not deep.on else Vector2(0, 2.5)), 1.0 - exp(-3.0 * dt))
 	elif act.k == "third": pl.p = pl.p.lerp(deep.O, 1.0 - exp(-5.0 * dt)); him.p = him.p.lerp(deep.spot(), 1.0 - exp(-2.0 * dt))
 	else: var g: Vector2 = w.checks[at] + Vector2(0, T.HY + 0.02); var q := clampf((u - half) / (1.0 - half) * 1.15, 0, 1); pl.p = g + Vector2(-3.0 * (1.0 - q), 13.0 * (1.0 - q) * (1.0 - q))

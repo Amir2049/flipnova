@@ -56,6 +56,8 @@ func _initialize() -> void:
 	# --- the way out, and beginning again
 	fresh(); him("open"); h.hp = 1.0; run(0.8, hit(), "strike"); run(0.1); ok(s.act.get("k", "") == "paper", "his strength is gone: behind the picture is paper"); run(8.0); ok(s.at == 3 and s.act.is_empty() and D.k == "run", "and there he stands, a giant")
 	fresh(2, 1, false); p.hearts = 1; s.cut(p.p, Vector2(0, 1), 0.2); run(0.5); ok(p.dead, "one can die here"); w.again(2); p.spawn(w.checks[2]); run(0.5); ok(not p.dead and D.on and absf(p.p.x - o.x) < 9.6 and s.lines.is_empty(), "and begin here again")
+	fresh(1, 1, false); s._turn(p); var c_ := 0.0; while not s.act.get("moved", true) and c_ < 5.0: step(press()); c_ += T.DT
+	ok(D.on and p.p.distance_to(D.O) < 12.0 and p.p.distance_to(D.O) > 1.0 and h.p.distance_to(D.O) < 60.0, "in the moment the picture turns he is there at once, not on the way from the city: %.0f m" % p.p.distance_to(D.O))
 	# --- the giant: along the blade
 	fresh(3); o = D.O; ok(D.k == "run" and D.on, "place 3: the blade"); run(1.0); ok(D.run > 18.0 and p.ground, "he runs by himself: %.0f m in a second, on the blade" % D.run); run(1.0, {"x": 1.0}); ok(p.p.x <= o.x + 5.3 and p.p.x > o.x + 3.0, "aside, but not off it")
 	fresh(3); run(0.1, {"jump": true, "jump_p": true}); var top := 0.0; for i in 100: step(press({"jump": true})); top = maxf(top, p.p.y - o.y)

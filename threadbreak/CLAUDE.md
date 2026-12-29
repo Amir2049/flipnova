@@ -79,7 +79,7 @@ The owner (2026-12-29): more action shots, another background, take them suddenl
 - His own speed says nothing on the third side: whatever follows speed (wind, steps, dust) asks `w.sky.deep.speed`.
 - Towers that are whole take `rift_tube.gdshader` (no `discard`), near before far.
 - What is timed while drawing in `view/hud.gd` counts with `step_`, never with 1/60.
-- Checks: `-s tests/deep.gd` (60), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
+- Checks: `-s tests/deep.gd` (61), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
 
 ## 4.0: THE LIVING THREAD
 The owner lifted the limits on fighting (2026-12-27): the fight and the hero were rebuilt. Read `docs/2026-12-27-living-thread.md` first (verbs, rulings, measurements).
