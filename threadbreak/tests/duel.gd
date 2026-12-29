@@ -26,10 +26,18 @@ func _initialize() -> void:
 	# --- the strike: only when he is open
 	fresh(); stand(2.0); him(10.0, 4.0, "open"); run(0.5, hit(), "strike"); ok(got("strike") == 1 and s.chain == 1, "he is open: HIT and you are there"); var hp: float = h.hp; ok(hp < h.HP, "the blow counts")
 	run(0.2); seen = []; run(0.5, hit(), "strike"); ok(seen.any(func(e): return e.type == "strike" and e.gold), "HIT again as you come off: gold"); ok(hp - h.hp > 1.5, "gold counts double")
-	fresh(); stand(2.0); him(10.0, 4.0, "drift"); h.t = 0.0; run(0.4, hit()); ok(got("strike") == 0 and h.hp == h.HP, "he guards from afar: nothing happens to him")
-	fresh(); stand(2.0); him(4.0, 0.8, "drift"); run(0.3, hit()); ok(got("no") == 1 and p.v.x < 2.0 and p.hearts == 4, "he guards near: clang, thrown back, no heart lost")
-	fresh(); stand(2.0); him(9.0, 3.0, "open"); for i in 9: run(0.2, hit())
-	ok(got("away") == 1, "nobody hits him for ever: he slips away after a few")
+	fresh(); stand(2.0); him(10.0, 4.0, "drift"); run(0.5, hit()); ok(got("guarded") == 1 and h.hp == h.HP and p.hearts == 4, "he guards: HIT still flies to him, blade on blade, nobody is hurt")
+	fresh(); stand(2.0); him(10.0, 4.0, "open"); run(0.5, hit(), "strike"); var ch: int = s.chain; h.st = "drift"; run(0.3); run(0.5, hit()); ok(s.chain == ch, "and no chain is lost by it")
+	fresh(0, 0, false); stand(2.0); him(8.0, 3.0, "drift"); for i in 3:
+		if got("broken"): break
+		h.st = "drift"; h.t = 0.0; h.p = p.p + Vector2(5, 1); run(0.45, hit())
+	ok(got("broken") == 1 and h.st == "open", "CALM: after a few his guard breaks")
+	fresh(0, 1, false); stand(2.0); him(8.0, 3.0, "drift"); for i in 4:
+		if h.st == "rush": break
+		h.st = "drift"; h.t = 0.0; h.p = p.p + Vector2(5, 1); run(0.45, hit())
+	ok(h.st == "rush" and got("broken") == 0, "FAIR: he has an answer, he comes himself")
+	fresh(); stand(2.0); him(9.0, 3.0, "open"); for i in 9: run(0.2, hit()); h.left = 9.0
+	ok(got("launch") == 1 and h.p.x > 14.0, "the last blow of a chain sends him off"); run(1.6); ok(got("away") >= 1 and h.st != "thrown", "and he comes back by himself")
 	# --- cuts
 	fresh(); stand(4.0); s.cut(p.p, Vector2(0, 1), 0.5); run(0.4); ok(p.hearts == 4, "the red line warns first"); run(0.3); ok(p.hearts == 3 and got("cut") == 1, "whoever stays on it is cut")
 	fresh(); stand(4.0); s.cut(p.p, Vector2(0, 1), 0.5); run(0.8, {"x": 1.0}); ok(p.hearts == 4, "whoever goes is not")
@@ -64,14 +72,11 @@ func _initialize() -> void:
 	ok(got("clash") == 1 and under == 0, "blade on needle is never lower than the roofs beside it: %d" % under)
 	fresh(1); var q = s.pieces[2]; s.cut(q.r.get_center(), Vector2(0, 1), 0.2); run(0.4); ok(not q.on and got("split") == 1, "a piece that is cut falls away"); run(5.0); ok(q.on, "another one comes")
 	fresh(1); p.p = Vector2(220, -20); p.ground = false; run(0.2); ok(got("toss") == 1 and p.v.y > 5.0, "nobody dies of falling: thrown up again")
-	fresh(2); ok(not s.mine, "his world first"); run(2.0, {"thread": true, "thread_p": true}); ok(s.mine and got("loom") == 1, "hold THREAD: yours opens")
-	var b0: float = s.bx; him(s.bx + 8.0, 3.0, "open"); stand(s.bx - 4.0); b0 = s.bx; run(0.6, hit(), "strike"); ok(s.bx > b0 + 1.0, "a blow pushes the border"); b0 = s.bx; run(1.0); ok(s.bx < b0, "alone it comes back")
-	stand(s.bx - 6.0); var hh: int = p.hearts; s.cut(p.p, Vector2(0, 1), 0.2); run(0.4); ok(p.hearts == hh, "in your world his cuts are only threads"); p.p.x = s.bx + 6.0; p.safe = 0.0; s.cut(p.p, Vector2(0, 1), 0.2); run(0.4); ok(p.hearts == hh - 1, "in his they cut")
-	fresh(2); run(2.0, {"thread": true, "thread_p": true}); s.push(99.0); run(0.1); ok(got("turn") == 1 and s.act.get("k", "") == "last", "the border at the end: his world is gone"); run(6.0); ok(s.at == 3 and s.sew, "he cuts the picture")
-	run(1.2, {"thread": true, "thread_p": true}); ok(s.sewn >= 1.0, "hold THREAD: you sew"); 
-	fresh(3); s.quiet = false; var u2 := 0.0; while s.pull != "tell" and u2 < 6.0: step(press({"thread": true})); u2 += T.DT
+	fresh(1); him(p.p.x + 7.0, 6.0, "open"); h.hp = 1.0; run(0.8, hit(), "strike"); run(0.1); ok(s.act.get("k", "") == "third", "and now he cuts the picture itself"); run(7.5); ok(s.at == 2 and s.deep.on and s.act.is_empty() and not p.dead, "into the depth (tests/deep.gd goes on from here)")
+	fresh(4); run(1.2, {"thread": true, "thread_p": true}); ok(s.sewn >= 1.0, "hold THREAD: you sew"); var hh: int
+	fresh(4); s.quiet = false; var u2 := 0.0; while s.pull != "tell" and u2 < 6.0: step(press({"thread": true})); u2 += T.DT
 	hh = p.hearts; run(1.6, {"thread": true}); ok(p.hearts == hh - 1 and got("torn") >= 1, "he pulls and you hold on: it tears")
-	fresh(3); s.quiet = false; u2 = 0.0
+	fresh(4); s.quiet = false; u2 = 0.0
 	while not s.whole_ and u2 < 40.0: step(press({"thread": s.pull == ""})); u2 += T.DT
 	ok(s.whole_ and p.hearts == 4, "let go when he pulls: sewn after %.1f s" % u2); run(0.4); run(1.0, hit(), "free"); ok(s.over and got("free") == 1, "one blow: over"); var far_: float = p.p.x; run(0.3); ok(far_ > 620.0 and p.p.x > 620.0, "and he stays where he struck: %.1f, %.1f" % [far_, p.p.x])
 	# --- whole fights
@@ -89,6 +94,7 @@ func fight(Pilot, late: float, sloppy: int, ease: int, sd: int, trace := false, 
 			if e.type == "hurt": hurts[e.why] = hurts.get(e.why, 0) + 1
 			if e.type in ["strike", "clash", "cut", "knot_hit", "threaded", "stitch", "beat"]: idle = maxf(idle, act); act = 0.0
 			if e.type == "turn": at.append(snappedf(t, 0.1))
+			if trace and e.type == "hurt" and s.at == 3: print("      blade %d at %.0f m, x %.1f" % [s.deep.n, s.deep.run, p.p.x - 1400.0])
 			if trace and e.type in ["turn", "clash", "clash_won", "clash_lost", "knot_hit", "hurt", "die", "toss", "loom", "torn", "whole_", "free", "threaded"]: print("   %6.1f s  x %6.1f y %5.1f  %s %s" % [t, p.p.x, p.p.y, e.type, e.get("why", e.get("k", ""))])
 		if s.at > p.check: p.check = s.at
 		if p.dead and p.dead_t > T.RETRY: deaths += 1; w.again(p.check); p.spawn(w.checks[p.check]); b.hist.clear()
