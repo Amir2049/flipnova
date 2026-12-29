@@ -925,7 +925,8 @@ func _show(real: float, dt: float, f: float) -> void:
 		rival.tick(maxf(dt, 0.0005), w.time, q, hp); rival.position.z = -0.7; _thread_of(yarn2, rival, q, hp, dt, Color(0.55, 1.0, 0.6), null)
 	place.follow(cam.position)
 	marks.streaks = prefs.streaks; marks.tick(dt, real, cam.position, pl, at, tone, beast, boss); _breathe(dt); bits.tick(dt, Vector3(at.x, at.y, 0)); thread.px = cam.position.z * 2.0 * tan(deg_to_rad(18)) / 1080.0 * (1.25 if hud.touch else 1.0); yarn2.px = thread.px
-	if pl.ground and absf(pl.v.x) > 2: step_d += absf(pl.v.x) * dt; if step_d > 1.8: step_d = 0; sfx.play("step", -19, 1.0, 0.1)
+	var on_way: float = absf(pl.v.x) if not (w.sky and w.sky.duel and w.sky.deep.on) else w.sky.deep.speed      # on the third side he runs into the picture, his own x stands still
+	if pl.ground and on_way > 2: step_d += on_way * dt * (1.0 if on_way < 14.0 else 0.72); if step_d > 1.8: step_d = 0; sfx.play("step", -19, 1.0, 0.1)
 	if boss and boss.on and boss.st == "charge" and dt > 0 and randf() < 0.6: bits.sparks(Vector2(boss.x - boss.face * 1.6, boss.y + 0.1), Vector2(-boss.face, 0.5), 2, 9); bits.dust(Vector2(boss.x - boss.face * 2.4, boss.y), 1, 2, 1.2)
 	if mode in ["win", "over"]:
 		if court and mode == "win" and win_t < 0.7 and win_t + real >= 0.7 and not eased: weaver.crown(prefs.crowns, true); sfx.play("glint", -4, 0.9); sfx.play("ui", -6, 1.4)      # his crown, in his size
@@ -935,7 +936,8 @@ func _show(real: float, dt: float, f: float) -> void:
 			if mode == "win": menu.open("skywin" if heaven else "beastwin", false)
 			elif not online() or match_over(): menu.open("result", false)
 	var loud := 0.0 if paused else 0.4 if mode == "title" else 1.0; sfx.far = -14.0 if mode == "title" else 2.8 if heaven else 0.0
-	sfx.level("gale", maxf(clampf((pl.speed() - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + pl.speed() * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else clampf(absf(pl.line_v) / 22.0, 0.1, 1) * 0.30 * loud if pl.line else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6) + 0.35 * smoothstep(0.5, 0.85, pl.ripe())); sfx.level("place", 0.20, real)
+	var gust: float = pl.speed() if not (w.sky and w.sky.duel and w.sky.deep.on) else maxf(pl.speed(), w.sky.deep.speed * (0.5 if w.sky.deep.k == "fly" else 0.8))
+	sfx.level("gale", maxf(clampf((gust - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + gust * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else clampf(absf(pl.line_v) / 22.0, 0.1, 1) * 0.30 * loud if pl.line else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6) + 0.35 * smoothstep(0.5, 0.85, pl.ripe())); sfx.level("place", 0.20, real)
 	# the camera: soft, a little ahead of him, never shaking so much that he cannot be read
 	if mode != "title" and not paused: lead = lerpf(lead, clampf(pl.v.x * 0.24, -5.5, 5.5) + pl.face * 1.3, 1 - exp(-real * 3.2))      # looking ahead goes softer than following: a short step back does not swing the whole town
 	if intro > 0 and not paused and curtain <= 0: _intro(real)

@@ -4,7 +4,7 @@ const RiftPlace := preload("res://view/rift_place.gd"); const PilotD := preload(
 var sheet: CanvasLayer; var near_k := 0.0; var lean_ := 0.0; var pop_t := 9.0; var clash_pop := []; var hum_t := 0.0
 func _init() -> void:
 	KEY = "duel"; INTRO = 10.4; WHY = {"cut": "LEAVE THE RED LINE", "rush": "HIT WHEN THE RING CLOSES", "clash": "ONE HIT FOR EACH RING", "flick": "HIT AS THE RING CLOSES", "torn": "LET GO WHEN HE PULLS", "sea": "STAY ON THE ROOFS"}
-	HINT = {"d_open": ["THE RING IS BLUE: HIT", "%hit: you fly to him", "HIT: you fly to him", "X / square: you fly to him"], "d_cut": ["GET OFF THE RED LINE", "or DASH through it with %dash", "or DASH through it", "or dash through it: R1"], "d_rush": ["HIT WHEN THE RING CLOSES", "%hit once, just as it reaches him", "HIT once, just as it reaches him", "X / square once, just as it reaches him"], "d_fly": ["FLY OUT OF THE RED", "Stick to fly, %dash rolls through", "Stick to fly, DASH rolls through", "Stick to fly, R1 rolls through"], "d_road": ["JUMP THE LOW, GO ROUND THE TALL", "%jump, and %dash goes through", "JUMP, and DASH goes through", "Cross / A, and R1 goes through"], "d_sew": ["HOLD THREAD TO SEW. LET GO WHEN HE PULLS", "Hold %thread", "Hold THREAD", "Hold R2"]}
+	HINT = {"d_open": ["THE RING IS BLUE: HIT", "%hit: you fly to him", "HIT: you fly to him", "X / square: you fly to him"], "d_cut": ["GET OFF THE RED LINE", "or DASH through it with %dash", "or DASH through it", "or dash through it: R1"], "d_rush": ["HIT WHEN THE RING CLOSES", "%hit once, just as it reaches him", "HIT once, just as it reaches him", "X / square once, just as it reaches him"], "d_fly": ["FLY OUT OF THE RED", "Stick to fly, %dash rolls through", "Stick to fly, DASH rolls through", "Stick to fly, R1 rolls through"], "d_road": ["JUMP THE LOW, GO ROUND THE TALL", "%jump over it, %dash goes through it", "JUMP over it, DASH goes through it", "Cross / A, and R1 goes through"], "d_sew": ["HOLD THREAD TO SEW. LET GO WHEN HE PULLS", "Hold %thread", "Hold THREAD", "Hold R2"]}
 func stand_in(pl, dt: float):
 	if s.deep.on: return m.place.deep.turn(m.weaver, pl, dt)
 	m.place.deep.leave(m.weaver); return pl
@@ -87,8 +87,8 @@ func _sheet(cam: Camera3D, real: float) -> void:
 	S_.names.at = lerpf(S_.names.at, 0.72 if cam and m.intro <= 0.0 and s.act.is_empty() and m.pl.p.y > cam.position.y - 1.5 else 0.32, 1.0 if S_.names.t < 0.02 else 0.0); S_.tick(real)      # a name never over him: he is above, it is below
 func _film_open(cam: Camera3D, t: float) -> void:
 	var P = m.place; var p := Vector3(m.pl.p.x, m.pl.p.y, 0); var h := Vector3(s.him.p.x, s.him.p.y, 0)
-	if t < 3.0: var u := t / 3.0; _look(cam, Vector3(44.0 - 14.0 * u, 18.0 - 7.0 * u, 30.0 - 6.0 * u), Vector3(30.0 - 9.0 * u, 10.0 - 2.0 * u, -14.0 + 10.0 * u), 0.05 - 0.05 * u)
-	elif t < 5.1: var u := (t - 3.0) / 2.1; _look(cam, h + Vector3(-3.6 + 1.2 * u, -0.7 + 0.2 * u, 6.0 - 0.8 * u), h + Vector3(0.3, 0.5, 0.0), 0.05)
+	if t < 3.0: var u := t / 3.0; _look(cam, Vector3(44.0 - 14.0 * u, 18.0 - 7.0 * u, 30.0 - 6.0 * u), Vector3(30.0 - 9.0 * u, 16.0 - 8.0 * u, -14.0 + 10.0 * u), 0.05 - 0.05 * u)
+	elif t < 5.1: var u := (t - 3.0) / 2.1; _look(cam, h + Vector3(-3.8 + 1.2 * u, -0.7 + 0.2 * u, 8.2 - 0.9 * u), h + Vector3(0.7, 1.15, 0.0), 0.05)
 	elif t < 7.7: var u := (t - 5.1) / 2.6; _look(cam, Vector3(8.0 + 1.5 * u, 3.0, 25.0 + 3.0 * u), Vector3(17.0, 9.0, -10.0), -0.03)
 	elif t < 9.2: var u := (t - 7.7) / 1.5; _look(cam, p + Vector3(2.9 - 0.5 * u, 0.1, 4.6), p + Vector3(-0.2, 0.45, 0.0), -0.06)
 	else: var u := smoothstep(0.0, 1.0, (t - 9.2) / 1.2); _look(cam, (p + Vector3(-6.0, 1.0, 9.0)).lerp(Vector3(9.5, 4.4, 24.0), u), (p + Vector3(9.0, 4.0, 0)).lerp(Vector3(9.5, 4.4, 0.0), u)); P.show_["go"] = true
@@ -113,10 +113,10 @@ func _scene(cam: Camera3D, p: Vector3, h: Vector3) -> void:
 			elif not s.act.moved: var u := (t - 1.25) / 1.6; _look(cam, a + Vector3(3.0 + 3.0 * u, 8.0 + 2.0 * u, 34.0 + 5.0 * u), a + Vector3(7.0, 8.0 - 3.0 * u, -14.0), -0.05 * u)
 			else: var u := clampf((t - 2.85) / 1.75, 0, 1); _look(cam, p + Vector3(-7.0 + 9.0 * u, 7.0 - 5.0 * u, 13.0 + 10.0 * u), p + Vector3(5.0, -4.0 + 4.0 * u, -4.0), 0.25 * (1.0 - u))
 		"third":      # the picture was flat. He cuts it, and it turns
-			cam.fov = 36.0; if t < 1.5: var u := t / 1.5; _look(cam, h + Vector3(-3.4 + 1.0 * u, -0.9, 6.0 - 1.0 * u), h + Vector3(0.3, 0.7, 0.0), 0.08 - 0.08 * u)
+			cam.fov = 36.0; if t < 1.5: var u := t / 1.5; _look(cam, h + Vector3(-3.6 + 1.0 * u, -0.9, 8.0 - 1.0 * u), h + Vector3(0.5, 1.1, 0.0), 0.08 - 0.08 * u)
 			elif not s.act.moved: var u := (t - 1.5) / 1.1; _look(cam, p + Vector3(1.6, 0.4, 12.5 - 2.5 * u), p + Vector3(1.6, 0.4, 0.0))
 			else:
-				var v := clampf((t - 2.6) / 3.6, 0, 1); var q := smoothstep(0.22, 0.86, v); var ang := PI / 2 * (1.0 - q); var r := lerpf(9.0, 10.0, q); _look(cam, p + Vector3(sin(ang) * r, 0.5 + 1.1 * q, cos(ang) * r), p + Vector3(0, 0.5 * q, -2.0 - 24.0 * q * q), -0.25 * sin(v * PI)); cam.fov = lerpf(40.0, 54.0, q); dfov = cam.fov; dto = Vector3(p.x, p.y + 0.5, -26.0)
+				var v := clampf((t - 2.6) / 3.6, 0, 1); var q := smoothstep(-0.10, 0.74, v); var ang := PI / 2 * (1.0 - q); var r := lerpf(9.0, 10.0, q); _look(cam, p + Vector3(sin(ang) * r, 0.5 + 1.1 * q, cos(ang) * r), p + Vector3(0, 0.5 * q, -2.0 - 24.0 * q * q), -0.25 * sin(v * PI)); cam.fov = lerpf(62.0, 54.0, q); dfov = cam.fov; dto = Vector3(p.x, p.y + 0.5, -26.0)
 		"paper":      # white. Something small on a wide road. Then one looks up
 			var O := Vector3(1400, 60, 0); if not s.act.moved: var u := clampf(t / 2.66, 0, 1); _look(cam, p + Vector3(1.8 - 1.0 * u, 0.6, 7.0 - 1.5 * u), h.lerp(p, 0.4) + Vector3(0, 0.6, -30.0), 0.2 * u); cam.fov = 56.0 + 36.0 * u * u * u
 			else:
@@ -250,7 +250,7 @@ func won() -> void:
 	m.mode = "win"; m.win_t = -7.4; m.final_t = 0.0; end_t = 0.0; m.prefs.duel = maxi(m.prefs.duel, 2); m.prefs.far_duel = 0; m.prefs.duel_chain = maxi(m.prefs.duel_chain, s.best_chain); var b: float = m.best(); m.new_best = m.from == 0 and not m.eased and (b <= 0 or m.clock < b); if m.new_best: m.prefs.times[m._race_of()] = m.clock
 	m.prefs.write()
 func win_words() -> Array: return ["NOTHING IS CUT", "%d IN A ROW   %d CLASHES" % [s.best_chain, s.clashes]]
-var kept_ := []
+var kept_ := []; var pass_ := 0.0; var next_ := 30.0
 func behind(n: int) -> Vector2:
 	n = clampi(n, 0, 7); if kept_.is_empty(): kept_ = [s.at, s.him.p, s.him.st, s.him.hp]
 	var a_: int = [0, 1, 2, 4, 0, 3, 2, 0][n]; var c := Vector2([44, 232, 1000, 620, 18, 1400, 1000, 6][n], 60.0 if a_ in [2, 3] else 8.0); s.at = a_; s.deep.enter(a_); m.place.weave = 1.0; m.cam.position = Vector3(c.x, c.y, 32); if s.deep.on: m.place.deep.tick(0.01, m.cam.position); m.place.deep.show_all(c, a_ == 3)
@@ -259,6 +259,8 @@ func behind(n: int) -> Vector2:
 	return c
 func breathe(dt: float) -> void:
 	_acts(); if dt <= 0: return
+	if s.deep.on and s.deep.k == "fly": pass_ += s.deep.speed * dt
+	if pass_ > next_: pass_ = 0.0; next_ = 26.0 + randf() * 26.0; m.sfx.play("whirl", -14, 0.5 + 0.25 * randf(), 0.1)      # a tower goes by
 	var B = m.bits; var c: Vector3 = m.cam.position
 	if s.at == 0 and randf() < 0.5: B.put("spark", Vector2(c.x + randf() * 56 - 26, c.y + randf() * 26 - 14), Vector2(-1.2, 0.5 + randf()), 2.2, 0.055, [Color("FF5A70"), Color("D8E4FF"), Color("8FE8FF")][randi() % 3], -0.2, 0.1, -3.0 + randf() * 5)
 	elif s.at == 1: B.put("spark", Vector2(c.x + randf() * 60 - 30, c.y - 16), Vector2(0, 38 + randf() * 14), 0.9, 0.05, Color("D8E4FF"), 0, 0.0, -4.0 + randf() * 6)

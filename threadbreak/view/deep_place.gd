@@ -77,16 +77,17 @@ func cut(n: int, d: Vector2) -> void:
 	L.sort_custom(func(a, b): return a[0] < b[0]); for i in mini(n, L.size()): var q = L[i * 2 % L.size()][1]; q.t = -0.03 * i; q.n = Vector2.UP.rotated(clampf(d.angle_to(Vector2.RIGHT) * 0.3, -0.5, 0.5)); q.off = q.n.y * P.kitm["tower%d" % q.k].get_aabb().size.y * 0.72; if q.t >= 0.0: q.t = 0.001
 func _towers(dt: float) -> void:
 	var n := {}; for k in mm: n[k] = 0
-	var go := fposmod(run_ * (1.0 if not ink else 1.6), LEN); var first := 0; while first < tall.size() and tall[first].z < go: first += 1
+	var back_ := 16.0 if s.act.get("k", "") != "third" else 80.0      # while it turns one sees along it: towers behind him too
+	var go := fposmod(run_ * (1.0 if not ink else 1.6) - back_ + 16.0, LEN); var first := 0; while first < tall.size() and tall[first].z < go: first += 1
 	for i_ in tall.size():
-		var q = tall[(first + i_) % tall.size()]; var z := 16.0 - fposmod(q.z - go, LEN); var h: float = P.kitm["tower%d" % q.k].get_aabb().size.y * q.s; var b: Basis; var p: Vector3
+		var q = tall[(first + i_) % tall.size()]; var z := back_ - fposmod(q.z - go, LEN); var h: float = P.kitm["tower%d" % q.k].get_aabb().size.y * q.s; var b: Basis; var p: Vector3
 		if ink: if absf(q.x) < 20.0 or z < -190.0: continue
 		if ink: b = Basis(Vector3.BACK, q.tilt * 0.6).scaled(Vector3.ONE * q.s * 1.25); p = Vector3(q.x, q.top - h * 1.25, z)
 		else: var c := Vector2(cos(q.a), sin(q.a)); var r: float = Vector2(c.x * (15.5 + q.gap), c.y * (11.5 + q.gap * 0.8)).length() + h; p = Vector3(c.x * r, c.y * r, z); b = Basis(Vector3.BACK, q.a + PI / 2 + q.tilt).scaled(Vector3.ONE * q.s)
 		var w_: int = q.k if q.t > 0.0 else q.k + (6 if z > -70.0 else 12); var m: MultiMesh = mm[w_]; if n[w_] >= 88: continue
 		if q.t < 0.0 and q.t > -0.9: q.t = minf(q.t + dt, 0.001) if q.t + dt >= 0.0 else q.t + dt
 		if q.t <= 0.0: m.set_instance_transform(n[w_], Transform3D(b, p)); n[w_] += 1; continue
-		q.t += dt; if q.t > 3.2 or z > 14.0: q.t = -1.0
+		q.t += dt; if q.t > 3.2 or z > back_ - 2.0: q.t = -1.0
 		var hot := maxf(0.12, 1.6 * exp(-q.t * 0.8)); m.set_instance_transform(n[q.k], Transform3D(b, p)); m.set_instance_custom_data(n[q.k], Color(-q.n.x, -q.n.y, -q.off, hot)); n[q.k] += 1; var u: float = q.t; var in_: Vector3 = b.y.normalized(); m.set_instance_transform(n[q.k], Transform3D(Basis(Vector3.BACK, 0.5 * u * signf(q.tilt)) * b, p + in_ * (1.0 + 5.0 * u) + b.x.normalized() * 3.0 * u)); m.set_instance_custom_data(n[q.k], Color(q.n.x, q.n.y, q.off, hot)); n[q.k] += 1
 	for k in mm: mm[k].visible_instance_count = n[k]
 ## a band across his way: middle c, along d, half as wide as w, at depth z
