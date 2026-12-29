@@ -99,6 +99,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	prev = p; w.me = self
 	if dead: dead_t += dt; return
 	if lift_t > 0: _lift(dt); return
+	if w.sky and w.sky.takes(self, i, dt): return
 	if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: p += ground_s.d      # what he stands on takes him along
 	safe = maxf(0, safe - dt); stun = maxf(0, stun - dt); dash_cd = maxf(0, dash_cd - dt); drop_t = maxf(0, drop_t - dt)
 	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); dbuf = 0.10 if i.dash_p else maxf(0, dbuf - dt); _hands(i, dt)
