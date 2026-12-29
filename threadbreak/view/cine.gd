@@ -26,7 +26,7 @@ func _process(dt: float) -> void:
 	var still: bool = m.paused; if still: return
 	clock += dt; rest = maxf(0.0, rest - dt); star = maxf(0.0, star - dt); var pl = m.pl; var v: Vector2 = pl.v; var fast: float = smoothstep(17.0, 30.0, v.length()) if m.prefs.streaks and m.mode == "play" else 0.0; speed = move_toward(speed, fast, dt * (6.0 if fast > speed else 3.5))
 	var at := Vector3(pl.p.x, pl.p.y, 0); if cam.is_position_behind(at): return
-	var box := get_viewport().get_visible_rect().size; sheet.set_shader_parameter("me", cam.unproject_position(at) / box); sheet.set_shader_parameter("me_far", cam.position.z); sheet.set_shader_parameter("speed", speed); sheet.set_shader_parameter("at", clock); sheet.set_shader_parameter("hit", star / STAR)
+	var box := get_viewport().get_visible_rect().size; sheet.set_shader_parameter("me", cam.unproject_position(at) / box); sheet.set_shader_parameter("me_far", cam.position.z); sheet.set_shader_parameter("speed", speed * (0.4 if m.heaven else 1.0)); sheet.set_shader_parameter("at", clock); sheet.set_shader_parameter("hit", star / STAR)
 	if v.length() > 6.0: sheet.set_shader_parameter("run", Vector2(v.x, -v.y).normalized())
 	if star > 0: sheet.set_shader_parameter("blow", cam.unproject_position(Vector3(where.x, where.y, 0)) / box)
 	for s in strokes:

@@ -140,7 +140,7 @@ func _fight(s: Vector2, u: float, _cy: Color) -> void:
 		if side != 0: var hot: bool = m.boss.st in ["tell_charge", "charge"]; var a2 := 0.55 + 0.45 * sin(Time.get_ticks_msec() * (0.03 if hot else 0.008)); var c2 := Vector2((s.x if side > 0 else 0.0) - side * 34 * u, clampf(q.y, 120 * u, s.y - 330 * u)); draw_colored_polygon(PackedVector2Array([c2 + Vector2(side * 24, 0) * u, c2 + Vector2(-side * 14, -26) * u, c2 + Vector2(-side * 14, 26) * u]), Color(1, 0.3, 0.12, a2 if hot else a2 * 0.6))
 	if skin: skin.time(s, u, clock(m.clock))
 	else: _text(raj, Vector2(s.x - 196 * u - inset.y, 57 * u), clock(m.clock), 26 * u, Color(0.95, 0.92, 0.87, 0.9), false)
-	if m.mode == "win" and m.menu.screen in ["", "beastwin", "result"]: _win(s, u)      # another page on top: the words of this one go
+	if m.mode == "win" and m.menu.screen in ["", "beastwin", "skywin", "result"]: _win(s, u)      # another page on top: the words of this one go
 ## there is no life bar: there are three ropes, one over each hand and one over the crown. What is left of each is as long as it is thick
 var rope_was := [1.0, 1.0, 1.0]
 func _ropes(s: Vector2, u: float) -> void:
@@ -194,10 +194,24 @@ func linked(n: int, steps: Array) -> void: if n >= 3: link_t = 0.0; link_s = "  
 func _linked(s: Vector2, u: float) -> void:
 	link_t += 0.0167; if link_t > 2.6 or m.menu.screen != "": return
 	var a := minf(1, (2.6 - link_t) * 2.5); _text(raj, Vector2(s.x / 2, (232 if m.hint != "" else 124) * u), link_s, 24 * u, Color(1.0, 0.83, 0.36, a))
+## THE STOLEN SKY tells its story in three lines (view/heaven.gd)
+var tale_s := ""; var tale_t := 99.0; var tale_n := 3.0
+func tale(t: String, n := 3.0) -> void: tale_s = t; tale_t = 0.0 if t != "" else 99.0; tale_n = n
+func _tale(s: Vector2, u: float) -> void:
+	tale_t += 0.0167; if tale_t > tale_n or tale_s == "": return
+	var a := minf(minf(1.0, tale_t * 3.0), (tale_n - tale_t) * 3.0); var z := 62.0 * u; var w := bebas.get_string_size(tale_s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z)).x; if w > s.x * 0.86: z *= s.x * 0.86 / w; w = s.x * 0.86
+	var y := s.y * 0.80; _text(bebas, Vector2(s.x / 2, y), tale_s, z, Color(1.0, 0.95, 0.82, a)); var k := smoothstep(0.0, 0.8, tale_t) * w * 0.5; draw_line(Vector2(s.x / 2 - k, y + 20 * u), Vector2(s.x / 2 + k, y + 20 * u), Color(1.0, 0.78, 0.29, a), 3 * u, true)
+## the storm that eats the sky: how near it is
+func _storm(s: Vector2, u: float) -> void:
+	var k = m.w.sky; if not k.storm.on or m.pl.dead: return
+	var g: float = k.gap(m.pl); if on_screen(Vector3(k.storm.x, m.pl.p.y, 0)).x > 8 * u: return
+	var hot := smoothstep(30.0, 8.0, g); var c := Vector2(56 * u + inset.x, s.y * 0.42); var n := sin(Time.get_ticks_msec() * (0.006 + 0.012 * hot)) * 6 * u; var P := PackedVector2Array([Vector2(44, -26), Vector2(-18, -26), Vector2(-46, 0), Vector2(-18, 26), Vector2(44, 26)]); for i in P.size(): P[i] = c + P[i] * u + Vector2(n, 0)
+	draw_colored_polygon(P, Color("2A1060").lerp(Color("8A1040"), hot)); P.append(P[0]); draw_polyline(P, Color("FF5AA0"), 4 * u, true); _text(raj, c + Vector2(4 * u + n, 9 * u), "%d m" % maxi(0, int(g)), 25 * u, Color.WHITE)
 ## the first look: two dark bands, nothing else over the picture
 func _film(s: Vector2, u: float) -> void:
 	var h := 62 * u; for y in [0.0, s.y - h]: draw_rect(Rect2(0, y, s.x, h), Color(0.01, 0.02, 0.03))
-	if word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.30), word, 78 * u, Color(word_c.r, word_c.g, word_c.b, a))
+	if m.heaven: _tale(s, u)
+	elif word_t < 1.5: var a := minf(1, (1.5 - word_t) * 3); _text(bebas, Vector2(s.x / 2, s.y * 0.30), word, 78 * u, Color(word_c.r, word_c.g, word_c.b, a))
 	_text(raj, Vector2(s.x - 150 * u - inset.y, s.y - 22 * u), "TAP TO SKIP" if touch else "ANY KEY: SKIP", 20 * u, Color(1, 1, 1, 0.45))
 ## a bar comes from the right: where it will sweep, before it is in the picture
 func _bar(s: Vector2, u: float) -> void:
@@ -216,8 +230,9 @@ var rope_k := 0.0; var rope_i := -1; var sign_k := 0.0; var sign_was := {}
 func rope(i: int) -> void: rope_k = 1.0; rope_i = i
 const PADS := {"move": "L", "jump": "A", "thread": "R2", "dash": "B", "hit": "X"}
 func _goal(s: Vector2, u: float) -> void:
-	rope_k = maxf(0.0, rope_k - 0.02); var g = m.guide; if skin == null or m.mode != "play" or m.intro > 0 or m.menu.screen != "" or m.kind == "race" or m.w.stays.list.is_empty(): return
-	if not m.boss.on: skin.cords(s, u * (1.3 if touch else 1.0))
+	rope_k = maxf(0.0, rope_k - 0.02); var g = m.guide; if skin == null or m.mode != "play" or m.intro > 0 or m.menu.screen != "" or m.kind == "race" or m.w.stays.list.is_empty() and not m.heaven: return
+	if m.heaven: skin.stars(s, u * (1.2 if touch else 1.0)); _storm(s, u)
+	elif not m.boss.on: skin.cords(s, u * (1.3 if touch else 1.0))
 	if not g.far.is_empty() and not m.pl.dead:
 		var q := on_screen(Vector3(g.far.at.x, g.far.at.y, 0)); if q.x > s.x - 24 * u or q.x < 24 * u: skin.arrow(s, u, 1.0 if q.x > s.x / 2 else -1.0, absf(g.far.m))
 	if not g.sign.is_empty(): sign_was = g.sign
@@ -227,7 +242,7 @@ func _say(s: Vector2, u: float, cy: Color) -> void:
 	_goal(s, u)
 	if word_t < 1.5 and not (word == "IT IS DOWN" and m.hint in ["last", "fall"]): var a := minf(1, (1.5 - word_t) * 3); var z: float = ((66 if m.boss and m.boss.on else 84) + 60 * maxf(0, 0.12 - word_t) / 0.12) * u; _word(s, z, a, u)
 	hint_k = 0.0 if last_k > 0.01 else move_toward(hint_k, 1.0 if m.hint != "" else 0.0, 0.06); if m.hint != "": hint = m.hint
-	if hint_k > 0.01 and hint != "last" and m.menu.screen == "" and (m.HINT.has(hint) or m.court and m.court.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
+	if hint_k > 0.01 and hint != "last" and m.menu.screen == "" and (m.HINT.has(hint) or m.heaven and m.heaven.HINT.has(hint) or m.court and m.court.HINT.has(hint) or hint.begins_with("lost_")):      # what to do stands at the bottom, in front of the steel under the floor; in the fight above it, he is on that floor
 		var t: Array = m.hint_of(hint); var big := 1.25 if touch else 1.0; var y := s.y * 0.895 - (10 * u if touch else 0.0) if m.court or not (m.boss and m.boss.on) else 128 * u; var how: String = t[2] if touch else t[3] if m.pad else keyed(t[1]); if m.court and m.boss.on and not skin: _plate(s, y, big, u, t[0], how)
 		if skin: skin.hint(s, y, big, u, hint_k, t[0], how)
 		else: _text(bebas, Vector2(s.x / 2, y), t[0], 38 * big * u, Color(0.95, 0.92, 0.87, hint_k)); _text(raj, Vector2(s.x / 2, y + 32 * big * u), how, 24 * big * u, Color(cy.r, cy.g, cy.b, hint_k))
@@ -282,11 +297,17 @@ func _result(s: Vector2, u: float) -> void:
 	if m.online() and not over: _text(raj, Vector2(s.x / 2, s.y * 0.80), "NEXT RACE IN %d" % maxi(1, ceili(4 - m.next_t)), 30 * u, Color(0.6, 0.93, 1.0, k))
 	if m.online() and over and m.his and not m.asked: _text(raj, Vector2(s.x / 2, s.y * 0.72), "YOUR FRIEND WANTS ANOTHER ONE", 28 * u, HE)
 func _win(s: Vector2, u: float) -> void:
+	if m.heaven: _sky_win(s, u); return
 	var k := clampf(m.win_t * 2, 0, 1); var d := Color(0.040, 0.022, 0.075, 0.82 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.58      # what lies there is the trophy: nothing is written over it
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); _text(bebas, Vector2(s.x / 2, s.y * (0.145 if m.court else 0.20)), "THREADBREAK" if m.court else "THE BEAST IS DOWN", 100 * u, Color(1, 0.8, 0.4, k)); _text(bebas, Vector2(s.x / 2 - 40 * u, s.y * (0.255 if m.court else 0.325)), clock(m.clock), 74 * u, Color(1, 1, 1, k))
 	if m.court: _knotted(s, u, k)
 	else: _text(raj, Vector2(s.x / 2, s.y * 0.39), ("PRACTICE: NOT COUNTED" if m.eased else "NEW BEST" if m.new_best else "BEST  " + clock(m.best())) + "     FALLS  %d     BEST FLOW  x%d     MOVES  %d OF %d" % [m.pl.deaths, m.chain, m.moves_used(), m.K.NAME.size()], 26 * u, Color(0.6, 0.93, 1.0, k))
 	_text(bebas, Vector2(s.x / 2 + 190 * u, s.y * (0.255 if m.court else 0.325)), m.rank(), 92 * u, Color(1, 0.83, 0.36, k))
+func _sky_win(s: Vector2, u: float) -> void:
+	var k := clampf(m.win_t * 1.4, 0, 1); if k <= 0: return
+	var d := Color(0.05, 0.03, 0.22, 0.66 * k); var n := Color(d.r, d.g, d.b, 0); var h := s.y * 0.60; draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(s.x, 0), Vector2(s.x, h), Vector2(0, h)]), PackedColorArray([d, d, n, n])); var lit: int = m.w.sky.lit(); var all: int = m.w.sky.stars.size()
+	_text(bebas, Vector2(s.x / 2, s.y * 0.20), "THE SKY IS FREE", 112 * u, Color(1, 0.86, 0.46, k)); _text(bebas, Vector2(s.x / 2, s.y * 0.315), "%d OF %d STARS" % [int(lit * clampf(m.win_t - 0.4, 0, 1)), all] if lit < all else "ALL THE STARS SHINE", 62 * u, Color(1, 1, 1, k))
+	var b: float = m.best(); _text(raj, Vector2(s.x / 2, s.y * 0.385), clock(m.clock) + ("     NEW BEST" if m.new_best else "     BEST  " + clock(b) if b > 0 else "") + ("     FALLS  %d" % m.pl.deaths if m.pl.deaths else ""), 32 * u, Color(0.70, 0.95, 1.0, k))
 ## three knots to earn in one fight: what is there shines, what is not says what it wants
 func _knotted(s: Vector2, u: float, k: float) -> void:
 	_text(raj, Vector2(s.x / 2, s.y * 0.302), "PRACTICE: NOT COUNTED" if m.eased else ("NEW BEST" if m.new_best else "BEST  " + clock(m.best()) if m.best() > 0 else "") + ("     FALLS  %d" % m.pl.deaths if m.pl.deaths else ""), 25 * u, Color(0.6, 0.93, 1.0, k)); var w := 250 * u; var had: int = int(m.prefs.knots.get(str(m.boss.grade), 0))

@@ -16,12 +16,15 @@ func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -
 	super(main, s, c, grain, ink); place = main.place; w = main.w; rng.seed = 77; mat = paint(grain); town = paint(grain); town.shader = TOWN; air = ShaderMaterial.new(); air.shader = AIR; air.set_shader_parameter("grain", grain); air.set_shader_parameter("smoke", Color("7F93A0")); air.set_shader_parameter("warm", Color("FFE6B8")); air.set_shader_parameter("steam", Color("F2F4EC")); air.render_priority = -40
 	beam = ShaderMaterial.new(); beam.shader = BEAM; beam.set_shader_parameter("grain", grain); beam.set_shader_parameter("tint", Color("FFD99A")); beam.render_priority = -39
 	var src := MODEL.instantiate(); for n in src.find_children("*", "MeshInstance3D", true, false): kit[String(n.name)] = n.mesh
-	src.free(); if not w.j: return
-	_town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
-	_hall(); _doors(); _done(); _lines(); if not w.stays.list.is_empty(): ropes = Stays.new(); add_child(ropes); ropes.setup(main, self)
+	src.free(); if not w.j and not w.sky: return
+	if w.j: _built()
+	_lines(); if not w.stays.list.is_empty(): ropes = Stays.new(); add_child(ropes); ropes.setup(main, self)
 	sheet.set_shader_parameter("strokes", STROKES); word = Label3D.new(); word.font = load("res://fonts/sancreek-latin-400-normal.woff2"); word.font_size = 150; word.pixel_size = 0.022; word.outline_size = 44; word.modulate = Color("FFE2A0"); word.outline_modulate = Color("7A1420"); word.no_depth_test = true; word.render_priority = 6; word.outline_render_priority = 5; word.visible = false; add_child(word)
 	halo = MeshInstance3D.new(); var hq := QuadMesh.new(); hq.size = Vector2(6.4, 6.4); halo.mesh = hq; var hm := ShaderMaterial.new(); hm.shader = HALO; hm.set_shader_parameter("strokes", STROKES); hm.render_priority = -20; halo.material_override = hm; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(halo)
 	fx = Fx.new(); add_child(fx); fx.setup(main, mat, grain, ink); tier(main.level); main.weaver.cloth.visible = false; if main.hud: var skin := Stage_.new(); skin.setup(main.hud); main.hud.dress(skin)
+func _built() -> void:
+	_town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
+	_hall(); _doors(); _done()
 ## a mesh whose tangents say where outwards is, the same for all faces that meet in a point: a line that is grown from it has no gaps
 static var closed_ := {}
 static func closed(me: Mesh) -> Mesh:
@@ -54,6 +57,7 @@ func _lines() -> void:
 var opened := 0.0; var light = null; var sky: ShaderMaterial
 func shine(sky_m: ShaderMaterial) -> void: sky = sky_m; light = Light.new(); light.setup(place, sky_m); _light(9.0)
 func _light(dt: float) -> void:
+	if w.sky: var h: Vector2 = m.pl.p; light.tick(dt, m.pl.p.x if m.mode != "title" else 8.0, 0, false, Vector4(0, 0, 9, 0), Vector4(h.x, h.y + 0.4, 5.0, 0.35)); return
 	var b = m.boss; var cut := 0; var won := false; var x: float = cam.position.x; var at := Vector4(w.ARENA.get_center().x, w.ARENA.position.y + 11.0, 11.5, 1.0)
 	if m.court and b: for l in b.limbs: cut += int(l.cut)
 	if m.court and b: at.x = m.beast.chest.position.x if b.st != "sleep" else b.cx; won = b.st in ["die", "dead"] or cut >= 3

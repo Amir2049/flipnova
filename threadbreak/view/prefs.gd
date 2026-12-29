@@ -10,13 +10,14 @@ var holds := true; var zooms := true; var streaks := true; var drag := false; va
 var ease := -1      # 0 CALM, 1 FAIR, 2 FIERCE; -1: nobody has asked him yet
 var map := 2      # which way this file knows
 var cords := 0      # which of his ropes on the way are cut (bits, sim/stays.gd): GO ON and TO THE KING find them so
+var far_sky := 0; var sky := 0; var sky_lit := 0      # THE STOLEN SKY: how far, 2 = she is free, most stars lit
 var crowns := 0; var grade := 0; var times := {}; var knots := {}
 func read() -> void:
 	var c := ConfigFile.new(); if c.load(FILE) != OK: return
 	sound = clampi(_n(c, "sound", 8), 0, 10); air = clampi(_n(c, "air", 6), 0, 10); shake = clampi(_n(c, "shake", 8), 0, 10); flash = bool(c.get_value("s", "flash", true)); buzz = bool(c.get_value("s", "buzz", true)); full = bool(c.get_value("s", "full", false)); var l = c.get_value("s", "level", "normal"); level = l if l in ["easy", "normal", "hard"] else "normal"; lesson = bool(c.get_value("s", "lesson", false)); best = maxf(0, float(c.get_value("s", "best", 0.0)))
 	tap = bool(c.get_value("s", "tap", false)); stick = clampi(_n(c, "stick", 1), 0, 2); look = clampi(_n(c, "look", 0), 0, 4); far = clampi(_n(c, "far", 0), 0, 21); if _n(c, "map", 1) < 2 and far >= 14: far += 6      # 3.3: six places more before the king
 	far = mini(far, 21); for q in ["best", "best_b"]: var v = c.get_value("s", q, 0.0); if v is float or v is int: set(q, maxf(0.0, float(v)))
-	ease = clampi(_n(c, "ease", -1), -1, 2); cords = clampi(_n(c, "cords", 0), 0, 127); crowns = clampi(_n(c, "crowns", 0), 0, 3); grade = clampi(_n(c, "grade", 0), 0, mini(2, crowns))
+	far_sky = clampi(_n(c, "far_sky", 0), 0, 7); sky = clampi(_n(c, "sky", 0), 0, 2); sky_lit = clampi(_n(c, "sky_lit", 0), 0, 28); ease = clampi(_n(c, "ease", -1), -1, 2); cords = clampi(_n(c, "cords", 0), 0, 127); crowns = clampi(_n(c, "crowns", 0), 0, 3); grade = clampi(_n(c, "grade", 0), 0, mini(2, crowns))
 	for k in ["holds", "zooms", "streaks", "drag"]: set(k, bool(c.get_value("s", k, get(k))))
 	var sp = c.get_value("s", "spots", {}); if sp is Dictionary: for k in sp: if sp[k] is Vector2 and k is String: spots[k] = sp[k]
 	for k in ["known", "wins", "times", "knots"]: var d = c.get_value("s", k, {}); if d is Dictionary: set(k, d)
@@ -26,7 +27,7 @@ func _n(c: ConfigFile, k: String, or_: int) -> int: var v = c.get_value("s", k, 
 func reach(k: int, cut := 0) -> void: if k > far: far = k; cords = cut; write()
 func write() -> void:
 	if off: return      # pictures and tests leave nothing behind
-	var c := ConfigFile.new(); for k in ["sound", "air", "shake", "flash", "full", "level", "lesson", "known", "keys", "wins", "best", "best_b", "look", "tap", "stick", "far", "buzz", "crowns", "grade", "ease", "times", "knots", "map", "holds", "zooms", "streaks", "drag", "spots", "cords"]: c.set_value("s", k, get(k))
+	var c := ConfigFile.new(); for k in ["sound", "air", "shake", "flash", "full", "level", "lesson", "known", "keys", "wins", "best", "best_b", "look", "tap", "stick", "far", "buzz", "crowns", "grade", "ease", "times", "knots", "map", "holds", "zooms", "streaks", "drag", "spots", "cords", "far_sky", "sky", "sky_lit"]: c.set_value("s", k, get(k))
 	broken = c.save(FILE) != OK
 ## the key was pressed: which button is it?
 func button(code: int) -> String:

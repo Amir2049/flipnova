@@ -149,6 +149,16 @@ func _cords(s: Vector2, u: float) -> void:
 	var ic := Vector2(x + step * 6 + gap * 0.5, y + l * 0.5); piece(PackedVector2Array([ic + Vector2(-10, 8) * u, ic + Vector2(-12, -7) * u, ic + Vector2(-5, 0) * u, ic + Vector2(0, -11) * u, ic + Vector2(5, 0) * u, ic + Vector2(12, -7) * u, ic + Vector2(10, 8) * u]), Color("E0333A"), GOLD, 1.5 * u)
 	for i in 3: _strand(x + step * 6 + gap + i * step, y, l, u, h.m.boss.limbs[i].cut, Color("B98A4C"), 0.0)
 	if h.m.clock < 9.0: ink(small, Vector2(s.x / 2, 94 * u) + Vector2(1.5, 2) * u, "CUT HIS ROPES", 28 * u, Color("1C141C")); ink(small, Vector2(s.x / 2, 94 * u), "CUT HIS ROPES", 28 * u, PALE)
+## THE STOLEN SKY: five constellations on a strip of night. What he has lit shines, a whole one is sewn together
+const SHAPES := [[Vector2(-1, 0.6), Vector2(-0.55, -0.1), Vector2(-0.1, 0.25), Vector2(0.4, -0.5), Vector2(0.95, -0.2)], [Vector2(-1, -0.3), Vector2(-0.6, 0.5), Vector2(0, 0.65), Vector2(0.6, 0.45), Vector2(1, -0.35), Vector2(0.1, -0.6)], [Vector2(-1, 0.5), Vector2(-0.8, -0.5), Vector2(-0.3, 0.1), Vector2(0.1, -0.65), Vector2(0.5, 0.1), Vector2(0.95, -0.45)], [Vector2(-1, -0.1), Vector2(-0.5, -0.5), Vector2(0.1, -0.35), Vector2(0.55, 0.1), Vector2(0.95, 0.55), Vector2(0.95, -0.4)], [Vector2(0, 0.7), Vector2(-0.85, -0.1), Vector2(-0.45, -0.6), Vector2(0.45, -0.6), Vector2(0.85, -0.1)]]
+func stars(s: Vector2, u: float) -> void: var k = h.m.w.sky; put(_stars, [s, u], [k.stars.map(func(q): return q.lit), k.cuts(), h.m.clock < 8.0])
+func _stars(s: Vector2, u: float) -> void:
+	var k = h.m.w.sky; var step := 74 * u; var x0 := s.x / 2 - step * 2.0; var y := 42 * u; var r := Rect2(x0 - 46 * u, 10 * u, step * 4 + 92 * u, 64 * u); to.draw_colored_polygon(_cut(r, 14 * u, Vector2(0, 4) * u), Color(0.02, 0.02, 0.12, 0.4)); var P := _cut(r, 14 * u, Vector2.ZERO); to.draw_colored_polygon(P, Color("1B1A6A", 0.88)); P.append(P[0]); to.draw_polyline(P, Color("FFC64A"), 3 * u, true)
+	for g in 5:
+		var L: Array = k.stars.filter(func(q): return q.g == g); var c := Vector2(x0 + g * step, y); var S: Array = SHAPES[g]; var full: bool = k.whole[g]; var Q := []; for i in L.size(): var v: Vector2 = S[i % S.size()]; Q.append(c + Vector2(v.x * 27, v.y * 20) * u)
+		for i in Q.size() - 1: to.draw_line(Q[i], Q[i + 1], Color("FFC64A") if L[i].lit and L[i + 1].lit else Color(0.62, 0.66, 1.0, 0.22), (3.0 if full else 1.8) * u, true)
+		for i in Q.size(): var on: bool = L[i].lit; to.draw_circle(Q[i], (6.0 if on else 3.6) * u, Color("FFF3D0") if on else Color(0.62, 0.68, 1.0, 0.65)); if on: to.draw_arc(Q[i], 7.0 * u, 0, TAU, 14, Color("FFB030"), 2 * u, true)
+	if h.m.clock < 8.0: ink(small, Vector2(s.x / 2, 100 * u) + Vector2(1.5, 2) * u, "LIGHT THE STARS", 28 * u, Color("14124A")); ink(small, Vector2(s.x / 2, 100 * u), "LIGHT THE STARS", 28 * u, PALE)
 ## where the next one is
 func arrow(s: Vector2, u: float, side: float, far: float) -> void:
 	var c := Vector2(s.x - (62 * u + h.inset.y) if side > 0 else 62 * u + h.inset.x, s.y * 0.36); var n := sin(Time.get_ticks_msec() * 0.006) * 5 * u * side; var r := Rect2(c - Vector2(46, 26) * u, Vector2(92, 52) * u)

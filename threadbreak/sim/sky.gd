@@ -79,6 +79,8 @@ func again(k: int) -> void:
 	for c in comets: _home(c)
 	for q in knots: q.cut = false; q.hp = N.knot; q.t = 9.0
 	over = false; end_t = 0.0
+	if k == 0: for q in stars: q.lit = false; q.an.on = not q.cage
+	if k == 0: whole.fill(false)
 func _new_whale() -> Whale: var o := Whale.new(); o.parts = whale.parts; return o
 func _home(c: Comet) -> void: c.u = 0.0; c.st = "wait"; c.t = 0.0; c.an.p = c.a; c.an.v = Vector2.ZERO; c.an.on = true; c.an.cool = 0.0
 func lit() -> int: return stars.filter(func(s): return s.lit).size()

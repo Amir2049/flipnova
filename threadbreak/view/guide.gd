@@ -15,6 +15,7 @@ func knows(k: String) -> int: return m.prefs.known.get(k, 0)
 ## once a step, after m.hint has been chosen. Takes the hint away when it can be shown on the thing
 func look(dt: float) -> void:
 	sign = {}; far = {}; var pl = m.pl; var w = m.w; var fight: bool = m.boss.on; if m.intro > 0 and m.hint in SAY: m.hint = ""
+	if m.heaven: calm = 1.0; if m.mode == "play" and not pl.dead and m.intro <= 0: sign = m.heaven.look()
 	if m.mode != "play" or pl.dead or m.intro > 0 or w.j == null or w.stays.list.is_empty(): calm = 1.0; return
 	var s = w.stays.next(pl.p.x) if not fight else null; if s: far = {"at": Vector2(s.x, maxf(s.y0 + 2.6, minf(pl.p.y, s.y0 + 12.0))), "m": s.x - pl.p.x, "s": s}
 	var first: String = m.hint; var danger: bool = first.begins_with("lost_") or first in ["low", "high", "hand", "press", "easier"]; var swing: Dictionary = {} if fight else _swing(dt)

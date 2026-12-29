@@ -34,6 +34,7 @@ const Art := preload("res://view/art.gd"); var art = null      # a drawn look, t
 var RACE := false
 ## THE STAMPEDE, the boss until 2.1, is set aside at the owner's wish (2026-12-27): --stampede, ?stampede=1. Code and tests stay
 var STAMPEDE := false; var court = null
+const Heaven := preload("res://view/heaven.gd"); var heaven = null      # 6.0: THE STOLEN SKY, a chapter of its own (sim/sky.gd, view/heaven.gd)
 const LOOKS := ["AUTO", "LOW", "MEDIUM", "HIGH", "ULTRA"]      # what the picture costs; AUTO follows the device
 var bar_was := ""; var walk_j := false; var intro := 0.0; var lead := 0.0; var back_t := 0.0; var clack_t := 0.0; var watch; var lost := ""; var from := 0; var mag := 1.0; var final_t := 0.0; var fling_t := 0.0; var drip_t := 0.0; var steam_t := 0.0; var skid := 0.0; var frame_ms := []; var perf_ev := []; var perf := 0; var perf_at := 0
 const Ghosts := preload("res://view/ghosts.gd"); const Hero := preload("res://view/hero.gd"); const Living := preload("res://view/living.gd")
@@ -73,7 +74,8 @@ func _ready() -> void:
 	if OS.has_feature("web"): web = str(JavaScriptBridge.eval("(new URLSearchParams(location.search).get('room')||'')+','+(new URLSearchParams(location.search).get('net')||'')", true)); if only_net == "": only_net = web.get_slice(",", 1)
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('bot')||''", true)) != "": test_bot = true
 	if _arg("--soak=", "") != "": soak_ = RandomNumberGenerator.new(); soak_.seed = int(_arg("--soak=", "1"))
-	if auto and args.has("--boss"): stage_beast(); from = int(_arg("--from=", str(w.hall()))); begin_beast()
+	if auto and args.has("--sky"): stage_sky(); from = int(_arg("--from=", "0")); begin_sky()
+	elif auto and args.has("--boss"): stage_beast(); from = int(_arg("--from=", str(w.hall()))); begin_beast()
 	elif auto and args.has("--way"): stage_beast(); from = int(_arg("--from=", "0")); begin_beast()
 	elif auto: stage_race(int(_arg("--track=", "-1")), _arg("--level=", "normal"), false); mode = "play"
 	else: attract()
@@ -102,7 +104,7 @@ func _clear() -> void:
 	if works: works.queue_free(); works = null
 	if marks: marks.queue_free(); marks = null
 	if art: art.undo(); art.free(); art = null
-	place = null; boss = null; pilot = null; race = null; demo = null; stop = 0; slow = 1.0; acc = 0; trauma = 0; chain = 0; clock = 0; hint = ""; pressed.clear(); hud.fresh(); arena_k = 0; paused = false; bits.P.clear()
+	heaven = null; place = null; boss = null; pilot = null; race = null; demo = null; stop = 0; slow = 1.0; acc = 0; trauma = 0; chain = 0; clock = 0; hint = ""; pressed.clear(); hud.fresh(); arena_k = 0; paused = false; bits.P.clear()
 func stage_beast() -> void:
 	_clear(); kind = "beast";  w = World.new(); w.king = not STAMPEDE; w.build(); pl = Player.new(); pl.w = w; for q in _arg("--off=", "").split(",", false): w.off[q] = true
 	boss = Boss.new() if STAMPEDE else King.new(); boss.setup(w, pl, 7); pilot = Pilot.new() if STAMPEDE else KingPilot.new(); court = null
@@ -114,6 +116,19 @@ func stage_beast() -> void:
 	var dress_: String = _arg("--art=", "iron" if STAMPEDE else wear); weaver.root.scale = Vector3.ONE * (1.12 if dress_ == "iron" else 1.36) if weaver is Weaver else Vector3.ONE * (1.34 if dress_ == "iron" else 1.48)
 	if dress_ != "iron": art = Art.new(); add_child(art); art.setup(dress_, place, cam, w)
 	_ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
+func stage_sky() -> void:
+	_clear(); kind = "sky"; court = null; w = World.new(); w.build_sky(); pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = Heaven.new()
+	place = Heaven.Place_.new(); add_child(place); place.build(w); _marks(); place.marks = marks; _soft(); rival.visible = false; yarn2.visible = false; weaver.root.scale = Vector3.ONE * (1.36 if weaver is Weaver else 1.48); weaver.crown(0)
+	art = Art.new(); add_child(art); art.setup("paint+", place, cam, w); heaven.setup(self); _ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
+func sky_now(at := 0) -> void: from = at; leave_room(); menu.close(); fade(_sky_again)
+func _sky_again() -> void:
+	if kind != "sky": stage_sky()
+	begin_sky()
+func begin_sky() -> void: mode = "play"; _place_sky(from); sfx.start(); intro = Heaven.INTRO if from == 0 and (not auto or args.has("--intro")) else 0.0; if intro > 0: cp = _open()
+func _place_sky(at: int) -> void:
+	clock = 0; pl.deaths = 0; pl.falls = 0; pl.sad = {}; intro = 0.0; lead = 0.0; pl.check = at; chain = 0; seen = {}; used = {}; hurts = 0; tally.clear(); eased = pl.numb; lost = ""; stop = 0; slow = 1.0; mag = 1.0; arena_k = 0; step_pop = {}; steps_t = 0.0; run_t = 0.0; guide.calm = 1.0; _ease_on(); marks.clear()
+	if art and art.cine: art.cine.fresh()
+	w.again(at); pl.spawn(w.checks[at]); rest = pl.p.y; heaven.fresh(); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); weaver.near = 0.0; hud.fresh(); cp = _want(); w.events.clear()
 func stage_race(track: int, lv: String, far: bool) -> void:
 	_clear(); kind = "race"; race = Race.new(); race.setup(track, lv, far); w = race.lanes[0].w; pl = race.lanes[0].pl; place = Place.new(); add_child(place); place.build(w, absi(track) % 4 if track >= 0 else 0); _marks(); _soft(); rival.visible = true; yarn2.visible = true; beep = 9; told = false; next_t = 0
 	friend = Friend.new() if far else null
@@ -122,6 +137,7 @@ func stage_race(track: int, lv: String, far: bool) -> void:
 func _marks() -> void: marks = Marks.new(); add_child(marks); marks.setup(place, w)
 func _soft() -> void: _paint()      # what the device could not hold in the last place it will not hold in this one
 func best() -> float:
+	if heaven: return float(prefs.times.get(_race_of(), 0.0)) if from == 0 else -1.0
 	if court: var v = prefs.times.get(_race_of(), 0.0); return -1.0 if from not in [0, w.hall()] else float(v) if v is float or v is int else 0.0
 	return prefs.best if from == 0 else prefs.best_b if from == w.hall() else -1.0      # from the middle of the way: no record
 ## behind the title the game shows itself: he fights the beast
@@ -129,6 +145,10 @@ func attract() -> void:
 	mode = "title"; score = [0, 0]
 	if RACE: stage_race(Tracks.KIND[randi() % Tracks.KIND.size()], "hard", false); demo = Runner.new(); demo.setup(w, pl, 9, 0.05, 0.0, 0.8); race.t = 0.0
 	else:
+		if not STAMPEDE and wear != "iron" and not args.has("--off=sky"):      # since 6.0 the box shows the sky: he rides the whale
+			if kind != "sky": stage_sky()
+			_place_sky(0); heaven.poster(); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
+			return
 		if kind != "beast": stage_beast()
 		_place_him(w.hall()); if court: boss.pose(0.0); pl.p.x = boss.mid + 2.2; pl.prev = pl.p; pl.face = -1.0; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
 		if court: return
@@ -140,12 +160,12 @@ func pick() -> int:
 	if bag.is_empty(): bag = (Tracks.KIND if round_ == 0 else Tracks.ALL).duplicate(); bag.shuffle()
 	return bag.pop_back()
 func _round(track: int, lv: String) -> void: stage_race(track, lv, false); mode = "play"; sfx.start()
-func _race_of() -> String: return race_of("long" if from == 0 else "hall", boss.grade, soft)
+func _race_of() -> String: return race_of("sky", 0, soft) if heaven else race_of("long" if from == 0 else "hall", boss.grade, soft)
 static func race_of(place_: String, grade: int, ease_: int) -> String: return place_ + str(grade) + ["c", "", "f"][ease_]      # each of the three has its own times
-func _ease_on() -> void: w.ease = clampi(prefs.ease, 0, 2) if court else 1; soft = w.ease; pl.most = MOST[w.ease] if court else T.HEARTS
+func _ease_on() -> void: var own: bool = court != null or heaven != null; w.ease = clampi(prefs.ease, 0, 2) if own else 1; soft = w.ease; pl.most = MOST[w.ease] if own else T.HEARTS
 ## changed in the middle of it: from now on; the time counts for the gentler one
 func ease_to(k: int) -> void:
-	prefs.ease = k; prefs.write(); if kind != "beast" or court == null: return
+	prefs.ease = k; prefs.write(); if court == null and heaven == null: return
 	var was: int = pl.most; w.ease = k; soft = mini(soft, k) if mode == "play" else k; pl.most = MOST[k]; pl.hearts = clampi(pl.hearts + maxi(0, pl.most - was), 1, pl.most)
 const HALL := -1
 ## cut_: his ropes that are cut in this run. GO ON takes them from prefs.cords, which always belongs to the place in prefs.far; from the start and STRAIGHT TO THE KING none is cut
@@ -172,8 +192,10 @@ func begin_beast() -> void:
 ## the first seconds: he stands on a roof, the beast goes over the far bridge, and one knows what this is about. Any press ends it
 const INTRO := 5.2
 func _open() -> Vector3:
+	if heaven: return heaven.open_eye()
 	var u := 1.0 - intro / INTRO; var a := Vector3(pl.p.x + 2.6, pl.p.y + 2.6, 17.0); var b := Vector3(pl.p.x + 5.0, pl.p.y + 5.6, 30.0); return a.lerp(b, smoothstep(0.16, 0.50, u))
 func _intro(real: float) -> void:
+	if heaven: heaven.intro(real); return
 	var was := intro; intro = maxf(0.0, intro - real); var at := func(s: float) -> bool: return was > INTRO - s and intro <= INTRO - s
 	if at.call(1.35): sfx.play("roar", -5, 0.85); shake(0.45); sfx.play("chain" if court else "charge", -14, 0.7)
 	if at.call(1.7): hud.say("THE KING IS AWAKE" if court else "IT IS AWAKE", Color("E88A42"))
@@ -181,24 +203,28 @@ func _intro(real: float) -> void:
 	if intro <= 0: sfx.play("go", -4)
 func skip() -> bool:
 	if intro <= 0: return false
+	if heaven: intro = 0.0; hud.word_t = 9.0; hud.tale(""); heaven.done(); sfx.play("glint", -4); return true
 	intro = 0.0; hud.word_t = 9.0; place.road.seen_t = -1.0; sfx.play("go", -4); return true
 func match_over() -> bool: return score.max() >= NEED or close_k
 func online() -> bool: return room != null and met
 ## since 5.0 the whole game is painted one way (paint+). The drawings of before are only for comparing: --art=iron|paper|shadow|comic|paint|cinematic
 const ARTS := ["IRON", "PAPER", "SHADOW", "COMIC", "PAINT", "CINEMATIC", "PAINT+"]; var wear := "paint+"
 func relook(name_: String) -> void:
-	wear = name_.to_lower(); if kind != "beast": return
+	wear = name_.to_lower(); if heaven: return
+	if kind != "beast": return
 	if mode == "play": var at: int = pl.check; from = at; stage_beast(); _place_him(at); paused = true
 	else: stage_beast(); attract()
 func restart() -> void:
 	menu.close()
-	if kind == "beast": beast_now(from)
+	if heaven: sky_now(from)
+	elif kind == "beast": beast_now(from)
 	else: solo(prefs.level if not close_k else "easy", close_k)
 ## PRACTICE: he can be hit but not lost. Such a fight leaves no best time, and the end says so
 var eased := false; var state_at := 0.0      # --state=20 : says where everybody is at that second of the fight and goes (tests/fps.sh)
 func practice(on: bool) -> void: pl.numb = on; if on: eased = true; pl.hearts = pl.most
 func leave() -> void:
 	if kind == "beast" and mode == "play": keep_tally()
+	if heaven and mode == "play": prefs.write()
 	leave_room(); menu.close(); menu.open("title", false); fade(attract)
 func pause() -> void:
 	if mode != "play" or menu.screen != "": return
@@ -284,7 +310,7 @@ func _input(e: InputEvent) -> void:
 		sfx.start(); var b := prefs.button(e.physical_keycode)
 		if b != "": press(b)
 		elif e.physical_keycode in [KEY_ESCAPE, KEY_P]: pause()
-		elif e.physical_keycode == KEY_R and kind == "beast": pl.die("again")
+		elif e.physical_keycode == KEY_R and kind != "race": pl.die("again")
 		elif dbg: dbg.key(e.physical_keycode)
 	elif e is InputEventMouseButton and e.pressed and not hud.touch:
 		sfx.start()
@@ -320,6 +346,7 @@ func _buttons() -> Dictionary:
 		var o := _nothing(); if w.ties.lines.is_empty() and clock < 0.5: w.ties.take(w.ties.peg(176.5, 10.9)); w.ties.tie(w.anchors.filter(func(q): return absf(q.p.x - 187.5) < 0.1)[0]); pl.p = Vector2(182.6, 16.0); pl.v = Vector2.ZERO; boss.x = 200
 		o.y = -1.0 if clock > 0.25 and clock < 1.2 else 0.0; o.x = 0.0; o.jump_p = clock > 1.2 and clock < 1.22; o.jump = clock > 1.2 and clock < 1.5; return o
 	if soak_: return _soak()
+	if heaven and auto and not idle: return heaven.buttons()
 	if kind == "beast" and (auto or mode == "title"): return _nothing() if idle and boss.on else pilot.input(T.DT)
 	if demo: return demo.input(T.DT) if race.t >= 0 and not idle else _nothing()
 	if menu.screen != "" or mode != "play" or intro > 0: pressed.clear(); return _nothing()
@@ -328,7 +355,7 @@ func _buttons() -> Dictionary:
 	var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)); var dz: float = prefs.STICK[prefs.stick]; if j.length() > dz: j = j.normalized() * clampf((j.length() - dz) / (0.95 - dz), 0, 1); x = j.x; y = j.y
 	if hud.stick_f >= 0: x = hud.stick.x; y = hud.stick.y
 	var mouse: bool = not hud.touch and (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or kind == "race" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))
-	var i := {"x": x, "y": y, "jump": prefs.held("jump") or hud.down.get("jump", false) or Input.is_joy_button_pressed(0, JOY_BUTTON_A), "thread": prefs.held("thread") or hud.down.get("thread", false) or mouse or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.35 or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER) or kind == "race" and Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER), "hit": prefs.held("hit") or hud.down.get("hit", false) or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or not hud.touch and kind == "beast" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)}
+	var i := {"x": x, "y": y, "jump": prefs.held("jump") or hud.down.get("jump", false) or Input.is_joy_button_pressed(0, JOY_BUTTON_A), "thread": prefs.held("thread") or hud.down.get("thread", false) or mouse or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.35 or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER) or kind == "race" and Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER), "hit": prefs.held("hit") or hud.down.get("hit", false) or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or not hud.touch and kind != "race" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)}
 	var aj := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), -Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if aj.length() > 0.4: i.aim_x = aj.x; i.aim_y = aj.y      # the right stick points out a ring: nobody has to use it
 	if prefs.drag and hud.aiming(): i.aim_x = hud.pull.x; i.aim_y = hud.pull.y
 	for q in ["jump", "thread", "dash", "hit", "heavy", "trap"]: i[q + "_p"] = pressed.get(q, false)
@@ -361,6 +388,7 @@ func _process(real: float) -> void:
 	if test_bot: log_t += net_dt; if log_t > 1.0: log_t = 0; say_state()
 func _step() -> void:
 	if kind == "race": _step_race(); return
+	if heaven: _step_sky(); return
 	if mode == "title": _poster(); return
 	if mode != "win" or boss.t < 0.1: pl.tick(_buttons(), T.DT)
 	else: pl.tick(_nothing(), T.DT)
@@ -385,6 +413,14 @@ func _step() -> void:
 		if boss.on: hint = "" if hud.word_t < 1.0 else _teach()
 		guide.look(T.DT)
 		burn_t = burn_t + T.DT if boss.phase == 2 else 0.0
+func _step_sky() -> void:
+	if mode == "title": heaven.poster(); return
+	pl.tick(_buttons() if mode == "play" else _nothing(), T.DT); w.tick(T.DT); var ev := w.events; w.events = []; for e in ev: _event(e)
+	if mode != "play": return
+	if not pl.dead and intro <= 0: clock += T.DT
+	for k in w.checks.size(): if k > pl.check and pl.p.x > w.checks[k].x and (pl.ground or k == 5) and (k != 5 or w.sky.whale.dived): pl.check = k; prefs.far_sky = maxi(prefs.far_sky, k); prefs.write(); lost = ""
+	if pl.dead and pl.dead_t > T.RETRY: _again()
+	_first_steps(); hint = heaven.hint() if intro <= 0 else ""; guide.look(T.DT)
 const NEW := ["cart", "relay", "wrist", "rail", "shield", "drum"]      # what came with 3.3: said to those who have beaten him before, too
 const NEED_OF := {"cart": 1, "relay": 1, "wrist": 2, "rail": 1, "shield": 1, "drum": 1, "move": 1, "jump": 2, "thread": 2, "again": 1}      # so often, then the hint is gone: it never says what he can do
 ## which of the first steps he has done: a small sound for each, nothing to read (since 5.1 the ropes stand on top, view/guide.gd says what to do)
@@ -461,6 +497,8 @@ func _poster() -> void:
 	if boss.st == "roar" and boss.t > 1.1: boss.st = "think"; boss.t = 0.0
 	elif boss.st != "roar" and boss.t > 6.5: boss.st = "roar"; boss.t = 0.0; bits.sparks(Vector2(boss.x - 3.2, boss.y + 2.6), Vector2(-1, 0.3), 12, 10); place.struck(0.6, boss.x); for q in 4: _smoke(1.4)
 func _again() -> void:
+	if heaven: tally.q.tries += 1; w.again(pl.check); pl.spawn(w.checks[pl.check]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); bits.ring(pl.p, 2.4); if absf(pl.p.x - cp.x) > 30: cp = _want()
+	if heaven: return
 	var at: Vector2 = w.checks[pl.check]; if boss.on or boss.hp < boss.HP: marks.clear(); boss.reset(boss.phase if boss.hp > 0 else 0); beast.torn = boss.phase; place.act = act_of(boss.phase); boss.rng.seed = 7 + pl.deaths; hud.bar = boss.hp / boss.HP; hud.bar2 = hud.bar
 	if pups: pups.clear()
 	tally.q.tries += 1; back_t = 4.0; w.again(pl.check); pl.spawn(at); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); bits.ring(pl.p, 2.4); if absf(at.x - cp.x) > 30: cp = _want()
@@ -565,6 +603,7 @@ func _event(e: Dictionary) -> void:
 	if shot_dir != "": for q in [e.type, e.type + "_" + str(e.get("k", ""))]: if q in whens: print("when ", q, " %.2f" % (frames / 60.0)); whens[q] -= 1; shots[frames / 60.0 + float(_arg("--lag=", "0.12"))] = true; if whens[q] <= 0: whens.erase(q)
 	if art: art.event(e)
 	if court and court.event(e): return
+	if heaven and heaven.event(e): return
 	match e.type:
 		"jump": _learn("jump"); sfx.play("jump", -10); weaver.squash = -0.22; bits.dust(feet, 4, 2.0, 0.5)
 		"land": if e.speed > 0.12: sfx.play("land", -13 + minf(8, e.speed * 5)); weaver.squash = minf(0.42, 0.14 + e.speed * 0.22); weaver.brace = clampf(e.speed * 0.8, 0, 1); bits.dust(feet, 3 + int(minf(8, e.speed * 6)), 3.5, 0.6); if e.speed > 0.8: marks.debris(feet, 3, 4.0, Color(0.16, 0.17, 0.18), 0.0, Vector2.ZERO, 0.12); for sx in [-1, 1]: bits.dust(feet, 4, 0.5, 0.7); for q in 3: P_kick(feet, sx)
@@ -715,8 +754,9 @@ func _event(e: Dictionary) -> void:
 			bits.sparks(p, Vector2.ZERO, 40, 24); bits.dust(p, 26, 9, 2.6); bits.ring(p, 13, Color(0.9, 0.62, 0.32), 0.8, 0.03); bits.flash(p, 7, Color(1, 0.85, 0.6), 0.16); if mode == "title": return
 			won()
 func act_of(n: int) -> int: return 4 if court and n >= 2 else n
-func why_of(k: String) -> String: return court.WHY.get(k, WHY.get(k, "")) if court else WHY.get(k, "")
+func why_of(k: String) -> String: return heaven.WHY.get(k, WHY.get(k, "")) if heaven else court.WHY.get(k, WHY.get(k, "")) if court else WHY.get(k, "")
 func hint_of(k: String) -> Array:
+	if heaven and heaven.HINT.has(k): return heaven.HINT[k]
 	if k.begins_with("lost_"): var q := k.trim_prefix("lost_"); return court.LOST[q] if court and court.LOST.has(q) else LOST[q]
 	return court.HINT[k] if court and court.HINT.has(k) else HINT[k]
 ## what this fight has earned: bit 0..2 = view/court.gd KNOTS
@@ -769,6 +809,7 @@ func _grit(n: int) -> void:
 		marks.debris(Vector2(x, y), 1, 1.0, Color(0.16, 0.15, 0.14), 0.0, Vector2.ZERO, 0.16)
 ## what goes on in the place without anybody: drops, steam, smoke, sparks under the wheels
 func _breathe(dt: float) -> void:
+	if heaven: heaven.breathe(dt); return
 	if kind != "beast" or dt <= 0: return
 	var bull: bool = court == null
 	place.busy = 0.0 if not boss.on else 0.25 + 0.25 * boss.phase + (0.5 if boss.st in ["charge", "tell_charge"] else 0.0)
@@ -793,6 +834,7 @@ func _calm(p: Vector2) -> float:
 	else: rest = clampf(rest, p.y - 2.9, p.y + 0.4)
 	return rest
 func _want() -> Vector3:
+	if heaven: return heaven.eye(tan(deg_to_rad(18)), get_viewport().get_visible_rect().size.aspect())
 	if mode == "title" and court: var pk := get_viewport().get_visible_rect().size.aspect(); return Vector3(boss.mid - 9.5 + sin(started * 0.13) * 0.4 - maxf(0, pk - 1.78) * 4.5, 13.4 + sin(started * 0.17) * 0.15, 33.5)
 	if mode == "title" and kind == "beast": var pa := get_viewport().get_visible_rect().size.aspect(); return Vector3(w.ARENA.position.x + 31.0 + sin(started * 0.13) * 0.35 - maxf(0, pa - 1.78) * 1.6, 7.7 + sin(started * 0.17) * 0.12, 15.6)
 	if mode == "win" and court: var hk := 32.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.limbs[2].p.x, w.ARENA.position.x + hk - 4, w.ARENA.end.x - hk + 4), w.ARENA.position.y + 9.0, 32.0)
@@ -861,7 +903,7 @@ func _beast(dt: float, f: float) -> void:
 func _show(real: float, dt: float, f: float) -> void:
 	var at := pl.prev.lerp(pl.p, f); if pl.a: _last_a = pl.a.p; _last_open = pl.a.run != 0
 	var tone := Yarn.tone(pl.flow); weaver.tone = Color("FFD35C") if pl.id in ["counter", "sling", "break"] or pl.id in K.WOUND and pl.power >= 1 else tone; weaver.front = (1.45 if pl.ground else 2.1) if boss and boss.hp > 0 and boss.on and boss.body().grow(0.5).has_point(at) else 0.0
-	if weaver is Hero: weaver.perch = mode == "title"; weaver.cheer = mode == "win" and win_t > 0.1
+	if weaver is Hero: weaver.perch = mode == "title" and heaven == null; weaver.cheer = mode == "win" and win_t > 0.1
 	weaver.tick(maxf(dt, 0.0005), w.time, pl, at); ghosts.tick(real if not paused else 0.0)
 	var ten := _thread_of(thread, weaver, pl, at, dt, tone, pl.aim.p if pl.aim and mode == "play" and not pl.dead and pl.a == null and w.ties.carry == null else null)
 	if cords: cords.px = cam.position.z * 2.0 * tan(deg_to_rad(18)) / 1080.0 * (1.25 if hud.touch else 1.0); cords.show_all(dt, w.time, w, pl, Vector2(weaver.hand.x, weaver.hand.y)); _taut(real)
@@ -883,7 +925,7 @@ func _show(real: float, dt: float, f: float) -> void:
 		win_t += real
 		if soak_ and win_t > 3.0 and menu.screen == "beastwin": print("soak: won, next"); menu.act("report"); menu.act("back"); menu.act("harder" if court and boss.grade < 2 else "beast"); return
 		if menu.screen == "" and win_t > 1.0 and not after.is_valid():
-			if mode == "win": menu.open("beastwin", false)
+			if mode == "win": menu.open("skywin" if heaven else "beastwin", false)
 			elif not online() or match_over(): menu.open("result", false)
 	var loud := 0.0 if paused else 0.4 if mode == "title" else 1.0; sfx.far = -14.0 if mode == "title" else 0.0
 	sfx.level("gale", maxf(clampf((pl.speed() - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + pl.speed() * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else clampf(absf(pl.line_v) / 22.0, 0.1, 1) * 0.30 * loud if pl.line else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6) + 0.35 * smoothstep(0.5, 0.85, pl.ripe())); sfx.level("place", 0.20, real)
@@ -894,20 +936,22 @@ func _show(real: float, dt: float, f: float) -> void:
 	_mag(real); var to := _open() if intro > 0 else _want(); var gap := Vector2(to.x - cp.x, to.y - cp.y); to.x = cp.x + signf(gap.x) * maxf(0, absf(gap.x) - 0.15); to.y = cp.y + signf(gap.y) * maxf(0, absf(gap.y) - 0.30)      # small steps do not move the eye
 	var k := 1 - exp(-real * (6.5 if arena_k < 0.5 else 5.0)); if paused: k = 0
 	cp.x = lerpf(cp.x, to.x, k); cp.y = lerpf(cp.y, to.y, 1 - exp(-real * 5.0) if not paused else 0.0); cp.z = lerpf(cp.z, to.z, 1 - exp(-real * 2.6)); trauma = maxf(0, trauma - real * 1.9); push = push.lerp(Vector2.ZERO, 1 - exp(-13 * real)); var amp: float = prefs.shake / 8.0 * (0.3 if mode == "title" else 1.0); var s := trauma * trauma * 0.5 * amp; var tt := started * 31
+	if heaven and mode == "play" and intro <= 0: var hh := cp.z * tan(deg_to_rad(18)); cp.y = clampf(cp.y, pl.p.y + 3.0 - hh, pl.p.y - 2.2 + hh)      # however fast it throws him: he stays in the picture
 	cam.position = cp + Vector3(sin(tt * 1.1) * s + push.x * amp, cos(tt * 1.37) * s + push.y * amp, 0); cam.rotation = Vector3(-0.035, 0, sin(tt * 0.9) * s * 0.018)
 	if warm_n > 0:      # everything is drawn once behind the curtain, so that nothing stands still later
 		var n := 8 - warm_n; var hx: float = w.ARENA.position.x + 24; var c := Vector2(hx, 10) if kind == "beast" else pl.p; if kind == "beast": cam.position = Vector3([hx, -560, hx + 18, 60, -150, 165, 262, 395][clampi(n, 0, 7)], [12, -34, 12, -48, -56, 10, 11, 14][clampi(n, 0, 7)], 34)
 		if kind == "beast": c = Vector2(cam.position.x, cam.position.y - 2.0)      # and lit once by a blow: a lamp that goes on needs its own programs for all that stands around it
 		bits.sparks(c, Vector2.UP, 3, 4); bits.dust(c, 2, 2, 1); bits.bits(c, 2, 3); bits.ring(c, 2); bits.flash(c, 2); marks.blink_t = 0.0; marks.light(c, Color.WHITE, 0.5); marks.blink.visible = true; marks.blink.light_energy = 0.5; marks.blink.omni_range = 90.0; marks.debris(c, 1, 3)
-		if kind == "beast" and warm_n == 1: marks.clear()
-		if kind == "beast": _all_out()
+		if heaven: c = heaven.behind(n)
+		if kind != "race" and warm_n == 1: marks.clear()
+		if kind != "race": _all_out()
 	if zoom > 0: cam.position = Vector3(boss.x, boss.y + 2.4, zoom) if look == "beast" else Vector3(at.x, at.y + 0.2, zoom)
 
 ## behind the curtain everybody comes out once: a body that is drawn for the first time while he plays stops the picture (the king 0.8 s, a puppet 0.5 s on this processor)
 var _out := []
 func _all_out() -> void:
 	var at := cam.position
-	for r in [beast, pups, wrists, signs, back_, ghosts, weaver, living, cords, thread, marks, bits, works, art.cine if art else null]:
+	for r in [place if heaven else null, beast, pups, wrists, signs, back_, ghosts, weaver, living, cords, thread, marks, bits, works, art.cine if art else null]:
 		if r == null: continue
 		var all: Array = r.find_children("*", "MeshInstance3D", true, false); if r is MeshInstance3D: all.append(r)
 		for n in all:      # signs, blade, threads: nothing is in them yet, one small corner far behind
@@ -915,6 +959,7 @@ func _all_out() -> void:
 			if n.mesh is ImmediateMesh and n.mesh.get_surface_count() == 0: n.mesh.surface_end()
 		for n in r.find_children("*", "Node3D", true, false): if not n.visible: _out.append(n); n.visible = true
 	if art and art.cine and art.cine.has_method("first"): art.cine.first(Vector3(at.x, at.y, -20))
+	if heaven: weaver.position = Vector3(at.x + 2.0, at.y - 3.0, 0); return
 	if court and beast.chest: beast.position = Vector3(at.x - beast.chest.position.x, at.y - 3.0 - beast.chest.position.y, 0)
 	weaver.position = Vector3(at.x + 2.0, at.y - 3.0, 0)
 	if art and art.cine and art.cine.get("ropes"): art.cine.ropes.position = Vector3(at.x - 4.0 - w.stays.list[0].x, at.y - 6.0 - w.stays.list[0].y0, 0)
