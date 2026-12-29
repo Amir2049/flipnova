@@ -17,7 +17,8 @@ func reach(k: int) -> void:
 	else: m.prefs.far_duel = maxi(m.prefs.far_duel, k); m.prefs.far_way = 6
 func can_reach(k: int) -> bool: return s.reached(k, m.pl)
 func setup(main) -> void:
-	m = main; w = m.w; s = w.sky; pilot = PilotD.new(); pilot.w = w; pilot.pl = m.pl; pilot.react = float(m._arg("--late=", "0.05")); pilot.sloppy = int(m._arg("--sloppy=", "0")); m.place.link(m.bits, m.prefs); m.place.him.grain_ = m.place.grain; m.place.m_hit = _tower_down; sheet = Slice.new(); m.place.add_child(sheet); sheet.setup(m.prefs); m.place.marks = m.marks; road.setup(self)
+	m = main; w = m.w; s = w.sky; pilot = PilotD.new(); pilot.w = w; pilot.pl = m.pl; pilot.react = float(m._arg("--late=", "0.05")); pilot.sloppy = int(m._arg("--sloppy=", "0")); m.place.link(m.bits, m.prefs); for q in m.place.blasts.mat_: q.set_shader_parameter("real_", 1.0)
+	m.place.him.grain_ = m.place.grain; m.place.m_hit = _tower_down; sheet = Slice.new(); m.place.add_child(sheet); sheet.setup(m.prefs); m.place.marks = m.marks; road.setup(self)
 func fresh() -> void: road.fresh(); end_t = -1.0; free_ = false; shot = {}; blend = 0.0; chain_pop = 9.0; tower_n = 0; m.sfx.fresh(); near_k = 0.0; lean_ = 0.0; m.place.fresh(); m.place.show_ = {}; sheet.clear(); s.quiet = m.mode == "title" or m.intro > 0.0; if m._arg("--hp=", "") != "": s.him.hp = float(m._arg("--hp=", ""))      # for pictures: the scene after the place comes soon
 ## the tower is down: where it struck
 func _tower_down(p: Vector2, d: Vector2) -> void:

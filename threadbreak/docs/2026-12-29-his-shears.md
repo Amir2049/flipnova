@@ -31,6 +31,9 @@ What one must know to enjoy it: they close on what is between them (1), they fol
 
 Up instead of along: 230 m of roofs, then 52 m up inside ONE tower that is seen from the first roof on.
 
+## The look
+Day, not night (game-visuals: decide what must be seen first, then the light). In a picture at phone size three things must be told apart at once: he, the danger, the floor. So the far city is pale and in the haze, the houses one runs on are dark blue and teal with a light edge, danger is black and red, he is the only orange. Looked at in pictures, changed because of them: white jacket and white SEVER vanished before white houses; the hanging storey under the top hid the hero (it now hangs behind him); lit windows and wet roofs were left over from the evening.
+
 ## Rules taken from the reading
 - Required jumps at 3 to 4 of 5 possible: here at most .75 of the measured reach; a flat place at every landing (Yacht Club).
 - The first of everything is safe and is seen at work on something else first (Yacht Club; level-design-craft).

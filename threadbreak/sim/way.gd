@@ -9,8 +9,8 @@ const BEATS := [{"k": "roofs", "type": "teach", "loud": 0.12, "x": -354.0}, {"k"
 	{"k": "lift", "type": "teach", "loud": 0.35, "y": 0.0}, {"k": "up", "type": "test", "loud": 0.5, "y": 19.0}, {"k": "weight", "type": "test", "loud": 0.6, "y": 26.0}, {"k": "view", "type": "rest", "loud": 0.1, "y": 30.0}, {"k": "storeys", "type": "test", "loud": 0.9, "y": 31.5}, {"k": "ride", "type": "test", "loud": 1.0, "y": 53.0}, {"k": "quiet", "type": "rest", "loud": 0.1, "x": -46.0}, {"k": "sever", "type": "climax", "loud": 1.0, "x": -20.0}]
 ## the road in its order: [name, x0, x1, y, kind, rings he may take to get there]. roof: a house under it; floor, slab: in the tower; the others move or fall
 const ROAD := [["r0", -354.0, -326.0, 0.0, "roof", []], ["r1", -321.8, -305.0, 1.0, "roof", []], ["r2", -290.0, -267.0, 0.5, "roof", [0]], ["load", -270.8, -267.2, 2.7, "load", []], ["r3", -267.0, -240.0, 4.8, "roof", []], ["r4", -202.0, -174.0, 2.0, "roof", [1, 2, 3]], ["r5", -169.8, -142.0, 2.0, "roof", []], ["bridge", -142.0, -128.0, 2.0, "bridge", []], ["hall", -128.0, -88.0, 2.0, "roof", []], ["lift", -100.0, -93.0, 2.35, "lift", []],
-	["f1", -128.0, -102.0, 20.0, "floor", []], ["p1", -128.0, -123.0, 22.2, "slab", []], ["p2", -120.5, -115.0, 24.4, "slab", []], ["f2", -107.0, -88.0, 26.5, "floor", [4]], ["f3", -128.0, -113.0, 30.5, "floor", [5]], ["q1", -102.0, -94.0, 42.0, "slab", [6]], ["q2", -92.5, -87.0, 44.2, "slab", []], ["q3", -101.0, -95.0, 46.4, "slab", []], ["q4", -122.0, -114.0, 47.2, "slab", [7]], ["q5", -128.0, -122.8, 49.3, "slab", []], ["q6", -122.4, -116.5, 51.4, "slab", []], ["top", -113.5, -92.0, 53.5, "top", []], ["last", -45.0, -24.5, 2.5, "roof", []]]
-const RINGS := [[-298.0, 10.8], [-233.0, 14.5], [-221.5, 15.0], [-210.0, 14.0], [-110.5, 33.5], [-106.0, 37.0], [-108.5, 39.2], [-108.0, 52.2]]
+	["f1", -128.0, -102.0, 20.0, "floor", []], ["p1", -128.0, -123.0, 22.2, "slab", []], ["p2", -120.5, -115.0, 24.4, "slab", []], ["f2", -109.5, -88.0, 26.5, "floor", [4]], ["f3", -128.0, -113.0, 30.5, "floor", [5]], ["q1", -102.0, -94.0, 42.0, "slab", [6]], ["q2", -92.5, -87.0, 44.2, "slab", []], ["q3", -101.0, -95.0, 46.4, "slab", []], ["q4", -122.0, -114.0, 47.2, "slab", [7]], ["q5", -128.0, -122.8, 49.3, "slab", []], ["q6", -122.4, -116.5, 51.4, "slab", []], ["top", -113.5, -92.0, 53.5, "top", []], ["last", -45.0, -24.5, 2.5, "roof", []]]
+const RINGS := [[-298.0, 10.8], [-233.0, 14.5], [-221.5, 15.0], [-210.0, 14.0], [-112.3, 33.5], [-108.5, 37.0], [-108.5, 39.2], [-108.0, 52.2]]
 const BLOCKS := [[-338.0, -335.6, 0.0, 1.2], [-314.0, -311.0, 1.0, 2.4]]
 const CHECKS := [[-350.0, 0.0], [-264.0, 4.8], [-167.0, 2.0], [-125.0, 2.0], [-104.5, 20.0], [-126.0, 30.5], [-43.0, 2.5]]
 const HOIST := {"ring": 6, "to": 50.4, "v": 12.0}      # the ring that goes up with whoever hangs on it
@@ -18,7 +18,7 @@ const WHO := [[-202.0, -174.0, 2.0, [["sword", -186.0], ["sword", -181.0]]]]
 const UPSTAIRS := [["shield", -95.0], ["sword", -91.5]]; const WEIGHT := {"x0": -98.0, "x1": -90.5, "y": 34.5, "h": 2.2}
 const SHADE := {"name": "HIS SHADOW", "x0": -127.0, "x1": -89.0, "floor": [[-128, -88, 2]], "rings": [], "start": [-122.0, 2.0], "him": [-104.0, 2.72], "hp": 230.0, "does": []}
 const HP := [170.0, 230.0, 290.0]; const FAR := Vector2(-2000, -200)
-const FRONT := {"from": 23.0, "v": [1.7, 2.3, 2.9], "back": 13.0, "top": 47.0}
+const FRONT := {"from": 23.0, "v": [1.4, 1.8, 2.6], "back": 15.0, "top": 47.0}
 const RIDE := {"to": Vector2(-67.5, 2.6), "wait": 0.9, "t": 5.4}
 const LIFT_V := 12.0
 var s; var w; var jaws := Jaws.new(); var on := false; var shade := false; var still := false; var beaten := false; var road := {}; var order := []; var rings := []; var roofs := []; var blocks := []; var hall; var stop := 0; var time := 0.0; var cuts := {}; var falling := false; var front := -99.0; var caught := 0.0; var gap := 0; var gap_n := 0
@@ -43,7 +43,7 @@ func enter(k: int) -> void:
 	if k < 3: jaws.cord(Vector2(-144.6, 2.0), Vector2(-128.4, 15.6), "bridge")
 	if k < 4: jaws.cord(Vector2(-101.0, 2.0), Vector2(-101.0, 19.5), "lift")
 	if k < 5: jaws.cord(Vector2(-99.4, 26.5), Vector2(-99.4, 37.0), "weight")
-	if k < 6: jaws.cord(Vector2(-94.2, 53.5), Vector2(-94.2, 68.0), "mast")
+	if k < 6: jaws.cord(Vector2(-98.0, 53.5), Vector2(-98.0, 68.0), "mast")
 	if k == 6: _land()
 	w.puppets.clear(); w.puppets.groups.clear(); for q in WHO: w.puppets.groups.append({"q": q, "awake": false, "done": k > 1})
 	away()
@@ -72,7 +72,7 @@ func goal() -> Dictionary: var i := mini(stop + 1, ROAD.size() - 1); return {"b"
 
 func tick(dt: float, pl) -> void:
 	time += dt; caught = maxf(0.0, caught - dt); if pl.ground and pl.ground_s in order: stood = pl.ground_s; stop = order.find(stood); up = up or stop >= 15
-	for i in range(4, 8): rings[i].on = (i > 5) == (stop >= 14 or falling)      # never two that could be meant
+	for i in range(4, 8): rings[i].on = (i > 5) == (stop >= 14 or falling) and (i > 5 or (i == 5) == (stop == 13))      # never two that could be meant
 	_things(dt, pl); jaws.tick(dt, pl); for e in w.events: if e.type == "cord" and e.t == w.time: _cut(e)
 	_lift(dt, pl); _storeys(dt, pl); _ride(dt, pl); _fall(pl)
 	if not beaten and not shade and pl.ground and pl.p.x > -119.0 and pl.p.x < -90.0 and pl.p.y < 4.0 and not pl.dead: _step_out()
@@ -116,7 +116,7 @@ func _lift(dt: float, pl) -> void:
 	var b = road.lift; var y: float = b.r.end.y; var on_it: bool = pl.ground and pl.ground_s == b; b.d = Vector2.ZERO; if not free: return
 	var to := 20.0 if on_it or pl.p.y > 14.0 else 2.35; var n := move_toward(y, to, LIFT_V * dt * clampf(absf(to - y) * 0.5 + 0.15, 0.0, 1.0) * clampf(absf(y - (2.35 if to > 10.0 else 20.0)) * 0.8 + 0.2, 0.0, 1.0)); b.d = Vector2(0, n - y); b.r.position.y += n - y
 	if to > 10.0 and n >= 20.0 and y < 20.0: w.emit("lift_top", {"p": b.r.get_center()})
-# ------------------------------------------------------------------ he cuts the tower away under him, storey by storey
+# ------------------------------------------------------------------ he cuts the tower away under him, storey by storey. Who is too slow pays a heart; who only missed a jump is flung up again (FIERCE: pays too)
 func _storeys(dt: float, pl) -> void:
 	if not falling:
 		if ride < 0.0 and not cuts.has("mast_") and (stop == 14 and (not pl.ground or pl.p.x > -115.5) and pl.p.y > 30.0 and pl.p.x > -116.0 or stop >= 15 and stop < 21) and _once("tower"): falling = true; front = FRONT.from; jaws.find("high").on = true; w.emit("tower_go", {"p": Vector2(-108.0, 24.0)})
@@ -125,9 +125,9 @@ func _storeys(dt: float, pl) -> void:
 	for i in range(9, 21):
 		var b = order[i]; if not b.on: continue
 		var y: float = b.r.end.y; b.shake = clampf((front + 4.0 - y) / 4.0, 0.0, 1.0); if front > y: b.on = false; b.shake = 0.0; w.emit("storey", {"p": b.r.get_center(), "r": b.r, "i": i})
-	if stop >= 21 and pl.ground and _once("up"): jaws.find("mast").on = true; w.emit("top", {"p": pl.p})
+	if stop >= 21 and pl.ground and _once("up"): jaws.find("mast").on = true; jaws.find("high").on = false; w.emit("top", {"p": pl.p})
 	if pl.p.y < front - 1.0 and caught <= 0.0 and not pl.dead and pl.flung <= 0.0:
-		caught = 1.6; if s.hard() > 0 and pl.safe <= 0.0: pl.hurt(Vector2(pl.p.x - 1.0, front - 2.0), "tower")
+		caught = 1.6; if (s.hard() == 2 or s.hard() == 1 and pl.v.y > -15.0) and pl.safe <= 0.0: pl.hurt(Vector2(pl.p.x - 1.0, front - 2.0), "tower")
 		if not pl.dead: _toss(pl, _above(front + 4.0), 3.5)
 func _above(y: float) -> Vector2:
 	for i in range(15, 22): var b = order[i]; if b.on and b.r.end.y > y: return Vector2(b.r.get_center().x, b.r.end.y)

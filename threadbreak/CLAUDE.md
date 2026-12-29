@@ -81,6 +81,14 @@ The owner (2026-12-29): more action shots, another background, take them suddenl
 - What is timed while drawing in `view/hud.gd` counts with `step_`, never with 1/60.
 - Checks: `-s tests/deep.gd` (61), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
 
+## 12.0: HIS SHEARS (the level before SEVER, and the real world by day)
+The owner (2026-12-29): "I am thrown straight at the boss, I want a whole level"; then about the look of the first try (a hooded man in a red scarf over a dark city): "it became Prince of Persia". **Only the look was wrong, the level should be like that.** Read `docs/2026-12-29-his-shears.md` (the design; `2026-12-29-the-way.md` is the older plan). Nothing of another game is copied.
+- One idea: his giant shears close on whatever is between them, and they cut my way open. `sim/jaws.gd` (a pair: `beat`, `hunt`, `once`; tell, shut, hold, back; `cords` = red ropes that hold something), `sim/way.gd` (the road as data: `ROAD`, `BEATS`, `CHECKS`, `WHO`, `FRONT`; `stop` = the last place stood on, `prog()` = how far). 230 m of roofs, a tower, the storeys cut from below, the top rides down.
+- Picture: `view/way_place.gd` (what stands there, the shears, the ropes; `SPOTS` = where he is seen far off), `view/way.gd` (eye, opening, what happens; no signs: only the button lights up), `view/real.gd` (light, air, `Made` = building from boxes), `view/men.gd`.
+- **The look: a clear day.** City pale, the houses he runs on dark blue and teal, the hero = wound thread that glows, orange jacket, navy trousers; SEVER, his men and his shears black and red. The nearer to him, the wider the red slit in the sky. Never again dark and hooded. White and cyan are his, red is danger, nothing brown. `DAY` in `shaders/real.gdshaderinc`; in the deep (third side) it is night and SEVER is white.
+- The real world only in THE DUEL (`kind == "duel"`): bodies `models/him|sever|offcut.glb` (`tools/blender/people.py`), pictures `docs/PHOTO_SOURCES.md`, sounds `audio/r_*` (`tools/make_real.py`). The older chapters keep their paint, their hero and their sounds.
+- Checks: `tests/jaws.gd` 10, `tests/way.gd` 44, `tests/way.gd -- able` 8. Pictures: `--duel --from=5..11` (5 = the start of the way, 0..4 = the duel).
+
 ## 11.0: BLADE TO BLADE (and 10.0: LOUD)
 The owner played it (2026-12-29): the fight is awful, only spam, the blow has no feeling, he is no boss. Read `docs/2026-12-29-blade-to-blade.md`; the sounds and shots of 10.0: `docs/2026-12-29-loud.md`.
 - `sim/blade.gd` (`w.sky.arm`): his body fight in the first two places. Every move is a row in `ATT`, all numbers in `N`. HIT is a blow with reach (`sim/attacks.gd`), it flies to him only when his balance is broken or after going through his line (`gift`). Balance = `s.pos`.

@@ -108,7 +108,7 @@ func _road(i: Dictionary, s, p: Vector2, dt: float) -> Dictionary:
 	# a red rope that is to be cut: he goes and stands there
 	var bait := INF; if Y.stop == 6 and not Y.road.bridge.on: bait = -145.2
 	elif Y.stop in [8, 9] and not Y.free and Y.beaten: bait = -98.9
-	elif Y.stop == 21 and Y.ride < 0.0: bait = -95.6
+	elif Y.stop == 21 and Y.ride < 0.0: bait = -98.6
 	if bait < INF and pl.ground: i.x = clampf((bait - p.x) * 1.4, -1, 1) if absf(bait - p.x) > 0.3 else 0.0; return _careful(i, J, p)
 	if Y.stop == 9 and Y.free and b.position.y > 10.0 and feet < 19.9 and pl.ground: i.x = clampf(-95.5 - p.x, -1, 1) if absf(-95.5 - p.x) > 0.4 else 0.0; return i
 	if pl.a and not pl.a.foe: return _swings(i, g, p, dt)
