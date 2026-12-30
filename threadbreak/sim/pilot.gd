@@ -8,7 +8,7 @@ var off := 0.0; var seen_n := -1; var threat := ""; var winding := 0.0; var aire
 var w; var pl; var b
 var react := 0.2
 var hist := []
-var hold := false
+var hold := false; var stay := false
 var last := {}
 var hop := 0.0
 var rng := RandomNumberGenerator.new()
@@ -30,6 +30,10 @@ func _edge(i: Dictionary) -> Dictionary:
 func _run(i: Dictionary) -> void:
 	var p: Vector2 = pl.p; var s = w.stays.next(p.x); if s and pl.lift_t <= 0 and s.x - p.x < 2.2 and s.x - p.x > -1.0 and p.y > s.y0 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)      # his rope: cut it
 	if _strong(i): i.jump = i.jump or hop > 0; return
+	if stay and pl.a == null:      # --show: he does not leave a place before everybody there is done
+		var q = null; for z in w.puppets.alive(): if z.st != "come" and absf(z.p.x - p.x) < 24.0 and absf(z.p.y - p.y) < 12.0 and (q == null or absf(z.p.x - p.x) < absf(q.p.x - p.x)): q = z
+		if q and absf(q.p.x - p.x) > 7.5: i.x = signf(q.p.x - p.x); if pl.ground and w.solid_at(Vector2(p.x + 0.9 * i.x, p.y - 0.3)) and cd <= 0: hop = 0.3; cd = 0.45
+		if q and absf(q.p.x - p.x) > 7.5: i.jump = hop > 0; return
 	i.x = 1.0; if _meet(i, 9.0): i.jump = i.jump or hop > 0; return
 	if w.j and _way(i, p): return
 	if w.stage and w.stage.on and p.x > w.Stage.X0 and p.x < w.Stage.X0 + 308.0 and _behind(i, p, p.x - w.Stage.X0): i.jump = i.jump or hop > 0; return

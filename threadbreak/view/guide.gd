@@ -4,7 +4,7 @@ extends RefCounted
 #   far     the next rope, when it is outside the picture: an arrow at the edge with how far it is
 # Only reads. What he has done often enough is not said again (prefs.known). docs/2026-12-28-ropes.md
 const SAY := {"move": ["move", "RUN"], "jump": ["jump", "JUMP"], "signal": ["jump", "GET ON"], "wheel": ["jump", "JUMP ON"], "rail": ["jump", "LAND ON IT"], "zip": ["dash", "DASH"], "break": ["dash", "DASH"], "cart": ["thread", "HOLD"], "wrist": ["thread", "HOLD"], "relay": ["hit", "HIT"], "drum": ["hit", "HIT"], "shield": ["jump", "JUMP OVER"], "iron": ["hit", "HIT"],
-	"p_hit": ["hit", "HIT"], "p_star": ["hit", "HIT NOW"], "p_red": ["dash", "GET OUT"], "p_king": ["hit", "INTO HIM"], "s_open": ["thread", "HOLD: GRAB"], "s_held": ["thread", "LET GO: THROW"], "s_star": ["hit", "HIT NOW"], "s_red": ["dash", "GET OUT"], "s_jump": ["jump", "JUMP"], "s_drive": ["hit", "DRIVE IT DOWN"], "s_clash": ["hit", "HEADS TOGETHER"], "v_take": ["thread", "HOLD"], "v_held": ["thread", "LET GO"], "v_weak": ["jump", "TAKE HIM"], "v_draw": ["hit", "PULL"],
+	"p_hit": ["hit", "HIT"], "p_star": ["hit", "HIT NOW"], "p_red": ["dash", "GET OUT"], "p_king": ["hit", "INTO HIM"], "s_open": ["thread", "HOLD: GRAB"], "s_held": ["thread", "LET GO: THROW"], "s_star": ["hit", "HIT NOW"], "s_red": ["dash", "GET OUT"], "s_jump": ["jump", "JUMP"], "s_drive": ["hit", "DRIVE IT DOWN"], "s_clash": ["hit", "HEADS TOGETHER"], "r_limp": ["thread", "TAKE HIM"], "r_ball": ["hit", "TAKE HIM ALONG"], "r_fly": ["hit", "LET HIM FLY"], "r_bell": ["hit", "DOWN + HIT"], "r_hook": ["hit", "KICK HIM"], "r_up": ["thread", "UP + LET GO"], "r_tear": ["thread", "TEAR IT OFF"], "r_acro": ["jump", "UP TO HIM"], "r_fray": ["thread", "SWING + HIT"], "v_take": ["thread", "HOLD"], "v_held": ["thread", "LET GO"], "v_weak": ["jump", "TAKE HIM"], "v_draw": ["hit", "PULL"],
 	"king": ["hit", "CUT"], "lies": ["hit", "CUT"], "stuck_": ["hit", "CUT"], "limp": ["hit", "CUT"], "face": ["thread", "UP HERE"], "strings": ["thread", "HOLD"], "mark": ["dash", "GET OUT"], "over": ["jump", "JUMP"], "arc": ["hit", "HIT THE STAR"], "bolt": ["hit", "HIT BACK"], "counter": ["hit", "HIT"], "free": ["hit", "HOLD"], "now": ["jump", "JUMP"], "pad": ["jump", "BOUNCE"], "climb": ["move", "CLIMB"], "kick": ["jump", "WALL TO WALL"], "sail": ["jump", "HOLD: SAIL"]}
 const EDGES := [[-751.6, -44.7], [-625.0, -34.7], [-600.0, -36.0], [-575.0, -36.0], [-555.0, -34.6]]      # the first things to jump over
 const NEAR := 11.0; const SWINGS := 4; const CUTS := 3
@@ -20,7 +20,7 @@ func look(dt: float) -> void:
 	var s = w.stays.next(pl.p.x) if not fight else null; if s: far = {"at": Vector2(s.x, maxf(s.y0 + 2.6, minf(pl.p.y, s.y0 + 12.0))), "m": s.x - pl.p.x, "s": s}
 	var first: String = m.hint; var danger: bool = first.begins_with("lost_") or first in ["low", "high", "hand", "press", "easier"]; var swing: Dictionary = {} if fight else _swing(dt)
 	if danger: return
-	if first.begins_with("s_"): var on_ = _where(first); if on_ != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": on_}; m.hint = ""; return
+	if first.begins_with("s_") or first.begins_with("r_"): var on_ = _where(first); if on_ != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": on_}; m.hint = ""; return
 	if not swing.is_empty() and not (first in ["p_star", "p_red", "now"]): sign = swing
 	elif s and absf(s.x - pl.p.x) < NEAR and absf(pl.p.y - s.y0) < 14.0 and not (first in ["p_star", "p_red", "now"]): sign = {"k": "hit", "say": "CUT", "at": Vector2(s.x, clampf(pl.p.y + 2.3, s.y0 + 3.0, s.y0 + 20.0))}
 	elif SAY.has(first): var at = _where(first); if at != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": at}
@@ -28,6 +28,7 @@ func look(dt: float) -> void:
 ## the thread, until he can do it: HOLD on the ring, LET GO over his head when the moment is there. The very first time everything waits
 func _swing(dt: float) -> Dictionary:
 	var pl = m.pl; calm = move_toward(calm, 1.0, dt * 3.0); var n := knows("thread") + knows("again"); if n >= SWINGS and pl.a == null or pl.p.x > m.w.Stage.X0: return {}
+	if pl.wv.on() and pl.wv.rope.ball or pl.a == null and m.w.puppets.alive().any(func(q): return absf(q.p.x - pl.p.x) < 13.0 and absf(q.p.y - pl.p.y) < 8.0): return {}      # in a fight the ring over it has no sign of its own
 	if pl.a and pl.zip_t <= 0 and pl.lift_t <= 0 and n <= SWINGS:
 		held += dt; var good: bool = pl.v.x > 3.0 and pl.p.x > pl.a.p.x + 0.8 and pl.v.y > 0.5; if good and knows("let") < 2: calm = 0.30
 		return {"k": "thread", "say": "LET GO" if good else "HOLD", "at": pl.p + Vector2(0, 2.5), "go": good}
@@ -70,6 +71,14 @@ func _where(k: String):
 			return null
 		"relay", "shield": var q = _pup(["hang"] if k == "relay" else ["shield"]); return q.p + Vector2(0, 2.6) if q and absf(q.p.x - p.x) < 16.0 else null
 		"p_hit", "p_star", "p_king", "v_take", "v_weak": var q = m.pl.prey if k == "v_take" and m.pl.prey else m.pl.wv.q if k == "v_weak" else _pup(["sword", "drop", "shield"]); return q.p + Vector2(0, 2.2) if q else null
+		"r_limp": var q = m.limp_one(); return q.p + Vector2(0, 2.1) if q else null
+		"r_ball": var q = m.pl.wv.rope.prey(); return q.p + Vector2(0, 2.1) if q else null
+		"r_hook": var q = m.pl.wv.rope.far_one(Vector2.ZERO); return q.p + Vector2(0, 2.1) if q else null
+		"r_up": var a = m.pl.wv.rope.ring_for(Vector2(0, 1)); return a.p + Vector2(0, 1.7) if a else null
+		"r_tear": return m.pl.prey.p + Vector2(0, 2.3) if m.pl.prey else null
+		"r_acro": var q = _pup(["acro"]); return q.p + Vector2(0, -2.6) if q else null
+		"r_fray": return Vector2(b.cur.p.x, minf(b.cur.high() + 2.4, p.y + 9.0))
+		"r_fly", "r_bell": return p + Vector2(0, 2.6)
 		"s_open": return w.strong.q.p + Vector2(0, 2.4) if w.strong.q else null
 		"s_star", "s_red", "s_jump", "s_drive", "s_held", "s_clash", "v_held", "p_red", "v_draw", "mark", "over", "arc", "counter", "free", "now": return p + Vector2(0, 2.6)
 		"bolt":

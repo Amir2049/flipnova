@@ -111,7 +111,8 @@ func _clear() -> void:
 	heaven = null; place = null; boss = null; pilot = null; race = null; demo = null; stop = 0; slow = 1.0; acc = 0; trauma = 0; chain = 0; clock = 0; hint = ""; pressed.clear(); hud.fresh(); arena_k = 0; paused = false; bits.P.clear()
 func stage_beast() -> void:
 	_clear(); kind = "beast";  w = World.new(); w.king = not STAMPEDE; w.build(); pl = Player.new(); pl.w = w; for q in _arg("--off=", "").split(",", false): w.off[q] = true
-	boss = Boss.new() if STAMPEDE else King.new(); boss.setup(w, pl, 7); pilot = Pilot.new() if STAMPEDE else KingPilot.new(); court = null
+	boss = Boss.new() if STAMPEDE else King.new(); boss.setup(w, pl, 7); pilot = Pilot.new() if STAMPEDE else KingPilot.new(); if not STAMPEDE: pilot.stay = args.has("--show")
+	court = null
 	if not STAMPEDE: court = Court.new(); court.m = self
 	pilot.w = w; pilot.pl = pl; pilot.b = boss; pilot.rings = not args.has("--low"); pilot.style = _arg("--style=", "mix"); if _arg("--tricks=", "") != "": pilot.tricks = Array(_arg("--tricks=", "").split(","))
 	pilot.react = float(_arg("--late=", str(pilot.react))); place = Place.new(); add_child(place); place.build(w); beast = Beast.new() if STAMPEDE else KingView.new(); add_child(beast); beast.setup(place); signs = Signs.new(); add_child(signs); signs.build(beast.Kit.new(), beast.mats.brass); cords = Cords.new(); add_child(cords); cords.beast = beast; cords.build(w, place, beast.Kit.new()); works = Works.new(); add_child(works); works.build(w, place, beast.Kit.new()); _marks(); _soft(); rival.visible = false; yarn2.visible = false
@@ -418,7 +419,7 @@ func _step() -> void:
 		if bar == "hand": hint = "hand" if prefs.known.get("hand", 0) < 3 else ""
 		elif bar != "" and prefs.known.get("signal", 0) < 2: hint = bar
 		for h in w.hints: if h[2] in ["press", "wheel"] and prefs.known.get(h[2], 0) < 2: if pl.p.x > h[0] and pl.p.x < h[1]: hint = h[2]
-		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb", "slam", "puppet", "drop", "needle", "jaw", "swat", "twirl", "point", "pin"]: hint = "lost_" + lost
+		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb", "slam", "puppet", "drop", "needle", "jaw", "swat", "twirl", "point", "pin", "club"]: hint = "lost_" + lost
 		if boss.on: hint = "" if hud.word_t < 1.0 else _teach()
 		guide.look(T.DT)
 		burn_t = burn_t + T.DT if boss.phase == 2 else 0.0
@@ -443,6 +444,7 @@ func _first_steps() -> void:
 ## what the small puppets ask for, at the moment they ask for it, two or three times and never again
 func _small() -> String:
 	var k := prefs.known; var near = null; for q in w.puppets.alive(): if q.st != "come" and absf(q.p.y - pl.p.y) < 8 and absf(q.p.x - pl.p.x) < 9 and (near == null or absf(q.p.x - pl.p.x) < absf(near.p.x - pl.p.x) or q.st in ["tell", "fall"]): near = q
+	var rope: String = _on_rope(k) if pl.wv.on() and w.has("hold") else ""; if rope != "": return rope
 	var big = w.strong.q if w.strong else null
 	if big:      # the strong ones: what is coming, two times each, and always when they kneel
 		if big.st == "open" and pl.wv.q != big: return "s_open"
@@ -451,7 +453,7 @@ func _small() -> String:
 		if big.st == "tell" and big.t > 0.3 and k.get("s_" + w.strong.move, 0) < 2 and w.strong.move in ["smash", "ram", "leap", "pins"]: return "s_red" if w.strong.move == "leap" else "s_jump"
 	if pl.wv.on() and pl.wv.tossed and pl.wv.driver() and k.get("driver", 0) < 2: return "s_drive"
 	if pl.wv.q and not pl.wv.reeling and pl.wv.t > 0.5 and k.get("clash", 0) < 2 and pl.wv._in_front(pl.wv.way): return "s_clash"
-	if near == null: return ""
+	if near == null or near.ripe > 0.0: return ""
 	if near.kind == "drop" and near.st in ["tell", "fall"] and k.get("pup_red", 0) < 2: return "p_red"
 	if w.puppets.coming(pl)[0] < 1.0 and k.get("pup", 0) > 0 and k.get("guard", 0) < 2: return "p_star"
 	if pl.wv.on():      # the living thread, one thing after the other
@@ -464,6 +466,24 @@ func _small() -> String:
 	if pl.wv.on() and pl.ground and near.kind == "sword" and near.st in ["wait", "rest"] and k.get("snare", 0) >= 3 and absf(near.p.x - pl.p.x) > 2.5:
 		if k.get("drive", 0) < 2: return "v_run"
 		if k.get("draw", 0) < 2: return "v_sew"
+	return ""
+## 14.0: who hangs there limp, the nearest
+func limp_one():
+	var best = null; for q in w.puppets.list: if q.ripe > 0.35 and q.up() and q.st in ["ripe", "hurt", "down"] and absf(q.p.x - pl.p.x) < 12.0 and absf(q.p.y - pl.p.y) < 8.0 and (best == null or absf(q.p.x - pl.p.x) < absf(best.p.x - pl.p.x)): best = q
+	return best
+## what the rope can do right now: said a few times each, and never what he already does by himself. Limp ones are always worth a word until he has it
+func _on_rope(k: Dictionary) -> String:
+	var ro = pl.wv.rope; var new := func(q: String, n: int) -> bool: return k.get(q, 0) < n
+	if ro.ball: return "r_fly" if new.call("ball", 3) and ro.ball_t > 0.35 else ""
+	if pl.a and pl.a.kind == "ring" and w.puppets.alive().size() > 0:
+		if new.call("ball", 3) and ro.prey() != null: return "r_ball"
+		if new.call("bungee", 2) and ro.room() and w.puppets.alive().any(func(q): return absf(q.p.x - pl.p.x) < 3.0 and q.p.y < pl.p.y - 1.0): return "r_bell"
+		return ""
+	if pl.wv.q: return "r_up" if new.call("strung", 2) and not new.call("hurl", 2) and pl.wv.t > 0.25 and pl.wv.q.kind != "disc" and pl.wv.q.knots == 0 and ro.ring_for(Vector2(0, 1)) != null else ""
+	if new.call("limp", 5) and limp_one() != null: return "r_limp"
+	if new.call("torn", 2) and pl.prey and pl.prey.kind == "shield": return "r_tear"
+	if not pl.ground and new.call("hook", 2) and new.call("hurl", 1) == false and ro.far_one(Vector2.ZERO) != null: return "r_hook"
+	if pl.ground and new.call("hook", 2): var q = w.puppets.alive().filter(func(z): return z.kind == "acro" and absf(z.p.x - pl.p.x) < 9.0); if q.size() > 0 and w.puppets.alive().size() == 1: return "r_acro"
 	return ""
 ## a lamp on the way goes on: from here he starts again
 func _lamp(k: int) -> void:
@@ -813,7 +833,7 @@ func _taut(real: float) -> void:
 	strain = s; creak_t -= real * (0.5 + 2.5 * ten); if s > 0 and creak_t < 0 and mode == "play" and not paused: creak_t = 0.55; sfx.play("creak", -20 + 10 * ten, 0.8 + 0.7 * ten)
 ## what each blow looks and sounds like: how wide it opens, how thick, how long it stays
 const CUT := {"lash": [2.3, 0.30, 0, 0, 1.12], "twin": [2.3, 0.30, 1, 0, 1.24], "cross": [2.7, 0.42, 0, 1, 0.92], "heavy": [3.0, 0.62, 0, 0, 0.66], "rise": [2.6, 0.40, 1, 0, 1.0], "air": [2.6, 0.32, 0, 0, 1.18], "orbit": [5.6, 0.26, 0, 0, 0.95], "cyclone": [1.2, 0.5, 0, 0, 0.72], "bounce": [1.3, 0.55, 0, 0, 0.85], "grapple": [1.6, 0.5, 1, 0, 0.9], "sling": [1.5, 0.7, 0, 0, 0.6], "break": [1.7, 0.95, 0, 1, 0.5], "counter": [2.4, 0.55, 1, 1, 0.8],
-	"drive": [0, 0.5, 0, 0, 0.7], "hammer": [0, 0.7, 0, 0, 0.55], "trip": [0, 0.4, 1, 0, 0.95], "heel": [0, 0.4, 0, 0, 1.0], "axe": [0, 0.5, 0, 0, 0.8], "swingkick": [0, 0.5, 0, 0, 0.7], "yoyo": [0, 0.4, 0, 0, 0.9], "world": [0, 0.4, 0, 0, 0.8], "meteor": [0, 0.7, 0, 0, 0.6], "draw": [0, 0.5, 0, 0, 1.1], "slam": [0, 0.6, 0, 0, 0.62], "clash": [0, 0.6, 0, 0, 0.66], "driver": [0, 0.7, 0, 0, 0.58], "hurl": [0, 0.5, 0, 0, 0.7], "knee": [0, 0.5, 0, 0, 0.9]}
+	"drive": [0, 0.5, 0, 0, 0.7], "hammer": [0, 0.7, 0, 0, 0.55], "trip": [0, 0.4, 1, 0, 0.95], "heel": [0, 0.4, 0, 0, 1.0], "axe": [0, 0.5, 0, 0, 0.8], "swingkick": [0, 0.5, 0, 0, 0.7], "yoyo": [0, 0.4, 0, 0, 0.9], "world": [0, 0.4, 0, 0, 0.8], "meteor": [0, 0.7, 0, 0, 0.6], "draw": [0, 0.5, 0, 0, 1.1], "slam": [0, 0.6, 0, 0, 0.62], "clash": [0, 0.6, 0, 0, 0.66], "driver": [0, 0.7, 0, 0, 0.58], "hurl": [0, 0.5, 0, 0, 0.7], "knee": [0, 0.5, 0, 0, 0.9], "hook": [0, 0.5, 0, 0, 0.85], "bungee": [0, 0.7, 0, 0, 0.6]}
 func _swung(e: Dictionary, p: Vector2, tone: Color) -> void:
 	var c: Array = CUT[e.id]; var o: Dictionary = K.A[e.id]; var up: float = o.f[0] * K.F * (1.0 - 0.6 * pl.power if e.id in K.WOUND else 1.0); if e.id == "break": sfx.play("break", 0); shake(0.7, e.d * 0.5)
 	var gold: bool = e.id in ["counter", "sling", "break"] or e.id == "heavy" and pl.power >= 1; var col := Color("FFD35C") if gold else tone
@@ -862,6 +882,12 @@ func _calm(p: Vector2) -> float:
 	if pl.ground or pl.a or boss.on or w.j == null: rest = p.y
 	else: rest = clampf(rest, p.y - 2.9, p.y + 0.4)
 	return rest
+var fight_k := 0.0; var fight_c := {}
+## everybody of the fight he stands in: a box round them and him, or nothing
+func _ring_of(p: Vector2) -> Dictionary:
+	var b := {"x0": p.x, "x1": p.x, "y0": p.y, "y1": p.y}; var n := 0
+	for q in w.puppets.alive(): if q.kind != "disc" and absf(q.p.x - p.x) < 11.0 and absf(q.p.y - p.y) < 8.0: n += 1; b.x0 = minf(b.x0, q.p.x); b.x1 = maxf(b.x1, q.p.x); b.y0 = minf(b.y0, q.p.y); b.y1 = maxf(b.y1, q.p.y + (2.4 if q.kind == "acro" else 0.0))      # the board with the ropes hangs over the upper edge: who is up there stays under it
+	return b if n > 0 else {}
 func _want() -> Vector3:
 	if heaven: return heaven.eye(tan(deg_to_rad(18)), get_viewport().get_visible_rect().size.aspect())
 	if mode == "title" and court: var pk := get_viewport().get_visible_rect().size.aspect(); return Vector3(boss.mid - 9.5 + sin(started * 0.13) * 0.4 - maxf(0, pk - 1.78) * 4.5, 13.4 + sin(started * 0.17) * 0.15, 33.5)
@@ -876,6 +902,11 @@ func _want() -> Vector3:
 	if w.j and p.x < -700:      # over the pins he has to see where he comes down, however high he is
 		var pit := smoothstep(-737.0, -731.0, p.x) * smoothstep(-703.0, -707.0, p.x); var see := 48.9 + (1.6 if hud.touch else 0.0); z = maxf(z, lerpf(z, (p.y + 4.8 + see) / (2.0 * tan(deg_to_rad(18))), pit)); y = lerpf(y, minf(y, z * tan(deg_to_rad(18)) - see), pit)
 	if w.strong and w.strong.q and w.strong.q.st != "come" and pl.a == null: var gx: float = w.strong.q.p.x - p.x; x = lerpf(x, p.x + clampf(gx, -11.0, 11.0) * 0.5, 0.75); z += -3.0 + clampf(absf(gx) - 6.0, 0, 9) * 0.85; y += 0.7      # both of them in the picture
+	if w.j and w.has("hold") and mode == "play" and not boss.on:      # 14.0: a fight is looked at from nearer, as near as all of them fit; on the rope the eye stands back again
+		var c := _ring_of(p); var on_: bool = not c.is_empty() and pl.a == null and not (w.strong and w.strong.q); fight_k = move_toward(fight_k, 1.0 if on_ else 0.0, get_process_delta_time() * (1.6 if on_ else 1.1)); if not c.is_empty(): fight_c = c
+		if fight_k > 0.0 and not fight_c.is_empty():
+			var tn := tan(deg_to_rad(18)); var asp := get_viewport().get_visible_rect().size.aspect(); var hw: float = maxf(absf(fight_c.x1 - fight_c.x0) * 0.5 + 3.6, 5.0) * (1.18 if hud.touch else 1.0); var hh: float = (maxf(fight_c.y1, p.y) - minf(fight_c.y0, p.y)) * 0.5 + 2.6; var zz := minf(z, maxf(16.5, maxf(hw / tn / asp, hh / tn))); var ease_ := smoothstep(0.0, 1.0, fight_k)
+			x = lerpf(x, clampf((fight_c.x0 + fight_c.x1) * 0.5, p.x - 5.0, p.x + 5.0), 0.7 * ease_); y = lerpf(y, (maxf(fight_c.y1, p.y) + minf(fight_c.y0, p.y)) * 0.5 + 0.5, 0.8 * ease_); z = lerpf(z, zz, ease_)
 	if court and boss.guest and not boss.on: z += 6.0; y += 2.0      # he reaches in: his hands and his face in the picture
 	if hud.touch and mode == "play": y -= 0.9 if w.j else 1.3      # the thumbs cover the lower right corner: what matters stays above it
 	if w.j and p.x < w.ARENA.position.x + 4 and mode == "play" and (pl.a or pl.aim):      # what he hangs on, or can take next, belongs in the picture
@@ -1038,7 +1069,8 @@ func _measure() -> void:      # --auto --boss --perf=300 : the pilot plays, ever
 	print("slow frames ", range(frame_ms.size()).filter(func(q): return frame_ms[q] > 75).map(func(q): return [q + 41, int(frame_ms[q])]), " ", ", ".join(perf_ev))
 	var l := frame_ms.duplicate(); l.sort(); var n := l.size(); print("perf %s level %d %s: median %.1f mean %.1f p95 %.1f p99 %.1f worst %.1f ms, %d frames, calls %d tris %d" % [get_viewport().get_visible_rect().size, level, "beast" if from > 0 else "way", l[n / 2], l.reduce(func(a, b): return a + b, 0.0) / n, l[int(n * 0.95)], l[int(n * 0.99)], l[-1], n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]); get_tree().quit()
 func _shoot() -> void:      # --auto --shots=DIR --at=1.5,3 : the pilot plays, pictures at those seconds (every frame is 1/60 s, however slow the machine)
-	var th := _arg("--then=", "").split(":"); if th.size() == 2 and frames == int(float(th[1]) * 60): (pause() if th[0] == "pause" else menu.act("moves") if th[0] == "moves2" else menu.open(th[0])); if th[0] == "moves2": menu.act("page")
+	var th := _arg("--then=", "").split(":"); if th.size() == 2 and frames == int(float(th[1]) * 60): (pause() if th[0] == "pause" else menu.act("moves") if th[0] in ["moves2", "moves3"] else menu.open(th[0])); if th[0] in ["moves2", "moves3"]: menu.act("page")
+	if th.size() == 2 and th[0] == "moves3" and frames == int(float(th[1]) * 60): menu.act("page")
 	if th.size() == 2 and frames == int(float(th[1]) * 60): paused = true      # a screen over a running fight
 	var t := frames / 60.0; var near := false; for q in shots: near = near or absf(q - t) < 0.09
 	get_viewport().disable_3d = not near      # only the pictures cost anything

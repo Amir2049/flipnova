@@ -2,7 +2,7 @@ extends Node3D
 # CINEMATIC PAINTED ACTION, what moves in it: lines of speed, the drawn star of a hard blow, a brush stroke behind the blade. Made by view/art.gd for that look alone. Reads what happens (event), never the other way round.
 # A star at most every 0.4 s (nothing here may flash three times a second); FLASHES OFF takes the stars away, STREAKS OFF the lines and strokes.
 const Kit := preload("res://view/kit.gd"); const BRUSH := preload("res://shaders/cine_brush.gdshader")
-const HARD := {"clash_": 1, "drive_in": 1, "knot_off": 1, "boss_hit": 0, "pup_hit": 0, "guard": 1, "parry": 1, "steal": 1, "crash": 1, "clap": 1, "cut_rope": 1, "bowl": 1, "cart": 1, "break": 1, "smash": 1}; const STAR := 0.13; const REST := 0.40; const N := 3
+const HARD := {"clash_": 1, "drive_in": 1, "knot_off": 1, "boss_hit": 0, "pup_hit": 0, "guard": 1, "parry": 1, "steal": 1, "crash": 1, "clap": 1, "cut_rope": 1, "bowl": 1, "cart": 1, "break": 1, "smash": 1, "ball_hit": 1, "bungee": 1, "hooked": 1}; const STAR := 0.13; const REST := 0.40; const N := 3
 var m; var sheet: ShaderMaterial; var cam: Camera3D; var star := 0.0; var rest := 0.0; var where := Vector2.ZERO; var speed := 0.0; var clock := 0.0; var strokes := []; var next := 0
 func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -> void:
 	m = main; sheet = s; cam = c

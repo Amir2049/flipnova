@@ -31,6 +31,14 @@ func tick(dt: float, time: float, pl, body) -> void:
 			if k > 0.15 and not wv.reeling: var r: float = wv.W.r; for i in 12: var a0: float = wv.ang - i * 0.13; var a1 := a0 - 0.13; var f := (1.0 - i / 12.0) * k; _bar(Vector3(wv.at(a0).x, wv.at(a0).y, sin(a0) * r), Vector3(wv.at(a1).x, wv.at(a1).y, sin(a1) * r), 0.34 * f, Color(c, 0.30 * f))
 		elif pl.prey and is_instance_valid(pl.prey) and pl.a == null:      # whom THREAD would take: two brackets, nothing that hides him
 			var z = pl.prey; var b := 0.95 + 0.06 * sin(time * 9.0); for s in [-1.0, 1.0]: _ring(Vector3(z.p.x, z.p.y, 0.9), b, CY, 2.4, PI * 0.5 * (1 - s) - 0.62, PI * 0.5 * (1 - s) + 0.62)
+		var ro = wv.rope
+		if ro.ball:      # the wrecking ball: wound round him and held between the legs
+			var z = ro.ball; var ft: Vector3 = body.foot_n if body.get("foot_n") else h; _line(ft, Vector3(z.p.x, z.p.y, 0.3), Vector3.ZERO, GOLD, 0.8); for i in 3: _ring(Vector3(z.p.x, z.p.y - 0.32 + 0.3 * i, 0.5), 0.46, CY, 2.8, 0, TAU, 0.34)
+		if ro.mark: _line(h, Vector3(ro.mark.p.x, ro.mark.p.y, 0.3), Vector3.ZERO, GOLD, 1.3); _ring(Vector3(ro.mark.p.x, ro.mark.p.y, 0.6), 0.75, GOLD, 3.0)
+		if ro.dive and pl.a: var f: float = pl.w.floor_under(pl.p.x, pl.p.y); for i in 2: _ring(Vector3(pl.p.x, f + 0.1, 0.6), 1.2 + 1.9 * i, GOLD, 3.0, 0, TAU, 0.22)
+		if ro.swoop and pl.a: _ring(Vector3(ro.swoop.p.x, ro.swoop.p.y, 0.7), 0.85, GOLD, 3.0)
+		for z in pl.w.puppets.list:      # how long he still hangs there: the ring round him runs out
+			if z.ripe > 0.0 and z.st in ["ripe", "hurt", "down", "air", "wait"] and absf(z.p.x - pl.p.x) < 22.0: var k: float = clampf(z.ripe / float(pl.w.puppets.N.ripe), 0.0, 1.0); _ring(Vector3(z.p.x, z.p.y + 0.1, 0.9), 1.25 + 0.05 * sin(time * 8.0), CY if z.ripe > 0.7 or fmod(time, 0.16) < 0.09 else Color(1, 1, 1), 3.4, PI / 2, PI / 2 - TAU * k)
 		# stitches: from him through everybody he passed, in order
 		if not wv.sewn.is_empty():
 			var c := CY if not wv.ripe() else CY.lerp(GOLD, 0.5 + 0.5 * sin(time * 22.0)); var was := h

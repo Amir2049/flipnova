@@ -268,7 +268,7 @@ func _one(q: Puppet, dt: float, pl) -> void:
 			q.v.y -= N.fall * dt; q.p += q.v * dt; q.p.x = clampf(q.p.x, q.x0, q.x1); if q.p.y <= lo and q.v.y <= 0: q.p.y = lo; q.jug = 0; q.st = "work" if q.kind == "hand" else "down" if w.has("weave") else "hurt"; q.t = 0.0; q.v = Vector2(q.v.x * 0.5, 0) if q.st == "down" else Vector2.ZERO; if q.st == "down": w.emit("floored", {"p": Vector2(q.p.x, q.y), "hard": false, "v": q.v})
 		"hurl": _hurl(q, dt, lo)
 		"pulled": q.p = q.pull_a.lerp(q.pull_b, smoothstep(0.0, 1.0, q.t / w.me.wv.W.pull)); if q.t >= w.me.wv.W.pull: q.st = "air"; q.t = 0.0; q.v = Vector2(0, 8.5)
-		"down": q.v.x = move_toward(q.v.x, 0, 22 * dt); q.p.x += q.v.x * dt if q.p.x + q.v.x * dt > q.x0 and q.p.x + q.v.x * dt < q.x1 else 0.0; if q.t > DOWN * REST[w.ease]: q.t = 0.0; q.hurls = 0; q.st = "lie" if q.kind == "drop" else "work" if q.kind == "hand" else "wait"
+		"down": q.v.x = move_toward(q.v.x, 0, 22 * dt); q.p.x += q.v.x * dt if q.p.x + q.v.x * dt > q.x0 and q.p.x + q.v.x * dt < q.x1 else 0.0; if q.t > (0.35 if q.ripe > 0.0 else DOWN * REST[w.ease]): q.t = 0.0; q.hurls = 0; q.st = "lie" if q.kind == "drop" else "work" if q.kind == "hand" else "wait"
 		"snared", "mate": pass
 		"bash":
 			q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1); if not w.trap.is_empty() and absf(w.trap.x - q.p.x) < 0.8 and absf(w.trap.y - q.y) < 1.2: w.emit("trip", {"p": Vector2(w.trap.x, w.trap.y), "d": Vector2(q.face, 0)}); w.trap = {}; _throw(q, Vector2(q.face, 0), q.p); return
@@ -321,7 +321,7 @@ func _clubs(dt: float, pl) -> void:
 		c.p += c.v * dt; if w.solid_at(c.p) or c.t > 2.5: clubs.remove_at(i); w.emit("club_stuck", {"p": c.p}); continue
 		if c.ours: if c.of and c.of.up() and c.of.rect().grow(0.3).has_point(c.p): clubs.remove_at(i); struck(c.of, {"id": "flail", "dmg": 30.0, "stg": 10.0, "heavy": true, "stop": 0.06, "react": "launch"}, c.v.normalized(), c.p, "body")
 		if c.ours or not Rect2(c.p - Vector2(0.25, 0.25), Vector2(0.5, 0.5)).intersects(pl.body()): continue
-		var g: float = pl.parry_t; var safe_: float = pl.safe; pl.hurt(c.p, "pin"); if g > 0 and pl.parry_t <= 0: c.ours = true; c.t = 0.0
+		var g: float = pl.parry_t; var safe_: float = pl.safe; pl.hurt(c.p, "club"); if g > 0 and pl.parry_t <= 0: c.ours = true; c.t = 0.0
 		elif safe_ <= 0 and pl.dash_t <= 0: clubs.remove_at(i)
 func _tell(q: Puppet) -> void: q.st = "tell"; q.t = 0.0; q.lock = false; q.tx = w.me.p.x; w.emit("pup_tell", {"p": q.p, "k": q.kind})
 ## iron and the king do not look who stands there

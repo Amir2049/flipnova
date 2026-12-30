@@ -123,6 +123,17 @@ A['roar'] = (-9, [lambda: mix(r(RP % 'creak2', 1.8, 0.30, hit=False, a=0.06, hi=
 A['tail'] = (-16, [lambda: mix(r(W % 9, 0.5, 0.8), r(RP % 'creak3', 0.4, 0.9, -6, hit=False))])
 A['steam'] = (-20, [lambda: mix(r('pyrano_whoosh/whoosh2_0.wav', 0.9, 1.3, hit=False, a=0.04, lo=900, hi=6000))])
 A['whistle'] = (-20, [lambda: mix(r('pyrano_whoosh/whoosh2_0.wav', 1.0, 1.6, hit=False, a=0.1, lo=500, hi=5000))])
+# ------------------------------------------------------------------ 14.0, the rope is the weapon: every one its own shape, a blow first, then the rope
+A['limp'] = (-14, [lambda i=i, c=c: mix(r(K % i, 0.09, 1.0, -2, hi=7000), r(TW % 5, 0.14, 1.1, -4), r(WO % 2, 0.12, 0.9, -6, 0.10, -0.3), r(WO % 3, 0.12, 0.8, -8, 0.19, 0.3), r(RP % c, 0.4, 1.0, -9, 0.08, hit=False)) for i, c in ((1, 'creak2'), (4, 'creak3'))])
+A['jerked'] = (-15, [lambda: mix(r(RP % 'creak1', 0.45, 0.55, 0, hit=False, a=0.02, hi=3600), r(TW % 5, 0.14, 0.9, -2, 0.22), r(WO % 3, 0.16, 0.7, -3, 0.24))])
+A['ball'] = (-12, [lambda i=i: mix(r(TW % i, 0.22, 0.75, -2), r(RP % 'clothBelt2', 0.25, 0.6, 0, 0.03, hi=5000), r(RP % 'creak3', 0.35, 1.2, -7, 0.08, hit=False), *air((9, 11), 0.09, 0.55, 230, -5)) for i in (8, 1)])
+A['ball_hit'] = (-9, [lambda i=i, w=w, k=k: mix(r(H % i, 0.45, 0.72), r(W % w, 0.55, 0.8, -3), r(WB % k, 0.3, 0.75, -6, 0.012, 0.3), r(TW % 8, 0.25, 0.6, -5, 0.0), room=0.25) for i, w, k in ((21, 7, 3), (24, 8, 1))])
+A['bungee'] = (-8, [lambda: mix(r(W % 7, 0.9, 0.6, 0), r(H % 21, 0.5, 0.6, -1), r(WB % 4, 0.35, 0.7, -6, 0.015, -0.4), r(RP % 'clothBelt2', 0.3, 0.5, -3, 0.16, hi=5000), r(RP % 'creak1', 0.5, 1.4, -7, 0.18, hit=False), *[(x, at + 0.24, p) for x, at, p in air((11, 9, 12), 0.07, 0.7, 260, -3)], room=0.3)])
+A['hooked'] = (-11, [lambda i=i, q=q: mix(r(S % q, 0.16, 0.9, -7, 0.0, hit=False), r(H % i, 0.3, 0.9, 0, 0.02), r(TW % 1, 0.22, 0.85, -3, 0.02), r(WO % 1, 0.1, 1.2, -6, 0.02), r(RP % 'clothBelt', 0.2, 1.4, -8, 0.0, hi=5000)) for i, q in ((20, 10), (24, 12), (30, 11))])
+A['strung'] = (-14, [lambda: mix(*ratchet(6, 0.035, 0.3, 0.95), r(TW % 5, 0.16, 1.0, 0, 0.18), r(RP % 'creak2', 0.6, 0.8, -5, 0.20, hit=False), r(WO % 2, 0.14, 0.8, -6, 0.30, 0.3))])
+A['torn'] = (-10, [lambda: mix(r(RP % 'creak3', 0.16, 1.4, -5, hit=False), r(WB % 2, 0.4, 0.85, 0, 0.09), r(K % 4, 0.12, 0.8, -2, 0.09, hi=7000), r(TW % 5, 0.2, 0.9, -3, 0.09), *[(x, at + 0.14, p) for x, at, p in air((9, 10), 0.08, 0.6, 250, -6)], room=0.2)])
+A['strand'] = (-12, [lambda: mix(r(K % 1, 0.12, 0.75, -2, hi=6000), r(RP % 'creak2', 0.9, 0.5, 0, 0.05, hit=False, hi=4000), r(TW % 5, 0.16, 1.2, -5, 0.22), r(TW % 5, 0.16, 1.4, -8, 0.36, 0.4), room=0.25)])
+A['club'] = (-16, [lambda L=L: mix(*air(L, 0.10, 0.55, 230)) for L in ((9, 11, 10), (12, 4, 9))])
 # ------------------------------------------------------------------ what goes on all the time
 def loop(f, s, frm, rate, lo, hi, x=1.0):
     y = read(f)[int(frm * SR):]; y = np.interp(np.arange(0, len(y) - 1, rate), np.arange(len(y)), y); n = int(s * SR); m = int(x * SR); y = np.tile(y, 1 + (n + m) // len(y))[:n + m]; y = band(y, lo, hi); w = np.sqrt(np.linspace(0, 1, m)); out = y[:n].copy(); out[:m] = out[:m] * w + y[n:n + m] * np.sqrt(1 - np.linspace(0, 1, m)); return out

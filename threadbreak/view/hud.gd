@@ -321,8 +321,12 @@ func _knotted(s: Vector2, u: float, k: float) -> void:
 ## what a button does at this moment, when it is not what it always does (the same four buttons, 4.0)
 func now_does(k: String) -> String:
 	var wv = m.pl.wv; if not wv.on() or m.kind == "race": return ""
+	var ro = wv.rope; if ro.ball: return {"hit": "THROW", "thread": "THROW"}.get(k, "")
+	if m.pl.a and k == "hit" and ro.prey() != null: return "TAKE ALONG"
+	if k == "hit" and wv.q == null and ro.far_one(Vector2.ZERO) != null: return "KICK"
+	if k == "thread" and m.pl.prey and m.pl.a == null and m.pl.prey.kind == "shield" and ro.tears(m.pl.prey): return "TEAR OFF"
 	if wv.q == null and m.pl.wv.driver(): return {"hit": "DRIVE"}.get(k, "")
-	if wv.q: return {"thread": "THROW", "hit": "CLASH" if wv._in_front(wv.way) else "SLAM", "dash": "REEL IN", "jump": "TAKE IT" if wv.mate == null and wv.q.kind in ["sword", "drop"] and wv.q.hp <= float(m.w.puppets.life(wv.q.kind)) * wv.W.weak else "TOSS"}[k]
+	if wv.q: return {"thread": "STRING UP" if ro.ring_for(Vector2(0, 1) if m.pl.stick.y > 0.5 else Vector2.ZERO) != null else "THROW", "hit": "CLASH" if wv._in_front(wv.way) else "SLAM", "dash": "REEL IN", "jump": "TAKE IT" if wv.mate == null and wv.q.kind in ["sword", "drop"] and wv.q.hp <= float(m.w.puppets.life(wv.q.kind)) * wv.W.weak else "TOSS"}[k]
 	if k == "hit" and wv.ripe(): return "PULL"
 	if k == "thread" and m.pl.prey and m.pl.a == null: return "CATCH"
 	return ""
