@@ -2,7 +2,7 @@ extends RefCounted
 # HE WHO SWINGS. All movement is worked out here, on a plane, in fixed steps of 1/120 s: no physics engine, so the same buttons always give the same flight.
 const T := preload("res://sim/tune.gd")
 const World := preload("res://sim/world.gd")
-const K := preload("res://sim/attacks.gd"); const Ties := preload("res://sim/ties.gd"); const Weave := preload("res://sim/weave.gd"); const Climb := preload("res://sim/climb.gd")
+const K := preload("res://sim/attacks.gd"); const Ties := preload("res://sim/ties.gd"); const Weave := preload("res://sim/weave.gd"); const Climb := preload("res://sim/climb.gd"); const Mind := preload("res://sim/intent.gd"); const Air := preload("res://sim/air.gd")
 var w: World
 var p := Vector2.ZERO           # the middle of the body
 var prev := Vector2.ZERO
@@ -88,10 +88,11 @@ var lift_t := 0.0; var lift_a := Vector2.ZERO; var lift_b := Vector2.ZERO; var s
 var targets: Callable           # () -> Array of {p, r, what}: what can be hit now (the boss gives it)
 var cl := Climb.new(); var jump_down := false      # walls, pincushions, the scarf (sim/climb.gd); is JUMP held
 var wv := Weave.new()           # what his thread does with somebody at its other end, and the reel (4.0)
+var mind := Mind.new(); var air := Air.new(); var who = null; var meant_ := false      # 16.0: what HIT means now (sim/intent.gd); what he does out of a swing and in the air (sim/air.gd); whom the running blow is for, and whether it was chosen there
 var strike: Callable            # (what, blow, dir, at) -> void; blow = {id, dmg, stg, heavy, power}
 
 func spawn(at: Vector2) -> void:
-	cl.pl = self; cl.clear(); wv.pl = self; wv.w = w; wv.clear(); p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; flung = 0.0; a = null; hearts = most; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; bank = 0.0; stole = false; feats.clear(); free_cd = 0.0; boost = 0.0; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
+	mind.pl = self; mind.w = w; mind.clear(); air.pl = self; air.w = w; air.clear(); who = null; dbuf = 0.0; jbuf = 0.0; tbuf = 0.0; wish = false; cl.pl = self; cl.clear(); wv.pl = self; wv.w = w; wv.clear(); p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; flung = 0.0; a = null; hearts = most; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; bank = 0.0; stole = false; feats.clear(); free_cd = 0.0; boost = 0.0; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
 func body() -> Rect2: return Rect2(p.x - T.HX, p.y - T.HY, T.HX * 2, T.HY * 2)
 func speed() -> float: return v.length()
 
@@ -130,7 +131,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	if a and not a.on: _lost()
 	if a and zip_t <= 0 and not i.thread: _let_go(false)
 	if dbuf > 0 and stun <= 0 and not _locked() and _dash(st): dbuf = 0
-	if hit_buf > 0 and stun <= 0: _hit(st)
+	air.tick(dt); mind.look(st, dt); if hit_buf > 0 and stun <= 0: _hit(st)
 	_low(i, st); _wind(i, st, dt)
 	if jbuf > 0 and stun <= 0 and not _locked():
 		if a:
@@ -148,6 +149,7 @@ func tick(i: Dictionary, dt: float) -> void:
 		if dash_t <= 0: v = dash_v * 0.62 if absf(dash_v.y) > 1 else Vector2(signf(dash_v.x) * maxf(T.RUN * 1.15, absf(dash_v.x) * 0.62), 0)
 	elif zip_t > 0: _zip(dt)
 	elif wv.rope.falls(st) or wv.rope.pulled(): pass
+	elif air.steers(): air.fly(st, dt)
 	elif wv.falls(): v = Vector2(st.x * 5.0, -wv.W.meteor_v)
 	elif id in ["sling", "break", "drive"] and not hit_done and hit_t < _up() + _d().f[1] * K.F and not (ground and id != "drive"): pass      # the stone flies straight
 	elif a: _swing(st, dt)
@@ -287,7 +289,7 @@ func _let_go(hop: bool) -> void:
 		w.emit("let_go", {"p": p, "gold": first, "tier": 2 if first else 0, "speed": v.length(), "way": v}); return
 	var q := a; a = null; q.cool = 0.22; taut = false; zip_t = 0; 
 	var good := maxf(_ripe(q), ripe_best if ripe_t <= T.LATE else 0.0); var k := 0 if stole else T.tier(good)
-	v = v * T.GAIN[k]; if k >= 2 and v.angle_to(Vector2(0, 1)) * signf(v.x) > 0.6: v = v.rotated(T.LIFTS * signf(v.x))
+	air.let_go(); v = v * T.GAIN[k]; if k >= 2 and v.angle_to(Vector2(0, 1)) * signf(v.x) > 0.6: v = v.rotated(T.LIFTS * signf(v.x))
 	if stole: _thrown()
 	elif hop: v.y = maxf(v.y + 4.0, 11.0)
 	if v.length() > T.CAP: v = v.normalized() * T.CAP
@@ -428,25 +430,36 @@ func _wind(i: Dictionary, st: Vector2, dt: float) -> void:
 	_begin(k, _aim(st if k != "world" else Vector2.ZERO, 4.4 if k == "heavy" else K.A.yoyo.reach)); power = full
 func _hit(st: Vector2) -> void:
 	if wind >= 0: hit_buf = 0; return
-	var k := "air"; var d := _aim(st, T.H_REACH + 1.4); var was := id if hit_t >= 0 else last_id; var ok := hit_done if hit_t >= 0 else last_hit and last_t < K.GRACE
 	if dash_t > 0 and not wv.sewn.is_empty(): hit_buf = 0.12; return      # first he comes out on the other side
-	if counter_t > 0: k = "counter"; d = _aim(Vector2.ZERO, 6.5)
-	elif wv.driver(): k = "driver"; d = Vector2(0, -1)
-	elif wv.ripe() and a == null: k = "draw"; d = Vector2(wv.side(), 0)
-	elif a and a.boss: k = "grapple"
-	elif fling > 0: k = "sling"; d = _aim(Vector2.ZERO, K.STONE); d = v.normalized() if d == Vector2(face, 0) else d
-	elif a and st.y < -0.6 and wv.rope.room(): k = "bungee"; d = Vector2(0, -1)
-	elif a or line: k = "swingkick" if wv.ahead() else "cyclone" if _round(st) else "orbit"
-	elif not ground and (st.y < -0.6 or st.length() < 0.3 and d.y < -0.8): k = "bounce"; d = Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)
-	elif st.y > 0.6 and (ground or rise_ok): k = "rise"; d = Vector2(face * 0.45, 1.0).normalized()
-	elif ground and wv.on() and st.y < -0.6: k = "trip"; d = Vector2(d.x if absf(d.x) > 0.3 else face, 0).normalized()
-	elif ground:
-		k = "lash"; if ok and K.A.has(was): k = K.A[was].next if K.A[was].has("next") else K.NEXT.get(was, "lash") if _strings() and was == "cross" else "lash"
-		if k == "lash" and wv.kick_at(st): k = "drive"
-	elif ok and _strings() and was in ["air", "heel"]: k = K.NEXT[was]
-	if k in ["air", "heel", "axe"] and _may("hook"): var far_ = wv.rope.far_one(st); if far_: hit_buf = 0; d = (far_.p - p).normalized(); _begin("hook", d); wv.rope.mark = far_; return
+	var o: Dictionary = mind.now; var k: String = o.id; if k == "": return
 	if k == "bounce" and wv.on() and held > 0.0 and _may(k): low_t = 0.001; if not _under(): hit_buf = 0; return      # DOWN + HIT with nobody under him: the stone or the bounce, that is known when the button is let go
-	if _may(k): hit_buf = 0; _begin(k, d)
+	if _may(k): hit_buf = 0; _begin(k, o.d); who = o.who; meant_ = true; if k == "hook": wv.rope.mark = o.who
+## what HIT is now, to whom, and its word. The only place that decides it (sim/intent.gd keeps the answer, the signs read it)
+func choose(st: Vector2) -> Dictionary:
+	var k := "air"; var d := _aim(st, T.H_REACH + 1.4); var was := id if hit_t >= 0 else last_id; var ok := hit_done if hit_t >= 0 else last_hit and last_t < K.GRACE; var z = aim_who; var at = null
+	if w.props and w.props.inside: return {"id": "", "d": d, "who": null, "at": p, "say": ""}
+	if wv.q or wv.rope.ball: return {"id": "", "d": d, "who": null, "at": p, "say": ""}      # with somebody on his thread sim/weave.gd has the word
+	if counter_t > 0: k = "counter"; d = _aim(Vector2.ZERO, 6.5); z = aim_who
+	elif wv.driver(): k = "driver"; d = Vector2(0, -1); z = null
+	elif wv.ripe() and a == null: k = "draw"; d = Vector2(wv.side(), 0); z = null
+	elif a and a.boss: k = "grapple"; z = null
+	elif fling > 0: k = "sling"; d = _aim(Vector2.ZERO, K.STONE); z = aim_who; d = v.normalized() if d == Vector2(face, 0) else d
+	elif a and st.y < -0.6 and wv.rope.room(): k = "bungee"; d = Vector2(0, -1); z = null
+	elif a or line:
+		k = "swingkick" if wv.ahead() else "cyclone" if _round(st) else "orbit"; if k == "swingkick" and a: var q = wv.rope.prey(); if q: z = q; at = q.p
+	else:
+		var o: Dictionary = air.pick(st)
+		if not o.is_empty(): k = o.id; d = o.d; z = o.who; at = o.at
+		elif not ground and (st.y < -0.6 or st.length() < 0.3 and d.y < -0.8): k = "bounce"; d = Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)
+		elif st.y > 0.6 and (ground or rise_ok): k = "rise"; d = Vector2(face * 0.45, 1.0).normalized()
+		elif ground and wv.on() and st.y < -0.6: k = "trip"; d = Vector2(d.x if absf(d.x) > 0.3 else face, 0).normalized()
+		elif ground:
+			k = "lash"; if ok and K.A.has(was): k = K.A[was].next if K.A[was].has("next") else K.NEXT.get(was, "lash") if _strings() and was == "cross" else "lash"
+			if k == "lash" and wv.kick_at(st): k = "drive"
+		elif ok and _strings() and was in ["air", "heel"]: k = K.NEXT[was]
+		if k in ["air", "heel", "axe"]: var far_ = wv.rope.far_one(st); if far_: k = "hook"; z = far_; d = (far_.p - p).normalized(); at = far_.p
+	if at == null and z != null: at = aim_at; if aim_l > K.A[k].reach + (Mind.EDGE if ground else 0.3) and not k in ["counter", "sling"]: z = null      # too far for this one: nobody is meant
+	return {"id": k, "d": d, "who": z, "at": at if at != null else p, "say": mind.word(k, z) if z != null and not (k in ["sling", "cyclone", "orbit"]) else ""}
 ## is there somebody a bounce would reach now?
 func _under() -> bool: return _all().any(func(t): var e := _near(t.r); return t.get("part", "") != "rope" and e.y < p.y and e.distance_to(p) < K.A.bounce.reach + 0.8 and (e - p).normalized().y < -0.75)
 func _low(i: Dictionary, st: Vector2) -> void:
@@ -455,10 +468,10 @@ func _low(i: Dictionary, st: Vector2) -> void:
 	if not i.get("hit", false): low_t = 0.0; if id != "bounce": _begin("bounce", Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)); return
 	if held > K.HOLD and st.y < -0.4 and _may("heavy"): low_t = 0.0; held = -9.0; _begin("meteor", Vector2(0, -1)); power = 0.0
 func _begin(k: String, d: Vector2) -> void:
-	if hit_t >= 0: _end()
+	who = null; meant_ = false; if hit_t >= 0: _end()
 	if line and k in ["bounce", "rise", "sling", "counter"]: _off()
 	id = k; hit_t = 0.0; hit_done = false; struck = {}; serial += 1; hit_dir = d; power = 0.0; if absf(d.x) > 0.3: face = signf(d.x)
-	wv.began(k); if wv.on() and ground and (K.GO.has(k) or K.A[k].has("go")) and wv.gap(3.6, face) > 1.2 and wv.gap(3.6, face) < 3.6: v.x = face * maxf(absf(v.x), K.GO.get(k, K.A[k].get("go", 0.0)))      # he steps in
+	wv.began(k); air.began(k); if wv.on() and ground and (K.GO.has(k) or K.A[k].has("go")) and wv.gap(3.6, face) > 1.2 and wv.gap(3.6, face) < 3.6: v.x = face * maxf(absf(v.x), K.GO.get(k, K.A[k].get("go", 0.0)))      # he steps in
 	match k:
 		"counter": counter_t = 0; if absf(d.x) > 0.2 and a == null: v.x = d.x * 15.0
 		"rise": v.y = 14.0 if ground else maxf(v.y, 11.5); rise_ok = false; ground = false; coyote = 0; jumping = false
@@ -489,13 +502,14 @@ func _refund(key: String) -> void:
 	flown.append(key); refunds += 1; dash_ok = true; w.emit("refund", {"p": p, "n": refunds})
 ## where he means: the stick, or what is near (a thumb on glass cannot aim)
 func _all() -> Array: return (targets.call() if targets.is_valid() else []) + w.puppets.targets() + (w.stage.targets() if w.stage else []) + w.stays.targets() + (w.sky.targets() if w.sky else []) + (w.props.targets() if w.props else [])
+var aim_who = null; var aim_at := Vector2.ZERO; var aim_l := INF      # whom _aim found, where he is nearest, how far
 func _aim(st: Vector2, far: float) -> Vector2:
-	var d := Vector2(face, 0); if absf(st.y) > 0.6 and absf(st.y) > absf(st.x): return Vector2(0, signf(st.y)) if not ground or st.y > 0 else d
+	aim_who = null; aim_l = INF; var d := Vector2(face, 0); if absf(st.y) > 0.6 and absf(st.y) > absf(st.x): return Vector2(0, signf(st.y)) if not ground or st.y > 0 else d
 	var bl := far
 	for t in _all():
-		var q := _near(t.r); var l := q.distance_to(p); if l >= bl: continue
+		var q := _near(t.r); var real := q.distance_to(p); var l: float = real - mind.kept(t.what) + (0.6 if t.get("part", "") == "stay" else 0.0); if l >= bl or t.get("part", "") == "rope" and real > 1.6: continue
 		var to := (q - p).normalized() if l > 0.05 else (Vector2(0, -1) if not ground else d); if absf(st.x) > 0.5 and to.x * st.x < -0.5: continue      # he points the other way: he means it
-		bl = l; d = to
+		bl = l; d = to; aim_who = t.what if t.has("foe") else null; aim_at = q; aim_l = real
 	return d
 func _near(r: Rect2) -> Vector2: return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
 func _strike(dt: float) -> void:
@@ -509,7 +523,7 @@ func _strike(dt: float) -> void:
 	if hit_t > up and hit_t < up + o.f[1] * K.F:
 		for g in w.solids: if g.kind == "gate" and g.on and g.r.grow(T.H_REACH * 0.7).has_point(p): _smash(g)
 		for t in _all():
-			var main: bool = t.what is String; var key = "beast" if main else t.what; if struck.has(key): continue
+			var main: bool = t.what is String; var key = "beast" if main else t.what; if struck.has(key) or mind.spares(id, t): continue
 			var q := _near(t.r) if not reel else Vector2(clampf(c.x, t.r.position.x, t.r.end.x), clampf(c.y, t.r.position.y, t.r.end.y)); var l := q.distance_to(c); if id == "cyclone" and not _swept(t.r) or id == "rise" and t.get("part", "") == "rope": continue
 			if id != "cyclone" and (l > reach + (K.FREE_ARM if free_t > 0 and id in ["orbit", "air"] else 0.0) or l > 0.6 and (q - p).normalized().dot(hit_dir) < o.cone): continue
 			if l > 0.3 and w.blocked(p, q): continue
@@ -559,6 +573,7 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 		"axe": v.y = maxf(v.y, 7.0)
 		"yoyo", "world": if not ground and a == null: v.y = maxf(v.y, 0.6 * K.LIFT[mini(lifts, 3)]); lifts += 1
 		"swingkick": if a: v *= 1.06
+		"flykick": if foe: air.landed(t, stick)
 		"meteor": if not foe and hit_t < up_live():      # nobody small stops a stone, his hand does
 			v = Vector2(v.x * 0.4, 13.0); _end()
 		"rise": if foe and t.part == "body" and t.what is Object and "kind" in t.what and t.what.kind == "shield": v.y = maxf(v.y, K.HEAVY_UP)      # it is too heavy to go up: he does

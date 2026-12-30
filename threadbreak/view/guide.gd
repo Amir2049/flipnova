@@ -7,7 +7,7 @@ const SAY := {"k_fire": ["hit", "FIRE"], "k_lit": ["hit", "KICK IT AWAY"], "k_ba
 	"p_hit": ["hit", "HIT"], "p_star": ["hit", "HIT NOW"], "p_red": ["dash", "GET OUT"], "p_king": ["hit", "INTO HIM"], "s_open": ["thread", "HOLD: GRAB"], "s_held": ["thread", "LET GO: THROW"], "s_star": ["hit", "HIT NOW"], "s_red": ["dash", "GET OUT"], "s_jump": ["jump", "JUMP"], "s_drive": ["hit", "DRIVE IT DOWN"], "s_clash": ["hit", "HEADS TOGETHER"], "r_limp": ["thread", "GRAB HIM"], "r_ball": ["hit", "TAKE HIM ALONG"], "r_fly": ["hit", "LET HIM FLY"], "r_bell": ["hit", "DOWN + HIT"], "r_hook": ["hit", "KICK HIM"], "r_up": ["thread", "UP + LET GO"], "r_tear": ["thread", "TEAR IT OFF"], "r_acro": ["jump", "UP TO HIM"], "r_fray": ["thread", "SWING + HIT"], "v_take": ["thread", "HOLD"], "v_held": ["thread", "LET GO"], "v_weak": ["jump", "TAKE HIM"], "v_draw": ["hit", "PULL"],
 	"king": ["hit", "CUT"], "lies": ["hit", "CUT"], "stuck_": ["hit", "CUT"], "limp": ["hit", "CUT"], "face": ["thread", "UP HERE"], "strings": ["thread", "HOLD"], "mark": ["dash", "GET OUT"], "over": ["jump", "JUMP"], "arc": ["hit", "HIT THE STAR"], "bolt": ["hit", "HIT BACK"], "counter": ["hit", "HIT"], "free": ["hit", "HOLD"], "now": ["jump", "JUMP"], "pad": ["jump", "BOUNCE"], "climb": ["move", "CLIMB"], "kick": ["jump", "WALL TO WALL"], "sail": ["jump", "HOLD: SAIL"]}
 const EDGES := [[-751.6, -44.7], [-599.5, -36.0], [-556.6, -36.0]]      # the first things to jump over
-const NEAR := 11.0; const SWINGS := 4; const CUTS := 3
+const SWINGS := 4; const CUTS := 3
 var m; var sign := {}; var far := {}; var calm := 1.0; var held := 0.0      # calm: the first time a ring is there, and the first time to let go, time waits for him
 var warned := {}
 func setup(main) -> void: m = main
@@ -21,12 +21,21 @@ func look(dt: float) -> void:
 	var first: String = m.hint; var danger: bool = first.begins_with("lost_") or first in ["low", "high", "hand", "press", "easier"]; var swing: Dictionary = {} if fight else _swing(dt)
 	var thing: String = "" if fight else _thing(); if thing in ["k_fire", "k_lit", "k_back"]: sign = {"k": SAY[thing][0], "say": SAY[thing][1], "at": thing_at}; m.hint = ""; return      # these cannot wait
 	if danger: return
+	var it := _hit(); if not it.is_empty() and not (first in ["p_star", "p_red", "now", "s_star", "s_red", "s_jump"]): sign = it; m.hint = ""; return
+	if thing != "" and SAY[thing][0] == "hit" and not pl.ground: thing = ""      # in the air HIT is what he means now, and that has no word here
 	if thing != "" and not (first in ["p_star", "p_red", "now", "s_star", "s_red", "s_jump"]): sign = {"k": SAY[thing][0], "say": SAY[thing][1], "at": thing_at}; m.hint = ""; return
 	if first.begins_with("s_") or first.begins_with("r_"): var on_ = _where(first); if on_ != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": on_}; m.hint = ""; return
 	if not swing.is_empty() and not (first in ["p_star", "p_red", "now"]): sign = swing
-	elif s and absf(s.x - pl.p.x) < NEAR and absf(pl.p.y - s.y0) < 14.0 and not (first in ["p_star", "p_red", "now"]): sign = {"k": "hit", "say": "CUT", "at": Vector2(s.x, clampf(pl.p.y + 2.3, s.y0 + 3.0, s.y0 + 20.0))}
 	elif SAY.has(first): var at = _where(first); if at != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": at}
+	if sign.get("k", "") == "hit" and pl.hit_t >= 0.0 and not pl.ground: sign = {}
 	if not sign.is_empty() or first in ["thread", "again", "jump", "move", "pad", "climb", "kick", "sail"]: m.hint = ""      # these are said at the thing or not at all: two places to read are one too many
+## 16.0: what HIT would do in this moment, decided in the rules (sim/intent.gd): the word stands on the one it is for. What he has often done is not said any more, his rope and the bell always are
+const TOLD := {"KICK HIM": ["flykick", 4], "TAKE HIM ALONG": ["ball", 3]}
+func _hit() -> Dictionary:
+	var o: Dictionary = m.pl.mind.now; var say: String = o.say; if say == "" or o.who == null or m.pl.wv.q or m.pl.wv.rope.ball or m.pl.hit_t >= 0.0 and not m.pl.ground: return {}      # the blow is on its way: nothing to press
+	if TOLD.has(say) and knows(TOLD[say][0]) >= TOLD[say][1] or say in ["KICK", "WIND"]: return {}
+	var w = m.w; var z = o.who; if say == "CUT": return {"k": "hit", "say": say, "at": Vector2(z.x, clampf(m.pl.p.y + 2.3, z.y0 + 3.0, z.y0 + 20.0))}
+	return {"k": "hit", "say": say, "at": z.p + Vector2(0, 2.1 if not say == "AGAIN" else 2.6)}
 ## 15.0: the machines of his plays. Each says its word until he has done it three times; how to get out of a cannon and what burns is always said
 const OFTEN := 3; var thing_at := Vector2.ZERO
 func _thing() -> String:

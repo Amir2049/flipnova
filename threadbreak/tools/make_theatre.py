@@ -150,6 +150,8 @@ A['whistle_down'] = (-18, [lambda: mix(r('pyrano_whoosh/whoosh2_0.wav', 0.9, 1.1
 A['fuse_short'] = (-15, [lambda: mix(r(W % 6, 0.4, 0.7, 0), r('pyrano_whoosh/whoosh2_0.wav', 1.1, 1.9, -9, 0.05, hit=False, a=0.05, lo=1800, hi=9000))])
 A['bell_ship'] = (-15, [lambda: mix(r(RD_ % 'bell_01', 1.4, 0.9, hi=5000), r(RD_ % 'bell_01', 1.2, 0.9, -3, 0.30, hi=5000), room=0.25)])
 A['tear_face'] = (-6, [lambda: mix(r(K % 4, 0.5, 0.6, 0, hi=7000), r(RP % 'cloth3', 1.0, 0.45, 0, 0.0, -0.4, hit=False), r(RP % 'cloth1', 1.0, 0.6, -2, 0.05, 0.4, hit=False), r(WB % 4, 0.5, 0.55, -1), r(W % 5, 1.0, 0.5, -3), r(CR % '04 - Strong cheering - II - Short', 2.2, 1.0, -9, 0.3, hit=False, frm=0.4, a=0.3, z=1.2), room=0.3)])
+# ------------------------------------------------------------------ 16.0: the flying kick and the lane
+A['foot_wood'] = (-7, [lambda i=i, k=k: mix(r(W % i, 0.22, 0.95, 0, hi=7500), r(WH % k, 0.16, 0.8, -2), r(IM % 4, 0.12, 0.9, -9, hi=4200), r(TW % 8, 0.18, 0.8, -9)) for i, k in ((6, 1), (9, 2), (5, 3))])
 # ------------------------------------------------------------------ what goes on all the time
 def loop(f, s, frm, rate, lo, hi, x=1.0):
     y = read(f)[int(frm * SR):]; y = np.interp(np.arange(0, len(y) - 1, rate), np.arange(len(y)), y); n = int(s * SR); m = int(x * SR); y = np.tile(y, 1 + (n + m) // len(y))[:n + m]; y = band(y, lo, hi); w = np.sqrt(np.linspace(0, 1, m)); out = y[:n].copy(); out[:m] = out[:m] * w + y[n:n + m] * np.sqrt(1 - np.linspace(0, 1, m)); return out

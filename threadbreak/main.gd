@@ -115,6 +115,7 @@ func stage_beast() -> void:
 	boss = Boss.new() if STAMPEDE else King.new(); boss.setup(w, pl, 7); pilot = Pilot.new() if STAMPEDE else KingPilot.new(); if not STAMPEDE: pilot.stay = args.has("--show")
 	court = null
 	if not STAMPEDE: court = Court.new(); court.m = self
+	if _arg("--hand=", "") != "" and ResourceLoader.exists("res://tests/hand.gd"): pilot = load("res://tests/hand.gd").new(); pilot.name_ = _arg("--hand=", "")      # one thing played for a picture or a test
 	pilot.w = w; pilot.pl = pl; pilot.b = boss; pilot.rings = not args.has("--low"); pilot.style = _arg("--style=", "mix"); if _arg("--tricks=", "") != "": pilot.tricks = Array(_arg("--tricks=", "").split(","))
 	pilot.react = float(_arg("--late=", str(pilot.react))); place = Place.new(); add_child(place); place.build(w); beast = Beast.new() if STAMPEDE else KingView.new(); add_child(beast); beast.setup(place); signs = Signs.new(); add_child(signs); signs.build(beast.Kit.new(), beast.mats.brass); cords = Cords.new(); add_child(cords); cords.beast = beast; cords.build(w, place, beast.Kit.new()); works = Works.new(); add_child(works); works.build(w, place, beast.Kit.new()); _marks(); _soft(); rival.visible = false; yarn2.visible = false
 	if court: pups = Pups.new(); add_child(pups); pups.setup(place, beast.mats); pups.warm(); if w.strong and w.j: strong = StrongV.new(); add_child(strong); var th: Node = load("res://models/theatre.glb").instantiate(); strong.setup(place, pups.mats, load("res://view/plus.gd").paint(load("res://models/strokes.webp")), th.find_child("shut", true, false).mesh); th.free(); strong.warm()
@@ -129,6 +130,7 @@ func stage_sky(what := "sky") -> void:
 	pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = {"fleet": War, "duel": Rift}.get(what, Heaven).new(); sfx.base = -3.0 if what in ["fleet", "duel"] else 0.0
 	place = heaven.new_place(); add_child(place); place.build(w); _marks(); place.marks = marks; _soft(); rival.visible = false; yarn2.visible = false; weaver.root.scale = Vector3.ONE * (1.36 if weaver is Weaver else 1.48); weaver.crown(0)
 	art = Art.new(); add_child(art); art.setup("paint+", place, cam, w); heaven.setup(self); _ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
+var heard := []      # what happened in this step: the tests listen here
 var chapter := "sky"      # which of the two is wanted: sky (6.0) or fleet (7.0)
 func sky_now(at := 0, what := "") -> void: from = at; chapter = what if what != "" else kind if heaven else "sky"; leave_room(); menu.close(); fade(_sky_again)
 func _sky_again() -> void:
@@ -181,6 +183,7 @@ func ease_to(k: int) -> void:
 const HALL := -1
 ## cut_: his ropes that are cut in this run. GO ON takes them from prefs.cords, which always belongs to the place in prefs.far; from the start and STRAIGHT TO THE KING none is cut
 var cut_ := 0
+const SPAR := 4      # the place before THE STORM: the landing and the lane (16.0)
 func beast_now(at := 0) -> void: from = at; cut_ = prefs.cords if at > 0 else 0; leave_room(); menu.close(); fade(_beast_again)
 func _beast_again() -> void:
 	if kind != "beast": stage_beast()
@@ -409,7 +412,7 @@ func _step() -> void:
 	if mode == "play": if not pl.dead and intro <= 0: clock += T.DT
 	if pl.ground: for k in w.checks.size(): if pl.p.x > w.checks[k].x and k > pl.check: _lamp(k); pl.check = k; prefs.reach(k, cut_); lost = ""; if w.j and k in [9, 11, 12] and pl.p.x < 110: _learn({9: "signal", 11: "press", 12: "wheel"}[k])
 	if pl.dead and pl.dead_t > T.RETRY and mode != "title": _again()
-	var ev := w.events; w.events = []; for e in ev: _event(e)
+	var ev := w.events; w.events = []; if not ev.is_empty(): heard = (heard if heard.size() < 64 else []) + ev; for e in ev: _event(e)
 	if mode == "play": for q in [["stagger", "saw_fall"], ["crash", "saw_wall"], ["tell_over", "saw_over"]]: if boss.st == q[0] and boss.t > 0.9 and boss.t < 0.9 + T.DT: _learn(q[1])
 	hint = ""; if mode == "title" and (boss.st == "die" and boss.t > 1.2 or pl.dead or pl.check < w.hall()) and not after.is_valid(): fade(attract)
 	if mode == "play":
@@ -477,13 +480,11 @@ func _on_rope(k: Dictionary) -> String:
 	var ro = pl.wv.rope; var new := func(q: String, n: int) -> bool: return k.get(q, 0) < n
 	if ro.ball: return "r_fly" if new.call("ball", 3) and ro.ball_t > 0.35 else ""
 	if pl.a and pl.a.kind == "ring" and w.puppets.alive().size() > 0:
-		if new.call("ball", 3) and ro.prey() != null: return "r_ball"
 		if new.call("bungee", 2) and ro.room() and w.puppets.alive().any(func(q): return absf(q.p.x - pl.p.x) < 3.0 and q.p.y < pl.p.y - 1.0): return "r_bell"
 		return ""
 	if pl.wv.q: return "r_up" if new.call("strung", 2) and not new.call("hurl", 2) and pl.wv.t > 0.25 and pl.wv.q.kind != "disc" and pl.wv.q.knots == 0 and ro.ring_for(Vector2(0, 1)) != null else ""
 	if new.call("limp", 5) and limp_one() != null: return "r_limp"
 	if new.call("torn", 2) and pl.prey and pl.prey.kind == "shield": return "r_tear"
-	if not pl.ground and new.call("hook", 2) and new.call("hurl", 1) == false and ro.far_one(Vector2.ZERO) != null: return "r_hook"
 	if pl.ground and new.call("hook", 2): var q = w.puppets.alive().filter(func(z): return z.kind == "acro" and absf(z.p.x - pl.p.x) < 9.0); if q.size() > 0 and w.puppets.alive().size() == 1: return "r_acro"
 	return ""
 ## a lamp on the way goes on: from here he starts again
@@ -834,12 +835,13 @@ func _taut(real: float) -> void:
 	strain = s; creak_t -= real * (0.5 + 2.5 * ten); if s > 0 and creak_t < 0 and mode == "play" and not paused: creak_t = 0.55; sfx.play("creak", -20 + 10 * ten, 0.8 + 0.7 * ten)
 ## what each blow looks and sounds like: how wide it opens, how thick, how long it stays
 const CUT := {"lash": [2.3, 0.30, 0, 0, 1.12], "twin": [2.3, 0.30, 1, 0, 1.24], "cross": [2.7, 0.42, 0, 1, 0.92], "heavy": [3.0, 0.62, 0, 0, 0.66], "rise": [2.6, 0.40, 1, 0, 1.0], "air": [2.6, 0.32, 0, 0, 1.18], "orbit": [5.6, 0.26, 0, 0, 0.95], "cyclone": [1.2, 0.5, 0, 0, 0.72], "bounce": [1.3, 0.55, 0, 0, 0.85], "grapple": [1.6, 0.5, 1, 0, 0.9], "sling": [1.5, 0.7, 0, 0, 0.6], "break": [1.7, 0.95, 0, 1, 0.5], "counter": [2.4, 0.55, 1, 1, 0.8],
-	"drive": [0, 0.5, 0, 0, 0.7], "hammer": [0, 0.7, 0, 0, 0.55], "trip": [0, 0.4, 1, 0, 0.95], "heel": [0, 0.4, 0, 0, 1.0], "axe": [0, 0.5, 0, 0, 0.8], "swingkick": [0, 0.5, 0, 0, 0.7], "yoyo": [0, 0.4, 0, 0, 0.9], "world": [0, 0.4, 0, 0, 0.8], "meteor": [0, 0.7, 0, 0, 0.6], "draw": [0, 0.5, 0, 0, 1.1], "slam": [0, 0.6, 0, 0, 0.62], "clash": [0, 0.6, 0, 0, 0.66], "driver": [0, 0.7, 0, 0, 0.58], "hurl": [0, 0.5, 0, 0, 0.7], "knee": [0, 0.5, 0, 0, 0.9], "hook": [0, 0.5, 0, 0, 0.85], "bungee": [0, 0.7, 0, 0, 0.6]}
+	"flykick": [0, 0.5, 0, 0, 0.8], "snip": [2.6, 0.36, 0, 0, 1.0], "drive": [0, 0.5, 0, 0, 0.7], "hammer": [0, 0.7, 0, 0, 0.55], "trip": [0, 0.4, 1, 0, 0.95], "heel": [0, 0.4, 0, 0, 1.0], "axe": [0, 0.5, 0, 0, 0.8], "swingkick": [0, 0.5, 0, 0, 0.7], "yoyo": [0, 0.4, 0, 0, 0.9], "world": [0, 0.4, 0, 0, 0.8], "meteor": [0, 0.7, 0, 0, 0.6], "draw": [0, 0.5, 0, 0, 1.1], "slam": [0, 0.6, 0, 0, 0.62], "clash": [0, 0.6, 0, 0, 0.66], "driver": [0, 0.7, 0, 0, 0.58], "hurl": [0, 0.5, 0, 0, 0.7], "knee": [0, 0.5, 0, 0, 0.9], "hook": [0, 0.5, 0, 0, 0.85], "bungee": [0, 0.7, 0, 0, 0.6]}
 func _swung(e: Dictionary, p: Vector2, tone: Color) -> void:
 	var c: Array = CUT[e.id]; var o: Dictionary = K.A[e.id]; var up: float = o.f[0] * K.F * (1.0 - 0.6 * pl.power if e.id in K.WOUND else 1.0); if e.id == "break": sfx.play("break", 0); shake(0.7, e.d * 0.5)
 	var gold: bool = e.id in ["counter", "sling", "break"] or e.id == "heavy" and pl.power >= 1; var col := Color("FFD35C") if gold else tone
 	if weaver is Weaver and c[0] > 0: bits.arc(p, e.d, o.reach * 0.96, col, {"span": c[0], "thick": c[1], "flip": c[2] == 1, "wait": up, "life": o.f[1] * K.F + 0.10})
 	if weaver is Weaver and c[3]: bits.arc(p, e.d, o.reach * 0.8, col, {"span": c[0], "thick": c[1] * 0.7, "flip": c[2] == 0, "wait": up + 0.03, "life": o.f[1] * K.F + 0.10})
+	if e.id == "flykick": sfx.play("swing", -9, 0.62); return      # only air: the wood is heard when he is there, and only then
 	if e.id in Hero.FEET: sfx.play("kick", -7, c[4])
 	elif e.id in Hero.REEL: sfx.play("reel", -8, c[4]); sfx.play("whirl", -10, c[4])
 	else: sfx.play("swing", -7 if o.has("heavy") else -10, c[4])

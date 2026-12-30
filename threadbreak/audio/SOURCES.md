@@ -17,3 +17,4 @@ Built by `tools/make_theatre.py`: nothing is generated, no noise, no sines, no p
 - Older sounds that stay as they were: those of the sky, the fleet and the duel.
 - **14.0**, same script, same CC0 recordings (qubodup_hits, qubodup_wood, qubodup_towel, artisticdude_swishes, kenney_rpg, kenney_ui, rubberduck_100 / _bfh): `limp`, `jerked`, `ball`, `ball_hit`, `bungee`, `hooked`, `strung`, `torn`, `strand`, `club`.
 - **15.0**, same script, same CC0 recordings (qubodup_hits, qubodup_wood, qubodup_towel, kenney_rpg, pyrano_whoosh, starninjas_impact, rubberduck_100 / _bang / _bfh): `ball_kick`, `ball_wall`, `keg_kick`, `bowl_over`, `pin`, `crates`, `gust`, `load`, `gun`, `boom_keg`, `whistle_down`, `fuse_short`, `bell_ship` (a ship's bell struck twice, no tune), `tear_face` (with the CC BY audience of 13.0).
+- **16.0**, same script, same CC0 recordings (qubodup_wood, rubberduck_bfh, starninjas_impact, qubodup_towel): `foot_wood`.

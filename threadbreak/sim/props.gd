@@ -18,7 +18,7 @@ class Thing:
 var w; var things: Array = []; var walls := []; var waves := []; var ships := []; var winds := []; var chutes := []; var inside = null; var in_t := 0.0; var want := false; var shot := false; var struck_ := {}; var said := {}; var plays := []      # plays: [x from, x to, key]: which show this is
 ## ------------------------------------------------------------------ THE WAY OF HIS PLAYS, from the foot of the climb to the station. Floors, checkpoints and who stands where: one table a place
 const SHOWS := [[-657.0, -522.0, "fair"], [-522.0, -431.0, "sea"], [-431.0, -341.0, "storm"], [-341.0, -240.0, "war"], [474.0, 484.0, "great"]]
-const WHO := [[-617.0, -601.0, -36.0, [["sword", -611.0], ["sword", -607.0]], -654.0], [-533.4, -522.6, -36.0, [["sword", -530.0], ["sword", -526.0]], -552.0], [-431.0, -416.6, -36.0, [["drop", -421.0]]], [-401.4, -382.6, -38.6, [["sword", -391.0], ["acro", -388.0], ["sword", -386.5]]],
+const WHO := [[-617.0, -601.0, -36.0, [["sword", -611.0], ["sword", -607.0]], -654.0], [-533.4, -522.6, -36.0, [["sword", -530.0], ["sword", -526.0]], -552.0], [-392.6, -388.8, -38.6, [["sword", -390.0]], -412.0], [-380.6, -367.0, -38.6, [["sword", -378.0], ["sword", -372.5]]],
 	[-330.0, -298.5, -39.5, [["hang", -312.5, 4.6]]], [-297.0, -241.0, -44.0, [["sword", -270.0], ["acro", -262.0], ["sword", -276.0], ["drop", -256.0], ["shield", -250.0]]], [-43.0, 6.0, -60.0, [["sword", -22.0], ["shield", -14.0], ["acro", -15.0], ["sword", -5.0]]]]
 const CREW := [[0.05, "sword"], [0.22, "keg"], [0.38, "sword", "sword"], [0.56, "keg"], [0.70, "keg", "drop"], [0.86, "keg"]]
 func build() -> void:
@@ -35,15 +35,15 @@ func build() -> void:
 	for x in [-481.0, -468.0, -455.0, -442.0]: w.anchor(x, -26.8)
 	# THE STORM: up on the wind; the fan; three that breathe in turns, under the old rings
 	w.box(-431.5, -416, -48, -36); w.anchor(-409, -26.4); wind(-415.0, -403.0, -50.0, -25.0)
-	w.box(-402, -382, -48, -38.6); fan(-396.8, -38.6, 1.0)
+	w.box(-402, -365, -48, -38.6); bell(-400.7, -38.6, Vector2(-418.0, -36.0), -403.0, -366.0); fan(-366.6, -38.6, -1.0)      # 16.0: THE LANDING: room to come down, the guard, the rope, then two who spar
 	for q in [[-374, -28.4], [-362, -27.4], [-350.5, -28.6]]: w.anchor(q[0], q[1])
-	for q in [[-379.5, 0.0], [-367.5, 1.1], [-355.5, 2.2]]: wind(q[0], q[0] + 8.0, -52.0, -27.0, 3.3, q[1])
+	for q in [[-363.5, 1.1], [-353.0, 2.2]]: wind(q[0], q[0] + 8.0, -52.0, -27.0, 3.3, q[1])
 	w.box(-341, -326, -48, -39.5); w.anchor(-319, -30); w.anchor(-307.5, -31.5)
 	# THE WAR: a gun that knows where it shoots, through a wall; one he aims himself, and kegs, where BIG JAW comes down
 	cannon(-332.0, -39.5, {"to": Vector2(-291.0, -44.0), "high": 12.0}); w.box(-298, -240, -66, -44); crates(-297.9, -296.3, -44.0, 8.0)
 	cannon(-284.0, -44.0, {"from": 14.0, "till": 58.0}); keg(-273.0, -44.0); keg(-261.0, -44.0)
 	# further on: what he has learnt, among the old places
-	keg(-34.0, -60.0); keg(-11.0, -60.0); var u: float = w.Stage.X0; keg(u + 50.0, 4.0); ball(u + 56.0, 4.0); keg(u + 240.0, 4.0)
+	keg(-34.0, -60.0); keg(-11.0, -60.0); var u: float = w.Stage.X0; keg(u + 55.5, 4.0); ball(u + 56.0, 4.0); keg(u + 240.0, 4.0)
 	# THE GREAT CANNON: the biggest gun of the house, and his own face in the way
 	var a: Rect2 = w.ARENA; var x: float = a.position.x + w.Stage.SHIFT; face = crates(x - 2.2, x - 1.0, a.position.y, 17.0); face.slick = true; cannon(x - 5.6, a.position.y, {"to": Vector2(x + 11.0, a.position.y), "high": 10.0, "big": 1.7})
 var face = null      # his portrait before the hall
@@ -56,6 +56,7 @@ func _new(kind: String, x: float, y: float, r: float) -> Thing: var z := Thing.n
 func ball(x: float, y: float, r := 1.05) -> Thing: return _new("ball", x, y, r)
 func keg(x: float, y: float) -> Thing: return _new("keg", x, y, 0.62)
 func fan(x: float, y: float, d := 1.0, _far := 17.0) -> Thing: var z := _new("fan", x, y, 1.0); z.face = d; z.cool = 0.0; z.t = 9.0; return z
+func bell(x: float, y: float, to: Vector2, x0: float, x1: float) -> Thing: var z := _new("bell", x, y, 1.0); z.to = to; z.from = x0; z.till = x1; z.t = 9.0; return z      # HIT it: everything between x0 and x1 stands there again, and he before it
 func pins_at(x: float, y: float, n: int) -> void: for i in n: var z := _new("pin", x + i * 0.62, y, 0.45); z.r = 0.45; z.p.y = y + 0.8; z.home = z.p; z.grp = int(x * 10); z.n = n
 func crates(x0: float, x1: float, y: float, h: float) -> Object: var s = w.box(x0, x1, y, y + h); walls.append(s); return s
 func wave(x: float, y: float, wide: float, amp: Vector2, every: float, at: float) -> Object: var s = w.box(x, x + wide, y - 0.5, y, "thin"); s.deck = true; waves.append({"s": s, "c": Vector2(x, y - 0.5), "amp": amp, "every": every, "at": at}); return s
@@ -73,7 +74,7 @@ func aboard(q) -> void: for o in ships: if q.p.x > o.s.r.position.x - 1 and q.p.
 # ------------------------------------------------------------------ another try from x
 func again(x: float) -> void:
 	inside = null; shot = false; for z in things.duplicate(): if z.loan: things.erase(z)
-	for z in things: z.p = z.home; z.v = Vector2.ZERO; z.st = "rest" if not z.hall else "gone"; z.t = 9.0 if z.kind == "fan" else 0.0; z.ours = true; z.hits = {}; z.cool = 0.0; if z.to == Vector2.INF: z.a = lerpf(z.from, z.till, 0.5)
+	for z in things: z.p = z.home; z.v = Vector2.ZERO; z.st = "rest" if not z.hall else "gone"; z.t = 9.0 if z.kind in ["fan", "bell"] else 0.0; z.ours = true; z.hits = {}; z.cool = 0.0; if z.to == Vector2.INF: z.a = lerpf(z.from, z.till, 0.5)
 	for s in walls: s.on = s.r.position.x > x
 	for o in ships: _home(o)
 	for c in chutes: c.t = 0.0
@@ -84,7 +85,7 @@ func play_at(x: float) -> String:
 # ------------------------------------------------------------------ what HIT can work
 func targets() -> Array:
 	var out := []; var me = w.me; if me == null: return out
-	for z in things: if absf(z.p.x - me.p.x) < 9.0 and (z.kind in ["ball", "keg"] and z.st not in ["gone", "come"] or z.kind == "pin" and z.st == "rest" or z.kind == "fan" and z.t > N.fan): out.append({"r": z.rect(), "what": z, "foe": true, "part": "prop", "v": z.v})
+	for z in things: if absf(z.p.x - me.p.x) < 9.0 and (z.kind in ["ball", "keg"] and z.st not in ["gone", "come"] or z.kind == "pin" and z.st == "rest" or z.kind == "fan" and z.t > N.fan or z.kind == "bell" and z.t > 1.2 and me.ground and (z.p.x - me.p.x) * me.face > 0.0): out.append({"r": z.rect(), "what": z, "foe": true, "part": "prop", "v": z.v})
 	return out
 func struck(z: Thing, o: Dictionary, dir: Vector2, at: Vector2, _part := "prop") -> void:
 	var side: float = signf(dir.x) if absf(dir.x) > 0.25 else signf(z.p.x - w.me.p.x + 0.001) if absf(z.p.x - w.me.p.x) > 0.3 else w.me.face; var more: float = maxf(0.0, w.me.speed() - 9.0) * 0.6 + (5.0 if o.heavy else 0.0)
@@ -95,10 +96,17 @@ func struck(z: Thing, o: Dictionary, dir: Vector2, at: Vector2, _part := "prop")
 		"keg": w.emit("kick", {"p": at, "d": dir, "k": "keg", "back": not z.ours, "stop": o.stop}); z.ours = true; z.st = "fly"; z.t = 0.0; z.hits = {}; z.v = Vector2(side * (N.keg_v + more), N.keg_up if dir.y < 0.55 else 17.0); if dir.y < -0.7: _boom(z)
 		"pin": _pin(z, Vector2(side * 14.0, 7.0), null)
 		"fan": _gust(z)
+		"bell": _once_more(z)
 func _pin(z: Thing, v: Vector2, by) -> void:
 	if z.st != "rest": return
 	z.st = "fly"; z.v = v + Vector2(z.p.x - z.home.x, 0) + Vector2(sin(z.home.x * 7.0) * 3.0, absf(cos(z.home.x * 5.0)) * 6.0); z.t = 0.0; w.emit("pin", {"p": z.p, "v": z.v}); if by == null: return
 	by.n += 1; if by.n == z.n and z.n >= 6: w.emit("strike", {"p": z.p, "n": z.n}); if w.me: w.me.save_up(30.0, "strike")
+## once more from the ring: his rope is tied again (it stays won), who stood there stands there, and the thread takes him back
+func _once_more(z: Thing) -> void:
+	z.t = 0.0; w.emit("once_more", {"p": z.p}); for s in w.stays.list: if s.x > z.from and s.x < z.till and s.cut: s.cut = false; s.won = true; s.t = 9.0
+	for q in w.puppets.list.duplicate(): if q.p.x > z.from - 2.0 and q.p.x < z.till + 2.0 and q.knots == 0: w.puppets.leave_ring(q); w.director.done(q); w.puppets.list.erase(q)
+	for g in w.puppets.groups: if g.q[0] > z.from and g.q[1] < z.till: g.awake = false; g.done = false
+	w.me.lift_to(z.to, false)
 ## one gust: whoever stands before it is off his feet, and nothing holds him but the edge
 func _gust(z: Thing) -> void:
 	z.t = 0.0; w.emit("gust", {"p": z.p, "d": z.face})

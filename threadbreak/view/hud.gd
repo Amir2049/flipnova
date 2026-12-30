@@ -319,13 +319,12 @@ func _knotted(s: Vector2, u: float, k: float) -> void:
 		for q in [[-0.5, 1.0], [0.5, 1.0]]: draw_arc(Vector2(x - w * 0.36 + q[0] * r, y), r * 0.72, 0, TAU, 24, c, 4.5 * u if on else 2.0 * u, true)      # two loops: a knot
 		_text(bebas, Vector2(x - w * 0.36 + 30 * u, y + 2 * u), m.court.KNOTS[i][0], 27 * u, c, false); _text(raj, Vector2(x - w * 0.36 + 30 * u, y + 21 * u), m.court.KNOTS[i][1] + ("" if on or not had & (1 << i) else "  (had it)"), 17 * u, Color(c.r, c.g, c.b, c.a * 0.9), false)
 ## what a button does at this moment, when it is not what it always does (the same four buttons, 4.0)
+const SHORT := {"KICK HIM": "KICK", "TAKE HIM ALONG": "TAKE ALONG"}
 func now_does(k: String) -> String:
 	var wv = m.pl.wv; if not wv.on() or m.kind == "race": return ""
 	var g = m.w.props; if g and g.inside: return "FIRE" if k == "hit" else ""
-	if g and k == "hit" and wv.q == null and m.pl.a == null: for z in g.targets(): if z.what.kind != "pin" and m.pl.p.distance_to(z.what.p) < 2.9: return "KICK" if z.what.kind != "fan" else "WIND"
 	var ro = wv.rope; if ro.ball: return {"hit": "THROW", "thread": "THROW"}.get(k, "")
-	if m.pl.a and k == "hit" and ro.prey() != null: return "TAKE ALONG"
-	if k == "hit" and wv.q == null and ro.far_one(Vector2.ZERO) != null: return "KICK"
+	if k == "hit" and wv.q == null and m.pl.mind.now.say != "": return SHORT.get(m.pl.mind.now.say, m.pl.mind.now.say)      # 16.0: the same decision as the blow and the sign (sim/intent.gd)
 	if k == "thread" and m.pl.prey and m.pl.a == null and m.pl.prey.kind == "shield" and ro.tears(m.pl.prey): return "TEAR OFF"
 	if wv.q == null and m.pl.wv.driver(): return {"hit": "DRIVE"}.get(k, "")
 	if wv.q: return {"thread": "STRING UP" if ro.ring_for(Vector2(0, 1) if m.pl.stick.y > 0.5 else Vector2.ZERO) != null else "THROW", "hit": "CLASH" if wv._in_front(wv.way) else "SLAM", "dash": "REEL IN", "jump": "TAKE IT" if wv.mate == null and wv.q.kind in ["sword", "drop"] and wv.q.hp <= float(m.w.puppets.life(wv.q.kind)) * wv.W.weak else "TOSS"}[k]

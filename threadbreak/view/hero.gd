@@ -53,7 +53,7 @@ func _rope(pl, k: String): var ro = pl.wv.get("rope"); return ro.get(k) if ro el
 func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 	var sp := absf(v.x); var fv: float = v.x * pl.face; var g: bool = pl.ground
 	if cheer and g: return ["cheer", M.mix(M.state("cheer"), M.state("idle"), 0.10 + 0.10 * sin(time * 5.0)), 0.2]
-	if pl.w.get("props") and pl.w.props:      # in the mouth of a cannon he sits with his arms on the edge, out of it he is the ball himself
+	if pl.get("w") and pl.w.get("props") and pl.w.props:      # in the mouth of a cannon he sits with his arms on the edge, out of it he is the ball himself
 		var gun = pl.w.props.inside; if gun: var h := M.state("lifted").duplicate(); h[M.AT.r + 2] = 90.0 - rad_to_deg(gun.aim().angle()); return ["loaded", h, 0.06]
 		if pl.w.props.shot and not g: var o := M.state("zip").duplicate(); o[M.AT.r + 2] = 78.0 - rad_to_deg(atan2(v.y, absf(v.x) + 0.01)) * 0.95; o[M.AT.r + 1] += time * 540.0; return ["shot", o, 0.08]
 	if pl.lift_t > 0: return ["lifted", M.state("lifted"), 0.12]
@@ -61,7 +61,9 @@ func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 	if pl.hit_t >= 0 and M.BLOWS.has(pl.id):
 		if serial != pl.serial or key != "!" + pl.id: serial = pl.serial; first = _settled(); key = ""      # the same blow again starts from where he is
 		var up: float = pl._up(); var o: Dictionary = Kx.A[pl.id]; var live: float = o.f[1] * Kx.F; var back: float = o.f[2] * Kx.F; var t: float = pl.hit_t / maxf(0.001, up) if pl.hit_t < up else 1.0 + (pl.hit_t - up) / live if pl.hit_t < up + live else 2.0 + (pl.hit_t - up - live) / back
+		if pl.id == "snip" and t > 1.0: t = minf(t, 1.88) if snap_t < 0.0 else 1.88 + snap_t * 2.3
 		return ["!" + pl.id, M.at(pl.id, minf(t, 3.0), first), 0.0]
+	if snap_t >= 0.0: return ["!snip", M.at("snip", 1.88 + snap_t * 2.3, first), 0.0]      # the rope is through, the arm is not yet
 	if pl.wv.q: var h := M.state("hold" if g else "hold_air").duplicate(); var an: float = pl.wv.ang; h[M.AT.r + 2] -= 9.0 * pl.wv.power(); h[M.AT.r] += 5.0 * sin(an * 2.0); return ["haul", M.state("haul"), 0.06] if pl.wv.reeling else ["hold", h, 0.05]
 	if _rope(pl, "ball") and pl.a: var h := M.state("ball").duplicate(); var way: Vector2 = pl.a.p - pl.p; h[M.AT.r + 2] += rad_to_deg(atan2(way.x * pl.face, maxf(0.3, way.y))) * 0.45; h[M.AT.r] += 6.0 * sin(time * 9.0); return ["ball", h, 0.08]
 	if pl.wind >= 0:
@@ -96,6 +98,7 @@ func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 	var o2 := M.mix(M.state("top"), M.state("up"), clampf((v.y + 1.0) / 4.0, 0, 1)) if v.y > -1 else M.mix(M.state("top"), M.state("fall"), clampf((-1.0 - v.y) / 7.0, 0, 1)); if v.y < -14: o2 = M.mix(o2, M.state("dive"), clampf((-14.0 - v.y) / 8.0, 0, 1) * clampf(fv / 10.0, 0, 1))
 	if v.y < -5: o2[M.AT.A + 1] += 10.0 * sin(time * 17.0); o2[M.AT.B + 1] += 10.0 * cos(time * 15.0)
 	return ["air", o2, 0.14]
+var lies := 0.0; var snap_t := -1.0      # how far the flying kick lies over; since when the needle goes through the rope
 func _settled() -> PackedFloat32Array:
 	var o := cur.duplicate(); for i in [2, 3, 4]: o[i] = wrapf(o[i], -180.0, 180.0)
 	return o
@@ -112,7 +115,11 @@ func tick(dt: float, time: float, pl, at: Vector2) -> void:
 		loose = 0.34; if v.length() > 13.0 and v.y > 2.0 and pl.hit_t < 0 and pl.zip_t <= 0: flip = 0.001; flip_l = 0.52      # a good release: he turns over once
 	had = pl.a != null; if pl.ground or pl.a or pl.hit_t >= 0 or pl.dash_t > 0 or pl.zip_t > 0 or pl.wv.q: flip = 0.0
 	if signf(side) != face: _swap(); side = face
+	if snap_t >= 0.0:
+		snap_t += dt; if snap_t > 0.34 or pl.hit_t >= 0.0 and pl.id != "snip" or pl.ground and pl.hit_t < 0.0 or pl.a: snap_t = -1.0
+	elif pl.id == "snip" and pl.hit_t > pl._up() and pl.who and absf(pl.who.x - pl.p.x) < 4.4: snap_t = 0.0
 	var c := _choose(pl, dt, time, v); var want: PackedFloat32Array = c[1]
+	var dives: bool = pl.id in ["flykick", "dive"] and pl.hit_t > pl._up() * 0.8 and not pl.hit_done; lies = lerpf(lies, clampf(-rad_to_deg(atan2(pl.hit_dir.y, absf(pl.hit_dir.x))), -24.0, 74.0) if dives else 0.0, 1 - exp(-(20.0 if dives else 9.0) * dt)); if absf(lies) > 0.5: want[M.AT.r + 2] += lies      # his heel points where he flies
 	if flip > 0: flip += dt; var fu := flip / flip_l; if fu >= 1.0: flip = 0.0
 	if flip > 0: var fu := flip / flip_l; var tuck := sin(fu * PI); want = M.mix(want, M.state("top"), tuck); want[4] += 360.0 * smoothstep(0.0, 1.0, fu) * (1.0 if v.x * face >= 0 else -1.0)
 	if c[0] != key:
@@ -165,7 +172,7 @@ func _apply(pl, dt: float, time: float, v: Vector2) -> void:
 	hand_n = gt * skel.get_bone_global_pose(b["hand%d" % n]).translated_local(Vector3(0, -0.10, 0)).origin; foot_n = gt * skel.get_bone_global_pose(b["foot%d" % n]).translated_local(Vector3(0.10, -0.05, 0)).origin
 	var mad: bool = pl.hit_t >= 0 or pl.wind >= 0 or pl.wv.q != null; var wide: float = 0.10 if blink < 0 else 0.45 if hurt > 0 else 0.34 if cheer else 0.72 if mad else 1.0
 	for i in 2: var e: MeshInstance3D = eyes[i]; e.scale = Vector3(1, wide, 1.25 if hurt > 0 or cheer else 1.0); e.rotation.x = lerpf(e.rotation.x, (0.5 if mad else -0.3 if hurt > 0 else 0.0) * (1.0 if i == 0 else -1.0), 0.4)
-const FEET := ["drive", "trip", "heel", "axe", "swingkick", "knee", "grapple", "bounce", "hook", "bungee"]
+const FEET := ["drive", "trip", "heel", "axe", "swingkick", "knee", "grapple", "bounce", "hook", "bungee", "flykick"]
 static func _heading(q: Basis) -> float:
 	var x := q.x; if absf(x.y) > 0.95: x = q.y * -signf(x.y)
 	return atan2(-x.z, x.x)
@@ -187,17 +194,19 @@ func _hang_cloth(dt: float, time: float, v: Vector2) -> void:
 
 # ------------------------------------------------------------------ what he strikes with
 ## the needle on its thread: from which angle to which it flies (degrees round him, 0 = where the blow goes), how much of the reach, how far it swings towards the eye
-const DART := {"lash": [128, -30, 1.0, 0.9], "twin": [-120, 48, 1.0, -0.9], "cross": [118, -42, 1.0, 0.5], "heavy": [205, -34, 1.0, 1.2], "counter": [14, -4, 1.0, 0.2], "rise": [-120, 62, 1.0, 0.7], "air": [130, -48, 1.0, 0.8], "orbit": [170, -190, 0.95, 2.2], "cyclone": [200, -520, 0.62, 1.6], "bounce": [0, 0, 1.0, 0.0], "sling": [0, -720, 0.5, 0.0], "break": [0, 0, 0.75, 0.0]}
+const DART := {"lash": [128, -30, 1.0, 0.9], "twin": [-120, 48, 1.0, -0.9], "cross": [118, -42, 1.0, 0.5], "heavy": [205, -34, 1.0, 1.2], "counter": [14, -4, 1.0, 0.2], "rise": [-120, 62, 1.0, 0.7], "air": [130, -48, 1.0, 0.8], "snip": [150, -50, 1.25, 1.0], "orbit": [170, -190, 0.95, 2.2], "cyclone": [200, -520, 0.62, 1.6], "bounce": [0, 0, 1.0, 0.0], "sling": [0, -720, 0.5, 0.0], "break": [0, 0, 0.75, 0.0]}
 const REEL := ["yoyo", "world", "meteor", "hammer"]
 var blade := MeshInstance3D.new(); var blade_im := ImmediateMesh.new()
 func _path(id: String, s: float, reach: float, aim: float, flip_: float) -> Vector3:
 	var d: Array = DART[id]; var u := smoothstep(0.0, 1.0, s); var a := aim + deg_to_rad(lerpf(d[0], d[1], u)) * flip_; var r: float = reach * d[2] * 0.96 * (0.55 + 0.45 * smoothstep(0.0, 0.45, s)); return Vector3(cos(a) * r, sin(a) * r, sin(u * PI) * d[3] + 0.35)
 func _weapon(pl, _time: float, v: Vector2) -> void:
-	blade_im.clear_surfaces(); var n := 1 if side > 0 else 0; var c := global_position + Vector3(0, 0.05, 0); var id: String = pl.id if pl.hit_t >= 0 else ""; var up: float = pl._up() if id != "" else 1.0; var o: Dictionary = Kx.A[id] if id != "" else {}; var began := false
+	blade_im.clear_surfaces(); var n := 1 if side > 0 else 0; var c := global_position + Vector3(0, 0.05, 0); var id: String = pl.id if pl.hit_t >= 0 else "snip" if snap_t >= 0.0 else ""; var up: float = pl._up() if id != "" and pl.hit_t >= 0.0 else 1.0; var o: Dictionary = Kx.A[id] if id != "" else {}; var began := false
 	var hb := skel.global_transform * skel.get_bone_global_pose(b["hand%d" % n]); var hq := hb.basis.orthonormalized(); var na := deg_to_rad(cur[M.AT.n]); var dir := (hq * Vector3(cos(na), sin(na), 0)).normalized(); var at := hand_n; var out := 0.0
 	if DART.has(id):
-		var live: float = o.f[1] * Kx.F; var t0: float = up * 0.62; var s := clampf((pl.hit_t - t0) / (up + live - t0), 0, 1); var home := clampf((pl.hit_t - up - live) / maxf(0.03, o.f[2] * Kx.F * 0.55), 0, 1); var aim: float = pl.hit_dir.angle(); var fl := 1.0 if pl.hit_dir.x >= -0.01 else -1.0
-		if pl.hit_t > t0 and home < 1.0:
+		var live: float = o.f[1] * Kx.F; var t0: float = up * 0.62; var s := clampf((pl.hit_t - t0) / (up + live - t0), 0, 1); if id == "snip": s = clampf(snap_t / 0.13, 0.0, 1.0)      # drawn back while he flies, one snap at the rope
+		var home := clampf((pl.hit_t - up - live) / maxf(0.03, o.f[2] * Kx.F * 0.55), 0, 1); var aim: float = pl.hit_dir.angle(); var fl := 1.0 if pl.hit_dir.x >= -0.01 else -1.0
+		if id == "snip" and snap_t >= 0.0: home = clampf((snap_t - 0.18) / 0.14, 0.0, 1.0)
+		if (pl.hit_t > t0 or id == "snip") and home < 1.0 and (id != "snip" or s > 0.0):
 			var p := _path(id, s, o.reach, aim, fl); out = 1.0 - home; var tip := c + p; tip.y = maxf(tip.y, low + 0.06); at = hand_n.lerp(tip, 1.0 - home * home * (3 - 2 * home)); dir = (at - hand_n).normalized() if at.distance_to(hand_n) > 0.3 else dir
 			var pts := []; var tail := maxf(0.0, s - 0.55); var fade := 1.0 - smoothstep(0.0, 0.5, home)
 			for i in 15: var q := _path(id, lerpf(tail, s, i / 14.0), o.reach, aim, fl); pts.append([Vector3(q.x, maxf(q.y, low - c.y + 0.05), q.z) + c, c + Vector3(q.x, maxf(q.y, low - c.y + 0.05), q.z) * 0.60, pow(i / 14.0, 1.4)])

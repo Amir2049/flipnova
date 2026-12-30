@@ -72,6 +72,7 @@ func _lay() -> void:
 			var y := s.y * 0.30; var on: bool = P.far >= 3; _put("on" if on else "play", "GO ON" if on else "PLAY", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0 if not on else 54.0, "rope": 760.0, "sub": WHERE[P.far] if on else ""}); y += 122 * u
 			if on: _put("play", "FROM THE START", Rect2(cx - 215 * u, y, 210 * u, 66 * u), {"size": 28.0}); _put("hall", "THE BEAST" if m.STAMPEDE else "THE KING", Rect2(cx + 5 * u, y, 210 * u, 66 * u), {"size": 28.0})
 			else: _put("hall", "STRAIGHT TO THE BEAST" if m.STAMPEDE else "STRAIGHT TO THE KING", Rect2(cx - 190 * u, y, 380 * u, 66 * u), {"size": 32.0})
+			if not m.STAMPEDE: _put("spar", "KICK AND SPAR", Rect2(cx - 190 * u, y + 84 * u, 380 * u, 66 * u), {"size": 32.0})      # 16.0: the landing and the lane, as often as he likes: the bell there starts it again
 			_back()
 		"ease":      # asked once, before the first run; afterwards it hangs under PLAY
 			var y := s.y * 0.27
@@ -118,7 +119,8 @@ func _lay() -> void:
 			var y1: float = s.y * (0.21 if m.court else 0.25); _col(l, y1); var y := y1 + l.size() * 92 * u
 			if pair:
 				for q in [["moves", "MOVES", 0, 0], ["report", "THIS FIGHT", 1, 0], ["numb", "PRACTICE  " + ("ON" if m.pl.numb else "OFF"), 0, 1], ["set", "SETTINGS", 1, 1]]: _put(q[0], q[1], Rect2(cx + (-250 + 255 * q[2]) * u, y + q[3] * 84 * u, 245 * u, 68 * u), {"size": 30.0, "rope": 14.0})
-				y += 168 * u; if m.court: _put("ease", m.EASE[clampi(P.ease, 0, 2)], Rect2(cx - 250 * u, y, 500 * u, 58 * u), {"size": 28.0, "rope": 14.0}); y += 74 * u
+				y += 168 * u
+				if m.court: _put("ease", m.EASE[clampi(P.ease, 0, 2)], Rect2(cx - 250 * u, y, 245 * u, 58 * u), {"size": 28.0, "rope": 14.0}); _put("spar", "KICK AND SPAR", Rect2(cx + 5 * u, y, 245 * u, 58 * u), {"size": 26.0, "rope": 14.0}); y += 74 * u
 			_put("leave", "LEAVE" if ask != "leave" else "SURE? LEAVE", Rect2(cx - 210 * u, y, 420 * u, 70 * u), {"hero": ask == "leave", "size": 36.0})
 		"result":
 			var l := []; var y := s.y * 0.74
@@ -215,6 +217,7 @@ func act(id: String) -> void:
 		"friend": open("friend")
 		"beast": m.beast_now(m.from)
 		"play": m.beast_now(0)
+		"spar": m.beast_now(m.SPAR)
 		"duel": m.sky_now(0, "duel")
 		"duel_on": m.sky_now(P.far_duel, "duel")
 		"fleet_":

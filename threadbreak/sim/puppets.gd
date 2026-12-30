@@ -121,6 +121,7 @@ func _react(q: Puppet, o: Dictionary, k: String, dir: Vector2, at: Vector2, part
 			if o.id == "rise": q.st = "air"; q.v = Vector2(dir.x * 2.0, N.lift)
 			else: throw_(q, Vector2(side * 17.0, 6.5), "launch")
 		"carry": throw_(q, Vector2(side * 21.0, 8.0) if w.me.v.length() < 12.0 else w.me.v.normalized() * 23.0 + Vector2(0, 4.0), "carry")
+		"kicked": throw_(q, Vector2(side * (w.me.air.A.push[0] + w.me.air.A.push[1] * w.me.air.v0), w.me.air.A.push[2]), "launch")
 		"spike": throw_(q, Vector2(side * 3.0, -32.0), "spike")
 	if q.st == "air" and q.kind == "drop" and q.p.y > lo + 2.0: q.v.y = minf(q.v.y, 6.0)
 ## 14.0: his strings hold him. What can be hammered from the floor does not end him

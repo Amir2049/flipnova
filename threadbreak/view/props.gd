@@ -3,7 +3,7 @@ extends Node3D
 # What is his goes round in red (a thick line and a ring on the floor), what is ours has a thin dark one. Cyan stays the thread's.
 const MODEL := preload("res://models/shows.glb"); const P := preload("res://sim/props.gd"); const T := preload("res://sim/tune.gd"); const Blasts := preload("res://view/blasts.gd"); const Kit := preload("res://view/kit.gd")
 const RED := Color(1.0, 0.16, 0.12); const GOLD := Color("FFD35C"); const CREAM := Color("FFF1D2"); const SCRAPS := 22
-var m; var w; var g; var plus; var own: ShaderMaterial; var theirs: ShaderMaterial; var node := {}; var pool := {"ball": [], "keg": []}; var pins: MultiMesh; var stacks := {}; var guns := []; var fans := []; var decks := []; var boats := []; var face = null; var hole = null; var face_t := -1.0; var clock := 0.0
+var m; var w; var g; var plus; var own: ShaderMaterial; var theirs: ShaderMaterial; var node := {}; var pool := {"ball": [], "keg": []}; var pins: MultiMesh; var stacks := {}; var guns := []; var bells := []; var fans := []; var decks := []; var boats := []; var face = null; var hole = null; var face_t := -1.0; var clock := 0.0
 var scrap: MultiMesh; var bits_ := []; var im := ImmediateMesh.new(); var lines: MeshInstance3D; var blasts; var pops := []; var cloths := []; var said := {}; var near := false
 func setup(main, plus_) -> void:
 	m = main; w = main.w; plus = plus_; g = w.props; var src := MODEL.instantiate(); for n in src.find_children("*", "MeshInstance3D", true, false): plus.kit[String(n.name)] = n.mesh
@@ -13,6 +13,10 @@ func setup(main, plus_) -> void:
 			"ball": node[z] = _piece("bigball", own, z.r)
 			"keg": node[z] = _piece("keg", own)
 			"fan": var n := Node3D.new(); add_child(n); n.position = Vector3(z.p.x, z.p.y, -0.2); n.scale.x = z.face; _piece("mill", own, 1.0, n); fans.append([z, n, _piece("drum", own, 1.0, n), 0.0, null])
+			"bell":      # a post, an arm, a bell of brass: HIT it and the place begins again
+				var n := Node3D.new(); add_child(n); n.position = Vector3(z.p.x, z.p.y - 1.0, -0.35); bells.append([z, n]);
+				_shape(n, _cyl(0.10, 0.13, 3.0), Color("2E3D7C"), Vector3(-0.55, 1.5, 0)); _shape(n, _cyl(0.07, 0.07, 1.0), Color("2E3D7C"), Vector3(-0.1, 2.85, 0), PI / 2); _shape(n, _cyl(0.34, 0.42, 0.16), Color("7A2FB0"), Vector3(-0.55, 0.08, 0))
+				var b := Node3D.new(); b.name = "swing"; b.position = Vector3(0.18, 2.8, 0); n.add_child(b); _shape(b, _cyl(0.17, 0.30, 0.42), GOLD, Vector3(0, -0.42, 0)); _shape(b, _cyl(0.30, 0.50, 0.22), GOLD, Vector3(0, -0.74, 0)); var top := SphereMesh.new(); top.radius = 0.17; top.height = 0.30; _shape(b, top, GOLD, Vector3(0, -0.22, 0)); var clap := SphereMesh.new(); clap.radius = 0.12; clap.height = 0.24; _shape(b, clap, Color("D01F48"), Vector3(0, -0.92, 0))
 			"cannon": var n := Node3D.new(); add_child(n); n.position = Vector3(z.p.x, z.p.y, -0.1); n.scale = Vector3.ONE * z.big; _piece("carriage", own, 1.0, n); var b := _piece("gun", own, 1.0, n); b.position = Vector3(0, 1.15, 0); guns.append([z, n, b, 9.0])
 	for i in 5: for k in ["ball", "keg"]: var n := _piece("bigball" if k == "ball" else "keg", theirs); n.visible = false; pool[k].append([n, null])
 	var all: Array = g.things.filter(func(z): return z.kind == "pin"); pins = _crowd("pin", maxi(1, all.size())); node["pins"] = all
@@ -25,6 +29,8 @@ func setup(main, plus_) -> void:
 	lines = MeshInstance3D.new(); lines.mesh = im; lines.material_override = preload("res://view/climb.gd")._ink(); lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lines.custom_aabb = Kit.EVERYWHERE; add_child(lines)
 	blasts = Blasts.new(); add_child(blasts); blasts.setup(m.bits, m.marks, m.prefs); _scenery()
 func _piece(k: String, mat: Material, size := 1.0, into: Node3D = null) -> MeshInstance3D: var n := MeshInstance3D.new(); n.mesh = plus.kit[k]; n.material_override = mat; n.scale = Vector3.ONE * size; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; (into if into else self).add_child(n); return n
+func _cyl(a: float, b: float, h: float) -> CylinderMesh: var c := CylinderMesh.new(); c.top_radius = a; c.bottom_radius = b; c.height = h; c.radial_segments = 18; c.rings = 1; return c
+func _shape(into: Node3D, mesh: Mesh, c: Color, at: Vector3, turn := 0.0) -> void: var n := MeshInstance3D.new(); n.mesh = mesh; n.position = at; n.rotation.z = turn; n.material_override = Kit.flat(c, 0.55); into.add_child(n)
 func _crowd(k: String, n: int) -> MultiMesh: var q := MultiMesh.new(); q.transform_format = MultiMesh.TRANSFORM_3D; q.use_custom_data = true; q.mesh = plus.kit[k]; q.instance_count = n; var a := MultiMeshInstance3D.new(); a.multimesh = q; a.material_override = own; a.custom_aabb = Kit.EVERYWHERE; add_child(a); return q
 func _stack(s) -> void:      # a wall of crates, every one put down by hand
 	var r: Rect2 = s.r; var nx := maxi(1, int(round(r.size.x / 1.5))); var ny := maxi(1, int(round(r.size.y / 1.35))); var root := Node3D.new(); add_child(root); var q := MultiMesh.new(); q.transform_format = MultiMesh.TRANSFORM_3D; q.use_custom_data = true; q.mesh = plus.kit["stackbox"]; q.instance_count = nx * ny; var i := 0
@@ -64,6 +70,7 @@ func _process(dt: float) -> void:
 	for s in stacks: stacks[s].visible = s.on and absf(s.r.position.x - x) < 40.0
 	for q in decks: var r: Rect2 = q[0].r; q[1].visible = absf(r.position.x - x) < 40.0; q[1].position = Vector3(r.get_center().x, r.end.y, 0)
 	for q in boats: var r: Rect2 = q[0].s.r; q[1].visible = absf(r.get_center().x - x) < 60.0; q[1].position = Vector3(r.get_center().x, r.end.y, -0.25); q[1].rotation.z = 0.012 * sin(clock * 1.3)
+	for q in bells: q[1].visible = absf(q[0].p.x - x) < 40.0; q[1].get_node("swing").rotation.z = 0.75 * exp(-1.9 * q[0].t) * sin(q[0].t * 11.0) if q[0].t < 5.0 else 0.0
 	for q in fans:
 		var z = q[0]; q[1].visible = absf(z.p.x - x) < 40.0; q[3] = maxf(0.0, q[3] - dt * 0.9); q[2].rotation.z -= dt * (0.7 + 26.0 * q[3]); if q[1].visible and q[3] > 0.0: _gust_lines(z, q[3])
 	for q in guns:

@@ -34,6 +34,7 @@ func _foes() -> Array: return w.puppets.list
 func can(z) -> bool: return z.st == "open" if z.knots > 0 else z.st in CAN and not (z.st == "hurl" and z.how == "hurl") and not (z.st in AIRY and z.grabs >= 2) and z.kind not in ["hang", "acro", "disc"] and not (z.kind == "shield" and not w.has("hold") and z.st in ["wait", "tell", "bash"] and (pl.p.x - z.p.x) * z.face > 0)
 ## whom THREAD would take now. On the floor whoever stands near in front of him; UP always means a ring; in the air only who is in the air too, or when there is no ring
 func meant(st: Vector2):
+	if pl.air.ring_first(): return null
 	if not on() or q or pl.a or pl.line or pl.stun > 0 or pl.lift_t > 0 or st.y > 0.55 or pl.point.length() > 0.4 or w.ties.carry or pl.aim and pl.aim.wrist: return null
 	var best = null; var bl := INF; var gap_: bool = not pl.ground and w.floor_under(pl.p.x, pl.p.y) < pl.stood - T.HY - 3.0      # nothing under him: THREAD is his life, not a blow
 	for z in _foes():
