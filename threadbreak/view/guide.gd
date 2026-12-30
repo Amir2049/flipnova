@@ -21,6 +21,7 @@ func look(dt: float) -> void:
 	var first: String = m.hint; var danger: bool = first.begins_with("lost_") or first in ["low", "high", "hand", "press", "easier"]; var swing: Dictionary = {} if fight else _swing(dt)
 	var thing: String = "" if fight else _thing(); if thing in ["k_fire", "k_lit", "k_back"]: sign = {"k": SAY[thing][0], "say": SAY[thing][1], "at": thing_at}; m.hint = ""; return      # these cannot wait
 	if danger: return
+	var up_ := _lane(); if not up_.is_empty() and not (first in ["p_star", "p_red", "now"]): sign = up_; m.hint = ""; return
 	var it := _hit(); if not it.is_empty() and not (first in ["p_star", "p_red", "now", "s_star", "s_red", "s_jump"]): sign = it; m.hint = ""; return
 	if thing != "" and SAY[thing][0] == "hit" and not pl.ground: thing = ""      # in the air HIT is what he means now, and that has no word here
 	if thing != "" and not (first in ["p_star", "p_red", "now", "s_star", "s_red", "s_jump"]): sign = {"k": SAY[thing][0], "say": SAY[thing][1], "at": thing_at}; m.hint = ""; return
@@ -30,7 +31,15 @@ func look(dt: float) -> void:
 	if sign.get("k", "") == "hit" and pl.hit_t >= 0.0 and not pl.ground: sign = {}
 	if not sign.is_empty() or first in ["thread", "again", "jump", "move", "pad", "climb", "kick", "sail"]: m.hint = ""      # these are said at the thing or not at all: two places to read are one too many
 ## 16.0: what HIT would do in this moment, decided in the rules (sim/intent.gd): the word stands on the one it is for. What he has often done is not said any more, his rope and the bell always are
-const TOLD := {"KICK HIM": ["flykick", 4], "TAKE HIM ALONG": ["ball", 3]}
+const TOLD := {"KICK HIM": ["flykick", 4], "TAKE HIM ALONG": ["ball", 3], "LAUNCH": ["upper", 3], "KICK DOWN": ["dive", 3], "THROW HIM": ["toss", 5], "BOUNCE": ["bounce", 2]}
+## the lane: one of them is up there. First JUMP, when he knows that THREAD, then DASH; and before all that how he gets him up
+func _lane() -> Dictionary:
+	var a = m.pl.air; if not a.on() or m.pl.wv.q: return {}
+	if a.lifted and knows("chase") < 3 and a.says("jump") != "": return {"k": "jump", "say": "AFTER HIM", "at": a.lifted.p + Vector2(0, 1.9)}
+	if a.lifted and knows("chase") >= 3 and knows("recall") < 2 and a.says("thread") != "": return {"k": "thread", "say": "PULL HIM BACK", "at": a.lifted.p + Vector2(0, 1.9)}
+	if not m.pl.ground and knows("chase") >= 3 and knows("recall") >= 2 and knows("through") < 2 and a.says("dash") != "": var z = a.through(Vector2.ZERO); return {"k": "dash", "say": "THROUGH HIM", "at": z.p + Vector2(0, 1.9)}
+	if m.pl.ground and m.pl.p.x > -381.5 and m.pl.p.x < -366.0 and knows("upper") < 3 and m.pl.counter_t <= 0.0 and m.pl.hit_t < 0.0: var z = a.to_lift(Vector2.ZERO); if z and z.st != "tell": return {"k": "hit", "say": "UP + HIT", "at": z.p + Vector2(0, 2.1)}
+	return {}
 func _hit() -> Dictionary:
 	var o: Dictionary = m.pl.mind.now; var say: String = o.say; if say == "" or o.who == null or m.pl.wv.q or m.pl.wv.rope.ball or m.pl.hit_t >= 0.0 and not m.pl.ground: return {}      # the blow is on its way: nothing to press
 	if TOLD.has(say) and knows(TOLD[say][0]) >= TOLD[say][1] or say in ["KICK", "WIND"]: return {}

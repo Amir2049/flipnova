@@ -9,7 +9,7 @@ const FAST := 10.5; const OFF := 0.03; const WIDE := 0.55; const TALL := 26.0; c
 ## x, the floor it is tied to, where it flings him, how high over the higher of the two ends, whose puppets fall [x from, x to]
 const WAY := [[-603.0, -36.0, Vector2(-586.0, -36.0), 6.0, []], [-505.6, -37.0, Vector2(-493.2, -37.0), 5.0, []], [-400.6, -38.6, Vector2(-385.0, -38.6), 6.0, [-402.0, -382.0]], [-117.0, -60.0, Vector2(-95.0, -60.0), 6.5, []], [-6.0, -60.0, Vector2(8.2, -60.0), 5.5, [-43.0, 6.0]], [112.0, 13.0, Vector2(130.0, 4.0), 3.2, []], [174.0, 4.0, Vector2(194.0, 0.0), 5.0, [164.0, 188.0]]]
 ## 16.0: the landing in the storm: a safe place first, then the guard, then the rope, then the lane (sim/props.gd)
-const LANDING := [-385.5, -38.6, Vector2(-368.5, -38.6), 6.0, [-393.5, -387.5]]
+const LANDING := [-385.5, -38.6, Vector2(-382.0, -38.6), 5.0, [-393.5, -387.5]]
 class Stay:
 	var x := 0.0; var y0 := 0.0; var to := Vector2.ZERO; var high := 5.0; var fells := []; var i := 0; var cut := false; var t := 9.0; var won := false; var at := 0.0      # t: s since it was cut, at: how high
 	func rect() -> Rect2: return Rect2(x - WIDE, y0 + 0.2, WIDE * 2, TALL)

@@ -459,7 +459,7 @@ func choose(st: Vector2) -> Dictionary:
 		var o: Dictionary = air.pick(st)
 		if not o.is_empty(): k = o.id; d = o.d; z = o.who; at = o.at
 		elif not ground and (st.y < -0.6 or h == null and st.length() < 0.3 and d.y < -0.8): k = "bounce"; d = Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)
-		elif st.y > 0.6 and air.to_lift(st) != null: k = "upper"; z = air.to_lift(st); at = z.p; d = Vector2(signf(z.p.x - p.x), 0.5).normalized()
+		elif st.y > 0.4 and st.y > absf(st.x) * 0.65 and air.to_lift(st) != null: k = "upper"; z = air.to_lift(st); at = z.p; d = Vector2(signf(z.p.x - p.x), 0.5).normalized()
 		elif st.y > 0.6 and (ground or rise_ok): k = "rise"; d = Vector2(face * 0.45, 1.0).normalized()
 		elif ground and wv.on() and st.y < -0.6: k = "trip"; d = Vector2(d.x if absf(d.x) > 0.3 else face, 0).normalized()
 		elif ground:
@@ -484,6 +484,7 @@ func _begin(k: String, d: Vector2) -> void:
 	match k:
 		"counter", "toss": counter_t = 0; if absf(d.x) > 0.2 and a == null: v.x = d.x * 15.0
 		"rise": v.y = 14.0 if ground else maxf(v.y, 11.5); rise_ok = false; ground = false; coyote = 0; jumping = false
+		"bounce" when air.over_him() != null: v = air.over_him(); jumping = false; hit_dir = Vector2(0, -1)
 		"bounce": v.y = minf(v.y, -15.0); if absf(d.x) > 0.3: v.x = signf(d.x) * maxf(absf(v.x), 13.0)
 		"grapple": zip_t = T.ZIP_T; w.emit("zip", {"p": p, "to": a.p})
 		"sling": fling = 0; v = d * maxf(v.length(), T.ZIP); jumping = false      # he is the stone: straight at it

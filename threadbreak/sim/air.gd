@@ -72,7 +72,7 @@ func arc(z, d: float, on_: Vector2) -> Vector2:
 	var to = null; var bl: float = L.arc_far
 	for y in w.puppets.list: var x: float = (y.p.x - z.p.x) * d; if y != z and y.up() and y.st not in ["come", "snared", "hurl"] and x > 0.6 and x < bl and absf(y.p.y - z.p.y) < 3.0: bl = x; to = y
 	if to == null: return Vector2(on_.x * d, on_.y)
-	var u: float = clampf(bl / 9.0, 0.34, 0.62); return Vector2((to.p.x - z.p.x) / u, (to.p.y + 0.2 - z.p.y) / u + 0.5 * L.g * u)
+	var u: float = clampf(bl / 9.0, 0.34, 0.62); to.stare = u + 0.15; return Vector2((to.p.x - z.p.x) / u, (to.p.y + 0.2 - z.p.y) / u + 0.5 * L.g * u)
 func _went_up(z) -> void: lifted = z; lift_t = 0.0; z.jug = 0; z.grabs = 0
 ## the blow does this to him (sim/puppets.gd asks). way: where the stick points at this moment, not where it pointed when he pressed
 func react(z, k: String) -> void:
@@ -113,6 +113,11 @@ func through(st: Vector2):
 	var z = up_there(L.near); if z == null: return null
 	var to: Vector2 = z.p - pl.p; if st.length() > 0.35 and to.length() > 0.5 and to.normalized().dot(st.normalized()) < 0.35: return null
 	return z
+## DOWN + HIT, short, beside him: over him first, then off his back
+func over_him():
+	if not on() or pl.ground: return null
+	var z = up_there(2.4); if z == null or pl.p.y > z.p.y + 1.0: return null
+	var u: float = K.A.bounce.f[0] * K.F; return ((z.p + z.v * u + Vector2(0, 1.45) - pl.p) / u).limit_length(22.0) if z.p.y - pl.p.y < 1.8 else null
 ## DOWN and forward: the foot, on the slant. Needs somebody or some height under him
 func _dive(st: Vector2) -> Dictionary:
 	if pl.ground or pl.a or pl.line or absf(st.x) < 0.42: return {}

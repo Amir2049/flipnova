@@ -35,5 +35,6 @@ func word(id: String, who) -> String:
 ## what is in this blow's way that it was not meant for: his rope behind the guard, the guard before the rope
 func spares(id: String, t: Dictionary) -> bool:
 	if not id in ONE or not pl.meant_ or not w.has("kick"): return false
+	if id == "upper" and is_pup(pl.who) and is_pup(t.get("what")): return t.what != pl.who      # one goes up, whoever stands beside him only looks
 	var stay: bool = t.get("part", "") == "stay"; if is_stay(pl.who): return not (stay and t.what == pl.who)
 	return stay or id in ["flykick", "dive"] and t.get("part", "") == "rope"      # a foot goes for the body, not for the string over it

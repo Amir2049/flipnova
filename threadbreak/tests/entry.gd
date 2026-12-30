@@ -55,7 +55,7 @@ func _init() -> void:
 	way(); swing(); run(0.06); seen.clear(); for i in 1: run(0.02, {"hit": true, "hit_p": true})
 	run(1.4, {"hit": false}); ok(swung().size() == 1, "nor a second blow from the same press (%s)" % str(swung()))
 
-	name_ = "again"; way(); swing(); run(0.06); run(0.02, {"hit": true, "hit_p": true}); down(); w.stays.cut(rope(), -37.0, "test", false); var bell = w.props.things.filter(func(z): return z.kind == "bell"); ok(bell.size() == 1, "a bell stands at the edge of the landing")
+	name_ = "again"; way(); swing(); run(0.06); run(0.02, {"hit": true, "hit_p": true}); down(); w.stays.cut(rope(), -37.0, "test", false); var bell = w.props.things.filter(func(z): return z.kind == "bell" and z.p.x < -399.0); ok(bell.size() == 1, "a bell stands at the edge of the landing")
 	if bell.size() == 1:
 		p.spawn(Vector2(bell[0].p.x + 1.5, -38.6)); p.face = -1.0; run(0.1); ok(p.mind.now.get("say", "") == "AGAIN", "HIT there means AGAIN (%s)" % p.mind.now.get("say", "-")); run(0.02, {"hit": true, "hit_p": true}); run(0.9); ok(p.p.x < -414.0 and not rope().cut, "he stands before the ring once more, the rope hangs there (%.1f)" % p.p.x); run(0.3); ok(p.hit_t < 0 and p.id == "", "with empty hands")
 		run(0.05, {"x": 1.0}); p.p.x = -409.0; p.p.y = -30.0; run(0.1); ok(guard() != null, "and the guard is back")

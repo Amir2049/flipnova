@@ -21,7 +21,7 @@ const WAY := [[-540.0, -522.6, -36.0, [["sword", -527.0]]], [-463.4, -446.6, -36
 const BEHIND := [[44.0, 65.4, 4.0, [["sword", 58.0], ["sword", 62.5], ["acro", 55.0]]], [66.0, 86.0, 0.0, [["hang", 76.0, 8.6]]], [234.0, 257.0, 4.0, [["shield", 246.0], ["sword", 251.0]]], [258.0, 263.0, 4.0, [["hand", 259.4]]]]
 const FIRST := [134.0, 160.0, 4.0, [["sword", 145.0], ["drop", 153.0]]]      # only for who goes straight to the king and has never met one
 class Puppet:
-	var pose := "";      # 16.0: how he goes through the air: rise, spin, flat
+	var pose := ""; var stare := 0.0;      # 16.0: how he goes through the air: rise, spin, flat
 	var ripe := 0.0; var bare := false; var soft := false; var wild := 0.0; var nerve := 0; var ring_a = null; var club := 0.0; var deck = null      # deck: the ship he stands on; 14.0: s he still hangs limp in his strings; his shield is gone; the ring he was strung up on; s since he threw
 	var half := HALF; var bal := 0.0; var knots := 0; var quick := false      # the strong ones (sim/strong.gd)
 	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false; var ring = null; var z := 0.0; var struck_t := 9.0; var jug := 0; var how := ""; var thrown := 0.0; var hurls := 0; var grabs := 0; var pull_a := Vector2.ZERO; var pull_b := Vector2.ZERO; var act := ""; var act_t := 9.0; var spin := 0.0; var turn_t := 0.0      # ring: on its string, to be caught. y: the floor under it; g: its place on the way
@@ -53,6 +53,7 @@ func again(x: float) -> void:
 		if w.stays.fallen(g.q[0], g.q[1]): g.awake = true; g.done = true
 		elif g.q[1] > x: g.awake = false; g.done = false
 		if w.has("hold") and w.strong: for k in w.strong.PLACE.size(): if w.strong.seen[k] and g.q[1] > w.strong.PLACE[k].x0 and g.q[0] < w.strong.PLACE[k].x1: g.awake = true; g.done = true
+const LANE := -380.6      # where the lane begins (sim/props.gd WHO)
 const STRIKES := ["tell", "cut", "fall", "bash"]
 func alive() -> Array: return list.filter(func(q): return q.up() and q.knots == 0)      # the small ones
 func busy() -> bool: return list.any(func(q): return q.st in STRIKES)
@@ -114,7 +115,7 @@ func _react(q: Puppet, o: Dictionary, k: String, dir: Vector2, at: Vector2, part
 		q.t = 0.0; return
 	q.soft = holds(q, o, part); q.lock = false; q.t = 0.0; q.spin = side; var less: float = 0.7 * q.jug
 	if o.id == "bounce" and high and w.me.air.on(): q.jug += 1; q.st = "air"; q.v = Vector2(side * 0.6, w.me.air.L.sink); q.pose = "flat"; return      # his back is the step
-	if k in ["push", "juggle"] and high: q.jug += 1; q.st = "air"; q.v = Vector2(side * 2.2, maxf(3.0, 8.4 - less)); return
+	if k in ["push", "juggle"] and high: q.jug += 1; q.pose = "spin" if w.me.air.on() else ""; q.st = "air"; q.v = Vector2(side * 2.2, maxf(3.0, 8.4 - less)); return
 	if k in ["upper", "tossed", "turn", "driven"]: w.me.air.react(q, k); return
 	match k:
 		"push", "juggle": q.st = "hurt"; q.v = Vector2(side * N.back, 0)
@@ -254,6 +255,8 @@ func _one(q: Puppet, dt: float, pl) -> void:
 				q.v.x = clampf((dx - signf(dx) * 2.0) * 3.0, -N.slowly, N.slowly); q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1); if absf(dx) < 3.0 and s == q.face and absf(pl.p.y - q.p.y) < 1.8 and q.t > 0.6 and _may(q): _tell(q)
 			elif q.kind == "sword":
 				var want := dx - signf(dx) * 3.6; for z in list: if z != q and z.up() and z.kind == "sword" and absf(z.p.x - q.p.x) < 1.6: want = signf(q.p.x - z.p.x + 0.01 * (q.id - z.id)) * 2.0
+				if q.g and q.g.q[0] == LANE: for z in list: if z != q and z.up() and z.g == q.g and (z.p.x - q.p.x) * signf(dx) > 0.0 and absf(z.p.x - pl.p.x) < absf(dx): want = dx - signf(dx) * 7.4      # in the lane one comes, the other one stands behind him and waits
+				if q.stare > 0.0: q.stare -= dt; want = 0.0      # one of them comes flying at him: he stands and looks
 				var go: float = N.run if absf(dx) > N.near + 2.0 else N.walk; q.v.x = clampf(want * 3.0, -go, go); q.p.x = clampf(q.p.x + q.v.x * dt, q.x0, q.x1)
 				if absf(dx) < N.near and absf(pl.p.y - q.p.y) < 2.6 and q.t > 0.35 and _may(q): _tell(q)
 			else:

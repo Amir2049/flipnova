@@ -35,7 +35,7 @@ func build() -> void:
 	for x in [-481.0, -468.0, -455.0, -442.0]: w.anchor(x, -26.8)
 	# THE STORM: up on the wind; the fan; three that breathe in turns, under the old rings
 	w.box(-431.5, -416, -48, -36); w.anchor(-409, -26.4); wind(-415.0, -403.0, -50.0, -25.0)
-	w.box(-402, -365, -48, -38.6); bell(-400.7, -38.6, Vector2(-418.0, -36.0), -403.0, -366.0); fan(-366.6, -38.6, -1.0)      # 16.0: THE LANDING: room to come down, the guard, the rope, then two who spar
+	w.box(-402, -365, -48, -38.6); bell(-400.7, -38.6, Vector2(-418.0, -36.0), -403.0, -366.0); bell(-382.6, -38.6, Vector2(-384.4, -38.6), -381.4, -366.0); fan(-366.6, -38.6, -1.0)      # 16.0: THE LANDING: room to come down, the guard, the rope, then two who spar
 	for q in [[-374, -28.4], [-362, -27.4], [-350.5, -28.6]]: w.anchor(q[0], q[1])
 	for q in [[-363.5, 1.1], [-353.0, 2.2]]: wind(q[0], q[0] + 8.0, -52.0, -27.0, 3.3, q[1])
 	w.box(-341, -326, -48, -39.5); w.anchor(-319, -30); w.anchor(-307.5, -31.5)
@@ -85,7 +85,7 @@ func play_at(x: float) -> String:
 # ------------------------------------------------------------------ what HIT can work
 func targets() -> Array:
 	var out := []; var me = w.me; if me == null: return out
-	for z in things: if absf(z.p.x - me.p.x) < 9.0 and (z.kind in ["ball", "keg"] and z.st not in ["gone", "come"] or z.kind == "pin" and z.st == "rest" or z.kind == "fan" and z.t > N.fan or z.kind == "bell" and z.t > 1.2 and me.ground and (z.p.x - me.p.x) * me.face > 0.0): out.append({"r": z.rect(), "what": z, "foe": true, "part": "prop", "v": z.v})
+	for z in things: if absf(z.p.x - me.p.x) < 9.0 and (z.kind in ["ball", "keg"] and z.st not in ["gone", "come"] or z.kind == "pin" and z.st == "rest" or z.kind == "fan" and z.t > N.fan or z.kind == "bell" and z.t > 1.2 and me.ground and me.counter_t <= 0.0 and not w.puppets.list.any(func(q): return q.up() and absf(q.p.x - me.p.x) < 6.0) and (z.p.x - me.p.x) * me.face > 0.0): out.append({"r": z.rect(), "what": z, "foe": true, "part": "prop", "v": z.v})
 	return out
 func struck(z: Thing, o: Dictionary, dir: Vector2, at: Vector2, _part := "prop") -> void:
 	var side: float = signf(dir.x) if absf(dir.x) > 0.25 else signf(z.p.x - w.me.p.x + 0.001) if absf(z.p.x - w.me.p.x) > 0.3 else w.me.face; var more: float = maxf(0.0, w.me.speed() - 9.0) * 0.6 + (5.0 if o.heavy else 0.0)

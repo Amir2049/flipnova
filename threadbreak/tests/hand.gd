@@ -8,6 +8,8 @@ func input(dt: float) -> Dictionary:
 	t += dt; while i < plan.size() and (not new_ and (plan[i][0].call() or t > plan[i][2])): i += 1; t = 0.0; new_ = true
 	var o := none(); if i >= plan.size(): return o
 	for k in plan[i][1]: o[k] = plan[i][1][k]
+	if o.has("dx"): o.x = o.dx * side; o.erase("dx")      # towards the other one
+	if o.has("go"): o.erase("go"); var l := _near(); o.x = 0.0 if l > 90.0 else signf(mark.p.x - pl.p.x) * (0.7 if l > 2.3 else 0.0); o.x = -signf(mark.p.x - pl.p.x) if l < 5.6 and mark.st in ["tell", "cut"] else o.x
 	if new_: for k in ["jump", "thread", "dash", "hit"]: o[k + "_p"] = o[k] and not (i > 0 and plan[i - 1][1].get(k, false)) or plan[i][1].get(k + "_p", false)
 	new_ = false; return o
 func done() -> bool: return not plan.is_empty() and i >= plan.size()
@@ -25,4 +27,24 @@ func _plans(k: String) -> Array:
 		"miss": return _swing(0.75) + [_wait(0.10, {"x": 0.3}), _wait(0.08, {"hit": true}), _wait(0.12), _wait(0.4, {"x": -1.0}), [land, {}, 3.0], _wait(0.5)]
 		"land": return _swing(0.75) + [[land, {}, 3.0], _wait(0.3)]
 		"ring": return _swing(0.75) + [_wait(0.10, {"x": 0.3}), _wait(0.08, {"hit": true}), [func(): return pl.hit_done and pl.id == "flykick", {}, 2.0], _wait(0.25, {"x": 1.0}), [func(): return pl.a != null and ang() > 0.7, {"x": 1.0, "thread": true}, 2.0], [land, {"x": 1.0}, 2.0], _wait(0.6)]
+		# THE LANE: over the ring, through the rope, on to the two of them
+		"back": return _lane() + [_up(0.0), [func(): return other != null and other.v.y < 5.0, {}, 0.5], _wait(0.07, {"thread": true}), [func(): return mark != null and mark.st == "air" and mark.p.distance_to(pl.p) < 2.7, {}, 0.6], _wait(0.07, {"hit": true}), _wait(0.12), _wait(0.07, {"hit": true}), _wait(0.9)]
+		"after": return _lane() + [_up(0.0), _wait(0.10), _wait(0.10, {"jump": true}), [func(): return pl.v.y < 7.0, {}, 0.4], _wait(0.07, {"hit": true}), _wait(0.13), _wait(0.07, {"hit": true}), _wait(0.14), [func(): return pl.id == "dive", {"dx": 0.75, "y": -0.72, "hit": true}, 0.1], [func(): return pl.ground, {"dx": 0.75, "y": -0.72}, 1.2], _wait(0.8)]
+		"leave": return _lane() + [_up(0.75), _wait(1.4)]
+		"through": return _lane() + [_up(0.0), _wait(0.10), _wait(0.10, {"jump": true}), [func(): return pl.v.y < 7.0, {}, 0.4], _wait(0.07, {"hit": true}), _wait(0.14), _wait(0.07, {"dash": true}), _wait(0.16), _wait(0.07, {"hit": true}), _wait(1.0)]
+		"off": return _lane() + [_up(0.0), _wait(0.10), _wait(0.10, {"jump": true}), [func(): return pl.v.y < 7.0, {}, 0.4], _wait(0.07, {"y": -1.0, "hit": true}), _wait(0.40), _wait(0.5, {"y": -1.0, "hit": true}), [func(): return pl.ground, {"y": -1.0}, 1.0], _wait(0.9)]
+		"stop": return _lane() + [_up(0.0), _wait(0.03), _wait(0.07, {"dash": true, "dx": -1.0}), _wait(0.5)]
+		"slam": return _lane(false) + [_wait(0.14, {"jump": true}), _wait(0.05), _wait(0.5, {"y": -1.0, "hit": true}), [func(): return pl.ground, {"y": -1.0}, 1.0], _wait(0.7)]
 	return [_wait(9.0)]
+var mark = null; var other = null; var side := 1.0      # who goes up; the same, while he is up; where the other one stands
+func _men() -> Array: return w.puppets.list.filter(func(q): return q.up() and q.kind == "sword" and q.p.x > -381.0 and q.p.x < -366.0)
+## to the lane; with go: up to the nearer one, and not into his blade
+func _lane(go := true) -> Array:
+	var out: Array = _swing(0.75) + [_wait(0.10, {"x": 1.0}), _wait(0.08, {"x": 0.4, "y": 1.0, "hit": true}), [func(): return pl.ground, {"x": 0.4, "y": 1.0}, 3.0]]
+	if not go: return out + [[func(): return pl.p.x < -386.5, {"x": -1.0}, 0.8], _wait(0.1)]
+	return out + [[func(): return pl.hit_t < 0.0 and _near() < 2.5 and not mark.st in ["tell", "cut"], {"go": true}, 6.0]]
+func _near() -> float:
+	var l := 99.0; for q in _men(): if absf(q.p.x - pl.p.x) < l: l = absf(q.p.x - pl.p.x); mark = q
+	for q in _men(): if q != mark: side = signf(q.p.x - mark.p.x + 0.001)
+	return l
+func _up(x: float) -> Array: return [func(): other = mark; return pl.id == "upper" and pl.hit_done, {"dx": x, "y": 1.0 if x == 0.0 else 0.72, "hit": true}, 0.3]

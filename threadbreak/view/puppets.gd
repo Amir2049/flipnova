@@ -117,16 +117,23 @@ func tick(dt: float, time: float, puppets, f: float) -> void:
 		elif z.st != "snared": d.roll = 0.0
 		if z.st == "hurl": d.n.rotation = Vector3(0, 0, d.roll) if z.how == "hurl" or z.how == "slam" else Vector3(0, 0, atan2(z.v.y, z.v.x) - PI / 2)      # thrown he turns over and over, struck he flies head first
 		elif z.st == "snared": var a := atan2(at.y - me.y - 0.5, at.x - me.x); d.n.rotation = Vector3(0, atan2(-z.z, absf(at.x - me.x) + 0.2) * 0.6, a - PI / 2 + PI); d.squash = -0.18
+		if z.pose == "rise" and z.st == "air":      # thrown up: long, his back bent over it, arms and legs hang behind; only at the top he begins to turn
+			var top_: float = smoothstep(4.0, -5.0, z.v.y); d.roll = -z.face * (0.42 + 1.5 * top_); d.squash = -0.20 * (1.0 - top_)
+		elif z.pose == "spin" and z.st in ["air", "hurl"]: d.n.rotation = Vector3(0.0, z.t * 19.0 * z.spin, 0.34 * z.spin); d.squash = -0.06      # hit on the side: round his own middle
+		elif z.pose == "flat": d.n.rotation = Vector3(0, 0, atan2(z.v.y, z.v.x) + PI / 2) if z.st == "hurl" else Vector3(0, d.turn * 0.4, 1.35 * d.turn); d.squash = 0.24      # pressed together: the blow is still in him
 		elif z.st == "pulled": d.n.rotation = Vector3(0, 0, -1.25 * signf(z.v.x + 0.01))
 		elif z.st == "down": var up_: float = smoothstep(0.62, 0.95, z.t); d.n.rotation = Vector3(0, 0, 1.45 * d.turn * (1.0 - up_)); d.n.position.y += -0.52 * (1.0 - up_) + 0.10 * absf(sin(z.t * 11.0)) * maxf(0.0, 1.0 - z.t * 3.0); d.body.rotation.x = 0.5 * up_ * (1.0 - up_) * 4.0
 		elif z.st == "mate": d.n.position.y += 0.12 + 0.07 * sin(time * 4.0)
 		elif z.st == "fly": d.n.rotation = Vector3(0, 0, -time * 17.0 * signf(z.v.x + 0.01))
 		elif z.st == "hurt": d.n.rotation.z = -0.5 * signf(z.v.x + 0.01) * (1.0 - z.t / 0.38)
 		elif z.st == "limp": d.n.rotation.z = minf(1.4, z.t * 5.0)
-		elif z.st == "air": d.n.rotation = Vector3(0, d.turn * 0.4, d.roll)
+		if z.st == "air" and z.pose not in ["spin", "flat"]: d.n.rotation = Vector3(0, d.turn * 0.4, d.roll)
 		elif hung: d.n.rotation.z = (z.ring.p.x - at.x) * -0.22 if z.ring else 0.0
 		elif not tall and z.st == "tell" and z.lock: d.n.position.x += 0.06 * sin(time * 70.0)
 		var show_hot: bool = z.st in ["tell", "cut", "fall", "bash"]; for e in d.eyes: e[0].set_surface_override_material(e[1], hot if show_hot else ours if z.st == "mate" else calm)
+		if z.st == "pulled" and z.pose == "spin":      # the thread that takes him back
+			if not str_: str_ = true; lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+			_bar(lines, Vector3(me.x, me.y + 0.3, 0.3), Vector3(at.x, at.y, 0.15), 0.10, Color(0.02, 0.10, 0.16)); _bar(lines, Vector3(me.x, me.y + 0.3, 0.32), Vector3(at.x, at.y, 0.17), 0.055, CY)
 		if z.st == "strung":
 			if not str_: str_ = true; lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 			var o: Vector2 = z.ring_a.p; var ft: Vector2 = at + (o - at).normalized() * 0.95; _bar(lines, Vector3(o.x, o.y, 0.1), Vector3(ft.x, ft.y, 0.1), 0.10, Color(0.02, 0.10, 0.16)); _bar(lines, Vector3(o.x, o.y, 0.12), Vector3(ft.x, ft.y, 0.12), 0.055, CY)

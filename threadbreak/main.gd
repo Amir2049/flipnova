@@ -194,7 +194,8 @@ func _place_him(at: int) -> void:
 	if art and art.cine and art.cine.has_method("fresh"): art.cine.fresh()
 	step_pop = {}; steps_t = 0.0; run_t = 0.0; for q in STEPS: if prefs.known.get(q[0], 0) > 0: step_pop[q[0]] = 9.0
 	if step_pop.size() == STEPS.size(): steps_t = 9.0
-	w.stays.mask(cut_); guide.calm = 1.0
+	w.stays.mask(cut_); if at == SPAR: for s in w.stays.list: if s.cut and absf(s.x - w.stays.LANDING[0]) < 1.0: s.cut = false; s.won = true      # the landing is there to be tried again: his rope hangs there, and still counts as cut
+	guide.calm = 1.0
 	_ease_on(); if pups: pups.clear(); w.puppets.build(not prefs.lesson)
 	boss.reset(); marks.clear(); beast.torn = 0; place.act = 0; for s in w.solids: if s.kind == "gate": s.on = true
 	w.again(at); pl.spawn(w.checks[at]); rest = pl.p.y; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); weaver.near = 0.0; hud.fresh(); cp = _want(); w.events.clear()
@@ -835,13 +836,13 @@ func _taut(real: float) -> void:
 	strain = s; creak_t -= real * (0.5 + 2.5 * ten); if s > 0 and creak_t < 0 and mode == "play" and not paused: creak_t = 0.55; sfx.play("creak", -20 + 10 * ten, 0.8 + 0.7 * ten)
 ## what each blow looks and sounds like: how wide it opens, how thick, how long it stays
 const CUT := {"lash": [2.3, 0.30, 0, 0, 1.12], "twin": [2.3, 0.30, 1, 0, 1.24], "cross": [2.7, 0.42, 0, 1, 0.92], "heavy": [3.0, 0.62, 0, 0, 0.66], "rise": [2.6, 0.40, 1, 0, 1.0], "air": [2.6, 0.32, 0, 0, 1.18], "orbit": [5.6, 0.26, 0, 0, 0.95], "cyclone": [1.2, 0.5, 0, 0, 0.72], "bounce": [1.3, 0.55, 0, 0, 0.85], "grapple": [1.6, 0.5, 1, 0, 0.9], "sling": [1.5, 0.7, 0, 0, 0.6], "break": [1.7, 0.95, 0, 1, 0.5], "counter": [2.4, 0.55, 1, 1, 0.8],
-	"flykick": [0, 0.5, 0, 0, 0.8], "snip": [2.6, 0.36, 0, 0, 1.0], "drive": [0, 0.5, 0, 0, 0.7], "hammer": [0, 0.7, 0, 0, 0.55], "trip": [0, 0.4, 1, 0, 0.95], "heel": [0, 0.4, 0, 0, 1.0], "axe": [0, 0.5, 0, 0, 0.8], "swingkick": [0, 0.5, 0, 0, 0.7], "yoyo": [0, 0.4, 0, 0, 0.9], "world": [0, 0.4, 0, 0, 0.8], "meteor": [0, 0.7, 0, 0, 0.6], "draw": [0, 0.5, 0, 0, 1.1], "slam": [0, 0.6, 0, 0, 0.62], "clash": [0, 0.6, 0, 0, 0.66], "driver": [0, 0.7, 0, 0, 0.58], "hurl": [0, 0.5, 0, 0, 0.7], "knee": [0, 0.5, 0, 0, 0.9], "hook": [0, 0.5, 0, 0, 0.85], "bungee": [0, 0.7, 0, 0, 0.6]}
+	"upper": [2.7, 0.46, 1, 0, 0.82], "through": [0, 0.4, 0, 0, 1.2], "dive": [0, 0.6, 0, 0, 0.7], "toss": [2.2, 0.4, 0, 0, 0.85], "flykick": [0, 0.5, 0, 0, 0.8], "snip": [2.6, 0.36, 0, 0, 1.0], "drive": [0, 0.5, 0, 0, 0.7], "hammer": [0, 0.7, 0, 0, 0.55], "trip": [0, 0.4, 1, 0, 0.95], "heel": [0, 0.4, 0, 0, 1.0], "axe": [0, 0.5, 0, 0, 0.8], "swingkick": [0, 0.5, 0, 0, 0.7], "yoyo": [0, 0.4, 0, 0, 0.9], "world": [0, 0.4, 0, 0, 0.8], "meteor": [0, 0.7, 0, 0, 0.6], "draw": [0, 0.5, 0, 0, 1.1], "slam": [0, 0.6, 0, 0, 0.62], "clash": [0, 0.6, 0, 0, 0.66], "driver": [0, 0.7, 0, 0, 0.58], "hurl": [0, 0.5, 0, 0, 0.7], "knee": [0, 0.5, 0, 0, 0.9], "hook": [0, 0.5, 0, 0, 0.85], "bungee": [0, 0.7, 0, 0, 0.6]}
 func _swung(e: Dictionary, p: Vector2, tone: Color) -> void:
 	var c: Array = CUT[e.id]; var o: Dictionary = K.A[e.id]; var up: float = o.f[0] * K.F * (1.0 - 0.6 * pl.power if e.id in K.WOUND else 1.0); if e.id == "break": sfx.play("break", 0); shake(0.7, e.d * 0.5)
 	var gold: bool = e.id in ["counter", "sling", "break"] or e.id == "heavy" and pl.power >= 1; var col := Color("FFD35C") if gold else tone
 	if weaver is Weaver and c[0] > 0: bits.arc(p, e.d, o.reach * 0.96, col, {"span": c[0], "thick": c[1], "flip": c[2] == 1, "wait": up, "life": o.f[1] * K.F + 0.10})
 	if weaver is Weaver and c[3]: bits.arc(p, e.d, o.reach * 0.8, col, {"span": c[0], "thick": c[1] * 0.7, "flip": c[2] == 0, "wait": up + 0.03, "life": o.f[1] * K.F + 0.10})
-	if e.id == "flykick": sfx.play("swing", -9, 0.62); return      # only air: the wood is heard when he is there, and only then
+	if e.id in ["flykick", "dive"]: sfx.play("swing", -9, 0.62); return      # only air: the wood is heard when he is there, and only then
 	if e.id in Hero.FEET: sfx.play("kick", -7, c[4])
 	elif e.id in Hero.REEL: sfx.play("reel", -8, c[4]); sfx.play("whirl", -10, c[4])
 	else: sfx.play("swing", -7 if o.has("heavy") else -10, c[4])
@@ -890,6 +891,7 @@ var fight_k := 0.0; var fight_c := {}
 func _ring_of(p: Vector2) -> Dictionary:
 	var b := {"x0": p.x, "x1": p.x, "y0": p.y, "y1": p.y}; var n := 0
 	for q in w.puppets.alive(): if q.kind != "disc" and absf(q.p.x - p.x) < 11.0 and absf(q.p.y - p.y) < 8.0: n += 1; b.x0 = minf(b.x0, q.p.x); b.x1 = maxf(b.x1, q.p.x); b.y0 = minf(b.y0, q.p.y); b.y1 = maxf(b.y1, q.p.y + (2.4 if q.kind == "acro" else 0.0))      # the board with the ropes hangs over the upper edge: who is up there stays under it
+	var up = pl.air.lifted; if up and pl.air.on() and n > 0: b.y1 = maxf(b.y1, up.y + 6.2); b.y0 = minf(b.y0, up.y + 0.7)      # 16.0: he goes up there and somebody goes after him: the eye is there first, and the floor stays in the picture
 	return b if n > 0 else {}
 func _want() -> Vector3:
 	if heaven: return heaven.eye(tan(deg_to_rad(18)), get_viewport().get_visible_rect().size.aspect())

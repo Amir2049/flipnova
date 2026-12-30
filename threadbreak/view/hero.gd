@@ -172,7 +172,7 @@ func _apply(pl, dt: float, time: float, v: Vector2) -> void:
 	hand_n = gt * skel.get_bone_global_pose(b["hand%d" % n]).translated_local(Vector3(0, -0.10, 0)).origin; foot_n = gt * skel.get_bone_global_pose(b["foot%d" % n]).translated_local(Vector3(0.10, -0.05, 0)).origin
 	var mad: bool = pl.hit_t >= 0 or pl.wind >= 0 or pl.wv.q != null; var wide: float = 0.10 if blink < 0 else 0.45 if hurt > 0 else 0.34 if cheer else 0.72 if mad else 1.0
 	for i in 2: var e: MeshInstance3D = eyes[i]; e.scale = Vector3(1, wide, 1.25 if hurt > 0 or cheer else 1.0); e.rotation.x = lerpf(e.rotation.x, (0.5 if mad else -0.3 if hurt > 0 else 0.0) * (1.0 if i == 0 else -1.0), 0.4)
-const FEET := ["drive", "trip", "heel", "axe", "swingkick", "knee", "grapple", "bounce", "hook", "bungee", "flykick"]
+const FEET := ["drive", "trip", "heel", "axe", "swingkick", "knee", "grapple", "bounce", "hook", "bungee", "flykick", "dive"]
 static func _heading(q: Basis) -> float:
 	var x := q.x; if absf(x.y) > 0.95: x = q.y * -signf(x.y)
 	return atan2(-x.z, x.x)
@@ -194,7 +194,7 @@ func _hang_cloth(dt: float, time: float, v: Vector2) -> void:
 
 # ------------------------------------------------------------------ what he strikes with
 ## the needle on its thread: from which angle to which it flies (degrees round him, 0 = where the blow goes), how much of the reach, how far it swings towards the eye
-const DART := {"lash": [128, -30, 1.0, 0.9], "twin": [-120, 48, 1.0, -0.9], "cross": [118, -42, 1.0, 0.5], "heavy": [205, -34, 1.0, 1.2], "counter": [14, -4, 1.0, 0.2], "rise": [-120, 62, 1.0, 0.7], "air": [130, -48, 1.0, 0.8], "snip": [150, -50, 1.25, 1.0], "orbit": [170, -190, 0.95, 2.2], "cyclone": [200, -520, 0.62, 1.6], "bounce": [0, 0, 1.0, 0.0], "sling": [0, -720, 0.5, 0.0], "break": [0, 0, 0.75, 0.0]}
+const DART := {"upper": [-104, 84, 1.0, 0.8], "through": [0, 0, 1.0, 0.0], "toss": [40, -160, 0.7, 1.0], "lash": [128, -30, 1.0, 0.9], "twin": [-120, 48, 1.0, -0.9], "cross": [118, -42, 1.0, 0.5], "heavy": [205, -34, 1.0, 1.2], "counter": [14, -4, 1.0, 0.2], "rise": [-120, 62, 1.0, 0.7], "air": [130, -48, 1.0, 0.8], "snip": [150, -50, 1.25, 1.0], "orbit": [170, -190, 0.95, 2.2], "cyclone": [200, -520, 0.62, 1.6], "bounce": [0, 0, 1.0, 0.0], "sling": [0, -720, 0.5, 0.0], "break": [0, 0, 0.75, 0.0]}
 const REEL := ["yoyo", "world", "meteor", "hammer"]
 var blade := MeshInstance3D.new(); var blade_im := ImmediateMesh.new()
 func _path(id: String, s: float, reach: float, aim: float, flip_: float) -> Vector3:
