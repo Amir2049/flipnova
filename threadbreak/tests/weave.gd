@@ -5,7 +5,7 @@ var fails := 0; var n := 0; var seen := []; var w; var p; var b; var name_ := ""
 func ok(c: bool, s: String) -> void: n += 1; fails += int(not c); print(("ok   " if c else "FAIL ") + name_ + ": " + s)
 func press(o := {}) -> Dictionary: var i := {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}; i.merge(o, true); return i
 func way(at := Vector2(-530, -36), ease := 1) -> void:
-	w = World.new(); w.king = true; w.ease = ease; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(0); p.spawn(at); p.safe = 0.0; seen = []; w.puppets.groups.clear(); w.puppets.list.clear()
+	w = World.new(); w.king = true; w.ease = ease; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(0); p.spawn(at); p.safe = 0.0; seen = []; w.puppets.groups.clear(); w.puppets.list.clear(); for a in w.anchors: if w.puppets.OVER.any(func(o): return absf(o[0] - a.p.x) < 0.1): a.on = false      # the rings of 14.0: tests/rope.gd
 func hall() -> void:
 	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(w.checks[w.hall()] + Vector2(12, 0)); b.wake(); run(b.n("roar") + 0.05); p.safe = 0.0; seen = []
 func run(s: float, o := {}, stop := "") -> bool:
@@ -35,7 +35,7 @@ func _init() -> void:
 	for i in 3: hit({}, 0.20); if i < 2: ok(q.st == "air" and q.p.y > p.p.y - 3.0, "blow %d in the air keeps him up" % (i + 1))
 	ok(swung("air") == 1 and swung("heel") == 1 and swung("axe") == 1, "three different ones"); ok(q.st in ["hurl", "down"] and (q.v.y < -10 or q.p.y < -34.5), "the third drives him into the floor (%s %.0f)" % [q.st, q.v.y])
 	name_ = "swing"; way(Vector2(-534, -36)); var a = w.anchors.filter(func(z): return z.on and z.kind != "relay" and z.p.x > -530 and z.p.x < -490)[0]; w.puppets.list.clear(); p.p = a.p + Vector2(-5, -2); p.ground = false; p._catch(a); run(0.25, {"thread": true, "x": 1.0}); var v0: float = p.v.length()
-	q = w.puppets.put("sword", p.p.x + signf(p.v.x) * 2.6 + p.v.x * 0.05, p.p.y - 1.6 + p.v.y * 0.1, p.p.x - 30, p.p.x + 30); q.t = -99; hit({"thread": true, "x": 0.0}, 0.3); ok(swung("swingkick") == 1, "HIT on the thread with somebody ahead kicks (%.0f m/s)" % v0); ok(q.hp < w.puppets.life("sword") and p.a != null, "it lands and the swing goes on (%s)" % q.st)
+	q = w.puppets.put("sword", p.p.x + signf(p.v.x) * 2.6 + p.v.x * 0.05, p.p.y - 1.6 + p.v.y * 0.1, p.p.x - 30, p.p.x + 30); q.t = -99; hit({"thread": true, "x": 0.0}, 0.3); ok(swung("swingkick") == 1, "HIT on the thread with somebody ahead kicks (%.0f m/s)" % v0); ok(p.wv.rope.ball == q and p.a != null, "it lands: he takes him along and the swing goes on (%s)" % q.st)
 	name_ = "reel out"; way(); q = one("sword", 5.6); q.hp = 200; hold(); run(0.6); ok(swung("yoyo") == 1 and got("pup_hit") == 2, "HIT held reaches 6 m and hits twice (%d)" % got("pup_hit"))
 	way(); q = one("shield", 4.0); q.face = -1.0; hold({}, 0.3); run(0.6); ok(q.hp < w.puppets.life("shield"), "past a shield on the way back")
 	name_ = "world"; way(); q = one("sword", 2.6); r = one("sword", -2.6); hold({"y": 1.0}); run(0.6); ok(swung("world") == 1 and q.hp < w.puppets.life("sword") and r.hp < w.puppets.life("sword"), "HIT held + UP hits both sides")

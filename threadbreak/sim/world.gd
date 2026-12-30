@@ -46,7 +46,7 @@ func build(lesson := false) -> void:
 	if lesson: _lesson()
 	else: j = Journey.new(); j.w = self; j.build(); stage = Stage.new(); stage.w = self; stage.build(); if king: ARENA.position.x += Stage.SHIFT
 	_arena(); if j: j.again(0); stage.again(0, checks[0].x)
-	if j and king: stays.build(); puppets.build(); strong = Strong.new(); strong.w = self; strong.build(); strong.again(checks[0].x)
+	if j and king: stays.build(); puppets.build(); strong = Strong.new(); strong.w = self; strong.build(); strong.again(checks[0].x); if has("hold"): puppets.rings()
 ## the other chapter: the way through the stars. No king, no journey, no arena
 func build_fleet() -> void: sky = load("res://sim/fleet.gd").new(); sky.w = self; sky.build(); sky.again(0)
 func build_duel() -> void: sky = load("res://sim/duel.gd").new(); sky.w = self; sky.build(); sky.again(0)
@@ -55,7 +55,8 @@ func hall() -> int: return checks.size() - 1
 ## he starts again from place k
 func again(k: int) -> void:
 	if sky: director.clear(); sky.again(k); return
-	director.clear(); puppets.again(checks[k].x); if strong: strong.again(checks[k].x)
+	director.clear(); if strong: strong.again(checks[k].x)
+	puppets.again(checks[k].x)
 	if j: j.again(k)
 	stage.again(k, checks[k].x)
 func low(x: float) -> float: return j.low(x) if j else kill_y

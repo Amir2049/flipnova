@@ -4,11 +4,12 @@ extends RefCounted
 #           13.0: whoever is struck by him hangs on as well (crew), HIT with another one in front = their heads together, up in the air HIT = down with him. The strong ones only when they kneel
 #   STITCH  DASH through them sews them up, HIT draws the thread tight
 #   REEL    HIT held: out and back, round the world, or down with him on it. Where it is at this moment: spool()
-const T := preload("res://sim/tune.gd"); const K := preload("res://sim/attacks.gd")
+const T := preload("res://sim/tune.gd"); const K := preload("res://sim/attacks.gd"); const Rope := preload("res://sim/rope.gd")
+var rope := Rope.new()      # 14.0: hanging, falling and flying on the thread as a weapon
 const W := {"near": 4.6, "far": 6.6, "tall": 3.4, "caught": 0.12, "r": 2.7, "spin": [9.0, 16.0], "full": 0.5, "most": 2.4, "gather": 3, "hook": 0.28, "behind": 0.95, "grow": 0.9, "big": 0.7, "heads": 3.7, "down_v": 30.0, "toss_t": 1.1, "driver_r": 3.4, "whirl_dmg": 9.0, "again": 0.35, "hurl": [19.0, 29.0], "slow": 0.75, "float": -4.0,
 	"weak": 0.45, "mate": 12.0, "echo": 0.6, "echo_king": 0.4, "late": 0.07, "beside": 2.1, "arm": 2.7,
 	"stitch_t": 4.0, "ripe": 1.3, "stitches": 6, "pull": 0.12, "shock": 3.3, "slam_shock": 2.7, "drive": [2.3, 6.6], "drive_v": 21.0, "run": 4.0, "ahead": 7.5, "meteor_v": 34.0, "toss": 15.0}
-const CAN := ["wait", "tell", "hurt", "air", "down", "rest", "open", "lie", "lift", "hurl", "bash", "pulled"]      # who rushes at him with the blade cannot be taken: that one is met or left
+const CAN := ["wait", "tell", "hurt", "air", "down", "rest", "open", "lie", "lift", "hurl", "bash", "pulled", "ripe"]      # who rushes at him with the blade cannot be taken: that one is met or left
 const AIRY := ["air", "hurl", "pulled"]
 var pl; var w
 var q = null                  # who hangs on the thread
@@ -18,10 +19,11 @@ var mate = null; var mate_t := 0.0; var echoes := []      # whose string is his;
 var sewn := []; var sewn_t := 9.0      # {what, foe, p, t}: in the order he passed them
 var reeling := false; var back := false; var rounds := 0      # the knee: he comes flying; the reel is on its way home; how often it went round
 func on() -> bool: return w != null and w.king and w.has("weave")
-func clear() -> void: drop(); sewn.clear(); if mate: mate.st = "limp"; mate.t = 0.0; mate = null
+func clear() -> void: rope.pl = pl; rope.w = w; rope.wv = self; rope.clear(); drop(); sewn.clear(); if mate: mate.st = "limp"; mate.t = 0.0; mate = null
 	
 ## he loses whoever hangs there
 func drop() -> void:
+	rope.drop()
 	for c in [q] + crew.map(func(k): return k.z): if c and c.st == "snared": c.st = "air"; c.t = 0.0; c.v = Vector2(0, 3); c.z = 0.0
 	crew.clear(); q = null; reeling = false; hits.clear()
 func power() -> float: return clampf(t / W.full, 0.0, 1.0)
@@ -29,7 +31,7 @@ func power() -> float: return clampf(t / W.full, 0.0, 1.0)
 # ------------------------------------------------------------------ who is meant
 func _foes() -> Array: return w.puppets.list
 ## his own throw flies until it lands, and nobody is caught more than twice before he has touched the floor: otherwise one puppet is enough for ever
-func can(z) -> bool: return z.st == "open" if z.knots > 0 else z.st in CAN and not (z.st == "hurl" and z.how == "hurl") and not (z.st in AIRY and z.grabs >= 2) and z.kind != "hang" and not (z.kind == "shield" and z.st in ["wait", "tell", "bash"] and (pl.p.x - z.p.x) * z.face > 0)
+func can(z) -> bool: return z.st == "open" if z.knots > 0 else z.st in CAN and not (z.st == "hurl" and z.how == "hurl") and not (z.st in AIRY and z.grabs >= 2) and z.kind not in ["hang", "acro", "disc"] and not (z.kind == "shield" and not w.has("hold") and z.st in ["wait", "tell", "bash"] and (pl.p.x - z.p.x) * z.face > 0)
 ## whom THREAD would take now. On the floor whoever stands near in front of him; UP always means a ring; in the air only who is in the air too, or when there is no ring
 func meant(st: Vector2):
 	if not on() or q or pl.a or pl.line or pl.stun > 0 or pl.lift_t > 0 or st.y > 0.55 or pl.point.length() > 0.4 or w.ties.carry or pl.aim and pl.aim.wrist: return null
@@ -44,6 +46,7 @@ func meant(st: Vector2):
 	return best
 func snare(st: Vector2) -> bool:
 	var z = meant(st); if z == null: return false
+	if rope.tears(z) and (pl.p.x - z.p.x) * z.face > 0: z = rope.tear(z)
 	z.grabs = z.grabs + 1 if z.st in AIRY else 1; q = z; w.director.done(z); from = z.p; z.st = "snared"; z.t = 0.0; z.hurls = 0; t = 0.0; turns = 0.0; hits.clear(); reeling = false; way = signf(z.p.x - pl.p.x) if absf(z.p.x - pl.p.x) > 0.1 else pl.face; ang = 0.0; pl.face = way; crew.clear()
 	w.emit("snare", {"p": z.p, "q": z}); return true
 
@@ -52,7 +55,7 @@ func tick(i: Dictionary, st: Vector2, dt: float) -> void:
 	sewn_t += dt; for z in sewn: z.t += dt
 	sewn = sewn.filter(func(z): return z.t < W.stitch_t and (not z.foe or z.what.up() and not z.what.done)); _mate(dt)
 	if pl.dash_t > 0 and on(): _sew()
-	toss_t += dt; if toss_t > W.toss_t or pl.ground and toss_t > 0.2: tossed = null
+	rope.tick(i, st, dt); toss_t += dt; if toss_t > W.toss_t or pl.ground and toss_t > 0.2: tossed = null
 	if q == null: return
 	if q.st != "snared": q = null; drop(); return
 	t += dt; for c in crew: c.t += dt
@@ -62,11 +65,14 @@ func tick(i: Dictionary, st: Vector2, dt: float) -> void:
 	if pl.id == "slam": _over(dt); return
 	if reeling: _reel(dt); return
 	_whirl(dt)
+	if q.kind == "disc":
+		if i.jump_p or i.dash_p or i.hit_p or not i.thread or t > W.most: pl.hit_buf = 0.0; pl.dbuf = 0.0; _hurl(st)
+		return
 	if i.jump_p: _up_with(); return
 	if i.dash_p: reeling = true; from = q.p; pl.dbuf = 0.0; w.emit("reel_in", {"p": q.p}); return
 	if i.hit_p: from = q.p; pl.hit_buf = 0.0; other = _in_front(way_to(st)); pl._begin("clash" if other else "slam", Vector2(way_to(st), 0)); return
 	if not i.thread or t > W.most: _hurl(st)
-func shields() -> bool: return q != null and t > W.caught and not reeling and pl.id not in ["slam", "clash", "driver"]      # a body flies round him: the small ones do not get in
+func shields() -> bool: return rope.ball != null or rope.dive or q != null and t > W.caught and not reeling and pl.id not in ["slam", "clash", "driver"]      # a body flies round him: the small ones do not get in
 func way_to(st: Vector2) -> float: return signf(st.x) if absf(st.x) > 0.3 else pl.face
 var other = null
 ## another one stands in front of him, near enough for a head
@@ -109,6 +115,7 @@ func blow(id: String, dmg: float, stg: float, react: String, heavy := false, sto
 func _hurl(st: Vector2) -> void:
 	var z = q; var k := power(); q = null; z.z = 0.0; var d := st.normalized() if st.length() > 0.35 else _toward(z); if pl.ground and d.y < 0.0: d = Vector2(signf(d.x) if absf(d.x) > 0.2 else pl.face, 0.0)
 	if st.length() > 0.35: d = _at_one(z, d)
+	var ring_ = rope.ring_for(st) if z.knots == 0 and z.kind != "disc" else null; if ring_: pl.hit_buf = 0.0; pl._begin("hurl", d); rope.string_up(z, ring_); _loose(Vector2(pl.face, 0.2), lerpf(W.hurl[0], W.hurl[1], k)); return
 	pl.hit_buf = 0.0; pl._begin("hurl", d); z.p = pl.p + Vector2(d.x * 1.3, 0.6 + d.y + (z.half.y - T.HY if z.knots > 0 else 0.0)); z.thrown = K.A.hurl.dmg * (0.75 + 0.5 * k); w.puppets.throw_(z, d * lerpf(W.hurl[0], W.hurl[1], k) + Vector2(0, 3.0), "hurl"); if st.length() > 0.35: z.to = w.puppets.along(z, d)
 	pl._feed("hurl"); w.emit("hurl", {"p": z.p, "d": d, "power": k, "n": crew.size() + 1}); var mine := crew.map(func(c): return c.z); _loose(d, lerpf(W.hurl[0], W.hurl[1], k)); for y in mine: z.hits[y] = true; y.hits[z] = true
 ## pointed about at one of them: right at him
@@ -209,7 +216,8 @@ func again() -> void:
 	back = true; for k in pl.struck.keys(): if not w.ties.things.has(k): pl.struck.erase(k)
 	w.emit("reel_back", {"p": spool()})
 func began(k: String) -> void:
-	back = false; if k == "driver" and tossed: q = tossed; tossed = null; q.st = "snared"; q.t = 0.0; t = 0.0; reeling = false; crew.clear()
+	back = false; rope.swoop = rope.prey() if k == "swingkick" else null; if k == "bungee": rope.jump_off()
+	if k == "driver" and tossed: q = tossed; tossed = null; q.st = "snared"; q.t = 0.0; t = 0.0; reeling = false; crew.clear()
 	if mate and K.A.has(k) and k not in ["break", "grapple", "sling"]: echoes.append([k, (K.A[k].f[0] + 1.0) * K.F + W.late, pl.hit_dir])
 ## he comes down on it
 func falls() -> bool: return pl.id in ["meteor", "driver"] and pl.hit_t > pl._up() and pl.hit_t < pl._up() + K.A[pl.id].f[1] * K.F
@@ -233,6 +241,7 @@ func kick_at(st: Vector2) -> bool:
 ## on the thread: will he meet somebody small?
 func ahead() -> bool:
 	if not on() or pl.a == null or pl.a.boss or (pl.v - pl.a.v).length() < 7.0: return false
+	if rope.prey() != null: return true
 	for z in _foes():
 		if not z.up() or z.st in ["come", "snared"]: continue
 		var d: Vector2 = z.p - pl.p; if d.length() < 2.2 or d.length() < W.ahead and d.normalized().dot(pl.v.normalized()) > 0.55: return true

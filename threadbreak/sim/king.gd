@@ -19,7 +19,7 @@ const N := {
 	"every": [3.0, 3.5, 3.5], "beside": 8.5, "who": [["sword", "sword"], ["sword", "drop", "sword"], ["sword", "sword", "sword"]],
 	"reach": 19.0, "far": 42.0, "glide": 5.0, "rush": 16.0, "side": 21.0 }      # a sweep starts so far from him and goes so far; how fast he hangs along; how near to a wall
 class Limb:
-	var i := 0; var side := 0.0; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var half := Vector2.ONE; var hp := 1.0; var HP := 1.0; var cut := false; var out := false      # out: it is in the plane he moves in
+	var frayed := false; var fray_n := 0; var i := 0; var side := 0.0; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var half := Vector2.ONE; var hp := 1.0; var HP := 1.0; var cut := false; var out := false      # out: it is in the plane he moves in
 	var ring; var top; var end; var home := Vector2.ZERO; var tx := 0.0; var pose := "flat"; var limp := false; var hurt_t := 0.0; var toss := 0.0; var down := false
 	func rect() -> Rect2: return Rect2(p - half, half * 2)
 	func high() -> float: return p.y + half.y
@@ -50,7 +50,7 @@ func _fresh(ph: int) -> void:
 	for q in strings: q.on = false
 	for l in limbs:
 		if ph == 0: l.cut = false
-		l.hp = 0.0 if l.cut else l.HP; l.limp = l.cut; l.v = Vector2.ZERO; l.hurt_t = 0; l.toss = 0; l.down = false; l.out = l.cut or l.i < 2; l.pose = "flat" if l.i < 2 else "head"; l.half = FLAT if l.i < 2 else HEAD
+		l.hp = 0.0 if l.cut else l.HP; l.frayed = false; l.fray_n = 0; l.limp = l.cut; l.v = Vector2.ZERO; l.hurt_t = 0; l.toss = 0; l.down = false; l.out = l.cut or l.i < 2; l.pose = "flat" if l.i < 2 else "head"; l.half = FLAT if l.i < 2 else HEAD
 		l.p = Vector2(cx + l.side * 17.0, fy + FLAT.y) if l.cut else Vector2(l.home.x, fy - 9.0) if l.i < 2 else Vector2(cx, fy + 16.0); l.pp = l.p; l.end.on = l.cut; l.end.p = Vector2(cx + l.side * 15.0, fy + 15.5)
 	if ph >= 2: limbs[2].out = true; limbs[2].p = Vector2(cx, fy + 14.0); limbs[2].pp = limbs[2].p
 	for s in w.solids: if s.kind == "thin" and not s.deck and not limbs.any(func(l): return l.top == s): s.on = true; s.t = 0
@@ -133,6 +133,10 @@ func struck(what, o: Dictionary, dir: Vector2, at: Vector2) -> void:
 	damage(l, minf(d, o.most), o.id, at, o.heavy or open(), dir, o); if hp > 0 and on: shove(o.stg * 0.45)
 func damage(l: Limb, d: float, why: String, at: Vector2, heavy: bool, dir: Vector2, o: Dictionary) -> void:
 	if not on or l.cut or hp <= 0: return
+	if l.frayed: l.fray_n += 1
+	if w.has("hold") and why in K.SOFT and l.hp - d <= 0.0 and (grade > 0 or l.fray_n < 14):      # 14.0: the last thread. The blade has frayed the rope, now it wants a swing, a throw, a fall, a parry
+		d = 0.0; if not l.frayed: l.frayed = true; w.emit("frayed", {"p": at, "i": l.i})
+		l.hp = maxf(1.0, minf(l.hp, l.HP * 0.04))
 	l.hp = maxf(0.0, l.hp - d); hurt_t = 0.18; l.hurt_t = 0.18; hitby[why] = hitby.get(why, 0.0) + d; _sum()
 	w.emit("boss_hit", {"p": at, "dmg": d, "heavy": heavy, "why": why, "d": dir, "stop": o.get("stop", 0.0), "blow": o.has("id"), "power": o.get("power", 0.0), "i": l.i, "left": l.hp / l.HP})
 	if l.hp <= 0: _cut(l, why)

@@ -17,7 +17,10 @@ var move := ""; var past := []; var more := 0; var from := 0.0; var to_x := 0.0;
 func build() -> void: for p in PLACE: walls.append([_wall(p.x0 - 1.0, p.y), _wall(p.x1, p.y)])
 func _wall(x: float, y: float) -> Object: var s = w.box(x, x + 1.0, y, y + 30.0, "drape"); s.on = false; s.slick = true; return s
 func strong(z) -> bool: return z != null and z.kind in NAME
+## 14.0: who falls against a strong one has not to fight his small ones again
+var seen := [false, false]
 func again(x: float) -> void:
+	for k in PLACE.size(): if x < PLACE[k].x0 - 60.0: seen[k] = false
 	_curtain(false); if q: w.puppets.list.erase(q); w.director.done(q)
 	q = null; i = -1; waves.clear(); pins.clear(); for k in PLACE.size(): done[k] = x > PLACE[k].x1
 func _curtain(on: bool) -> void:
@@ -27,12 +30,12 @@ func rest_of(m: String) -> float: return REST[m] * EASE_R[w.ease]
 func phase() -> int: return KNOTS - q.knots if q else 0
 
 func wake(k: int) -> void:
-	i = k; at = PLACE[k]; rng.seed = 7 + k; q = w.puppets.put(at.kind, at.wait, at.y, at.x0 + 0.3, at.x1 - 0.3); q.half = HALF[at.kind]; q.knots = KNOTS; q.bal = 0.0; q.p = Vector2(at.wait, at.y + q.half.y + 15.0); q.pp = q.p; q.st = "come"; q.t = 0.0; q.face = -1.0
+	seen[k] = true; i = k; at = PLACE[k]; rng.seed = 7 + k; q = w.puppets.put(at.kind, at.wait, at.y, at.x0 + 0.3, at.x1 - 0.3); q.half = HALF[at.kind]; q.knots = KNOTS; q.bal = 0.0; q.p = Vector2(at.wait, at.y + q.half.y + 15.0); q.pp = q.p; q.st = "come"; q.t = 0.0; q.face = -1.0
 	move = ""; past.clear(); more = 0; waves.clear(); pins.clear(); called = 0.0; row = 0; beaten = 0.0; quiet = 9.0; think = 0.3; _curtain(true); w.emit("strong_in", {"p": Vector2(at.wait, at.y), "k": at.kind, "x0": at.x0, "x1": at.x1})
 func tick(dt: float, pl) -> void:
 	for k in PLACE.size():
 		var p: Dictionary = PLACE[k]; if q or done[k] or pl.dead or pl.lift_t > 0 or pl.p.x < p.from or pl.p.x > p.x1 or absf(pl.p.y - p.y) > 14.0: continue
-		if pl.p.x > p.past or not w.puppets.list.any(func(z): return z.up() and z.p.x > p.x0 - 10 and z.p.x < p.x1 + 8): wake(k)
+		if pl.p.x > (p.x1 - 3.0 if w.has("hold") else p.past) or not w.puppets.list.any(func(z): return z.up() and z.p.x > p.x0 - 10 and z.p.x < p.x1 + 8): wake(k)
 	if q == null: return
 	if pl.p.x < at.x0 + 0.5 and pl.p.x > at.x0 - 3.0 or pl.p.x > at.x1 - 0.5 and pl.p.x < at.x1 + 3.0: pl.p.x = clampf(pl.p.x, at.x0 + 0.5, at.x1 - 0.5); if absf(pl.v.x) > 0.0 and signf(pl.v.x) == signf(pl.p.x - (at.x0 + at.x1) * 0.5): pl.v.x = 0.0      # nobody whirls himself through the curtain
 	_push(pl); quiet += dt; row_t += dt; called += dt * float(_men().is_empty()); if quiet > N.steady and q.st != "open": q.bal = maxf(0.0, q.bal - N.calm * dt)

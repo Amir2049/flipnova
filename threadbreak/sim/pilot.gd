@@ -18,7 +18,9 @@ func input(dt: float) -> Dictionary:
 	hop = maxf(0, hop - dt); cd = maxf(0, cd - dt); zipd = maxf(0, zipd - dt)
 	var i := {"x": 0.0, "y": 0.0, "jump": false, "thread": false, "dash": false, "hit": false}
 	if pl.dead: return _edge(i)
-	if b and b.on: _fight(i)
+	if b and b.on:
+		var was: String = style; if w.king and b.limbs.any(func(l): return l.frayed and not l.cut): style = "thread"      # 14.0: his last thread wants a blow from the swing
+		_fight(i); style = was
 	elif b and b.hp <= 0: pass
 	else: _run(i)
 	return _edge(i)
@@ -48,7 +50,7 @@ func _run(i: Dictionary) -> void:
 		if n.x > 0 and atan2(n.x, -n.y) > 0.72 and pl.v.x > 2: i.thread = false
 	elif not pl.ground and pl.aim and pl.aim.p.x > p.x - 1.0 and pl.v.y < 6 and (w.floor_under(p.x + 3.0, p.y) < p.y - 7 or p.y < pl.stood - 0.5): i.thread = true
 ## 4.0: what he does with them, one after the other: thrown, over the shoulder, reeled in, up with him or his string taken, sewn up, the reel, low, and the plain chain in between
-var tricks := ["hurl", "chain", "slam", "yoyo", "up", "sew", "chain", "reel_in", "trip", "world", "hurl", "meteor"]; var trick := ""; var trick_n := 0; var trick_t := 0.0; var after := 0.0
+var tricks := ["hurl", "swing", "chain", "hook", "slam", "yoyo", "up", "sew", "chain", "reel_in", "trip", "world", "hurl", "meteor"]; var trick := ""; var trick_n := 0; var trick_t := 0.0; var after := 0.0
 func _trick(i: Dictionary, q) -> bool:
 	var p: Vector2 = pl.p; var wv = pl.wv; trick_t += T.DT; after = maxf(0, after - T.DT)
 	if wv.q:
@@ -85,6 +87,48 @@ func _trick(i: Dictionary, q) -> bool:
 			else: i.x = signf(d); i.dash = pl.dash_ok and pl.dash_cd <= 0 and not last.get("dash", false)
 			return true
 	return false
+## 14.0: what hangs on the rope. true = these buttons are it
+var ring_t := 0.0; var strung := 0; var bell := 0
+func _rope(i: Dictionary, near) -> bool:
+	var p: Vector2 = pl.p; var ro = pl.wv.rope; var fresh_: bool = not last.get("hit", false)
+	if pl.a and pl.a.kind == "ring" and not (b and b.on):
+		ring_t += T.DT; i.thread = true; var far: float = near.p.x - p.x; i.x = signf(far) if absf(far) > 0.5 else signf(pl.v.x)
+		if ro.ball: i.hit = ro.ball_t > 0.45 + react and fresh_; return true
+		if ro.dive: return true
+		if ro.prey() != null and pl.v.length() > 7.0 and pl.hit_t < 0: i.hit = fresh_; return true
+		if ring_t > 0.5 and absf(far) < 3.2 and p.y - near.p.y > 1.0 and near.kind != "acro" and ro.room() and pl.hit_t < 0: i.x = 0.0; i.y = -1.0; i.hit = fresh_; bell += int(i.hit); return true
+		if ring_t > 2.6: i.thread = false; ring_t = 0.0
+		return true
+	ring_t = 0.0; if pl.a or pl.wv.q and trick != "ripe": return false
+	if pl.wv.q:      # who was limp: up to the ring every other time, else at somebody
+		var up_: bool = strung % 2 == 1 and pl.wv.rope.ring_for(Vector2(0.0, 1.0)) != null; i.thread = pl.wv.t < 0.28; var to = _other(pl.wv.q); i.y = 1.0 if up_ else 0.0; i.x = 0.0 if up_ or to == null else signf(to.x - p.x)
+		if not i.thread: strung += 1; trick = ""
+		return true
+	if w.puppets.list.any(func(z): return z.st in ["cut", "fall"] or z.st == "tell" and z.t > react): return false
+	var limp = null; var acro = null; var shield = null
+	for z in w.puppets.alive():
+		if absf(z.p.x - p.x) > 12.0 or absf(z.p.y - p.y) > 9.0: continue
+		if z.ripe > 0.35 and z.st in ["ripe", "hurt", "down"] and (limp == null or absf(z.p.x - p.x) < absf(limp.p.x - p.x)): limp = z
+		if z.kind == "acro": acro = z
+		if z.kind == "shield" and z.st in ["wait", "tell"]: shield = z
+	if limp:
+		var d: float = limp.p.x - p.x; i.x = signf(d) if absf(d) > 2.2 else signf(d) * 0.1; trick = "ripe"; trick_t = 0.0
+		if absf(d) < 4.2 and pl.prey == limp and not last.get("thread", false): i.thread = true
+		return true
+	if trick == "ripe": trick = ""
+	if shield and absf(shield.p.x - p.x) < 9.0 and shield == near:
+		var d: float = shield.p.x - p.x; i.x = signf(d) if absf(d) > 3.4 else 0.0; if pl.prey == shield and not last.get("thread", false): i.thread = true; trick = "hurl"; trick_t = 0.0
+		return true
+	var kick = acro if acro and w.puppets.alive().size() <= 2 else near if trick == "hook" and absf(near.p.x - p.x) > 3.2 and absf(near.p.x - p.x) < 9.0 else null
+	if kick:
+		var d: float = kick.p.x - p.x; i.x = signf(d)
+		if pl.ground:
+			if absf(d) < 7.5 and cd <= 0: hop = 0.3; cd = 0.7
+		elif ro.far_one(Vector2(signf(d), 0.0)) != null and pl.v.y < 9.0 and pl.hit_t < 0:
+			i.hit = fresh_; if i.hit and trick == "hook": trick = ""
+		return true
+	if trick == "swing" and pl.aim and pl.aim.kind == "ring" and pl.prey == null and pl.aim.p.y - p.y < 11.0 and not (b and b.on): i.thread = not last.get("thread", false); i.x = signf(near.p.x - p.x); trick = ""; return true
+	return false
 func _done() -> void: trick = ""; winding = 0.0
 ## whom he throws him at: the king when he is there, else another one
 func _other(z):
@@ -96,6 +140,7 @@ var pup_t := 0.0; var pup_st := ""
 func _meet(i: Dictionary, far: float) -> bool:
 	var p: Vector2 = pl.p; var q = null; for z in w.puppets.alive(): if z.st != "come" and absf(z.p.y - p.y) < 7.5 and absf(z.p.x - p.x) < far and (q == null or absf(z.p.x - p.x) < absf(q.p.x - p.x)): q = z
 	if q == null: return false
+	if w.has("hold") and pl.wv.on() and _rope(i, q): return true
 	if pl.a:
 		if b and b.on and absf(q.p.x - p.x) < 7.0 and not w.puppets.busy(): i.x = signf(q.p.x - p.x); return true      # down to them
 		return false

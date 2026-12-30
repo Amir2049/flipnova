@@ -43,7 +43,7 @@ func _rules() -> void:
 	# --- light blows wear nothing down while he stands there; the others do
 	var s = him(0, 2.4); s.q.face = -1.0; run(0.3, {"hit_p": true}); var light: float = s.q.bal; s = him(0, 2.4); s.struck(s.q, {"id": "flail", "dmg": 12.0, "stg": 10.0, "heavy": true, "stop": 0.0, "react": "launch"}, Vector2(1, 0), s.q.p, "body"); ok(light < 5.0 and s.q.bal > 15.0, "from the front a light blow hardly counts (%.0f), a puppet does (%.0f)" % [light, s.q.bal]); ok(s.q.knots == 3, "and no blow takes a knot")
 	s = him(0, 2.4); run(0.4, {"thread": true, "thread_p": true}); ok(p.wv.q == null, "he cannot be taken while he stands")
-	s.shove(200.0); run(0.1); ok(s.q.st == "open" and got("strong_open") == 1, "balance gone: he kneels"); run(0.8, {"thread": true, "thread_p": true, "x": 1.0}); ok(p.wv.q == s.q, "now THREAD takes him, big as he is"); run(1.8, {"x": 1.0}); ok(s.q.knots == 2 and got("knot_off") == 1, "thrown: a knot is gone"); ok(s.q.bal < 1.0, "and he begins anew")
+	run(0.9); s.q.p.x = p.p.x + 2.4; s.shove(200.0); run(0.1); ok(s.q.st == "open" and got("strong_open") == 1, "balance gone: he kneels"); run(0.8, {"thread": true, "thread_p": true, "x": 1.0}); ok(p.wv.q == s.q, "now THREAD takes him, big as he is"); run(1.8, {"x": 1.0}); ok(s.q.knots == 2 and got("knot_off") == 1, "thrown: a knot is gone"); ok(s.q.bal < 1.0, "and he begins anew")
 	s = him(0, 2.4); s.shove(200.0); run(0.1); run(0.4, {"thread": true, "thread_p": true}); run(0.6, {"thread": true, "hit": true, "hit_p": true}); ok(s.q.knots == 2, "over the shoulder counts as well")
 	s = him(0, 2.4); s.shove(200.0); for i in 14: run(0.25, {"hit_p": true, "x": 1.0})
 	ok(s.q.knots == 2, "or blows while he kneels")

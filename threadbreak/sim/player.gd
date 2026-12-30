@@ -146,6 +146,7 @@ func tick(i: Dictionary, dt: float) -> void:
 		dash_t -= dt; v = dash_v
 		if dash_t <= 0: v = dash_v * 0.62 if absf(dash_v.y) > 1 else Vector2(signf(dash_v.x) * maxf(T.RUN * 1.15, absf(dash_v.x) * 0.62), 0)
 	elif zip_t > 0: _zip(dt)
+	elif wv.rope.falls(st) or wv.rope.pulled(): pass
 	elif wv.falls(): v = Vector2(st.x * 5.0, -wv.W.meteor_v)
 	elif id in ["sling", "break", "drive"] and not hit_done and hit_t < _up() + _d().f[1] * K.F and not (ground and id != "drive"): pass      # the stone flies straight
 	elif a: _swing(st, dt)
@@ -159,6 +160,7 @@ func tick(i: Dictionary, dt: float) -> void:
 		if a and zip_t <= 0: _hold()
 		else: _board()
 	if ground and wv.falls(): wv.landed()
+	wv.rope.landed(); wv.rope.meets()
 	_strike(dt)
 	for f in w.fires: if ground and p.x > f.x0 and p.x < f.x1 and absf(p.y - T.HY - f.y) < 0.5: hurt(Vector2(p.x - face, p.y), "fire")
 	for g in w.solids: if g.kind == "gate" and g.on and speed() > 14.5 and g.r.grow(0.7).has_point(p): _smash(g)
@@ -260,7 +262,7 @@ func _catch(q: World.Anchor) -> void:
 	if riding: want = T.W_LEN; v = q.v + (v - q.v).limit_length(T.W_SWING); w.emit("wrist", {"p": q.p, "a": q, "first": gave.get(q.id, -1) != q.run}); return
 	if q.boss and on_steal.is_valid() and p.distance_to(q.p) < K.STEAL and on_steal.call(): stole = true; save_up(K.STEAL_BANK, "steal"); feat("steal"); w.emit("steal", {"p": q.p})
 func _swing(st: Vector2, dt: float) -> void:
-	v.y -= T.SWING_G * dt; length = move_toward(length, want, (T.W_REEL if riding else T.REEL_SPEED) * dt)
+	v.y -= T.SWING_G * dt; wv.rope.reach(dt); if wv.rope.swoop == null: length = move_toward(length, want, (T.W_REEL if riding else T.REEL_SPEED) * dt)
 	if riding:      # it carries him: the stick is for where he will leave it (way_out)
 		if a.v.length() > T.W_STILL: ride_v = a.v; ride_t = 0.0
 		else: ride_t += dt
@@ -432,6 +434,7 @@ func _hit(st: Vector2) -> void:
 	elif wv.ripe() and a == null: k = "draw"; d = Vector2(wv.side(), 0)
 	elif a and a.boss: k = "grapple"
 	elif fling > 0: k = "sling"; d = _aim(Vector2.ZERO, K.STONE); d = v.normalized() if d == Vector2(face, 0) else d
+	elif a and st.y < -0.6 and wv.rope.room(): k = "bungee"; d = Vector2(0, -1)
 	elif a or line: k = "swingkick" if wv.ahead() else "cyclone" if _round(st) else "orbit"
 	elif not ground and (st.y < -0.6 or st.length() < 0.3 and d.y < -0.8): k = "bounce"; d = Vector2(st.x, -1.0).normalized() if absf(st.x) > 0.35 else Vector2(0, -1)
 	elif st.y > 0.6 and (ground or rise_ok): k = "rise"; d = Vector2(face * 0.45, 1.0).normalized()
@@ -440,6 +443,7 @@ func _hit(st: Vector2) -> void:
 		k = "lash"; if ok and K.A.has(was): k = K.A[was].next if K.A[was].has("next") else K.NEXT.get(was, "lash") if _strings() and was == "cross" else "lash"
 		if k == "lash" and wv.kick_at(st): k = "drive"
 	elif ok and _strings() and was in ["air", "heel"]: k = K.NEXT[was]
+	if k in ["air", "heel", "axe"] and _may("hook"): var far_ = wv.rope.far_one(st); if far_: hit_buf = 0; d = (far_.p - p).normalized(); _begin("hook", d); wv.rope.mark = far_; return
 	if k == "bounce" and wv.on() and held > 0.0 and _may(k): low_t = 0.001; if not _under(): hit_buf = 0; return      # DOWN + HIT with nobody under him: the stone or the bounce, that is known when the button is let go
 	if _may(k): hit_buf = 0; _begin(k, d)
 ## is there somebody a bounce would reach now?
@@ -526,6 +530,7 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	var more := 1.0; if main and (o.has("heavy") or id == "grapple") and bank >= 20: var u := minf(bank, K.SPEND); spend(u); more += K.SPENT * u / K.SPEND      # what he saved goes into it
 	if id == "break": power = 1.0; more = 1.0 + K.BREAK_BANK * bank / 100.0; if bank > 0: spend(bank)
 	var foe: bool = t.has("foe"); var hard: bool = o.has("heavy") or id in ["yoyo", "world"] and power >= 1.0; var o2 := {"react": o.get("react", K.REACT.get(id, "push")) if wv.on() else "", "id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": hard, "power": power, "dive": high - p.y, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}
+	if foe and id == "swingkick" and t.part in ["body", "rope"] and wv.rope.takes(t.what): _feed("ball"); _end(); wv.rope.take(t.what); return
 	if foe and t.part == "stay": hit_done = true; _feed(o.fam); w.stays.cut(t.what, q.y, id); return
 	if foe and w.sky: w.sky.struck(t.what, o2, hit_dir, q, t.part)
 	elif foe:
