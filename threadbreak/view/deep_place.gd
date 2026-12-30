@@ -11,7 +11,7 @@ var stand := Stand.new(); var clock := 0.0; var on := false; var yaw := 0.0; var
 func build(place) -> void:
 	P = place; s = P.s; D = s.deep; var rng := RandomNumberGenerator.new(); rng.seed = 77; add_child(tube)
 	cloth_ = P.rcloth({"lit": 0.9, "tube": LEN * 0.95})
-	whole = [cloth_.duplicate(), cloth_.duplicate()]; for i in 2: whole[i].shader = P.Real.WHOLE; whole[i].render_priority = i + 1; P.two_m.append(whole[i])      # the near ones first, then the far: what is hidden is not painted
+	whole = [cloth_.duplicate(), cloth_.duplicate()]; for i in 2: whole[i].shader = TUBE; whole[i].render_priority = i + 1; P.two_m.append(whole[i])      # the near ones first, then the far: what is hidden is not painted
 	cloth_.render_priority = 3
 	for k in 18: mm[k] = P._mm("tower%d" % (k % 6), 90, [cloth_, whole[0], whole[1]][k / 6]); var o: Node = P.get_child(P.get_child_count() - 1); o.reparent(tube, false)
 	for r in ROWS:

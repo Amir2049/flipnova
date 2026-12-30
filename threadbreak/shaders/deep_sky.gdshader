@@ -9,8 +9,8 @@ void fragment() {
 	vec3 d = normalize(d_); float a = atan(d.y, d.x) + roll; float t = acos(clamp(-d.z, -1.0, 1.0)); float l = log(max(t, 0.004)); vec3 c;
 	if (ink < 0.5) {
 		vec3 st = texture(strokes, vec2(a * 0.9549, l * 0.34 - clock * 0.75)).rgb; vec3 s2 = texture(strokes, vec2(a * 2.228, l * 0.16 - clock * 1.3)).rgb; float q = t + (st.r - 0.5) * 0.16 * smoothstep(0.02, 0.5, t);
-		c = mix(vec3(1.0, 0.97, 0.90), vec3(0.98, 0.66, 0.46), smoothstep(0.03, 0.17, q)); c = mix(c, vec3(0.46, 0.15, 0.16), smoothstep(0.15, 0.46, q)); c = mix(c, vec3(0.085, 0.055, 0.085), smoothstep(0.40, 1.05, q)); c = mix(c, vec3(0.016, 0.018, 0.034), smoothstep(1.0, 2.2, q));
-		float ray = smoothstep(0.60, 0.88, s2.g) * smoothstep(0.05, 0.22, t) * smoothstep(1.7, 0.5, t); c += vec3(1.0, 0.72, 0.55) * ray * 0.10; c = mix(c, c * vec3(1.35, 0.55, 0.62), heat * smoothstep(0.1, 0.8, t)); c *= 0.95 + 0.10 * s2.r;
+		c = mix(vec3(1.0, 0.97, 0.90), vec3(0.98, 0.70, 0.86), smoothstep(0.03, 0.17, q)); c = mix(c, vec3(0.52, 0.30, 0.90), smoothstep(0.15, 0.46, q)); c = mix(c, vec3(0.105, 0.070, 0.36), smoothstep(0.40, 1.05, q)); c = mix(c, vec3(0.020, 0.018, 0.12), smoothstep(1.0, 2.2, q));
+		float ray = smoothstep(0.60, 0.88, s2.g) * smoothstep(0.05, 0.22, t) * smoothstep(1.7, 0.5, t); c += vec3(1.0, 0.78, 0.98) * ray * 0.30; c = mix(c, c * vec3(1.35, 0.55, 0.62), heat * smoothstep(0.1, 0.8, t)); c *= 0.95 + 0.10 * s2.r;
 	} else {
 		float step_ = floor(clock * 5.0) * 0.37; vec2 u = d.xy / max(0.25, -d.z + 0.35); vec3 st = texture(strokes, u * 0.42).rgb; vec3 s2 = texture(strokes, u * vec2(0.22, 1.1) + 0.3).rgb; c = vec3(0.985, 0.972, 0.945) * (0.955 + 0.06 * st.r);
 		vec2 q = d.xy / max(0.05, -d.z) - head; float r = length(q); float b = atan(q.y, q.x); float w = big * (0.10 + 0.11 * smoothstep(-3.1, 2.4, b)); vec3 br = texture(strokes, vec2(r * 5.0 / big, b * 0.10 + step_ * 0.01)).rgb; float ring = smoothstep(w, w * 0.72, abs(r - big + (st.r - 0.5) * 0.05 * big)) * smoothstep(0.16, 0.52, br.r + 0.26 - 0.40 * smoothstep(0.6, 3.1, b)) * smoothstep(3.13, 2.9, abs(b)) * step(d.z, 0.0);

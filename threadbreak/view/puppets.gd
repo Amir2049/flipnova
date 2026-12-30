@@ -1,7 +1,7 @@
 extends Node3D
 # THE KING'S SMALL PUPPETS, from outside: loose limbs on strings, a blade, a bell with teeth. What they are about to do is red, like everything the king does. Only reads sim/puppets.gd. Sculpted by tools/blender/puppet.py
 const Kit := preload("res://view/kit.gd"); const MODEL := preload("res://models/puppet.glb"); const RED := Color(1.0, 0.16, 0.10)
-var cord := Color("7E6844"); var place; var mats := {}; var ours: StandardMaterial3D; var me := Vector2.ZERO; var hot: StandardMaterial3D; var calm: StandardMaterial3D; var mesh := {}; var pool := {"sword": [], "drop": [], "hang": [], "shield": [], "hand": []}; var bits_ := []; var im := ImmediateMesh.new(); var lines := ImmediateMesh.new(); var shade := []
+var place; var mats := {}; var ours: StandardMaterial3D; var me := Vector2.ZERO; var hot: StandardMaterial3D; var calm: StandardMaterial3D; var mesh := {}; var pool := {"sword": [], "drop": [], "hang": [], "shield": [], "hand": []}; var bits_ := []; var im := ImmediateMesh.new(); var lines := ImmediateMesh.new(); var shade := []
 class Doll:
 	var n: Node3D; var body: Node3D; var head: Node3D; var arms := []; var legs := []; var blade; var eyes := []; var sway := 0.0; var sway_v := 0.0; var turn := 0.0; var id := -1; var plate; var was := Vector2.ZERO; var kick := Vector3.ZERO; var kick_v := Vector3.ZERO; var squash := 0.0; var roll := 0.0
 func setup(p, from: Dictionary) -> void:
@@ -114,11 +114,11 @@ func tick(dt: float, time: float, puppets, f: float) -> void:
 		# its strings: what can be cut has to be seen
 		if hung and z.ring:      # its string goes over the ring he can take
 			if not str_: str_ = true; lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-			var c := cord; var o := Vector3(z.ring.p.x, z.ring.p.y, -0.2); _bar(lines, Vector3(at.x, at.y + 1.3, 0), o, 0.04, c); _bar(lines, o + Vector3(0, 0.5, 0), o + Vector3(0, 24, -0.4), 0.05, c * 0.8)
+			var c := Color("7E6844"); var o := Vector3(z.ring.p.x, z.ring.p.y, -0.2); _bar(lines, Vector3(at.x, at.y + 1.3, 0), o, 0.04, c); _bar(lines, o + Vector3(0, 0.5, 0), o + Vector3(0, 24, -0.4), 0.05, c * 0.8)
 		elif z.kind == "hand": pass
 		elif z.up() and not z.st in ["snared", "hurl", "pulled"]:
 			if not str_: str_ = true; lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-			var c := cord if z.hurt_t <= 0 else Color("FFE9C0"); var top := at.y + 26.0; for q in [[Vector3(at.x, at.y + 1.45, 0.0), 0.035], [d.arms[0].global_position, 0.018], [d.arms[1].global_position, 0.018]]: _bar(lines, q[0], Vector3(at.x + (q[0].x - at.x) * 1.6, top, -0.3), q[1], c if q[1] > 0.03 else c * 0.6)
+			var c := Color("7E6844") if z.hurt_t <= 0 else Color("FFE9C0"); var top := at.y + 26.0; for q in [[Vector3(at.x, at.y + 1.45, 0.0), 0.035], [d.arms[0].global_position, 0.018], [d.arms[1].global_position, 0.018]]: _bar(lines, q[0], Vector3(at.x + (q[0].x - at.x) * 1.6, top, -0.3), q[1], c if q[1] > 0.03 else c * 0.6)
 		if z.st == "tell" or z.st == "fall":
 			var fy: float = z.y + 0.07; var lit := 0.45 + 0.55 * u if z.st == "tell" else 1.0
 			if tall:      # how far it will come
@@ -131,7 +131,7 @@ func tick(dt: float, time: float, puppets, f: float) -> void:
 				var w := 0.75; var c := RED * (1.0 if z.lock or z.st == "fall" else 0.55 + 0.2 * sin(time * 18.0)); _bar(im, Vector3(at.x - w, fy, 1.0), Vector3(at.x + w, fy, 1.0), 0.09, c); for s in [-1.0, 1.0]: _bar(im, Vector3(at.x + s * w, fy, 1.0), Vector3(at.x + s * w, fy + 1.1, 1.0), 0.06, c)
 	for q in puppets.left:      # the string of one who is gone, with its ring: still good for a moment
 		if not str_: str_ = true; lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		var o := Vector3(q[0].p.x, q[0].p.y + 0.5, -0.2); _bar(lines, o, o + Vector3(0, 24, -0.4), 0.05, cord * (1.0 if q[1] > 1.5 else 0.5 + 0.4 * sin(time * 20)))
+		var o := Vector3(q[0].p.x, q[0].p.y + 0.5, -0.2); _bar(lines, o, o + Vector3(0, 24, -0.4), 0.05, Color("7E6844") * (1.0 if q[1] > 1.5 else 0.5 + 0.4 * sin(time * 20)))
 	if red: im.surface_end()
 	if str_: lines.surface_end()
 	for k in pool: for i in range(used[k], pool[k].size()): pool[k][i].n.visible = false; pool[k][i].n.get_meta("blob").visible = false; pool[k][i].id = -1

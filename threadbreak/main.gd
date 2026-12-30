@@ -30,14 +30,14 @@ const LOST := {"puppet": ["A PUPPET CUT YOU", "hit it first, or %hit on the gold
 const NEED := 2      # races to win
 ## the race and the friend online are set aside at the owner's wish (2026-12-26). Everything is still here and still tested: --race on the command line, ?race=1 on the web
 const Guide := preload("res://view/guide.gd"); var guide := Guide.new()      # what to do now: one sign on the thing itself
-const Real := preload("res://view/real.gd"); const Art := preload("res://view/art.gd"); var art = null      # a drawn look, to choose from (--art=)
+const Art := preload("res://view/art.gd"); var art = null      # a drawn look, to choose from (--art=)
 var RACE := false
 ## THE STAMPEDE, the boss until 2.1, is set aside at the owner's wish (2026-12-27): --stampede, ?stampede=1. Code and tests stay
 var STAMPEDE := false; var court = null
 const Heaven := preload("res://view/heaven.gd"); const War := preload("res://view/war.gd"); const Rift := preload("res://view/rift.gd"); var heaven = null      # 6.0: THE STOLEN SKY, a chapter of its own (sim/sky.gd, view/heaven.gd)
 const LOOKS := ["AUTO", "LOW", "MEDIUM", "HIGH", "ULTRA"]      # what the picture costs; AUTO follows the device
 var bar_was := ""; var walk_j := false; var intro := 0.0; var lead := 0.0; var back_t := 0.0; var clack_t := 0.0; var watch; var lost := ""; var from := 0; var mag := 1.0; var final_t := 0.0; var fling_t := 0.0; var drip_t := 0.0; var steam_t := 0.0; var skid := 0.0; var frame_ms := []; var perf_ev := []; var perf := 0; var perf_at := 0
-const Ghosts := preload("res://view/ghosts.gd"); const Hero := preload("res://view/hero.gd"); const Men := preload("res://view/men.gd"); const Living := preload("res://view/living.gd")
+const Ghosts := preload("res://view/ghosts.gd"); const Hero := preload("res://view/hero.gd"); const Living := preload("res://view/living.gd")
 var ghosts; var living; var w: World; var pl: Player; var boss; var pilot; var place; var weaver; var beast; var thread; var bits; var marks; var hud; var sfx; var menu; var prefs := Prefs.new(); var cam := Camera3D.new()
 var race: Race; var demo: Runner; var rival; var yarn2; var room: Room; var friend: Friend; var score := [0, 0]; var round_ := 0; var bag := []; var asked := false; var his := false; var load_wait := false; var told := false; var last_win := -1; var gone_why := ""; var wait_t := 0.0; var send_t := 0.0; var next_t := 0.0; var beep := 9; var curtain := 0.0; var after: Callable; var close_k := false; var only_net := ""; var is_built := false; var go_t := 0.0; var met := false; var test_bot := false; var log_t := 0.0
 var kind := ""; var mode := "title"; var paused := false; var pad := false; var pressed := {}; var acc := 0.0; var stop := 0.0; var slow := 1.0; var clock := 0.0; var new_best := false; var win_t := 0.0; var chain := 0; var hint := ""; var seen := {}
@@ -97,8 +97,6 @@ func settle() -> void:
 
 # ------------------------------------------------------------------ what is on the stage
 func _clear() -> void:
-	if weaver is Hero: weaver.real_(false)
-	sfx.real_(false)
 	if place: place.queue_free()
 	if beast: beast.queue_free(); beast = null
 	if pups: pups.queue_free(); pups = null
@@ -126,20 +124,16 @@ func stage_sky(what := "sky") -> void:
 	else: w.build_sky()
 	pl = Player.new(); pl.w = w; boss = Heaven.Nobody.new(); heaven = {"fleet": War, "duel": Rift}.get(what, Heaven).new(); sfx.base = -3.0 if what in ["fleet", "duel"] else 0.0
 	place = heaven.new_place(); add_child(place); place.build(w); _marks(); place.marks = marks; _soft(); rival.visible = false; yarn2.visible = false; weaver.root.scale = Vector3.ONE * (1.36 if weaver is Weaver else 1.48); weaver.crown(0)
-	if weaver is Hero: weaver.real_(what == "duel", place.grain)
-	sfx.real_(what == "duel")
-	if what == "duel": pups = Men.new(); add_child(pups); pups.setup(place, {}); pups.warm()
-	art = Real.new() if what == "duel" else Art.new(); add_child(art); art.setup("paint+", place, cam, w); heaven.setup(self); _ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
+	art = Art.new(); add_child(art); art.setup("paint+", place, cam, w); heaven.setup(self); _ease_on(); warm_n = 8; pl.spawn(w.checks[0]); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want()
 var chapter := "sky"      # which of the two is wanted: sky (6.0) or fleet (7.0)
 func sky_now(at := 0, what := "") -> void: from = at; chapter = what if what != "" else kind if heaven else "sky"; leave_room(); menu.close(); fade(_sky_again)
 func _sky_again() -> void:
 	if kind != chapter: stage_sky(chapter)
 	begin_sky()
-func begin_sky() -> void: mode = "play"; _place_sky(from); sfx.start(); intro = heaven.INTRO if from == heaven.first() and (not auto or args.has("--intro")) else 0.0; if intro > 0: cp = _open()
+func begin_sky() -> void: mode = "play"; _place_sky(from); sfx.start(); intro = heaven.INTRO if from == 0 and (not auto or args.has("--intro")) else 0.0; if intro > 0: cp = _open()
 func _place_sky(at: int) -> void:
 	clock = 0; pl.deaths = 0; pl.falls = 0; pl.sad = {}; intro = 0.0; lead = 0.0; pl.check = at; chain = 0; seen = {}; used = {}; hurts = 0; tally.clear(); eased = pl.numb; lost = ""; stop = 0; slow = 1.0; mag = 1.0; arena_k = 0; step_pop = {}; steps_t = 0.0; run_t = 0.0; guide.calm = 1.0; _ease_on(); marks.clear()
 	if art and art.cine: art.cine.fresh()
-	if pups: pups.clear()
 	w.again(at); pl.spawn(w.checks[at]); rest = pl.p.y; heaven.fresh(); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); weaver.near = 0.0; hud.fresh(); cp = _want(); w.events.clear()
 func stage_race(track: int, lv: String, far: bool) -> void:
 	_clear(); kind = "race"; race = Race.new(); race.setup(track, lv, far); w = race.lanes[0].w; pl = race.lanes[0].pl; place = Place.new(); add_child(place); place.build(w, absi(track) % 4 if track >= 0 else 0); _marks(); _soft(); rival.visible = true; yarn2.visible = true; beep = 9; told = false; next_t = 0
@@ -149,7 +143,7 @@ func stage_race(track: int, lv: String, far: bool) -> void:
 func _marks() -> void: marks = Marks.new(); add_child(marks); marks.setup(place, w)
 func _soft() -> void: _paint()      # what the device could not hold in the last place it will not hold in this one
 func best() -> float:
-	if heaven: return float(prefs.times.get(_race_of(), 0.0)) if from == heaven.first() else -1.0
+	if heaven: return float(prefs.times.get(_race_of(), 0.0)) if from == 0 else -1.0
 	if court: var v = prefs.times.get(_race_of(), 0.0); return -1.0 if from not in [0, w.hall()] else float(v) if v is float or v is int else 0.0
 	return prefs.best if from == 0 else prefs.best_b if from == w.hall() else -1.0      # from the middle of the way: no record
 ## behind the title the game shows itself: he fights the beast
@@ -160,8 +154,7 @@ func attract() -> void:
 		if not STAMPEDE and wear != "iron" and not args.has("--off=sky"):      # since 6.0 the box shows the sky: he rides the whale
 			var top := "sky" if args.has("--off=fleet") else "fleet" if args.has("--off=duel") else "duel"      # the box shows the newest: 7.0 the fleet, 8.0 the duel
 			if kind != top: stage_sky(top)
-			_place_sky(0); if pups: pups.clear()
-			heaven.poster(); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
+			_place_sky(0); heaven.poster(); weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
 			return
 		if kind != "beast": stage_beast()
 		_place_him(w.hall()); if court: boss.pose(0.0); pl.p.x = boss.mid + 2.2; pl.prev = pl.p; pl.face = -1.0; weaver.reset(Vector3(pl.p.x, pl.p.y, 0)); cp = _want(); if menu.screen == "": menu.open("title", false)
@@ -174,7 +167,7 @@ func pick() -> int:
 	if bag.is_empty(): bag = (Tracks.KIND if round_ == 0 else Tracks.ALL).duplicate(); bag.shuffle()
 	return bag.pop_back()
 func _round(track: int, lv: String) -> void: stage_race(track, lv, false); mode = "play"; sfx.start()
-func _race_of() -> String: return race_of(kind + ("_way" if kind == "duel" else ""), 0, soft) if heaven else race_of("long" if from == 0 else "hall", boss.grade, soft)
+func _race_of() -> String: return race_of(kind, 0, soft) if heaven else race_of("long" if from == 0 else "hall", boss.grade, soft)
 static func race_of(place_: String, grade: int, ease_: int) -> String: return place_ + str(grade) + ["c", "", "f"][ease_]      # each of the three has its own times
 func _ease_on() -> void: var own: bool = court != null or heaven != null; w.ease = clampi(prefs.ease, 0, 2) if own else 1; soft = w.ease; pl.most = MOST[w.ease] if own else T.HEARTS
 ## changed in the middle of it: from now on; the time counts for the gentler one
@@ -432,7 +425,7 @@ func _step_sky() -> void:
 	pl.tick(_buttons() if mode == "play" else _nothing(), T.DT); w.tick(T.DT); var ev := w.events; w.events = []; for e in ev: _event(e)
 	if mode != "play": return
 	if not pl.dead and intro <= 0: clock += T.DT
-	for k in w.checks.size(): if heaven.rank(k) > heaven.rank(pl.check) and heaven.can_reach(k): pl.check = k; heaven.reach(k); prefs.write(); lost = ""
+	for k in w.checks.size(): if k > pl.check and heaven.can_reach(k): pl.check = k; heaven.reach(k); prefs.write(); lost = ""
 	if pl.dead and pl.dead_t > T.RETRY: _again()
 	_first_steps(); hint = heaven.hint() if intro <= 0 else ""; guide.look(T.DT)
 const NEW := ["cart", "relay", "wrist", "rail", "shield", "drum"]      # what came with 3.3: said to those who have beaten him before, too
@@ -944,7 +937,7 @@ func _show(real: float, dt: float, f: float) -> void:
 			elif not online() or match_over(): menu.open("result", false)
 	var loud := 0.0 if paused else 0.4 if mode == "title" else 1.0; sfx.far = -14.0 if mode == "title" else 2.8 if heaven else 0.0
 	var gust: float = pl.speed() if not (w.sky and w.sky.duel and w.sky.deep.on) else maxf(pl.speed(), w.sky.deep.speed * (0.5 if w.sky.deep.k == "fly" else 0.8))
-	sfx.level("gale", maxf(clampf((gust - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + gust * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else clampf(absf(pl.line_v) / 22.0, 0.1, 1) * 0.30 * loud if pl.line else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6) + 0.35 * smoothstep(0.5, 0.85, pl.ripe())); var lull: float = 1.0 - w.sky.way.loud() if w.sky and w.sky.duel and w.sky.way.on and mode != "title" else 0.0; sfx.calm = move_toward(sfx.calm, -4.5 * lull, real * 2.0); sfx.level("place", (0.55 + 0.35 * lull) * maxf(loud, 0.5) if sfx.real else 0.20, real, 1.0 if not sfx.real else 0.94 + 0.06 * lull)
+	sfx.level("gale", maxf(clampf((gust - 8) / 20, 0, 1), 0.7 * w.j.fast() if w.j and w.j.riding() else 0.0) * 0.55 * loud, real, 0.85 + gust * 0.016); sfx.level("hum", ten * 0.16 * loud if pl.a else clampf(absf(pl.line_v) / 22.0, 0.1, 1) * 0.30 * loud if pl.line else 0.0, real, 0.85 + 0.4 * ten + 0.3 * clampf(6 / maxf(pl.length, 2.6), 0, 1.6) + 0.35 * smoothstep(0.5, 0.85, pl.ripe())); sfx.level("place", 0.20, real)
 	# the camera: soft, a little ahead of him, never shaking so much that he cannot be read
 	if mode != "title" and not paused: lead = lerpf(lead, clampf(pl.v.x * 0.24, -5.5, 5.5) + pl.face * 1.3, 1 - exp(-real * 3.2))      # looking ahead goes softer than following: a short step back does not swing the whole town
 	sfx.tick(real); if intro > 0 and not paused and curtain <= 0: _intro(real)

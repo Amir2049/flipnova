@@ -77,7 +77,7 @@ static func even(q: Vector2) -> Vector2:
 	var o := Vector2(q.x, -q.y) / l * minf(1.0, l * 1.3); if absf(o.y) < absf(o.x) * 0.62: o = Vector2(signf(o.x) * o.length(), 0)
 	return o
 func _text(f: Font, at: Vector2, t: String, s: float, c: Color, center := true) -> void:
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; var p := at - Vector2(w / 2 if center else 0.0, 0); draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), int(s * ((skin.edge if skin else 0.34) if m.art else 0.22)), Color(0.05, 0.05, 0.12, 0.95 * c.a) if m.art else Color(0.01, 0.02, 0.03, 0.65 * c.a)); draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s)).x; var p := at - Vector2(w / 2 if center else 0.0, 0); draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), int(s * (0.34 if m.art else 0.22)), Color(0.05, 0.05, 0.12, 0.95 * c.a) if m.art else Color(0.01, 0.02, 0.03, 0.65 * c.a)); draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(s), c)
 var step_ := 0.0167      # how long the last picture stood: what is timed while drawing counts with it, not with a sixtieth
 func _process(dt: float) -> void:
 	step_ = dt; tale_t += dt
@@ -201,8 +201,7 @@ var tale_s := ""; var tale_t := 99.0; var tale_n := 3.0
 func tale(t: String, n := 3.0) -> void: tale_s = t; tale_t = 0.0 if t != "" else 99.0; tale_n = n
 func _tale(s: Vector2, u: float) -> void:
 	if tale_t > tale_n or tale_s == "": return
-	var a := minf(minf(1.0, tale_t * 3.0), (tale_n - tale_t) * 3.0); if skin and skin.has_method("story"): skin.story(s, u, tale_s, a, tale_t); return
-	var z := 62.0 * u; var w := bebas.get_string_size(tale_s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z)).x; if w > s.x * 0.86: z *= s.x * 0.86 / w; w = s.x * 0.86
+	var a := minf(minf(1.0, tale_t * 3.0), (tale_n - tale_t) * 3.0); var z := 62.0 * u; var w := bebas.get_string_size(tale_s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(z)).x; if w > s.x * 0.86: z *= s.x * 0.86 / w; w = s.x * 0.86
 	var y := s.y * 0.80; _text(bebas, Vector2(s.x / 2, y), tale_s, z, Color(1.0, 0.95, 0.82, a)); var k := smoothstep(0.0, 0.8, tale_t) * w * 0.5; draw_line(Vector2(s.x / 2 - k, y + 20 * u), Vector2(s.x / 2 + k, y + 20 * u), Color(1.0, 0.78, 0.29, a), 3 * u, true)
 ## the storm that eats the sky: how near it is
 func _storm(s: Vector2, u: float) -> void:

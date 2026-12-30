@@ -21,7 +21,7 @@ class Shard:
 	var k := "wave"; var p := Vector2.ZERO; var a := Vector2.ZERO; var d := 1.0; var t := 0.0; var far := 13.0; var hit := -1; var i := 0
 var s; var w; var i := 0; var o: Dictionary = {}; var tell := 1.0; var time := 0.0; var struck := false; var late := -1.0; var shards: Array = []; var past: Array = []; var used := {}; var known := {}; var feet := true; var level := 0.0; var turn_t := 0.0; var hop := 0.0; var hop_d := 1.0; var from := Vector2.ZERO; var spot := 0.0; var linked := false; var met := 0; var ids := 0; var guards := 0; var guard_t := 9.0; var fast := 1.0
 func setup(duel) -> void: s = duel; w = duel.w
-func on() -> bool: return s.at < 2 and (not s.way.on or s.way.shade)
+func on() -> bool: return s.at < 2
 func fresh() -> void: o = {}; i = 0; shards.clear(); past.clear(); used.clear(); hop = 0.0; late = -1.0; linked = false; guards = 0; feet = true; level = s.place().start[1]; turn_t = 0.0
 func stage() -> int: var v: float = s.him.hp / maxf(1.0, s.him.HP); return 0 if v > 0.67 else 1 if v > 0.34 else 2
 
@@ -61,7 +61,6 @@ func _drawn(c: Array) -> String:
 ## by where you are, how he stands, what he has just done. Never the same three times
 func choose(pl) -> String:
 	var h = s.him; var d := absf(pl.p.x - h.p.x); var up: bool = pl.p.y - h.p.y > 2.2; var g := stage() if s.at == 0 else 2; var c := []; var last: String = past[-1] if past.size() else ""; var twice: bool = past.size() > 1 and past[-2] == last
-	if s.way.shade: c = ["snip", "lunge", "drop"].filter(func(k): return k != last and (d <= ATT[k].far or h.n > 2)); return _keep("rise" if up and d < 5.0 else "snip" if h.n == 0 else c[s.rng.randi() % c.size()])
 	if s.at == 0 and h.n < 4: var k: String = ["snip", "lunge", "drop", "one"][h.n]; if k == "one" or d >= ATT[k].near and d <= ATT[k].far: return _keep(k)
 	for k in ATT:
 		var q: Dictionary = ATT[k]; if q.w <= 0.0 or g < q.from or d < q.near or d > q.far or q.has("above") != up or time - used.get(k, -99.0) < q.ban or k == last and twice: continue
@@ -104,9 +103,9 @@ func _stand(dt: float, k: float) -> void:
 	var h = s.him; var y := _ground(h.p.x) + T.HY; feet = absf(h.p.y - y) < 0.30; h.p.y = move_toward(h.p.y, y, k * dt) if h.p.y > y else lerpf(h.p.y, y, 1.0 - exp(-14.0 * dt)); if feet and h.p.y > y: h.p.y = maxf(y, h.p.y - 6.0 * dt)
 func _walk(dt: float, pl) -> void:
 	var h = s.him; if hop > 0.0: hop -= dt; h.p.x = _in(h.p.x + hop_d * N.hop_v * dt); h.v = Vector2(hop_d * N.hop_v, 0); h.p.y = _ground(h.p.x) + T.HY + 1.1 * sin(clampf(hop / N.hop, 0, 1) * PI); feet = false; h.face = signf(pl.p.x - h.p.x) if absf(pl.p.x - h.p.x) > 0.2 else h.face; return
-	_turn(dt, pl); var x: float = pl.p.x - h.p.x; var d := absf(x); var goal := 0.0; if not s.quiet and not pl.dead and not s.way.still: goal = signf(x) * (N.run if d > 10.0 else N.walk[s.hard()]) if d > N.gap + 0.5 else -signf(x) * 4.0 if d < 1.7 else 0.0
+	_turn(dt, pl); var x: float = pl.p.x - h.p.x; var d := absf(x); var goal := 0.0; if not s.quiet and not pl.dead: goal = signf(x) * (N.run if d > 10.0 else N.walk[s.hard()]) if d > N.gap + 0.5 else -signf(x) * 4.0 if d < 1.7 else 0.0
 	h.v.x = move_toward(h.v.x, goal, 60.0 * dt); h.v.y = 0.0; h.p.x = _in(h.p.x + h.v.x * dt); _stand(dt, 24.0)
-	if s.quiet or pl.dead or s.way.still or h.t < h.until or s.knot_t >= 0.0 or s.ball_t >= 0.0 or s.f or not shards.is_empty(): return
+	if s.quiet or pl.dead or h.t < h.until or s.knot_t >= 0.0 or s.ball_t >= 0.0 or s.f or not shards.is_empty(): return
 	var k := choose(pl); if k == "": return
 	h.n += 1; if ATT.has(k): past.pop_back(); go(k, pl)
 	else: s.begin(k)

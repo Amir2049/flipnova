@@ -28,8 +28,6 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var Pilot = load("res://sim/pilot_duel.gd")
 	if a.size() and a[0] == "fight": _fights(Pilot, int(a[1]), float(a[2]), int(a[3]), int(a[4]), a.size() > 6, a[5] if a.size() > 5 else "both"); return
 	if a.size() and a[0] == "blind": _blinds(int(a[1])); return
-	# --- a kick upwards that meets HIM, not one of his men (crashed until 12.0)
-	fresh(); him(2.0, T.HY, "open"); stand(0.5); p.id = "rise"; p.v.y = 3.0; p.hit_t = 0.1; p._land({"what": h, "part": "body", "foe": true, "r": Rect2(1, 0, 2, 2)}, Vector2(2, 1), {"dmg": 4.0, "stg": 2.0, "stop": 0.03}, true); ok(p.v.y >= 3.0, "the kick upwards on SEVER himself does not break the game")
 	# --- the strike (since 11.0 only on somebody who kneels, or once after his line hangs in the thread; the blows themselves: tests/blade.gd)
 	fresh(); stand(2.0); him(12.0, 0.72, "open"); run(0.5, hit()); ok(got("flash") == 0 and h.hp == h.HP, "he is open, but ten metres away: HIT cuts the air")
 	fresh(); stand(2.0); him(12.0, 0.72, "open"); s.gift = 1.0; run(0.6, hit(), "blow"); ok(got("flash") == 1 and got("blow") == 1 and s.chain == 1, "with the gift of a caught line HIT is there"); var hp: float = h.hp; ok(hp < h.HP, "the blow counts"); run(0.3); ok(s.gift == 0.0 and s.mark(p).is_empty(), "once")

@@ -1,6 +1,6 @@
 extends "res://view/hero.gd"
 # SEVER, seen: the hero's bones and poses (view/hero.gd), another body (tools/blender/sever.py), the rings of a pair of shears behind his head, one half of it in each hand. Moved by sim/duel.gd `him`; only reads.
-const Real := preload("res://view/real.gd"); const RED := Color("FF2F4C"); const Ghosts := preload("res://view/ghosts.gd")
+const Plus := preload("res://view/plus.gd"); const RED := Color("FF2F4C"); const Ghosts := preload("res://view/ghosts.gd")
 ## what hero.gd asks of somebody who is played: he has none of the buttons
 class Him:
 	var p := Vector2.ZERO; var v := Vector2.ZERO; var face := -1.0; var ground := false; var hit_t := -1.0; var id := ""; var serial := 0; var hit_dir := Vector2.LEFT; var lift_t := 0.0; var stun := 0.0; var wv := {"q": null, "reeling": false}; var wind := -1.0; var parry_t := 0.0; var a = null; var zip_t := 0.0; var zip_d := Vector2.ZERO; var dash_t := 0.0; var dash_v := Vector2.ZERO; var line = null; var dead := false; var safe := 0.0; var hearts := 1; var most := 1
@@ -25,28 +25,14 @@ func hurt_(tier: int, d: Vector2) -> void: tier_ = tier; jolt = [0.10, 0.17, 0.2
 func block(d: Vector2) -> void: block_t = 0.0; jolt = 0.08; jolt_d = d
 func _model() -> PackedScene: return preload("res://models/sever.glb")
 func _wheel() -> String: return "rings"
-func _p(c: Color, what := "cloth") -> ShaderMaterial: var m := ShaderMaterial.new(); Real._worn(m, what, grain_); m.set_shader_parameter("tint", c); painted.append(m); return m
+func _p(c: Color) -> ShaderMaterial: var m := Plus.paint(grain_); m.set_shader_parameter("role", 9.0); m.set_shader_parameter("tinted", 1.0); m.set_shader_parameter("base", c); m.set_shader_parameter("actor", 1.0); painted.append(m); return m
 func _skin() -> void:
-	glow_m = Kit.lamp(Color(1.0, 0.18, 0.28), 1.7); var white := _p(Color("E4E6F0")); var steel := _p(Color("C6CEDC"), "steel")
-	skin.merge({"cloth": white, "cloth2": _p(Color("C4C8DA")), "pale": _p(Color("F0F0F4"), "pale"), "trim": _p(Color("B01024")), "leather": _p(Color("16171F"), "leather"), "linen": _p(Color("20222E")), "brass": _p(Color("C8D2E4"), "brass"), "steel": steel, "hair": _p(Color("0E0F16"), "leather"), "void": Kit.flat(Color(0.012, 0.008, 0.03), 1.0), "glow": glow_m}, true)
+	glow_m = Kit.lamp(Color(1.0, 0.18, 0.28), 1.7); var white := _p(Color("F6F4FF")); var steel := _p(Color("B8C6E8"))
+	skin.merge({"cloth": white, "cloth2": _p(Color("DCDCF6")), "pale": _p(Color("FFFFFF")), "trim": _p(Color("D81840")), "leather": _p(Color("1A1638")), "linen": _p(Color("241F4C")), "brass": _p(Color("C8D2F0")), "steel": steel, "hair": _p(Color("15112E")), "void": Kit.flat(Color(0.012, 0.008, 0.03), 1.0), "glow": glow_m}, true)
 func _ready() -> void:
 	super(); for e in eyes: e.visible = false
 	cloth.visible = false; for n in skel.find_children("*", "MeshInstance3D", true, false): if n != body and n.get_parent() is BoneAttachment3D: n.visible = false
 	wheel.visible = true; two = MeshInstance3D.new(); two.mesh = needle.mesh; two.top_level = true; add_child(two); _dress(two); root.scale = Vector3(1.64, 1.80, 1.64); tone = RED; ghosts = Ghosts.new(); add_child(ghosts); ghosts.top_level = true; ghosts.setup(self); for k in POSES: made_[k] = M.pose(POSES[k])
-## in the light of day he wears black, and only his hair and his face are white; in the dark of the third side it is the other way round
-const DAY := {"cloth": "0D0E14", "cloth2": "191A24", "hair": "EEF1FA", "linen": "0A0A10", "trim": "C8102A"}; var day_ := false
-func day(on: bool) -> void:
-	if on == day_ or dark_: return
-	day_ = on; for k in DAY: skin[k].set_shader_parameter("tint", Color(DAY[k]) if on else NIGHT[k])
-const NIGHT := {"cloth": Color("E4E6F0"), "cloth2": Color("C4C8DA"), "hair": Color("0E0F16"), "linen": Color("20222E"), "trim": Color("B01024")}
-## on the way it is only his shadow that fights: black cloth, black face, and what burns in it is red
-var dark_ := false
-func dark(on: bool) -> void:
-	if on == dark_: return
-	dark_ = on
-	for m in painted:
-		if on: m.set_meta("tint", m.get_shader_parameter("tint"))
-		m.set_shader_parameter("tint", Color(0.020, 0.016, 0.028) if on else m.get_meta("tint"))
 ## h = sim/duel.gd Sever, u = where a clash stands between two beats
 func show_(dt: float, time: float, h, u: float, whole_: bool) -> void:
 	var q := pl_; q.v = h.v if h.st not in ["away", "rush"] else (h.p - q.p) / maxf(dt, 0.001) if dt > 0.0 else q.v; q.v = q.v.limit_length(30.0); q.p = h.p; q.face = h.face; q.hit_dir = Vector2(h.face, 0); q.ground = floor_(h); q.hit_t = -1.0; st_ = h.st; t_ = h.t; hit_ = h.hit_t; until_ = h.until; k_ = h.k; u_ = u; snap += dt; slash += dt

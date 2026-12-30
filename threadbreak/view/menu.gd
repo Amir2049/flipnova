@@ -28,7 +28,7 @@ func tell(s: String) -> void: note = s; note_t = 3.5
 const HOW := ["6 KNOTS. HE TAKES HIS TIME", "4 KNOTS. AS IT IS MEANT", "3 KNOTS. TWO AT ONCE"]
 const SKY := ["THE LAST ROOF", "THE FIRST ISLE", "THE SECOND ISLE", "THE THIRD ISLE", "BEFORE THE WHALE", "ON THE WHALE", "THE HIGH ISLE", "THE HEART"]      # places in the sky, sim/sky.gd checks
 const SHIPS := ["THE WHALE", "THE NEEDLE", "THE SCISSORS", "THE BURNING ONE", "THE TOWER", "THE CROWN"]      # places among his ships, sim/fleet.gd checks
-const ROAD := ["", "HIS MEN", "THE VIEW", "THE FALLING TOWER", "BEHIND HIS LINE", "HIS SHADOW", "THE LAST ROOFS"]; const CUTS := ["SEVER", "THE FALL", "THE THIRD SIDE", "THE GIANT", "THE LAST CUT"]      # places of the duel, sim/duel.gd PLACES
+const CUTS := ["THE CITY", "THE FALL", "THE THIRD SIDE", "THE GIANT", "THE LAST CUT"]      # places of the duel, sim/duel.gd PLACES
 const WHERE := ["THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE LEDGE", "THE TRAIN", "THE TRAIN", "THE YARD", "THE WHEELS", "THE FURNACE", "THE GATE", "BACKSTAGE", "THE PUPPETS", "THE PAINTED SEA", "THE ROPES", "THE WINCH", "THE TRAPDOOR", "THE SILENCE", "THE KING"]
 func _put(id: String, label: String, r: Rect2, o := {}) -> void: var d := {"id": id, "label": label, "r": r, "sub": "", "hero": false, "kind": "tag", "size": 40.0, "rope": 22.0}; d.merge(o, true); items.append(d)
 func _col(l: Array, y: float, w := 420.0, h := 74.0, gap := 18.0) -> void:
@@ -44,7 +44,7 @@ func _lay() -> void:
 				_put("solo" if first else "friend", "RACE" if first else "RACE A FRIEND", Rect2(cx - 250 * u, y, 500 * u, 98 * u), {"hero": true, "size": 62.0, "rope": 760.0}); y += 122 * u
 				_put("friend" if first else "solo", "WITH A FRIEND" if first else "RACE A BOT", Rect2(cx - 250 * u, y, 240 * u, 70 * u), {"size": 34.0}); _put("beast", "THE BEAST", Rect2(cx + 10 * u, y, 240 * u, 70 * u), {"size": 34.0})
 			elif m.heaven and m.heaven.KEY == "duel":      # one button: the newest. Under it the three chapters of before
-				cx = _mid(); var on: bool = P.far_duel >= 1 or P.far_way >= 1; _put("duel_on" if on else "duel", "GO ON" if on else "FIGHT", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0 if not on else 54.0, "rope": 760.0, "sub": CUTS[P.far_duel] if P.far_duel >= 1 or P.far_way >= 6 else ROAD[P.far_way] if on else "BEST CHAIN x%d" % P.duel_chain if P.duel_chain else ""}); y += 118 * u
+				cx = _mid(); var on: bool = P.far_duel >= 1; _put("duel_on" if on else "duel", "GO ON" if on else "FIGHT", Rect2(cx - 215 * u, y, 430 * u, 98 * u), {"hero": true, "size": 66.0 if not on else 54.0, "rope": 760.0, "sub": CUTS[P.far_duel] if on else "BEST CHAIN x%d" % P.duel_chain if P.duel_chain else ""}); y += 118 * u
 				if on: _put("duel", "FROM THE START", Rect2(cx - 215 * u, y, 430 * u, 58 * u), {"size": 28.0}); y += 74 * u
 				for q in [["fleet_", "HIS FLEET", -215], ["skies", "THE SKY", -70], ["road", "THE KING", 75]]: _put(q[0], q[1], Rect2(cx + q[2] * u, y, 140 * u, 66 * u), {"size": 25.0})
 				if P.ease >= 0: _put("ease", "HOW HARD", Rect2(cx - 150 * u, y + 82 * u, 300 * u, 52 * u), {"size": 25.0, "sub": m.EASE[P.ease]})
@@ -215,8 +215,8 @@ func act(id: String) -> void:
 		"friend": open("friend")
 		"beast": m.beast_now(m.from)
 		"play": m.beast_now(0)
-		"duel": m.sky_now(5, "duel")
-		"duel_on": m.sky_now(P.far_duel if P.far_duel > 0 else 5 + P.far_way, "duel")
+		"duel": m.sky_now(0, "duel")
+		"duel_on": m.sky_now(P.far_duel, "duel")
 		"fleet_":
 			if P.far_fleet >= 1: open("ships")
 			else: m.sky_now(0, "fleet")

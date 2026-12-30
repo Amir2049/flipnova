@@ -1,25 +1,20 @@
 extends "res://view/war.gd"
 # THE DUEL as main.gd plays it: stage, eye, film shots, the picture that is cut (view/slice.gd), names of techniques, sounds. Rules: sim/duel.gd, picture: view/rift_place.gd, design: docs/2026-12-29-sever.md, docs/2026-12-29-third-side.md
 const RiftPlace := preload("res://view/rift_place.gd"); const PilotD := preload("res://sim/pilot_duel.gd"); const Slice := preload("res://view/slice.gd")
-var sheet: CanvasLayer; var near_k := 0.0; var lean_ := 0.0; var pop_t := 9.0; var clash_pop := []; var punch := 0.0; var guards_t := 9.0; var up_n := 0; var hum_t := 0.0; const WayView := preload("res://view/way.gd"); var road := WayView.new()
+var sheet: CanvasLayer; var near_k := 0.0; var lean_ := 0.0; var pop_t := 9.0; var clash_pop := []; var punch := 0.0; var guards_t := 9.0; var up_n := 0; var hum_t := 0.0
 func _init() -> void:
-	KEY = "duel"; INTRO = 4.6; WHY = {"blade": "HIT AS THE RING CLOSES ON HIM", "wave": "JUMP OVER IT", "half": "HIT IT BACK AS THE RING CLOSES", "cut": "LEAVE THE RED LINE", "rush": "HIT WHEN THE RING CLOSES", "clash": "ONE HIT FOR EACH RING", "flick": "HIT AS THE RING CLOSES", "torn": "LET GO WHEN HE PULLS", "sea": "STAY ON THE ROOFS"}
+	KEY = "duel"; INTRO = 8.6; WHY = {"blade": "HIT AS THE RING CLOSES ON HIM", "wave": "JUMP OVER IT", "half": "HIT IT BACK AS THE RING CLOSES", "cut": "LEAVE THE RED LINE", "rush": "HIT WHEN THE RING CLOSES", "clash": "ONE HIT FOR EACH RING", "flick": "HIT AS THE RING CLOSES", "torn": "LET GO WHEN HE PULLS", "sea": "STAY ON THE ROOFS"}
 	HINT = {"d_open": ["HIS GUARD IS DOWN: HIT HIM", "%hit, %hit, %hit, then step back", "HIT, HIT, HIT, then step back", "X / square a few times, then step back"], "d_meet": ["HIT AS THE RING CLOSES", "%hit once, not before. Or %dash through him", "HIT once, not before. Or DASH through him", "X / square once, not before. Or R1 through him"], "d_red": ["RED FLOOR: GET OUT", "Run, or %dash", "Run, or DASH", "Run, or R1"], "d_wave": ["JUMP OVER IT", "%jump", "JUMP", "Cross / A"], "d_up": ["HIS GUARD IS UP", "Wait for his blow, meet it, then %hit", "Wait for his blow, meet it, then HIT", "Wait for his blow, meet it, then strike"], "d_gift": ["HIS LINE HANGS ON YOU: HIT", "%hit: you fly to him", "HIT: you fly to him", "X / square: you fly to him"], "d_cut": ["GET OFF THE RED LINE", "or DASH through it with %dash", "or DASH through it", "or dash through it: R1"], "d_rush": ["HIT WHEN THE RING CLOSES", "%hit once, just as it reaches him", "HIT once, just as it reaches him", "X / square once, just as it reaches him"], "d_fly": ["FLY OUT OF THE RED", "Stick to fly, %dash rolls through", "Stick to fly, DASH rolls through", "Stick to fly, R1 rolls through"], "d_road": ["JUMP THE LOW, GO ROUND THE TALL", "%jump over it, %dash goes through it", "JUMP over it, DASH goes through it", "Cross / A, and R1 goes through"], "d_rain": ["HE IS ON HIS KNEES: HIT", "%hit now: NEEDLE RAIN", "HIT now: NEEDLE RAIN", "X / square now: NEEDLE RAIN"], "d_sew": ["HOLD THREAD TO SEW. LET GO WHEN HE PULLS", "Hold %thread", "Hold THREAD", "Hold R2"]}
 func stand_in(pl, dt: float):
 	if s.deep.on: return m.place.deep.turn(m.weaver, pl, dt)
 	m.place.deep.leave(m.weaver); return pl
 func new_place(): return RiftPlace.new()
-func far() -> int: return m.prefs.far_duel if m.prefs.far_duel > 0 else first() + m.prefs.far_way
-func first() -> int: return 5
-func rank(k: int) -> int: return s.rank(k)
-func reach(k: int) -> void:
-	if k >= first(): m.prefs.far_way = maxi(m.prefs.far_way, k - first())
-	else: m.prefs.far_duel = maxi(m.prefs.far_duel, k); m.prefs.far_way = 6
+func far() -> int: return m.prefs.far_duel
+func reach(k: int) -> void: m.prefs.far_duel = maxi(m.prefs.far_duel, k)
 func can_reach(k: int) -> bool: return s.reached(k, m.pl)
 func setup(main) -> void:
-	m = main; w = m.w; s = w.sky; pilot = PilotD.new(); pilot.w = w; pilot.pl = m.pl; pilot.react = float(m._arg("--late=", "0.05")); pilot.sloppy = int(m._arg("--sloppy=", "0")); m.place.link(m.bits, m.prefs); for q in m.place.blasts.mat_: q.set_shader_parameter("real_", 1.0)
-	m.place.him.grain_ = m.place.grain; m.place.m_hit = _tower_down; sheet = Slice.new(); m.place.add_child(sheet); sheet.setup(m.prefs); m.place.marks = m.marks; road.setup(self)
-func fresh() -> void: road.fresh(); end_t = -1.0; free_ = false; shot = {}; blend = 0.0; chain_pop = 9.0; tower_n = 0; m.sfx.fresh(); near_k = 0.0; lean_ = 0.0; m.place.fresh(); m.place.show_ = {}; sheet.clear(); s.quiet = m.mode == "title" or m.intro > 0.0; if m._arg("--hp=", "") != "": s.him.hp = float(m._arg("--hp=", ""))      # for pictures: the scene after the place comes soon
+	m = main; w = m.w; s = w.sky; pilot = PilotD.new(); pilot.w = w; pilot.pl = m.pl; pilot.react = float(m._arg("--late=", "0.05")); pilot.sloppy = int(m._arg("--sloppy=", "0")); m.place.link(m.bits, m.prefs); m.place.him.grain_ = m.place.grain; m.place.m_hit = _tower_down; sheet = Slice.new(); m.place.add_child(sheet); sheet.setup(m.prefs)
+func fresh() -> void: end_t = -1.0; free_ = false; shot = {}; blend = 0.0; chain_pop = 9.0; tower_n = 0; m.sfx.fresh(); near_k = 0.0; lean_ = 0.0; m.place.fresh(); m.place.show_ = {}; sheet.clear(); s.quiet = m.mode == "title" or m.intro > 0.0; if m._arg("--hp=", "") != "": s.him.hp = float(m._arg("--hp=", ""))      # for pictures: the scene after the place comes soon
 ## the tower is down: where it struck
 func _tower_down(p: Vector2, d: Vector2) -> void:
 	var P = m.place; var S_ = m.sfx; S_.big("mega", -1, 0.8, 0.4); S_.play("crumble", 1, 0.9); S_.soon("boom", 0.3, -4.0, 0.9); m.shake(1.0); m.buzz(55); P.pulse = 1.0; P.hit_at = Vector3(p.x, p.y, 0); P.blasts.boom(p, 4.5, 1.0); m.bits.dust(p, 16, 11.0, 1.4, Color(0.8, 0.8, 1.0, 0.5)); m.bits.ring(p, 7.0, PALE, 0.45, 0.14); m.bits.sparks(p, Vector2.UP, 30, 24, Color("FF9AA8")); m.marks.debris(p, 18, 18, Color("D8D4F4"), 0.4, Vector2.UP, 0.42); m.marks.debris(p, 8, 14, Color("4A5AA8"), 0.2, d, 0.6)
@@ -31,7 +26,6 @@ func poster() -> void:
 # ------------------------------------------------------------------ the eye while he plays: both of them, always
 func eye(tn: float, asp: float) -> Vector3:
 	var pl = m.pl; var p: Vector2 = pl.p; if m.mode == "title": return Vector3(13.0, 6.0, 24.0)
-	if s.way.on and not s.way.shade: return road.eye(tn, asp)
 	var q: Vector2 = s.him.p; if s.clash_t >= 0.0: q = s.clash_mid; p = q
 	if s.ball_t >= 0.0 or s.knot_t >= 0.0: q = q.lerp(s.ball_p, 0.4)
 	var c := p.lerp(q, 0.46); var close: bool = s.arm.on(); var need_x := absf(p.x - q.x) * 0.5 + (4.6 if close else 6.5); var need_y := absf(p.y - q.y) * (0.36 if close else 0.5) + (4.3 if close else 5.6); var z := clampf(maxf(need_x / (tn * asp), need_y / tn), (15.5 if not m.hud.touch else 17.0) if close else 19.0 if s.chain > 1 or s.him.open_() else 23.0, 38.0)      # in a chain it comes nearer
@@ -40,22 +34,20 @@ func eye(tn: float, asp: float) -> Vector3:
 	if s.at == 4: return Vector3(620.0, 6.2, 30.0) if not s.over else _home(tn, asp)
 	var h := z * tn; y = maxf(y, q.y + 3.4 - h); y = clampf(y, p.y + 3.4 - h, p.y - (4.6 if m.hud.touch else 2.8) + h); return Vector3(clampf(c.x, p.x + 4.0 - h * asp, p.x - 4.0 + h * asp), y, z * (1.0 - 0.07 * punch))      # a heavy blow pulls the eye in for a moment
 func _home(_tn: float, _asp: float) -> Vector3: var p: Vector2 = m.pl.p; return Vector3(p.x + 4.5, p.y + 3.2, 25.0)
-func open_eye() -> Vector3: return _want_now()
+func open_eye() -> Vector3: return Vector3(5.0, 4.4, 24.0)
 
 # ------------------------------------------------------------------ film
 const LIVE := ["rain", "drop", "dodge", "won", "burst"]      # shots in which he plays on: his buttons and signs stay
 func filming() -> bool: return not shot.is_empty() and not shot.k in LIVE or m.intro > 0 or not s.act.is_empty()
 func film(cam: Camera3D, real: float) -> void:
 	m.place.blasts.thin = 0.4 if m.level >= 3 else 1.0; chain_pop += real; punch = maxf(0.0, punch - real * 4.5); guards_t += real; last_gold += real; pop_t += real; if m.paused: return
-	_sheet(cam, real); if m.warm_n > 0: sheet.imp = 0.05 if m.warm_n > 3 else 0.0; cam.far = 520.0
+	_sheet(cam, real); if m.warm_n > 0: sheet.imp = 0.05 if m.warm_n > 3 else 0.0; cam.far = 400.0
 	if m.warm_n > 0: return
 	m.art.sky.visible = not s.deep.on; _film(cam, real); m.place.eye_now = cam.global_position; m.place.deep.sky.position = cam.global_position      # the sky goes with the eye, not one picture behind it
-	var far_: float = 400.0 if s.deep.on else 520.0; if cam.far != far_: cam.far = far_; if not s.deep.on: cam.fov = 36.0
-var last_him := Vector2.ZERO
+	var far_: float = 400.0 if s.deep.on else 160.0; if cam.far != far_: cam.far = far_; if not s.deep.on: cam.fov = 36.0
 func _film(cam: Camera3D, real: float) -> void:
-	var pl = m.pl; var p := Vector3(pl.p.x, pl.p.y, 0); var play := cam.transform; if s.him.st != "far": last_him = s.him.p      # his shadow is gone the moment it falls: the shot still looks at where it fell
-	var h := Vector3(last_him.x, last_him.y, 0)
-	if m.intro > 0: road.film(cam, INTRO - m.intro); from_ = cam.transform; blend = 0.7; return
+	var pl = m.pl; var p := Vector3(pl.p.x, pl.p.y, 0); var play := cam.transform; var h := Vector3(s.him.p.x, s.him.p.y, 0)
+	if m.intro > 0: _film_open(cam, INTRO - m.intro); from_ = cam.transform; blend = 0.7; return
 	if m.mode == "title": _look(cam, Vector3(2.0 + 0.4 * sin(m.started * 0.23), 1.5 + 0.15 * sin(m.started * 0.31), 14.0), Vector3(7.6, 4.1, -4.0)); return
 	if not s.act.is_empty() and m.prefs.zooms: _scene(cam, p, h); from_ = cam.transform; blend = 0.6 if not s.deep.on else 0.0; de = cam.position; return
 	if not shot.is_empty() and m.prefs.zooms:
@@ -110,7 +102,37 @@ func _sheet(cam: Camera3D, real: float) -> void:
 	S_.gap = lerpf(S_.gap, goal * (1.0 if not s.whole_ else 0.0), 1.0 - exp(-real * 7.0)) if goal > 0.0 or s.at == 4 or s.act.get("k", "") == "third" and not s.act.moved else 0.0; S_.sewn = lerpf(S_.sewn, s.sewn, 1.0 - exp(-real * 14.0)); S_.pull = lerpf(S_.pull, {"": 0.0, "tell": 0.5, "live": 1.0}[s.pull], 1.0 - exp(-real * 12.0)); S_.gap_n = Vector2(0.970, 0.243); S_.gap_o = 0.0
 	if S_.gap < 0.0015: S_.gap = 0.0
 	S_.names.at = lerpf(S_.names.at, 0.80 if s.rain_t >= 0.0 else 0.72 if cam and m.intro <= 0.0 and s.act.is_empty() and m.pl.p.y > cam.position.y - 1.5 else 0.32, 1.0 if S_.names.t < 0.02 else 0.0); S_.tick(real)      # a name never over him: he is above, it is below
-func intro(real: float) -> void: s.quiet = true; road.intro(real)
+## the opening (10.0): in every shot of it something is cut, dodged or struck
+func _film_open(cam: Camera3D, t: float) -> void:
+	var P = m.place; var p := Vector3(m.pl.p.x, m.pl.p.y, 0); var h := Vector3(s.him.p.x, s.him.p.y, 0); var c := (p + h) * 0.5
+	if t < 1.7: var u := t / 1.7; _look(cam, Vector3(66.0 - 34.0 * u, 20.0 - 8.0 * u, 27.0 - 5.0 * u), Vector3(46.0 - 34.0 * u, 13.0 - 4.0 * u, -14.0 + 6.0 * u), 0.16 - 0.10 * u)      # along the skyline, as fast as his cut
+	elif t < 2.9: var u := (t - 1.7) / 1.2; _look(cam, h + Vector3(-3.4 + 1.4 * u, -0.8 + 0.2 * u, 7.6 - 1.4 * u), h + Vector3(0.7, 1.15, 0.0), 0.10 - 0.05 * u)
+	elif t < 4.6: var u := (t - 2.9) / 1.7; _look(cam, Vector3(8.0 + 2.0 * u, 2.6, 24.0 + 4.0 * u), Vector3(17.0, 9.0, -10.0), -0.03 - 0.03 * u)
+	elif t < 6.5: var u := (t - 4.6) / 1.9; _look(cam, p + Vector3(-4.6 + 9.4 * smoothstep(0.0, 1.0, u), -0.5 + 1.2 * u, 7.6 - 1.0 * sin(u * PI)), p + Vector3(0.6 - 1.2 * u, 0.6, 0.0), 0.12 - 0.24 * u); m.slow = minf(m.slow, 0.55)      # round him, while three lines miss him
+	elif t < 7.7: var u := (t - 6.5) / 1.2; _look(cam, c + Vector3(4.6 - 9.6 * u, 0.2 + 0.5 * u, 7.4 + 2.2 * u), c + Vector3(0, 0.4, 0), -0.12 + 0.2 * u); m.slow = minf(m.slow, 0.45)
+	else: var u := smoothstep(0.0, 1.0, (t - 7.7) / 0.9); _look(cam, (c + Vector3(-5.0, 0.7, 9.6)).lerp(Vector3(9.5, 4.4, 24.0), u), (c + Vector3(0, 0.4, 0)).lerp(Vector3(9.5, 4.4, 0.0), u)); P.show_["go"] = true
+func intro(real: float) -> void:
+	var P = m.place; var S_ = m.sfx; var pl = m.pl; s.quiet = true; var was: float = m.intro; m.intro = maxf(0.0, was - real)
+	var at := func(q: float) -> bool: return was > INTRO - q and m.intro <= INTRO - q
+	if at.call(0.03): P.moon_cut = 0.0; m.hud.tale("THE KING HAD ONE LAST HAND", 1.9); S_.play("riser", -4, 1.05)
+	for i in 4: if at.call(0.22 + 0.37 * i): var q := Vector2(58.0 - 9.0 * i, 13.0 - 1.0 * i); var d := Vector2(1, [0.35, -0.3, 0.2, -0.4][i]).normalized(); P.slash(q, d, i == 3); P.cut_city(q, d, 3); sheet.cut(m.cam, q, d, 0.018 + 0.006 * i, 0.25); S_.play("cut", -3 + i, 0.86 + 0.07 * i); S_.soon("crumble", 0.16, -9 + i, 1.0 + 0.1 * i); S_.play("pass", -4); m.shake(0.35 + 0.1 * i)
+	if at.call(1.7): P.him.snap = 0.0; S_.quiet(0.12); S_.soon("snip", 0.10, 1.0, 0.8)
+	if at.call(1.85): m.hud.tale("SEVER. HE CUTS", 1.4); S_.soon("sever", 0.1, -3.0)
+	if at.call(2.75): S_.play("hush", -1, 1.0); S_.quiet(0.75)
+	if at.call(3.42):      # one line, and the moon is in two
+		var d := Vector2(0.85, 0.52); P.slash(Vector2(17, 9), d, true); P.cut_city(Vector2(17, 9), d, 6); P.moon_cut = 1.0; P.flash = 1.0; P.him.cut(); sheet.cut(m.cam, Vector2(17, 9), d, 0.09, 0.5); sheet.impact(0.07); S_.big("world", 1, 1.0, 0.7); S_.play("cut", 0, 0.8); S_.soon("crumble", 0.35, -2.0, 0.85); m.shake(1.0); m.buzz(60)
+	if at.call(4.6): m.hud.tale("YOU BIND", 1.6); S_.play("slow_in", -2, 1.0)
+	for i in 3: if at.call(4.8 + 0.55 * i):      # three lines for him, and each is where he has just been
+		var a: Vector2 = pl.p; pl.v = Vector2([6.5, -5.0, 7.5][i], [13.0, 11.0, 15.0][i]); pl.ground = false; pl.coyote = 0.0; var d: Vector2 = [Vector2(0.25, 1), Vector2(-0.45, 1), Vector2(0.1, 1)][i].normalized(); P.slash(a, d, false); P.him.cut(); sheet.cut(m.cam, a, d, 0.03, 0.2); S_.play("cut", 0, 1.0 + 0.06 * i); S_.play("dash", -4, 1.1); S_.soon("kiai", 0.05, -4.0); m.shake(0.4); m.buzz(16)
+		m.bits.sparks(a + Vector2(0, -0.8), Vector2.UP, 14, 15, Color("FF8090")); m.marks.debris(a + Vector2(0, -0.8), 6, 10, Color("E8E4F8"), 0.2, Vector2.UP, 0.26); P.streak(a, a + pl.v.normalized() * 4.0, false)
+	if at.call(6.2): S_.play("hush", 0, 1.5); S_.quiet(0.28)
+	if at.call(6.5): pl.p = Vector2(7.6, 6.2); pl.prev = pl.p; pl.ground = false; pl.v = Vector2(2, 5); s.him.p = Vector2(9.8, 6.5); s.him.v = Vector2.ZERO; s.him.goal = s.him.p; P.streak(Vector2(2.0, 1.5), pl.p, true); _meet_()
+	for i in 2: if at.call(6.8 + 0.27 * i): pl.v = Vector2(1.0, 6.0); _meet_()
+	if at.call(7.45): S_.big("mega", 0, 1.1); S_.play("yell", -4); pl.v = Vector2(-9.0, 9.0); s.him.goal = Vector2(17.0, 6.0); s.him.v = Vector2(24.0, 4.0); var c: Vector2 = (pl.p + s.him.p) * 0.5; m.bits.ring(c, 5.0, GOLD, 0.4, 0.10); m.bits.sparks(c, Vector2.ZERO, 44, 26, GOLD); sheet.impact(0.07); m.shake(1.0); m.buzz(60); P.cut_city(c, Vector2(1, 0.12).normalized(), 4)
+	if at.call(7.8): S_.play("go", -3, 1.0)
+	if m.intro <= 0: done()
+## needle on blade, in the opening
+func _meet_() -> void: var c: Vector2 = (m.pl.p + s.him.p) * 0.5; m.pl.face = 1.0; m.place.him.cut(); m.sfx.play("steel", 1); m.sfx.play("strike", -4, 0.9); m.stop = maxf(m.stop, 0.07); m.shake(0.7); m.place.blasts.glint(c, 1.1, 0, 0.12); m.bits.sparks(c, Vector2.ZERO, 26, 22, GOLD); m.bits.ring(c, 2.4, PALE, 0.3, 0.12); m.place.pulse = 1.0; m.buzz(24)
 ## from one place to the next: s.act runs, nobody can be hurt. A blow, a fall or a cut in every shot (10.0)
 func _scene(cam: Camera3D, p: Vector3, h: Vector3) -> void:
 	var t: float = s.act.t; var a := Vector3(s.act.a.x, s.act.a.y, 0); var H: float = s.turn_at(); var L: float = s.act["for"]; match s.act.k:
@@ -177,7 +199,6 @@ func look() -> Dictionary:
 	var k: Dictionary = m.prefs.known; var p: Vector2 = m.pl.p
 	var n := func(a: String, c: int) -> bool: return k.get(a, 0) < c
 	if not s.act.is_empty() or s.over: return {}
-	if s.way.on: var q: Dictionary = road.look(); if not q.is_empty() or not s.way.shade: return q
 	if s.at == 4: return {"k": "hit", "say": "NOW", "at": s.him.p + Vector2(0, 2.0), "go": true} if s.whole_ else {"k": "thread", "say": "LET GO" if s.pull != "" else "HOLD", "at": Vector2(620, 11.5), "go": s.pull != ""} if n.call("d_sew", 3) or s.pull != "" else {}
 	var D = s.deep; var h: Vector2 = m.place.seen(s.him.p); if D.k == "run": return {"k": "hit", "say": "HIT", "at": h + Vector2(0, 2.6), "go": D.ring_() < D.M.eye[s.hard()]} if D.st == "leap" else {}
 	if s.clash_t >= 0.0: return {"k": "hit", "say": "HIT", "at": s.clash_mid + Vector2(0, 3.0), "go": s.ring() < s.M.win[s.hard()]} if n.call("d_clash", 6) else {}
@@ -193,7 +214,7 @@ func look() -> Dictionary:
 	if s.him.st == "open" and n.call("d_open", 5) and (not s.arm.on() or absf(s.him.p.x - p.x) < 9.0): return {"k": "hit", "say": "HIT", "at": h + Vector2(0, 2.0), "go": true}
 	return {}
 func hint() -> String:
-	var k: Dictionary = m.prefs.known; if not s.act.is_empty() or s.over or s.way.on and not s.way.shade: return ""
+	var k: Dictionary = m.prefs.known; if not s.act.is_empty() or s.over: return ""
 	if s.at == 4: return "d_sew" if k.get("d_sew", 0) < 6 and not s.whole_ else ""
 	if s.deep.k == "run": return "d_road" if s.deep.n == 0 and s.deep.st == "run" and s.deep.run < 100.0 and k.get("d_road", 0) < 4 else ""
 	if s.deep.k == "fly" and not s.lines.is_empty() and k.get("d_fly", 0) < 4: return "d_fly"
@@ -211,7 +232,7 @@ func hint() -> String:
 # ------------------------------------------------------------------ what happens
 func h_floor(p: Vector2) -> float: return s.arm._ground(p.x) if s.arm.on() else p.y - 0.8
 func event(e: Dictionary) -> bool:
-	var p: Vector2 = e.get("p", m.pl.p); var S_ = m.sfx; var B = m.bits; var K = m.marks; var P = m.place; var X = P.blasts; if s.way.on or e.type in ["arrive", "shade_down"]: if road.event(e): return true
+	var p: Vector2 = e.get("p", m.pl.p); var S_ = m.sfx; var B = m.bits; var K = m.marks; var P = m.place; var X = P.blasts
 	match e.type:
 		"flash":
 			S_.play("strike_go", -5, 1.2 if e.gold else 1.0); if s.him.st == "broken" or s.whole_: S_.quiet(0.12)      # the last one of a chain comes into silence
@@ -346,7 +367,7 @@ func event(e: Dictionary) -> bool:
 func _want_now() -> Vector3: return eye(tan(deg_to_rad(18)), m.get_viewport().get_visible_rect().size.aspect())
 func won() -> void:
 	m.place.deep.leave(m.weaver)
-	m.mode = "win"; m.win_t = -7.4; m.final_t = 0.0; end_t = 0.0; m.prefs.duel = maxi(m.prefs.duel, 2); m.prefs.far_duel = 0; m.prefs.far_way = 0; m.prefs.duel_chain = maxi(m.prefs.duel_chain, s.best_chain); var b: float = m.best(); m.new_best = m.from == first() and not m.eased and (b <= 0 or m.clock < b); if m.new_best: m.prefs.times[m._race_of()] = m.clock
+	m.mode = "win"; m.win_t = -7.4; m.final_t = 0.0; end_t = 0.0; m.prefs.duel = maxi(m.prefs.duel, 2); m.prefs.far_duel = 0; m.prefs.duel_chain = maxi(m.prefs.duel_chain, s.best_chain); var b: float = m.best(); m.new_best = m.from == 0 and not m.eased and (b <= 0 or m.clock < b); if m.new_best: m.prefs.times[m._race_of()] = m.clock
 	m.prefs.write()
 func win_words() -> Array: return ["NOTHING IS CUT", "%d IN A ROW   %d CLASHES" % [s.best_chain, s.clashes]]
 var kept_ := []; var pass_ := 0.0; var next_ := 30.0

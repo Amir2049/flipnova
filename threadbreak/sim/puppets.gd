@@ -21,7 +21,7 @@ const WAY := [[-540.0, -522.6, -36.0, [["sword", -527.0]]], [-463.4, -446.6, -36
 const BEHIND := [[44.0, 65.4, 4.0, [["sword", 58.0], ["sword", 62.5]]], [66.0, 86.0, 0.0, [["hang", 76.0, 8.6]]], [234.0, 257.0, 4.0, [["shield", 246.0], ["sword", 251.0]]], [258.0, 263.0, 4.0, [["hand", 259.4]]]]
 const FIRST := [134.0, 160.0, 4.0, [["sword", 145.0], ["drop", 153.0]]]      # only for who goes straight to the king and has never met one
 class Puppet:
-	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false; var ring = null; var z := 0.0; var struck_t := 9.0; var jug := 0; var how := ""; var thrown := 0.0; var hurls := 0; var grabs := 0; var pull_a := Vector2.ZERO; var pull_b := Vector2.ZERO; var act := ""; var act_t := 9.0; var spin := 0.0; var turn_t := 0.0; var eager := false      # eager: he comes from wherever he is. ring: on its string, to be caught. y: the floor under it; g: its place on the way
+	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false; var ring = null; var z := 0.0; var struck_t := 9.0; var jug := 0; var how := ""; var thrown := 0.0; var hurls := 0; var grabs := 0; var pull_a := Vector2.ZERO; var pull_b := Vector2.ZERO; var act := ""; var act_t := 9.0; var spin := 0.0; var turn_t := 0.0      # ring: on its string, to be caught. y: the floor under it; g: its place on the way
 	func rect() -> Rect2: return Rect2(p - HALF, HALF * 2)
 	func rope() -> Rect2: return Rect2(p.x - 0.3, p.y + HALF.y + 0.25, 0.6, 2.6)
 	func up() -> bool: return st not in ["fly", "gone", "limp", "mate"]      # it still is one of them
@@ -191,7 +191,7 @@ func _rest(dt: float, pl) -> void:
 		_one(q, dt, pl); if q.st not in STRIKES and w.director.has(q): w.director.done(q)
 	list = list.filter(func(q): return not q.done)
 func _one(q: Puppet, dt: float, pl) -> void:
-	q.pp = q.p; q.t += dt; q.struck_t += dt; q.hurt_t = maxf(0, q.hurt_t - dt); var lo: float = q.y + HALF.y; var dx: float = pl.p.x - q.p.x; var near: bool = (absf(dx) < N.see or q.eager) and absf(pl.p.y - q.y) < 12.0 and not pl.dead
+	q.pp = q.p; q.t += dt; q.struck_t += dt; q.hurt_t = maxf(0, q.hurt_t - dt); var lo: float = q.y + HALF.y; var dx: float = pl.p.x - q.p.x; var near: bool = absf(dx) < N.see and absf(pl.p.y - q.y) < 12.0 and not pl.dead
 	if q.up() and _crushed(q): return
 	match q.st:
 		"come":
