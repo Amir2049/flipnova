@@ -21,6 +21,7 @@ const WAY := [[-540.0, -522.6, -36.0, [["sword", -527.0]]], [-463.4, -446.6, -36
 const BEHIND := [[44.0, 65.4, 4.0, [["sword", 58.0], ["sword", 62.5], ["acro", 55.0]]], [66.0, 86.0, 0.0, [["hang", 76.0, 8.6]]], [234.0, 257.0, 4.0, [["shield", 246.0], ["sword", 251.0]]], [258.0, 263.0, 4.0, [["hand", 259.4]]]]
 const FIRST := [134.0, 160.0, 4.0, [["sword", 145.0], ["drop", 153.0]]]      # only for who goes straight to the king and has never met one
 class Puppet:
+	var pose := "";      # 16.0: how he goes through the air: rise, spin, flat
 	var ripe := 0.0; var bare := false; var soft := false; var wild := 0.0; var nerve := 0; var ring_a = null; var club := 0.0; var deck = null      # deck: the ship he stands on; 14.0: s he still hangs limp in his strings; his shield is gone; the ring he was strung up on; s since he threw
 	var half := HALF; var bal := 0.0; var knots := 0; var quick := false      # the strong ones (sim/strong.gd)
 	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false; var ring = null; var z := 0.0; var struck_t := 9.0; var jug := 0; var how := ""; var thrown := 0.0; var hurls := 0; var grabs := 0; var pull_a := Vector2.ZERO; var pull_b := Vector2.ZERO; var act := ""; var act_t := 9.0; var spin := 0.0; var turn_t := 0.0      # ring: on its string, to be caught. y: the floor under it; g: its place on the way
@@ -103,6 +104,7 @@ func _react(q: Puppet, o: Dictionary, k: String, dir: Vector2, at: Vector2, part
 	if q.hp <= 0:
 		if part == "rope": _fell(q, "string", at); q.st = "limp"; q.v = Vector2(dir.x * 3.0, 0); return
 		_throw(q, dir, at); if k == "spike": q.v = Vector2(side * 5.0, -30.0); q.to = null
+		elif k == "driven": q.v = w.me.hit_dir * 28.0; q.to = null; q.pose = "flat"
 		elif k in ["pop", "up", "juggle"] and q.to == null: q.v = Vector2(side * 9.0, 15.0)
 		return
 	if q.kind in ["hang", "acro"]: q.turn_t = 0.3; return
@@ -111,7 +113,9 @@ func _react(q: Puppet, o: Dictionary, k: String, dir: Vector2, at: Vector2, part
 		else: q.st = "open"; q.v = Vector2(side * 6.0, 0); w.emit("pup_open", {"p": at, "d": dir})
 		q.t = 0.0; return
 	q.soft = holds(q, o, part); q.lock = false; q.t = 0.0; q.spin = side; var less: float = 0.7 * q.jug
+	if o.id == "bounce" and high and w.me.air.on(): q.jug += 1; q.st = "air"; q.v = Vector2(side * 0.6, w.me.air.L.sink); q.pose = "flat"; return      # his back is the step
 	if k in ["push", "juggle"] and high: q.jug += 1; q.st = "air"; q.v = Vector2(side * 2.2, maxf(3.0, 8.4 - less)); return
+	if k in ["upper", "tossed", "turn", "driven"]: w.me.air.react(q, k); return
 	match k:
 		"push", "juggle": q.st = "hurt"; q.v = Vector2(side * N.back, 0)
 		"pop": q.st = "air"; q.v = Vector2(side * 1.5, 13.5)
@@ -151,7 +155,7 @@ func _hurl(q: Puppet, dt: float, lo: float) -> void:
 	if q.kind == "disc": _disc(q, dt); return
 	if q.to != null and (q.to.cut or not q.to.out): q.to = null
 	if q.to: q.v = (q.to.p - q.p).normalized() * N.at_him
-	else: q.v.y -= T.GRAV * (1.1 if q.hits.has("off") else 0.45 if q.how != "spike" else 0.0) * dt
+	else: q.v.y -= T.GRAV * (1.1 if q.hits.has("off") else 1.0 * w.me.air.L.g / T.GRAV if q.how == "arc" else 0.45 if q.how != "spike" else 0.0) * dt
 	q.p += q.v * dt
 	if q.to and q.to.rect().grow(0.5).has_point(q.p): var limb = q.to; _fell(q, "king", q.p); w.emit("bowl", {"p": q.p, "d": q.v.normalized(), "row": row, "k": q.kind}); w.foe.bowled(limb, q.p, q.v.normalized()); q.done = true; return
 	for z in list:
@@ -234,7 +238,9 @@ func _rest(dt: float, pl) -> void:
 		_one(q, dt, pl); if q.st not in STRIKES and w.director.has(q): w.director.done(q)
 	list = list.filter(func(q): return not q.done)
 func _one(q: Puppet, dt: float, pl) -> void:
-	q.pp = q.p; q.t += dt; q.struck_t += dt; q.wild = maxf(0.0, q.wild - dt); q.hurt_t = maxf(0, q.hurt_t - dt); var lo: float = q.y + HALF.y; var dx: float = pl.p.x - q.p.x; var near: bool = absf(dx) < N.see and absf(pl.p.y - q.y) < 12.0 and not pl.dead
+	q.pp = q.p; if w.me.air.hold > 0.0 and w.me.air.on() and q.struck_t < 0.15 and q.hurt_t > 0.0: return      # the blow holds the two it is about
+	if q.st not in ["air", "hurl", "pulled"]: q.pose = ""
+	q.t += dt; q.struck_t += dt; q.wild = maxf(0.0, q.wild - dt); q.hurt_t = maxf(0, q.hurt_t - dt); var lo: float = q.y + HALF.y; var dx: float = pl.p.x - q.p.x; var near: bool = absf(dx) < N.see and absf(pl.p.y - q.y) < 12.0 and not pl.dead
 	if q.up() and _crushed(q): return
 	if q.ripe > 0.0 and q.st != "snared": _limp(q, dt); if q.st == "ripe": return
 	match q.st:

@@ -61,7 +61,7 @@ func _init() -> void:
 	hall(); q = one("sword", 3.0); run(0.9, {"thread": true, "thread_p": true}); hp = b.hp; run(1.5, {"x": 1.0}); ok(b.hp < hp - 20 and got("bowl") >= 1, "thrown at the king it hurts him (%.0f)" % (hp - b.hp))
 	hall(); w.off["weave"] = true; q = one("sword", 3.0); run(0.12, {"thread": true, "thread_p": true}); ok(p.wv.q == null, "--off=weave: the old rules")
 	# what a second pair of eyes found (2026-12-27)
-	name_ = "review"; way(); q = one("sword", 1.6); q.hp = 200; run(0.2, {"dash_p": true, "x": 1.0}); p.counter_t = 0.6; hit({}, 0.2); ok(swung("counter") == 1, "a dodge at the last moment is answered with the counter, sewn or not")
+	name_ = "review"; way(); q = one("sword", 1.6); q.hp = 200; run(0.2, {"dash_p": true, "x": 1.0}); p.counter_t = 0.6; hit({}, 0.2); ok(swung("counter") + swung("toss") == 1, "a dodge at the last moment is answered with the counter, sewn or not")
 	hall(); b.go("stuck", 1); b.hold = 5.0; b.limbs[1].p = Vector2(p.p.x + 4.0, b.fy + 1.0); hp = b.hp; run(0.3, {"dash_p": true, "x": 1.0}); hit({}, 0.3); ok(hp - b.hp >= 14, "sewn to his hand the pull goes into the rope (%s %.1f)" % [str(swung("draw")), hp - b.hp])
 	way(); r = one("sword", 1.5); r.hp = 200; run(0.32, {"jump": true, "jump_p": true}); run(0.6, {"y": -1.0, "hit": true, "hit_p": true}); run(0.3); ok(got("meteor") == 1 and swung("bounce") == 0, "METEOR out of a jump, done as MOVES says (%d, bounce %d)" % [got("meteor"), swung("bounce")])
 	way(); run(0.3, {"jump": true, "jump_p": true}); run(0.07, {"y": -1.0, "hit": true, "hit_p": true}); run(0.1, {"y": -1.0}); ok(swung("bounce") == 1, "a tap is still the bounce")

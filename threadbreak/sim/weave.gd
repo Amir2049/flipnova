@@ -14,6 +14,7 @@ const AIRY := ["air", "hurl", "pulled"]
 var pl; var w
 var q = null                  # who hangs on the thread
 var t := 0.0; var ang := 0.0; var way := 1.0; var from := Vector2.ZERO; var hits := {}; var turns := 0.0
+var up_ := false      # he was in the air when the thread took him: a short press only pulls him back
 var crew := []; var tossed = null; var toss_t := 9.0      # who hangs on behind him: {z, from, t}; whom he took up with him
 var mate = null; var mate_t := 0.0; var echoes := []      # whose string is his; [blow, s until it, direction, did it land yet]
 var sewn := []; var sewn_t := 9.0      # {what, foe, p, t}: in the order he passed them
@@ -48,7 +49,7 @@ func meant(st: Vector2):
 func snare(st: Vector2) -> bool:
 	var z = meant(st); if z == null: return false
 	if rope.tears(z) and (pl.p.x - z.p.x) * z.face > 0: z = rope.tear(z)
-	z.grabs = z.grabs + 1 if z.st in AIRY else 1; q = z; w.director.done(z); from = z.p; z.st = "snared"; z.t = 0.0; z.hurls = 0; t = 0.0; turns = 0.0; hits.clear(); reeling = false; way = signf(z.p.x - pl.p.x) if absf(z.p.x - pl.p.x) > 0.1 else pl.face; ang = 0.0; pl.face = way; crew.clear()
+	up_ = pl.air.recalls(z); z.grabs = z.grabs + 1 if z.st in AIRY else 1; q = z; w.director.done(z); from = z.p; z.st = "snared"; z.t = 0.0; z.hurls = 0; t = 0.0; turns = 0.0; hits.clear(); reeling = false; way = signf(z.p.x - pl.p.x) if absf(z.p.x - pl.p.x) > 0.1 else pl.face; ang = 0.0; pl.face = way; crew.clear()
 	w.emit("snare", {"p": z.p, "q": z}); return true
 
 # ------------------------------------------------------------------ every step
@@ -72,6 +73,7 @@ func tick(i: Dictionary, st: Vector2, dt: float) -> void:
 	if i.jump_p: _up_with(); return
 	if i.dash_p: reeling = true; from = q.p; pl.dbuf = 0.0; w.emit("reel_in", {"p": q.p}); return
 	if i.hit_p: from = q.p; pl.hit_buf = 0.0; other = _in_front(way_to(st)); pl._begin("clash" if other else "slam", Vector2(way_to(st), 0)); return
+	if not i.thread and up_ and t < pl.air.L.recall: var z = q; q = null; pl.air.recall(z); return
 	if not i.thread or t > W.most: _hurl(st)
 func shields() -> bool: return rope.ball != null or rope.dive or q != null and t > W.caught and not reeling and pl.id not in ["slam", "clash", "driver"]      # a body flies round him: the small ones do not get in
 func way_to(st: Vector2) -> float: return signf(st.x) if absf(st.x) > 0.3 else pl.face
@@ -227,7 +229,9 @@ func landed() -> void:
 		pl.hit_t = pl._up() + K.A.driver.f[1] * K.F + 0.001; pl.hit_done = true; pl.dash_ok = true; pl._feed("driver"); pl.feat("driver"); if q == null: return
 		var z = q; var fl: float = pl.p.y - T.HY; q = null; z.z = 0.0; z.st = "air"; z.t = 0.0; z.jug = 0; z.p = Vector2(pl.p.x + pl.face * 0.9, fl + z.half.y); w.emit("drive_in", {"p": Vector2(pl.p.x, fl)}); _into(z, blow("driver", K.A.driver.dmg, K.A.driver.stg, "spike", true, K.A.driver.stop * K.F), Vector2(pl.face, -1), z.p, "body"); shock(Vector2(pl.p.x, fl + 0.6), W.shock, blow("driver", K.A.driver.dmg * 0.5, K.A.driver.stg, "pop"), z); pl.v = Vector2(-pl.face * 3.0, 9.0); return
 	var o := blow("meteor", K.A.meteor.dmg * lerpf(0.8, 1.2, clampf((pl.high - pl.p.y) / 8.0, 0, 1)), K.A.meteor.stg, "pop", true, K.A.meteor.stop * K.F); var at_: Vector2 = pl.p - Vector2(0, T.HY); w.emit("meteor", {"p": at_, "n": 0}); var n := shock(at_ + Vector2(0, 0.6), W.shock, o)
-	pl.hit_t = pl._up() + K.A.meteor.f[1] * K.F + 0.001; pl.hit_done = n > 0; if n > 0: pl._feed("meteor"); pl.dash_ok = true
+	pl.hit_done = n > 0; if n > 0: pl.air.hold_on("meteor"); pl.hit_t = pl.up_live() + 0.001
+	else: pl.air.missed_it()
+	if true: if n > 0: pl._feed("meteor"); pl.dash_ok = true
 
 # ------------------------------------------------------------------ which blow
 func gap(far: float, d: float) -> float:      # m to the nearest in front of him on his height, INF = nobody
