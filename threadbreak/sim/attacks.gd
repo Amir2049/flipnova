@@ -31,11 +31,14 @@ const A := {
 	"meteor": {"f": [7, 60, 16], "stop": 7, "dmg": 26.0, "stg": 24.0, "reach": 1.7, "cone": -1.0, "keep": 0.0, "fam": "meteor", "react": "spike", "heavy": true, "lock": true, "late": 6},
 	"draw": {"f": [6, 4, 14], "stop": 7, "dmg": 13.0, "stg": 12.0, "reach": 0.0, "cone": -1.0, "keep": 0.2, "fam": "draw", "react": "push", "heavy": true},
 	"slam": {"f": [13, 3, 13], "stop": 7, "dmg": 26.0, "stg": 14.0, "reach": 0.0, "cone": -1.0, "keep": 0.1, "fam": "slam", "react": "spike", "heavy": true, "lock": true, "late": 4},
+	# 13.0: with somebody on the thread. clash: his head against the next one; driver: up there, down with him, turning
+	"clash": {"f": [7, 3, 12], "stop": 8, "dmg": 26.0, "stg": 20.0, "reach": 0.0, "cone": -1.0, "keep": 0.2, "fam": "clash", "react": "launch", "heavy": true, "lock": true, "late": 4},
+	"driver": {"f": [6, 70, 14], "stop": 9, "dmg": 36.0, "stg": 24.0, "reach": 0.0, "cone": -1.0, "keep": 0.0, "fam": "driver", "react": "spike", "heavy": true, "lock": true, "late": 5},
 	"hurl": {"f": [3, 4, 12], "stop": 4, "dmg": 28.0, "stg": 14.0, "reach": 0.0, "cone": -1.0, "keep": 0.4, "fam": "hurl", "react": "carry"},
 	"knee": {"f": [3, 12, 9], "stop": 5, "dmg": 15.0, "stg": 9.0, "reach": 0.0, "cone": -1.0, "keep": 1.0, "fam": "knee", "react": "launch"},
 	"break": {"f": [6, 36, 14], "stop": 8, "dmg": 56.0, "stg": 45.0, "reach": 2.9, "cone": -0.4, "keep": 1.0, "fam": "break", "heavy": true},
 }
-const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "cyclone": "THREAD CYCLONE", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK", "drive": "FLYING KICK", "hammer": "SPOOL HAMMER", "trip": "LOW SWEEP", "heel": "WHIRL HEEL", "axe": "AXE KICK", "swingkick": "SWING KICK", "yoyo": "REEL OUT", "world": "ROUND THE WORLD", "meteor": "METEOR", "draw": "DRAWN TIGHT", "slam": "OVER THE SHOULDER", "hurl": "THROWN", "knee": "REELED IN", "flail": "WHIRLED", "mate": "YOUR PUPPET"}
+const NAME := {"lash": "QUICK LASH", "twin": "TWIN LASH", "cross": "CROSS CUT", "heavy": "HEAVY BREAK", "rise": "RISING THREAD", "air": "AIR LASH", "orbit": "ORBIT SLASH", "cyclone": "THREAD CYCLONE", "bounce": "DOWN BOUNCE", "grapple": "GRAPPLE STRIKE", "sling": "SLINGSHOT", "counter": "COUNTER LASH", "guard": "THREAD PARRY", "slip": "PERFECT DODGE", "trap": "THREAD TRAP", "bolt": "RETURN", "tie": "TIED THREAD", "iron": "FALLING IRON", "plate": "ITS OWN PLATE", "steal": "STOLEN CHARGE", "break": "THREADBREAK", "drive": "FLYING KICK", "hammer": "SPOOL HAMMER", "trip": "LOW SWEEP", "heel": "WHIRL HEEL", "axe": "AXE KICK", "swingkick": "SWING KICK", "yoyo": "REEL OUT", "world": "ROUND THE WORLD", "meteor": "METEOR", "draw": "DRAWN TIGHT", "slam": "OVER THE SHOULDER", "clash": "HEADS TOGETHER", "driver": "PILE DRIVER", "hurl": "THROWN", "knee": "REELED IN", "flail": "WHIRLED", "mate": "YOUR PUPPET"}
 # the longer chains of 4.0, and how hard the first ones step in
 const WOUND := ["heavy", "yoyo", "world", "meteor"]; const NEXT := {"cross": "hammer", "air": "heel", "heel": "axe"}; const GO := {"lash": 7.0, "twin": 8.0, "cross": 9.0}; const REACT := {"cross": "launch", "heavy": "launch", "rise": "launch", "air": "juggle", "orbit": "push", "bounce": "push", "counter": "launch", "sling": "launch", "break": "launch"}
 # --- how strength adds up:  dmg * (1 + SPEED * speed towards it) * (1 + FLOW * flow) * weak point, never more than MOST
@@ -63,8 +66,8 @@ const PARRY := 0.133         # HIT so short before the horns arrive
 const FRESH := 0.35          # and only if the button had been left alone that long: hammering never parries
 const SLIP := 0.11           # DASH so short before anything arrives
 const COUNTER := 0.50        # after either, HIT is the counter
-const GUARDED := ["charge", "gore", "tail", "sweep", "swing", "puppet", "crow"]      # what a blade can meet; waves, fire and the shaking off cannot be met
-const SLIPPED := ["charge", "gore", "tail", "wave", "bolt", "shake", "slam", "sweep", "clap", "needle", "swing", "chomp", "puppet", "drop", "crow", "storm", "hook"]
+const GUARDED := ["charge", "gore", "tail", "sweep", "swing", "puppet", "crow", "swat", "twirl", "pin"]      # what a blade can meet; waves, fire and the shaking off cannot be met
+const SLIPPED := ["charge", "gore", "tail", "wave", "bolt", "shake", "slam", "sweep", "clap", "needle", "swing", "chomp", "puppet", "drop", "crow", "storm", "hook", "jaw", "swat", "twirl", "point", "pin"]
 # --- the trap: DOWN + THREAD on the floor
 const TRAP_T := 9.0
 const TRAP_REST := 9.0

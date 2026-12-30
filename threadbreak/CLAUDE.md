@@ -81,6 +81,15 @@ The owner (2026-12-29): more action shots, another background, take them suddenl
 - What is timed while drawing in `view/hud.gd` counts with `step_`, never with 1/60.
 - Checks: `-s tests/deep.gd` (61), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
 
+## 13.0: INSIDE THE THEATRE
+Design and reasons: `docs/2026-12-30-inside-the-theatre.md`.
+- **The whole king's way is one theatre.** `models/theatre.glb` (16 pieces, `tools/blender/world.py`) is placed by `view/plus.gd` when `w.j` is there: `_boxes`, `_wall` (galleries, columns, chandeliers), `_front` (skirt, panel, trestle), `_top`, `_under`. `plus_far.gdshader` `house = 1` = the back wall instead of a sky. The layout did not change.
+- **No smears on the king's way**: `main.gd` `smears()` is false there (ghosts, streaks, speed strokes, silhouettes); `plus_ink.gdshader` `dab = 0` (the haze behind him). The picture is never drawn smaller than 0.75 (`COST`).
+- **The grab** (`sim/weave.gd`): whoever is struck by the whirled one is hooked on too (up to three more); `clash` = HIT with another in front, `driver` = up with him, HIT in the air. Both strike with the body, so they carry no blade.
+- **Two strong ones** (`sim/strong.gd`, all numbers in `N`, `TELL`, `REST`; drawn by `view/strong.gd`, `models/strong.glb` from `tools/blender/strong.py`): BIG JAW before the train, LADY POINT before the hall. Balance gone = he kneels = THREAD; three knots. Her last turn meets nobody: she is dizzy, the longest time to hit. `w.strong.q` = who is up now (null = nobody). Camera, hints (`s_*`) and the board ask for it.
+- **Sounds**: `tools/make_theatre.py [names]` makes every sound of the king's way out of recordings only (no sines, no noise, no plucked strings), then `--import`. `view/sfx.gd`: `trim()` sits BEFORE the limiter (it used to sit after it and every loud blow was squeezed). The sky and the duel keep their older sounds. The crowd is CC BY 4.0: its credit stands in SETTINGS and in `audio/SOURCES.md`, keep it.
+- Check: `tests/strong.gd -- rules|0|1` (rules; pilot against each; who only hammers loses), `tests/walk.gd` with `WHY=1` (why he was hurt, second by second), `tools/loud.sh`, `tests/tricks.gd -- 25 5` (5 = the first place with puppets).
+
 ## 12.1: THE CLIMB
 - Before the king's way (which stays as it is): cushions, walls, needles, the scarf. `sim/climb.gd` (`pl.cl`, numbers in `N`), `sim/journey.gd` `_heights`, `view/climb.gd`, `models/climb.glb`. Design and numbers: `docs/2026-12-30-climb.md`. Check: `tests/climb.gd` (37), `tests/walk.gd`, pictures with `--way` in the first 22 s.
 - `view/hero.gd` is also the body of SEVER and the puppets: whatever it reads from `pl` that only the player has, ask with `"name" in pl` first.
@@ -99,7 +108,7 @@ The owner lifted the limits on fighting (2026-12-27): the fight and the hero wer
 - `sim/weave.gd` = somebody on the thread (snare, whirl, throw, slam, reel in, own puppet, stitch and draw); only where `wv.on()` (the king's game). Race and bull keep their blows.
 - The hero is one skinned body: `tools/blender/hero.py` -> `models/hero.glb`, played by `view/hero.gd` from poses in `view/moves.gd`; the blow's clock `hit_t` drives the pose. A new blow needs a pose (acting, before and after), a line in `CUT` (`main.gd`), a name, a sound: `tests/words.gd` asks for all.
 - Way back: `--off=weave`, `--body=old`.
-- Checks: `-s tests/weave.gd`, `-s tests/tricks.gd -- 25 0` (each new trick alone: is it used, does it fell somebody, does it loop), `tests/court.gd` (also says what goes on in the long gaps). Look: `--tricks=hurl,slam,reel_in,up,sew,yoyo,world,meteor,trip,chain` = which ones the script does, many pictures 0.05 s apart beside each other, `tools/poses.gd`.
+- Checks: `-s tests/weave.gd`, `-s tests/tricks.gd -- 25 5` (each new trick alone: is it used, does it fell somebody, does it loop), `tests/court.gd` (also says what goes on in the long gaps). Look: `--tricks=hurl,slam,reel_in,up,sew,yoyo,world,meteor,trip,chain` = which ones the script does, many pictures 0.05 s apart beside each other, `tools/poses.gd`.
 - What was thrown cannot be caught before it lands (`can()`): without it one juggles for ever.
 - A lamp behind the curtain must be lit in the frame that is drawn, with what stands around it (`warm_n` in `main.gd`): otherwise the first hit freezes.
 

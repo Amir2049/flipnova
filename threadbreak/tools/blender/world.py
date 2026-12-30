@@ -318,6 +318,55 @@ P.ringlathe((0, 0, 0), [(-.10, .30), (.10, .30), (.16, .44), (.10, .56), (-.10, 
 
 # ================================================================== finish: shade, then one material and what it is made of in the coordinates
 KIT = [p for p in KIT if not ONLY or p.name in ONLY]; objs = []; total = 0
+# ================================================================== 13.0: the inside of the house. In a file of its own: ... -P tools/blender/world.py -- models/theatre.glb skirt,trestle,panel,shut,chandelier,tier,wing,spot,sandbag,setree,sehouse,semoon,secastle,secloud,sesun,rail
+P = Piece("skirt")      # four metres of a stage from the front: a gold lip, velvet to the floor of the house. y = 0 the boards, front at z = 0
+P.b(0, -.22, .10, 4.0, .44, .34, "gold", bev=.06); P.b(0, -.62, .02, 4.0, .36, .22, "wood", bev=.03); [P.lathe((-1.5 + i, -.62, .13), (0, 0, 1), [(0, .11), (.05, .08), (.07, .02)], "gold", 9) for i in range(4)]
+def sk(u, v): return (-2 + 4 * u, -.8 - v * 17.2, .24 + .20 * math.sin(u * math.pi * 10) * (.35 + .65 * min(1, v * 3)))
+P.sheet([[sk(k / 40, j / 5) for k in range(41)] for j in range(6)], .05, "velvet", 0)
+def va(u, v): return (-2 + 4 * u, -.78 - v * (.5 + .75 * abs(math.sin(u * math.pi * 2))), .50 + .05 * math.sin(u * 50))
+P.sheet([[va(k / 32, j / 3) for k in range(33)] for j in range(4)], .04, "velvet", 0); P.tube([va(k / 32, 1) for k in range(33)], .07, "gold", 5); [P.tube([va(k / 32, 1), (va(k / 32, 1)[0], va(k / 32, 1)[1] - .28, .50)], [.035, .02], "gold", 4) for k in range(1, 32, 2)]
+P = Piece("trestle")      # four metres of what a stage stands on, the side the house never sees: posts, crosses, a lamp
+P.b(0, -.22, .10, 4.0, .44, .30, "gold", bev=.05); P.b(0, -.72, -.05, 4.0, .5, .3, "wood", bev=.03); P.fan([(-2, -18, .0), (2, -18, .0), (2, -.4, .0), (-2, -.4, .0)], "ink"); [P.b(x, -9.5, .12, .34, 17, .30, "wood", bev=.03) for x in (-1.83, 1.83)]
+for q in range(3): y = -1.4 - q * 5.6; [P.b(0, y - 2.6, .10 - .05 * (s > 0), .24, 6.0, .12, "plank", (0, 0, s * 33), 0) for s in (-1, 1)]; P.b(0, y - 5.3, .12, 4.0, .36, .28, "wood", bev=.03); [P.rivet((x, y - 5.3, .28), (0, 0, 1), "gold", .07) for x in (-1.83, 1.83)]
+P.rod((0, -1.0, .3), (0, -1.9, .3), .03, "rope", 4); P.lathe((0, -2.35, .3), (0, 1, 0), [(0, .05), (.1, .17), (.26, .17), (.36, .08), (.45, .04)], "lit", 10); P.lathe((0, -2.08, .3), (0, 1, 0), [(0, .24), (.14, .10)], "iron", 10)
+P = Piece("panel")      # four metres of the front of a box: carved, a wreath, a shell of light above it
+P.b(0, -.22, .12, 4.0, .44, .44, "gold", bev=.08); P.b(0, -9.5, -.10, 4.0, 18, .3, "wood", bev=0); P.b(0, -2.6, .06, 3.3, 3.2, .14, "teal", bev=.04); P.b(0, -7.2, .06, 3.3, 5.0, .14, "teal", bev=.04); [P.b(x, -9.5, .08, .36, 17.6, .26, "gold", bev=.05) for x in (-1.82, 1.82)]; [P.b(0, y, .10, 4.0, .30, .30, "gold", bev=.05) for y in (-4.5, -10.2)]
+P.tube([(math.sin(a) * 1.05, -2.6 + math.cos(a) * 1.05, .18) for a in [k * tau / 20 for k in range(21)]], .09, "gold", 5); mask(P, 0, -2.6, .16, 1.15, "gold"); P.tube([(math.sin(a) * .9, -7.2 + 1.7 * math.cos(a), .16) for a in [k * tau / 20 for k in range(21)]], .07, "gold", 5)
+P = Piece("shut")      # the curtain that falls: 3.4 m broad, y = 0 its middle, sixteen down and sixteen up
+def sh(u, v): return (-1.75 + 3.5 * u, 16 - v * 32, .30 * math.sin(u * math.pi * 9 + v * .8) + .06 * math.sin(v * 9 + u * 5))
+P.sheet([[sh(k / 36, j / 12) for k in range(37)] for j in range(13)], .07, "velvet", 0); P.tube([sh(k / 36, 1) for k in range(37)], .15, "gold", 6); [P.tube([sh(k / 36, 1), (sh(k / 36, 1)[0], -16.6, sh(k / 36, 1)[2])], [.08, .04], "gold", 4) for k in range(0, 37, 2)]; P.tube([(x + .0, y, z + .10) for x, y, z in [sh(k / 36, .94) for k in range(37)]], .07, "gold", 5)
+P = Piece("chandelier")      # hangs from y = 0
+P.rod((0, 0, 0), (0, 16, 0), .05, "rope", 5); P.lathe((0, -5.2, 0), (0, 1, 0), [(0, .05), (.3, .35), (.7, .20), (1.2, .5), (1.9, .55), (2.4, .22), (3.6, .16), (4.4, .45), (4.8, .2), (5.2, .08)], "gold", 14)
+for r, y, n in ((2.9, -3.6, 12), (1.8, -1.9, 8)):
+    P.ringlathe((0, y, 0), [(-.10, r), (0, r + .10), (.10, r)], "gold", 32) if False else P.tube([(math.sin(a) * r, y, math.cos(a) * r) for a in [k * tau / 28 for k in range(29)]], .09, "gold", 6)
+    for k in range(n): a = k * tau / n; x, z = math.sin(a) * r, math.cos(a) * r; P.tube([(x * .12, y - .5, z * .12), (x * .6, y - .75, z * .6), (x, y, z)], .05, "gold", 5); P.lathe((x, y, z), (0, 1, 0), [(0, .16), (.12, .22), (.16, .10)], "gold", 8); P.lathe((x, y + .16, z), (0, 1, 0), [(0, .09), (.35, .09)], "porcelain", 7); P.lathe((x, y + .50, z), (0, 1, 0), [(0, .05), (.14, .15), (.34, .08), (.52, .01)], "lit", 7)
+    [P.tube([(math.sin(k * tau / n) * r, y - .1, math.cos(k * tau / n) * r), (math.sin((k + .5) * tau / n) * r * .97, y - .75, math.cos((k + .5) * tau / n) * r * .97), (math.sin((k + 1) * tau / n) * r, y - .1, math.cos((k + 1) * tau / n) * r)], .035, "porcelain", 4) for k in range(n)]
+P = Piece("tier")      # twelve metres of the boxes of the house, one floor of them: y = 0 where they sit, front at z = 0. Two arches, a rail that swells, velvet, a row of lamps
+P.b(0, 3.4, -2.4, 12, 7.6, .2, "ink", bev=0); P.b(0, -.5, -.9, 12, 1.0, 3.2, "wood", bev=0)
+def ra(u, v): x = -6 + 12 * u; return (x, -.9 + v * 2.0, .75 + .45 * math.cos(u * tau * 2 + math.pi) * .5 + .28 * math.sin(v * math.pi))
+P.sheet([[ra(k / 32, j / 4) for k in range(33)] for j in range(5)], .08, "velvet", 0); [P.tube([(x, y + dy, z + .06) for x, y, z in [ra(k / 32, v) for k in range(33)]], rr, "gold", 6) for v, dy, rr in ((1, .05, .16), (0, -.05, .13), (.5, 0, .04))]
+for i in range(6): x, y, z = ra((i + .5) / 6, .5); P.lathe((x, y - .1, z + .08), (0, 0, 1), [(0, .34), (.10, .30), (.16, .10)], "gold", 10); P.lathe((x, y + .55, z + .12), (0, 0, 1), [(0, .13), (.10, .10), (.14, .03)], "lit", 8)
+for x in (-6, 0, 6): P.lathe((x, 1.0, .1), (0, 1, 0), [(0, .42), (.2, .30), (4.6, .24), (4.8, .45), (5.2, .5)], "gold", 10); 
+for c in (-3, 3): P.tube([(c + 2.55 * math.cos(a), 4.6 + 1.5 * math.sin(a), .1) for a in [math.pi * k / 12 for k in range(13)]], .16, "gold", 5); [P.sheet([[(c + s * (2.7 - 1.6 * (1 - (j / 6) ** .7) * (k / 5)), 5.6 - j * .72, -.2 + .08 * math.sin(k * 2.4)) for k in range(6)] for j in range(7)][::s], .04, "velvet", 0) for s in (-1, 1)]
+P.b(0, 6.6, -.4, 12, .9, 1.2, "wood", bev=.05); P.b(0, 7.0, .1, 12, .2, .7, "gold", bev=.04)
+P = Piece("wing")      # a leg of black velvet beside a stage, thirty high, five broad: y = 0 its foot
+def wi(u, v): return (-2.5 + 5 * u, v * 34, .32 * math.sin(u * math.pi * 7) )
+P.sheet([[wi(k / 28, j / 4) for k in range(29)] for j in range(5)][::-1], .05, "cloth", 0); P.tube([wi(k / 28, 0) for k in range(29)], .10, "gold", 5)
+P = Piece("rail")      # four metres of a low rail with a velvet top, y = 0 its foot
+P.b(0, 1.0, 0, 4.0, .20, .34, "velvet", bev=.06); P.b(0, .86, 0, 4.0, .08, .26, "gold", bev=.02); P.b(0, .06, 0, 4.0, .12, .30, "gold", bev=.02); [P.lathe((-1.75 + i * .5, .1, 0), (0, 1, 0), [(0, .10), (.10, .06), (.28, .13), (.50, .05), (.72, .10)], "porcelain", 7) for i in range(8)]
+P = Piece("spot")      # a lamp of the stage on its foot, it looks to the right and down
+P.lathe((0, 0, 0), (0, 1, 0), [(0, .55), (.10, .50), (.16, .08), (1.7, .07)], "iron", 12); P.lathe((-.45, 2.10, 0), (.9, -.42, 0), [(0, .20), (.1, .34), (.75, .36), (.85, .46), (.95, .46)], "teal", 14); P.lathe((.36, 1.72, 0), (.9, -.42, 0), [(0, .40), (.06, .30), (.10, .02)], "lit", 14); [P.b(.05 + .32 * s, 2.1 + .46 * s, 0, .06, .5, .6, "iron", (0, 0, -25 + s * 40), 0) for s in (-1, 1)]
+P = Piece("sandbag"); P.rod((0, 0, 0), (0, 22, 0), .045, "rope", 5); P.lathe((0, -1.5, 0), (0, 1, 0), [(0, .12), (.1, .42), (.45, .52), (.9, .40), (1.2, .16), (1.35, .20), (1.5, .06)], "cloth", 12); P.tube([(math.sin(a) * .19, -.28, math.cos(a) * .19) for a in [k * tau / 10 for k in range(11)]], .05, "gold", 5)
+# scenery: sawn out of boards, painted on one side, with the strut that holds it in plain sight. y = 0 its foot
+def strut(P, x, h): P.b(x, h * .5, -.22, .18, h, .12, "plank", bev=0); P.b(x + .9, h * .34, -.55, .13, h * .78, .10, "plank", (0, 0, 24), 0); P.b(x + .4, .08, -.4, 2.6, .16, .9, "wood", bev=.02)
+def rimmed(P, pts, m, rim=.10, z=0): cut(P, pts, z, m, .14); P.tube([(x, y, z + .02) for x, y in pts + pts[:1]], rim, "porcelain", 4)
+P = Piece("setree"); strut(P, 0, 5); rimmed(P, [(-.4, 0), (.4, 0), (.28, 2.4), (-.28, 2.4)], "plank"); rimmed(P, [(math.cos(a) * (2.3 + .38 * math.cos(a * 7)), 4.6 + math.sin(a) * (2.5 + .38 * math.cos(a * 7))) for a in [k * tau / 42 for k in range(42)]], "teal", .10, .12); [P.tube([(x + math.cos(a) * r, y + math.sin(a) * r, .28) for a in [k * math.pi / 6 + .4 for k in range(7)]], .06, "porcelain", 4) for x, y, r in ((-.9, 4.2, .6), (.8, 5.2, .7), (.2, 3.4, .5), (-.4, 5.9, .5))]
+P = Piece("sehouse"); strut(P, 1.2, 6); rimmed(P, [(-2.6, 0), (2.6, 0), (2.6, 5.2), (0, 8.0), (-2.6, 5.2)], "brick"); [P.fan([(x - .55, y, .08), (x + .55, y, .08), (x + .55, y + 1.3, .08), (x, y + 1.75, .08), (x - .55, y + 1.3, .08)], "lit") for x, y in ((-1.3, 3.1), (1.3, 3.1), (0, 5.2))]; P.fan([(-.7, 0, .08), (.7, 0, .08), (.7, 1.9, .08), (0, 2.5, .08), (-.7, 1.9, .08)], "velvet"); P.tube([(-2.9, 5.0, .1), (0, 8.2, .1), (2.9, 5.0, .1)], .16, "gold", 5)
+P = Piece("secastle"); strut(P, -1.0, 7); rimmed(P, [(-4, 0), (4, 0), (4, 6.4), (3.4, 6.4), (3.4, 7), (2.8, 7), (2.8, 6.4), (2.2, 6.4), (2.2, 4.6), (1.1, 4.6), (1.1, 9.0), (0, 11.4), (-1.1, 9.0), (-1.1, 4.6), (-2.2, 4.6), (-2.2, 6.4), (-2.8, 6.4), (-2.8, 7), (-3.4, 7), (-3.4, 6.4), (-4, 6.4)], "cloth"); [P.fan([(x - .4, y, .08), (x + .4, y, .08), (x + .4, y + 1.0, .08), (x, y + 1.4, .08), (x - .4, y + 1.0, .08)], "lit") for x, y in ((-3.1, 4.4), (3.1, 4.4), (0, 7.0), (0, 5.0))]; P.fan([(-.9, 0, .08), (.9, 0, .08), (.9, 2.2, .08), (0, 3.2, .08), (-.9, 2.2, .08)], "ink"); P.fan([(0, 11.4, .1), (1.5, 12.0, .1), (0, 12.6, .1)], "velvet")
+P = Piece("semoon"); P.rod((0, 1.8, -.1), (0, 26, -.1), .05, "rope", 4); rimmed(P, [(math.cos(a) * 2.0, math.sin(a) * 2.0) for a in [math.radians(60) + k * math.radians(240) / 18 for k in range(19)]] + [(math.cos(a) * 1.75 + .95, math.sin(a) * 1.72) for a in [math.radians(282) - k * math.radians(204) / 14 for k in range(15)]], "gold", .08)
+P = Piece("sesun"); P.rod((0, 1.8, -.1), (0, 26, -.1), .05, "rope", 4); P.fan([(math.cos(k * tau / 32) * (2.9 if k % 2 else 1.9), math.sin(k * tau / 32) * (2.9 if k % 2 else 1.9), 0) for k in range(32)], "gold"); disc(P, 0, 0, .06, 1.6, "porcelain"); mask(P, 0, 0, .02, 2.2, "gold")
+P = Piece("secloud"); [P.rod((x, .6, -.1), (x, 26, -.1), .04, "rope", 4) for x in (-1.6, 1.6)]; rimmed(P, [(-3, -.7), (3, -.7), (3.3, -.1), (2.7, .6), (1.9, .6), (1.5, 1.4), (.4, 1.7), (-.6, 1.3), (-1.1, .8), (-2.1, 1.0), (-2.9, .5), (-3.3, -.1)], "porcelain", .07)
+
 for P in KIT:
     names = list(P.names); tone = P.tone; mi = list(P.m); o = P.make(); assert len(o.data.polygons) == len(tone), P.name
     shade([o], (), 18, 2.2 if not P.name.startswith("far") else 5.0, sharp=34); uv = o.data.uv_layers.new(name="UVMap")

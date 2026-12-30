@@ -26,8 +26,9 @@ func tick(dt: float, time: float, pl, body) -> void:
 		if wv.q:
 			var z = wv.q; var at := Vector3(z.p.x, z.p.y, z.z); var k: float = wv.power(); var c := CY.lerp(GOLD, smoothstep(0.55, 1.0, k)); var fast := Vector3(z.v.x, z.v.y, 0) * -0.02
 			_line(h, at, fast + Vector3(0, -0.15 * (1.0 - k), 0), c, 1.0 + 0.5 * k); if body.get("hand_n"): _line(body.hand_n, at, fast, c, 0.7)
+			for c2 in wv.crew: var y = c2.z; _line(h, Vector3(y.p.x, y.p.y, y.z), Vector3.ZERO, c, 0.8); for i in 2: _ring(Vector3(y.p.x, y.p.y - 0.2 + 0.3 * i, y.z + 0.35), 0.44, c, 2.4, 0, TAU, 0.34)
 			for i in 3: _ring(at + Vector3(0, -0.32 + 0.3 * i, 0.35), 0.44, c, 2.6, 0, TAU, 0.34)      # wound round him
-			if k > 0.15 and not wv.reeling: var r: float = wv.W.r; for i in 12: var a0: float = wv.ang - i * 0.13; var a1 := a0 - 0.13; var f := (1.0 - i / 12.0) * k; _bar(Vector3(wv.at(a0).x, wv.at(a0).y, sin(a0) * r), Vector3(wv.at(a1).x, wv.at(a1).y, sin(a1) * r), 0.34 * f, Color(c, 0.55 * f))
+			if k > 0.15 and not wv.reeling: var r: float = wv.W.r; for i in 12: var a0: float = wv.ang - i * 0.13; var a1 := a0 - 0.13; var f := (1.0 - i / 12.0) * k; _bar(Vector3(wv.at(a0).x, wv.at(a0).y, sin(a0) * r), Vector3(wv.at(a1).x, wv.at(a1).y, sin(a1) * r), 0.34 * f, Color(c, 0.30 * f))
 		elif pl.prey and is_instance_valid(pl.prey) and pl.a == null:      # whom THREAD would take: two brackets, nothing that hides him
 			var z = pl.prey; var b := 0.95 + 0.06 * sin(time * 9.0); for s in [-1.0, 1.0]: _ring(Vector3(z.p.x, z.p.y, 0.9), b, CY, 2.4, PI * 0.5 * (1 - s) - 0.62, PI * 0.5 * (1 - s) + 0.62)
 		# stitches: from him through everybody he passed, in order

@@ -14,8 +14,9 @@ const QUICK := 75.0; const KNOTS := [["UNTOUCHED", "nothing hit you"], ["QUICK",
 const NAMES := ["THE PUPPET KING", "THE PUPPET KING II", "THE PUPPET KING III"]
 const MORE := ["", "HE IS QUICKER. EVERY HAND CAN FALL TWICE", "QUICKER STILL. ONE HAND SWEEPS, THEN THE OTHER"]
 const THUMB := {"v_take": "thread", "v_held": "thread", "v_weak": "jump", "v_draw": "hit", "v_sew": "dash", "v_run": "hit", "cart": "thread", "relay": "hit", "wrist": "thread", "rail": "jump", "shield": "jump", "drum": "hit", "king": "hit", "lies": "hit", "mark": "dash", "over": "jump", "bolt": "hit", "strings": "thread", "face": "thread", "arc": "thread", "limp": "hit", "free": "hit"}
-const WHY := {"slam": "FLATTENED", "sweep": "SWEPT AWAY", "clap": "CLAPPED", "needle": "NEEDLE", "swing": "BOWLED OVER", "chomp": "BITTEN"}
-const LOST := {"slam": ["HIS HAND CAME DOWN ON YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "sweep": ["HE SWEPT YOU AWAY", "jump over it, or %hit as the ring closes", "jump over it, or the blade as the ring closes", "jump over it, or X / square as the ring closes"], "clap": ["HE CLAPPED YOU", "drop down when the hands go wide", "drop down when the hands go wide", "drop down when the hands go wide"], "needle": ["A NEEDLE HIT YOU", "leave the thin red lines", "leave the thin red lines", "leave the thin red lines"], "swing": ["HIS HEAD BOWLED YOU OVER", "be above it, or %hit as the ring closes", "be above it, or the blade as the ring closes", "be above it, or X / square as the ring closes"], "chomp": ["HE BIT YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "bolt": ["A RIVET GOT YOU", "one calm blow sends it back", "one calm blow sends it back", "one calm blow sends it back"], "wave": ["THE SHOCK GOT YOU", "jump over it", "jump over it", "jump over it"]}
+const WHY := {"jaw": "FLATTENED", "swat": "SWATTED", "twirl": "SPUN OVER", "point": "STABBED", "pin": "PINNED", "slam": "FLATTENED", "sweep": "SWEPT AWAY", "clap": "CLAPPED", "needle": "NEEDLE", "swing": "BOWLED OVER", "chomp": "BITTEN"}
+const LOST := {"jaw": ["BIG JAW GOT YOU", "jump over the wave, or behind him", "jump over the wave, or behind him", "jump over the wave, or behind him"], "swat": ["HIS HAMMER SWATTED YOU", "%hit when the star is gold", "the blade when the star is gold", "X / square when the star is gold"], "twirl": ["LADY POINT SPUN YOU", "%hit when the star is gold", "the blade when the star is gold", "X / square when the star is gold"], "point": ["LADY POINT CAME DOWN ON YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "pin": ["A NEEDLE HIT YOU", "jump over it, or whirl someone", "jump over it, or whirl someone", "jump over it, or whirl someone"],
+	"slam": ["HIS HAND CAME DOWN ON YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "sweep": ["HE SWEPT YOU AWAY", "jump over it, or %hit as the ring closes", "jump over it, or the blade as the ring closes", "jump over it, or X / square as the ring closes"], "clap": ["HE CLAPPED YOU", "drop down when the hands go wide", "drop down when the hands go wide", "drop down when the hands go wide"], "needle": ["A NEEDLE HIT YOU", "leave the thin red lines", "leave the thin red lines", "leave the thin red lines"], "swing": ["HIS HEAD BOWLED YOU OVER", "be above it, or %hit as the ring closes", "be above it, or the blade as the ring closes", "be above it, or X / square as the ring closes"], "chomp": ["HE BIT YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "bolt": ["A RIVET GOT YOU", "one calm blow sends it back", "one calm blow sends it back", "one calm blow sends it back"], "wave": ["THE SHOCK GOT YOU", "jump over it", "jump over it", "jump over it"]}
 func teach() -> String:
 	var b = m.boss; var pl = m.pl; var k: Dictionary = m.prefs.known; var new := func(q: String, n := 2) -> bool: return k.get(q, 0) < n
 	if m.lost != "" and b.fight_t < 5.0 and b.st != "roar": return "lost_" + m.lost
@@ -104,6 +105,38 @@ func event(e: Dictionary) -> bool:
 			else: sfx.play("land", -12, 0.9); bits.dust(p, 4, 2.5, 0.5)
 		"snare": m._learn("snare"); sfx.play("catch", -4, 1.15); sfx.play("reel", -9, 1.1); m.buzz(16); bits.ring(p, 1.4, CY, 0.16, 0.08); bits.sparks(p, Vector2.ZERO, 7, 8, Color(0.6, 0.95, 1.0)); whirl = 0.0
 		"whirl_hit": m.used["flail"] = true; m.stop = maxf(m.stop, 0.045); m.shake(0.24, e.d * 0.2); sfx.play("thud", -9, 1.3); sfx.play("wood", -6, 0.9); bits.flash(p, 2.0); bits.sparks(p, e.d, 9, 13, Color(1.0, 0.86, 0.6))
+		"hook": sfx.play("catch", -5, 1.0 + 0.12 * e.n); sfx.play("body", -6, 1.1); bits.ring(p, 1.3, CY, 0.16, 0.08); hud.pop(Vector3(m.pl.p.x, m.pl.p.y + 2.5, 1), "%d ON THE THREAD" % e.n, GOLD, 32); m.buzz(14)
+		"loosed": if e.get("n", 1) > 1: sfx.play("sling", -5, 0.85); m.shake(0.35)
+		"whirl_save": sfx.play("guard", -8, 1.2); bits.sparks(p, Vector2.UP, 6, 9)
+		"clash":
+			m._learn("clash"); sfx.play("clash", -1); m.stop = maxf(m.stop, 0.12); m.slow = 0.6; m.shake(0.6, e.d * 0.35); bits.flash(p, 4.0); bits.ring(p, 2.8, GOLD, 0.24, 0.11); marks.debris(p, 8, 11, Color(0.5, 0.12, 0.2), 0.3, Vector2.UP, 0.26); hud.pop(Vector3(p.x, p.y + 1.8, 1), "CRACK", GOLD, 46); place.struck(0.3, p.x)
+		"drive_in":
+			m._learn("driver"); sfx.big("giant", 0, 1.0, 0.3); m.stop = maxf(m.stop, 0.14); m.shake(0.85, Vector2(0, -0.7)); bits.ring(p + Vector2(0, 0.3), 3.6, GOLD, 0.28, 0.13); for sx in [-1.0, 1.0]: bits.dust(p + Vector2(sx * 1.3, 0.1), 12, 9, 1.5)
+			marks.scar(Vector3(p.x, p.y, 0.1), Vector3.UP, Vector2(5.4, 3.0), 0.6); marks.debris(p, 12, 13, Color(0.42, 0.12, 0.22), 0.2, Vector2.ZERO, 0.3); place.struck(0.6, p.x); hud.pop(Vector3(p.x, p.y + 2.2, 1), "PILE DRIVER", GOLD, 46)
+		"strong_in": sfx.play("curtain", -1); sfx.soon("curtain", 0.35, -5, 0.85); m.shake(0.3); hud.say(m.w.strong.NAME[e.k], GOLD)
+		"strong_land": sfx.play("giant", -2, 1.0 if e.k == "jaw" else 1.5); m.shake(0.8 if e.k == "jaw" else 0.4, Vector2(0, -0.6)); bits.dust(p, 18, 9, 1.7); place.struck(0.6, p.x); sfx.soon("clack" if e.k == "jaw" else "heels", 0.35, -2)
+		"strong_call": sfx.play("clack" if m.w.strong.q.kind == "jaw" else "heels", -4, 0.9); hud.pop(Vector3(p.x, p.y + 2.8, 1), "HELP IS COMING", GOLD, 28)
+		"strong_tell": sfx.play("clack" if m.w.strong.q.kind == "jaw" else "heels", -4, {"smash": 0.8, "swat": 1.0, "ram": 0.7, "snap": 1.3}.get(e.k, 1.0)); if e.k in ["smash", "ram"]: sfx.play("creak", -9, 0.7)
+		"strong_lock": sfx.play("ui", -6, 0.7)
+		"strong_go": m._learn("s_" + e.k); sfx.play("swing_big", -3, {"smash": 0.8, "swat": 1.0, "ram": 0.7}.get(e.k, 1.3)); bits.dust(p - Vector2(0, 0.9), 6, 5, 0.9)
+		"strong_smash": sfx.play("giant", -1, 0.92); m.stop = maxf(m.stop, 0.05); m.shake(0.75, Vector2(0, -0.6)); bits.dust(p, 16, 9, 1.5); marks.scar(Vector3(p.x, p.y, 0.1), Vector3.UP, Vector2(3.8, 2.2), 0.6); marks.debris(p, 8, 11, Color(0.30, 0.14, 0.34), 0.2, Vector2.ZERO, 0.26); place.struck(0.5, p.x)
+		"strong_stab": sfx.play("dart", -2, 0.8); sfx.play("thud", -7, 1.4); m.shake(0.35, Vector2(0, -0.35)); bits.sparks(p, Vector2.UP, 10, 12); bits.ring(p + Vector2(0, 0.2), 1.6, CREAM, 0.16, 0.08); marks.scar(Vector3(p.x, p.y, 0.1), Vector3.UP, Vector2(1.6, 1.2), 0.5)
+		"pin_go": sfx.play("dart", -6, 1.1, 0.05)
+		"pin_stuck": sfx.play("dart", -11, 1.6)
+		"strong_dizzy": sfx.play("cloth", -8, 0.8); hud.pop(Vector3(p.x, p.y + 2.0, 1), "DIZZY", GOLD, 34)
+		"strong_wall": sfx.play("giant", -4, 1.2); sfx.play("curtain", -8, 1.3); m.shake(0.6, Vector2(e.d * 0.5, 0)); bits.dust(p, 14, 7, 1.4); if e.last: hud.pop(Vector3(p.x - e.d, p.y + 2.2, 1), "DAZED", GOLD, 34)
+		"strong_hit":
+			if m.strong: m.strong.hit(e)
+			m.stop = maxf(m.stop, e.stop); var hv: bool = e.heavy; m.shake(0.32 if hv else 0.13, e.d * (0.24 if hv else 0.10)); bits.sparks(p, e.d, 14 if hv else 6, 15 if hv else 9, Color(1.0, 0.86, 0.6)); if hv: bits.flash(p, 3.2)
+			if e.get("dull", false): sfx.play("guard", -7, 0.8 + 0.004 * e.bal)
+			else: sfx.play("heavy" if hv else "hit", -3 if hv else -6, 1.0, 0.04); if hv: sfx.play("body", -5, 0.8)
+		"strong_flip": sfx.play("swing_big", -6, 1.5); sfx.play("cloth", -5, 1.2)
+		"strong_open": m._learn("s_open"); sfx.quiet(0.12); sfx.soon("kneel", 0.10, 0); m.stop = maxf(m.stop, 0.12); m.slow = 0.45; m.shake(0.4); bits.ring(p, 3.0, GOLD, 0.4, 0.12)      # no headline: the sign at him and the board say what to do now, and nothing may lie over them
+		"strong_up": sfx.play("clack" if m.w.strong.q.kind == "jaw" else "heels", -4, 0.8)
+		"knot_off": sfx.big("knot_off", 1, 1.0, 0.5); m.stop = maxf(m.stop, 0.15); m.slow = 0.4; m.shake(0.9, Vector2(0, -0.5)); bits.flash(p, 5.0); bits.ring(p, 4.6, GOLD, 0.4, 0.14); bits.sparks(p, Vector2.UP, 26, 16); marks.debris(p, 12, 13, Color(0.5, 0.12, 0.2), 0.3, Vector2.UP, 0.3); place.struck(0.6, p.x); hud.say("%s" % {2: "ONE STRING GONE", 1: "ONE LEFT"}.get(e.n, ""), GOLD); m.buzz(40)
+		"strong_down":
+			if m.strong: m.strong.down(e)
+			sfx.soon("curtain", 0.7, -3, 1.15); m.slow = 0.3; hud.say(m.w.strong.NAME[e.k] + " IS DOWN", GOLD); sfx.soon("cheer", 0.35, -6)
 		"hurl": m._learn("hurl"); m.living.leave(m.weaver.hand, Vector3(p.x, p.y, 0.4)); sfx.play("dash", -4, 0.75 + 0.2 * e.power); sfx.play("sling", -12 + 6 * e.power, 1.2); m.shake(0.14 + 0.16 * e.power, e.d * 0.25); bits.ring(p, 1.2 + e.power, GOLD if e.power >= 1 else CY, 0.2, 0.08); bits.sparks(p, -e.d, int(6 + 8 * e.power), 13)
 		"slam":
 			m._learn("slam"); sfx.play("stomp", -4, 1.1); sfx.play("thud", -4, 0.8); m.shake(0.55, Vector2(0, -0.45)); bits.ring(p + Vector2(0, 0.2), 2.7, CREAM, 0.22, 0.10); for sx in [-1.0, 1.0]: bits.dust(p + Vector2(sx, 0.1), 8, 7, 1.2)

@@ -5,7 +5,7 @@ extends RefCounted
 #   nothing begins that would leave him no place to be: `escape` tries where he can get to in time
 const T := preload("res://sim/tune.gd")
 const TOKENS := 2
-const COST := {"slam": 2, "sweep": 2, "clap": 2, "chomp": 2, "swing": 2, "spit": 1, "needle": 1, "cut": 1, "fall": 1, "bash": 1}
+const COST := {"slam": 2, "sweep": 2, "clap": 2, "chomp": 2, "swing": 2, "spit": 1, "needle": 1, "strong": 2, "cut": 1, "fall": 1, "bash": 1}
 const SEEN := Vector2(15.0, 9.5)      # who is further from him than this is not in the picture: he does not begin
 const STARVE := 1.2                   # s after which nobody may go before the one who has waited longest
 const REACT := 0.55                   # he sees it, then he moves

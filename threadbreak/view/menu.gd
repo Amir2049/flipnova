@@ -29,7 +29,7 @@ const HOW := ["6 KNOTS. HE TAKES HIS TIME", "4 KNOTS. AS IT IS MEANT", "3 KNOTS.
 const SKY := ["THE LAST ROOF", "THE FIRST ISLE", "THE SECOND ISLE", "THE THIRD ISLE", "BEFORE THE WHALE", "ON THE WHALE", "THE HIGH ISLE", "THE HEART"]      # places in the sky, sim/sky.gd checks
 const SHIPS := ["THE WHALE", "THE NEEDLE", "THE SCISSORS", "THE BURNING ONE", "THE TOWER", "THE CROWN"]      # places among his ships, sim/fleet.gd checks
 const CUTS := ["THE CITY", "THE FALL", "THE THIRD SIDE", "THE GIANT", "THE LAST CUT"]      # places of the duel, sim/duel.gd PLACES
-const WHERE := ["THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE ROOFS", "THE LEDGE", "THE TRAIN", "THE TRAIN", "THE YARD", "THE WHEELS", "THE FURNACE", "THE GATE", "BACKSTAGE", "THE PUPPETS", "THE PAINTED SEA", "THE ROPES", "THE WINCH", "THE TRAPDOOR", "THE SILENCE", "THE KING"]
+const WHERE := ["THE BOXES", "THE BOXES", "THE BOXES", "THE BOXES", "THE BOXES", "THE BOXES", "THE BOXES", "BIG JAW", "THE SCENERY TRAIN", "THE SCENERY TRAIN", "UNDER THE STAGE", "THE WHEELS", "THE FURNACE", "THE GATE", "BACKSTAGE", "THE PUPPETS", "THE PAINTED SEA", "THE ROPES", "THE WINCH", "THE TRAPDOOR", "LADY POINT", "THE KING"]
 func _put(id: String, label: String, r: Rect2, o := {}) -> void: var d := {"id": id, "label": label, "r": r, "sub": "", "hero": false, "kind": "tag", "size": 40.0, "rope": 22.0}; d.merge(o, true); items.append(d)
 func _col(l: Array, y: float, w := 420.0, h := 74.0, gap := 18.0) -> void:
 	var x := size.x / 2 - w * u / 2; var top := items.size(); for q in l: _put(q[0], q[1], Rect2(x, y, w * u, h * u), q[2] if q.size() > 2 else {}); y += (h + gap) * u
@@ -344,7 +344,7 @@ func _draw() -> void:
 		"levels": head("WHO DO YOU RACE?")
 		"kings": head("WHICH KING?", 0.16)
 		"friend": head("TWO PLAYERS, ONE THREAD")
-		"settings": head("SETTINGS", 0.15)
+		"settings": head("SETTINGS", 0.15); text(raj, Vector2(s.x / 2, s.y * 0.985), "CROWD SOUNDS: GREGOR QUENDEL, CC BY 4.0", 17 * u, Color(0.80, 0.85, 0.88, 0.8))
 		"feel": head("HITS, ZOOM, BUTTONS", 0.15)
 		"arrange": head("PULL THEM WHERE YOU LIKE", 0.13); for k in m.hud.btn: var b = m.hud.btn[k]; draw_circle(b.c, b.r, Color(0.02, 0.05, 0.08, 0.7)); draw_arc(b.c, b.r, 0, TAU, 40, CY if moving == k else Color(1, 1, 1, 0.8), 4 * u, true); m.hud._icon_on(self, k, b.c, b.r * 0.5, W, u)
 		"keys": head("KEYS", 0.15)
@@ -368,7 +368,7 @@ const LIST := [["lash", "HIT, HIT, HIT", "three in a row while they land"], ["he
 const FORKING := {"grapple": ["grapple", "THREAD ON HIS HAND, HIT", ""], "steal": ["steal", "THREAD ON HIM AS HE RUSHES", ""], "parts": ["toss", "STAND ON HIS HAND AS IT RISES", "it throws you: up to the rings"], "guard": ["guard", "HIT AS THE RING CLOSES", ""]}
 const KINGS := {"heavy": "through a rope faster. A miss costs", "bounce": "from above: his crown, his hand", "grapple": "pulls you in, feet first", "guard": "sweep and swing: the hand falls flat", "trap": "his sweeping hand trips over it", "tie": "tie his hand to the floor: it stays", "steal": "THREAD on his hand as it sweeps", "toss": "it throws you up, to the rings and his crown", "break": "UNBOUND: right through the rope"}
 ## the second page (4.0): what he does with one of them, and the blows that came with it
-const WEAVE := [["flail", "HOLD THREAD NEAR A PUPPET", "whirl it: it hits everybody round you"], ["hurl", "LET THE THREAD GO", "it flies where you point: at another, at the king"], ["slam", "HIT WHILE YOU WHIRL", "over your shoulder onto the rest"], ["knee", "DASH WHILE YOU WHIRL", "it comes to your knee and goes up"], ["mate", "JUMP WHILE YOU WHIRL A WEAK ONE", "its string is yours: it hits when you hit"], ["draw", "DASH THROUGH THEM, HIT", "sews them up, then pulls them together"], ["drive", "RUN AT IT, HIT", "a flying kick, it flies too"], ["hammer", "FOUR HITS", "the last one throws them all up"],
+const WEAVE := [["flail", "HOLD THREAD NEAR A PUPPET", "whirl it: it hits everybody round you"], ["hurl", "LET THE THREAD GO", "it flies where you point: at another, at the king"], ["slam", "HIT WHILE YOU WHIRL", "over your shoulder onto the rest"], ["clash", "HIT WITH ANOTHER IN FRONT", "their heads together"], ["driver", "KNEE IT UP, JUMP, HIT", "down with it, its head first"], ["knee", "DASH WHILE YOU WHIRL", "it comes to your knee and goes up"], ["mate", "JUMP WHILE YOU WHIRL A WEAK ONE", "its string is yours: it hits when you hit"], ["draw", "DASH THROUGH THEM, HIT", "sews them up, then pulls them together"], ["drive", "RUN AT IT, HIT", "a flying kick, it flies too"], ["hammer", "FOUR HITS", "the last one throws them all up"],
 	["trip", "DOWN + HIT", "takes the legs away, also under a shield"], ["heel", "HIT, HIT IN THE AIR", "keeps it up there with you"], ["axe", "A THIRD HIT IN THE AIR", "drives it into the floor"], ["swingkick", "HIT ON THE THREAD, ONE AHEAD", "you swing on"], ["yoyo", "HOLD HIT, LET GO", "the reel goes out and comes back: two hits"], ["world", "UP + HOLD HIT", "round the world: both sides at once"], ["meteor", "DOWN + HOLD HIT IN THE AIR", "down like a stone, all around feel it"], ["break", "FIVE KNOTS, THEN HOLD HIT", "UNBOUND: right through the rope"]]
 var page := 0
 func _row(r: Rect2, lit: bool) -> void:
@@ -380,10 +380,11 @@ func _sheet(r: Rect2, c: Color) -> void:
 func _moves(s: Vector2) -> void:
 	var LIST_: Array = WEAVE if page == 1 and m.court else LIST
 	head("MOVES", 0.125); text(raj, Vector2(s.x / 2, s.y * 0.175), "CHANGE YOUR BLOWS. THE BAR UNDER YOUR KNOTS IS SAVED SPEED: IT MAKES A HEAVY ONE STRONGER", 23 * u, AM); var w := minf(s.x * 0.45, 600 * u)
+	var n_: int = maxi(8, ceili(LIST_.size() / 2.0)); var step := 69.0 * 8.0 / n_
 	for i in LIST_.size():
 		var q: Array = LIST_[i]; if m.court and page == 0: q = FORKING.get(q[0], q)
-		var x := s.x / 2 - w - 12 * u if i < 8 else s.x / 2 + 12 * u; var y := s.y * 0.205 + (i % 8) * 69 * u; var lit: bool = m.used.has(q[0]); _row(Rect2(x, y, w, 63 * u), lit)
-		text(bebas, Vector2(x + 22 * u, y + 28 * u), m.K.NAME.get(q[0], "TAKE IT APART" if q[0] != "toss" else "THE LIFT"), 31 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + 53 * u), KINGS.get(q[0], q[2]) if m.court and page == 0 else q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
+		var x := s.x / 2 - w - 12 * u if i < n_ else s.x / 2 + 12 * u; var y := s.y * 0.205 + (i % n_) * step * u; var lit: bool = m.used.has(q[0]); _row(Rect2(x, y, w, (step - 6) * u), lit); y -= (69 - step) * 0.4 * u
+		text(bebas, Vector2(x + 22 * u, y + 28 * u), m.K.NAME.get(q[0], "TAKE IT APART" if q[0] != "toss" else "THE LIFT"), 31 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + (53 if step > 66 else 49) * u), KINGS.get(q[0], q[2]) if m.court and page == 0 else q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
 ## what this fight was made of, counted from the rules. No mark, no advice: only what happened
 func _report(s: Vector2) -> void:
 	var o: Dictionary = m.tally.sum(); head("THIS FIGHT", 0.125); var N: Dictionary = m.K.NAME; var P: Dictionary = m.Boss.Parts.ALL

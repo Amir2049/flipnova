@@ -136,6 +136,7 @@ func _stud(c: Vector2, r: float, u: float, a := 1.0, col := GOLD, lit := 0.0) ->
 	to.draw_circle(c + Vector2(0, 3) * u, r, Color(0.05, 0.03, 0.06, 0.35 * a)); to.draw_circle(c, r, Color(PLUM.lerp(col, 0.35 * lit), 0.42 + 0.30 * a + 0.25 * lit)); to.draw_arc(c, r, 0, TAU, 48, Color(col, a), 4.5 * u, true); to.draw_arc(c, r - 7 * u, 0, TAU, 44, Color(col, 0.45 * a), 1.4 * u, true); to.draw_arc(c, r, PI * 1.1, PI * 1.6, 16, Color(PALE, a), 2 * u, true)
 ## his ten ropes on a small board: whole ones hang, cut ones are two ends. Behind the seventh hangs his crown, the last three are up there
 func cords(s: Vector2, u: float) -> void:
+	if h.m.w.strong and h.m.w.strong.q: strong(s, u); return
 	var L: Array = h.m.w.stays.list; put(_cords, [s, u], [L.map(func(q): return q.cut), h.m.boss.limbs.map(func(l): return l.cut), roundi(h.rope_k * 12), h.m.clock < 9.0, h.m.guide.far.get("s", null) != null and h.m.guide.far.s.i, Time.get_ticks_msec() / 160])
 func _strand(x: float, y: float, l: float, u: float, cut: bool, c: Color, pop: float) -> void:
 	if cut:
@@ -143,6 +144,14 @@ func _strand(x: float, y: float, l: float, u: float, cut: bool, c: Color, pop: f
 		if pop > 0: to.draw_arc(Vector2(x, y + l / 2), (8 + 22 * (1 - pop)) * u, 0, TAU, 24, Color(1, 0.93, 0.7, pop), 4 * u, true)
 		return
 	to.draw_line(Vector2(x, y), Vector2(x, y + l), Color("2A1420"), 9 * u); to.draw_line(Vector2(x, y), Vector2(x, y + l), c, 6 * u); for i in 4: var yy := y + (i + 0.35) * l / 4; to.draw_line(Vector2(x - 3 * u, yy + 3 * u), Vector2(x + 3 * u, yy - 3 * u), Color("7A4A14"), 1.7 * u, true)
+## one of the strong ones: his name, a string for every knot, and under it his balance. Full = he kneels, then the thread takes him
+var bal := 0.0
+func strong(s: Vector2, u: float) -> void:
+	var z = h.m.w.strong.q; var open: bool = z.st == "open"; bal = lerpf(bal, z.bal / 100.0 if not open else 1.0 - 0.0 * z.t, 0.25); var w := 300 * u; var x := s.x / 2 - w / 2; var t := Time.get_ticks_msec() * 0.001; board(Rect2(x - 22 * u, 12 * u, w + 44 * u, 62 * u), u)
+	for q in [[Vector2(1.5, 2) * u, Color("1C141C")], [Vector2.ZERO, PALE]]: ink(small, Vector2(s.x / 2 - 40 * u, 38 * u) + q[0], h.m.w.strong.NAME[z.kind], 27 * u, q[1])
+	for i in 3: _strand(x + w - (62 - i * 26) * u, 17 * u, 24 * u, u * 0.85, i >= z.knots, GOLD, 0.0)
+	var b := Rect2(x, 52 * u, w, 13 * u); to.draw_rect(b, Color("1C1230")); to.draw_rect(Rect2(b.position, Vector2(w * clampf(bal, 0, 1), b.size.y)), GOLD if not open else GOLD.lerp(Color.WHITE, 0.5 + 0.5 * sin(t * 14.0))); to.draw_rect(b, GOLD, false, 2 * u); for i in range(1, 4): to.draw_line(Vector2(x + w * i / 4.0, 52 * u), Vector2(x + w * i / 4.0, 65 * u), Color("1C1230", 0.6), 2 * u)
+	var say := "GRAB WITH THE THREAD" if open else "BREAK THE BALANCE"; for q in [[Vector2(1.5, 2) * u, Color("1C141C")], [Vector2.ZERO, GOLD if open else PALE]]: ink(small, Vector2(s.x / 2, 98 * u) + q[0], say, 24 * u, q[1])
 func _cords(s: Vector2, u: float) -> void:
 	var L: Array = h.m.w.stays.list; var step := 25 * u; var gap := 44 * u; var w := step * 8 + gap; var x := s.x / 2 - w / 2; var y := 24 * u; var l := 32 * u; var next = h.m.guide.far.get("s", null); board(Rect2(x - 20 * u, 12 * u, w + 40 * u, 56 * u), u)
 	for i in 7: var on: bool = next != null and next.i == i; var lift := (2.0 * sin(Time.get_ticks_msec() * 0.008) if on else 0.0) * u; _strand(x + i * step, y + lift, l, u * (1.25 if on else 1.0), L[i].cut, PALE if on else GOLD, h.rope_k if h.rope_i == i else 0.0)

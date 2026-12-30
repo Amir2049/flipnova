@@ -10,7 +10,7 @@ extends RefCounted
 const T := preload("res://sim/tune.gd"); const HALF := Vector2(0.55, 0.95); const HANG := 5.6
 const N := {"hp": 24.0, "walk": 3.6, "run": 8.5, "see": 15.0, "near": 5.0, "tell_cut": 0.72, "cut": 0.30, "cut_v": 23.0, "rest": 1.15, "met": 1.8, "tell_drop": 1.0, "lock": 0.6, "drop": 34.0, "lie": 1.7, "up": 6.0, "hurt": 0.38, "back": 7.0,
 	"fly": 24.0, "fly_up": 5.0, "at_him": 32.0, "far": 30.0, "fly_t": 1.5, "come": 1.0, "beat": 0.45, "bank": 12.0, "lift": 12.5, "fall": 26.0, "long": 11.0, "wide": 0.30, "slow": 1.7, "ring": 3.2, "high": 4.2, "stays": 6.0, "slowly": 2.3, "turn": 0.45, "tell_bash": 0.95, "bash": 0.24, "bash_v": 12.0, "open": 1.7, "dmg": 28.0, "stg": 30.0}
-const LIFE := {"sword": 24.0, "drop": 24.0, "hang": 20.0, "shield": 40.0, "hand": 10.0}; const LIVES := 1.7      # 4.0: there is more one can do to them, so they last longer
+const LIFE := {"sword": 24.0, "drop": 24.0, "hang": 20.0, "shield": 40.0, "hand": 10.0, "jaw": 999.0, "point": 999.0}; const LIVES := 1.7      # 4.0: there is more one can do to them, so they last longer
 ## what a thrown one takes when he meets something: a wall, one of his own, the floor. shock: who falls hard shakes those beside him
 const HIT := {"wall": 12.0, "each": 12.0, "land": 8.0, "shock": 1.9, "rope": 3.4}; const DOWN := 0.95; const ZONE := {"cut": 8.0, "bash": 3.6}
 const TELL := [1.35, 1.0, 0.80]; const REST := [1.5, 1.0, 0.75]      # CALM, FAIR, FIERCE
@@ -21,9 +21,10 @@ const WAY := [[-540.0, -522.6, -36.0, [["sword", -527.0]]], [-463.4, -446.6, -36
 const BEHIND := [[44.0, 65.4, 4.0, [["sword", 58.0], ["sword", 62.5]]], [66.0, 86.0, 0.0, [["hang", 76.0, 8.6]]], [234.0, 257.0, 4.0, [["shield", 246.0], ["sword", 251.0]]], [258.0, 263.0, 4.0, [["hand", 259.4]]]]
 const FIRST := [134.0, 160.0, 4.0, [["sword", 145.0], ["drop", 153.0]]]      # only for who goes straight to the king and has never met one
 class Puppet:
+	var half := HALF; var bal := 0.0; var knots := 0; var quick := false      # the strong ones (sim/strong.gd)
 	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false; var ring = null; var z := 0.0; var struck_t := 9.0; var jug := 0; var how := ""; var thrown := 0.0; var hurls := 0; var grabs := 0; var pull_a := Vector2.ZERO; var pull_b := Vector2.ZERO; var act := ""; var act_t := 9.0; var spin := 0.0; var turn_t := 0.0      # ring: on its string, to be caught. y: the floor under it; g: its place on the way
-	func rect() -> Rect2: return Rect2(p - HALF, HALF * 2)
-	func rope() -> Rect2: return Rect2(p.x - 0.3, p.y + HALF.y + 0.25, 0.6, 2.6)
+	func rect() -> Rect2: return Rect2(p - half, half * 2)
+	func rope() -> Rect2: return Rect2(p.x - 0.3, p.y + half.y + 0.25, 0.6, 2.6)
 	func up() -> bool: return st not in ["fly", "gone", "limp", "mate"]      # it still is one of them
 var w; var list: Array = []; var groups: Array = []; var beat := 0.0; var count := 0; var felled := 0; var row := 0; var row_t := 0.0; var on := true; var blocked := false; var left := []      # blocked: the last blow met a shield; left: rings of those who are gone [ring, s]
 func build(first := false) -> void:
@@ -47,7 +48,7 @@ func again(x: float) -> void:
 		if w.stays.fallen(g.q[0], g.q[1]): g.awake = true; g.done = true
 		elif g.q[1] > x: g.awake = false; g.done = false
 const STRIKES := ["tell", "cut", "fall", "bash"]
-func alive() -> Array: return list.filter(func(q): return q.up())
+func alive() -> Array: return list.filter(func(q): return q.up() and q.knots == 0)      # the small ones
 func busy() -> bool: return list.any(func(q): return q.st in STRIKES)
 func life(kind: String) -> float: return LIFE[kind] * (LIVES if w.has("weave") and kind in ["sword", "drop", "shield"] else 1.0)
 func put(kind: String, x: float, y: float, x0: float, x1: float, high := 0.0) -> Puppet:
@@ -58,13 +59,16 @@ func put(kind: String, x: float, y: float, x0: float, x1: float, high := 0.0) ->
 func targets() -> Array:
 	var out := []
 	for q in list:
-		if not q.up() or q.st in ["come", "cut", "snared"]: continue      # what rushes at him can be met, not cut
+		if not q.up() or q.st in ["come", "cut", "snared"]: continue
+		if q.knots > 0: if q.st not in ["flip", "hurl"]: out.append({"r": q.rect(), "what": q, "foe": true, "part": "body", "v": q.v})
+		if q.knots > 0: continue      # what rushes at him can be met, not cut
 		if w.me and w.me.p.y > q.p.y + 0.9 and q.st not in SLACK: out.append({"r": q.rope(), "what": q, "foe": true, "part": "rope", "v": q.v})      # who is over it reaches its string
 		out.append({"r": q.rect(), "what": q, "foe": true, "part": "body", "v": q.v})
 	return out
 const SLACK := ["air", "hurl", "down", "pulled"]      # who is thrown about has no string to cut
 func struck(q: Puppet, o: Dictionary, dir: Vector2, at: Vector2, part: String) -> void:
 	if not q.up() or q.st == "snared": return
+	if q.knots > 0: w.strong.struck(q, o, dir, at, part); return
 	q.struck_t = 0.0; var react: String = o.get("react", "")
 	blocked = q.kind == "shield" and part == "body" and q.st in ["wait", "tell", "bash"] and dir.x * q.face < 0.1 and dir.y > -0.7 and o.id not in ["orbit", "cyclone", "grapple", "bounce", "slam", "meteor", "draw", "flail"]
 	if blocked and react == "trip": q.st = "open"; q.t = 0.0; q.v = Vector2(-q.face * 2.0, 0); q.hp -= o.dmg; blocked = false; w.emit("pup_open", {"p": at, "d": dir}); return      # under it
@@ -122,6 +126,8 @@ func _king_ahead(q: Puppet, side: float, far: float):
 	return to
 ## he comes against something: is that the end of him?
 func _bump(q: Puppet, d: float, why: String) -> bool:
+	if q.knots > 0: if why == "each": return false
+	if q.knots > 0: w.emit("splat", {"p": q.p, "v": q.v, "why": why, "last": true}); w.strong.knot("thrown"); return true
 	q.hp -= d; q.hurt_t = 0.18; w.emit("splat", {"p": q.p, "v": q.v, "why": why, "last": q.hp <= 0}); if q.hp > 0: return false
 	_fell(q, why, q.p); w.emit("pup_break", {"k": q.kind, "p": q.p, "v": q.v * Vector2(-0.3 if why == "wall" else 0.6, 0.5)}); q.done = true; return true
 func _hurl(q: Puppet, dt: float, lo: float) -> void:
@@ -132,19 +138,19 @@ func _hurl(q: Puppet, dt: float, lo: float) -> void:
 	if q.to and q.to.rect().grow(0.5).has_point(q.p): var limb = q.to; _fell(q, "king", q.p); w.emit("bowl", {"p": q.p, "d": q.v.normalized(), "row": row, "k": q.kind}); w.foe.bowled(limb, q.p, q.v.normalized()); q.done = true; return
 	for z in list:
 		if z == q or not z.up() or z.st in ["come", "snared"] or q.hits.has(z) or not z.rect().grow(0.55).has_point(q.p): continue
-		q.hits[z] = true; w.emit("bowl", {"p": z.p, "d": q.v.normalized(), "row": row + 1, "small": true}); var o := {"id": "flail", "dmg": HIT.each + q.thrown * 0.5, "heavy": true, "stop": 0.0, "react": "launch" if q.how != "spike" else "pop"}; struck(z, o, Vector2(signf(q.v.x + 0.001), 0.2), z.p, "body"); if _bump(q, HIT.each + q.thrown * 0.6, "each"): return
-	if q.hits.has("off") and w.solid_at(q.p + Vector2(signf(q.v.x) * 0.6, 0.0)): q.v.x *= -0.3
-	elif absf(q.v.x) > 4.0 and w.solid_at(q.p + Vector2(signf(q.v.x) * 0.6, 0.0)):
+		q.hits[z] = true; w.emit("bowl", {"p": z.p, "d": q.v.normalized(), "row": row + 1, "small": true}); var o := {"id": "flail", "dmg": HIT.each + q.thrown * 0.5, "stg": 24.0, "heavy": true, "stop": 0.0, "react": "launch" if q.how != "spike" else "pop"}; struck(z, o, Vector2(signf(q.v.x + 0.001), 0.2), z.p, "body"); if _bump(q, HIT.each + q.thrown * 0.6, "each"): return
+	if q.hits.has("off") and w.solid_at(q.p + Vector2(signf(q.v.x) * (q.half.x + 0.05), 0.0)): q.v.x *= -0.3
+	elif absf(q.v.x) > 4.0 and w.solid_at(q.p + Vector2(signf(q.v.x) * (q.half.x + 0.05), 0.0)):
 		if _bump(q, HIT.wall + q.thrown, "wall"): return
 		q.st = "air"; q.v = Vector2(-signf(q.v.x) * 3.0, 6.0); q.t = 0.0; q.thrown = 0.0; return
 	if q.p.y < lo - 14.0: _fell(q, "edge", q.p); q.done = true; return
 	if q.p.y > lo or q.v.y > 0: return
-	var fl: float = w.floor_under(q.p.x, q.p.y - HALF.y + 0.9)
+	var fl: float = w.floor_under(q.p.x, q.p.y - q.half.y + 0.9)
 	if fl < q.y - 0.6 and not q.hits.has("off"): q.hits["off"] = true; w.emit("ring_out", {"p": q.p}); q.v = Vector2(q.v.x * 0.6, minf(q.v.y, -6.0))
 	if q.hits.has("off"): return
 	q.p.y = lo; var hard: bool = q.how == "spike"; w.emit("floored", {"p": Vector2(q.p.x, q.y), "hard": hard, "v": q.v})
 	if hard:
-		for z in list: if z != q and z.up() and z.st not in ["come", "snared", "hurl"] and absf(z.p.x - q.p.x) < HIT.shock and absf(z.p.y - q.p.y) < 1.2: struck(z, {"id": "flail", "dmg": 8.0, "heavy": false, "stop": 0.0, "react": "pop"}, Vector2(signf(z.p.x - q.p.x + 0.001), 1), z.p, "body")
+		for z in list: if z != q and z.up() and z.st not in ["come", "snared", "hurl"] and absf(z.p.x - q.p.x) < HIT.shock and absf(z.p.y - q.p.y) < 1.2: struck(z, {"id": "flail", "dmg": 8.0, "stg": 6.0, "heavy": false, "stop": 0.0, "react": "pop"}, Vector2(signf(z.p.x - q.p.x + 0.001), 1), z.p, "body")
 	if _bump(q, HIT.land + q.thrown, "floor"): return
 	q.thrown = 0.0; q.t = 0.0; q.jug = 0
 	if hard: q.st = "air"; q.v = Vector2(signf(q.v.x) * 2.0, 9.5)      # he bounces: there is time for one more
@@ -153,6 +159,9 @@ func _throw(q: Puppet, dir: Vector2, at: Vector2) -> void:
 	_fell(q, "blow", at); q.st = "fly"; q.t = 0.0; var side := signf(dir.x) if absf(dir.x) > 0.2 else signf(q.p.x - w.me.p.x + 0.01); q.v = Vector2(side * N.fly, N.fly_up); q.to = null
 	var b = w.foe; if b == null or not b.on or not b.has_method("bowled"): return
 	var best := float(N.far); for l in b.alive(): if l.out: var d: float = l.p.distance_to(q.p) - 6.0 * float((l.p.x - q.p.x) * side > 0); if d < best: best = d; q.to = l
+func _run_down(z: Puppet, q: Puppet) -> void:
+	if z.knots > 0: w.strong.struck(z, {"id": "flail", "dmg": 14.0, "stg": 20.0, "heavy": true, "stop": 0.0}, q.v.normalized(), q.p, "body")
+	else: _throw(z, q.v.normalized(), z.p)
 func _fell(q: Puppet, why: String, at: Vector2) -> void:
 	w.director.done(q); if q.ring: left.append([q.ring, float(N.stays)]); q.ring.v = Vector2.ZERO; q.ring = null; w.emit("ring_stays", {"p": q.p})
 	q.st = "gone"; felled += 1; row = row + 1 if row_t > 0 else 1; row_t = 2.5; q.t = 0.0; q.to = null; if w.me: w.me.save_up(N.bank, "puppet")
@@ -188,6 +197,8 @@ func _rest(dt: float, pl) -> void:
 	for i in range(left.size() - 1, -1, -1):
 		left[i][1] -= dt; if left[i][1] <= 0 and pl.a != left[i][0]: left[i][0].on = false; w.emit("string_gone", {"p": left[i][0].p}); left.remove_at(i)
 	for q in list:
+		if q.knots > 0: if q.st != "snared": w.strong.one(dt, pl)
+		if q.knots > 0 or q.done: continue
 		_one(q, dt, pl); if q.st not in STRIKES and w.director.has(q): w.director.done(q)
 	list = list.filter(func(q): return not q.done)
 func _one(q: Puppet, dt: float, pl) -> void:
@@ -248,7 +259,7 @@ func _one(q: Puppet, dt: float, pl) -> void:
 			if q.to: q.v = (q.to.p - q.p).normalized() * N.at_him
 			else: q.v.y -= T.GRAV * 0.8 * dt
 			q.p += q.v * dt; if q.to and q.to.rect().grow(0.5).has_point(q.p): w.emit("bowl", {"p": q.p, "d": q.v.normalized(), "row": row, "k": q.kind}); w.foe.bowled(q.to, q.p, q.v.normalized()); q.done = true; return
-			for z in list: if z != q and z.up() and z.st != "come" and not q.hits.has(z) and z.rect().grow(0.5).has_point(q.p): q.hits[z] = true; w.emit("bowl", {"p": z.p, "d": q.v.normalized(), "row": row + 1, "small": true}); _throw(z, q.v.normalized(), z.p)
+			for z in list: if z != q and z.up() and z.st != "come" and not q.hits.has(z) and z.rect().grow(0.5).has_point(q.p): q.hits[z] = true; w.emit("bowl", {"p": z.p, "d": q.v.normalized(), "row": row + 1, "small": true}); _run_down(z, q)
 			if q.to == null and (w.solid_at(q.p + Vector2(signf(q.v.x) * 0.4, -0.5)) or q.t > N.fly_t): w.emit("pup_break", {"k": q.kind, "p": q.p, "v": q.v}); q.done = true
 		"limp":
 			q.v.y -= T.GRAV * dt; q.p += q.v * dt; if q.p.y <= lo + 0.01 or q.t > 1.5: q.p.y = maxf(q.p.y, lo); w.emit("pup_break", {"k": q.kind, "p": q.p, "v": q.v * Vector2(1, -0.3)}); q.done = true
@@ -272,4 +283,4 @@ func drop_all() -> void:
 ## what a blade can meet: [s until it is there, where] (the gold star)
 func coming(pl) -> Array:
 	for q in list: if q.st == "cut" or q.st == "tell" and q.kind == "sword" and q.t > tell_of(q) - 0.16: var d: float = pl.p.x - q.p.x; if d * q.face > 0 and absf(pl.p.y - q.p.y) < 1.6: return [maxf(0.0, (absf(d) - 1.15 - T.HX) / N.cut_v) + (maxf(0.0, tell_of(q) - q.t) if q.st == "tell" else 0.0), q.p + Vector2(q.face * 1.2, 0.2)]
-	return [INF, Vector2.ZERO]
+	return w.strong.coming(pl) if w.strong else [INF, Vector2.ZERO]

@@ -141,7 +141,7 @@ func _apply(pl, dt: float, time: float, v: Vector2) -> void:
 	for q in [[n, M.AT.L, zn, stretch_l], [f, M.AT.M, -zn, 1.0]]: skel.set_bone_pose_rotation(b["leg%d" % q[0]], _leg(q[1], q[2])); skel.set_bone_pose_rotation(b["shin%d" % q[0]], _q(Vector3.BACK, -cur[q[1] + 2])); skel.set_bone_pose_scale(b["shin%d" % q[0]], Vector3(1, q[3], 1)); skel.set_bone_pose_rotation(b["foot%d" % q[0]], _q(Vector3.BACK, cur[q[1] + 3])); var hs: float = 1.0 + (q[3] - 1.0) * 1.1; skel.set_bone_pose_scale(b["foot%d" % q[0]], Vector3(hs, hs / q[3], hs))
 	# he stands on his lower foot, whatever the pose is, and a foot that stands is flat
 	var hip := Vector3(cur[0], 0.84 + cur[1] + foot_y, 0); skel.set_bone_pose_position(b.hips, hip)
-	if pl.ground and not pl.id in ["meteor"] or pl.ground and pl.hit_t < 0:
+	if pl.ground and not pl.id in ["meteor", "driver"] or pl.ground and pl.hit_t < 0:
 		var y0 := skel.get_bone_global_pose(b.foot0).origin.y; var y1 := skel.get_bone_global_pose(b.foot1).origin.y; var lo := minf(y0, y1); foot_y = lerpf(foot_y, foot_y + 0.088 - lo + maxf(0.0, cur[1]), 1 - exp(-45 * dt)); hip.y = 0.84 + cur[1] + foot_y; skel.set_bone_pose_position(b.hips, hip)
 		for i in 2: var k := 1.0 - clampf(((y1 if i == 1 else y0) - lo) / 0.22, 0, 1); if k > 0: var sh := skel.get_bone_global_pose(b["shin%d" % i]).basis.orthonormalized(); var id: int = b["foot%d" % i]; var flat := Basis(Vector3.UP, _heading(sh)); skel.set_bone_pose_rotation(id, skel.get_bone_pose_rotation(id).slerp(Quaternion(sh.inverse() * flat), k))
 	else: foot_y = lerpf(foot_y, 0.0, 1 - exp(-16 * dt))

@@ -27,6 +27,7 @@ func _edge(i: Dictionary) -> Dictionary:
 	last = i; return i
 func _run(i: Dictionary) -> void:
 	var p: Vector2 = pl.p; var s = w.stays.next(p.x); if s and pl.lift_t <= 0 and s.x - p.x < 2.2 and s.x - p.x > -1.0 and p.y > s.y0 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)      # his rope: cut it
+	if _strong(i): i.jump = i.jump or hop > 0; return
 	i.x = 1.0; if _meet(i, 9.0): i.jump = i.jump or hop > 0; return
 	if w.j and _way(i, p): return
 	if w.stage and w.stage.on and p.x > w.Stage.X0 and p.x < w.Stage.X0 + 308.0 and _behind(i, p, p.x - w.Stage.X0): i.jump = i.jump or hop > 0; return
@@ -124,6 +125,48 @@ func _meet(i: Dictionary, far: float) -> bool:
 		return true
 	if absf(d) > 2.3: i.x = signf(d)
 	if absf(d) < 2.9 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)
+	return true
+## 13.0: a strong one. Out of what comes, in when he rests, and when he kneels: up with him on the thread
+var slack := 0.0; var s_t := 0.0; var s_key := ""; var spun := 0
+func _strong(i: Dictionary) -> bool:
+	var s = w.strong; if s == null or s.q == null: return false
+	var p: Vector2 = pl.p; var z = s.q; var wv = pl.wv; var d: float = z.p.x - p.x; var key := "%s%s%d" % [z.st, s.move, s.more]; s_t = s_t + T.DT if key == s_key else 0.0; s_key = key; var knows: bool = s_t > react; i.x = 0.0
+	if wv.q:
+		i.x = signf(d) if wv.q != z else (1.0 if s.at.x1 - p.x < p.x - s.at.x0 else -1.0)
+		if wv.q == z:
+			i.thread = wv.t < 1.0; if spun % 3 == 1 and wv.t > 0.5: i.hit = not last.get("hit", false)
+		else:
+			i.thread = wv.t < 0.9 and not (z.st in ["tell", "live"] and knows); if absf(d) < 4.5 and z.st in ["rest", "dazed"] and wv.t > 0.4: i.hit = not last.get("hit", false)
+		return true
+	for v in s.waves: if (p.x - v.x) * v.d > 0 and absf(p.x - v.x) < 3.4 and pl.ground: hop = 0.25
+	for v in s.pins: if not v.ours and (p.x - v.p.x) * v.v.x > 0 and absf(p.x - v.p.x) < 3.6 and pl.ground: hop = 0.3
+	if z.st == "open":
+		if absf(d) > 3.4: i.x = signf(d); return true
+		if pl.prey == z and not last.get("thread", false): i.thread = true; spun += 1
+		elif pl.ground: i.x = signf(d) * 0.4; i.thread = last.get("thread", false) and pl.tbuf > 0
+		return true
+	if z.st in ["tell", "live"] and not knows: return true
+	if z.st in ["tell", "live"]:
+		var need: float = s._need(); var left: float = need - z.t if z.st == "tell" else 0.0
+		match s.move:
+			"smash":
+				var hx: float = z.p.x + z.face * 2.9; if z.st == "tell" and absf(p.x - hx) < 2.6: i.x = (signf(p.x - z.p.x) if p.x > s.at.x0 + 2.5 and p.x < s.at.x1 - 2.5 else -signf(p.x - z.p.x))
+				if (z.st == "live" or left < slack) and pl.ground: hop = 0.3
+			"swat": if d * z.face < 0 and absf(d) < 4.9: i.hit = left < 0.07 + slack and pl.alone > K.FRESH and not last.get("hit", false)
+			"ram": if d * z.face < 0 and z.st == "live" and absf(d) < 3.4 + slack * 17.0 and pl.dash_ok and pl.dash_cd <= 0: i.x = signf(d); i.dash = not last.get("dash", false)
+			"twirl" when slack > 0.0: if d * z.face < 0 and pl.ground and left + maxf(0.0, absf(d) - 1.4) / s.N.twirl < 0.17 + slack: hop = 0.34      # who is slow jumps over her, and jumps early
+			"twirl": if d * z.face < 0 and absf(d) < (3.0 + slack * 12.5 if z.st == "live" else 2.0) and (z.st == "live" or left < 0.05 + slack): i.hit = pl.alone > K.FRESH and not last.get("hit", false); if pl.alone <= K.FRESH and pl.ground and absf(d) < 2.6: hop = 0.3
+			"leap": if absf(p.x - s.to_x) < 1.9: i.x = -1.0 if p.x < s.to_x and p.x > s.at.x0 + 2 or p.x > s.at.x1 - 2 else 1.0
+		return true
+	var man = null; for y in s._men(): if y.st != "come" and absf(y.p.x - p.x) < 9.0 and (man == null or absf(y.p.x - p.x) < absf(man.p.x - p.x)): man = y
+	if man:      # one of his men: the best thing to throw at him
+		if man.st in ["tell", "cut"]: i.hit = man.st == "cut" and (p.x - man.p.x) * man.face > 0 and absf(man.p.x - p.x) < 3.4 and pl.alone > K.FRESH and not last.get("hit", false)
+		elif absf(man.p.x - p.x) > 3.4: i.x = signf(man.p.x - p.x)
+		elif pl.prey and pl.prey != z and z.st not in ["tell", "live"] and pl.tbuf <= 0 and not last.get("thread", false): i.thread = true
+		if man.st in ["tell", "cut"] or i.thread or absf(man.p.x - p.x) > 3.4: return true
+	var soft: bool = z.st in ["rest", "dazed"]; var near: float = z.half.x + (1.9 if soft else 4.2); if absf(d) > near: i.x = signf(d)
+	elif not soft and absf(d) < near - 1.2: i.x = -signf(d) * 0.7
+	if soft and absf(d) < z.half.x + 2.4 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)
 	return true
 ## behind the stage. rings = the high way (what moves carries him), else the low one
 func _step_up(i: Dictionary, p: Vector2, to: float) -> void:

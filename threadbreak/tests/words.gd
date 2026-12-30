@@ -11,6 +11,6 @@ func _init() -> void:
 	h.pop(Vector3(20, 3, 1), "PARRY", gold, 44); ok(h.pops.size() == 2, "far apart both may stand")
 	h.took(Vector2(0, 3), 1.0, 24.0, gold); ok(h.pops.size() == 3, "numbers are not words")
 	var V := preload("res://view/moves.gd"); var H := preload("res://view/hero.gd"); var M := preload("res://main.gd"); var A_ = preload("res://sim/attacks.gd")
-	for k in preload("res://sim/attacks.gd").A: ok(V.BLOWS.has(k) and M.CUT.has(k) and A_.NAME.has(k) and (H.DART.has(k) or k in H.FEET or k in H.REEL or k in ["draw", "slam", "hurl"]), "%s has its own acting, something it strikes with, a sound and a name" % k)
+	for k in preload("res://sim/attacks.gd").A: ok(V.BLOWS.has(k) and M.CUT.has(k) and A_.NAME.has(k) and (H.DART.has(k) or k in H.FEET or k in H.REEL or k in ["draw", "slam", "hurl", "clash", "driver"]), "%s has its own acting, something it strikes with, a sound and a name" % k)
 	for k in V.BLOWS: var c: Array = V.clip(k); ok(c[0][0] <= 1.0 and c[-1][0] == 3.0, "%s winds up, lands and comes back" % k)
 	h.free(); print("words: %d of %d passed" % [all - bad, all]); quit(1 if bad else 0)

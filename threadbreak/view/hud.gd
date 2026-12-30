@@ -237,7 +237,7 @@ func _goal(s: Vector2, u: float) -> void:
 	if m.heaven: skin.goal(s, u * (1.2 if touch else 1.0)); _storm(s, u)
 	elif not m.boss.on: skin.cords(s, u * (1.3 if touch else 1.0))
 	if not g.far.is_empty() and not m.pl.dead:
-		var q := on_screen(Vector3(g.far.at.x, g.far.at.y, 0)); if q.x > s.x - 24 * u or q.x < 24 * u: skin.arrow(s, u, 1.0 if q.x > s.x / 2 else -1.0, absf(g.far.m))
+		var q := on_screen(Vector3(g.far.at.x, g.far.at.y, 0)); if (q.x > s.x - 24 * u or q.x < 24 * u) and not (m.w.strong and m.w.strong.q): skin.arrow(s, u, 1.0 if q.x > s.x / 2 else -1.0, absf(g.far.m))
 	if not g.sign.is_empty(): sign_was = g.sign
 	sign_k = move_toward(sign_k, 1.0 if not g.sign.is_empty() else 0.0, 0.14); if sign_k <= 0.01 or sign_was.is_empty(): return
 	var at := on_screen(Vector3(sign_was.at.x, sign_was.at.y, 0)); skin.sign(s, u * (1.18 if touch else 1.0), at, sign_was.k, sign_was.say, sign_k, sign_was.get("go", false))
@@ -321,7 +321,8 @@ func _knotted(s: Vector2, u: float, k: float) -> void:
 ## what a button does at this moment, when it is not what it always does (the same four buttons, 4.0)
 func now_does(k: String) -> String:
 	var wv = m.pl.wv; if not wv.on() or m.kind == "race": return ""
-	if wv.q: return {"thread": "THROW", "hit": "SLAM", "dash": "REEL IN", "jump": "TAKE IT" if wv.mate == null and wv.q.kind in ["sword", "drop"] and wv.q.hp <= float(m.w.puppets.life(wv.q.kind)) * wv.W.weak else "TOSS"}[k]
+	if wv.q == null and m.pl.wv.driver(): return {"hit": "DRIVE"}.get(k, "")
+	if wv.q: return {"thread": "THROW", "hit": "CLASH" if wv._in_front(wv.way) else "SLAM", "dash": "REEL IN", "jump": "TAKE IT" if wv.mate == null and wv.q.kind in ["sword", "drop"] and wv.q.hp <= float(m.w.puppets.life(wv.q.kind)) * wv.W.weak else "TOSS"}[k]
 	if k == "hit" and wv.ripe(): return "PULL"
 	if k == "thread" and m.pl.prey and m.pl.a == null: return "CATCH"
 	return ""

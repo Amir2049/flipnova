@@ -4,9 +4,9 @@ extends Node
 var bank := {}; var pool := []; var at := 0; var loops := {}; var last := {}; var muted := false; var vol := 1.0; var far := 0.0; var air := 1.0; var base := 0.0; var when := {}; var who := {}      # how loud the things that happen are, and the place
 var duck := 0.0; var still := 0.0; var line := []; var own := {}; var born := {}
 ## The whole mix (measured with tools/loud.sh): nothing over -1 dBTP, about -18 LUFS while something happens. The web page plays samples without effects, so the trim has to do most of it.
-const TRIM := -6.5; const VOICES := 26; const LOOPS := ["gale", "hum", "place", "storm"]
+const TRIM := -4.0; const VOICES := 26; const LOOPS := ["gale", "hum", "place", "storm", "house"]
 func _ready() -> void:
-	AudioServer.set_bus_volume_db(0, TRIM); var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -1.5; AudioServer.add_bus_effect(0, lim)
+	var amp := AudioEffectAmplify.new(); amp.volume_db = TRIM; AudioServer.add_bus_effect(0, amp); var lim := AudioEffectHardLimiter.new(); lim.ceiling_db = -1.5; AudioServer.add_bus_effect(0, lim)
 	for f in ResourceLoader.list_directory("res://audio"):
 		if not f.ends_with(".ogg"): continue
 		var k: String = f.get_basename(); if k in LOOPS: continue
@@ -38,4 +38,5 @@ func tick(real: float) -> void:
 	for i in range(line.size() - 1, -1, -1): line[i][0] -= real; if line[i][0] <= 0.0: var q: Array = line[i]; line.remove_at(i); play(q[1], q[2], q[3])
 func level(k: String, v: float, dt: float, pitch := 1.0) -> void: var p: AudioStreamPlayer = loops[k]; var low := 0.03 if still > 0.0 else 0.30 if duck > 0.0 else 1.0; var to := linear_to_db(maxf(0.0008, v * air * low if not muted else 0.0)); p.volume_db = lerpf(p.volume_db, to, 1 - exp(-(9.0 if to > p.volume_db else 26.0) * dt)); p.pitch_scale = pitch
 ## the page or the app is no longer in front: silence
+func trim(db: float) -> void: AudioServer.get_bus_effect(0, 0).volume_db = db      # before the limiter, so that it has little to do
 func hush(on: bool) -> void: AudioServer.set_bus_mute(0, on)

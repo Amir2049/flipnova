@@ -2,7 +2,7 @@ extends Node3D
 # CINEMATIC PAINTED ACTION, what moves in it: lines of speed, the drawn star of a hard blow, a brush stroke behind the blade. Made by view/art.gd for that look alone. Reads what happens (event), never the other way round.
 # A star at most every 0.4 s (nothing here may flash three times a second); FLASHES OFF takes the stars away, STREAKS OFF the lines and strokes.
 const Kit := preload("res://view/kit.gd"); const BRUSH := preload("res://shaders/cine_brush.gdshader")
-const HARD := {"boss_hit": 0, "pup_hit": 0, "guard": 1, "parry": 1, "steal": 1, "crash": 1, "clap": 1, "cut_rope": 1, "bowl": 1, "cart": 1, "break": 1, "smash": 1}; const STAR := 0.13; const REST := 0.40; const N := 3
+const HARD := {"clash_": 1, "drive_in": 1, "knot_off": 1, "boss_hit": 0, "pup_hit": 0, "guard": 1, "parry": 1, "steal": 1, "crash": 1, "clap": 1, "cut_rope": 1, "bowl": 1, "cart": 1, "break": 1, "smash": 1}; const STAR := 0.13; const REST := 0.40; const N := 3
 var m; var sheet: ShaderMaterial; var cam: Camera3D; var star := 0.0; var rest := 0.0; var where := Vector2.ZERO; var speed := 0.0; var clock := 0.0; var strokes := []; var next := 0
 func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -> void:
 	m = main; sheet = s; cam = c
@@ -15,7 +15,7 @@ func _bow() -> ArrayMesh:
 	for i in 20: for k in [0, 1, 2, 1, 3, 2]: st.add_index(i * 2 + k)
 	return st.commit()
 func event(e: Dictionary) -> void:
-	if e.type == "swing" and m.prefs.streaks: _stroke(e); return
+	if e.type == "swing" and m.smears(): _stroke(e); return
 	if not HARD.has(e.type) or rest > 0 or not m.prefs.flash or HARD[e.type] == 0 and not (e.get("heavy", false) or e.get("last", false)): return
 	star = STAR; rest = REST; where = e.get("p", m.pl.p); sheet.set_shader_parameter("seed", randf() * 60.0)
 func _stroke(e: Dictionary) -> void:
@@ -24,7 +24,7 @@ func _stroke(e: Dictionary) -> void:
 	s.n.rotation.z = e.d.angle(); s.n.scale = Vector3(1.0, -1.0 if left else 1.0, 1.0) * float(o.reach) * 0.98; s.b.set_shader_parameter("seed", randf()); s.b.set_shader_parameter("tint", Color("FFC65A") if e.id in ["counter", "heavy"] else Color("BFEFF5"))
 func _process(dt: float) -> void:
 	var still: bool = m.paused; if still: return
-	clock += dt; rest = maxf(0.0, rest - dt); star = maxf(0.0, star - dt); var pl = m.pl; var v: Vector2 = pl.v; var fast: float = smoothstep(17.0, 30.0, v.length()) if m.prefs.streaks and m.mode == "play" else 0.0; speed = move_toward(speed, fast, dt * (6.0 if fast > speed else 3.5))
+	clock += dt; rest = maxf(0.0, rest - dt); star = maxf(0.0, star - dt); var pl = m.pl; var v: Vector2 = pl.v; var fast: float = smoothstep(17.0, 30.0, v.length()) if m.smears() and m.mode == "play" else 0.0; speed = move_toward(speed, fast, dt * (6.0 if fast > speed else 3.5))
 	var at := Vector3(pl.p.x, pl.p.y, 0); if cam.is_position_behind(at): return
 	var box := get_viewport().get_visible_rect().size; sheet.set_shader_parameter("me", cam.unproject_position(at) / box); sheet.set_shader_parameter("me_far", cam.position.z); sheet.set_shader_parameter("speed", speed * (0.4 if m.heaven else 1.0)); sheet.set_shader_parameter("at", clock); sheet.set_shader_parameter("hit", star / STAR)
 	if v.length() > 6.0: sheet.set_shader_parameter("run", Vector2(v.x, -v.y).normalized())

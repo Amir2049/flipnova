@@ -13,10 +13,12 @@ static func dress(m: ShaderMaterial, grain: Texture2D) -> void:
 var ropes = null; var climb = null
 var place; var w; var kit := {}; var bag := {}; var mat: ShaderMaterial; var town: ShaderMaterial; var air: ShaderMaterial; var beam: ShaderMaterial; var rng := RandomNumberGenerator.new(); var puffs := {}; var beams := {}; var spin := []; var sway := []; var fx = null
 func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -> void:
-	super(main, s, c, grain, ink); place = main.place; w = main.w; rng.seed = 77; mat = paint(grain); town = paint(grain); town.shader = TOWN; air = ShaderMaterial.new(); air.shader = AIR; air.set_shader_parameter("grain", grain); air.set_shader_parameter("smoke", Color("7F93A0")); air.set_shader_parameter("warm", Color("FFE6B8")); air.set_shader_parameter("steam", Color("F2F4EC")); air.render_priority = -40
+	super(main, s, c, grain, ink); place = main.place; w = main.w; rng.seed = 77; mat = paint(grain); town = paint(grain); town.shader = TOWN; var tp := PAL.duplicate(); if main.w.j: tp[6] = "E49CDC"; tp[13] = "7C9CE8"; tp[3] = "6C4CB0"; town.set_shader_parameter("pal", PackedColorArray(tp.map(func(q): return Color(q))));      # gold is for what is near: in the violet distance it would be brown
+	air = ShaderMaterial.new(); air.shader = AIR; air.set_shader_parameter("grain", grain); air.set_shader_parameter("smoke", Color("7F93A0")); air.set_shader_parameter("warm", Color("FFE6B8")); air.set_shader_parameter("steam", Color("F2F4EC")); air.render_priority = -40
 	beam = ShaderMaterial.new(); beam.shader = BEAM; beam.set_shader_parameter("grain", grain); beam.set_shader_parameter("tint", Color("FFD99A")); beam.render_priority = -39
 	var src := MODEL.instantiate(); for n in src.find_children("*", "MeshInstance3D", true, false): kit[String(n.name)] = n.mesh
-	src.free(); if not w.j and not w.sky: return
+	src.free(); if w.j: var in_ := load("res://models/theatre.glb").instantiate() as Node; for n in in_.find_children("*", "MeshInstance3D", true, false): kit[String(n.name)] = n.mesh
+	if not w.j and not w.sky: return
 	if w.j: _built()
 	_lines(); if not w.stays.list.is_empty(): ropes = Stays.new(); add_child(ropes); ropes.setup(main, self)
 	sheet.set_shader_parameter("strokes", STROKES); word = Label3D.new(); word.font = load("res://fonts/sancreek-latin-400-normal.woff2"); word.font_size = 150; word.pixel_size = 0.022; word.outline_size = 44; word.modulate = Color("FFE2A0"); word.outline_modulate = Color("7A1420"); word.no_depth_test = true; word.render_priority = 6; word.outline_render_priority = 5; word.visible = false; add_child(word)
@@ -53,9 +55,13 @@ func _lines() -> void:
 		var p = m.pups; for n in p.find_children("*", "MeshInstance3D", true, false): if _made(n): _swap(n, closed(n.mesh))
 		for k in p.mesh: p.mesh[k] = closed(p.mesh[k])
 		for k in p.mats: if p.mats[k] is ShaderMaterial: p.mats[k].next_pass = line2
+	if m.strong:
+		var p = m.strong; for n in p.find_children("*", "MeshInstance3D", true, false): if _made(n) and n.mesh.surface_get_material(0).resource_name != "kit": _swap(n, closed(n.mesh))
 ## the light of the place (view/light.gd). He has a lamp of his own only where it is dark; the king's lamp stands on his chest and goes where he goes
+var house: bool:
+	get: return w != null and w.j != null
 var opened := 0.0; var light = null; var sky: ShaderMaterial
-func shine(sky_m: ShaderMaterial) -> void: sky = sky_m; light = Light.new(); light.setup(place, sky_m); _light(9.0)
+func shine(sky_m: ShaderMaterial) -> void: sky = sky_m; sky.set_shader_parameter("house", 1.0 if house else 0.0); sheet.set_shader_parameter("dab", 0.0 if house else 1.0); light = Light.new(); light.setup(place, sky_m); _light(9.0)
 func _light(dt: float) -> void:
 	if w.sky: var h: Vector2 = m.pl.p; light.tick(dt, m.pl.p.x if m.mode != "title" else 8.0, 0, false, Vector4(0, 0, 9, 0), Vector4(h.x, h.y + 0.4, 5.0, 0.35)); return
 	var b = m.boss; var cut := 0; var won := false; var x: float = cam.position.x; var at := Vector4(w.ARENA.get_center().x, w.ARENA.position.y + 11.0, 11.5, 1.0)
@@ -105,7 +111,7 @@ func _great(e: Dictionary) -> void:
 func _seen(p: Vector2) -> Vector2: var at := Vector3(p.x, p.y, 0); return Vector2(0.5, 0.5) if cam.is_position_behind(at) else cam.unproject_position(at) / get_viewport().get_visible_rect().size
 func _moment(dt: float) -> void:
 	var to_: Vector3 = m.weaver.position + Vector3(0, 0.1, -1.3); halo.position = to_; if m.w.sky and m.w.sky.duel: halo.material_override.set_shader_parameter("amount", 0.0 if m.w.sky.deep.on else 0.35 if m.w.sky.at == 4 and not m.w.sky.over else 0.6)
-	halo.visible = m.weaver.visible and not m.pl.dead
+	halo.visible = m.weaver.visible and not m.pl.dead and not house      # 13.0: no pale dab behind him on the king's way, the owner sees fog when he swings
 	m.art.sheet.visible = not lean or plate > 0.0 or star > 0.0 or speed > 0.02
 	plate_rest = maxf(0.0, plate_rest - dt); if plate > 0.0: plate = maxf(0.0, plate - dt / (0.34 if plate < 0.92 else 1.6)); sheet.set_shader_parameter("plate", plate); sheet.set_shader_parameter("blow", _seen(where))
 	word_t += dt; word.visible = word_t < 0.7; if word.visible: var k := minf(1.0, word_t / 0.10); word.scale = Vector3.ONE * (1.0 + 0.9 * (1.0 - k) + 0.05 * sin(word_t * 40.0) * exp(-word_t * 7.0)); var a := smoothstep(0.7, 0.5, word_t); word.modulate.a = a; word.outline_modulate.a = a
@@ -172,47 +178,50 @@ static func clear_boxes(place) -> void:
 			if o in place.road.old or x < -215 and o in [place.road.rust, place.road.dark] or x < 100 and o == place.skin.pipe: _off(n)
 	for n in place.road.far.get_children(): _off(n)
 	var gone: Array = place.old + [place.iron, place.dull, place.far, place.soot, place.brass, place.win, place.win2, place.ember]; for n in place.get_children() + place.road.gone_n.get_children() + place.road.next_n.get_children(): if n is MeshInstance3D and n.has_meta("x") and n.material_override in gone: _off(n)
-# ------------------------------------------------------------------ the roofs
-const STREET := [0, 2, 5, 1, 7, 3, 6, 4, 2, 0, 7, 5, 3, 1, 6, 2, 4, 0, 5, 7]
-const LOW := ["chimney", "skylight", "tub", "skylight", "vent"]      # until 5.0 every roof was full of things: the owner could not see the game for them
-func _wide(name_: String) -> float: return kit[name_].get_aabb().size.x
-func _row(x: float, x1: float, z: float, y: float, dy: float, gap: float, start: int) -> void:
-	var i := start
+# ------------------------------------------------------------------ 13.0: from the first step to the king it is all inside: the house with its boxes, the flies, the stage that moves, what turns under it
+const SETS := ["setree", "sehouse", "secastle", "setree", "sehouse"]; const SEATS := [-3.0, 3.0]
+## one floor of boxes, with who sits there
+func _boxes(x: float, y: float, z: float, k: float, some := 0.7) -> void:
+	put("tier", Vector3(x, y, z), k); for sx in SEATS: if rng.randf() < some: guests(Vector3(x + sx * k, y + 0.3 * k, z - 0.7 * k), 3.6 * k, 2 + rng.randi() % 2, 0.85 * k)
+## the far wall of the house: columns, between them two or three floors of boxes. What hangs before it hangs high; at the height he runs at there is only the far wall
+func _wall(x0: float, x1: float, foot: float, floors: Array, z := -28.0) -> void:
+	var x := x0; var i := 0
 	while x < x1:
-		var h := "house%d" % STREET[i % STREET.size()]; var l := _wide(h); var top := y + rng.randf() * dy; put(h, Vector3(x + l / 2, top, z - rng.randf() * 2.0)); if rng.randf() < 0.45: smoke(Vector3(x + l * (0.12 if h in ["house0", "house3"] else 0.8), top + 7.0, z - 5.0), 6, 2.6)
-		x += l * 0.94 + rng.randf() * gap; i += 1
+		put("column", Vector3(x, foot, z + 2.5), Vector3(1.7, 2.1, 1.7)); for y in floors: _boxes(x + 11.0, y, z, 1.55, 0.75 if i % 2 else 0.5)
+		put("swag", Vector3(x + 11.0, foot + 56.0, z + 3.0), Vector3(2.7, 2.2, 1.5)); if i % 2 == 0: hanging("chandelier", Vector3(x + 11.0, foot + 46.0 + 3.0 * (i % 4), z + 12.0), 1.25)
+		x += 22.0; i += 1
 func _town() -> void:
-	_row(-830, -206, -27.0, -49.0, 5.0, 12.0, 3)      # 5.1: one quiet row, and it ends below the edge he runs on. What stands behind him is air
-	var x := -850.0; var i := 0; while x < -190: var f: String = ["far0", "far3", "far2", "far1", "far0", "far4", "far2"][i % 7]; put(f, Vector3(x, -45.0 + rng.randf() * 4.0, -50.0 - rng.randf() * 6.0), 1.0 + rng.randf() * 0.2); x += 34 + rng.randf() * 22; i += 1
-	i = 0
+	_wall(-840, -186, -66.0, [-61.0, -47.5, -34.0]); var i := 0
 	for s in w.solids:
 		var b: Rect2 = s.r; if s.kind != "solid" or b.end.x > -190 or b.end.y < -61 or b.size.x < 6 or b.end.y > -9: continue
 		_front(b, i, 2 if b.end.y > -20 else 1); _top(b, i); i += 1
-	dust(-660, -240, -40, -24, 30); for k in 7: shaft(Vector3(-640 + k * 62 + rng.randf() * 9, -17 + rng.randf() * 4, -19 - rng.randf() * 6), 7 + rng.randf() * 4, 34)
-## the wall under the edge he runs on: shop, window, hatch, a gutter
+	i = 0; for x in range(-800, -210, 46):      # out of the flies: a moon, a cloud, sandbags. All of it on ropes
+		hanging(["secloud", "semoon", "secloud", "sesun"][i % 4], Vector3(x, -16.0 + 3.0 * (i % 3), -15.0), 1.3); hanging("sandbag", Vector3(x + 23, -19.0 + 2.0 * (i % 2), -9.0), 1.0); i += 1
+	dust(-660, -240, -40, -24, 30); for k in 9: shaft(Vector3(-690 + k * 54 + rng.randf() * 9, -15 + rng.randf() * 4, -17 - rng.randf() * 6), 6 + rng.randf() * 4, 34)
+## what is under the edge he runs on: a stage from the front. Velvet, or the carved front of a box, or the trestles nobody should see
 func _front(b: Rect2, i: int, deep := 1) -> void:
-	var n := maxi(1, int(round(b.size.x / 4.0))); var l := b.size.x / n; for k in n: for q in deep: put("face%d" % ((i * 3 + k * 7 + k / 3 + q) % 4), Vector3(b.position.x + (k + 0.5) * l, b.end.y - q * 18.0, 1.66), Vector3(l / 4.0, 1, 1)); put("edge", Vector3(b.position.x + (k + 0.5) * l, b.end.y, 1.64), Vector3(l / 4.0, 1, 1)) if q == 0 else null
-## behind the rail the roof goes on, and something stands there
+	var n := maxi(1, int(round(b.size.x / 4.0))); var l := b.size.x / n; var kind: String = ["skirt", "panel", "skirt", "trestle"][i % 4]
+	for k in n: for q in deep: put(kind if q == 0 else "trestle", Vector3(b.position.x + (k + 0.5) * l, b.end.y - q * 18.0, 1.70), Vector3(l / 4.0, 1, 1))
+	_lights(b.position.x + 0.6, b.end.x - 0.6, b.end.y)
+## the boards go on behind him to a rail; on a broad one stands one piece of scenery with its strut in plain sight, or a lamp
 func _top(b: Rect2, i: int) -> void:
-	put("proplamp" if i % 2 else "sign0", Vector3(b.position.x + 2.6, b.end.y - 2.7, 1.5), 1.0, 0.45); birds(Vector3(b.position.x + b.size.x * (0.35 + 0.3 * rng.randf()), b.end.y, -2.6), 7)
-	var n := maxi(1, int(round(b.size.x / 4.0))); var l := b.size.x / n; for k in n: put("deck", Vector3(b.position.x + (k + 0.5) * l, b.end.y - 0.03, -4.2), Vector3(l / 4.0, 1, 1)); if k % 2 == i % 2: put("parapet", Vector3(b.position.x + (k + 0.5) * l, b.end.y, -9.2), Vector3(l / 4.0, 1, 1))
-	if b.size.x < 14.0: return      # one low thing on a broad roof, far back, never two: he and what he needs are the only shapes at the height of his head
-	var t: String = LOW[i % LOW.size()]; var x := b.position.x + b.size.x * 0.62; put(t, Vector3(x, b.end.y, -8.4), 0.9); if t.begins_with("chimney"): smoke(Vector3(x, b.end.y + 4.4, -8.8), 5, 1.4)
+	birds(Vector3(b.position.x + b.size.x * (0.35 + 0.3 * rng.randf()), b.end.y, -2.6), 5)
+	var n := maxi(1, int(round(b.size.x / 4.0))); var l := b.size.x / n; for k in n: put("deck", Vector3(b.position.x + (k + 0.5) * l, b.end.y - 0.03, -4.2), Vector3(l / 4.0, 1, 1)); put("rail", Vector3(b.position.x + (k + 0.5) * l, b.end.y, -9.2), Vector3(l / 4.0, 1, 1))
+	if b.size.x < 14.0: return
+	put("spot", Vector3(b.position.x + 1.6, b.end.y, -7.6), 1.1); put(SETS[i % SETS.size()], Vector3(b.position.x + b.size.x * 0.66, b.end.y, -8.0), 0.8)
 # ------------------------------------------------------------------ the train: panels on the wagons, a street that goes by
 func _train() -> void:
 	var r = place.road; var y: float = w.j.TOP - 3.0
 	for i in r.cars.size(): var c: Array = w.j.CARS[i]; var l: float = c[1] - c[0]; var n := maxi(1, int(round(l / 4.0))); for k in n: put("side", Vector3((k + 0.5) * l / n - l / 2, -0.18, 1.22), Vector3(l / n / 4.0, 1, 1), 0, 0, r.cars[i].n)
 	if true: for i in r.cars.size(): var c: Array = w.j.CARS[i]; var l: float = c[1] - c[0]; for sx in [-1.0, 1.0]: for d in [1.7, 3.5]: put("wheel", Vector3(sx * (l / 2 - d), -2.45, 0.74), 1.0, 0, 0, r.cars[i].n)
-	for c in 5:      # the land that goes by: a house, a gap of sky, a house. He and the bars that come are the only things at his height
-		var x := 0.0; var i := 0
-		while x < 66.0:
-			var h := "house%d" % [0, 4, 2, 6, 1, 7][i % 6]; var l := _wide(h); if i % 2 == 0: put(h, Vector3(-134 + (c - 2.5) * 72.0 + x + l / 2, y - [7.0, 0.0, 9.0, 0.0, 6.0, 0.0][i % 6], -30.0), 1.0, 0, 0, r.far)
-			x += l + 1.5; i += 1
-	x_far(-250, 0, -58.0, -50.0)
-func x_far(x: float, x1: float, y: float, z: float) -> void: var i := 0; while x < x1: put(["far3", "far0", "far1", "far4", "far2"][i % 5], Vector3(x, y + rng.randf() * 6.0, z - rng.randf() * 6.0), 1.1); x += 21 + rng.randf() * 9; i += 1
+	for c in 5:      # what goes by: scenery on its way to another scene, far enough apart that he and the bars that come are the only things at his height
+		var i := 0
+		for x in [6.0, 24.0, 42.0, 60.0]: var n: String = ["sehouse", "setree", "secastle", "setree"][i % 4]; put(n, Vector3(-134 + (c - 2.5) * 72.0 + x, y - 7.5, -21.0), [1.5, 1.9, 1.5, 1.6][i % 4], 0, 0, r.far); i += 1
+		put("semoon" if c % 2 else "sesun", Vector3(-134 + (c - 2.5) * 72.0 + 33.0, y + 15.0, -20.0), 1.5, 0, 0, r.far)
+	_wall(-186, -40, -76.0, [-66.0, -52.0, -38.0], -36.0)
 # ------------------------------------------------------------------ the yard with the wheels, and the shaft up into the theatre
 func _yard() -> void:
-	_row(-60, 110, -36.0, -54.0, 6.0, 9.0, 5); x_far(-50, 130, -44.0, -56.0); var i := 3
+	_under(-52, 124); var i := 3
 	for s in w.solids:
 		var b: Rect2 = s.r; if s.kind != "solid" or b.position.x < -50 or b.end.x > 126 or b.size.x < 6: continue
 		_front(b, i, 1 if b.size.y < 20 else 4); i += 1
@@ -231,11 +240,20 @@ func _yard() -> void:
 	for q in [["crate", -36], ["crate", 84]]: put(q[0], Vector3(q[1], -60, -5.6 - rng.randf()), 1.0)      # wheels turn here only where one can stand on them
 	for k in 4: shaft(Vector3(-34 + k * 36, -22 + k * 2.0, -20 - rng.randf() * 6), 8, 40)
 	dust(-48, 110, -58, -30, 40); for x in [-30.0, 6.0, 62.0]: smoke(Vector3(x, -59.5, -8), 6, 1.6, 1.0, 0.22)
+## under the stage: great wheels that turn, posts, drums of rope. It is deep and it is dark, the light comes through the boards
+func _under(x0: float, x1: float) -> void:
+	var x := x0; var i := 0
+	while x < x1:
+		put("column", Vector3(x, -78, -27.0), Vector3(1.5, 2.2, 1.5)); if i % 2 == 0: turning("gear", Vector3(x + 9.0, -46.0 + 9.0 * (i % 4), -29.0), 7.5, 0.10 if i % 4 else -0.10)
+		else: turning("gear2", Vector3(x + 9.0, -38.0, -30.0), 6.0, -0.13)
+		put("beam", Vector3(x + 9.0, -20.0, -24.0), Vector3(2.4, 2.0, 2.0)); put("trestle", Vector3(x + 9.0, -22.0, -33.0), Vector3(4.0, 2.2, 1.0)); x += 18.0; i += 1
 # ------------------------------------------------------------------ backstage: every forty metres another workshop
 func _backstage() -> void:
 	var y := 4.0; var X: float = w.Stage.X0; var i := 0; var x := X + 4.0
-	while x < w.ARENA.position.x - 34:      # a wall of columns far behind, one thing before it, something that hangs
-		put("column", Vector3(x, y - 6, -27.0), 1.15); put("column", Vector3(x + 17, y - 6, -31.0), 1.25); put("swag", Vector3(x + 8.5, y + 24, -27.0), Vector3(2.1, 1.6, 1.2)); if i % 2 == 0: put("balcony", Vector3(x + 8.5, y + 8, -29.0), 1.5)
+	_wall(X + 21, w.ARENA.position.x - 30, y - 12, [y + 3.0, y + 16.5], -32.0)
+	while x < w.ARENA.position.x - 34:      # one thing before the wall, something that hangs
+		if i % 2 == 0: put(SETS[i % SETS.size()], Vector3(x + 6.0, y - 1.0, -13.0), 1.1)
+		hanging(["secloud", "semoon", "sandbag"][i % 3], Vector3(x + 20.0, y + 21.0, -12.0), 1.2)
 		shaft(Vector3(x + 18, y + 27, -22.0), 9, 44); x += 34; i += 1
 	for s in w.solids:
 		var b: Rect2 = s.r; if s.kind != "solid" or b.position.x < X - 1 or b.end.x > w.ARENA.position.x + 1 or b.size.x < 3 or b.end.y > 40: continue

@@ -198,7 +198,7 @@ func _free(st: Vector2, held: bool, dt: float) -> void:
 	if v.y <= 0: jumping = false
 	if ground and v.y <= 0: v.y = -1.0; return
 	var fast := st.y < -0.6
-	v.y = maxf(v.y - T.GRAV * (T.FALL if v.y < 0 else 1.0) * (1.35 if fast else 1.0) * dt, -(T.FAST_FALL if fast else T.MAX_FALL)); if wv.q: v.y = maxf(v.y, wv.W.float)
+	v.y = maxf(v.y - T.GRAV * (T.FALL if v.y < 0 else 1.0) * (1.35 if fast else 1.0) * dt, -(T.FAST_FALL if fast else T.MAX_FALL)); if wv.q and id != "driver": v.y = maxf(v.y, wv.W.float)
 func _spare() -> bool:
 	if free_t <= 0 or not free_dash: return false
 	free_dash = false; return true
@@ -428,6 +428,7 @@ func _hit(st: Vector2) -> void:
 	var k := "air"; var d := _aim(st, T.H_REACH + 1.4); var was := id if hit_t >= 0 else last_id; var ok := hit_done if hit_t >= 0 else last_hit and last_t < K.GRACE
 	if dash_t > 0 and not wv.sewn.is_empty(): hit_buf = 0.12; return      # first he comes out on the other side
 	if counter_t > 0: k = "counter"; d = _aim(Vector2.ZERO, 6.5)
+	elif wv.driver(): k = "driver"; d = Vector2(0, -1)
 	elif wv.ripe() and a == null: k = "draw"; d = Vector2(wv.side(), 0)
 	elif a and a.boss: k = "grapple"
 	elif fling > 0: k = "sling"; d = _aim(Vector2.ZERO, K.STONE); d = v.normalized() if d == Vector2(face, 0) else d
@@ -460,6 +461,7 @@ func _begin(k: String, d: Vector2) -> void:
 		"grapple": zip_t = T.ZIP_T; w.emit("zip", {"p": p, "to": a.p})
 		"sling": fling = 0; v = d * maxf(v.length(), T.ZIP); jumping = false      # he is the stone: straight at it
 		"drive": v = d * wv.W.drive_v; ground = false; jumping = false
+		"driver": v = Vector2(v.x * 0.2, 5.0); jumping = false; ground = false
 		"meteor": v = Vector2(v.x * 0.3, 7.0); jumping = false; ground = false
 		"heel", "yoyo", "world": if a == null and not ground: v.y = maxf(v.y, 3.0); jumping = false
 		"axe": v.y = maxf(v.y, 6.0); jumping = false
@@ -588,6 +590,7 @@ func hurt(from: Vector2, why: String) -> bool:
 		return false
 	if parry_t > 0 and why in K.GUARDED: _guard(from, why); return false
 	if wv.save(): return false
+	if why == "puppet" and wv.shields(): w.emit("whirl_save", {"p": p}); return false
 	wv.drop(); wv.sewn.clear()
 	hearts -= 0 if numb else 1; safe = T.SAFE_T; if free_t > 0: w.emit("bound", {"p": p, "why": "hurt"})
 	_calm(); feats.pop_back(); tbuf = 0; if a: a.cool = 0.3
@@ -602,6 +605,7 @@ func _gift(fam: String) -> void: feat(fam); recent.clear(); counter_t = K.COUNTE
 func _guard(from: Vector2, why: String) -> void:
 	parry_t = 0; safe = maxf(safe, 0.45); _end(); wind = -1; held = 0; face = signf(from.x - p.x) if absf(from.x - p.x) > 0.01 else face; v = Vector2(-face * 7.0, maxf(v.y, 0.0)); _gift("guard")
 	w.emit("guard", {"p": p + Vector2(face * 0.8, 0.2), "why": why}); if why == "puppet": w.puppets.met(from)
+	elif why in ["swat", "twirl"]: w.strong.met()
 	elif on_guard.is_valid(): on_guard.call(why)
 func die(why: String) -> void:
 	if dead: return

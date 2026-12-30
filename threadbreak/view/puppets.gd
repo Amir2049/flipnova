@@ -73,6 +73,7 @@ func tick(dt: float, time: float, puppets, f: float) -> void:
 	if warm_n > 0: warm_n -= 1; return
 	im.clear_surfaces(); lines.clear_surfaces(); var red := false; var str_ := false; var used := {}; for k in pool: used[k] = 0
 	for z in puppets.list:
+		if not pool.has(z.kind): continue      # the strong ones have a view of their own (view/strong.gd)
 		var tall: bool = z.kind != "drop"; var k: int = used[z.kind]; used[z.kind] += 1; if k >= pool[z.kind].size(): pool[z.kind].append(_new(z.kind))
 		var d: Doll = pool[z.kind][k]; var at: Vector2 = z.pp.lerp(z.p, f); if d.id != z.id: d.id = z.id; d.was = at; d.sway = 0.0; d.sway_v = 0.0; d.turn = z.face
 		d.n.visible = true; var ax := 0.0 if dt <= 0 else clampf((at.x - d.was.x) / dt, -30, 30); d.was = at; if dt > 0: d.sway_v += (-60.0 * d.sway - 5.0 * d.sway_v - ax * 3.4) * minf(dt, 0.03); d.sway = clampf(d.sway + d.sway_v * minf(dt, 0.03), -1.1, 1.1); d.turn = lerpf(d.turn, z.face, 1 - exp(-14 * dt))

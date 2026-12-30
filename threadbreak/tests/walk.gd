@@ -11,7 +11,7 @@ func _init() -> void:
 	var at0 := int(a[3]) if a.size() > 3 else 0; var r0 := int(a[4]) if a.size() > 4 else 0
 	for r in range(r0, r0 + runs):
 		var w := World.new(); w.king = not a.has("bull"); w.build(); var p := Player.new(); p.w = w; w.again(at0); p.check = at0; var b = null; if w.king: b = King.new(); b.setup(w, p, r + 1); w.again(at0)
-		p.spawn(w.checks[at0]); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.rings = a.size() > 2 and a[2] == "rings"; var rng := RandomNumberGenerator.new(); rng.seed = r + 1; var t := 0.0; var from := 0.0; var log := []; var hist := []; var alone := 0.0; var held := {}
+		p.spawn(w.checks[at0]); var pi := Pilot.new(); pi.w = w; pi.pl = p; pi.slack = late; pi.rings = a.size() > 2 and a[2] == "rings"; var rng := RandomNumberGenerator.new(); rng.seed = r + 1; var t := 0.0; var from := 0.0; var log := []; var hist := []; var alone := 0.0; var held := {}
 		while t < 260 and p.p.x < w.ARENA.position.x + 4 and t - from < float(OS.get_environment("STUCK") if OS.has_environment("STUCK") else "60"):
 			var i := pi.input(T.DT)
 			if late > 0: hist.append(i.duplicate()); var n := int((late * 0.5 + late * 0.5 * (0.5 + 0.5 * sin(t * 1.7 + r))) / T.DT); while hist.size() > n + 1: hist.pop_front()
@@ -19,8 +19,9 @@ func _init() -> void:
 			p.tick(i, T.DT); if b: b.tick(T.DT)
 			w.tick(T.DT); t += T.DT; var any: bool = i.jump_p or i.thread_p or i.dash_p; alone = 0.0 if any else alone + T.DT; longest = maxf(longest, alone)
 			for e in w.events: held_n += int(e.type == "held"); if e.type == "hurt": why[e.why] = why.get(e.why, 0) + 1
-			if OS.has_environment("TRACE"): var q := OS.get_environment("TRACE").split(","); if p.p.x > float(q[0]) and p.p.x < float(q[1]) and int(t / T.DT) % int(q[2]) == 0: print("   %.2f ride %.2f at %.1f,%.1f v %.1f,%.1f %s%s x%.0f %s" % [t, w.j.t, p.p.x, p.p.y - T.HY, p.v.x, p.v.y, "G" if p.ground else "-", "T%.0f,%.0f" % [p.a.p.x, p.a.p.y] if p.a else "", i.x, "J" if i.jump else ""])
+			if OS.has_environment("TRACE"): var q := OS.get_environment("TRACE").split(","); if p.p.x > float(q[0]) and p.p.x < float(q[1]) and int(t / T.DT) % int(q[2]) == 0: print("   %.2f %s ride %.2f at %.1f,%.1f v %.1f,%.1f %s%s x%.0f %s" % [t, ("he %s %s %.2f %.1f act %s" % [w.strong.move, w.strong.q.st, w.strong.q.t, w.strong.q.p.x - p.p.x, p.act if "act" in p else ""]) if w.strong and w.strong.q else "", w.j.t, p.p.x, p.p.y - T.HY, p.v.x, p.v.y, "G" if p.ground else "-", "T%.0f,%.0f" % [p.a.p.x, p.a.p.y] if p.a else "", i.x, "J" if i.jump else ""])
 			for e in w.events: if e.type == "stay": ropes["%d %s" % [e.i, "through" if e.why == "through" else "blow"]] = ropes.get("%d %s" % [e.i, "through" if e.why == "through" else "blow"], 0) + 1
+			if OS.has_environment("WHY"): for e in w.events: if e.type in ["hurt", "strong_beaten", "knot_off", "clash", "strong_open", "loosed"]: var z = w.strong.q if w.strong else null; print("   %.2f %s %s  me %.1f,%.1f v %.1f,%.1f %s  %s" % [t, e.type, e.get("why", ""), p.p.x, p.p.y - T.HY, p.v.x, p.v.y, "ground" if p.ground else "air", "he %s %s %.2f at %.1f face %.0f quick %s" % [w.strong.move, z.st, z.t, z.p.x, z.face, str(z.get("quick"))] if z else ""])
 			w.events.clear()
 			if p.ground: for k in w.checks.size(): if p.p.x > w.checks[k].x and k > p.check: sum[p.check] = sum.get(p.check, 0.0) + t - from; from = t; p.check = k
 			if p.dead and p.dead_t > T.RETRY: fell[p.check] = fell.get(p.check, 0) + 1; log.append("%.0f,%.0f" % [p.p.x, p.p.y]); w.again(p.check); p.spawn(w.checks[p.check]); hist.clear(); if log.size() > 40: break
