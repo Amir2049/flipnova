@@ -134,6 +134,22 @@ A['strung'] = (-14, [lambda: mix(*ratchet(6, 0.035, 0.3, 0.95), r(TW % 5, 0.16, 
 A['torn'] = (-10, [lambda: mix(r(RP % 'creak3', 0.16, 1.4, -5, hit=False), r(WB % 2, 0.4, 0.85, 0, 0.09), r(K % 4, 0.12, 0.8, -2, 0.09, hi=7000), r(TW % 5, 0.2, 0.9, -3, 0.09), *[(x, at + 0.14, p) for x, at, p in air((9, 10), 0.08, 0.6, 250, -6)], room=0.2)])
 A['strand'] = (-12, [lambda: mix(r(K % 1, 0.12, 0.75, -2, hi=6000), r(RP % 'creak2', 0.9, 0.5, 0, 0.05, hit=False, hi=4000), r(TW % 5, 0.16, 1.2, -5, 0.22), r(TW % 5, 0.16, 1.4, -8, 0.36, 0.4), room=0.25)])
 A['club'] = (-16, [lambda L=L: mix(*air(L, 0.10, 0.55, 230)) for L in ((9, 11, 10), (12, 4, 9))])
+# ------------------------------------------------------------------ 15.0: his plays (ball, pins, kegs, crates, wind, ship, guns)
+BG = 'rubberduck_bang/%s.ogg'; RD_ = 'rubberduck_100/%s.ogg'
+A['ball_kick'] = (-9, [lambda i=i: mix(r(H % i, 0.35, 0.62), r(TW % 8, 0.25, 0.5, -3), r(WB % 1, 0.3, 0.6, -8, 0.01), room=0.2) for i in (21, 24)])
+A['ball_wall'] = (-16, [lambda: mix(r(W % 7, 0.5, 0.6), r(TW % 8, 0.25, 0.45, -3), room=0.25)])
+A['keg_kick'] = (-10, [lambda i=i: mix(r(W % i, 0.4, 0.85), r(WH % 2, 0.2, 0.75, -3), r(IM % 4, 0.2, 0.9, -10, 0.01, hi=3500)) for i in (6, 9)])
+A['bowl_over'] = (-9, [lambda i=i, w=w: mix(r(WB % w, 0.4, 0.8), r(H % i, 0.35, 0.8, -2), r(WO % 1, 0.15, 0.8, -5, 0.07, 0.4), r(WO % 3, 0.15, 0.7, -7, 0.14, -0.4)) for i, w in ((24, 3), (30, 1))])
+A['pin'] = (-14, [lambda i=i, p=p: mix(r(WO % i, 0.2, p), r(WH % i, 0.16, p * 1.1, -5, 0.004)) for i, p in ((1, 1.15), (2, 1.05), (3, 1.2))])
+A['crates'] = (-7, [lambda k=k: mix(r(K % k, 0.5, 0.7, 0, hi=7000), r(WB % 4, 0.5, 0.6, -1), r(W % 5, 0.9, 0.6, -2), r(WB % 2, 0.4, 0.8, -6, 0.12, 0.5), r(WO % 3, 0.2, 0.7, -8, 0.26, -0.5), r(WO % 1, 0.2, 0.6, -9, 0.38, 0.4), room=0.3) for k in (1, 4)])
+A['gust'] = (-12, [lambda: mix(r('pyrano_whoosh/whoosh2_0.wav', 1.1, 0.75, hit=False, a=0.03, lo=160, hi=4200), r(RP % 'cloth1', 0.9, 0.5, -5, 0.05, 0.4, hit=False), room=0.2)])
+A['load'] = (-14, [lambda: mix(r(RP % 'dropLeather', 0.3, 0.7), r(W % 9, 0.4, 0.5, -3, 0.10, hi=1800), r(RP % 'cloth2', 0.3, 0.8, -6, hit=False))])
+A['gun'] = (-6, [lambda i=i: mix(r(BG % ('cannon_0%d' % i), 1.3, 0.72, 0, hi=6500), r(W % 5, 1.1, 0.45, -4, hi=2200), r(TW % 8, 0.3, 0.5, -6), room=0.35) for i in (1, 3)])
+A['boom_keg'] = (-8, [lambda i=i, k=k: mix(r(BG % ('bang_0%d' % i), 0.9, 0.7, 0, hi=6000), r(RD_ % 'explosion', 1.0, 0.75, -5, hi=3600), r(K % k, 0.4, 0.75, -6, 0.02, hi=7000), r(WB % 2, 0.35, 0.8, -8, 0.16, 0.5), room=0.3) for i, k in ((1, 1), (3, 4))])
+A['whistle_down'] = (-18, [lambda: mix(r('pyrano_whoosh/whoosh2_0.wav', 0.9, 1.15, hit=False, a=0.15, lo=400, hi=5000))])
+A['fuse_short'] = (-15, [lambda: mix(r(W % 6, 0.4, 0.7, 0), r('pyrano_whoosh/whoosh2_0.wav', 1.1, 1.9, -9, 0.05, hit=False, a=0.05, lo=1800, hi=9000))])
+A['bell_ship'] = (-15, [lambda: mix(r(RD_ % 'bell_01', 1.4, 0.9, hi=5000), r(RD_ % 'bell_01', 1.2, 0.9, -3, 0.30, hi=5000), room=0.25)])
+A['tear_face'] = (-6, [lambda: mix(r(K % 4, 0.5, 0.6, 0, hi=7000), r(RP % 'cloth3', 1.0, 0.45, 0, 0.0, -0.4, hit=False), r(RP % 'cloth1', 1.0, 0.6, -2, 0.05, 0.4, hit=False), r(WB % 4, 0.5, 0.55, -1), r(W % 5, 1.0, 0.5, -3), r(CR % '04 - Strong cheering - II - Short', 2.2, 1.0, -9, 0.3, hit=False, frm=0.4, a=0.3, z=1.2), room=0.3)])
 # ------------------------------------------------------------------ what goes on all the time
 def loop(f, s, frm, rate, lo, hi, x=1.0):
     y = read(f)[int(frm * SR):]; y = np.interp(np.arange(0, len(y) - 1, rate), np.arange(len(y)), y); n = int(s * SR); m = int(x * SR); y = np.tile(y, 1 + (n + m) // len(y))[:n + m]; y = band(y, lo, hi); w = np.sqrt(np.linspace(0, 1, m)); out = y[:n].copy(); out[:m] = out[:m] * w + y[n:n + m] * np.sqrt(1 - np.linspace(0, 1, m)); return out
