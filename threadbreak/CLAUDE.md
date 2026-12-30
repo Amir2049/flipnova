@@ -81,6 +81,11 @@ The owner (2026-12-29): more action shots, another background, take them suddenl
 - What is timed while drawing in `view/hud.gd` counts with `step_`, never with 1/60.
 - Checks: `-s tests/deep.gd` (61), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
 
+## 12.1: THE CLIMB
+- Before the king's way (which stays as it is): cushions, walls, needles, the scarf. `sim/climb.gd` (`pl.cl`, numbers in `N`), `sim/journey.gd` `_heights`, `view/climb.gd`, `models/climb.glb`. Design and numbers: `docs/2026-12-30-climb.md`. Check: `tests/climb.gd` (37), `tests/walk.gd`, pictures with `--way` in the first 22 s.
+- `view/hero.gd` is also the body of SEVER and the puppets: whatever it reads from `pl` that only the player has, ask with `"name" in pl` first.
+- The look is the look of 11.0. The owner refused the realistic one: do not change it unasked.
+
 ## 11.0: BLADE TO BLADE (and 10.0: LOUD)
 The owner played it (2026-12-29): the fight is awful, only spam, the blow has no feeling, he is no boss. Read `docs/2026-12-29-blade-to-blade.md`; the sounds and shots of 10.0: `docs/2026-12-29-loud.md`.
 - `sim/blade.gd` (`w.sky.arm`): his body fight in the first two places. Every move is a row in `ATT`, all numbers in `N`. HIT is a blow with reach (`sim/attacks.gd`), it flies to him only when his balance is broken or after going through his line (`gift`). Balance = `s.pos`.

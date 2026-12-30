@@ -17,7 +17,7 @@ func beside(q, back := 1.4) -> void: fresh(Vector2(q.x - back, q.y0)); p.face = 
 func one() -> Object: var q = w.puppets.put("sword", p.p.x + 1.0, p.p.y - T.HY, p.p.x - 30, p.p.x + 30); q.t = -99.0; return q
 func _init() -> void:
 	fresh(); var L: Array = w.stays.list; ok(L.size() == 7, "seven on the way (%d), with his three that is ten" % L.size()); ok(w.stays.n() == 0, "none is cut at first")
-	ok(L[0].x - w.checks[0].x < 55.0, "the first is a few seconds' run from the start")
+	ok(L[0].x + 650.0 < 55.0, "the first is a few seconds' run from where the climb ends")
 	for i in L.size() - 1: ok(L[i + 1].x > L[i].x, "one after the other %d" % i)
 	for i in L.size():      # from standing beside it, with one press, and no hand on anything afterwards: he comes down where he can stand
 		var q = L[i]; beside(q); if q.x > -190 and q.x < -60: w.j.again(8); w.j.t = 4.0; w.j.arrived = false

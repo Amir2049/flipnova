@@ -67,7 +67,9 @@ func _beads(dt: float) -> void:
 func _tails(dt: float) -> void:
 	var y = m.weaver; tail_im.clear_surfaces(); if m.pl.dead or not y.visible or dt <= 0: return
 	var face := -1.0 if cos(y.turn) < 0 else 1.0; var at: Vector3 = y.head.global_position + Vector3(-0.20 * face, -0.24, 0.02); var v: Vector2 = m.pl.v; var low: float = y.low + 0.06
+	var sail: float = y.sail_k if "sail_k" in y else 0.0; if sail > 0.05: _canopy(y, sail)
 	for i in 2:
+		if i == 0 and sail > 0.6: continue      # that one is over his head
 		var P: Array = tails[i].p; var O: Array = tails[i].o; var n := P.size(); var seg := 0.185 if i == 0 else 0.150; if P[0].distance_to(at) > 5.0: for j in n: P[j] = at + Vector3(-face * j * seg, 0, 0); O[j] = P[j]
 		P[0] = at + Vector3(0, -0.05 * i, 0.10 - 0.22 * i); O[0] = P[0]; var fast := clampf(v.length() / 14.0, 0, 1)
 		for j in range(1, n):
@@ -79,6 +81,14 @@ func _tails(dt: float) -> void:
 			var u := j / float(n - 1); P[j].y = maxf(P[j].y, low); var d: Vector3 = P[mini(j + 1, n - 1)] - P[maxi(j - 1, 0)]; var side := Vector3(-d.y, d.x, 0.5 * sin(time * 5.0 - j * 0.7)); side = side.normalized() * ((0.135 if i == 0 else 0.10) * (0.75 + 0.55 * u) * (1.0 + 0.12 * sin(j * 1.4 - time * 7.0))); var nn := Vector3(0.25 * sin(j * 1.1 - time * 6.0), 0.35, 1).normalized()
 			for s in [1.0, -1.0]: tail_im.surface_set_normal(nn); tail_im.surface_set_uv(Vector2(u, 0.5 + 0.5 * s)); tail_im.surface_set_color(Color(0, 0, 0, 1)); tail_im.surface_add_vertex(P[j] + side * s)
 		tail_im.surface_end()
+## his scarf held at both ends over his head and full of wind (12.1)
+func _canopy(y, k: float) -> void:
+	var n := 17; var a: Vector3 = y.hand if y.hand.x < y.hand_n.x else y.hand_n; var b: Vector3 = y.hand_n if y.hand.x < y.hand_n.x else y.hand; var mid := (a + b) / 2.0; tail_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in n:
+		var u := i / float(n - 1); var s := u * 2.0 - 1.0; var arch := sqrt(maxf(0.0, 1.0 - s * s)); var top := Vector3(mid.x + s * 1.35 * k, mid.y + (0.15 + 0.85 * arch) * k + 0.035 * sin(time * 23.0 + i * 0.9), mid.z)
+		var p: Vector3 = a.lerp(b, u).lerp(top, smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.84, u)); var h := Vector3(0.06 * s, 0.30, 0.55) * (0.30 + 0.70 * arch) * k
+		for q in [1.0, -1.0]: tail_im.surface_set_normal(Vector3(s * 0.5, 0.55, 0.7).normalized()); tail_im.surface_set_uv(Vector2(0.08 + 0.84 * u, 0.5 + 0.5 * q)); tail_im.surface_set_color(Color(0, 0, 0, 1)); tail_im.surface_add_vertex(p + h * q)
+	tail_im.surface_end()
 ## where he came from: one dry stroke, as long as he is quick
 func _way(dt: float) -> void:
 	var pl = m.pl; var fast: float = smoothstep(13.0, 24.0, pl.speed()) if m.prefs.streaks and not pl.dead else 0.0; way.push_front([Vector3(m.weaver.position.x, m.weaver.position.y + 0.05, -0.35), fast]); if way.size() > 18 or (way.size() > 1 and way[0][0].distance_to(way[1][0]) > 3.0): way.resize(1 if way[0][0].distance_to(way[1][0]) > 3.0 else 18)

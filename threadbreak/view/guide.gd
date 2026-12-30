@@ -5,8 +5,8 @@ extends RefCounted
 # Only reads. What he has done often enough is not said again (prefs.known). docs/2026-12-28-ropes.md
 const SAY := {"move": ["move", "RUN"], "jump": ["jump", "JUMP"], "signal": ["jump", "GET ON"], "wheel": ["jump", "JUMP ON"], "rail": ["jump", "LAND ON IT"], "zip": ["dash", "DASH"], "break": ["dash", "DASH"], "cart": ["thread", "HOLD"], "wrist": ["thread", "HOLD"], "relay": ["hit", "HIT"], "drum": ["hit", "HIT"], "shield": ["jump", "JUMP OVER"], "iron": ["hit", "HIT"],
 	"p_hit": ["hit", "HIT"], "p_star": ["hit", "HIT NOW"], "p_red": ["dash", "GET OUT"], "p_king": ["hit", "INTO HIM"], "v_take": ["thread", "HOLD"], "v_held": ["thread", "LET GO"], "v_weak": ["jump", "TAKE HIM"], "v_draw": ["hit", "PULL"],
-	"king": ["hit", "CUT"], "lies": ["hit", "CUT"], "stuck_": ["hit", "CUT"], "limp": ["hit", "CUT"], "face": ["thread", "UP HERE"], "strings": ["thread", "HOLD"], "mark": ["dash", "GET OUT"], "over": ["jump", "JUMP"], "arc": ["hit", "HIT THE STAR"], "bolt": ["hit", "HIT BACK"], "counter": ["hit", "HIT"], "free": ["hit", "HOLD"], "now": ["jump", "JUMP"]}
-const EDGES := [[-625.0, -34.7], [-600.0, -36.0], [-575.0, -36.0], [-555.0, -34.6]]      # the first things to jump over
+	"king": ["hit", "CUT"], "lies": ["hit", "CUT"], "stuck_": ["hit", "CUT"], "limp": ["hit", "CUT"], "face": ["thread", "UP HERE"], "strings": ["thread", "HOLD"], "mark": ["dash", "GET OUT"], "over": ["jump", "JUMP"], "arc": ["hit", "HIT THE STAR"], "bolt": ["hit", "HIT BACK"], "counter": ["hit", "HIT"], "free": ["hit", "HOLD"], "now": ["jump", "JUMP"], "pad": ["jump", "BOUNCE"], "climb": ["move", "CLIMB"], "kick": ["jump", "WALL TO WALL"], "sail": ["jump", "HOLD: SAIL"]}
+const EDGES := [[-751.6, -44.7], [-625.0, -34.7], [-600.0, -36.0], [-575.0, -36.0], [-555.0, -34.6]]      # the first things to jump over
 const NEAR := 11.0; const SWINGS := 4; const CUTS := 3
 var m; var sign := {}; var far := {}; var calm := 1.0; var held := 0.0      # calm: the first time a ring is there, and the first time to let go, time waits for him
 var warned := {}
@@ -23,7 +23,7 @@ func look(dt: float) -> void:
 	if not swing.is_empty() and not (first in ["p_star", "p_red", "now"]): sign = swing
 	elif s and absf(s.x - pl.p.x) < NEAR and absf(pl.p.y - s.y0) < 14.0 and not (first in ["p_star", "p_red", "now"]): sign = {"k": "hit", "say": "CUT", "at": Vector2(s.x, clampf(pl.p.y + 2.3, s.y0 + 3.0, s.y0 + 20.0))}
 	elif SAY.has(first): var at = _where(first); if at != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": at}
-	if not sign.is_empty() or first in ["thread", "again", "jump", "move"]: m.hint = ""      # these are said at the thing or not at all: two places to read are one too many
+	if not sign.is_empty() or first in ["thread", "again", "jump", "move", "pad", "climb", "kick", "sail"]: m.hint = ""      # these are said at the thing or not at all: two places to read are one too many
 ## the thread, until he can do it: HOLD on the ring, LET GO over his head when the moment is there. The very first time everything waits
 func _swing(dt: float) -> Dictionary:
 	var pl = m.pl; calm = move_toward(calm, 1.0, dt * 3.0); var n := knows("thread") + knows("again"); if n >= SWINGS and pl.a == null or pl.p.x > m.w.Stage.X0: return {}
@@ -48,6 +48,12 @@ func _where(k: String):
 		"jump":
 			for q in EDGES: if q[0] > p.x - 0.3 and q[0] - p.x < 14.0: return Vector2(q[0], q[1] + 3.0)
 			return null
+		"pad":
+			for s in w.j.pads: if s.r.end.x > p.x and s.r.position.x - p.x < 12.0: return Vector2(s.r.get_center().x, s.r.end.y + 2.4)
+			return null
+		"climb": return Vector2(-691.4, clampf(p.y + 1.2, -38.0, -32.6))
+		"kick": return p + Vector2(0, 2.5)
+		"sail": return p + Vector2(0, 2.7)
 		"signal": return Vector2(-190.5, w.j.TOP + 3.2)
 		"wheel":
 			var best = null; for z in w.j.wheels: for s in z.plates: var c: Vector2 = s.r.get_center(); if c.distance_to(p) < 9.0 and c.y > p.y - 2.5 and c.x > p.x - 1.0 and (best == null or c.distance_to(p) < best.distance_to(p)): best = c

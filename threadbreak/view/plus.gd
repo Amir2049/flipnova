@@ -1,7 +1,7 @@
 extends "res://view/cine.gd"
 # PAINT+: the painted world built anew. A town that made puppets: mills, a theatre, a clock, reels as big as houses, marionettes that still hang there (the kit of tools/blender/world.py), smoke, steam, shafts of light, machines that turn far away.
 # Only looks: floors, edges, rings and everybody's size stay what the rules say. What it replaces (boxes of view/road.gd) is hidden, not taken away. What moves in a blow comes from cine.gd and view/plus_fx.gd.
-const STROKES := preload("res://models/strokes.webp"); const Light := preload("res://view/light.gd"); const BIRD := preload("res://shaders/plus_bird.gdshader"); const LINE := preload("res://shaders/plus_line.gdshader"); const HALO := preload("res://shaders/plus_halo.gdshader"); const PAINT := preload("res://shaders/plus.gdshader"); const TOWN := preload("res://shaders/plus_town.gdshader"); const AIR := preload("res://shaders/plus_air.gdshader"); const BEAM := preload("res://shaders/plus_beam.gdshader"); const MODEL := preload("res://models/world.glb"); const KING := preload("res://models/king_plus.glb"); const Fx := preload("res://view/plus_fx.gd"); const Stage_ := preload("res://view/hud_plus.gd"); const Stays := preload("res://view/stays.gd")
+const STROKES := preload("res://models/strokes.webp"); const Light := preload("res://view/light.gd"); const BIRD := preload("res://shaders/plus_bird.gdshader"); const LINE := preload("res://shaders/plus_line.gdshader"); const HALO := preload("res://shaders/plus_halo.gdshader"); const PAINT := preload("res://shaders/plus.gdshader"); const TOWN := preload("res://shaders/plus_town.gdshader"); const AIR := preload("res://shaders/plus_air.gdshader"); const BEAM := preload("res://shaders/plus_beam.gdshader"); const MODEL := preload("res://models/world.glb"); const KING := preload("res://models/king_plus.glb"); const Fx := preload("res://view/plus_fx.gd"); const Stage_ := preload("res://view/hud_plus.gd"); const Stays := preload("res://view/stays.gd"); const Climb := preload("res://view/climb.gd")
 const L := {"id": 6, "floor": ["6E68B0", "DCCBF4"], "steel1": "3E4E86", "steel2": "4C8CB0", "brass": "FFC040", "rust": "A650A8", "dark": "26224A", "bone": "F7EEDC", "red": "CC2048", "cloak": "2463E8", "scarf": "F23A22",
 	"shade": "6A7CD0", "bounce": "9C64B0", "haze": "C4BCE8", "edge": "FFE4C0", "ink": "1E1A26", "night": "2A2438", "veil": ["22303A", 0.0], "far": {"high": "4E93B4", "mid": "B4D3C6", "low": "FFD9A0", "disc": "FFF3CF", "far": "C6C7B0", "near": "8B9892", "lamp": "FFE2A0"}, "halo": "FFF4D8", "outer": "16121E", "sun": "FFE3AE", "tilt": Vector3(-36, 52, 0)}
 const PAL := ["E2D6F2", "8E62C4", "5C86B8", "7A4FA6", "45507E", "2FA79E", "FFC23E", "FFF3E4", "D01F48", "F4DFF0", "FFE59C", "4FA0D8", "F09CB4", "58C8B4", "C070B4", "26204A"]
@@ -10,7 +10,7 @@ const WIDE := 44.0      # so long is a piece of the world that is drawn or not d
 static func paint(grain: Texture2D) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = PAINT; dress(m, grain); return m
 static func dress(m: ShaderMaterial, grain: Texture2D) -> void:
 	m.set_shader_parameter("pal", PackedColorArray(PAL.map(func(q): return Color(q)))); m.set_shader_parameter("grain", grain); m.set_shader_parameter("strokes", STROKES)
-var ropes = null
+var ropes = null; var climb = null
 var place; var w; var kit := {}; var bag := {}; var mat: ShaderMaterial; var town: ShaderMaterial; var air: ShaderMaterial; var beam: ShaderMaterial; var rng := RandomNumberGenerator.new(); var puffs := {}; var beams := {}; var spin := []; var sway := []; var fx = null
 func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -> void:
 	super(main, s, c, grain, ink); place = main.place; w = main.w; rng.seed = 77; mat = paint(grain); town = paint(grain); town.shader = TOWN; air = ShaderMaterial.new(); air.shader = AIR; air.set_shader_parameter("grain", grain); air.set_shader_parameter("smoke", Color("7F93A0")); air.set_shader_parameter("warm", Color("FFE6B8")); air.set_shader_parameter("steam", Color("F2F4EC")); air.render_priority = -40
@@ -23,7 +23,7 @@ func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -
 	halo = MeshInstance3D.new(); var hq := QuadMesh.new(); hq.size = Vector2(6.4, 6.4); halo.mesh = hq; var hm := ShaderMaterial.new(); hm.shader = HALO; hm.set_shader_parameter("strokes", STROKES); hm.render_priority = -20; halo.material_override = hm; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(halo)
 	fx = Fx.new(); add_child(fx); fx.setup(main, mat, grain, ink); tier(main.level); main.weaver.cloth.visible = false; if main.hud: var skin := Stage_.new(); skin.setup(main.hud); main.hud.dress(skin)
 func _built() -> void:
-	_town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
+	climb = Climb.new(); add_child(climb); climb.setup(m, self); _town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
 	_hall(); _doors(); _done()
 ## a mesh whose tangents say where outwards is, the same for all faces that meet in a point: a line that is grown from it has no gaps
 static var closed_ := {}
@@ -182,12 +182,12 @@ func _row(x: float, x1: float, z: float, y: float, dy: float, gap: float, start:
 		var h := "house%d" % STREET[i % STREET.size()]; var l := _wide(h); var top := y + rng.randf() * dy; put(h, Vector3(x + l / 2, top, z - rng.randf() * 2.0)); if rng.randf() < 0.45: smoke(Vector3(x + l * (0.12 if h in ["house0", "house3"] else 0.8), top + 7.0, z - 5.0), 6, 2.6)
 		x += l * 0.94 + rng.randf() * gap; i += 1
 func _town() -> void:
-	_row(-706, -206, -27.0, -49.0, 5.0, 12.0, 3)      # 5.1: one quiet row, and it ends below the edge he runs on. What stands behind him is air
-	var x := -715.0; var i := 0; while x < -190: var f: String = ["far0", "far3", "far2", "far1", "far0", "far4", "far2"][i % 7]; put(f, Vector3(x, -45.0 + rng.randf() * 4.0, -50.0 - rng.randf() * 6.0), 1.0 + rng.randf() * 0.2); x += 34 + rng.randf() * 22; i += 1
+	_row(-830, -206, -27.0, -49.0, 5.0, 12.0, 3)      # 5.1: one quiet row, and it ends below the edge he runs on. What stands behind him is air
+	var x := -850.0; var i := 0; while x < -190: var f: String = ["far0", "far3", "far2", "far1", "far0", "far4", "far2"][i % 7]; put(f, Vector3(x, -45.0 + rng.randf() * 4.0, -50.0 - rng.randf() * 6.0), 1.0 + rng.randf() * 0.2); x += 34 + rng.randf() * 22; i += 1
 	i = 0
 	for s in w.solids:
-		var b: Rect2 = s.r; if s.kind != "solid" or b.end.x > -190 or b.end.y < -61 or b.size.x < 6 or b.end.y > -20: continue
-		_front(b, i); _top(b, i); i += 1
+		var b: Rect2 = s.r; if s.kind != "solid" or b.end.x > -190 or b.end.y < -61 or b.size.x < 6 or b.end.y > -9: continue
+		_front(b, i, 2 if b.end.y > -20 else 1); _top(b, i); i += 1
 	dust(-660, -240, -40, -24, 30); for k in 7: shaft(Vector3(-640 + k * 62 + rng.randf() * 9, -17 + rng.randf() * 4, -19 - rng.randf() * 6), 7 + rng.randf() * 4, 34)
 ## the wall under the edge he runs on: shop, window, hatch, a gutter
 func _front(b: Rect2, i: int, deep := 1) -> void:

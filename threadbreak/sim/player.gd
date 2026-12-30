@@ -2,7 +2,7 @@ extends RefCounted
 # HE WHO SWINGS. All movement is worked out here, on a plane, in fixed steps of 1/120 s: no physics engine, so the same buttons always give the same flight.
 const T := preload("res://sim/tune.gd")
 const World := preload("res://sim/world.gd")
-const K := preload("res://sim/attacks.gd"); const Ties := preload("res://sim/ties.gd"); const Weave := preload("res://sim/weave.gd")
+const K := preload("res://sim/attacks.gd"); const Ties := preload("res://sim/ties.gd"); const Weave := preload("res://sim/weave.gd"); const Climb := preload("res://sim/climb.gd")
 var w: World
 var p := Vector2.ZERO           # the middle of the body
 var prev := Vector2.ZERO
@@ -86,11 +86,12 @@ var air_time := 0.0
 # fallen on the way in: the thread takes him back (sim/journey.gd says when and where to)
 var lift_t := 0.0; var lift_a := Vector2.ZERO; var lift_b := Vector2.ZERO; var stood_on = null; var falls := 0; var gap := Vector2.INF; var gap_n := 0; var sad := {}      # sad: how often he died in which place
 var targets: Callable           # () -> Array of {p, r, what}: what can be hit now (the boss gives it)
+var cl := Climb.new(); var jump_down := false      # walls, pincushions, the scarf (sim/climb.gd); is JUMP held
 var wv := Weave.new()           # what his thread does with somebody at its other end, and the reel (4.0)
 var strike: Callable            # (what, blow, dir, at) -> void; blow = {id, dmg, stg, heavy, power}
 
 func spawn(at: Vector2) -> void:
-	wv.pl = self; wv.w = w; wv.clear(); p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; flung = 0.0; a = null; hearts = most; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; bank = 0.0; stole = false; feats.clear(); free_cd = 0.0; boost = 0.0; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
+	cl.pl = self; cl.clear(); wv.pl = self; wv.w = w; wv.clear(); p = at + Vector2(0, T.HY); prev = p; v = Vector2.ZERO; flung = 0.0; a = null; hearts = most; dead = false; safe = 0.6; stun = 0.0; lift_t = 0.0; stood_on = null; _calm(); last_t = 9.0; fling = 0.0; trap_cd = 0.0; bank = 0.0; stole = false; feats.clear(); free_cd = 0.0; boost = 0.0; line = null; dash_cd = 0.0; dash_t = 0.0; zip_t = 0.0; face = 1.0; ground = true; dash_ok = true
 func body() -> Rect2: return Rect2(p.x - T.HX, p.y - T.HY, T.HX * 2, T.HY * 2)
 func speed() -> float: return v.length()
 
@@ -108,10 +109,10 @@ func tick(i: Dictionary, dt: float) -> void:
 	if i.thread_p: wish = true      # the button stays held: he catches as soon as there is something to catch
 	if not i.thread: tbuf = 0.0; wish = false
 	high = p.y if ground and id != "bounce" or a != null or line != null else maxf(high, p.y)      # from how high he falls
-	if ground: stood = p.y; stood_on = ground_s if ground_s != null and (ground_s.kind in ["solid", "car"] or w.j and ground_s in w.j.nests) else stood_on
+	if ground: stood = p.y; stood_on = ground_s if ground_s != null and (ground_s.kind in ["solid", "car"] and ground_s.pad == 0 or w.j and ground_s in w.j.nests) else stood_on
 	var st := Vector2(i.x, i.y); if st.length() > 1.0: st = st.normalized()
 	if stun > 0.0: st = Vector2.ZERO
-	stick = st; point = Vector2(i.get("aim_x", 0.0), i.get("aim_y", 0.0)); land_t = land_t + dt if ground else 0.0
+	jump_down = i.jump; st = cl.tick(st, dt); stick = st; point = Vector2(i.get("aim_x", 0.0), i.get("aim_y", 0.0)); land_t = land_t + dt if ground else 0.0
 	if i.get("trap_p", false) or i.thread_p and ground and st.y < -0.75: if _tie_here(): tbuf = 0.0; wish = false
 	if absf(st.x) > 0.25 and hit_t < 0: face = signf(st.x)
 	coyote = w.coyote if ground or line else maxf(0, coyote - dt); air_time = 0.0 if ground else air_time + dt
@@ -139,6 +140,7 @@ func tick(i: Dictionary, dt: float) -> void:
 		elif coyote > 0:
 			if ground and st.y < -0.6 and ground_s and ground_s.kind == "thin": drop_t = 0.22; ground = false; coyote = 0; jbuf = 0
 			else: _jump()
+		elif cl.kick(): jbuf = 0
 	# --- where does he want to go
 	if dash_t > 0:
 		dash_t -= dt; v = dash_v
@@ -148,7 +150,8 @@ func tick(i: Dictionary, dt: float) -> void:
 	elif id in ["sling", "break", "drive"] and not hit_done and hit_t < _up() + _d().f[1] * K.F and not (ground and id != "drive"): pass      # the stone flies straight
 	elif a: _swing(st, dt)
 	elif line: pass
-	else: _free(st, i.jump, dt)
+	elif cl.holds(): cl.hold(st, dt)
+	else: _free(st, i.jump, dt); cl.sail(i, dt)
 	if v.length() > T.CAP + 5 and flung <= 0.0: v = v.normalized() * (T.CAP + 5)
 	if line and dash_t <= 0 and zip_t <= 0: _slide(st, dt)
 	else:
@@ -159,7 +162,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	_strike(dt)
 	for f in w.fires: if ground and p.x > f.x0 and p.x < f.x1 and absf(p.y - T.HY - f.y) < 0.5: hurt(Vector2(p.x - face, p.y), "fire")
 	for g in w.solids: if g.kind == "gate" and g.on and speed() > 14.5 and g.r.grow(0.7).has_point(p): _smash(g)
-	if w.j and a == null and not ground and v.y < 0 and w.j.lost(p, stood_on) and _held_back(): return
+	if w.j and a == null and not ground and v.y < 0 and not cl.holds() and w.j.lost(p, stood_on) and _held_back(): return
 	if p.y < w.low(p.x): die("fall")
 ## the thread has him: no heart, no way back to the last lamp, only the moment it takes
 func _held_back() -> bool:
@@ -184,7 +187,7 @@ static func _fall_t(h: float) -> float: var g := T.GRAV * T.FALL; var full := T.
 var tossed := false; var flung := 0.0; var flung_d := 1.0      # s left; which way
 func _free(st: Vector2, held: bool, dt: float) -> void:
 	flung = maxf(0.0, flung - dt) if not ground and (tossed or st.x * flung_d >= -0.3 and v.x * flung_d > 0.5) else 0.0; tossed = tossed and flung > 0.0; if flung > 0.0: v.y = maxf(v.y - T.GRAV * (T.FALL if v.y < 0 else 1.0) * dt, -T.MAX_FALL); return
-	var m := T.RUN * _slow() * (wv.W.slow if wv.q else 1.0); var wind_ := 0.0 if ground else w.air; var x := v.x - wind_      # on the back of the whale the air goes with it
+	var m := (T.RUN if not cl.open() else cl.N.glide) * _slow() * (wv.W.slow if wv.q else 1.0); var wind_ := 0.0 if ground else w.air; var x := v.x - wind_      # on the back of the whale the air goes with it
 	if absf(st.x) > 0.15:
 		var goal := st.x * m if ground else signf(st.x) * m * maxf(absf(st.x), 0.6)
 		if x * signf(goal) > absf(goal): x = move_toward(x, goal, (0.0 if ground and land_t < T.GLIDE else T.OVER_GROUND if ground else T.OVER_AIR) * dt)      # faster than he can run: keep it
@@ -548,7 +551,7 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 		"swingkick": if a: v *= 1.06
 		"meteor": if not foe and hit_t < up_live():      # nobody small stops a stone, his hand does
 			v = Vector2(v.x * 0.4, 13.0); _end()
-		"rise": if foe and t.part == "body" and t.what is Object and t.what.kind == "shield": v.y = maxf(v.y, K.HEAVY_UP)      # it is too heavy to go up: he does
+		"rise": if foe and t.part == "body" and t.what is Object and "kind" in t.what and t.what.kind == "shield": v.y = maxf(v.y, K.HEAVY_UP)      # it is too heavy to go up: he does
 		"air": if a == null: v.y = maxf(v.y, K.LIFT[mini(lifts, 3)]); lifts += 1
 	if id == "grapple": v = Vector2(v.x * 0.35, 13.5)
 	if v.y > 2.0: ground = false
@@ -608,6 +611,7 @@ func die(why: String) -> void:
 func _move(d: Vector2) -> void:
 	var n := ceili(maxf(absf(d.x), absf(d.y)) / 0.2); n = maxi(n, 1); var was := ground; ground = false
 	for k in n: _step(d / n)
+	if ground and a == null and ground_s and cl.touch(ground_s): return
 	if ground:
 		if not was: w.emit("land", {"p": p, "speed": air_time})
 		dash_ok = true

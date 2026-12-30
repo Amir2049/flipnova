@@ -17,6 +17,7 @@ const HINT := {      # what, keys (%s: his own), thumbs, pad. A hint goes when h
 	"signal": ["JUMP ON THE TRAIN", "%jump", "the arrow", "A / cross"], "press": ["IT HITS, IT RISES: THEN GO", "wait for the red line to go out", "wait for the red line to go out", "wait for the red line to go out"], "wheel": ["RIDE THE WHEEL UP, JUMP TO THE NEXT", "%jump", "the arrow", "A / cross"],
 	"cart": ["TAKE THE OPEN GLOVE: IT CARRIES YOU", "hold %thread, let go where you point", "hold the big button, let go where you point", "hold R2, let go where you point"], "relay": ["HIT IT: YOUR DASH COMES BACK", "%hit in the air, or %thread on its ring", "the blade in the air, or the big button", "X / square in the air, or R2"], "wrist": ["HIS HAND SWEEPS: TAKE HIS WRIST", "%thread when it opens, or stay low", "the big button when it opens, or stay low", "R2 when it opens, or stay low"],
 	"rail": ["LAND ON THE ROPE: IT CARRIES YOU", "%jump from the top step", "the arrow from the top step", "A / cross from the top step"], "shield": ["NOT FROM THE FRONT: GET BEHIND IT", "%jump over it, then %hit", "the arrow over it, then the blade", "A / cross over it, then X / square"], "drum": ["HIT THE WINCH: THE LIFT IS YOURS", "%hit, then stand on it", "the blade, then stand on it", "X / square, then stand on it"],
+	"pad": ["LAND ON THE PINCUSHION", "%jump on it", "the arrow, land on it", "A / cross, land on it"], "climb": ["HOLD TOWARDS THE WALL: CLIMB", "hold D", "hold the thumb towards it", "hold the stick towards it"], "kick": ["FROM WALL TO WALL", "%jump at each wall", "the arrow at each wall", "A / cross at each wall"], "sail": ["IN THE AIR, HOLD: THE SCARF CARRIES YOU", "hold %jump", "hold the arrow", "hold A / cross"],
 	"grab": ["THREAD ON YOUR RIVAL: FLY PAST", "%thread", "the big button", "R2"],
 	"boss": ["GET BEHIND IT OR ABOVE IT, AND HIT", "%hit or left mouse", "the blade", "X / square"], "wall": ["IT CRASHED: NOW!", "%hit or left mouse", "the blade", "X / square"], "burn": ["THE FLOOR BURNS: STAY ON THE THREAD", "", "", ""],
 	"bolt": ["BOLTS: ONE CALM BLOW SENDS THEM BACK", "wait for it, then %hit", "wait for it, then the blade", "wait for it, then X / square"],
@@ -25,8 +26,8 @@ const HINT := {      # what, keys (%s: his own), thumbs, pad. A hint goes when h
 	"iron": ["HIT THE IRON: IT FALLS", "%jump, then %hit", "the arrow, then the blade", "A / cross, then X / square"], "other": ["NOW THREAD ON THE OTHER END", "%jump, then %thread", "the arrow, then the big button", "jump, then R2"], "leave": ["LEAVE THIS THREAD TIED", "keep holding, down and %jump", "keep holding, thumb down and the arrow", "keep holding, L1"], "stand": ["DOWN DRAWS IT, JUMP LETS FLY", "hold down, then %jump", "thumb down, then the arrow", "stick down, then A / cross"], "last": ["", "", "", ""],
 	"over": ["OVERDRIVE: HIT ITS ENGINE, OR BE HIGH UP", "%hit from above", "the blade, from above", "X / square, from above"], "part": ["THIS PART IS LOOSE: HIT IT HARD", "hold %hit, let go", "hold the blade, let go", "hold X / square, let go"], "gear": ["LAND ON THE PLATE: THE GEAR RUNS", "jump on it", "jump on it", "jump on it"], "lift": ["THE BALCONIES GO UP NOW", "ride one, thread from up there", "ride one, thread from up there", "ride one, thread from up there"], "unbound": ["UNBOUND: THROUGH THE BEAST", "hold %hit to the end, let go", "hold the blade to the end, let go", "hold X / square to the end, let go"], "steal": ["IT RUNS: THREAD ON ITS HORN", "%thread when it is near", "the big button when it is near", "R2 when it is near"] }
 ## what hurt him: a word at once, and what helps against it when he comes back
-const WHY := {"charge": "RUN DOWN", "gore": "HORNS", "tail": "TAIL", "wave": "WAVE", "bolt": "BOLT", "shake": "SHAKEN OFF", "fire": "FIRE", "signal_low": "TOO LOW", "signal_high": "TOO HIGH", "press": "CRUSHED", "puppet": "CUT", "drop": "SQUASHED"}
-const LOST := {"puppet": ["A PUPPET CUT YOU", "hit it first, or %hit on the gold star", "hit it first, or the blade on the gold star", "hit it first, or X / square on the gold star"], "drop": ["A PUPPET FELL ON YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "signal_low": ["THE LOW BAR HIT YOU", "jump when its lamp comes near", "jump when its lamp comes near", "jump when its lamp comes near"], "signal_high": ["THE HIGH BAR HIT YOU", "do not jump: run under it", "do not jump: run under it", "do not jump: run under it"], "press": ["THE PRESS GOT YOU", "it hits, it rises: then go", "it hits, it rises: then go", "it hits, it rises: then go"], "climb": ["THE FIRE CAUGHT YOU", "thread to thread, do not stop", "thread to thread, do not stop", "thread to thread, do not stop"], "charge": ["IT RAN YOU DOWN", "get above it, or %hit as the ring closes", "get above it, or the blade as the ring closes", "get above it, or X / square as the ring closes"], "gore": ["THE HORNS GOT YOU", "get above it, or %hit as the ring closes", "get above it, or the blade as the ring closes", "get above it, or X / square as the ring closes"], "tail": ["THE TAIL GOT YOU", "jump over it, or %hit as the ring closes", "jump over it, or the blade as the ring closes", "jump over it, or X / square as the ring closes"], "wave": ["THE WAVE GOT YOU", "jump over it", "jump over it", "jump over it"], "bolt": ["A BOLT GOT YOU", "one calm blow sends it back", "one calm blow sends it back", "one calm blow sends it back"], "shake": ["IT SHOOK YOU OFF", "leave the red ring, or dash through it", "leave the red ring, or dash through it", "leave the red ring, or dash through it"], "fire": ["THE FLOOR BURNS", "stay on the thread", "stay on the thread", "stay on the thread"]}
+const WHY := {"charge": "RUN DOWN", "gore": "HORNS", "tail": "TAIL", "wave": "WAVE", "bolt": "BOLT", "shake": "SHAKEN OFF", "fire": "FIRE", "signal_low": "TOO LOW", "signal_high": "TOO HIGH", "press": "CRUSHED", "puppet": "CUT", "drop": "SQUASHED", "needle": "STUNG"}
+const LOST := {"needle": ["A NEEDLE GOT YOU", "red row: wait below it, then go", "red row: wait below it, then go", "red row: wait below it, then go"], "puppet": ["A PUPPET CUT YOU", "hit it first, or %hit on the gold star", "hit it first, or the blade on the gold star", "hit it first, or X / square on the gold star"], "drop": ["A PUPPET FELL ON YOU", "red floor: run, or %dash", "red floor: run, or the double arrow", "red floor: run, or B / circle"], "signal_low": ["THE LOW BAR HIT YOU", "jump when its lamp comes near", "jump when its lamp comes near", "jump when its lamp comes near"], "signal_high": ["THE HIGH BAR HIT YOU", "do not jump: run under it", "do not jump: run under it", "do not jump: run under it"], "press": ["THE PRESS GOT YOU", "it hits, it rises: then go", "it hits, it rises: then go", "it hits, it rises: then go"], "climb": ["THE FIRE CAUGHT YOU", "thread to thread, do not stop", "thread to thread, do not stop", "thread to thread, do not stop"], "charge": ["IT RAN YOU DOWN", "get above it, or %hit as the ring closes", "get above it, or the blade as the ring closes", "get above it, or X / square as the ring closes"], "gore": ["THE HORNS GOT YOU", "get above it, or %hit as the ring closes", "get above it, or the blade as the ring closes", "get above it, or X / square as the ring closes"], "tail": ["THE TAIL GOT YOU", "jump over it, or %hit as the ring closes", "jump over it, or the blade as the ring closes", "jump over it, or X / square as the ring closes"], "wave": ["THE WAVE GOT YOU", "jump over it", "jump over it", "jump over it"], "bolt": ["A BOLT GOT YOU", "one calm blow sends it back", "one calm blow sends it back", "one calm blow sends it back"], "shake": ["IT SHOOK YOU OFF", "leave the red ring, or dash through it", "leave the red ring, or dash through it", "leave the red ring, or dash through it"], "fire": ["THE FLOOR BURNS", "stay on the thread", "stay on the thread", "stay on the thread"]}
 const NEED := 2      # races to win
 ## the race and the friend online are set aside at the owner's wish (2026-12-26). Everything is still here and still tested: --race on the command line, ?race=1 on the web
 const Guide := preload("res://view/guide.gd"); var guide := Guide.new()      # what to do now: one sign on the thing itself
@@ -416,7 +417,7 @@ func _step() -> void:
 		if bar == "hand": hint = "hand" if prefs.known.get("hand", 0) < 3 else ""
 		elif bar != "" and prefs.known.get("signal", 0) < 2: hint = bar
 		for h in w.hints: if h[2] in ["press", "wheel"] and prefs.known.get(h[2], 0) < 2: if pl.p.x > h[0] and pl.p.x < h[1]: hint = h[2]
-		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb", "slam", "puppet", "drop"]: hint = "lost_" + lost
+		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb", "slam", "puppet", "drop", "needle"]: hint = "lost_" + lost
 		if boss.on: hint = "" if hud.word_t < 1.0 else _teach()
 		guide.look(T.DT)
 		burn_t = burn_t + T.DT if boss.phase == 2 else 0.0
@@ -428,8 +429,8 @@ func _step_sky() -> void:
 	for k in w.checks.size(): if k > pl.check and heaven.can_reach(k): pl.check = k; heaven.reach(k); prefs.write(); lost = ""
 	if pl.dead and pl.dead_t > T.RETRY: _again()
 	_first_steps(); hint = heaven.hint() if intro <= 0 else ""; guide.look(T.DT)
-const NEW := ["cart", "relay", "wrist", "rail", "shield", "drum"]      # what came with 3.3: said to those who have beaten him before, too
-const NEED_OF := {"cart": 1, "relay": 1, "wrist": 2, "rail": 1, "shield": 1, "drum": 1, "move": 1, "jump": 2, "thread": 2, "again": 1}      # so often, then the hint is gone: it never says what he can do
+const NEW := ["cart", "relay", "wrist", "rail", "shield", "drum", "pad", "climb", "kick", "sail"]      # what came with 3.3: said to those who have beaten him before, too
+const NEED_OF := {"pad": 2, "climb": 1, "kick": 4, "sail": 1, "cart": 1, "relay": 1, "wrist": 2, "rail": 1, "shield": 1, "drum": 1, "move": 1, "jump": 2, "thread": 2, "again": 1}      # so often, then the hint is gone: it never says what he can do
 ## which of the first steps he has done: a small sound for each, nothing to read (since 5.1 the ropes stand on top, view/guide.gd says what to do)
 func steps() -> Array: return [] if prefs.lesson or court == null or auto and not args.has("--steps") else STEPS
 func _first_steps() -> void:
@@ -585,7 +586,7 @@ func keep_tally() -> void:
 	if prefs.off or tally.q.time < 3.0: return
 	DirAccess.make_dir_recursive_absolute("user://fights"); var l := Array(DirAccess.get_files_at("user://fights")); l.sort(); while l.size() >= 40: DirAccess.remove_absolute("user://fights/" + l.pop_front())
 	var name_ := "user://fights/%d" % int(Time.get_unix_time_from_system()); for q in [[".json", tally.json()], [".csv", tally.csv()]]: var f := FileAccess.open(name_ + q[0], FileAccess.WRITE); if f: f.store_string(q[1]); f.close()
-func rank() -> String: var bad := hurts * 1.0 + pl.deaths * 4.0 + pl.falls * 1.0 + maxf(0, clock - (55.0 if from > 0 else 180.0)) / 12.0 + maxf(0, 9 - moves_used()) * 0.5; return "S" if bad < 1.5 else "A" if bad < 4 else "B" if bad < 8 else "C"
+func rank() -> String: var bad := hurts * 1.0 + pl.deaths * 4.0 + pl.falls * 1.0 + maxf(0, clock - (55.0 if from > 0 else 200.0)) / 12.0 + maxf(0, 9 - moves_used()) * 0.5; return "S" if bad < 1.5 else "A" if bad < 4 else "B" if bad < 8 else "C"
 ## a short shiver of the phone, as long as the blow is heavy. Never two at once
 var _buzz_at := 0
 func buzz(ms: int) -> void:
@@ -646,6 +647,14 @@ func _event(e: Dictionary) -> void:
 		"fire_up": sfx.play("roar", -8, 0.6); sfx.play("fizz", 0, 0.6); shake(0.5); hud.pop(Vector3(pl.p.x, pl.p.y + 4.6, 1), "IT CLIMBS", Color("E88A42"), 54)
 		"rest": sfx.play("glint", -6); bits.ring(p, 2.0, Color("FFD29A"), 0.4, 0.08)
 		"held": sfx.play("catch", -4); sfx.play("zip", -9, 0.9); thread.caught(); bits.ring(e.a.p, 1.5, Color(0.39, 0.96, 1.0), 0.22, 0.07); hud.pop(Vector3(e.p.x, e.p.y + 2.6, 1), "OVER YOU GO" if e.over else "GOT YOU", Color("64F5FF"), 34)
+		"grip": sfx.play("step", -8, 0.8); bits.dust(p, 3, 2.0, 0.4)
+		"kick_off": _learn("kick"); sfx.play("kick", -9, 1.1); sfx.play("jump", -10, 1.1); weaver.squash = -0.2; bits.dust(p, 6, 4.0, 0.6)
+		"vault": _learn("climb"); sfx.play("swing", -12, 0.9); weaver.squash = -0.12
+		"boing": _learn("pad"); sfx.play("spring", -5, 1.0 if e.high else 0.9); sfx.play("jump", -8, 0.8); weaver.squash = 0.4; bits.dust(p, 10, 6.0, 0.9); bits.ring(p + Vector2(0, 0.3), 1.8, Color("FFD35C"), 0.25, 0.08); shake(0.12); if art and art.cine and art.cine.get("climb"): art.cine.climb.bump(e.s)
+		"sail": _learn("sail"); sfx.play("dash", -12, 0.7); weaver.squash = -0.1
+		"pins": sfx.play("snip", -8, 1.3); shake(0.15)
+		"needle_tell": if absf(p.y - pl.p.y) < 14: sfx.play("cut_tell", -13, 1.2)
+		"needle_out": if absf(p.y - pl.p.y) < 14: sfx.play("steel", -10, 1.25); bits.sparks(p, Vector2(e.d, 0), 5, 7)
 		"wound": sfx.play("wound", -7); bits.ring(p, 1.5, Color("FFD35C"), 0.2, 0.1); weaver.squash = 0.12
 		"guard":
 			sfx.play("guard", -1); sfx.play("heavy", -7, 1.2); stop = 0.10; slow = 0.55; shake(0.45, Vector2(-pl.face * 0.35, 0)); bits.flash(p, 3.4, Color("FFD35C")); bits.ring(p, 2.8, Color("FFD35C"), 0.28, 0.14); bits.sparks(p, Vector2(-pl.face, 0.6), 22, 18); marks.light(p, Color(1.0, 0.85, 0.5), 5.0, 0.24); hud.pop(Vector3(p.x - pl.face * 2.0, p.y + 1.0, 1), "PARRY", Color("FFD35C"), 44); weaver.squash = -0.15; used["guard"] = true; _learn("guard")
@@ -836,6 +845,7 @@ func _breathe(dt: float) -> void:
 # ------------------------------------------------------------------ the picture
 ## the eye rests on the floor he jumps from: a jump does not lift the whole town. On the thread, high up or falling it goes with him
 var rest := 0.0
+var look_y := 0.0
 func _calm(p: Vector2) -> float:
 	if pl.ground or pl.a or boss.on or w.j == null: rest = p.y
 	else: rest = clampf(rest, p.y - 2.9, p.y + 0.4)
@@ -848,8 +858,11 @@ func _want() -> Vector3:
 	if mode == "win" and kind == "beast": var half := 18.0 * tan(deg_to_rad(18)) * get_viewport().get_visible_rect().size.aspect(); return Vector3(clampf(boss.x, w.ARENA.position.x + half - 5, w.ARENA.end.x - half + 5), w.ARENA.position.y + 3.3, 18.0)
 	var p := pl.p; var x := p.x + lead; var fl: float = _calm(p) if boss else p.y; var y := fl + 2.3 + (clampf(pl.v.y * 0.05, -1.6, 0.8) if pl.a or absf(fl - p.y) > 2.8 or fl == p.y or fl > p.y else 0.0); var z := 18.6 + clampf(pl.speed() - 10, 0, 16) * 0.16; if pl.a and not pl.a.foe: x = lerpf(x, pl.a.p.x, 0.3); y = lerpf(y, pl.a.p.y - 4.0, 0.35); z += 1.4
 	elif pl.aim and pl.aim.zip: y = lerpf(y, pl.aim.p.y - 5.0, 0.5); z += 1.5
+	if w.j and p.x < -640: look_y = lerpf(look_y, -3.4 if pl.cl.open() else 2.2 if pl.cl.holds() or pl.cl.flew > 0 else -1.6 if not pl.ground and pl.v.y < -8 else 0.0, 1.0 - exp(-3.0 * get_process_delta_time())); y += look_y; z += 4.0 * smoothstep(0.0, -3.4, look_y)      # up the wall he looks up, on the way down he looks down
 	if w.j and p.x < 104 and p.x > -298: var on_train: bool = w.j.riding(); var far := 1.0 if on_train else 0.55; z = maxf(z, 19.5 + 6.5 * far); if on_train: var hu: Array = w.j.hunter(); var close := smoothstep(26.0, 15.0, p.x - hu[1]) if hu[0] else 0.0; z += 1.5 + 2.5 * close - (3.0 if hud.touch else 0.0); x = p.x + lerpf(3.4 if hu[0] else 4.4, -1.0, close); y = maxf(fl + 1.6, w.j.TOP + 2.6)
 	if w.j and p.x < w.ARENA.position.x and not boss.on: var back := (5.5 if not w.j.riding() else 2.5) * smoothstep(0.0, 8.0, w.ARENA.position.x - p.x); z += back; y += back * 0.17      # 3.1: he said the eye is far too near
+	if w.j and p.x < -700:      # over the pins he has to see where he comes down, however high he is
+		var pit := smoothstep(-737.0, -731.0, p.x) * smoothstep(-703.0, -707.0, p.x); var see := 48.9 + (1.6 if hud.touch else 0.0); z = maxf(z, lerpf(z, (p.y + 4.8 + see) / (2.0 * tan(deg_to_rad(18))), pit)); y = lerpf(y, minf(y, z * tan(deg_to_rad(18)) - see), pit)
 	if court and boss.guest and not boss.on: z += 6.0; y += 2.0      # he reaches in: his hands and his face in the picture
 	if hud.touch and mode == "play": y -= 0.9 if w.j else 1.3      # the thumbs cover the lower right corner: what matters stays above it
 	if w.j and p.x < w.ARENA.position.x + 4 and mode == "play" and (pl.a or pl.aim):      # what he hangs on, or can take next, belongs in the picture

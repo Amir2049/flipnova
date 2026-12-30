@@ -177,6 +177,7 @@ var tries_ := 0; var was_up := 0.0      # a person gives the ropes up after four
 var rings := false               # takes the short way up between the wheels
 func _way(i: Dictionary, p: Vector2) -> bool:
 	var j = w.j; var feet := p.y - T.HY; i.jump = hop > 0
+	if p.x < -657 or pl.cl.wings and not pl.ground: _up(i, p, feet); return true
 	if j.riding() and p.x > -190 and p.x < -48: _ride(i, p, j); return true
 	if p.x > -10 and p.x < 27 and feet < j.TOP + 6:      # the presses: he waits in front until it lifts
 		for q in j.presses:
@@ -191,6 +192,29 @@ func _way(i: Dictionary, p: Vector2) -> bool:
 		i.x = signf(up.p.x - p.x) if up and absf(up.p.x - p.x) > 0.8 else 0.0; if p.y > 12.0: i.x = 1.0
 		return true
 	return false
+## 12.1, the first part: pincushion to pincushion, up the wall, from wall to wall between the needles, down with the scarf
+func _up(i: Dictionary, p: Vector2, feet: float) -> void:
+	var fresh_: bool = not last.get("jump", false); i.x = 1.0
+	if p.x > -742 and p.x < -704.5 and not pl.ground:      # over the pins: he steers for the next one
+		var to = null; for s in w.j.pads: var c: float = s.r.get_center().x; if c > p.x - (1.4 if pl.v.y < 0 else 0.2) and (to == null or c < to): to = c
+		if to != null and p.x > -731.5: i.x = clampf((to - p.x) / 1.2, -1, 1); i.jump = false; return
+	if p.x > -694.0 and p.x < -683.6 and feet < -10.5:      # between the walls: JUMP each time he touches, and he waits below a needle that is out
+		var stop := false; for q in w.j.needles: if q.y > p.y and q.y < p.y + 4.2 and q.st in ["tell", "out", "stay"]: stop = true
+		if p.x < -688.3 and feet < -27: i.x = 1.0; return
+		if pl.ground:
+			i.x = 1.0; if feet > -12.0 and p.x > -689.2 and cd <= 0: hop = 0.3; cd = 0.6
+			if p.x > -685.6 and not stop and cd <= 0: hop = 0.25; cd = 0.6
+		elif pl.cl.side != 0:
+			var over: bool = pl.cl.on_s.r.end.y - p.y < 1.6; i.x = pl.cl.side if over else 0.0; i.jump = not over and not stop and fresh_
+			return
+		else: i.x = pl.cl.kick_d if pl.cl.flew > 0 else 1.0
+		i.jump = hop > 0; return
+	if p.x > -676.3 and not pl.ground and pl.v.y < -2: i.jump = pl.cl.wings or fresh_; return      # the long way down
+	if pl.ground:
+		for s in w.j.pads: var d: float = s.r.position.x - p.x; if d > 0 and d < 1.6 and s.r.end.y > feet + 0.3 and cd <= 0: hop = 0.22; cd = 0.5
+		var front: float = w.floor_under(p.x + pl.v.x * 0.07 + 0.5, feet + 0.6); if front < feet - 1.0 and p.x < -700: hop = 0.3
+		if w.solid_at(Vector2(p.x + 0.9, p.y - 0.3)) and cd <= 0: hop = 0.3; cd = 0.45
+	i.jump = hop > 0
 ## on the train: over the low ones, under the high ones, and never on the car it is about to eat
 func _ride(i: Dictionary, p: Vector2, j) -> void:
 	var here := 0; for k in j.CARS.size(): if p.x > j.CARS[k][0] - 0.3: here = k

@@ -294,6 +294,28 @@ P = sign("sign0"); P.lathe((-.06, -1.05, 1.1), (1, 0, 0), [(0, .62), (.12, .62)]
 P = Piece("proplamp")      # a lantern of the street on its bracket
 P.b(0, 0, .5, .12, .12, 1.2, "iron", bev=0); P.tube([(0, -.6, .05), (0, -.25, .5), (0, 0, .9)], .04, "gold", 5); P.lathe((0, -1.0, 1.0), (0, 1, 0), [(0, .12), (.08, .24), (.62, .34), (.70, .40), (1.0, .06)], "iron", 8); P.lathe((0, -.94, 1.0), (0, 1, 0), [(0, .20), (.54, .32)], "lit", 8)
 
+# ================================================================== 12.1: what he bounces on, climbs and is stabbed by (view/climb.gd). In a file of their own: ... -P tools/blender/world.py -- models/climb.glb cushion,pins,quilt,brace,spike,eyelet
+def pin(P, x, y, z, dx, dz, l, m): a = Vector((dx, 1, dz)).normalized() * l; P.rod((x, y, z), (x + a.x, y + a.y, z + a.z), .028, "iron", 5); P.lathe((x + a.x, y + a.y - .02, z + a.z), (0, 1, 0), [(0, .03), (.03, .13), (.12, .17), (.22, .13), (.26, .03)], m, 9)
+P = Piece("cushion")      # a pincushion as broad as a bed: y = 0 where he lands. Eight gores, a seam of gold between them, a button in the middle
+def cu(a, t): g = abs(math.sin(a * 4)) ** .5; h = math.pi * t; r = 1.9 * math.sin(h) ** .72 * (.90 + .10 * g); return (r * math.cos(a), -.70 + .70 * math.cos(h) * (.93 + .07 * g) - .10 * math.exp(-(t / .10) ** 2), r * math.sin(a) * .86)
+P.sheet([[cu(i * tau / 64, .015 + .97 * j / 13) for j in range(14)] for i in range(65)], .05, "teal", 0); [P.tube([tuple(c * k for c, k in zip(cu(i * tau / 8, .03 + .94 * j / 14), (1.025, 1.0, 1.025))) for j in range(15)], .045, "gold", 5) for i in range(8)]
+P.lathe((0, -.16, 0), (0, 1, 0), [(0, .34), (.07, .34), (.12, .22), (.13, .04)], "gold", 16); P.lathe((0, -1.52, 0), (0, 1, 0), [(0, 1.62), (.10, 1.74), (.24, 1.62)], "wood", 26)
+for i, (a, m) in enumerate([(.35, "porcelain"), (.95, "gold"), (1.75, "porcelain"), (2.35, "velvet"), (2.85, "gold"), (3.8, "porcelain"), (5.2, "velvet")]): q = cu(a, .40); pin(P, q[0] * .97, q[1], q[2] * .97, math.cos(a) * 1.5, math.sin(a) * 1.1, .62 + .12 * (i % 3), m)
+P = Piece("pins")      # four metres of a pit of pins, y = 0 their points
+for i in range(34): x = -1.94 + (i % 17) * .243 + R.uniform(-.05, .05); z = (.95 if i > 16 else -.4) + R.uniform(-.35, .35); h = R.uniform(1.0, 1.5); t = R.uniform(-.10, .10); P.tube([(x, -h - .4, z), (x + t, -h * .35, z), (x + t * 1.4, -R.uniform(0, .22), z)], [.06, .055, .004], "iron", 6)
+P.b(0, -1.5, 0, 4.0, .5, 3.2, "velvet", bev=.12)
+P = Piece("quilt")      # padding that is sewn to a corner he can climb: four metres down from y = 0, its corner at x = 0, he is on the left
+def qu(u, v): k = u * 3; j = v * 8; return (abs(math.sin(math.pi * (k + j) / 1.0)) * abs(math.sin(math.pi * (k - j) / 1.0))) ** .45
+P.sheet([[(-.02 + 1.1 * u, -4 * v, .10 + .17 * qu(u, v)) for v in [j / 32 for j in range(33)]] for u in [i / 12 for i in range(13)]], .05, "copper", 0)
+P.sheet([[(-.02 - .07 * qu(u, v), -4 * v, .10 - 2.4 * u) for v in [j / 32 for j in range(33)]] for u in [i / 12 for i in range(13)]], .05, "copper", 0)
+[P.lathe((.18 + .37 * (i % 3), -.25 - .5 * j, .10), (0, 0, 1), [(0, .10), (.05, .10), (.08, .04)], "gold", 8) for j in range(8) for i in range(3) if (i + j) % 2]; P.tube([(-.04, 0, .16), (-.04, -4, .16)], .075, "gold", 6); P.tube([(1.1, 0, .14), (1.1, -4, .14)], .075, "gold", 6)
+P = Piece("brace")      # polished brass on a corner he can only kick off: four metres down from y = 0, corner at x = 0
+P.b(.24, -2, .10, .52, 4.0, .16, "gold", bev=.03); P.b(-.03, -2, -1.2, .10, 4.0, 2.6, "gold", bev=.02); [P.b(.24, -.5 - k, .20, .60, .16, .10, "copper", bev=.02) for k in range(4)]; [P.rivet((x, -k, .19), (0, 0, 1), "iron", .05) for x in (.08, .40) for k in range(1, 4)]
+P = Piece("spike")      # the king's needle, 4.4 m, its point at x = 0, it comes from the left
+P.tube([(-4.9, 0, 0), (-4.6, 0, 0), (-1.2, 0, 0), (0, 0, 0)], [.10, .15, .13, .005], "porcelain", 10); P.tube([(-4.4, .02, .13), (-3.7, .02, .13)], .045, "ink", 5); P.lathe((-1.9, 0, 0), (1, 0, 0), [(0, .15), (.05, .20), (.20, .20), (.25, .15)], "velvet", 12); P.lathe((-1.35, 0, 0), (1, 0, 0), [(0, .14), (.05, .18), (.12, .18), (.17, .13)], "velvet", 12)
+P = Piece("eyelet")      # the hole it comes out of, seen from the front: half a ring that stands out of the wall
+P.ringlathe((0, 0, 0), [(-.10, .30), (.10, .30), (.16, .44), (.10, .56), (-.10, .56)], "gold", 20); P.lathe((0, 0, -.08), (0, 0, 1), [(0, .30), (.02, .30)], "ink", 16)
+
 # ================================================================== finish: shade, then one material and what it is made of in the coordinates
 KIT = [p for p in KIT if not ONLY or p.name in ONLY]; objs = []; total = 0
 for P in KIT:

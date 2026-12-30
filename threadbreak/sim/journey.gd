@@ -33,7 +33,9 @@ var arrived := false; var down := false; var rested := -1
 func build() -> void:
 	w.step = 0.75; w.coyote = 0.16
 	# --- the roofs. A jump carries 5.9 m, one thread 24 m: what must be crossed is at most 0.7 of that
-	w.box(-660, -657, -48, -10); w.box(-657, -600, -48, -36); w.box(-625, -621.5, -36, -34.7); w.box(-597, -575, -48, -36); w.box(-571, -555, -48, -34.6)
+	if w.king: _heights()
+	else: w.box(-660, -657, -48, -10)
+	w.box(-657, -600, -48, -36); w.box(-625, -621.5, -36, -34.7); w.box(-597, -575, -48, -36); w.box(-571, -555, -48, -34.6)
 	w.box(-555, -541, -48, -38.2); w.anchor(-547.5, -26);      # the first thread hangs over a terrace: who falls climbs out and tries again
 	w.box(-541, -522, -48, -36)
 	w.anchor(-514.5, -28); w.box(-507, -491, -48, -37)
@@ -65,6 +67,32 @@ func build() -> void:
 	w.checks.assign([Vector2(-650, -36), Vector2(-595, -36), Vector2(-539, -36), Vector2(-505, -37), Vector2(-461, -36), Vector2(-399, -38.6), Vector2(-339, -39.5), Vector2(-292, -44), Vector2(-212, TOP), Vector2(-124, TOP), Vector2(-40, TOP), Vector2(48, TOP), Vector2(89.5, -32), Vector2(106, 13), Vector2(130 + far, 4), Vector2(174.5 + far, 4)])
 	w.hints = [[-657.0, -640.0, "move"], [-636.0, -596.0, "jump"], [-568.0, -540.0, "thread"], [-522.0, -505.0, "again"], [-208.0, -190.0, "signal"], [-12.0, 6.0, "press"], [27.0, 40.0, "wheel"], [88.0, 104.0, "zip"], [105.0, 121.0, "break"], [136.0 + far, 156.0 + far, "iron"]]
 	for k in wheels: _turn(k, 0.0)
+	if w.king: w.checks[0] = Vector2(-762, -46); w.hints = [[-768.0, -757.0, "move"], [-756.0, -751.0, "jump"], [-745.0, -729.0, "pad"], [-697.0, -686.0, "climb"], [-688.5, -683.5, "kick"], [-684.0, -664.0, "sail"]] + w.hints.slice(1)
+
+# ------------------------------------------------------------------ 12.1: THE CLIMB, the first thing of all: up to the roofs without a thread. Each of the three things alone first, then his needles come out of the wall, then the long way down
+#   a pincushion where a wall is too high | three over a pit of pins | a wall to climb | between two walls, up, needles in the way | from the top with the scarf to the roof where the way has always begun
+const PINS := {"tell": 0.75, "out": 0.08, "stay": 0.45, "back": 0.35}
+var needles := []                # {x0, x1, y, every, at, d: which way it comes, k: how far 0..1, st}
+var pads := []
+func _heights() -> void:
+	w.box(-772, -768, -64, -14); w.box(-768, -741, -64, -46); w.box(-752, -748.6, -46, -44.7); _pad(-744.0, -46)
+	w.box(-741, -731, -64, -38.4)
+	var pit = w.box(-731, -705, -64, -48.4); pit.kind = "pins"; for x in [-726.2, -717.6, -709.0]: _pad(x, -47.4)
+	w.box(-705, -694, -64, -40)
+	w.box(-694, -684, -64, -31); w.box(-690.4, -688.4, -27.0, -11.5).slick = true; w.box(-684, -676, -64, -10).slick = true
+	for q in [[-24.0, 0.0, 1.0], [-17.6, 1.3, -1.0]]: needles.append({"x0": -688.4, "x1": -684.0, "y": q[0], "every": 2.6, "at": q[1], "d": q[2], "k": 0.0, "st": "in"})
+func _pad(x: float, y: float) -> void: var s = w.box(x - 1.9, x + 1.9, y - 1.0, y + 0.5); s.pad = 1.0; pads.append(s)
+func _stitch(pl) -> void:
+	if needles.is_empty() or pl.p.x > -640: return
+	for q in needles:
+		var u := fmod(w.time + q.at, q.every); var free: float = q.every - PINS.tell - PINS.out - PINS.stay - PINS.back; var was: String = q.st
+		if u < free: q.st = "in"; q.k = 0.0
+		elif u < free + PINS.tell: q.st = "tell"; q.k = 0.06
+		elif u < free + PINS.tell + PINS.out: q.st = "out"; q.k = (u - free - PINS.tell) / PINS.out
+		elif u < q.every - PINS.back: q.st = "stay"; q.k = 1.0
+		else: q.st = "back"; q.k = (q.every - u) / PINS.back
+		if was != q.st and q.st in ["tell", "out"]: w.emit("needle_" + q.st, {"p": Vector2(q.x0 if q.d > 0 else q.x1, q.y), "d": q.d})
+		if q.st in ["out", "stay"] and pl.safe <= 0 and not pl.dead and Rect2(q.x0 if q.d > 0 else lerpf(q.x1, q.x0, q.k), q.y - 0.18, (q.x1 - q.x0) * q.k, 0.36).intersects(pl.body()): pl.hurt(Vector2(pl.p.x - q.d, q.y), "needle")
 
 func _wheel(x: float, y: float, r: float, sp: float, n: int) -> void:
 	var k := {"c": Vector2(x, y), "r": r, "sp": sp, "a": 0.0, "plates": []}; wheels.append(k)
@@ -123,7 +151,7 @@ func again(k: int) -> void:
 func tick(dt: float, pl) -> void:
 	for k in wheels: _turn(k, dt)
 	if pl.check in REST and pl.check > rested: rested = pl.check; if pl.hearts < pl.most: pl.hearts = pl.most; w.emit("rest", {"p": pl.p})
-	_presses(pl); _train(dt, pl); _burn(dt, pl); _help(dt, pl)
+	_stitch(pl); _presses(pl); _train(dt, pl); _burn(dt, pl); _help(dt, pl)
 ## whoever cannot get up the wheels is not kept there: after HELP seconds without a step forward the thread takes him one balcony up
 func _help(dt: float, pl) -> void:
 	if pl.p.x < 30 or pl.p.x > 87.5 or pl.p.y > -31 or pl.dead: help_t = 0.0; help_n = 0; return

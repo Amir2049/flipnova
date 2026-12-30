@@ -149,3 +149,6 @@ Read in full before copying, markdown only, nothing executed, licence copied alo
 - `combat-spaces` = mattstruble/skills @ c116eb7 (MIT): fights in which the place takes part (here: his shears kill his own men), the last heavy one ends the fight.
 - hackertron/hackertron-gdc-skill, jdconley/game-craft-skills and MistRain-1/game-design-skill could not be added (not allowed), none was read.
 - What each decided: `threadbreak/docs/2026-12-29-his-shears.md`.
+
+## THREADBREAK 12.1 (2026-12-30): the climb
+No new skill. Opened for it: `platformer` (steering locked 0.16 s after a wall kick, ground before wall before air), `level-design` (each move alone first, failure cheap: pins cost no knot), `godot-animation` (one owner a pose). Opened earlier and held against the result: `review-game-trailer` (the film looked through every 0.4 s: over the pit the cushions had left the picture), `camera-systems`, `verification-before-completion` (547 errors in SEVER's body found by running every check).

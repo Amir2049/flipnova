@@ -71,6 +71,12 @@ func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 	turn_w = 0.0
 	if hurt > 0.12: return ["hurt", M.state("hurt"), 0.04]
 	if pl.line: var dr: float = pl.line.draw; var o := M.mix(M.state("line"), M.state("line_low"), clampf(dr * 1.4, 0, 1)); o[M.AT.r] += 6.0 * sin(time * 5.0); o[M.AT.A + 1] += 14.0 * sin(time * 6.0); o[M.AT.B + 1] -= 14.0 * sin(time * 6.0); return ["line", o, 0.12]
+	var cl = pl.cl if "cl" in pl else null      # his rival and the puppets stand in this body too, and they do not climb
+	if cl and cl.holds():
+		if pl.v.y > 0.5: phase += pl.v.y * dt / 1.7; var u := 0.5 + 0.5 * sin(phase * TAU); return ["wall", M.mix(M.state("wall_a"), M.state("wall_b"), smoothstep(0.15, 0.85, u)), 0.07]
+		return ["slide", M.state("wall_slide"), 0.09]
+	if cl and cl.kick_t > 0: return ["kickoff", M.state("kickoff"), 0.04]
+	if cl and cl.open(): var o := M.state("sail").duplicate(); o[M.AT.r] += 5.0 * sin(time * 2.6); o[M.AT.L] += 9.0 * sin(time * 3.4); o[M.AT.M] += 9.0 * sin(time * 3.4 + 1.2); return ["sail", o, 0.13]
 	if g:
 		if sp > 0.6:
 			if push_x < -28 and sp > 3: return ["brake", M.state("brake"), 0.09]
@@ -113,7 +119,7 @@ func tick(dt: float, time: float, pl, at: Vector2) -> void:
 	if absf(cur[3]) < 110.0: var tot := cur[M.AT.y] + cur[3] + cur[6] + cur[9] + cur[12]; if tot < 34.0: cur[12] += minf(34.0 - tot, 62.0)      # his face stays in the picture
 	_apply(pl, dt, time, v)
 	var fl: bool = pl.safe > 0 and fmod(time, 0.16) < 0.07; for m in mats: m.set_shader_parameter("blink", 1.0 if fl and pl.hearts < pl.most else 0.0)
-	_weapon(pl, time, v); _scarf(dt, time, skel.global_transform * (skel.get_bone_global_pose(b.chest).origin + Vector3(-0.10, 0.22, 0.0)), v)
+	_weapon(pl, time, v); sail_k = move_toward(sail_k, 1.0 if "cl" in pl and pl.cl.open() else 0.0, dt * 7.0); _scarf(dt, time, skel.global_transform * (skel.get_bone_global_pose(b.chest).origin + Vector3(-0.10, 0.22, 0.0)), v)
 ## he turns round: near and far change their parts, the body itself stays where it is and the new pose is reached from there
 func _swap() -> void:
 	for i in 5: var x := cur[M.AT.A + i]; cur[M.AT.A + i] = cur[M.AT.B + i]; cur[M.AT.B + i] = x; x = cur[M.AT.L + i]; cur[M.AT.L + i] = cur[M.AT.M + i]; cur[M.AT.M + i] = x
@@ -232,6 +238,7 @@ func _ribbon(l: Array, w: float, began: bool) -> bool:
 		var s := Vector3(-d.y, d.x, 0).normalized(); var ka := 1.0 - i / float(l.size() - 1); var kz := 1.0 - (i + 1) / float(l.size() - 1); var ca := Color(0.85, 1.0, 1.0).lerp(tone, minf(1.0, i * 0.35)) * 0.8 * ka; var cz := Color(0.85, 1.0, 1.0).lerp(tone, minf(1.0, (i + 1) * 0.35)) * 0.8 * kz
 		_tri(a + s * w * ka, ca, a - s * w * ka, ca, z - s * w * kz, cz); _tri(a + s * w * ka, ca, z - s * w * kz, cz, z + s * w * kz, cz)
 	return began
+var sail_k := 0.0      # how far his scarf is open over his head (drawn in view/plus_fx.gd)
 func _scarf(dt: float, time: float, at: Vector3, v: Vector2) -> void:
 	scarf[0] = at; var seg := 0.17; var n := scarf.size()
 	for i in range(1, n):

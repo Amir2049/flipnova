@@ -91,6 +91,7 @@ func _way() -> void:
 	mirrors.append(arena_m); mirrors.append(floor_m); skin = {"pipe": pipe, "amber": amber, "vent": metal(Color("222C33"), {"rusty": 0.3, "worn": 0.7, "panel": 0.0})}; old += [pipe, amber, skin.vent]
 	for s in w.solids:
 		var r: Rect2 = s.r; if s.kind in ["door", "gate"]: _mover(s); continue
+		if s.pad > 0 or s.kind == "pins": continue      # view/climb.gd
 		if r.size.x > 100 or w.j and (s.kind == "car" or s.kind == "thin" and w.j.wheels.any(func(k): return s in k.plates)): continue
 		if s.kind == "thin": _mover(s); continue
 		var ends := [r.position.x]; while ends[-1] + 24 < r.end.x: ends.append(ends[-1] + 24)      # long ones in pieces, so that the camera only pays for what it sees

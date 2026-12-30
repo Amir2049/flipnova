@@ -21,7 +21,8 @@ func _initialize() -> void:
 		for k in m.step_pop: if not at.has(k): at[k] = i / 60.0; print("     ", k, " %.1f s" % at[k])
 		if at.size() == 5 and signs.has("LET GO") and i > 1200: break
 	ok(at.size() == 5, "all five go out by playing"); await wait(0.2); ok(m.steps_t > 0, "then nothing asks for them any more")
-	for q in [["JUMP", 6.0], ["CUT", 9.0], ["HOLD", 14.0], ["LET GO", 18.0]]: ok(signs.get(q[0], 99.0) < q[1], "the sign %s stands on the thing after %.1f s" % [q[0], signs.get(q[0], 99.0)])
+	# 12.1: the climb comes first and takes him about twenty seconds; the last three stood at 9, 14 and 18 before
+	for q in [["JUMP", 6.0], ["BOUNCE", 8.0], ["CLIMB", 14.0], ["WALL TO WALL", 16.0], ["HOLD: SAIL", 22.0], ["CUT", 29.0], ["HOLD", 34.0], ["LET GO", 38.0]]: ok(signs.get(q[0], 99.0) < q[1], "the sign %s stands on the thing after %.1f s" % [q[0], signs.get(q[0], 99.0)])
 	ok(two == 0 and asks == 0, "one thing to read at a time: %d %d" % [two, asks]); ok(m.w.stays.n() > 0 and P.cords == m.w.stays.mask_of(), "a rope that is cut is kept (%d)" % P.cords); ok(m.guide.calm <= 1.0 and m.guide.calm > 0.0, "time goes on")
 	m.auto = false; var Q = P.get_script().new(); Q.read(); ok(Q.ease == 0 and Q.known.get("move", 0) > 0, "kept for next time")
 	m.leave(); await wait(1.5); ok(m.menu.screen == "title" and has("ease"), "now HOW HARD hangs under PLAY")
