@@ -81,6 +81,16 @@ The owner (2026-12-29): more action shots, another background, take them suddenl
 - What is timed while drawing in `view/hud.gd` counts with `step_`, never with 1/60.
 - Checks: `-s tests/deep.gd` (61), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
 
+## 16.0: THE FLYING KICK AND THE LANE
+Progress and exact controls: `THREADBREAK_PROGRESS.md`. Design, numbers, what was found: `docs/2026-12-31-kick-and-lane.md`.
+- **One decision**: `sim/intent.gd` (`pl.mind.now` = blow, way, whom, word), from `sim/player.gd choose()`. Blow, sign (`view/guide.gd`) and button (`view/hud.gd now_does`) read it; never decide a second time.
+- `sim/air.gd` (`pl.air`): flying kick and rope cut (`A`), the lane (`L`): `to_lift`, `arc`, `chase`, `recall`, `through`, `over_him`, `_dive`, pause of the two alone `hold_on`. `says(k)` = the word on JUMP, THREAD, DASH. How a victim flies: `Puppet.pose` rise, spin, flat. Switch: `w.has("kick")`, `--off=kick`.
+- Two soldiers at x -381 to -366 (`LANE` in `sim/puppets.gd`), bells in `sim/props.gd`, place `SPAR` in `main.gd` (KICK AND SPAR).
+- Check: `-s tests/air.gd`, `tests/entry.gd`, `tests/intent.gd` (rules), `XDG_DATA_HOME=$(mktemp -d) GODOT --headless --fixed-fps 60 --path . -s tests/press.gd -- keys|glass [plan]` (the real game with real events; plans in `tests/hand.gd`; `TRACE=6` prints every sixth picture). Pictures: `--hand=PLAN --way --from=4 [--touch] [--bare] --when=pup_hit_dive,chase --lag=0.08`. Hammering: `tests/crowd.gd -- mash launch string`.
+
+## 15.0: HIS PLAYS
+The way is four plays: fair, sea, storm, war, and the great cannon before the hall. Things without the thread: `sim/props.gd` (ball, pins, kegs, crates, waves, ship, wind, fan, cannon, bell; numbers in `N`), looks `view/props.gd` + `models/shows.glb` (`tools/blender/world.py`). `--off=plays` = the way of 14.0. Check: `-s tests/props.gd`. Design: `docs/2026-12-31-his-plays.md`.
+
 ## 14.0: THE ROPE IS THE WEAPON
 Design, reasons, numbers: `docs/2026-12-31-the-rope-is-the-weapon.md`. The flag `hold` switches all of it off (`OFF=hold`).
 - `sim/rope.gd` (`wv.rope`): WRECKING BALL, BUNGEE, HOOKED KICK, STRUNG UP, TORN AWAY. `sim/puppets.gd`: soft blows (`K.SOFT`) leave a small one hanging limp (`ripe` s), the thread ends him, else he comes back `wild`; kinds `acro` (trapeze, clubs, why = `club`) and `disc` (a torn shield). `sim/king.gd`: the last strand of a rope (`frayed`) needs more than a blade. `sim/strong.gd` `seen`: trying again meets only the strong one.

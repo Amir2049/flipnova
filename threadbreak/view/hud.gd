@@ -240,7 +240,8 @@ func _goal(s: Vector2, u: float) -> void:
 	if m.heaven: skin.goal(s, u * (1.2 if touch else 1.0)); _storm(s, u)
 	elif not m.boss.on: skin.cords(s, u * (1.3 if touch else 1.0))
 	if not g.far.is_empty() and not m.pl.dead:
-		var q := on_screen(Vector3(g.far.at.x, g.far.at.y, 0)); if (q.x > s.x - 24 * u or q.x < 24 * u) and not (m.w.strong and m.w.strong.q): skin.arrow(s, u, 1.0 if q.x > s.x / 2 else -1.0, absf(g.far.m))
+		var q := on_screen(Vector3(g.far.at.x, g.far.at.y, 0)); var by: bool = not g.sign.is_empty() and on_screen(Vector3(g.sign.at.x, g.sign.at.y, 0)).x > s.x - 250 * u      # a sign stands where the arrow would be: what he can do now goes first
+		if not by and (q.x > s.x - 24 * u or q.x < 24 * u) and not (m.w.strong and m.w.strong.q): skin.arrow(s, u, 1.0 if q.x > s.x / 2 else -1.0, absf(g.far.m))
 	if not g.sign.is_empty(): sign_was = g.sign
 	sign_k = move_toward(sign_k, 1.0 if not g.sign.is_empty() else 0.0, 0.14); if sign_k <= 0.01 or sign_was.is_empty(): return
 	var at := on_screen(Vector3(sign_was.at.x, sign_was.at.y, 0)); skin.sign(s, u * (1.18 if touch else 1.0), at, sign_was.k, sign_was.say, sign_k, sign_was.get("go", false))
