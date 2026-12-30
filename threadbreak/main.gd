@@ -469,7 +469,7 @@ func _small() -> String:
 		if pl.wv.ripe() and k.get("draw", 0) < 2: return "v_draw"
 		if pl.prey and k.get("pup", 0) >= 2 and k.get("snare", 0) < 3: return "v_take"
 	if boss.on and k.get("bowl", 0) < 1: return "p_king"
-	if k.get("pup", 0) < 2 and near.kind == "sword": return "p_hit"
+	if k.get("pup", 0) < 2 and near.kind == "sword" and (pl.ground or not pl.air.on()): return "p_hit"
 	if k.get("pup", 0) >= 2 and k.get("pup_string", 0) < 1 and pl.p.y > near.p.y + 0.6: return "p_string"
 	if pl.wv.on() and pl.ground and near.kind == "sword" and near.st in ["wait", "rest"] and k.get("snare", 0) >= 3 and absf(near.p.x - pl.p.x) > 2.5:
 		if k.get("drive", 0) < 2: return "v_run"
@@ -892,7 +892,7 @@ func _calm(p: Vector2) -> float:
 	if pl.ground or pl.a or boss.on or w.j == null: rest = p.y
 	else: rest = clampf(rest, p.y - 2.9, p.y + 0.4)
 	return rest
-var fight_k := 0.0; var fight_c := {}
+var up_k := 0.0; var fight_k := 0.0; var fight_c := {}
 ## everybody of the fight he stands in: a box round them and him, or nothing
 func _ring_of(p: Vector2) -> Dictionary:
 	var b := {"x0": p.x, "x1": p.x, "y0": p.y, "y1": p.y}; var n := 0
@@ -918,6 +918,11 @@ func _want() -> Vector3:
 		if fight_k > 0.0 and not fight_c.is_empty():
 			var tn := tan(deg_to_rad(18)); var asp := get_viewport().get_visible_rect().size.aspect(); var hw: float = maxf(absf(fight_c.x1 - fight_c.x0) * 0.5 + 3.6, 5.0) * (1.18 if hud.touch else 1.0); var hh: float = (maxf(fight_c.y1, p.y) - minf(fight_c.y0, p.y)) * 0.5 + 2.6; var zz := minf(z, maxf(16.5, maxf(hw / tn / asp, hh / tn))); var ease_ := smoothstep(0.0, 1.0, fight_k)
 			x = lerpf(x, clampf((fight_c.x0 + fight_c.x1) * 0.5, p.x - 5.0, p.x + 5.0), 0.7 * ease_); y = lerpf(y, (maxf(fight_c.y1, p.y) + minf(fight_c.y0, p.y)) * 0.5 + 0.5, 0.8 * ease_); z = lerpf(z, zz, ease_)
+	if w.j and mode == "play" and not boss.on:      # 16.0: up with one of them. His head never comes behind the bar at the top, and the floor he will come down on stays in the picture
+		var a_ = pl.air; up_k = move_toward(up_k, 1.0 if a_.on() and pl.a == null and (a_.lifted != null or a_.after < 3.0 and not pl.ground) else 0.0, get_process_delta_time() * (9.0 if a_.after < 3.0 else 4.0))
+		if up_k > 0.0:
+			var tn2 := tan(deg_to_rad(18)); var head: float = p.y + 1.7 + maxf(pl.v.y, 0.0) * 0.18; if a_.lifted: head = maxf(head, a_.lifted.p.y + 0.4)
+			var low: float = maxf(w.floor_under(p.x, p.y), p.y - 14.0) - (2.6 if hud.touch else 1.0); var z2 := maxf(z, (head - low) / (1.52 * tn2)); var y2 := clampf(y, head - 0.52 * z2 * tn2, maxf(low + z2 * tn2, head - 0.52 * z2 * tn2)) + (0.9 if hud.touch else 0.0); y = lerpf(y, y2, up_k); z = lerpf(z, z2, up_k)
 	if court and boss.guest and not boss.on: z += 6.0; y += 2.0      # he reaches in: his hands and his face in the picture
 	if hud.touch and mode == "play": y -= 0.9 if w.j else 1.3      # the thumbs cover the lower right corner: what matters stays above it
 	if w.j and p.x < w.ARENA.position.x + 4 and mode == "play" and (pl.a or pl.aim):      # what he hangs on, or can take next, belongs in the picture
@@ -1014,7 +1019,7 @@ func _show(real: float, dt: float, f: float) -> void:
 	if place.road: place.road.lit = pl.check
 	_mag(real); var to := _open() if intro > 0 else _want(); var gap := Vector2(to.x - cp.x, to.y - cp.y); to.x = cp.x + signf(gap.x) * maxf(0, absf(gap.x) - 0.15); to.y = cp.y + signf(gap.y) * maxf(0, absf(gap.y) - 0.30)      # small steps do not move the eye
 	var k := 1 - exp(-real * (6.5 if arena_k < 0.5 else 5.0)); if paused: k = 0
-	cp.x = lerpf(cp.x, to.x, k); cp.y = lerpf(cp.y, to.y, 1 - exp(-real * 5.0) if not paused else 0.0); cp.z = lerpf(cp.z, to.z, 1 - exp(-real * (2.6 if kind != "duel" or to.z < cp.z else 6.0))); trauma = maxf(0, trauma - real * 1.9); push = push.lerp(Vector2.ZERO, 1 - exp(-13 * real)); var amp: float = prefs.shake / 8.0 * (0.3 if mode == "title" else 1.0); var s := trauma * trauma * 0.5 * amp; var tt := started * 31
+	cp.x = lerpf(cp.x, to.x, k); cp.y = lerpf(cp.y, to.y, 1 - exp(-real * 5.0) if not paused else 0.0); cp.z = lerpf(cp.z, to.z, 1 - exp(-real * (2.6 + 2.6 * up_k if kind != "duel" or to.z < cp.z else 6.0))); trauma = maxf(0, trauma - real * 1.9); push = push.lerp(Vector2.ZERO, 1 - exp(-13 * real)); var amp: float = prefs.shake / 8.0 * (0.3 if mode == "title" else 1.0); var s := trauma * trauma * 0.5 * amp; var tt := started * 31
 	if heaven and mode == "play" and intro <= 0: var hh := cp.z * tan(deg_to_rad(18)); cp.y = clampf(cp.y, pl.p.y + 3.0 - hh, pl.p.y - 2.2 + hh)      # however fast it throws him: he stays in the picture
 	cam.position = cp + Vector3(sin(tt * 1.1) * s + push.x * amp, cos(tt * 1.37) * s + push.y * amp, 0); cam.rotation = Vector3(-0.035, 0, sin(tt * 0.9) * s * 0.018)
 	if warm_n > 0:      # everything is drawn once behind the curtain, so that nothing stands still later

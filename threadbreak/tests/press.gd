@@ -1,7 +1,8 @@
 extends SceneTree
 # XDG_DATA_HOME=$(mktemp -d) GODOT --headless --fixed-fps 60 --path . -s tests/press.gd [-- keys|glass] [plan ...]   : the plans of tests/hand.gd played on the real game with real events: keys of a keyboard, or two thumbs on the glass
 # Nothing here writes into the rules: an event goes in where the system would send it, main.gd reads it, the rules answer. On the glass there is one finger left (the stick) and one right (one button at a time).
-var bad := 0; var all := 0; var m; var glass := false; var seen := []; var was := {}; var right := ""; var most := 0; var presses := {}; var why := []
+const HUD := 0.20      # the bar with the ropes and its line end here
+var bad := 0; var all := 0; var m; var glass := false; var seen := []; var was := {}; var right := ""; var most := 0; var presses := {}; var why := []; var high := 1.0      # how near his head came to the upper edge while he was up there (0 = the edge)
 func ok(c: bool, t: String) -> void: all += 1; bad += int(not c); print(("ok   " if c else "FAIL ") + ("GLASS " if glass else "KEYS  ") + t)
 func key(code: int, on: bool) -> void: var e := InputEventKey.new(); e.physical_keycode = code; e.keycode = code; e.pressed = on; Input.parse_input_event(e)
 func touch(id: int, at: Vector2, on: bool) -> void: var e := InputEventScreenTouch.new(); e.index = id; e.position = at; e.pressed = on; m._input(e)
@@ -24,11 +25,12 @@ func send(o: Dictionary) -> void:
 		if d != d0 and d != Vector2.ZERO: drag(0, c + d.limit_length(1.0) * 90 * u)
 	was = o.duplicate()
 func frame() -> void:
-	m.heard = []; await process_frame; for e in m.heard: seen.append(e); if e.type == "hurt": why.append("%s at %.1f" % [e.get("why", ""), m.pl.p.x])
+	m.heard = []; await process_frame; if m.pl.air.after < 3.0: high = minf(high, m.hud.on_screen(Vector3(m.pl.p.x, m.pl.p.y + 1.0, 0.0)).y / m.hud.size.y)
+	for e in m.heard: seen.append(e); if e.type == "hurt": why.append("%s at %.1f" % [e.get("why", ""), m.pl.p.x])
 ## one plan from the place before THE STORM
 func play(name_: String, longest := 12.0) -> void:
 	m.beast_now(m.SPAR); for i in 40: await process_frame
-	seen.clear(); why.clear(); presses.clear(); most = 0; var h = load("res://tests/hand.gd").new(); h.pl = m.pl; h.w = m.w; h.b = m.boss; h.name_ = name_; var t := 0.0
+	seen.clear(); why.clear(); high = 1.0; presses.clear(); most = 0; var h = load("res://tests/hand.gd").new(); h.pl = m.pl; h.w = m.w; h.b = m.boss; h.name_ = name_; var t := 0.0
 	while not h.done() and t < longest: send(h.input(1.0 / 60.0)); await frame(); t += 1.0 / 60.0; if OS.has_environment("TRACE") and int(t * 60) % maxi(1, int(OS.get_environment("TRACE"))) == 0: print("  %.2f plan %d he %s v %s %s %s | %s" % [t, h.i, m.pl.p.snapped(Vector2(0.1, 0.1)), m.pl.v.snapped(Vector2(0.1, 0.1)), m.pl.id, m.pl.mind.now.id, " ".join(h._men().map(func(q): return "%.1f,%.1f %s" % [q.p.x, q.p.y + 38.6, q.st]))])
 	if m.pl.ground and presses.is_empty() and name_ != "land": print("   mode ", m.mode, " menu ", m.menu.screen, " intro ", m.intro, " curtain ", m.curtain, " after ", m.after.is_valid(), " he ", m.pl.p, " plan ", h.i, " t ", t)
 	send(h.none()); for i in 6: await frame()
@@ -44,6 +46,7 @@ func _initialize() -> void:
 func plans() -> Array: return ["kick", "cut", "miss", "ring", "land", "back", "after", "leave", "through", "off", "stop", "slam", "throw"]
 func check(q: String) -> void:
 	var pl = m.pl; var rope = m.w.stays.list[2]; var fit: bool = pl.hearts == pl.most and most <= 1
+	if q in ["after", "through", "off"]: ok(high > HUD, "%s: his head stays under the bar at the top (%.2f of the picture)" % [q, high])
 	match q:
 		"kick": ok(blows() == ["flykick"] and got("pup_hit", "flykick") == 1 and not rope.cut and pl.ground and fit, "swing, let go, HIT: he is kicked, the rope is whole %s" % str([blows(), presses, why, most]))
 		"cut": ok(blows() == ["snip"] and rope.cut and got("pup_hit") == 0 and pl.ground and fit, "the same with the stick up: the rope is cut, he is not touched %s" % str([blows(), presses, why, most]))
