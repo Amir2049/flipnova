@@ -13,4 +13,6 @@ func _init() -> void:
 	var V := preload("res://view/moves.gd"); var H := preload("res://view/hero.gd"); var M := preload("res://main.gd"); var A_ = preload("res://sim/attacks.gd")
 	for k in preload("res://sim/attacks.gd").A: ok(V.BLOWS.has(k) and M.CUT.has(k) and A_.NAME.has(k) and (H.DART.has(k) or k in H.FEET or k in H.REEL or k in ["draw", "slam", "hurl", "clash", "driver"]), "%s has its own acting, something it strikes with, a sound and a name" % k)
 	for k in V.BLOWS: var c: Array = V.clip(k); ok(c[0][0] <= 1.0 and c[-1][0] == 3.0, "%s winds up, lands and comes back" % k)
+	ok(h.word_at(Vector2(0.9, 0.36), 0.36) == 0.36, "the big word stands where it always stands"); ok(absf(h.word_at(Vector2(0.45, 0.33), 0.36) - 0.33) > 0.14, "he flies through it: it makes room"); ok(h.word_at(Vector2(0.45, 0.60), 0.36) == 0.36, "he is under it: it stays")
+	ok(h.word_at(Vector2(0.45, 0.47), h.word_at(Vector2(0.45, 0.40), 0.36)) == h.word_at(Vector2(0.45, 0.40), 0.36), "and it does not jump back and forth")
 	h.free(); print("words: %d of %d passed" % [all - bad, all]); quit(1 if bad else 0)

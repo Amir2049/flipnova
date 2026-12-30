@@ -111,9 +111,17 @@ func _body() -> void:
 func _pop(at: Vector2, q: Dictionary, z: float, a: float, u: float) -> void:
 	if skin: skin.number(at, q.t, z, Color(q.c.r, q.c.g, q.c.b, a), q.k, q.has("v") and q.v >= 60, u)
 	else: _text(bebas, at, q.t, z, Color(q.c.r, q.c.g, q.c.b, a))
+## where the big word stands (part of the height). he = the hero in the picture, 0 to 1. Where he flies through it, it makes room and stays there until he is well away
+func word_at(he: Vector2, now: float) -> float:
+	if absf(he.x - 0.5) > 0.30: return now
+	if now < 0.5: return 0.66 if he.y > 0.20 and he.y < 0.48 else 0.36
+	return 0.36 if he.y > 0.54 else now
+var word_y := 0.36
 func _word(s: Vector2, z: float, a: float, u: float) -> void:
-	if skin: skin.word(Vector2(s.x / 2, s.y * 0.36), word, z * 0.9, Color(word_c.r, word_c.g, word_c.b, a), u)
-	else: _text(bebas, Vector2(s.x / 2, s.y * 0.36), word, z, Color(word_c.r, word_c.g, word_c.b, a))
+	if word_t < 0.02: word_y = 0.36
+	if m and m.mode == "play" and m.intro <= 0.0: word_y = word_at(on_screen(Vector3(m.pl.p.x, m.pl.p.y, 0)) / s, word_y)
+	if skin: skin.word(Vector2(s.x / 2, s.y * word_y), word, z * 0.9, Color(word_c.r, word_c.g, word_c.b, a), u)
+	else: _text(bebas, Vector2(s.x / 2, s.y * word_y), word, z, Color(word_c.r, word_c.g, word_c.b, a))
 func _mine(u: float) -> void:
 	for i in m.pl.most: var c := Vector2((44 + i * 40) * u + inset.x, 46 * u); var on: bool = i < m.pl.hearts; draw_circle(c, 15 * u, Color(0.02, 0.03, 0.05, 0.6)); draw_arc(c, 11 * u, 0, TAU, 20, Color("FF5049") if on else Color(1, 1, 1, 0.16), 5 * u, true); if on: draw_circle(c, 4.5 * u, Color(1.0, 0.75, 0.6))
 	var n: int = m.pl.flow; if n > 0: var c: Color = m.Yarn.tone(n); _text(bebas, Vector2(28 * u + inset.x, 152 * u), "x%d" % n, (46 + mini(n, 8) * 2 + 14 * air_k) * u, c, false)
