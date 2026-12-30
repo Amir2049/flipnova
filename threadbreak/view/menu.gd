@@ -373,7 +373,7 @@ const WEAVE := [["flail", "HOLD THREAD NEAR A PUPPET", "whirl it: it hits everyb
 ## 14.0: what hangs on the rope. The blade makes them limp, the thread ends them
 const ROPE := [["limp", "HIT THEM UNTIL THEY HANG LIMP", "a cyan ring runs out round them"], ["taken_", "THREAD ON A LIMP ONE", "that is what ends him: throw him, hang him"], ["ball", "HIT ON THE SWING, ONE AHEAD", "he comes along between your legs"], ["ballfly", "HIT AGAIN, OR LET GO", "he flies with all your speed"], ["bungee", "DOWN + HIT ON A RING", "straight down and back up, all round it fly"], ["hook", "HIT IN THE AIR, ONE FAR OFF", "the thread pulls you in, feet first"],
 	["strung", "UP + LET GO UNDER A RING", "he hangs there: hit him, he hits the rest"], ["torn", "THREAD ON A SHIELD", "it is yours: whirl it, throw it"], ["acro", "THE ONE UP ON HIS BAR", "jump and kick, or hit his club back"], ["fray", "THE KING'S LAST STRAND", "no blade: a swing, a throw, a fall"]]
-const ROPE_NAME := {"limp": "LIMP", "taken_": "TAKE HIM", "ballfly": "LET HIM FLY", "acro": "THE ACROBAT", "fray": "LAST STRAND"}
+const ROPE_NAME := {"limp": "LIMP", "taken_": "GRAB HIM", "ballfly": "LET HIM FLY", "acro": "THE ACROBAT", "fray": "LAST STRAND"}
 var page := 0
 func _row(r: Rect2, lit: bool) -> void:
 	if skin: skin.strip(self, r, u, lit); return

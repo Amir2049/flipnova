@@ -48,6 +48,8 @@ func reset(p: Vector3) -> void:
 
 # ------------------------------------------------------------------ which pose
 ## [name, pose, how long the change takes]. The first that is true wins, like the rules decide it
+## what his rope does (14.0); in the film scenes of the sky a dummy stands in for him, that one has no rope
+func _rope(pl, k: String): var ro = pl.wv.get("rope"); return ro.get(k) if ro else null
 func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 	var sp := absf(v.x); var fv: float = v.x * pl.face; var g: bool = pl.ground
 	if cheer and g: return ["cheer", M.mix(M.state("cheer"), M.state("idle"), 0.10 + 0.10 * sin(time * 5.0)), 0.2]
@@ -58,7 +60,7 @@ func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 		var up: float = pl._up(); var o: Dictionary = Kx.A[pl.id]; var live: float = o.f[1] * Kx.F; var back: float = o.f[2] * Kx.F; var t: float = pl.hit_t / maxf(0.001, up) if pl.hit_t < up else 1.0 + (pl.hit_t - up) / live if pl.hit_t < up + live else 2.0 + (pl.hit_t - up - live) / back
 		return ["!" + pl.id, M.at(pl.id, minf(t, 3.0), first), 0.0]
 	if pl.wv.q: var h := M.state("hold" if g else "hold_air").duplicate(); var an: float = pl.wv.ang; h[M.AT.r + 2] -= 9.0 * pl.wv.power(); h[M.AT.r] += 5.0 * sin(an * 2.0); return ["haul", M.state("haul"), 0.06] if pl.wv.reeling else ["hold", h, 0.05]
-	if pl.wv.rope.ball and pl.a: var h := M.state("ball").duplicate(); var way: Vector2 = pl.a.p - pl.p; h[M.AT.r + 2] += rad_to_deg(atan2(way.x * pl.face, maxf(0.3, way.y))) * 0.45; h[M.AT.r] += 6.0 * sin(time * 9.0); return ["ball", h, 0.08]
+	if _rope(pl, "ball") and pl.a: var h := M.state("ball").duplicate(); var way: Vector2 = pl.a.p - pl.p; h[M.AT.r + 2] += rad_to_deg(atan2(way.x * pl.face, maxf(0.3, way.y))) * 0.45; h[M.AT.r] += 6.0 * sin(time * 9.0); return ["ball", h, 0.08]
 	if pl.wind >= 0:
 		var k := clampf(pl.wind / 0.42, 0, 1); var h := M.mix(M.state("wind"), M.state("wind_full"), k); h[M.AT.A + 1] += (14.0 + 22.0 * k) * sin(time * (22.0 + 16.0 * k)); h[M.AT.A] += (14.0 + 22.0 * k) * cos(time * (22.0 + 16.0 * k)); if not g: for i in 10: h[M.AT.L + i] = M.state("top")[M.AT.L + i]
 		return ["wind", h, 0.07]
@@ -149,7 +151,7 @@ func _apply(pl, dt: float, time: float, v: Vector2) -> void:
 	# the hand that holds a thread points along it
 	var to := Vector3.INF; if pl.a and pl.stun <= 0: to = Vector3(pl.a.p.x, pl.a.p.y, 0)
 	elif pl.wv.q: to = Vector3(pl.wv.q.p.x, pl.wv.q.p.y, pl.wv.q.z)
-	elif pl.wv.rope.mark: to = Vector3(pl.wv.rope.mark.p.x, pl.wv.rope.mark.p.y, 0)
+	elif _rope(pl, "mark"): to = Vector3(_rope(pl, "mark").p.x, _rope(pl, "mark").p.y, 0)
 	elif pl.lift_t > 0: to = global_position + Vector3(0, 6, 0)
 	grip = lerpf(grip, 1.0 if to != Vector3.INF else 0.0, 1 - exp(-30 * dt))
 	if to != Vector3.INF:

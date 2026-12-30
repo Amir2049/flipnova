@@ -81,6 +81,13 @@ The owner (2026-12-29): more action shots, another background, take them suddenl
 - What is timed while drawing in `view/hud.gd` counts with `step_`, never with 1/60.
 - Checks: `-s tests/deep.gd` (61), `-s tests/duel.gd` (51, `-- fight`, `-- blind`), `tests/duel_game.gd` (31). Pictures: `--duel --from=0..4 [--hp=2]` (the scene to the next place comes soon).
 
+## 14.0: THE ROPE IS THE WEAPON
+Design, reasons, numbers: `docs/2026-12-31-the-rope-is-the-weapon.md`. The flag `hold` switches all of it off (`OFF=hold`).
+- `sim/rope.gd` (`wv.rope`): WRECKING BALL, BUNGEE, HOOKED KICK, STRUNG UP, TORN AWAY. `sim/puppets.gd`: soft blows (`K.SOFT`) leave a small one hanging limp (`ripe` s), the thread ends him, else he comes back `wild`; kinds `acro` (trapeze, clubs, why = `club`) and `disc` (a torn shield). `sim/king.gd`: the last strand of a rope (`frayed`) needs more than a blade. `sim/strong.gd` `seen`: trying again meets only the strong one.
+- In the film scenes a dummy without a rope stands in for him: views ask `_rope(pl, key)` (`view/hero.gd`), never `pl.wv.rope.x`.
+- Words at the thing: `main.gd` `_on_rope` chooses (`r_*`), `view/guide.gd` `SAY`/`_where` says it, `view/hud.gd` `now_does` names the buttons. MOVES has three pages (`menu.gd` `ROPE`). Camera in a fight: `main.gd` `_ring_of`.
+- Check: `tests/rope.gd`, `tests/crowd.gd` (three habits side by side), `tests/onebutton.gd -- mash 4 7 10`, `tests/puppets.gd`; pictures and film with `--show` (the pilot stays until everybody in a place is done), `--then=moves2:1` / `moves3:1` (the pages of MOVES). Tests that go through the real game need `--fixed-fps 60` and a fresh `XDG_DATA_HOME`, or they fail for no reason.
+
 ## 13.0: INSIDE THE THEATRE
 Design and reasons: `docs/2026-12-30-inside-the-theatre.md`.
 - **The whole king's way is one theatre.** `models/theatre.glb` (16 pieces, `tools/blender/world.py`) is placed by `view/plus.gd` when `w.j` is there: `_boxes`, `_wall` (galleries, columns, chandeliers), `_front` (skirt, panel, trestle), `_top`, `_under`. `plus_far.gdshader` `house = 1` = the back wall instead of a sky. The layout did not change.

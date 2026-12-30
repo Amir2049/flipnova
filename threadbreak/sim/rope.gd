@@ -87,6 +87,7 @@ func far_one(st: Vector2):
 	for z in w.puppets.list:
 		if not z.up() or z.st in ["come", "snared", "hurl"] or z.knots > 0 and z.st not in ["rest", "dazed", "open"]: continue
 		var d: Vector2 = z.p - pl.p; var l: float = d.length() - (z.half.x if z.knots > 0 else 0.0); if l < R.near: return null
+		if z.kind == "shield" and z.ripe <= 0.0 and z.st in ["wait", "tell", "bash"] and d.x * z.face < 0.0 and d.normalized().y > -0.7: continue      # his board would stop the feet: there the thread is the answer
 		if l > R.far or z in kicked or d.normalized().dot(dir) < R.cone or w.blocked(pl.p, z.p): continue
 		l -= 3.0 * float(z.ripe > 0.0); if l < bl: bl = l; best = z
 	return best

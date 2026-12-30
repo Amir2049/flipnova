@@ -15,3 +15,4 @@ Built by `tools/make_theatre.py`: nothing is generated, no noise, no sines, no p
 - CC0, already held and logged in `../../mayhem/docs/AUDIO_LICENSES.md`: artisticdude_swishes, qubodup_hits, qubodup_wood, rubberduck_100 / _bang / _bfh / _creature, starninjas_impact, kenney_rpg, pyrano_whoosh, and what else the paths in the script name.
 - **CC BY 4.0, credit needed**: `house`, `cheer` (and every sound of the script with a path that begins with `quendel_crowd`) are cut from "Free Crowd Cheering Sounds" by Gregor Quendel (https://creativecommons.org/licenses/by/4.0/). Changed: cut, mixed, levelled, filtered. The game says so in SETTINGS.
 - Older sounds that stay as they were: those of the sky, the fleet and the duel.
+- **14.0**, same script, same CC0 recordings (qubodup_hits, qubodup_wood, qubodup_towel, artisticdude_swishes, kenney_rpg, kenney_ui, rubberduck_100 / _bfh): `limp`, `jerked`, `ball`, `ball_hit`, `bungee`, `hooked`, `strung`, `torn`, `strand`, `club`.

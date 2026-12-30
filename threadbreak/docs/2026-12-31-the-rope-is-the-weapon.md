@@ -24,3 +24,24 @@ A verb is boring when nobody asks for another one (action-combat-design ch. 03: 
 
 ## Checks
 `tests/rope.gd` (rules, written first), `tests/onebutton.gd` (the way with one habit only: hammering alone must not pass any fight), then everything there was.
+
+## What came of it
+Added while building, because the measurements asked for it:
+- **THE SWOOP**: on a ring he goes to where the limp ones are, a little, when HIT is pressed: without it the wrecking ball met nobody in most swings.
+- **WILD**: who was pulled up again strikes through soft blows for three seconds.
+- **ONE LAST STRAND**: a king's rope cannot be cut by soft blows. The last strand needs a swing, a throw, a fall or a blow turned round (on CALM any blow, after 14 more).
+- **Trying again**: who falls against BIG JAW or LADY POINT meets only them again, not the small ones before them.
+- **When a king's rope on the way is cut** the small ones below come down limp, not dead: there is something to do with them at once.
+- **The eye comes nearer in a fight** (`main.gd` `_ring_of`, `fight_k`): as near as everybody in it fits, from 24 m to 16.5 m at the nearest; on the rope it stands back again.
+
+Numbers (scripted players without a picture, not people):
+| | before 14.0 | 14.0 |
+|---|---|---|
+| only hammers HIT, three crowds for 40 s each: fights finished / felled / hurt | 19 / 69 / not noted | 2 / 15 / 6 |
+| jumps and hammers | 30 / 109 / not noted | 4 / 22 / not noted |
+| plays with everything | 20 / 76 / 8 | 19 / 74 / 1, with 23 kinds of blows |
+| only hammers, on the way itself (from place 4, 7, 10; three tries each) | passed everywhere, hurt 3 times in 18 | 3 of 3 (hurt 3 times each), 0 of 3, 0 of 3 |
+
+The king: with a late hand (0.15 s) mixing wins 2 of 2, only air 1 of 2, only thread 1 of 2, only the floor 0 of 2. Loops bred to beat him blindly still win on CALM (12 of 14) and seldom on FAIR (4 of 14); every one that wins uses the thread.
+
+Not done: hidden things high up and a mark for each place (reasons to come back).
