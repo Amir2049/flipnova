@@ -203,7 +203,7 @@ func event(e: Dictionary) -> bool:
 		"reel": sfx.play("growl", -5, 1.2); bits.sparks(p, Vector2(0, 0.8), 14, 12)
 		"fall": sfx.play("chain", -2, 0.6); sfx.play("crash", -4, 0.8); m.stop = 0.10; m.slow = 0.5; m.shake(0.7); hud.say("HE HANGS LIMP", GOLD); m._grit(5)
 		"up": sfx.play("chain", -8, 0.9); sfx.play("creak", -12, 0.8)
-		"toss": m.used["toss"] = true; sfx.play("spring", -4, 0.9); bits.ring(p - Vector2(0, 0.7), 1.8, CY, 0.24, 0.08); m.fling_t = 0.5; bits.dust(p - Vector2(0, 0.7), 6, 5, 0.9)
+		"toss": m.used["lift_"] = true; sfx.play("spring", -4, 0.9); bits.ring(p - Vector2(0, 0.7), 1.8, CY, 0.24, 0.08); m.fling_t = 0.5; bits.dust(p - Vector2(0, 0.7), 6, 5, 0.9)
 		"spit": sfx.play("spit", -3, 0.8); bits.flash(p, 3.4, Color(1, 0.5, 0.2)); marks.light(p, Color(1.0, 0.45, 0.2), 3.0); m.shake(0.2)
 		"boss_die":
 			sfx.play("boom", 0); sfx.play("roar", -5, 0.5); m.shake(1.0); place.struck(1.0, p.x); place.act = 3; marks.light(p, Color(1.0, 0.75, 0.45), 9.0, 0.6); m._grit(10); bits.sparks(p, Vector2.ZERO, 40, 22); bits.ring(p, 13, Color(0.9, 0.62, 0.32), 0.8, 0.03); if m.mode == "title": return true

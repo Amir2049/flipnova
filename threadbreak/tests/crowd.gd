@@ -1,5 +1,6 @@
 extends SceneTree
 # godot --headless --path . -s tests/crowd.gd -- [STYLE ..]   : one flat floor, one ring, four of his men who come again as soon as all are down, 40 s. What does one habit get him?
+#   launch = the stick up and HIT hammered   string = UP HIT, JUMP, HIT HIT without looking (16.0)
 #   mash = walks up and hammers HIT   air = the same with JUMP   thread = taps THREAD only   loop = HIT HIT HIT THREAD without looking   full = the pilot
 const World := preload("res://sim/world.gd"); const Player := preload("res://sim/player.gd"); const Pilot := preload("res://sim/pilot.gd"); const King := preload("res://sim/king.gd"); const T := preload("res://sim/tune.gd")
 const WHO := [["sword", "sword", "sword", "drop"], ["sword", "shield", "sword"], ["acro", "sword", "sword", "shield"]]; const LONG := 40.0
@@ -24,7 +25,8 @@ func one(how: String) -> void:
 					i = {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}; var near = null
 					for z in w.puppets.list: if z.up() and z.kind != "acro" and (near == null or absf(z.p.x - p.p.x) < absf(near.p.x - p.p.x)): near = z
 					if near: i.x = signf(near.p.x - p.p.x) if absf(near.p.x - p.p.x) > 1.3 else 0.0
-					var u := int(t * 8.0); if how in ["mash", "air"]: i.hit = int(t * 14.0) % 2 == 0
+					var u := int(t * 8.0); if how in ["mash", "air", "launch", "string"]: i.hit = int(t * 14.0) % 2 == 0
+					if how in ["launch", "string"]: i.y = 1.0 if how == "launch" or u % 8 < 3 else 0.0; i.jump = how == "string" and u % 8 == 3
 					if how == "air": i.jump = fmod(t, 0.9) < 0.2
 					if how == "thread": i.thread = u % 3 != 0
 					if how == "loop": i.hit = u % 8 in [0, 2, 4]; i.thread = u % 8 == 6

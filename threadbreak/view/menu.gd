@@ -132,7 +132,7 @@ func _lay() -> void:
 			var y := s.y * 0.855; var x := cx - 470 * u; for q in [["harder", ["KING II", "KING III"][m.boss.grade], 270, true], ["beast", "AGAIN", 200, false], ["report", "THIS FIGHT", 230, false], ["leave", "LEAVE", 200, false]]: _put(q[0], q[1], Rect2(x, y, q[2] * u, 76 * u), {"hero": q[3], "size": 40.0 if q[3] else 32.0}); x += (q[2] + 13) * u
 		"beastwin": _put("beast", "AGAIN", Rect2(cx - 375 * u, s.y * 0.855, 240 * u, 76 * u), {"hero": true}); _put("report", "THIS FIGHT", Rect2(cx - 120 * u, s.y * 0.855, 240 * u, 76 * u), {"size": 34.0}); _put("leave", "LEAVE", Rect2(cx + 135 * u, s.y * 0.855, 240 * u, 76 * u))
 		"moves":
-			_back(); if m.court: _put("page", ["THE ROPE IS THE WEAPON", "WITH THE LIVING THREAD", "THE FIRST PAGE"][page], Rect2(s.x - 350 * u - m.hud.inset.x, 30 * u, 320 * u, 58 * u), {"size": 26.0})
+			_back(); if m.court: _put("page", ["IN THE AIR", "THE ROPE IS THE WEAPON", "WITH THE LIVING THREAD", "THE FIRST PAGE"][page], Rect2(s.x - 350 * u - m.hud.inset.x, 30 * u, 320 * u, 58 * u), {"size": 26.0})
 		"report": _back()
 		"gone": _put("leave", "OK", Rect2(cx - 130 * u, s.y * 0.60, 260 * u, 76 * u), {"hero": true})
 	focus = clampi(focus, 0, maxi(0, items.size() - 1))
@@ -267,7 +267,7 @@ func act(id: String) -> void:
 			else: m.beast_now(0)
 		"keys": open("keys")
 		"moves": page = 0; open("moves")
-		"page": page = (page + 1) % 3; open("moves")
+		"page": page = (page + 1) % 4; open("moves")
 		"report": open("report")
 		"numb": m.practice(not m.pl.numb); tell("YOU CAN BE HIT, NOT BEATEN. NO BEST TIME" if m.pl.numb else "EVERY HIT COUNTS AGAIN")
 		"b_reset": P.keys = P.KEYS.duplicate(); P.write()
@@ -368,15 +368,18 @@ func _draw() -> void:
 ## every blow, how it is done with what he holds in his hands, and what it is good for. The ones he has landed in this fight are lit
 const LIST := [["lash", "HIT, HIT, HIT", "three in a row while they land"], ["heavy", "HOLD HIT, LET GO", "cuts plates, stops the bolts. A miss costs"], ["rise", "UP + HIT", "off the floor and into the air"], ["air", "HIT IN THE AIR", "keeps you up for a moment"], ["bounce", "DOWN + HIT", "from above: bounce, lower each time"], ["orbit", "HIT ON THE THREAD", "all round you while you swing"],
 	["grapple", "THREAD ON THE HORN, HIT", "pulls you in, feet first"], ["sling", "THREAD, DASH, HIT", "the longer the pull, the harder"], ["guard", "HIT AS THE RING CLOSES", "horns, tail and charge. It reels"], ["slip", "DASH AT THE LAST MOMENT", "through anything but fire"], ["counter", "HIT AFTER EITHER", "strong, and very quick"], ["trap", "DOWN + THREAD ON THE FLOOR", "it runs into it and trips"], ["tie", "DOWN + JUMP ON A THREAD", "it stays tied: THREAD on the other end"], ["steal", "THREAD ON THE HORN AS IT RUNS", "its charge is yours"], ["parts", "HIT A PART UNTIL IT HANGS LOOSE", "then hard, or tie it: it comes off"], ["break", "FIVE KNOTS, THEN HOLD HIT", "UNBOUND: right through the beast"]]
-const FORKING := {"grapple": ["grapple", "THREAD ON HIS HAND, HIT", ""], "steal": ["steal", "THREAD ON HIM AS HE RUSHES", ""], "parts": ["toss", "STAND ON HIS HAND AS IT RISES", "it throws you: up to the rings"], "guard": ["guard", "HIT AS THE RING CLOSES", ""]}
-const KINGS := {"heavy": "through a rope faster. A miss costs", "bounce": "from above: his crown, his hand", "grapple": "pulls you in, feet first", "guard": "sweep and swing: the hand falls flat", "trap": "his sweeping hand trips over it", "tie": "tie his hand to the floor: it stays", "steal": "THREAD on his hand as it sweeps", "toss": "it throws you up, to the rings and his crown", "break": "UNBOUND: right through the rope"}
+const FORKING := {"grapple": ["grapple", "THREAD ON HIS HAND, HIT", ""], "steal": ["steal", "THREAD ON HIM AS HE RUSHES", ""], "parts": ["lift_", "STAND ON HIS HAND AS IT RISES", "it throws you: up to the rings"], "guard": ["guard", "HIT AS THE RING CLOSES", ""]}
+const KINGS := {"heavy": "through a rope faster. A miss costs", "bounce": "from above: his crown, his hand", "grapple": "pulls you in, feet first", "guard": "sweep and swing: the hand falls flat", "trap": "his sweeping hand trips over it", "tie": "tie his hand to the floor: it stays", "steal": "THREAD on his hand as it sweeps", "lift_": "it throws you up, to the rings and his crown", "break": "UNBOUND: right through the rope"}
 ## the second page (4.0): what he does with one of them, and the blows that came with it
 const WEAVE := [["flail", "HOLD THREAD NEAR A PUPPET", "whirl it: it hits everybody round you"], ["hurl", "LET THE THREAD GO", "it flies where you point: at another, at the king"], ["slam", "HIT WHILE YOU WHIRL", "over your shoulder onto the rest"], ["clash", "HIT WITH ANOTHER IN FRONT", "their heads together"], ["driver", "KNEE IT UP, JUMP, HIT", "down with it, its head first"], ["knee", "DASH WHILE YOU WHIRL", "it comes to your knee and goes up"], ["mate", "JUMP WHILE YOU WHIRL A WEAK ONE", "its string is yours: it hits when you hit"], ["draw", "DASH THROUGH THEM, HIT", "sews them up, then pulls them together"], ["drive", "RUN AT IT, HIT", "a flying kick, it flies too"], ["hammer", "FOUR HITS", "the last one throws them all up"],
 	["trip", "DOWN + HIT", "takes the legs away, also under a shield"], ["heel", "HIT, HIT IN THE AIR", "keeps it up there with you"], ["axe", "A THIRD HIT IN THE AIR", "drives it into the floor"], ["yoyo", "HOLD HIT, LET GO", "the reel goes out and comes back: two hits"], ["world", "UP + HOLD HIT", "round the world: both sides at once"], ["meteor", "DOWN + HOLD HIT IN THE AIR", "down like a stone, all around feel it"], ["break", "FIVE KNOTS, THEN HOLD HIT", "UNBOUND: right through the rope"]]
 ## 14.0: what hangs on the rope. The blade makes them limp, the thread ends them
 const ROPE := [["limp", "HIT THEM UNTIL THEY HANG LIMP", "a cyan ring runs out round them"], ["taken_", "THREAD ON A LIMP ONE", "that is what ends him: throw him, hang him"], ["ball", "HIT ON THE SWING, ONE AHEAD", "he comes along between your legs"], ["ballfly", "HIT AGAIN, OR LET GO", "he flies with all your speed"], ["bungee", "DOWN + HIT ON A RING", "straight down and back up, all round it fly"], ["hook", "HIT IN THE AIR, ONE FAR OFF", "the thread pulls you in, feet first"],
 	["strung", "UP + LET GO UNDER A RING", "he hangs there: hit him, he hits the rest"], ["torn", "THREAD ON A SHIELD", "it is yours: whirl it, throw it"], ["acro", "THE ONE UP ON HIS BAR", "jump and kick, or hit his club back"], ["fray", "THE KING'S LAST STRAND", "no blade: a swing, a throw, a fall"]]
-const ROPE_NAME := {"limp": "LIMP", "taken_": "GRAB HIM", "ballfly": "LET HIM FLY", "acro": "THE ACROBAT", "fray": "LAST STRAND"}
+const ROPE_NAME := {"limp": "LIMP", "taken_": "GRAB HIM", "ballfly": "LET HIM FLY", "acro": "THE ACROBAT", "fray": "LAST STRAND", "lift_": "THE LIFT", "chase": "AFTER HIM", "recall": "PULLED BACK", "k_ball": "HIS BALL", "k_fire": "POWDER KEGS", "k_fan": "WIND MACHINE", "k_gun": "GREAT CANNON", "k_ship": "THE SHIP", "k_wind": "THE STORM"}
+## 15.0 and 16.0: out of the swing, up with one of them, and what stands about in his theatre
+const AIR := [["flykick", "LET GO OF A SWING, HIT", "foot first into him. Then THREAD: the next ring"], ["snip", "THE SAME, STICK UP", "through the king's rope instead"], ["upper", "UP + HIT, ONE BEFORE YOU", "he goes up. Stick to a side: into the one there"], ["chase", "THEN JUMP", "up after him"], ["recall", "THEN THREAD, SHORT", "back to you"], ["through", "DASH, UP THERE", "through him. Then HIT: the thread draws tight"], ["bounce", "DOWN + HIT, UP THERE", "over him and off his back"], ["dive", "DOWN AND A SIDE + HIT", "down on the slant with him"], ["meteor", "DOWN + HOLD HIT, LET GO", "down with all your weight. A miss costs"], ["toss", "HIT AS HIS BLADE COMES, HIT", "thrown where the stick points"],
+	["k_ball", "HIT THE BALL", "it bowls them over. Jump on it: ride"], ["k_fire", "HIT A KEG", "it flies and goes off where it lands"], ["k_fan", "HIT ITS WHEEL", "one gust: off the edge with them"], ["k_gun", "JUMP IN, THEN HIT", "you are the ball"], ["k_ship", "JUMP ON, HIT ITS GUN", "it sails with you"], ["k_wind", "HOLD JUMP IN THE WIND", "your scarf carries you up"]]
 var page := 0
 func _row(r: Rect2, lit: bool) -> void:
 	if skin: skin.strip(self, r, u, lit); return
@@ -385,13 +388,13 @@ func _sheet(r: Rect2, c: Color) -> void:
 	if skin: skin.panel(self, r, u); draw_line(r.position + Vector2(18, 54) * u, Vector2(r.end.x - 18 * u, r.position.y + 54 * u), Color(c, 0.8), 2.0 * u); return
 	draw_rect(r, Color(0.03, 0.05, 0.07, 0.86)); draw_rect(Rect2(r.position, Vector2(r.size.x, 4 * u)), c)
 func _moves(s: Vector2) -> void:
-	var LIST_: Array = [LIST, ROPE, WEAVE][page] if m.court else LIST
+	var LIST_: Array = [LIST, AIR, ROPE, WEAVE][page] if m.court else LIST
 	head("MOVES", 0.125); text(raj, Vector2(s.x / 2, s.y * 0.175), "CHANGE YOUR BLOWS. THE BAR UNDER YOUR KNOTS IS SAVED SPEED: IT MAKES A HEAVY ONE STRONGER", 23 * u, AM); var w := minf(s.x * 0.45, 600 * u)
 	var n_: int = maxi(8, ceili(LIST_.size() / 2.0)) if LIST_.size() > 10 else 5; var step := minf(80.0, 69.0 * 8.0 / n_)
 	for i in LIST_.size():
 		var q: Array = LIST_[i]; if m.court and page == 0: q = FORKING.get(q[0], q)
 		var x := s.x / 2 - w - 12 * u if i < n_ else s.x / 2 + 12 * u; var y := s.y * 0.205 + (i % n_) * step * u; var lit: bool = m.used.has(q[0]); _row(Rect2(x, y, w, (step - 6) * u), lit); y -= (69 - step) * 0.4 * u
-		text(bebas, Vector2(x + 22 * u, y + 28 * u), m.K.NAME.get(q[0], ROPE_NAME[q[0]] if ROPE_NAME.has(q[0]) else "TAKE IT APART" if q[0] != "toss" else "THE LIFT"), 31 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + (53 if step > 66 else 49) * u), KINGS.get(q[0], q[2]) if m.court and page == 0 else q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
+		text(bebas, Vector2(x + 22 * u, y + 28 * u), m.K.NAME.get(q[0], ROPE_NAME[q[0]] if ROPE_NAME.has(q[0]) else "TAKE IT APART"), 31 * u, W if not lit else CY, false); var how: String = q[1]; var hs := fit(raj, how, 23 * u, w * 0.52); text(raj, Vector2(x + w - 16 * u - raj.get_string_size(how, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hs)).x, y + 29 * u), how, hs, AM, false); text(raj, Vector2(x + 22 * u, y + (53 if step > 66 else 49) * u), KINGS.get(q[0], q[2]) if m.court and page == 0 else q[2], 21 * u, Color(0.80, 0.85, 0.88), false)
 ## what this fight was made of, counted from the rules. No mark, no advice: only what happened
 func _report(s: Vector2) -> void:
 	var o: Dictionary = m.tally.sum(); head("THIS FIGHT", 0.125); var N: Dictionary = m.K.NAME; var P: Dictionary = m.Boss.Parts.ALL

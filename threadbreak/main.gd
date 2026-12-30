@@ -87,7 +87,7 @@ func _ready() -> void:
 	for a in args: if RACE and a.begins_with("--room="): open_room(a.trim_prefix("--room=")) if args.has("--host") else join_room(a.trim_prefix("--room="))
 	var c := web.get_slice(",", 0).to_upper(); if c.length() == 4: join_room(c)
 	var cr := int(_arg("--crowns=", "-1")); if cr >= 0: prefs.crowns = cr; prefs.off = true; weaver.crown(cr)      # pictures: as if so many kings had been cut down
-	var sc := _arg("--menu=", ""); if sc != "" and not args.has("--boss"): menu.open(sc)
+	var sc := _arg("--menu=", ""); if sc != "" and not args.has("--boss"): menu.page = int(_arg("--page=", "0")); menu.open(sc)
 func _arg(k: String, or_: String) -> String:
 	for a in args: if a.begins_with(k): return a.trim_prefix(k)
 	return or_
@@ -573,7 +573,10 @@ func _race_hint() -> void:
 	elif k.get("zip", 0) < 2 and pl.aim and pl.aim.zip: hint = "zip"
 	elif k.get("grab", 0) < 2 and race.lanes[0].foe.on: hint = "grab"
 	if k.get("break", 0) < 2: for s in w.solids: if s.kind == "gate" and s.on and s.r.position.x > pl.p.x and s.r.position.x - pl.p.x < 9: hint = "break"
-func _learn(k: String) -> void: var n: int = prefs.known.get(k, 0); if n < 9 and mode == "play" and not demo: prefs.known[k] = n + 1; if n < 3: prefs.write()
+const THINGS := ["k_fan", "k_gun", "k_ship", "k_wind"]
+func _learn(k: String) -> void:
+	if k in THINGS: used[k] = true
+	var n: int = prefs.known.get(k, 0); if n < 9 and mode == "play" and not demo: prefs.known[k] = n + 1; if n < 3: prefs.write()
 func _race_event(e: Dictionary) -> void:
 	if e.type == "finish":
 		sfx.play("sling", 0); sfx.play("smash", -8); shake(0.5); bits.flash(e.p, 5); bits.ring(e.p, 5, Color(0.7, 0.97, 1.0), 0.5); hud.say("FIRST!" if race.winner == 0 else "THERE!", Color(1, 0.8, 0.4)); place.end_k = 0.0; return

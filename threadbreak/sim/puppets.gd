@@ -230,7 +230,7 @@ func _wake(g: Dictionary) -> void:
 	g.awake = true; var who: Array = g.q[3]; var n: int = who.size(); if n > 1: n = mini(n, 4) + (int(n > 4) if w.ease == 2 else -1 if w.ease == 0 and n > 1 else 0)
 	for i in n:
 		var z := put(who[i][0], who[i][1], g.q[2], g.q[0] + 0.7, g.q[1] - 0.7, who[i][2] if who[i].size() > 2 else 0.0); z.g = g
-		if g.q[0] == LANE: z.x0 -= 3.4      # he goes along the bell as well: no line on the floor behind which nothing happens
+		if g.q[0] == LANE: z.x0 -= 1.3      # as far as the bell and no farther: who stands before it is not in the lane yet
 		if z.kind == "hand" and w.stage: for l in w.stage.lifts: if absf(l.drum.get_center().x - z.p.x) < 4: l.hand = z
 func _rest(dt: float, pl) -> void:
 	_clubs(dt, pl)

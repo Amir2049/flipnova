@@ -11,12 +11,12 @@ func _init() -> void:
 			while t < 45.0:
 				var i := pi.input(T.DT)
 				if how == "nothread": i.thread = false; i.thread_p = false
-				if how in ["mash", "air"]:
+				if how in ["mash", "air", "launch"]:
 					var near = null
 					for z in w.puppets.list: if z.st not in ["dead", "gone", "down"] and absf(z.p.x - p.p.x) < 15.0 and absf(z.p.y - p.p.y) < 7.0 and (near == null or absf(z.p.x - p.p.x) < absf(near.p.x - p.p.x)): near = z
 					if near:
 						for k in ["jump", "thread", "dash"]: i[k] = false; i[k + "_p"] = false
-						i.x = signf(near.p.x - p.p.x) if absf(near.p.x - p.p.x) > 1.2 else 0.0; i.y = 0.0; i.hit = int(t * 14.0) % 2 == 0; i.hit_p = i.hit and not last.get("hit", false)
+						i.x = signf(near.p.x - p.p.x) if absf(near.p.x - p.p.x) > 1.2 else 0.0; i.y = float(how == "launch"); i.hit = int(t * 14.0) % 2 == 0; i.hit_p = i.hit and not last.get("hit", false)
 						if how == "air" and fmod(t, 0.9) < 0.2: i.jump = true; i.jump_p = not last.get("jump", false)
 				last = i; p.tick(i, T.DT); b.tick(T.DT); w.tick(T.DT); t += T.DT
 				for e in w.events:

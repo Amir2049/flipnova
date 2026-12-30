@@ -150,6 +150,7 @@ func event(e: Dictionary) -> bool:
 	match e.type:
 		"play": m.hud.say(NAMES[e.k], GOLD); S.play("curtain", -8)
 		"kick":
+			m.used["k_ball" if e.k == "ball" else "k_fire"] = true
 			m.stop = maxf(m.stop, 0.06 if e.k == "ball" else 0.045); m._learn("k_back" if e.back else "k_" + e.k); S.play("ball_kick" if e.k == "ball" else "keg_kick", -2); B.sparks(p, d, 9, 13, GOLD); B.flash(p, 1.8); m.shake(0.2, d * 0.2); fx.wave(p, 2.4, GOLD); if e.back: m.hud.pop(Vector3(p.x, p.y + 1.6, 1), "BACK TO YOU", GOLD, 34)
 		"bowl": if e.get("by") in ["ball", "keg", "him"]: m.stop = maxf(m.stop, 0.05); S.play("bowl_over", -3, 1.0 + 0.06 * minf(e.row, 6)); fx.throw("wood", p, 7, 12, d); fx.wave(p, 3.0, GOLD); m.shake(0.25, d * 0.2); m.hud.pop(Vector3(p.x, p.y + 1.6, 1), "%d IN A ROW" % e.row if e.row > 1 else "BOWLED OVER", GOLD, 30 + 4 * minf(e.row, 5))
 		"pin": S.play("pin", -7, 0.92 + randf() * 0.2); fx.throw("wood", p, 2, 8, Vector2(signf(e.v.x), 0.4))
