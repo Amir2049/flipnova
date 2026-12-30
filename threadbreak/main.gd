@@ -420,7 +420,7 @@ func _step() -> void:
 		if bar == "hand": hint = "hand" if prefs.known.get("hand", 0) < 3 else ""
 		elif bar != "" and prefs.known.get("signal", 0) < 2: hint = bar
 		for h in w.hints: if h[2] in ["press", "wheel"] and prefs.known.get(h[2], 0) < 2: if pl.p.x > h[0] and pl.p.x < h[1]: hint = h[2]
-		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb", "slam", "puppet", "drop", "needle", "jaw", "swat", "twirl", "point", "pin", "club"]: hint = "lost_" + lost
+		if not boss.on and back_t > 0: back_t -= T.DT; if back_t < 3.4 and lost in ["signal_low", "signal_high", "press", "climb", "slam", "puppet", "drop", "needle", "jaw", "swat", "twirl", "point", "pin", "club", "ball", "keg"]: hint = "lost_" + lost
 		if boss.on: hint = "" if hud.word_t < 1.0 else _teach()
 		guide.look(T.DT)
 		burn_t = burn_t + T.DT if boss.phase == 2 else 0.0
@@ -640,7 +640,7 @@ func _event(e: Dictionary) -> void:
 	if mode == "play" and kind == "beast": tally.take(e)
 	var p: Vector2 = e.get("p", pl.p); var feet := pl.p - Vector2(0, T.HY); var tone := Yarn.tone(pl.flow)
 	if shot_dir != "": for q in [e.type, e.type + "_" + str(e.get("k", ""))]: if q in whens: print("when ", q, " %.2f" % (frames / 60.0)); whens[q] -= 1; shots[frames / 60.0 + float(_arg("--lag=", "0.12"))] = true; if whens[q] <= 0: whens.erase(q)
-	if art: art.event(e)
+	if art: art.event(e); if art.cine and art.cine.get("took"): return
 	if court and court.event(e): return
 	if heaven and heaven.event(e): return
 	match e.type:

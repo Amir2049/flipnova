@@ -11,7 +11,7 @@ const TELL := {"smash": 0.85, "swat": 0.62, "ram": 0.90, "snap": 0.50, "twirl": 
 const WHY := {"smash": "jaw", "swat": "swat", "ram": "jaw", "snap": "swat", "twirl": "twirl", "leap": "point", "pins": "pin"}; const COST := 2
 const N := {"open": 4.2, "beaten": 85.0, "calm": 5.0, "steady": 2.0, "wall": 38.0, "met": 28.0, "back": 16.0, "light": 0.22, "heavy": 0.55, "body": 1.6, "down": 0.95, "up_bal": 35.0, "again": 0.46, "wave": 13.0, "wave_t": 0.75, "wave_h": 0.75, "wave_in": 0.12, "window": 16.0, "ram": 17.0, "twirl": 12.5, "twirl_t": 0.85, "leap_t": 0.42, "pin_v": 19.0, "flip": 6.0, "flip_t": 0.36, "call": 7.0, "roar": 0.9}
 const EASE_T := [1.3, 1.0, 0.86]; const EASE_R := [1.35, 1.0, 0.82]; const THINK := [0.9, 0.55, 0.36]
-const THROWN := ["flail", "clash", "hurl", "slam", "driver", "meteor"]      # what comes with a body in it
+const THROWN := ["flail", "prop", "clash", "hurl", "slam", "driver", "meteor"]      # what comes with a body in it
 var w; var q = null; var i := -1; var at := {}; var done := [false, false]; var walls := []; var rng := RandomNumberGenerator.new()
 var move := ""; var past := []; var more := 0; var from := 0.0; var to_x := 0.0; var lock := false; var waves := []; var pins := []; var shot := 0; var called := 0.0; var row := 0; var row_t := 9.0; var beaten := 0.0; var quiet := 9.0; var hit_ := false; var window := 0.0; var above := 0; var think := 0.0
 func build() -> void: for p in PLACE: walls.append([_wall(p.x0 - 1.0, p.y), _wall(p.x1, p.y)])

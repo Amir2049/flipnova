@@ -321,6 +321,8 @@ func _knotted(s: Vector2, u: float, k: float) -> void:
 ## what a button does at this moment, when it is not what it always does (the same four buttons, 4.0)
 func now_does(k: String) -> String:
 	var wv = m.pl.wv; if not wv.on() or m.kind == "race": return ""
+	var g = m.w.props; if g and g.inside: return "FIRE" if k == "hit" else ""
+	if g and k == "hit" and wv.q == null and m.pl.a == null: for z in g.targets(): if z.what.kind != "pin" and m.pl.p.distance_to(z.what.p) < 2.9: return "KICK" if z.what.kind != "fan" else "WIND"
 	var ro = wv.rope; if ro.ball: return {"hit": "THROW", "thread": "THROW"}.get(k, "")
 	if m.pl.a and k == "hit" and ro.prey() != null: return "TAKE ALONG"
 	if k == "hit" and wv.q == null and ro.far_one(Vector2.ZERO) != null: return "KICK"

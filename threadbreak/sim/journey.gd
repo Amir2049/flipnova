@@ -58,7 +58,9 @@ func build() -> void:
 	w.checks.assign([Vector2(-650, -36), Vector2(-595, -36), Vector2(-539, -36), Vector2(-505, -37), Vector2(-461, -36), Vector2(-399, -38.6), Vector2(-339, -39.5), Vector2(-292, -44), Vector2(-212, TOP), Vector2(-124, TOP), Vector2(-40, TOP), Vector2(48, TOP), Vector2(89.5, -32), Vector2(106, 13), Vector2(130 + far, 4), Vector2(174.5 + far, 4)])
 	w.hints = [[-657.0, -640.0, "move"], [-636.0, -596.0, "jump"], [-568.0, -540.0, "thread"], [-522.0, -505.0, "again"], [-208.0, -190.0, "signal"], [-12.0, 6.0, "press"], [27.0, 40.0, "wheel"], [88.0, 104.0, "zip"], [105.0, 121.0, "break"], [136.0 + far, 156.0 + far, "iron"]]
 	for k in wheels: _turn(k, 0.0)
-	if w.props: for k in w.props.CHECKS: w.checks[k] = w.props.CHECKS[k]
+	if w.props:
+		for k in w.props.CHECKS: w.checks[k] = w.props.CHECKS[k]
+		w.hints = [w.hints[0], [-600.6, -596.0, "jump"], [-558.0, -553.0, "jump"], [-524.0, -508.0, "thread"]] + w.hints.slice(4)      # the machines themselves say what they want (view/guide.gd _thing)
 	if w.king: w.checks[0] = Vector2(-762, -46); w.hints = [[-768.0, -757.0, "move"], [-756.0, -751.0, "jump"], [-745.0, -729.0, "pad"], [-697.0, -686.0, "climb"], [-688.5, -683.5, "kick"], [-684.0, -664.0, "sail"]] + w.hints.slice(1)
 
 ## the way of 1.0 to 14.0; since 15.0 the king has his plays there (sim/props.gd)

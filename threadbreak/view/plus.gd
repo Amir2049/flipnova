@@ -1,7 +1,7 @@
 extends "res://view/cine.gd"
 # PAINT+: the painted world built anew. A town that made puppets: mills, a theatre, a clock, reels as big as houses, marionettes that still hang there (the kit of tools/blender/world.py), smoke, steam, shafts of light, machines that turn far away.
 # Only looks: floors, edges, rings and everybody's size stay what the rules say. What it replaces (boxes of view/road.gd) is hidden, not taken away. What moves in a blow comes from cine.gd and view/plus_fx.gd.
-const STROKES := preload("res://models/strokes.webp"); const Light := preload("res://view/light.gd"); const BIRD := preload("res://shaders/plus_bird.gdshader"); const LINE := preload("res://shaders/plus_line.gdshader"); const HALO := preload("res://shaders/plus_halo.gdshader"); const PAINT := preload("res://shaders/plus.gdshader"); const TOWN := preload("res://shaders/plus_town.gdshader"); const AIR := preload("res://shaders/plus_air.gdshader"); const BEAM := preload("res://shaders/plus_beam.gdshader"); const MODEL := preload("res://models/world.glb"); const KING := preload("res://models/king_plus.glb"); const Fx := preload("res://view/plus_fx.gd"); const Stage_ := preload("res://view/hud_plus.gd"); const Stays := preload("res://view/stays.gd"); const Climb := preload("res://view/climb.gd")
+const STROKES := preload("res://models/strokes.webp"); const Light := preload("res://view/light.gd"); const BIRD := preload("res://shaders/plus_bird.gdshader"); const LINE := preload("res://shaders/plus_line.gdshader"); const HALO := preload("res://shaders/plus_halo.gdshader"); const PAINT := preload("res://shaders/plus.gdshader"); const TOWN := preload("res://shaders/plus_town.gdshader"); const AIR := preload("res://shaders/plus_air.gdshader"); const BEAM := preload("res://shaders/plus_beam.gdshader"); const MODEL := preload("res://models/world.glb"); const KING := preload("res://models/king_plus.glb"); const Fx := preload("res://view/plus_fx.gd"); const Stage_ := preload("res://view/hud_plus.gd"); const Stays := preload("res://view/stays.gd"); const Climb := preload("res://view/climb.gd"); const Shows := preload("res://view/props.gd")
 const L := {"id": 6, "floor": ["6E68B0", "DCCBF4"], "steel1": "3E4E86", "steel2": "4C8CB0", "brass": "FFC040", "rust": "A650A8", "dark": "26224A", "bone": "F7EEDC", "red": "CC2048", "cloak": "2463E8", "scarf": "F23A22",
 	"shade": "6A7CD0", "bounce": "9C64B0", "haze": "C4BCE8", "edge": "FFE4C0", "ink": "1E1A26", "night": "2A2438", "veil": ["22303A", 0.0], "far": {"high": "4E93B4", "mid": "B4D3C6", "low": "FFD9A0", "disc": "FFF3CF", "far": "C6C7B0", "near": "8B9892", "lamp": "FFE2A0"}, "halo": "FFF4D8", "outer": "16121E", "sun": "FFE3AE", "tilt": Vector3(-36, 52, 0)}
 const PAL := ["E2D6F2", "8E62C4", "5C86B8", "7A4FA6", "45507E", "2FA79E", "FFC23E", "FFF3E4", "D01F48", "F4DFF0", "FFE59C", "4FA0D8", "F09CB4", "58C8B4", "C070B4", "26204A"]
@@ -10,7 +10,7 @@ const WIDE := 44.0      # so long is a piece of the world that is drawn or not d
 static func paint(grain: Texture2D) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = PAINT; dress(m, grain); return m
 static func dress(m: ShaderMaterial, grain: Texture2D) -> void:
 	m.set_shader_parameter("pal", PackedColorArray(PAL.map(func(q): return Color(q)))); m.set_shader_parameter("grain", grain); m.set_shader_parameter("strokes", STROKES)
-var ropes = null; var climb = null
+var ropes = null; var climb = null; var shows = null
 var place; var w; var kit := {}; var bag := {}; var mat: ShaderMaterial; var town: ShaderMaterial; var air: ShaderMaterial; var beam: ShaderMaterial; var rng := RandomNumberGenerator.new(); var puffs := {}; var beams := {}; var spin := []; var sway := []; var fx = null
 func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -> void:
 	super(main, s, c, grain, ink); place = main.place; w = main.w; rng.seed = 77; mat = paint(grain); town = paint(grain); town.shader = TOWN; var tp := PAL.duplicate(); if main.w.j: tp[6] = "E49CDC"; tp[13] = "7C9CE8"; tp[3] = "6C4CB0"; town.set_shader_parameter("pal", PackedColorArray(tp.map(func(q): return Color(q))));      # gold is for what is near: in the violet distance it would be brown
@@ -25,7 +25,8 @@ func setup(main, s: ShaderMaterial, c: Camera3D, grain: Texture2D, ink: Color) -
 	halo = MeshInstance3D.new(); var hq := QuadMesh.new(); hq.size = Vector2(6.4, 6.4); halo.mesh = hq; var hm := ShaderMaterial.new(); hm.shader = HALO; hm.set_shader_parameter("strokes", STROKES); hm.render_priority = -20; halo.material_override = hm; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(halo)
 	fx = Fx.new(); add_child(fx); fx.setup(main, mat, grain, ink); tier(main.level); main.weaver.cloth.visible = false; if main.hud: var skin := Stage_.new(); skin.setup(main.hud); main.hud.dress(skin)
 func _built() -> void:
-	climb = Climb.new(); add_child(climb); climb.setup(m, self); _town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
+	climb = Climb.new(); add_child(climb); climb.setup(m, self); if w.props: shows = Shows.new(); add_child(shows); shows.setup(m, self)
+	_town(); _train(); _yard(); if w.stage and w.stage.on: _backstage()
 	_hall(); _doors(); _done()
 ## a mesh whose tangents say where outwards is, the same for all faces that meet in a point: a line that is grown from it has no gaps
 static var closed_ := {}
@@ -82,7 +83,9 @@ func tier(n: int) -> void:
 	for q in get_children(): if q is MultiMeshInstance3D and q.material_override == beam: q.visible = n < 4
 ## behind the curtain one of everything that will ever fly, so that the first blow does not stop the picture
 func first(at: Vector3) -> void: word_t = 0.2; word.text = "SNAP!"; word.position = at; if fx: fx.first(at)
+var took := false      # 15.0: view/props.gd has said all there is to say about it
 func event(e: Dictionary) -> void:
+	took = shows != null and shows.event(e); if took: return
 	if e.type == "swing" or GREAT.has(e.type) or STRONG.has(e.type) and (STRONG[e.type] or e.get("heavy", false) and e.get("last", false)): super(e)      # drawn stars only for what is strong; the picture itself changes only for the greatest
 	if fx: fx.event(e)
 	if GREAT.has(e.type) and m.mode != "title": _great(e)
@@ -195,9 +198,10 @@ func _town() -> void:
 	for s in w.solids:
 		var b: Rect2 = s.r; if s.kind != "solid" or b.end.x > -190 or b.end.y < -61 or b.size.x < 6 or b.end.y > -9: continue
 		_front(b, i, 2 if b.end.y > -20 else 1); _top(b, i); i += 1
-	i = 0; for x in range(-800, -210, 46):      # out of the flies: a moon, a cloud, sandbags. All of it on ropes
+	i = 0; for x in range(-800, -210, 46): if _play(x) == "":      # out of the flies: a moon, a cloud, sandbags. All of it on ropes
 		hanging(["secloud", "semoon", "secloud", "sesun"][i % 4], Vector3(x, -16.0 + 3.0 * (i % 3), -15.0), 1.3); hanging("sandbag", Vector3(x + 23, -19.0 + 2.0 * (i % 2), -9.0), 1.0); i += 1
 	dust(-660, -240, -40, -24, 30); for k in 9: shaft(Vector3(-690 + k * 54 + rng.randf() * 9, -15 + rng.randf() * 4, -17 - rng.randf() * 6), 6 + rng.randf() * 4, 34)
+func _play(x: float) -> String: return w.props.play_at(x) if w.props else ""
 ## what is under the edge he runs on: a stage from the front. Velvet, or the carved front of a box, or the trestles nobody should see
 func _front(b: Rect2, i: int, deep := 1) -> void:
 	var n := maxi(1, int(round(b.size.x / 4.0))); var l := b.size.x / n; var kind: String = ["skirt", "panel", "skirt", "trestle"][i % 4]
@@ -208,7 +212,7 @@ func _top(b: Rect2, i: int) -> void:
 	birds(Vector3(b.position.x + b.size.x * (0.35 + 0.3 * rng.randf()), b.end.y, -2.6), 5)
 	var n := maxi(1, int(round(b.size.x / 4.0))); var l := b.size.x / n; for k in n: put("deck", Vector3(b.position.x + (k + 0.5) * l, b.end.y - 0.03, -4.2), Vector3(l / 4.0, 1, 1)); put("rail", Vector3(b.position.x + (k + 0.5) * l, b.end.y, -9.2), Vector3(l / 4.0, 1, 1))
 	if b.size.x < 14.0: return
-	put("spot", Vector3(b.position.x + 1.6, b.end.y, -7.6), 1.1); put(SETS[i % SETS.size()], Vector3(b.position.x + b.size.x * 0.66, b.end.y, -8.0), 0.8)
+	put("spot", Vector3(b.position.x + 1.6, b.end.y, -7.6), 1.1); if _play(b.get_center().x) == "": put(SETS[i % SETS.size()], Vector3(b.position.x + b.size.x * 0.66, b.end.y, -8.0), 0.8)
 # ------------------------------------------------------------------ the train: panels on the wagons, a street that goes by
 func _train() -> void:
 	var r = place.road; var y: float = w.j.TOP - 3.0

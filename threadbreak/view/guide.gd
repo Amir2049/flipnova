@@ -3,10 +3,10 @@ extends RefCounted
 #   sign    {k: which button, say: the word, at: where in the world, down: the tail points down}
 #   far     the next rope, when it is outside the picture: an arrow at the edge with how far it is
 # Only reads. What he has done often enough is not said again (prefs.known). docs/2026-12-28-ropes.md
-const SAY := {"move": ["move", "RUN"], "jump": ["jump", "JUMP"], "signal": ["jump", "GET ON"], "wheel": ["jump", "JUMP ON"], "rail": ["jump", "LAND ON IT"], "zip": ["dash", "DASH"], "break": ["dash", "DASH"], "cart": ["thread", "HOLD"], "wrist": ["thread", "HOLD"], "relay": ["hit", "HIT"], "drum": ["hit", "HIT"], "shield": ["jump", "JUMP OVER"], "iron": ["hit", "HIT"],
+const SAY := {"k_fire": ["hit", "FIRE"], "k_lit": ["hit", "KICK IT AWAY"], "k_back": ["hit", "HIT IT BACK"], "k_ball": ["hit", "KICK IT"], "k_keg": ["hit", "KICK IT"], "k_fan": ["hit", "HIT IT"], "k_gun": ["jump", "JUMP IN"], "k_ship": ["jump", "GET ON"], "k_wind": ["jump", "HOLD: FLY UP"], "move": ["move", "RUN"], "jump": ["jump", "JUMP"], "signal": ["jump", "GET ON"], "wheel": ["jump", "JUMP ON"], "rail": ["jump", "LAND ON IT"], "zip": ["dash", "DASH"], "break": ["dash", "DASH"], "cart": ["thread", "HOLD"], "wrist": ["thread", "HOLD"], "relay": ["hit", "HIT"], "drum": ["hit", "HIT"], "shield": ["jump", "JUMP OVER"], "iron": ["hit", "HIT"],
 	"p_hit": ["hit", "HIT"], "p_star": ["hit", "HIT NOW"], "p_red": ["dash", "GET OUT"], "p_king": ["hit", "INTO HIM"], "s_open": ["thread", "HOLD: GRAB"], "s_held": ["thread", "LET GO: THROW"], "s_star": ["hit", "HIT NOW"], "s_red": ["dash", "GET OUT"], "s_jump": ["jump", "JUMP"], "s_drive": ["hit", "DRIVE IT DOWN"], "s_clash": ["hit", "HEADS TOGETHER"], "r_limp": ["thread", "GRAB HIM"], "r_ball": ["hit", "TAKE HIM ALONG"], "r_fly": ["hit", "LET HIM FLY"], "r_bell": ["hit", "DOWN + HIT"], "r_hook": ["hit", "KICK HIM"], "r_up": ["thread", "UP + LET GO"], "r_tear": ["thread", "TEAR IT OFF"], "r_acro": ["jump", "UP TO HIM"], "r_fray": ["thread", "SWING + HIT"], "v_take": ["thread", "HOLD"], "v_held": ["thread", "LET GO"], "v_weak": ["jump", "TAKE HIM"], "v_draw": ["hit", "PULL"],
 	"king": ["hit", "CUT"], "lies": ["hit", "CUT"], "stuck_": ["hit", "CUT"], "limp": ["hit", "CUT"], "face": ["thread", "UP HERE"], "strings": ["thread", "HOLD"], "mark": ["dash", "GET OUT"], "over": ["jump", "JUMP"], "arc": ["hit", "HIT THE STAR"], "bolt": ["hit", "HIT BACK"], "counter": ["hit", "HIT"], "free": ["hit", "HOLD"], "now": ["jump", "JUMP"], "pad": ["jump", "BOUNCE"], "climb": ["move", "CLIMB"], "kick": ["jump", "WALL TO WALL"], "sail": ["jump", "HOLD: SAIL"]}
-const EDGES := [[-751.6, -44.7], [-625.0, -34.7], [-600.0, -36.0], [-575.0, -36.0], [-555.0, -34.6]]      # the first things to jump over
+const EDGES := [[-751.6, -44.7], [-599.5, -36.0], [-556.6, -36.0]]      # the first things to jump over
 const NEAR := 11.0; const SWINGS := 4; const CUTS := 3
 var m; var sign := {}; var far := {}; var calm := 1.0; var held := 0.0      # calm: the first time a ring is there, and the first time to let go, time waits for him
 var warned := {}
@@ -19,12 +19,32 @@ func look(dt: float) -> void:
 	if m.mode != "play" or pl.dead or m.intro > 0 or w.j == null or w.stays.list.is_empty(): calm = 1.0; return
 	var s = w.stays.next(pl.p.x) if not fight else null; if s: far = {"at": Vector2(s.x, maxf(s.y0 + 2.6, minf(pl.p.y, s.y0 + 12.0))), "m": s.x - pl.p.x, "s": s}
 	var first: String = m.hint; var danger: bool = first.begins_with("lost_") or first in ["low", "high", "hand", "press", "easier"]; var swing: Dictionary = {} if fight else _swing(dt)
+	var thing: String = "" if fight else _thing(); if thing in ["k_fire", "k_lit", "k_back"]: sign = {"k": SAY[thing][0], "say": SAY[thing][1], "at": thing_at}; m.hint = ""; return      # these cannot wait
 	if danger: return
+	if thing != "" and not (first in ["p_star", "p_red", "now", "s_star", "s_red", "s_jump"]): sign = {"k": SAY[thing][0], "say": SAY[thing][1], "at": thing_at}; m.hint = ""; return
 	if first.begins_with("s_") or first.begins_with("r_"): var on_ = _where(first); if on_ != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": on_}; m.hint = ""; return
 	if not swing.is_empty() and not (first in ["p_star", "p_red", "now"]): sign = swing
 	elif s and absf(s.x - pl.p.x) < NEAR and absf(pl.p.y - s.y0) < 14.0 and not (first in ["p_star", "p_red", "now"]): sign = {"k": "hit", "say": "CUT", "at": Vector2(s.x, clampf(pl.p.y + 2.3, s.y0 + 3.0, s.y0 + 20.0))}
 	elif SAY.has(first): var at = _where(first); if at != null: sign = {"k": SAY[first][0], "say": SAY[first][1], "at": at}
 	if not sign.is_empty() or first in ["thread", "again", "jump", "move", "pad", "climb", "kick", "sail"]: m.hint = ""      # these are said at the thing or not at all: two places to read are one too many
+## 15.0: the machines of his plays. Each says its word until he has done it three times; how to get out of a cannon and what burns is always said
+const OFTEN := 3; var thing_at := Vector2.ZERO
+func _thing() -> String:
+	var g = m.w.props; if g == null: return ""
+	var p: Vector2 = m.pl.p; if g.inside: thing_at = g.inside.mouth() + Vector2(-2.6, 0.8); return "k_fire"
+	var best := ""; var far_ := 13.0
+	for z in g.things:
+		var x: float = z.p.x - p.x; var d: float = p.distance_to(z.p); if d > 15.0 or z.st in ["gone", "come"]: continue
+		if z.kind == "keg" and not z.ours and z.st == "lit" and d < 4.5: thing_at = z.p + Vector2(0, 1.9); return "k_lit"
+		if z.kind == "ball" and not z.ours and z.v.x * x < 0.0 and d < 11.0 and knows("k_back") < OFTEN: thing_at = z.p + Vector2(0, z.r + 1.2); return "k_back"
+		if x < -1.0 or x > far_ or absf(z.p.y - p.y) > 5.0 or m.pl.a: continue
+		var k: String = {"ball": "k_ball", "keg": "k_keg", "fan": "k_fan", "cannon": "k_gun"}.get(z.kind, ""); if k == "" or knows(k) >= OFTEN or not z.ours or z.st == "roll" or z.kind == "fan" and (z.t < 3.0 or m.w.puppets.alive().is_empty()): continue
+		if z.kind == "cannon" and z.big > 1.0 and m.w.strong and m.w.strong.q: continue
+		best = k; far_ = x; thing_at = z.p + Vector2(0, {"ball": z.r + 1.2, "keg": 1.9, "fan": 2.4, "cannon": 4.6 * z.big}[z.kind])
+	if best != "": return best
+	for o in g.ships: if o.st == "wait" and knows("k_ship") < OFTEN and p.x > o.x - 14.0 and p.x < o.x + 1.0: thing_at = Vector2(o.x + 2.0, o.y + 3.2); return "k_ship"
+	for o in g.winds: if knows("k_wind") < 2 and not m.pl.ground and m.pl.a == null and o.k > 0.4 and o.r.grow(1.5).has_point(p) and not m.pl.cl.open(): thing_at = p + Vector2(0, 2.7); return "k_wind"
+	return ""
 ## the thread, until he can do it: HOLD on the ring, LET GO over his head when the moment is there. The very first time everything waits
 func _swing(dt: float) -> Dictionary:
 	var pl = m.pl; calm = move_toward(calm, 1.0, dt * 3.0); var n := knows("thread") + knows("again"); if n >= SWINGS and pl.a == null or pl.p.x > m.w.Stage.X0: return {}

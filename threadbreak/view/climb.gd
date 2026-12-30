@@ -10,7 +10,7 @@ func setup(main, plus) -> void:
 	for s in w.solids:
 		if s.kind == "pins": for i in int(s.r.size.x / 4.0) + 1: for z in [0.2, -3.2]: plus.put("pins", Vector3(s.r.position.x + 1.6 + i * 3.8, s.r.end.y + 0.12, z), 1.0, PI * (i % 2))
 		if s.kind == "pins": plus._front(Rect2(s.r.position, s.r.size - Vector2(0, 1.75)), 6)
-		if s.slick:      # brass on the corner he kicks off
+		if s.slick and s.r.position.x < -650.0:      # brass on the corner he kicks off
 			var in_: float = -1.0 if s.r.get_center().x > -686.2 else 1.0; var x: float = s.r.position.x if in_ < 0 else s.r.end.x; var y: float = s.r.end.y - 0.3; while y > maxf(s.r.position.y, -31.0) + 0.1: var h := minf(4.0, y - maxf(s.r.position.y, -31.0)); plus.put("brace", Vector3(x, y, 1.5), Vector3(1.0 if in_ < 0 else -1.0, h / 4.0, 1.0)); y -= 4.0
 	for q in [[-741.0, -38.4, -46.0], [-694.0, -31.0, -40.0]]: var y: float = q[1] - 0.25; while y > q[2] + 0.1: var h := minf(4.0, y - q[2]); plus.put("quilt", Vector3(q[0], y, 1.78), Vector3(1.0, h / 4.0, 1.0)); y -= 4.0      # and padding where he climbs
 	for q in w.j.needles:

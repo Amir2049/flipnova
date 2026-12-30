@@ -53,6 +53,9 @@ func _rope(pl, k: String): var ro = pl.wv.get("rope"); return ro.get(k) if ro el
 func _choose(pl, dt: float, time: float, v: Vector2) -> Array:
 	var sp := absf(v.x); var fv: float = v.x * pl.face; var g: bool = pl.ground
 	if cheer and g: return ["cheer", M.mix(M.state("cheer"), M.state("idle"), 0.10 + 0.10 * sin(time * 5.0)), 0.2]
+	if pl.w.get("props") and pl.w.props:      # in the mouth of a cannon he sits with his arms on the edge, out of it he is the ball himself
+		var gun = pl.w.props.inside; if gun: var h := M.state("lifted").duplicate(); h[M.AT.r + 2] = 90.0 - rad_to_deg(gun.aim().angle()); return ["loaded", h, 0.06]
+		if pl.w.props.shot and not g: var o := M.state("zip").duplicate(); o[M.AT.r + 2] = 78.0 - rad_to_deg(atan2(v.y, absf(v.x) + 0.01)) * 0.95; o[M.AT.r + 1] += time * 540.0; return ["shot", o, 0.08]
 	if pl.lift_t > 0: return ["lifted", M.state("lifted"), 0.12]
 	if pl.stun > 0: var o := M.state("stun").duplicate(); o[M.AT.r + 2] += time * 700.0; return ["stun", o, 0.05]
 	if pl.hit_t >= 0 and M.BLOWS.has(pl.id):

@@ -169,7 +169,7 @@ func _blow(o: Dictionary, dt: float, pl) -> void:
 	elif pl.v.y < 0.0: pl.v.y += T.GRAV * 0.5 * dt
 func _spit(c: Dictionary, dt: float) -> void:
 	c.t += dt; if c.t < c.every: return
-	c.t = 0.0; var z := ball(c.p.x, c.p.y - 0.8, 0.8); z.loan = true; z.ours = false; z.st = "roll"; z.v = Vector2(c.d * 10.5, 1.0); w.emit("spit", {"p": c.p, "d": c.d})
+	c.t = 0.0; var z := ball(c.p.x, c.p.y - 0.8, 0.8); z.loan = true; z.ours = false; z.st = "roll"; z.v = Vector2(c.d * 10.5, 1.0); w.emit("spat", {"p": c.p, "d": c.d})
 func _solid(p: Vector2):
 	for s in w.solids: if s.on and s.kind != "thin" and s.r.has_point(p): return s
 	return null
@@ -223,7 +223,7 @@ func _bowl(z, v: Vector2, dmg: float, stg: float) -> bool:
 	var hit := false; var d := v.normalized()
 	for q in w.puppets.list:
 		if not q.up() or q.st in ["come", "snared"] or z.hits.has(q) or not _near(z, q.rect(), 0.1): continue
-		z.hits[q] = true; hit = true; w.emit("bowl", {"p": q.p, "d": d, "row": z.hits.size(), "small": true, "by": z.kind}); w.puppets.struck(q, {"id": "flail", "dmg": dmg, "stg": stg, "heavy": true, "stop": 0.03, "react": "launch"}, Vector2(signf(v.x + 0.001), 0.35), q.p, "body"); w.puppets.blocked = false
+		z.hits[q] = true; hit = true; w.emit("bowl", {"p": q.p, "d": d, "row": z.hits.size(), "small": true, "by": z.kind}); w.puppets.struck(q, {"id": "prop", "dmg": dmg, "stg": stg, "heavy": true, "stop": 0.03, "react": "launch"}, Vector2(signf(v.x + 0.001), 0.35), q.p, "body"); w.puppets.blocked = false
 		if q.knots > 0: z.v = Vector2(-v.x * 0.45, 8.0)
 	var b = w.foe; if b and b.on and b.has_method("bowled"): for l in b.alive(): if l.out and not z.hits.has(l) and _near(z, l.rect()): z.hits[l] = true; hit = true; w.emit("bowl", {"p": z.p, "d": d, "row": 1, "k": z.kind}); b.bowled(l, z.p, d); z.v = Vector2(-v.x * 0.4, 9.0); break
 	return hit
@@ -249,7 +249,7 @@ func _boom(z: Thing) -> void:
 	if z.st in ["gone", "come"]: return
 	z.st = "gone"; z.t = 0.0; z.hits = {}; var pl = w.me; w.emit("boom", {"p": z.p, "ours": z.ours}); var was: float = z.r; z.r = N.wide
 	for c in walls.duplicate(): if c.on and _near(z, c.r, -0.6): open(c, z.p, Vector2(signf(c.r.get_center().x - z.p.x) * 16.0, 8.0))
-	for q in w.puppets.list.duplicate(): if q.up() and q.st not in ["come", "snared"] and _near(z, q.rect()) and not w.blocked(z.p + Vector2(0, 0.6), q.p): w.puppets.struck(q, {"id": "flail", "dmg": N.keg_dmg, "stg": N.keg_stg, "heavy": true, "stop": 0.05, "react": "launch"}, Vector2(signf(q.p.x - z.p.x + 0.001), 0.5), q.p, "body"); w.puppets.blocked = false
+	for q in w.puppets.list.duplicate(): if q.up() and q.st not in ["come", "snared"] and _near(z, q.rect()) and not w.blocked(z.p + Vector2(0, 0.6), q.p): w.puppets.struck(q, {"id": "prop", "dmg": N.keg_dmg, "stg": N.keg_stg, "heavy": true, "stop": 0.05, "react": "launch"}, Vector2(signf(q.p.x - z.p.x + 0.001), 0.5), q.p, "body"); w.puppets.blocked = false
 	var b = w.foe; if z.ours and b and b.on and b.has_method("bowled"): for l in b.alive(): if l.out and _near(z, l.rect()): b.bowled(l, z.p, (l.p - z.p).normalized()); break
 	for q in things:
 		if q == z or not _near(z, q.rect()): continue
@@ -267,5 +267,5 @@ func _ram(pl) -> void:
 	if pl.ground or pl.a or pl.dead or pl.lift_t > 0 or pl.flung <= 0.0: shot = false; return
 	for q in w.puppets.list:
 		if not q.up() or q.st in ["come", "snared"] or struck_.has(q) or not q.rect().grow(0.35).intersects(pl.body()): continue
-		struck_[q] = true; w.emit("bowl", {"p": q.p, "d": pl.v.normalized(), "row": struck_.size(), "small": true, "by": "him"}); w.puppets.struck(q, {"id": "flail", "dmg": N.dmg, "stg": N.man_stg, "heavy": true, "stop": 0.06, "react": "launch"}, Vector2(signf(pl.v.x + 0.001), 0.3), q.p, "body"); w.puppets.blocked = false
+		struck_[q] = true; w.emit("bowl", {"p": q.p, "d": pl.v.normalized(), "row": struck_.size(), "small": true, "by": "him"}); w.puppets.struck(q, {"id": "prop", "dmg": N.dmg, "stg": N.man_stg, "heavy": true, "stop": 0.06, "react": "launch"}, Vector2(signf(pl.v.x + 0.001), 0.3), q.p, "body"); w.puppets.blocked = false
 		if q.knots > 0: shot = false; pl.flung = 0.0; pl.v = Vector2(-signf(pl.v.x) * 7.0, 13.0); return
