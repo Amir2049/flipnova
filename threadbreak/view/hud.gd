@@ -37,7 +37,8 @@ func aiming() -> bool: return pull.length() > 0.4 and (pull_f >= 0 or pull_t > 0
 func _pull(at: Vector2) -> void: var d := (at - pull_at) / (70.0 * size.y / 720.0); pull_no = d.y > 0.5 and d.y > absf(d.x); pull = Vector2.ZERO if pull_no else Vector2(d.x, -d.y).limit_length(1.0)
 func fresh() -> void: hint_k = 0; hurt = 0; word_t = 9; pops.clear(); named_t = 9; link_t = 9.0; knot_n = 0; bar = 1; bar2 = 1; place_k = 0; let_go()
 func let_go() -> void: pads.clear(); down.clear(); stick_f = -1; stick = Vector2.ZERO; pull_f = -1; pull = Vector2.ZERO; pull_t = 0.0; pull_no = false
-func blow(k: String) -> void: named = k; named_t = 0.0
+func blow(k: String) -> void:
+	if not quiet: named = k; named_t = 0.0
 func say(t: String, c := Color.WHITE) -> void: word = t; word_t = 0; word_c = c
 const PAIN := Color("FFE3DA")
 ## a word in the picture. Two never stand on each other: the bigger one stays, what hurt him is always said
@@ -49,7 +50,9 @@ func pop(p: Vector3, t: String, c: Color, s := 30.0) -> void:
 		pops.remove_at(i)
 	pops.append({"p": p, "t": t, "c": c, "k": 0.0, "s": s})
 ## how much a blow took: beside the place of the blow, on the side where neither he nor his ring is, and blows that follow each other add up in one number
+var quiet := false      # --bare
 func took(p: Vector2, side: float, v: float, c: Color) -> void:
+	if quiet: return
 	if not pops.is_empty() and pops[-1].has("v") and pops[-1].k < 0.30: var q = pops[-1]; q.v += v; q.t = str(int(round(q.v))); q.k = 0.0; q.c = c; q.s = 30 + minf(18, q.v * 0.5); return
 	pops.append({"p": Vector3(p.x + side * 2.3, p.y + 0.5, 1), "t": str(int(round(v))), "c": c, "k": 0.0, "s": 30 + minf(18, v * 0.5), "v": v})
 func finger(id: int, at: Vector2, on: bool, moved: bool) -> void:

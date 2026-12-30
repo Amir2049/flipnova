@@ -29,7 +29,7 @@ func frame() -> void:
 func play(name_: String, longest := 12.0) -> void:
 	m.beast_now(m.SPAR); for i in 40: await process_frame
 	seen.clear(); why.clear(); presses.clear(); most = 0; var h = load("res://tests/hand.gd").new(); h.pl = m.pl; h.w = m.w; h.b = m.boss; h.name_ = name_; var t := 0.0
-	while not h.done() and t < longest: send(h.input(1.0 / 60.0)); await frame(); t += 1.0 / 60.0; if OS.has_environment("TRACE") and int(t * 60) % 6 == 0: print("  %.2f plan %d he %s v %s %s %s | %s" % [t, h.i, m.pl.p.snapped(Vector2(0.1, 0.1)), m.pl.v.snapped(Vector2(0.1, 0.1)), m.pl.id, m.pl.mind.now.id, " ".join(h._men().map(func(q): return "%.1f,%.1f %s" % [q.p.x, q.p.y + 38.6, q.st]))])
+	while not h.done() and t < longest: send(h.input(1.0 / 60.0)); await frame(); t += 1.0 / 60.0; if OS.has_environment("TRACE") and int(t * 60) % maxi(1, int(OS.get_environment("TRACE"))) == 0: print("  %.2f plan %d he %s v %s %s %s | %s" % [t, h.i, m.pl.p.snapped(Vector2(0.1, 0.1)), m.pl.v.snapped(Vector2(0.1, 0.1)), m.pl.id, m.pl.mind.now.id, " ".join(h._men().map(func(q): return "%.1f,%.1f %s" % [q.p.x, q.p.y + 38.6, q.st]))])
 	if m.pl.ground and presses.is_empty() and name_ != "land": print("   mode ", m.mode, " menu ", m.menu.screen, " intro ", m.intro, " curtain ", m.curtain, " after ", m.after.is_valid(), " he ", m.pl.p, " plan ", h.i, " t ", t)
 	send(h.none()); for i in 6: await frame()
 func got(k: String, w := "") -> int: return seen.filter(func(e): return e.type == k and (w == "" or str(e.get("why", e.get("id", e.get("k", "")))) == w)).size()
@@ -41,7 +41,7 @@ func _initialize() -> void:
 		for q in plans(): if A.filter(func(a): return a not in ["keys", "glass"]).is_empty() or q in A:
 			await play(q); check(q)
 	print("press: %d of %d passed" % [all - bad, all]); quit(1 if bad else 0)
-func plans() -> Array: return ["kick", "cut", "miss", "ring", "land", "back", "after", "leave", "through", "off", "stop", "slam"]
+func plans() -> Array: return ["kick", "cut", "miss", "ring", "land", "back", "after", "leave", "through", "off", "stop", "slam", "throw"]
 func check(q: String) -> void:
 	var pl = m.pl; var rope = m.w.stays.list[2]; var fit: bool = pl.hearts == pl.most and most <= 1
 	match q:
@@ -57,3 +57,4 @@ func check(q: String) -> void:
 		"off": ok(got("pup_hit", "bounce") == 1 and got("meteor") == 1 and fit, "DOWN + HIT: off his back; held: down with all of it %s" % str([blows(), got("pup_hit", "bounce"), presses, why, most]))
 		"stop": ok("upper" in blows() and got("dash") == 1 and pl.hit_t < 0 and fit, "DASH breaks it off %s" % str([blows(), presses, why, most]))
 		"slam": ok(got("meteor") == 1 and got("pup_hit") == 0 and pl.ground and pl.hit_t < 0 and fit, "a slam on nothing: he gets up again %s" % str([blows(), presses, why, most]))
+		"throw": ok(got("guard") == 1 and got("pup_hit", "toss") == 1 and got("bowl") == 1 and fit, "HIT as the blade comes, then the stick and HIT: thrown into the other one %s" % str([blows(), got("guard"), presses, why, most]))

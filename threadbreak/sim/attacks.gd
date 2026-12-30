@@ -45,7 +45,7 @@ const A := {
 	# 16.0, THE LANE. upper: his feet stay, the other one goes up. through: the dash as a cut. dive: down with the foot, on the slant. toss: his own blow turned round on him
 	"upper": {"f": [6, 5, 13], "stop": 0, "dmg": 9.0, "stg": 9.0, "reach": 2.9, "cone": -0.3, "keep": 0.15, "fam": "upper", "react": "upper"},
 	"through": {"f": [0, 10, 7], "stop": 0, "dmg": 9.0, "stg": 6.0, "reach": 1.25, "cone": -1.0, "keep": 1.0, "fam": "through", "react": "turn"},
-	"dive": {"f": [5, 60, 21], "stop": 0, "dmg": 24.0, "stg": 18.0, "reach": 1.5, "cone": -0.2, "keep": 0.3, "fam": "dive", "react": "driven", "heavy": true, "lock": true, "late": 3},
+	"dive": {"f": [8, 60, 21], "stop": 0, "dmg": 24.0, "stg": 18.0, "reach": 1.5, "cone": -0.2, "keep": 0.3, "fam": "dive", "react": "driven", "heavy": true, "lock": true, "late": 3},
 	"toss": {"f": [4, 12, 11], "stop": 0, "dmg": 16.0, "stg": 22.0, "reach": 1.7, "cone": -0.4, "keep": 1.0, "fam": "toss", "react": "tossed", "heavy": true},
 	"break": {"f": [6, 36, 14], "stop": 8, "dmg": 56.0, "stg": 45.0, "reach": 2.9, "cone": -0.4, "keep": 1.0, "fam": "break", "heavy": true},
 }

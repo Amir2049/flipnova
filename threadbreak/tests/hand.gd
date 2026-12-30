@@ -9,6 +9,7 @@ func input(dt: float) -> Dictionary:
 	var o := none(); if i >= plan.size(): return o
 	for k in plan[i][1]: o[k] = plan[i][1][k]
 	if o.has("dx"): o.x = o.dx * side; o.erase("dx")      # towards the other one
+	if o.has("near"): o.erase("near"); var l2 := _near(); var s2: float = signf(mark.p.x - pl.p.x) if mark else 0.0; o.x = s2 if l2 > 3.4 else -0.7 * s2 if l2 < 2.7 else 0.0
 	if o.has("go"): o.erase("go"); var l := _near(); o.x = 0.0 if l > 90.0 else signf(mark.p.x - pl.p.x) * (0.7 if l > 2.3 else 0.0); o.x = -signf(mark.p.x - pl.p.x) if l < 5.6 and mark.st in ["tell", "cut"] else o.x
 	if new_: for k in ["jump", "thread", "dash", "hit"]: o[k + "_p"] = o[k] and not (i > 0 and plan[i - 1][1].get(k, false)) or plan[i][1].get(k + "_p", false)
 	new_ = false; return o
@@ -33,11 +34,12 @@ func _plans(k: String) -> Array:
 		"leave": return _lane() + [_up(0.75), _wait(1.4)]
 		"through": return _lane() + [_up(0.0), _wait(0.10), _wait(0.10, {"jump": true}), [func(): return pl.v.y < 7.0, {}, 0.4], _wait(0.07, {"hit": true}), _wait(0.14), _wait(0.07, {"dash": true}), _wait(0.16), _wait(0.07, {"hit": true}), _wait(1.0)]
 		"off": return _lane() + [_up(0.0), _wait(0.10), _wait(0.10, {"jump": true}), [func(): return pl.v.y < 7.0, {}, 0.4], _wait(0.07, {"y": -1.0, "hit": true}), _wait(0.40), _wait(0.5, {"y": -1.0, "hit": true}), [func(): return pl.ground, {"y": -1.0}, 1.0], _wait(0.9)]
+		"throw": return _lane(false).slice(0, -2) + [[func(): _near(); return mark != null and mark.st in ["tell", "cut"] and w.puppets.coming(pl)[0] < 0.10, {"near": true}, 8.0], _wait(0.07, {"hit": true}), [func(): return pl.counter_t > 0.0, {}, 0.5], _wait(0.10), _wait(0.07, {"dx": 0.9, "hit": true}), _wait(1.4)]
 		"stop": return _lane() + [_up(0.0), _wait(0.03), _wait(0.07, {"dash": true, "dx": -1.0}), _wait(0.5)]
 		"slam": return _lane(false) + [_wait(0.14, {"jump": true}), _wait(0.05), _wait(0.5, {"y": -1.0, "hit": true}), [func(): return pl.ground, {"y": -1.0}, 1.0], _wait(0.7)]
 	return [_wait(9.0)]
 var mark = null; var other = null; var side := 1.0      # who goes up; the same, while he is up; where the other one stands
-func _men() -> Array: return w.puppets.list.filter(func(q): return q.up() and q.kind == "sword" and q.p.x > -381.0 and q.p.x < -366.0)
+func _men() -> Array: return w.puppets.list.filter(func(q): return q.up() and q.kind == "sword" and q.p.x > -385.5 and q.p.x < -366.0)
 ## to the lane; with go: up to the nearer one, and not into his blade
 func _lane(go := true) -> Array:
 	var out: Array = _swing(0.75) + [_wait(0.10, {"x": 1.0}), _wait(0.08, {"x": 0.4, "y": 1.0, "hit": true}), [func(): return pl.ground, {"x": 0.4, "y": 1.0}, 3.0]]

@@ -60,6 +60,7 @@ func _ready() -> void:
 	test_bot = args.has("--bot"); prefs.off = shot_dir != "" or auto or test_bot; if not prefs.off: prefs.read()
 	if shot_dir == "" and not auto: randomize()
 	if args.has("--known"): prefs.lesson = true
+	if args.has("--bare"): bare.call_deferred()
 	prefs.far = int(_arg("--far=", str(prefs.far)))
 	RACE = args.has("--race") or args.has("--bot") or OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('race')||''", true)) != ""
 	STAMPEDE = args.has("--stampede") or OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('stampede')||''", true)) != ""
@@ -184,6 +185,8 @@ const HALL := -1
 ## cut_: his ropes that are cut in this run. GO ON takes them from prefs.cords, which always belongs to the place in prefs.far; from the start and STRAIGHT TO THE KING none is cut
 var cut_ := 0
 const SPAR := 4      # the place before THE STORM: the landing and the lane (16.0)
+## --bare: no numbers, no names of blows, no particles, no lights of a hit. What is left is what the bodies say
+func bare() -> void: bits.visible = false; hud.quiet = true
 func beast_now(at := 0) -> void: from = at; cut_ = prefs.cords if at > 0 else 0; leave_room(); menu.close(); fade(_beast_again)
 func _beast_again() -> void:
 	if kind != "beast": stage_beast()
@@ -484,7 +487,7 @@ func _on_rope(k: Dictionary) -> String:
 		if new.call("bungee", 2) and ro.room() and w.puppets.alive().any(func(q): return absf(q.p.x - pl.p.x) < 3.0 and q.p.y < pl.p.y - 1.0): return "r_bell"
 		return ""
 	if pl.wv.q: return "r_up" if new.call("strung", 2) and not new.call("hurl", 2) and pl.wv.t > 0.25 and pl.wv.q.kind != "disc" and pl.wv.q.knots == 0 and ro.ring_for(Vector2(0, 1)) != null else ""
-	if new.call("limp", 5) and limp_one() != null: return "r_limp"
+	if new.call("limp", 5) and pl.air.lifted == null and pl.ground and limp_one() != null: return "r_limp"
 	if new.call("torn", 2) and pl.prey and pl.prey.kind == "shield": return "r_tear"
 	if pl.ground and new.call("hook", 2): var q = w.puppets.alive().filter(func(z): return z.kind == "acro" and absf(z.p.x - pl.p.x) < 9.0); if q.size() > 0 and w.puppets.alive().size() == 1: return "r_acro"
 	return ""
@@ -641,7 +644,7 @@ func _event(e: Dictionary) -> void:
 	if mode == "title" and e.type not in ["land", "catch", "let_go", "swing", "boss_hit", "crash", "stomp", "boss_die", "phase", "sling"]: return
 	if mode == "play" and kind == "beast": tally.take(e)
 	var p: Vector2 = e.get("p", pl.p); var feet := pl.p - Vector2(0, T.HY); var tone := Yarn.tone(pl.flow)
-	if shot_dir != "": for q in [e.type, e.type + "_" + str(e.get("k", ""))]: if q in whens: print("when ", q, " %.2f" % (frames / 60.0)); whens[q] -= 1; shots[frames / 60.0 + float(_arg("--lag=", "0.12"))] = true; if whens[q] <= 0: whens.erase(q)
+	if shot_dir != "": for q in [e.type, e.type + "_" + str(e.get("k", e.get("id", "")) if e.type != "pup_hit" else e.why)]: if q in whens: print("when ", q, " %.2f" % (frames / 60.0)); whens[q] -= 1; shots[frames / 60.0 + float(_arg("--lag=", "0.12"))] = true; if whens[q] <= 0: whens.erase(q)
 	if art: art.event(e); if art.cine and art.cine.get("took"): return
 	if court and court.event(e): return
 	if heaven and heaven.event(e): return

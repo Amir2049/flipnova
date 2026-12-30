@@ -10,7 +10,7 @@ const A := {"fresh": 1.7, "slow": 7.5, "far": 17.5, "cone": 0.35, "v": [21.0, 27
 #   in the air: DASH = through him, DOWN + HIT short = off him, DOWN and forward + HIT = the foot down on the slant, DOWN + HIT held = with all of it. A blow met, then HIT = he is thrown where the stick points
 #   HOLD: a heavy one stops the two it is about for a moment, nobody else, and what is pressed in it counts afterwards
 const L := {"up": 15.6, "arm": 2.9, "arc": [8.0, 12.0], "arc_far": 9.0, "free": Vector2(8.5, 11.5), "over": Vector2(9.0, 12.5), "g": 26.0, "chase_t": 1.0, "chase_far": 7.0, "chase_v": 21.0, "beside": Vector2(1.15, 0.35), "recall": 0.26, "back": Vector2(1.7, 1.0), "back_t": 0.16, "back_up": 7.0,
-	"near": 5.0, "turn": 8.0, "sink": -3.5, "dive_v": 27.0, "dive_cone": 0.55, "dive_far": 7.5, "low": 1.3, "draw": 0.42, "miss": 0.20, "off": Vector2(3.0, 12.5),
+	"near": 5.0, "turn": 8.0, "sink": -3.5, "dive_v": 27.0, "dive_cone": 0.55, "dive_far": 7.5, "low": 1.3, "above": Vector2(1.35, 1.35), "draw": 0.42, "miss": 0.20, "off": Vector2(3.0, 12.5),
 	"hold": {"upper": 0.045, "through": 0.03, "dive": 0.09, "toss": 0.09, "meteor": 0.10}, "forget": 0.34}
 var extra := 0.0      # s that a miss holds him longer
 var meant := Vector2.ZERO      # where the stick was when the blow began: counts when it is let go of before the contact
@@ -164,7 +164,9 @@ func draws(i: Dictionary, dt: float) -> void:
 func fly(st: Vector2, dt: float) -> void:
 	if pl.id == "meteor": pl.v = Vector2(pl.v.x * 0.94 + st.x * 0.12, maxf(pl.v.y - T.GRAV * dt, 0.0) * 0.96); return      # he hangs there while he draws
 	if pl.id == "dive":
-		if pl.hit_t < pl._up(): pl.v = pl.v * 0.86; return
+		if pl.hit_t < pl._up():
+			var z = pl.who; var left: float = maxf(pl._up() - pl.hit_t, 0.03); if z == null or not pl.mind._there(z) or z.p.y - z.half.y - z.y < 0.7: pl.v = pl.v * 0.86; return
+			var s: float = signf(pl.hit_dir.x); pl.v = ((z.p + z.v * left + Vector2(-s * L.above.x, L.above.y) - pl.p) / left).limit_length(24.0); pl.hit_dir = (z.p - pl.p).normalized().lerp(Vector2(s, -0.95).normalized(), 0.35).normalized() if pl.p.y > z.p.y else Vector2(s, -0.95).normalized(); return      # first he is over him
 		var t = pl.who; if t != null and pl.mind._there(t) and (t.p - pl.p).dot(pl.hit_dir) > 0.0: var a_: float = clampf(pl.hit_dir.angle_to((t.p - pl.p).normalized()), -7.0 * dt, 7.0 * dt); pl.hit_dir = pl.hit_dir.rotated(a_)
 		pl.v = pl.hit_dir * L.dive_v; return
 	var z = pl.who; if absf(st.x) > 0.5 and st.x * pl.hit_dir.x < 0.0: missed = true; pl.v.x *= 0.35; pl._end(); return      # he takes it back
