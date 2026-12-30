@@ -101,6 +101,7 @@ func tick(i: Dictionary, dt: float) -> void:
 	if dead: dead_t += dt; return
 	if lift_t > 0: _lift(dt); return
 	if w.sky and w.sky.takes(self, i, dt): return
+	if w.props and w.props.takes(self, i, dt): return
 	if ground and ground_s and ground_s.on and ground_s.d != Vector2.ZERO: p += ground_s.d      # what he stands on takes him along
 	safe = maxf(0, safe - dt); stun = maxf(0, stun - dt); dash_cd = maxf(0, dash_cd - dt); drop_t = maxf(0, drop_t - dt)
 	jbuf = T.BUFFER if i.jump_p else maxf(0, jbuf - dt); tbuf = T.TBUF if i.thread_p else maxf(0, tbuf - dt); dbuf = 0.10 if i.dash_p else maxf(0, dbuf - dt); _hands(i, dt)
@@ -487,7 +488,7 @@ func _refund(key: String) -> void:
 	if dash_ok or key in flown or refunds >= K.BACKS: return
 	flown.append(key); refunds += 1; dash_ok = true; w.emit("refund", {"p": p, "n": refunds})
 ## where he means: the stick, or what is near (a thumb on glass cannot aim)
-func _all() -> Array: return (targets.call() if targets.is_valid() else []) + w.puppets.targets() + (w.stage.targets() if w.stage else []) + w.stays.targets() + (w.sky.targets() if w.sky else [])
+func _all() -> Array: return (targets.call() if targets.is_valid() else []) + w.puppets.targets() + (w.stage.targets() if w.stage else []) + w.stays.targets() + (w.sky.targets() if w.sky else []) + (w.props.targets() if w.props else [])
 func _aim(st: Vector2, far: float) -> Vector2:
 	var d := Vector2(face, 0); if absf(st.y) > 0.6 and absf(st.y) > absf(st.x): return Vector2(0, signf(st.y)) if not ground or st.y > 0 else d
 	var bl := far
@@ -532,6 +533,8 @@ func _land(t: Dictionary, q: Vector2, o: Dictionary, main: bool) -> void:
 	var foe: bool = t.has("foe"); var hard: bool = o.has("heavy") or id in ["yoyo", "world"] and power >= 1.0; var o2 := {"react": o.get("react", K.REACT.get(id, "push")) if wv.on() else "", "id": id, "dmg": dmg * more, "stg": stg * more, "most": o.dmg * K.FULL_DMG * K.MOST * more if id != "break" else K.BREAK_MOST, "heavy": hard, "power": power, "dive": high - p.y, "fresh": fresh, "fast": eff > 15.0, "stop": o.stop * K.F}
 	if foe and id == "swingkick" and t.part in ["body", "rope"] and wv.rope.takes(t.what): _feed("ball"); _end(); wv.rope.take(t.what); return
 	if foe and t.part == "stay": hit_done = true; _feed(o.fam); w.stays.cut(t.what, q.y, id); return
+	if foe and t.part == "prop": hit_done = true; _feed("prop"); dash_ok = true; w.props.struck(t.what, o2, hit_dir, q); if id == "bounce": v.y = T.POGO
+	if foe and t.part == "prop": return
 	if foe and w.sky: w.sky.struck(t.what, o2, hit_dir, q, t.part)
 	elif foe:
 		(w.stage if t.part == "drum" else w.puppets).struck(t.what, o2, -hit_dir if id == "yoyo" and wv.back else hit_dir, q, t.part)
@@ -633,6 +636,7 @@ func _step(d: Vector2) -> void:
 		if up < 0.03 or b.end.y - s.r.position.y < 0.03: continue      # resting on it or brushing under it is not running into it (positions are 32 bit: 200 m out they are a hair off)
 		if up > 0 and up < w.step and v.y <= 6.0 and not _full(Vector2(p.x, s.r.end.y + T.HY + 0.01)): p.y = s.r.end.y + T.HY + 0.001; continue      # the lip of a ledge
 		if s.kind == "gate" and v.length() > 13.0: _smash(s); continue
+		if w.props and w.props.burst(s, self): continue
 		p.x = s.r.position.x - T.HX if s.r.get_center().x > p.x else s.r.end.x + T.HX
 		if a: v = v * 0.4
 		elif signf(v.x) == signf(s.r.get_center().x - p.x): v.x = 0

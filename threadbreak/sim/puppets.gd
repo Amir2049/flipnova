@@ -21,7 +21,7 @@ const WAY := [[-540.0, -522.6, -36.0, [["sword", -527.0]]], [-463.4, -446.6, -36
 const BEHIND := [[44.0, 65.4, 4.0, [["sword", 58.0], ["sword", 62.5], ["acro", 55.0]]], [66.0, 86.0, 0.0, [["hang", 76.0, 8.6]]], [234.0, 257.0, 4.0, [["shield", 246.0], ["sword", 251.0]]], [258.0, 263.0, 4.0, [["hand", 259.4]]]]
 const FIRST := [134.0, 160.0, 4.0, [["sword", 145.0], ["drop", 153.0]]]      # only for who goes straight to the king and has never met one
 class Puppet:
-	var ripe := 0.0; var bare := false; var soft := false; var wild := 0.0; var nerve := 0; var ring_a = null; var club := 0.0      # 14.0: s he still hangs limp in his strings; his shield is gone; the ring he was strung up on; s since he threw
+	var ripe := 0.0; var bare := false; var soft := false; var wild := 0.0; var nerve := 0; var ring_a = null; var club := 0.0; var deck = null      # deck: the ship he stands on; 14.0: s he still hangs limp in his strings; his shield is gone; the ring he was strung up on; s since he threw
 	var half := HALF; var bal := 0.0; var knots := 0; var quick := false      # the strong ones (sim/strong.gd)
 	var kind := "sword"; var p := Vector2.ZERO; var pp := Vector2.ZERO; var v := Vector2.ZERO; var st := "wait"; var t := 0.0; var hp := 1.0; var face := -1.0; var y := 0.0; var x0 := 0.0; var x1 := 0.0; var tx := 0.0; var lock := false; var g = null; var hurt_t := 0.0; var hits := {}; var to = null; var id := 0; var done := false; var ring = null; var z := 0.0; var struck_t := 9.0; var jug := 0; var how := ""; var thrown := 0.0; var hurls := 0; var grabs := 0; var pull_a := Vector2.ZERO; var pull_b := Vector2.ZERO; var act := ""; var act_t := 9.0; var spin := 0.0; var turn_t := 0.0      # ring: on its string, to be caught. y: the floor under it; g: its place on the way
 	func rect() -> Rect2: return Rect2(p - half, half * 2)
@@ -30,10 +30,10 @@ class Puppet:
 var w; var list: Array = []; var groups: Array = []; var beat := 0.0; var count := 0; var felled := 0; var row := 0; var row_t := 0.0; var on := true; var clubs := []; var blocked := false; var left := []      # blocked: the last blow met a shield; left: rings of those who are gone [ring, s]
 ## 14.0: a ring over every place where one fights [x, m over the floor]
 const OVER := [[-531.5, -36.0, 8.6], [-455.0, -36.0, 8.6], [-392.0, -38.6, 8.8], [-286.0, -44.0, 8.8], [-277.0, -44.0, 9.6], [-267.0, -44.0, 9.2], [-257.0, -44.0, 9.6], [-248.5, -44.0, 8.8], [-31.0, -60.0, 8.6], [-20.0, -60.0, 9.2], [-8.0, -60.0, 8.8], [171.0, 4.0, 8.6], [181.0, 4.0, 8.8], [446.5, 4.0, 8.8], [456.0, 4.0, 9.6], [465.5, 4.0, 8.8]]
-func rings() -> void: for q in OVER: w.anchor(q[0], q[1] + q[2])
+func rings() -> void: for q in OVER: w.anchor(-424.0 if w.props and q[0] == -455.0 else q[0], q[1] + q[2])
 func build(first := false) -> void:
 	while w.anchors.filter(func(q): return q.kind == "relay").size() < 3: var a = w.anchor(0, 0); a.kind = "relay"; a.on = false      # made ahead: the picture is built once
-	groups.clear(); list.clear(); for q in WAY + (_behind(first) if w.stage and w.stage.on else [FIRST] if first else []): groups.append({"q": q, "awake": false, "done": false})
+	groups.clear(); list.clear(); for q in (w.props.WHO if w.props else WAY) + (_behind(first) if w.stage and w.stage.on else [FIRST] if first else []): groups.append({"q": q, "awake": false, "done": false})
 func _behind(first: bool) -> Array:
 	var out := []; for q in BEHIND: out.append([q[0] + w.Stage.X0, q[1] + w.Stage.X0, q[2], q[3].map(func(z): return [z[0], z[1] + w.Stage.X0] + z.slice(2))])
 	if first: var d: float = w.Stage.SHIFT; out.append([FIRST[0] + d, FIRST[1] + d, FIRST[2], FIRST[3].map(func(z): return [z[0], z[1] + d])])
@@ -217,7 +217,7 @@ func tick(dt: float) -> void:
 	if not on or w.me == null: return
 	var pl = w.me; beat = maxf(0, beat - dt); row_t = maxf(0, row_t - dt)
 	for g in groups:
-		if g.awake or g.done or pl.p.x < g.q[0] - 14.0 or pl.p.x > g.q[1] + 4 or absf(pl.p.y - g.q[2]) > 16: continue
+		if g.awake or g.done or pl.p.x < (g.q[4] if g.q.size() > 4 else g.q[0] - 14.0) or pl.p.x > g.q[1] + 4 or absf(pl.p.y - g.q[2]) > 16: continue
 		_wake(g)
 	_rest(dt, pl)
 func _wake(g: Dictionary) -> void:

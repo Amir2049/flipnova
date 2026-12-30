@@ -35,17 +35,8 @@ func build() -> void:
 	# --- the roofs. A jump carries 5.9 m, one thread 24 m: what must be crossed is at most 0.7 of that
 	if w.king: _heights()
 	else: w.box(-660, -657, -48, -10)
-	w.box(-657, -600, -48, -36); w.box(-625, -621.5, -36, -34.7); w.box(-597, -575, -48, -36); w.box(-571, -555, -48, -34.6)
-	w.box(-555, -541, -48, -38.2); w.anchor(-547.5, -26);      # the first thread hangs over a terrace: who falls climbs out and tries again
-	w.box(-541, -522, -48, -36)
-	w.anchor(-514.5, -28); w.box(-507, -491, -48, -37)
-	for q in [[-484, -27.6], [-472, -26.4]]: w.anchor(q[0], q[1])
-	w.box(-464, -446, -48, -36)
-	for q in [[-440, -26.6], [-429, -25.6], [-417.5, -26.4], [-406, -28]]: w.anchor(q[0], q[1])
-	w.box(-402, -382, -48, -38.6)
-	for q in [[-374, -28.4], [-362, -27.4], [-350.5, -28.6]]: w.anchor(q[0], q[1])
-	w.box(-341, -326, -48, -39.5); w.anchor(-319, -30); w.anchor(-307.5, -31.5)
-	w.box(-298, -240, -66, -44)                                                              # the ledge: nothing to do but look
+	if w.props: w.props.build()
+	else: _roofs()
 	# --- the station and the train
 	station = [w.box(-240, -192, -66, TOP), w.box(-229, -226, TOP, TOP + 1.3), w.box(-203, -200, TOP, TOP + 1.3)]      # luggage: something to do on the way to the train
 	for c in CARS: var s = w.box(c[0], c[1], TOP - 2.6, TOP); s.kind = "car"; cars.append(s)
@@ -67,8 +58,22 @@ func build() -> void:
 	w.checks.assign([Vector2(-650, -36), Vector2(-595, -36), Vector2(-539, -36), Vector2(-505, -37), Vector2(-461, -36), Vector2(-399, -38.6), Vector2(-339, -39.5), Vector2(-292, -44), Vector2(-212, TOP), Vector2(-124, TOP), Vector2(-40, TOP), Vector2(48, TOP), Vector2(89.5, -32), Vector2(106, 13), Vector2(130 + far, 4), Vector2(174.5 + far, 4)])
 	w.hints = [[-657.0, -640.0, "move"], [-636.0, -596.0, "jump"], [-568.0, -540.0, "thread"], [-522.0, -505.0, "again"], [-208.0, -190.0, "signal"], [-12.0, 6.0, "press"], [27.0, 40.0, "wheel"], [88.0, 104.0, "zip"], [105.0, 121.0, "break"], [136.0 + far, 156.0 + far, "iron"]]
 	for k in wheels: _turn(k, 0.0)
+	if w.props: for k in w.props.CHECKS: w.checks[k] = w.props.CHECKS[k]
 	if w.king: w.checks[0] = Vector2(-762, -46); w.hints = [[-768.0, -757.0, "move"], [-756.0, -751.0, "jump"], [-745.0, -729.0, "pad"], [-697.0, -686.0, "climb"], [-688.5, -683.5, "kick"], [-684.0, -664.0, "sail"]] + w.hints.slice(1)
 
+## the way of 1.0 to 14.0; since 15.0 the king has his plays there (sim/props.gd)
+func _roofs() -> void:
+	w.box(-657, -600, -48, -36); w.box(-625, -621.5, -36, -34.7); w.box(-597, -575, -48, -36); w.box(-571, -555, -48, -34.6)
+	w.box(-555, -541, -48, -38.2); w.anchor(-547.5, -26);      # the first thread hangs over a terrace: who falls climbs out and tries again
+	w.box(-541, -522, -48, -36)
+	w.anchor(-514.5, -28); w.box(-507, -491, -48, -37)
+	for q in [[-484, -27.6], [-472, -26.4]]: w.anchor(q[0], q[1])
+	w.box(-464, -446, -48, -36)
+	for q in [[-440, -26.6], [-429, -25.6], [-417.5, -26.4], [-406, -28]]: w.anchor(q[0], q[1])
+	w.box(-402, -382, -48, -38.6)
+	for q in [[-374, -28.4], [-362, -27.4], [-350.5, -28.6]]: w.anchor(q[0], q[1])
+	w.box(-341, -326, -48, -39.5); w.anchor(-319, -30); w.anchor(-307.5, -31.5)
+	w.box(-298, -240, -66, -44)                                                              # the ledge: nothing to do but look
 # ------------------------------------------------------------------ 12.1: THE CLIMB, the first thing of all: up to the roofs without a thread. Each of the three things alone first, then his needles come out of the wall, then the long way down
 #   a pincushion where a wall is too high | three over a pit of pins | a wall to climb | between two walls, up, needles in the way | from the top with the scarf to the roof where the way has always begun
 const PINS := {"tell": 0.75, "out": 0.08, "stay": 0.45, "back": 0.35}

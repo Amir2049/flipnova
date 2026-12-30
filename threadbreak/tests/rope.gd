@@ -5,7 +5,7 @@ var fails := 0; var n := 0; var seen := []; var w; var p; var b; var name_ := ""
 func ok(c: bool, s: String) -> void: n += 1; fails += int(not c); print(("ok   " if c else "FAIL ") + name_ + ": " + s)
 func press(o := {}) -> Dictionary: var i := {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}; i.merge(o, true); return i
 func way(at := Vector2(-590, -36), ease := 1) -> void:
-	w = World.new(); w.king = true; w.ease = ease; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(0); p.spawn(at); p.safe = 0.0; seen = []; w.puppets.groups.clear(); w.puppets.list.clear(); for a in w.anchors: if a.kind == "ring": a.on = false
+	w = World.new(); w.king = true; w.ease = ease; w.off["plays"] = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(0); p.spawn(at); p.safe = 0.0; seen = []; w.puppets.groups.clear(); w.puppets.list.clear(); for a in w.anchors: if a.kind == "ring": a.on = false
 func run(s: float, o := {}, stop := "") -> bool:
 	var u := 0.0; o = o.duplicate()
 	while u < s:

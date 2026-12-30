@@ -110,7 +110,8 @@ func _clear() -> void:
 	if art: art.undo(); art.free(); art = null
 	heaven = null; place = null; boss = null; pilot = null; race = null; demo = null; stop = 0; slow = 1.0; acc = 0; trauma = 0; chain = 0; clock = 0; hint = ""; pressed.clear(); hud.fresh(); arena_k = 0; paused = false; bits.P.clear()
 func stage_beast() -> void:
-	_clear(); kind = "beast";  w = World.new(); w.king = not STAMPEDE; w.build(); pl = Player.new(); pl.w = w; for q in _arg("--off=", "").split(",", false): w.off[q] = true
+	_clear(); kind = "beast";  w = World.new(); w.king = not STAMPEDE; for q in _arg("--off=", "").split(",", false): w.off[q] = true
+	w.build(); pl = Player.new(); pl.w = w
 	boss = Boss.new() if STAMPEDE else King.new(); boss.setup(w, pl, 7); pilot = Pilot.new() if STAMPEDE else KingPilot.new(); if not STAMPEDE: pilot.stay = args.has("--show")
 	court = null
 	if not STAMPEDE: court = Court.new(); court.m = self

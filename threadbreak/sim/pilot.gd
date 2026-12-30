@@ -29,6 +29,7 @@ func _edge(i: Dictionary) -> Dictionary:
 	last = i; return i
 func _run(i: Dictionary) -> void:
 	var p: Vector2 = pl.p; var s = w.stays.next(p.x); if s and pl.lift_t <= 0 and s.x - p.x < 2.2 and s.x - p.x > -1.0 and p.y > s.y0 and (pl.hit_t < 0 or pl.hit_done): i.hit = not last.get("hit", false)      # his rope: cut it
+	if w.props and _things(i, p): i.jump = i.jump or hop > 0; return
 	if _strong(i): i.jump = i.jump or hop > 0; return
 	if stay and pl.a == null:      # --show: he does not leave a place before everybody there is done
 		var q = null; for z in w.puppets.alive(): if z.st != "come" and absf(z.p.x - p.x) < 24.0 and absf(z.p.y - p.y) < 12.0 and (q == null or absf(z.p.x - p.x) < absf(q.p.x - p.x)): q = z
@@ -53,6 +54,39 @@ func _run(i: Dictionary) -> void:
 		i.thread = true; var n: Vector2 = p - pl.a.p; if pl.v.length() < 1.5: slackt += T.DT; if slackt > (0.4 if pl.a.p.x > 60 else 0.8): slackt = 0; i.dash = true      # hangs against a wall: slingshot up
 		if n.x > 0 and atan2(n.x, -n.y) > 0.72 and pl.v.x > 2: i.thread = false
 	elif not pl.ground and pl.aim and pl.aim.p.x > p.x - 1.0 and pl.v.y < 6 and (w.floor_under(p.x + 3.0, p.y) < p.y - 7 or p.y < pl.stood - 0.5): i.thread = true
+## 15.0: the things of his plays (sim/props.gd): what lies in his way is used, what comes at him goes back
+var gun_t := 0.0
+func _things(i: Dictionary, p: Vector2) -> bool:
+	var g = w.props; var fresh_: bool = not last.get("hit", false); var feet := p.y - T.HY
+	if g.inside:
+		gun_t += T.DT; var z = g.inside; i.x = 1.0; i.hit = fresh_ and gun_t > 0.3 + react and (z.to != Vector2.INF or w.strong.q == null or absf(z.a - 24.0) < 5.0); return true
+	gun_t = 0.0; if pl.lift_t > 0 or pl.dead: return false
+	if pl.flung > 0.0: i.x = 1.0; return true
+	for z in g.things:
+		var d: float = z.p.x - p.x
+		if z.kind == "ball" and not z.ours and absf(z.p.y - p.y) < 1.8 and absf(d) < 8.0 and z.v.x * d < 0:
+			i.x = 0.4 * signf(d) if absf(d) > 4.6 else 0.0; i.hit = absf(d) < 2.4 + 0.4 + absf(z.v.x) * 0.06 and fresh_ and (pl.hit_t < 0 or pl.hit_done); return true
+		if z.kind == "keg" and z.st in ["lit", "lob"] and absf(d) < 5.5 and absf(z.p.y - p.y) < 2.2:
+			if z.st == "lob" and z.t < 0.9 or z.t < react and z.st == "lit": i.x = 0.0; return true
+			i.x = signf(d) if absf(d) > 2.2 else signf(d) * 0.1; i.hit = absf(d) < 2.7 and fresh_; return true
+	if not pl.ground and pl.a == null:      # over a wind: the scarf, straight on
+		for o in g.winds: if p.x > o.r.position.x - 5.0 and p.x < o.r.end.x + 5.5 and (p.y < o.r.end.y - 1.5 or pl.cl.wings) and p.y > -46.0: i.x = 1.0; i.jump = hop > 0 or pl.cl.wings or not last.get("jump", false); return true
+	if not pl.ground: return false
+	for z in g.things:
+		var d: float = z.p.x - p.x; if absf(z.p.y - z.r - feet) > 1.2 or pl.a: continue
+		if z.kind in ["ball", "keg"] and z.st == "rest" and not z.hall and d > -0.2 and d < 6.0 and (w.puppets.busy() == false or d < 2.0) and (g.walls.any(func(c): return c.on and c.r.position.x > p.x and c.r.position.x - p.x < 34.0) or w.puppets.alive().any(func(q): return q.p.x > z.p.x and q.p.x - z.p.x < 14.0) or w.strong.q and w.strong.q.p.x > z.p.x and w.strong.q.p.x - z.p.x < 11.0):
+			i.x = 1.0 if d > 1.9 else 0.0; pl.face = 1.0 if d > 0 else pl.face; i.hit = d < 2.3 and fresh_ and (pl.hit_t < 0 or pl.hit_done); return true
+		if z.kind == "fan" and z.t > g.N.fan and d > -0.6 and d < 5.0 and w.puppets.alive().any(func(q): return q.kind != "acro" and q.p.x - z.p.x > 1.5 and q.p.x - z.p.x < 15.0): i.x = 1.0 if d > 1.4 else 0.0; i.hit = d < 2.0 and fresh_; return true
+		if z.kind == "cannon" and z.to != Vector2.INF and w.strong.q == null and absf(d) < 5.0: i.x = signf(d) if absf(d) > 0.5 else 0.0; if absf(d) < 1.6 and cd <= 0: hop = 0.3; cd = 0.9
+		if z.kind == "cannon" and z.to != Vector2.INF and w.strong.q == null and absf(d) < 5.0: return true
+	for o in g.ships:      # the ship: on it, to the middle, and he waits
+		var r: Rect2 = o.s.r; var on: bool = pl.ground_s == o.s
+		if o.st != "aground" and on: if w.puppets.alive().is_empty(): var m: float = r.get_center().x + 1.0 - p.x; i.x = signf(m) if absf(m) > 0.8 else 0.0; return true
+		if o.st == "sail" and not on and p.x > r.position.x - 24.0 and p.x < r.position.x: i.x = 0.0; return true      # it comes back
+	if p.x > -522.5 and p.x < -507.0 and pl.ground_s and pl.ground_s.deck:      # wave to wave
+		i.x = 1.0; if p.x > pl.ground_s.r.end.x - 1.1 and cd <= 0: hop = 0.34; cd = 0.6
+		return true
+	return false
 ## 4.0: what he does with them, one after the other: thrown, over the shoulder, reeled in, up with him or his string taken, sewn up, the reel, low, and the plain chain in between
 var tricks := ["hurl", "swing", "chain", "hook", "slam", "yoyo", "up", "sew", "chain", "reel_in", "trip", "world", "hurl", "meteor"]; var trick := ""; var trick_n := 0; var trick_t := 0.0; var after := 0.0
 func _trick(i: Dictionary, q) -> bool:

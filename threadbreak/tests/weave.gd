@@ -5,7 +5,7 @@ var fails := 0; var n := 0; var seen := []; var w; var p; var b; var name_ := ""
 func ok(c: bool, s: String) -> void: n += 1; fails += int(not c); print(("ok   " if c else "FAIL ") + name_ + ": " + s)
 func press(o := {}) -> Dictionary: var i := {"x": 0.0, "y": 0.0, "jump": false, "jump_p": false, "thread": false, "thread_p": false, "dash_p": false, "hit": false, "hit_p": false}; i.merge(o, true); return i
 func way(at := Vector2(-530, -36), ease := 1) -> void:
-	w = World.new(); w.king = true; w.ease = ease; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(0); p.spawn(at); p.safe = 0.0; seen = []; w.puppets.groups.clear(); w.puppets.list.clear(); for a in w.anchors: if w.puppets.OVER.any(func(o): return absf(o[0] - a.p.x) < 0.1): a.on = false      # the rings of 14.0: tests/rope.gd
+	w = World.new(); w.king = true; w.ease = ease; w.off["plays"] = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(0); p.spawn(at); p.safe = 0.0; seen = []; w.puppets.groups.clear(); w.puppets.list.clear(); for a in w.anchors: if w.puppets.OVER.any(func(o): return absf(o[0] - a.p.x) < 0.1): a.on = false      # the rings of 14.0: tests/rope.gd
 func hall() -> void:
 	w = World.new(); w.king = true; w.build(); p = Player.new(); p.w = w; b = King.new(); b.setup(w, p, 5); w.again(w.hall()); p.spawn(w.checks[w.hall()] + Vector2(12, 0)); b.wake(); run(b.n("roar") + 0.05); p.safe = 0.0; seen = []
 func run(s: float, o := {}, stop := "") -> bool:

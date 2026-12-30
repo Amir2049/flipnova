@@ -110,7 +110,7 @@ func _loose(d: Vector2, v: float) -> void:
 	for k in all.size():
 		var z = all[k]; var a: float = [0.10, -0.08, 0.20][k % 3] * signf(d.x + 0.001); z.z = 0.0; z.p = pl.p + Vector2(d.x * (0.5 - 0.5 * k), 0.8 + d.y * 0.5 + 0.35 * k); z.thrown = K.A.hurl.dmg * 0.6; w.puppets.throw_(z, d.rotated(a) * v * (0.92 - 0.07 * k) + Vector2(0, 3.0 + k), "hurl"); w.emit("loosed", {"p": z.p, "d": d, "n": k + 2})
 	for z in all: for y in all: z.hits[y] = true
-func _of(z: Dictionary): return w.stage if z.part == "drum" else w.puppets      # a drum is a thing of the stage
+func _of(z: Dictionary): return w.stage if z.part == "drum" else w.props if z.part == "prop" else w.puppets      # a drum is a thing of the stage
 func blow(id: String, dmg: float, stg: float, react: String, heavy := false, stop := 0.05) -> Dictionary: return {"id": id, "dmg": dmg * (1.0 + K.FLOW * pl.flow), "stg": stg, "most": dmg * K.MOST, "heavy": heavy, "power": 0.0, "dive": 0.0, "fresh": false, "fast": false, "stop": stop, "react": react}
 func _hurl(st: Vector2) -> void:
 	var z = q; var k := power(); q = null; z.z = 0.0; var d := st.normalized() if st.length() > 0.35 else _toward(z); if pl.ground and d.y < 0.0: d = Vector2(signf(d.x) if absf(d.x) > 0.2 else pl.face, 0.0)
@@ -129,7 +129,7 @@ func _at_one(z, d: Vector2) -> Vector2:
 func _toward(z) -> Vector2:
 	var best := INF; var d := Vector2(pl.face, 0.1)
 	for g in pl._all():
-		if g.has("foe") and g.what == z or not (g.has("foe") or g.what is String) or g.get("part", "") == "stay": continue
+		if g.has("foe") and g.what == z or not (g.has("foe") or g.what is String) or g.get("part", "") in ["stay", "prop"]: continue
 		var to: Vector2 = g.r.get_center() - pl.p; var l := to.length() + (6.0 if to.x * pl.face < 0 else 0.0); if l < best and l < 16.0: best = l; d = to.normalized()
 	return d
 func _over(_dt: float) -> void:      # from where he is, over the head, into the floor on the other side of it

@@ -72,7 +72,7 @@ const FRESH := 0.35          # and only if the button had been left alone that l
 const SLIP := 0.11           # DASH so short before anything arrives
 const COUNTER := 0.50        # after either, HIT is the counter
 const GUARDED := ["charge", "gore", "tail", "sweep", "swing", "puppet", "crow", "swat", "twirl", "pin", "club"]      # what a blade can meet; waves, fire and the shaking off cannot be met
-const SLIPPED := ["charge", "gore", "tail", "wave", "bolt", "shake", "slam", "sweep", "clap", "needle", "swing", "chomp", "puppet", "drop", "crow", "storm", "hook", "jaw", "swat", "twirl", "point", "pin", "club"]
+const SLIPPED := ["charge", "gore", "tail", "wave", "bolt", "shake", "slam", "sweep", "clap", "needle", "swing", "chomp", "puppet", "drop", "crow", "storm", "hook", "jaw", "swat", "twirl", "point", "pin", "club", "ball", "keg"]
 # --- the trap: DOWN + THREAD on the floor
 const TRAP_T := 9.0
 const TRAP_REST := 9.0
